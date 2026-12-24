@@ -173,7 +173,7 @@ fn a_clipboard_row_spawns_nothing_from_the_launcher() {
     assert!(fake.calls().is_empty(), "{:?}", fake.calls());
 }
 
-/// The launcher socket: bound in exactly one place, its file
+/// The launcher socket: bound in exactly one place, the file that holds `Server`, its file
 /// name only ever built by `launcher_ipc::socket_path` (never spelled out,
 /// so it cannot drift between the daemon and alpheus-launch).
 #[test]
@@ -183,7 +183,8 @@ fn the_launcher_socket_is_bound_only_in_socket_rs() {
         let name = files::daemon_path(&p);
         let prod = production_code(&t);
         if prod.contains("UnixListener::bind") {
-            assert_eq!(name, "shell/socket/mod.rs", "a listening socket bound in {name}");
+            assert_eq!(name, "shell/socket/pending/conn/server.rs", "a listening socket bound in {name}");
+            assert!(prod.contains("pub struct Server {"), "the file that binds the socket holds `Server`");
             binds += prod.matches("UnixListener::bind").count();
         }
         assert!(!t.contains("alpheus-launcher.sock"), "socket name spelled out in {name}: use launcher_ipc::socket_path");
@@ -670,7 +671,7 @@ fn the_query_history_logs_a_fixed_word() {
 /// launcher's own close swallows its button (`click`'s `launcher_was_open`).
 #[test]
 fn a_bar_press_swallows_only_a_launcher_it_closed() {
-    let prod = production_code_without_comments(&file("wayland/pointer.rs"));
+    let prod = production_code_without_comments(&file("wayland/input/pointer.rs"));
     let body = function_body(&prod, "fn bar_press(");
     assert!(body.contains("app.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
     assert!(!body.contains("launcher_was_open || notes_was_open"), "the pad's close never swallows the launcher button");

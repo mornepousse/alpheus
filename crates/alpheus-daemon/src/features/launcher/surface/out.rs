@@ -5,7 +5,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Leaves").
 
-use crate::shell::socket::Pending;
+use crate::shell::socket::pending::Pending;
 use alpheus_common::launcher_ipc::reply::Reply;
 
 /// The answer of a launcher entry. `Nothing` at rest.

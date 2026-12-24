@@ -317,7 +317,7 @@ pub const TIMER_STEPS: [&str; 9] = [
 /// The captures' production files that log fixed words only and hold no panicking call
 /// (`the_capture_logs_fixed_words_only`): the pure half in `alpheus-captures`, the glue in the daemon.
 #[allow(dead_code)]
-pub const CAPTURES_FIXED_WORDS: [&str; 53] = [
+pub const CAPTURES_FIXED_WORDS: [&str; 59] = [
     "features/captures/app.rs",
     "alpheus-captures/output/deliver.rs",
     "alpheus-captures/output/delivery.rs",
@@ -360,7 +360,13 @@ pub const CAPTURES_FIXED_WORDS: [&str; 53] = [
     "alpheus-captures/pick/picker.rs",
     "alpheus-captures/pick/value.rs",
     "features/captures/pick_app/mod.rs",
-    "features/captures/screencopy.rs",
+    "features/captures/screencopy/mod.rs",
+    "features/captures/screencopy/capture_done.rs",
+    "features/captures/screencopy/capture_error.rs",
+    "features/captures/screencopy/transform.rs",
+    "features/captures/screencopy/frame_data/mod.rs",
+    "features/captures/screencopy/frame_data/pending_frame/mod.rs",
+    "features/captures/screencopy/frame_data/pending_frame/screencopy.rs",
     "features/captures/capture_mail.rs",
     "alpheus-captures/select/selection.rs",
     "alpheus-captures/select/label.rs",
@@ -376,7 +382,7 @@ pub const CAPTURES_FIXED_WORDS: [&str; 53] = [
 /// The captures' production files that never log at all (`the_capture_logs_fixed_words_only`): the worker, the
 /// protocol, the encoder and the pure files.
 #[allow(dead_code)]
-pub const CAPTURES_SILENT: [&str; 49] = [
+pub const CAPTURES_SILENT: [&str; 55] = [
     "alpheus-captures/output/deliver.rs",
     "alpheus-captures/output/delivery.rs",
     "alpheus-captures/lib.rs",
@@ -403,7 +409,13 @@ pub const CAPTURES_SILENT: [&str; 49] = [
     "alpheus-captures/steps/tool_end.rs",
     "features/captures/mod.rs",
     "alpheus-captures/output/paths.rs",
-    "features/captures/screencopy.rs",
+    "features/captures/screencopy/mod.rs",
+    "features/captures/screencopy/capture_done.rs",
+    "features/captures/screencopy/capture_error.rs",
+    "features/captures/screencopy/transform.rs",
+    "features/captures/screencopy/frame_data/mod.rs",
+    "features/captures/screencopy/frame_data/pending_frame/mod.rs",
+    "features/captures/screencopy/frame_data/pending_frame/screencopy.rs",
     "features/captures/capture_mail.rs",
     "alpheus-captures/pixels/encode.rs",
     "alpheus-captures/pixels/frame.rs",
@@ -431,7 +443,7 @@ pub const CAPTURES_SILENT: [&str; 49] = [
 /// The captures' production files that read no clock, no environment and no file, and start no thread
 /// (`the_capture_flow_and_paths_are_pure`).
 #[allow(dead_code)]
-pub const CAPTURES_PURE: [&str; 49] = [
+pub const CAPTURES_PURE: [&str; 55] = [
     "alpheus-captures/lib.rs",
     "alpheus-captures/output/mod.rs",
     "alpheus-captures/pick/mod.rs",
@@ -468,7 +480,13 @@ pub const CAPTURES_PURE: [&str; 49] = [
     "alpheus-captures/pick/picker.rs",
     "alpheus-captures/pick/value.rs",
     "features/captures/pick_app/mod.rs",
-    "features/captures/screencopy.rs",
+    "features/captures/screencopy/mod.rs",
+    "features/captures/screencopy/capture_done.rs",
+    "features/captures/screencopy/capture_error.rs",
+    "features/captures/screencopy/transform.rs",
+    "features/captures/screencopy/frame_data/mod.rs",
+    "features/captures/screencopy/frame_data/pending_frame/mod.rs",
+    "features/captures/screencopy/frame_data/pending_frame/screencopy.rs",
     "features/captures/capture_mail.rs",
     "alpheus-captures/select/selection.rs",
     "alpheus-captures/select/label.rs",

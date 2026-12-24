@@ -4,7 +4,7 @@
 
 /// A bar module whose left click toggles a popup of its own: the clock's calendar, the media
 /// popup, the notifications panel, the quick settings panel, the ⏻ power menu, the privacy
-/// popup. It is the anchor's and the press race's single source of truth (wayland/mod.rs
+/// popup. It is the anchor's and the press race's single source of truth (wayland/app/mod.rs
 /// `module_popup_at`, `closed_by_done`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModulePopup {

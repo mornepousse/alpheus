@@ -19,7 +19,7 @@ fn a_refused_capture_sends_the_flows_ignored_notice() {
 /// turn a capture of a rotated screen the wrong way.
 #[test]
 fn each_output_transform_is_the_frame_s_transform_of_the_same_name() {
-    use crate::features::captures::screencopy::transform_of;
+    use crate::features::captures::screencopy::transform::transform_of;
     use alpheus_captures::pixels::transform::Transform;
     use smithay_client_toolkit::reexports::client::protocol::wl_output::Transform as Wl;
     let pairs = [

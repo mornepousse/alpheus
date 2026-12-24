@@ -111,10 +111,13 @@ fn measured(count: impl Fn(&str, &str) -> usize) -> Found {
     all_production_files().iter().map(|(rel, text)| (rel.clone(), count(rel, text))).filter(|(_, n)| *n > CEILING).collect()
 }
 
-/// A feature's own `mod.rs` (`features/<name>/mod.rs`). The folder modules that kept a face's freedom inside a feature
+/// A feature's entry file (`features/<name>/mod.rs`, or `features/<name>.rs` when the feature is one file; never
+/// `features/mod.rs`, the list). The folder modules that kept a face's freedom inside a feature
 /// (the Tools menu's `binds` and `nav`) are modules of `alpheus-launcher`, outside the features: their rows fell.
 fn is_feature_face(rel: &str) -> bool {
-    rel.strip_prefix(FEATURES).and_then(|rest| rest.strip_suffix("/mod.rs")).is_some_and(|name| !name.contains('/'))
+    let Some(rest) = rel.strip_prefix(FEATURES) else { return false };
+    let name = rest.strip_suffix("/mod.rs").or_else(|| rest.strip_suffix(".rs").filter(|name| *name != "mod"));
+    name.is_some_and(|name| !name.contains('/'))
 }
 
 fn feature_pub(rel: &str, text: &str) -> usize {

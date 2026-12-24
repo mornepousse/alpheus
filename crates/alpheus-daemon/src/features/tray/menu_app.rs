@@ -12,7 +12,7 @@ use crate::shell::popup::menu_body::MenuBody;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;
 use crate::shell::popup::{Popups, popup_room};
-use crate::wayland::{App, position_by};
+use crate::wayland::{App, find::position_by};
 use alpheus_bar::input::button::Button;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::codec::menu::layout::Layout;
@@ -47,7 +47,7 @@ pub(crate) struct TrayMenu {
     pub(crate) asked_at: Option<Instant>,
     /// The icon, the closing button and the time of the menu last closed by `xdg_popup.done`
     /// (`PopupClose::Dismissed`). A compositor may deliver that event before the press that follows
-    /// it reaches the bar; the live check alone (`closes_own_menu` in `wayland/mod.rs`) would then
+    /// it reaches the bar; the live check alone (`closes_own_menu` in `wayland/input/clicks.rs`) would then
     /// see no menu open and let that very press reopen what it just closed. A press consulted
     /// against this record within `RECENT_CLOSE_WINDOW` only closes. See docs/decisions.md, "A
     /// press right after the compositor closed a menu only closes it".
@@ -63,7 +63,7 @@ impl App {
         // A menu already open, or whose session is already opening, for this icon is left alone. A
         // duplicate failed Activate (two quick left clicks on Steam, each failing in turn) must not
         // close and reopen the session already under way. This is not the case of a second right
-        // click on the same icon, which does close the menu (`closes_own_menu` in `wayland/mod.rs`).
+        // click on the same icon, which does close the menu (`closes_own_menu` in `wayland/input/clicks.rs`).
         // `map` kept: clippy's `manual_map` asks for it. It takes the key out of the pair
         // `(key, anchor)`, if a menu was asked for.
         let asked_for = self.menu.target.as_ref().map(|(asked, _)| asked);

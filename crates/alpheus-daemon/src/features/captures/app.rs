@@ -8,7 +8,10 @@
 //! See: docs/features/captures.md, docs/decisions.md ("A capture waits for the selector's removal",
 //! "A capture never touches the clipboard unless it succeeded")
 
-use super::screencopy::{CaptureDone, CaptureError, PendingFrame, transform_of};
+use super::screencopy::capture_done::CaptureDone;
+use super::screencopy::capture_error::CaptureError;
+use super::screencopy::frame_data::pending_frame::PendingFrame;
+use super::screencopy::transform::transform_of;
 use super::select_app::{focused_output, guarded};
 use crate::features::captures::capture_mail::CaptureMail;
 use crate::features::notify::Posting;
@@ -666,7 +669,7 @@ impl App {
         }
     }
 
-    /// The daemon stops (`startup/mod.rs`, before the executor's commands are killed): a tool still open
+    /// The daemon stops (`startup/run/mod.rs`, before the executor's commands are killed): a tool still open
     /// is closed with its files; a recording gets SIGINT and at most `STOP_LIMIT` to finish its
     /// file, and its ending is logged, never notified (docs/decisions.md, "Recording is the external
     /// tool's, driven and stopped by alpheus").

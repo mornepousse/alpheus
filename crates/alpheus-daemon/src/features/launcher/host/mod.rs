@@ -16,7 +16,7 @@ use crate::shell::debounce::TOGGLE_DEBOUNCE;
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::guard::guarded;
 use crate::shell::overlay::CloseReason;
-use crate::shell::socket::Conn;
+use crate::shell::socket::pending::conn::Conn;
 use crate::wayland::App;
 use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
@@ -509,7 +509,7 @@ impl App {
         qh: &QueueHandle<App>,
         lines: Vec<String>,
         ids: Vec<(u32, String)>,
-        pending: crate::shell::socket::Pending,
+        pending: crate::shell::socket::pending::Pending,
     ) {
         let qh = qh.clone();
         // A panic inside: the client it held is dropped (it reads a closed connection, exit 2).

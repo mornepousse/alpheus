@@ -5,7 +5,7 @@
 use crate::features::launcher::host::script_owner::ScriptOwner;
 use crate::shell::host::OpenAsk;
 use crate::shell::overlay::CloseReason;
-use crate::shell::socket::Pending;
+use crate::shell::socket::pending::Pending;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::launch::run::RunContext;
@@ -270,7 +270,7 @@ impl OpenLauncher {
     }
 
     /// Scale change of the box: the new scale kept and the layout refitted (`resize`). True: a frame
-    /// is due. The caller (`scale_factor_changed`, wayland/layer.rs) looks the surface up first.
+    /// is due. The caller (`scale_factor_changed`, wayland/app/surface/layer.rs) looks the surface up first.
     pub(crate) fn rescale(&mut self, surface: &wl_surface::WlSurface, factor: i32, fonts: &mut Fonts, height: u32) -> bool {
         if self.box_layer.wl_surface() != surface {
             return false;
@@ -283,7 +283,7 @@ impl OpenLauncher {
         self.resize(fonts, height)
     }
 
-    /// A configure for a launcher surface; the caller (`configure`, wayland/layer.rs) checks
+    /// A configure for a launcher surface; the caller (`configure`, wayland/app/surface/layer.rs) checks
     /// `owns_surface` first. A scrim gets its buffer; the box takes the size the compositor imposes
     /// (if it differs), and true says it is configured and a frame is due.
     pub(crate) fn configured(&mut self, surface: &wl_surface::WlSurface, size: (u32, u32), fonts: &mut Fonts, height: u32) -> bool {

@@ -232,7 +232,7 @@ read by the same rules, with its end at most 25 hours ahead; a file without it s
 
 **The path of a click, from the bar to `timer_do`.**
 
-1. The bar's click handler (`App::click` in `wayland/mod.rs`) finds which module was clicked. A left
+1. The bar's click handler (`App::click` in `wayland/app/mod.rs`) finds which module was clicked. A left
    click on the timer's zone calls the popup table's `toggle` for it, which is `OPS` in
    `features/timer/app/mod.rs`, so `timer_toggle` opens the popup. A middle click goes to
    `App::timer_middle_click` instead.

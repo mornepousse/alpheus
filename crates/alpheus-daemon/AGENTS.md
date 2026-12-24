@@ -6,7 +6,7 @@ that name `App`).
 - Layer: L6, a root (a program). It may name any layer below; another root only by a row of `ALLOWED`
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: every crate below it; `alpheus-launch` and
   `alpheus-keyring-prompt` in its tests only.
-- Read first: `crates/alpheus-daemon/src/lib.rs`, `crates/alpheus-daemon/src/startup/mod.rs`,
+- Read first: `crates/alpheus-daemon/src/lib.rs`, `crates/alpheus-daemon/src/startup/run/mod.rs`,
   `crates/alpheus-daemon/src/features/mod.rs`.
 - Never in a log: a log line is a fixed word (the list is in the root `AGENTS.md`); each feature's guardrail pins its
   files.

@@ -48,7 +48,7 @@ fn the_answers_owners_are_called_under_a_guard() {
 /// withdraws it when the pointer left, and its owner never outlives its ask.
 #[test]
 fn a_tooltip_asks_last_and_is_withdrawn_with_its_pointer() {
-    let pointer = src("wayland/pointer.rs");
+    let pointer = src("wayland/input/pointer.rs");
     let fire = function_body(&pointer, "pub(crate) fn hover_fire(");
     assert!(fire.contains("app.popup.host().current().is_some()"), "a waiting ask is not replaced: {fire}");
     let menu = src("features/tray/menu_app.rs");
@@ -75,7 +75,7 @@ fn a_superseded_quick_ask_closes_unless_a_panel_took_its_place() {
 /// no ask an answer left waits for the next event.
 #[test]
 fn the_loop_settles_the_host_with_its_answers() {
-    let startup = src("startup/mod.rs");
+    let startup = src("startup/run/mod.rs");
     let body = function_body(&startup, "fn main_loop(");
     assert!(body.contains("host::settle(state, App::route_answers)") && !body.contains("host::refresh("), "{body}");
     let applier = src("shell/popup/applier.rs");

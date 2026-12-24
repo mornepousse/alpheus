@@ -1,9 +1,13 @@
-use super::feed::messages;
 use super::*;
+use crate::startup::feed::{DeferredRedraw, dispatch_msg, messages};
+use crate::startup::wanted::{keyboard_wanted_for, wanted};
 use crate::startup::windows_feed::{WindowsFeed, note_compositor_message};
 use alpheus_common::backends::sound::volume::Volume;
 use alpheus_compositor::state::example::example;
-use alpheus_config::{bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_kind::OsdKind};
+use alpheus_config::bar::needs::Needs;
+use alpheus_config::{
+    bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_config::OsdConfig, notify::osd_kind::OsdKind,
+};
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::resources::sample::Sample;
@@ -255,7 +259,7 @@ fn a_compositor_event_or_a_resources_tick_resets_the_clock() {
     assert_eq!(b.clock, Some(AFTER), "a resources tick follows the clock too, with no compositor event needed");
 }
 
-/// Replaces `App` (wayland/mod.rs, a real Wayland connection): counts
+/// Replaces `App` (wayland/app/mod.rs, a real Wayland connection): counts
 /// redraws instead of actually drawing.
 struct Counter {
     bar: Bar,

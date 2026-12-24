@@ -415,7 +415,8 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-vocab/src/vocab/timer.rs", 3),
     ("crates/alpheus-daemon/src/watch/reload.rs", 6),
     ("crates/alpheus-daemon/src/watch/scan.rs", 4),
-    ("crates/alpheus-daemon/src/wayland/mod.rs", 39),
+    ("crates/alpheus-daemon/src/wayland/app/mod.rs", 30),
+    ("crates/alpheus-daemon/src/wayland/app/surface/mod.rs", 9),
     ("crates/alpheus-keyring-prompt/src/app/mod.rs", 5),
     ("crates/alpheus-keyring-prompt/src/prompter/mod.rs", 2),
     ("crates/alpheus-keyring-prompt/src/props/mod.rs", 7),
@@ -447,7 +448,11 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
 /// Feature files, `mod.rs` aside, with bare `pub` items (workspace path, count).
 pub const BARE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/captures/app.rs", 1),
-    ("crates/alpheus-daemon/src/features/captures/screencopy.rs", 10),
+    ("crates/alpheus-daemon/src/features/captures/screencopy/capture_done.rs", 1),
+    ("crates/alpheus-daemon/src/features/captures/screencopy/capture_error.rs", 1),
+    ("crates/alpheus-daemon/src/features/captures/screencopy/frame_data/mod.rs", 2),
+    ("crates/alpheus-daemon/src/features/captures/screencopy/frame_data/pending_frame/mod.rs", 2),
+    ("crates/alpheus-daemon/src/features/captures/screencopy/frame_data/pending_frame/screencopy.rs", 4),
     ("crates/alpheus-daemon/src/features/captures/capture_mail.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/show/mod.rs", 3),
     ("crates/alpheus-daemon/src/features/launcher/host/mod.rs", 6),
@@ -501,7 +506,7 @@ pub const BARE_PUB: &[(&str, usize)] = &[
 /// are counted apart from `PUB_FIELDS`: the owner's decision of 2026-12-23. The figure only goes
 /// down, at the end of the restructuring, when a feature is reached through one field on `App`.
 pub const FEATURE_FIELDS: &[(&str, usize)] =
-    &[("crates/alpheus-daemon/src/features/tools/app/mod.rs", 1), ("crates/alpheus-daemon/src/wayland/mod.rs", 32)];
+    &[("crates/alpheus-daemon/src/features/tools/app/mod.rs", 1), ("crates/alpheus-daemon/src/wayland/app/mod.rs", 32)];
 
 /// Types whose fields must stay public (workspace path, count, why): a wire shape read whole by
 /// its consumers, where a method per field would only repeat the format.

@@ -176,7 +176,9 @@ A feature is two halves in two crates.
   bus and never `App`: the daemon is above it, so the compiler refuses.
 - **The glue** is the feature's folder in the daemon, `crates/alpheus-daemon/src/features/<name>/`:
   the files that name `App`, Wayland, the loop or the socket. It holds the feature's object in
-  one field of `App`, feeds it and carries out what it answers.
+  one field of `App`, feeds it and carries out what it answers. A feature whose glue is one file
+  is that file, `crates/alpheus-daemon/src/features/<name>.rs`, not a folder of one `mod.rs`
+  (`features/config_errors.rs`); the ratchets read either as the feature's entry file.
 
 **Leaves do not name each other.** Between crates the manifest says so. Inside a family crate
 (`alpheus-popups`, `alpheus-status`, `alpheus-notify`, `alpheus-shield`, `alpheus-settings`) the
@@ -258,7 +260,7 @@ fonts, connects to Wayland and builds `wayland::App` and the calloop `EventLoop`
 `insert_core_sources` adds the [mail](GLOSSARY.md#mail) channel, the clock and the
 resources timer; `start_modules` and `start_sources` start what the configured modules
 [need](GLOSSARY.md#needs); `start_guard` starts the signal thread; `main_loop` dispatches until
-`App::stop` is set, then `shut_down`. The loop lives in `startup/mod.rs`; `wayland/mod.rs` holds `App` and
+`App::stop` is set, then `shut_down`. The loop lives in `startup/run/mod.rs`; `wayland/app/mod.rs` holds `App` and
 the Wayland handlers.
 
 **The control center.** `crates/alpheus/src/main.rs` calls `app::run::run` (in `crates/alpheus-center/src`), which builds the `App`,
@@ -414,11 +416,11 @@ an answer joins the tail.
 #### The surface lookup
 
 `App::surface_id(&WlSurface) -> Option<SurfaceId>` (`wayland/surface_id.rs`) asks each owner's
-existing `owns*` in turn (the bars last: the only scan). The handlers of `wayland/layer.rs`
-(scale, closed, configure), `wayland/pointer.rs` and the keyboard's `leave` translate their
+existing `owns*` in turn (the bars last: the only scan). The handlers of `wayland/app/surface/layer.rs`
+(scale, closed, configure), `wayland/input/pointer.rs` and the keyboard's `leave` translate their
 callback, look the surface up before any guard and run one exhaustive `match SurfaceId`. A new
 surface kind that forgets a handler fails to compile. There is no stored registry: it would be a
-second copy of what each owner knows. `wayland/outputs.rs` and `seat.rs` are not surface
+second copy of what each owner knows. `wayland/app/surface/outputs.rs` and `seat.rs` are not surface
 callbacks (an output, a capability): they have no chain to replace.
 
 #### One session bus owner, one notification service
@@ -629,7 +631,7 @@ checked". Their figures only go down.
 | [Calendar](features/calendar.md) | `crates/alpheus-popups/src/calendar/` | `features/calendar/` |
 | [Captures](features/captures.md) | `crates/alpheus-captures/src/` | `features/captures/` |
 | [Clipboard](features/clipboard.md) | `crates/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
-| Configuration errors | `crates/alpheus-notify/src/config_errors/` | `features/config_errors/` |
+| Configuration errors | `crates/alpheus-notify/src/config_errors/` | `features/config_errors.rs` |
 | [Control center](features/control-center.md) (its terminal window) | `crates/alpheus-settings/src/center/` | `features/center/` |
 | [Displays](features/displays.md) | `crates/alpheus-displays/src/` | `features/displays/` |
 | Do not disturb | `crates/alpheus-notify/src/dnd.rs` | `features/dnd/` |
@@ -661,7 +663,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
 - **`startup/`** assembles the daemon and owns the loop ([Entry points](#entry-points)). It is glue
   because it names the calloop loop and `App`.
   - `startup/mail.rs` holds `Mail`, the one channel the other threads send the loop, and
-    `startup/mod.rs` holds `insert_core_sources`, whose callback matches each variant: `Mail::Bar` goes to
+    `startup/run/mod.rs` holds `insert_core_sources`, whose callback matches each variant: `Mail::Bar` goes to
     `App::on_bar_message`; the launcher's scan, the Tools reader, Shield's worker, the capture and
     wallpaper threads each reach their own feature; `Mail::Stop`, from the `guard` thread, ends the
     loop. The panic hook is installed before any thread starts
@@ -675,16 +677,16 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
     read it ("The feed orders"). `startup/route/outs.rs` has one `map_<feature>` per leaf: it maps
     the leaf's `Out` and decides nothing (`the_mappers_route_and_do_not_decide`).
   - `startup/feed.rs` keeps the bar to one redraw per loop pass ("From state to pixels" below);
-    `startup/stop.rs` is the shutdown.
+    `startup/run/stop.rs` is the shutdown.
   - `startup/bus/` is the daemon's side of the session bus: `BusApp` is the `bus` field of `App`,
     and `bus_output` tells the features what the connection delivered, in the order of `BUS_ORDER`
     (`startup/bus/order.rs`). The connection is `SessionConn`
     (`crates/alpheus-session-bus/src/conn/session_conn.rs`), the one owner ("One session bus owner,
     one notification service").
-- **`wayland/`** is `App` and the Wayland handlers (`wayland/mod.rs`). `wayland/surfaces.rs` places,
+- **`wayland/`** is `App` and the Wayland handlers (`wayland/app/mod.rs`). `wayland/app/surface/surfaces.rs` places,
   drops and draws one bar surface per output; `wayland/surface_id.rs` is the one lookup that says
-  whose surface an event is for ("The surface lookup"); `wayland/restore.rs` and
-  `wayland/clicks.rs` are pure decisions, tested without a connection.
+  whose surface an event is for ("The surface lookup"); `wayland/app/surface/restore.rs` and
+  `wayland/input/clicks.rs` are pure decisions, tested without a connection.
 - **`shell/`** is what every feature shares and none owns.
   - `shell/host/` is the popup and overlay host: a Wayland-free state machine and its applier
     (`refresh` and `settle` in `shell/host/apply.rs`). `main_loop` calls `settle` once after each
@@ -719,7 +721,7 @@ The order is state, then grid, then painter, and only the last one knows pixels.
 2. **One redraw per pass.** `on_message` (`startup/feed.rs`) applies a message and only raises the
    `dirty` flag. `main_loop` calls `after_dispatch` once after each dispatch; it redraws if the
    flag was raised, so a burst of messages paints once (`a_burst_of_messages_redraws_only_once`).
-3. **Grid.** `App::draw` (`wayland/surfaces.rs`) asks `Bar::grid`
+3. **Grid.** `App::draw` (`wayland/app/surface/surfaces.rs`) asks `Bar::grid`
    (`crates/alpheus-bar/src/layout/bar.rs`): each module's row of `MODULES` produces a
    [segment](GLOSSARY.md#segment), and the layout writes a `Grid` of cells, click zones and
    [blocks](GLOSSARY.md#block). The grid is the tested object. A grid equal to the last one drawn
@@ -735,12 +737,12 @@ The daemon is one event loop plus a few threads that block without a timeout:
 
 | Thread | What it does | Started in | Lives |
 |---|---|---|---|
-| main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/mod.rs`) | always |
-| `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/mod.rs`) | always |
+| main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/run/mod.rs`) | always |
+| `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/run/mod.rs`) | always |
 | `compositor` | one compositor session, read-only | `sources/compositor.rs` (`spawn_source`) | always |
 | `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound/session.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/session/start.rs` | when a domain is needed |
-| a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/mod.rs`) | always |
+| a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/run/mod.rs`) | always |
 | the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/spawn.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
 | `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/alpheus-launcher/src/files/preview/loader.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
 | `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/spawn.rs` | only while the Tools box is open |

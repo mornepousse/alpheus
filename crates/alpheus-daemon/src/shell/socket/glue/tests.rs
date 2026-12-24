@@ -1,16 +1,8 @@
 use super::*;
-use crate::shell::socket::MAX_CONNECTIONS;
-use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
-use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
-use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
-use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
-use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
-use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
-use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
-use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
-use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
-use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
+use crate::shell::socket::limits::MAX_CONNECTIONS;
+use alpheus_common::launcher_ipc::{
+    CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, PopupVerb, QuickVerb, ShieldVerb, TimerVerb, WallpaperVerb,
+};
 use std::io;
 
 /// Each verb to the one that answers it: the displays verbs to the output controller, never to

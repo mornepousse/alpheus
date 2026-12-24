@@ -53,7 +53,7 @@ impl Wheel {
     }
 
     /// Clears the continuous remainder and the notch accumulator: nothing
-    /// carries over to the next gesture. Called from wayland/mod.rs when
+    /// carries over to the next gesture. Called from wayland/app/mod.rs when
     /// Wayland says THIS wheel gesture is over — `wl_pointer::axis_source`
     /// at `AxisScroll::stop` (`axis_stop`, a touchpad lifted) and
     /// `wl_pointer::leave` (pointer left the surface) — otherwise a

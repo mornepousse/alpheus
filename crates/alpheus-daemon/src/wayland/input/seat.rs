@@ -4,7 +4,13 @@
 //! `Popups::lose_keyboard`.
 //! See: docs/ARCHITECTURE.md ("The core").
 
-use super::*;
+use smithay_client_toolkit::reexports::client::protocol::wl_seat;
+use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
+use smithay_client_toolkit::seat::pointer::ThemeSpec;
+use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
+
+use crate::wayland::app::App;
+use alpheus_base::log::write as log;
 
 impl SeatHandler for App {
     fn seat_state(&mut self) -> &mut SeatState {

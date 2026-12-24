@@ -3,10 +3,19 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core").
 
-use super::*;
+use crate::shell::overlay::CloseReason;
+use smithay_client_toolkit::compositor::CompositorHandler;
+use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
+use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
+use smithay_client_toolkit::shell::WaylandSurface;
+use smithay_client_toolkit::shell::wlr_layer::{LayerShellHandler, LayerSurface, LayerSurfaceConfigure};
+
 use crate::features::captures::{Lost, SelectOut};
 use crate::features::launcher::launcher_configured;
 use crate::shell::guard::guarded;
+use crate::wayland::app::App;
+use crate::wayland::app::surface::restore::should_restore_once;
+use crate::wayland::surface_id::SurfaceId;
 
 impl CompositorHandler for App {
     fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, f: i32) {

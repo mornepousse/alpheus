@@ -20,7 +20,7 @@ use std::time::Duration;
 /// docs/decisions.md, "Recording is the external tool's, driven and stopped by alpheus".
 pub const STOP_LIMIT: Duration = Duration::from_secs(2);
 
-/// Whether a recording runs. The signal guard reads it (`startup/mod.rs`): a daemon asked to stop while
+/// Whether a recording runs. The signal guard reads it (`startup/run/mod.rs`): a daemon asked to stop while
 /// it records is given `STOP_LIMIT` more before its exit is forced, so the recorder can finish.
 pub static LIVE: AtomicBool = AtomicBool::new(false);
 

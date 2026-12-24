@@ -934,7 +934,7 @@ would then share inotify watch descriptors (one inode, one descriptor), and re-a
 the other. An alias the paths do not show (a symlink, a bind mount) is caught when the watch arms: the
 flag is then not watched and the unwatched mode applies.
 
-Date: 2026-11-21 · Source: tests `a_flag_sharing_the_config_directory_is_refused` and `the_flag_location_is_compared_after_lexical_normalisation` (`startup/tests.rs`); `resolve_shield`
+Date: 2026-11-21 · Source: tests `a_flag_sharing_the_config_directory_is_refused` and `the_flag_location_is_compared_after_lexical_normalisation` (`startup/run/tests.rs`); `resolve_shield`
 
 Status: awaiting confirmation at the trial
 
@@ -1840,8 +1840,8 @@ The only new dependency of the captures is `png` with its default features off (
 `flate2` over `miniz_oxide`; no image-format zoo, no `image` crate): about 78 KB in the stripped
 daemon, measured back to back against the commit before it. A capture lives in its own shm pool,
 dropped the moment the compositor answers, so the bar's pool never grows by a screenshot and a cycle
-leaves the anonymous memory where it was. One file, `features/captures/screencopy.rs`, speaks the screencopy
-protocol.
+leaves the anonymous memory where it was. One folder, `features/captures/screencopy/` (one file until 2026-12-24),
+speaks the screencopy protocol.
 
 Date: 2026-11-24 · Source: tests `encode_png_round_trips_a_small_image`, `a_wrong_size_is_refused` (`crates/alpheus-captures/src/pixels/tests/encode.rs`), `a_capture_cycle_gives_its_memory_back` and `capture_output_returns_a_frame_of_the_output_size` (`tests/screencopy_headless.rs`), `screencopy_only_in_screencopy_rs` (`tests/guardrails.rs`)
 
@@ -1912,10 +1912,11 @@ Date: 2026-11-24 · Source: tests `a_pick_settles_grabs_the_screen_then_opens_th
 
 ### Only screencopy.rs names the capture protocol
 
-`zwlr_screencopy_manager_v1` is named in one file, `features/captures/screencopy.rs`, which captures one
+`zwlr_screencopy_manager_v1` is named in one place, `features/captures/screencopy/` (one file until 2026-12-24,
+since then a folder with one public type a file), which captures one
 output into its own short-lived shm pool and answers ready or failed; everything else of the
 captures sees a `Frame`. The external recorder speaks the protocol itself, in its own process: alpheus
-never records through it. A later move to `ext-image-copy-capture` then touches one file.
+never records through it. A later move to `ext-image-copy-capture` then touches one folder.
 
 Date: 2026-11-25 · Source: test `screencopy_only_in_screencopy_rs` (`tests/guardrails.rs`)
 
@@ -1960,7 +1961,7 @@ running then is let go, never killed (a kill would leave its file unplayable), a
 logged as not confirmed. An ending at shutdown is a log word only, never a notice: the notification
 server is alpheus's own and stops with the daemon, so nobody would see it. Nothing is persisted: a recording is never adopted after a restart.
 
-Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`crates/alpheus-captures/src/output/tests/record.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`crates/alpheus-status/src/privacy/tests/indicators.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`crates/alpheus-launcher/src/tools/catalog/tests/catalog.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
+Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`crates/alpheus-captures/src/output/tests/record.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`crates/alpheus-status/src/privacy/tests/indicators.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/run/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`crates/alpheus-launcher/src/tools/catalog/tests/catalog.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
 
 ### Large blocks are always mapped on their own
 
@@ -1977,7 +1978,7 @@ and elsewhere only where a block that large is allocated. The memory suite is th
 other figure rose with it: `startup_pss_per_source` reads the same on both sides, 3 runs each. A
 user's `GLIBC_TUNABLES=glibc.malloc.mmap_threshold=…` is overridden by this call.
 
-Date: 2026-11-24 · Source: `limit_malloc_arenas` (`startup/mod.rs`), test `at_rest_no_wakeups_after_a_screen_capture` (`tests/memory.rs`)
+Date: 2026-11-24 · Source: `limit_malloc_arenas` (`startup/run/mod.rs`), test `at_rest_no_wakeups_after_a_screen_capture` (`tests/memory.rs`)
 
 ### Only the user's own processes are offered, and a reused pid is never signalled
 
@@ -2275,7 +2276,7 @@ snapshot, but it publishes nothing, so the main loop does not wake. The
 Caps Lock and Num Lock indicators are left out: no source is both event-driven and private without
 keyboard focus (see the spec).
 
-Date: 2026-11-27 · Source: tests `mango_the_monitors_carry_keymode_and_keyboardlayout`, `mango_layout_comes_from_the_active_monitor`, `mango_without_keyboard_publishes_no_layout_nor_mode` (`crates/alpheus-compositor/src/models/mango/tests.rs`), `a_layout_change_without_keyboard_publishes_nothing`, `a_layout_change_with_keyboard_publishes_it` (`crates/alpheus-compositor/src/sessions/tests/mango.rs`), `keyboard_wanted_follows_needs` (`startup/tests.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
+Date: 2026-11-27 · Source: tests `mango_the_monitors_carry_keymode_and_keyboardlayout`, `mango_layout_comes_from_the_active_monitor`, `mango_without_keyboard_publishes_no_layout_nor_mode` (`crates/alpheus-compositor/src/models/mango/tests.rs`), `a_layout_change_without_keyboard_publishes_nothing`, `a_layout_change_with_keyboard_publishes_it` (`crates/alpheus-compositor/src/sessions/tests/mango.rs`), `keyboard_wanted_follows_needs` (`startup/run/tests.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
 
 ### Sway is asked for its inputs once per session, and only with the keyboard
 
@@ -2311,7 +2312,7 @@ pill's rules (`osd::Passive`): the first state after its source (re)starts is th
 grace follows, a source going down takes a new baseline. Bluetooth shows on a power flip only,
 never a device, and no pill or log line names a device or a profile.
 
-Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`crates/alpheus-config/src/bar/tests/osd_config.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`crates/alpheus-status/src/osd/tests/passive.rs`, `crates/alpheus-status/src/osd/tests/kinds.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
+Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`crates/alpheus-config/src/bar/tests/osd_config.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/run/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`crates/alpheus-status/src/osd/tests/passive.rs`, `crates/alpheus-status/src/osd/tests/kinds.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
 
 ### A user binding replaces a module's default for that button only; a verb runs no new command
 
@@ -3061,7 +3062,7 @@ Date: 2026-12-22 · Source: `features/{shield,dnd,failed,quick}` tests, `the_rou
 
 ### Feature-object fields of `App` are counted apart (owner's decision, 2026-12-23)
 
-The visibility ratchet of `wayland/mod.rs` counted every non-private field, so the fields typed `crate::features::..` (a feature's object held by `App`) filled the room that wire and handle fields need, and two leaves (`CalendarApp`, `ResourcesApp`) would have stayed inside `Popups` to stay under 70. The ratchet now counts those fields apart: `FEATURE_FIELDS` (per file, `wayland/mod.rs` 31, three other files 1 each) only goes down, at the end of the restructuring, when a feature is reached through one field; `PUB_FIELDS` keeps the wire and handle fields and `wayland/mod.rs` is re-baselined from 70 to 39, also only down. The two leaves above get their own `App` fields as the owner allowed, which raises `FEATURE_FIELDS` of `wayland/mod.rs` to 33 once, in the commit that adds them.
+The visibility ratchet of `wayland/app/mod.rs` counted every non-private field, so the fields typed `crate::features::..` (a feature's object held by `App`) filled the room that wire and handle fields need, and two leaves (`CalendarApp`, `ResourcesApp`) would have stayed inside `Popups` to stay under 70. The ratchet now counts those fields apart: `FEATURE_FIELDS` (per file, `wayland/app/mod.rs` 31, three other files 1 each) only goes down, at the end of the restructuring, when a feature is reached through one field; `PUB_FIELDS` keeps the wire and handle fields and `wayland/app/mod.rs` is re-baselined from 70 to 39, also only down. The two leaves above get their own `App` fields as the owner allowed, which raises `FEATURE_FIELDS` of `wayland/app/mod.rs` to 33 once, in the commit that adds them.
 
 Date: 2026-12-23 · Source: `tests/ratchets/visibility.rs` (`no_struct_gets_a_new_feature_field`, `a_field_typed_by_a_feature_is_counted_apart`)
 

@@ -138,7 +138,7 @@ pub fn minutes_text(minutes: u64) -> String { /* ... */ }
 fn minutes_text(minutes: u64) -> String { /* ... */ }
 ```
 
-In `timer/app/mod.rs`, `timer_check_clock` is `pub(crate)` because `startup/mod.rs` calls it, and
+In `timer/app/mod.rs`, `timer_check_clock` is `pub(crate)` because `startup/run/mod.rs` calls it, and
 `timer_chip`, which only the timer's own code calls, is private.
 
 ### 5. File size

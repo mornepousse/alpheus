@@ -4,6 +4,65 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# shell/socket/: the socket's file had four public types and is cut one type a file: `limits.rs`, `progress.rs`,
+# `pending/mod.rs` (`Pending`), `pending/conn/mod.rs` (`Conn`), `pending/conn/server.rs` (`Server`); `socket/mod.rs` is a
+# list. The guard that held the one bind call to `shell/socket/mod.rs` holds it to the file that holds `Server`, by its
+# name, and says that this file declares `Server`: same needle, same files read, still one call in the whole daemon
+# (owner's decision of 2026-12-24). The log guard's exception for the read error's reply names the file that holds `Conn`.
+[crates/alpheus-daemon/tests/guardrails.rs]
+("shell/socket/mod.rs", "read: {e}" => ("shell/socket/pending/conn/mod.rs", "read: {e}"
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+assert_eq!(name, "shell/socket/mod.rs", "a listening socket bound in {name}"); => assert_eq!(name, "shell/socket/pending/conn/server.rs", "a listening socket bound in {name}"); assert!(prod.contains("pub struct Server {"), "the file that binds the socket holds `Server`");
+[]
+# features/captures/screencopy/: the protocol's file had five public types and is a folder, one type a file
+# (`capture_error.rs`, `capture_done.rs`, `transform.rs`, `frame_data/mod.rs`, `frame_data/pending_frame/mod.rs`,
+# `frame_data/pending_frame/screencopy.rs`). The guard that held the protocol's names to that one file holds them to
+# that one folder: same needles, same files read, no other exception (owner's decision of 2026-12-24). The guard that
+# read `cancel` reads it in the file that holds `PendingFrame`.
+[crates/alpheus-daemon/tests/guardrails_captures.rs]
+features/captures/screencopy.rs => features/captures/screencopy/frame_data/pending_frame/mod.rs
+[crates/alpheus-daemon/tests/guardrails.rs]
+assert_eq!(name, SCREENCOPY_PROTOCOL_FILE, "\"{token}\" outside the protocol file"); seen = true; } } } assert!(seen, "the protocol file names the protocol"); => assert!(name.starts_with(SCREENCOPY_PROTOCOL_FOLDER), "\"{token}\" outside the protocol folder: {name}"); seen = true; } } } assert!(seen, "the protocol folder names the protocol");
+[]
+# features/config_errors.rs: a feature whose glue is one file is that file, not a folder of one `mod.rs`. The ratchets
+# that read each feature's `mod.rs` read its entry file (`feature_entries`: `features/<name>/mod.rs`, or
+# `features/<name>.rs`), and a name is a feature when it is a folder or such a file (`is_a_feature`). Three test bodies
+# changed their path resolution, by the owner's decision of 2026-12-24; no assertion, count or message changed.
+[crates/alpheus-daemon/tests/ratchets.rs]
+for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten().filter(|e| e.path().is_dir()) { let text = std::fs::read_to_string(entry.path().join("mod.rs")).unwrap_or_else(|_| panic!("{:?} has no mod.rs", entry.path())); => for (_, entry) in feature_entries() { let text = std::fs::read_to_string(&entry).unwrap_or_else(|_| panic!("{entry:?} has no mod.rs"));
+let is_feature = |name: &str| daemon().join("src/features").join(name).is_dir() || folded(name).is_some(); => let is_feature = |name: &str| is_a_feature(name) || folded(name).is_some();
+[crates/alpheus-daemon/tests/ratchets/leaf_crates.rs]
+let is_feature = |name: &str| super::daemon().join("src/features").join(name).is_dir(); => let is_feature = super::is_a_feature;
+[]
+# wayland/: the role's `mod.rs` is a list. `App` is `wayland/app/mod.rs`, and what reads its private fields is below it:
+# `app/build.rs` (`Bindings` and `App::new`), `app/loop_hooks.rs`, `app/globals.rs` and the bars' surfaces in
+# `app/surface/` (`Surface` in its `mod.rs`; `surfaces.rs`, `layer.rs`, `outputs.rs`, `placing.rs`, `restore.rs`). The
+# seat and the pointer are `wayland/input/` (`pointer.rs`, `clicks.rs`, `seat.rs`, and `hover_app.rs`, the former
+# `hover_app/mod.rs`). `position_by` and `bar_index` are `wayland/find.rs`. A guard reads each file at its new path;
+# the clipboard's binding is read in the file that holds `App::new` (that pair first, the paths after).
+[crates/alpheus-daemon/tests/]
+let wayland = src("wayland/mod.rs"); let at = wayland.find("let clipboard =") => let wayland = src("wayland/app/build.rs"); let at = wayland.find("let clipboard =")
+wayland/pointer.rs => wayland/input/pointer.rs
+wayland/seat.rs => wayland/input/seat.rs
+wayland/hover_app/mod.rs => wayland/input/hover_app.rs
+wayland/outputs.rs => wayland/app/surface/outputs.rs
+wayland/layer.rs => wayland/app/surface/layer.rs
+wayland/mod.rs => wayland/app/mod.rs
+[]
+# startup/: the assembly, the loop and the stop left `startup/mod.rs`, which is the role's list, for `startup/run/`
+# (`mod.rs`, `stop.rs` and `tests.rs`, children that read `Core`'s and `Plan`'s private fields). A guard that read one of
+# the three files reads it at its new path. The longer path wraps three calls, to which rustfmt gives a trailing comma:
+# those pairs come first, the paths after. For the older pairs scoped to the test file's old path, a pair gives the base
+# text back directly.
+[crates/alpheus-daemon/tests/]
+.expect("startup/mod.rs").1); => .expect("startup/run/mod.rs").1,);
+.expect("startup/stop.rs").1); => .expect("startup/run/stop.rs").1,);
+startup/mod.rs => startup/run/mod.rs
+startup/stop.rs => startup/run/stop.rs
+[crates/alpheus-daemon/src/startup/run/tests.rs]
+alpheus_bar::modules::Needs => alpheus_config::bar::needs::Needs
+alpheus_captures::model::record::STOP_LIMIT => alpheus_captures::output::record::STOP_LIMIT
+[]
 # shell/: the popup's four small public types left `popup/mod.rs` for a file each (`popup_close.rs`, `input.rs`,
 # `menu_body.rs`, `popup_body.rs`; `OpenPopup` and `Keyboard` stay: their private fields are read by the folder's files);
 # `popup/verb/click.rs` holds `Click` and its resolution, `socket/glue/cap.rs` the cap on connections (both folders keep

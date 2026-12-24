@@ -1,12 +1,18 @@
 //! The pure decisions of a press on the bar: the launcher button, a tray menu closed by the button
 //! that opened it, and the compositor's `done` racing the press that follows.
 //!
-//! A move out of `wayland/mod.rs`, kept verbatim (items now `pub(super)`): the ceiling of that file
+//! A move out of `wayland/app/mod.rs`, kept verbatim (items now `pub(in crate::wayland)`): the ceiling of that file
 //! only goes down.
 //!
 //! See: docs/decisions.md.
 
-use super::*;
+use alpheus_bar::input::button::{self, Button};
+use alpheus_bar::input::popup_pointer::PopupPointer;
+use alpheus_bar::input::wheel::Wheel;
+use alpheus_sources::session::tray::item_key::ItemKey;
+use alpheus_vocab::vocab::ModulePopup;
+use smithay_client_toolkit::seat::pointer::PointerEventKind;
+use std::time::{Duration, Instant};
 
 /// What a press on the bar does, decided purely (tested without Wayland):
 /// the launcher button toggles the launcher, UNLESS this very press just
@@ -14,7 +20,7 @@ use super::*;
 /// `click`) — then it is swallowed instead of reopening it. Anywhere else,
 /// the bar's own action (`actions::click::click`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ClickDecision {
+pub(in crate::wayland) enum ClickDecision {
     ToggleLauncher,
     Nothing,
     RunBarAction,
@@ -27,9 +33,9 @@ pub(super) enum ClickDecision {
 /// and when it closed) makes that press still only-closing: the same icon, a button `closes_own_
 /// menu` would also have accepted (its own opening button, or a right click), within `
 /// RECENT_CLOSE_WINDOW` of the close.
-pub(super) const RECENT_CLOSE_WINDOW: Duration = Duration::from_millis(300);
+pub(in crate::wayland) const RECENT_CLOSE_WINDOW: Duration = Duration::from_millis(300);
 
-pub(super) fn decide_click(toggles_launcher: bool, launcher_was_open: bool) -> ClickDecision {
+pub(in crate::wayland) fn decide_click(toggles_launcher: bool, launcher_was_open: bool) -> ClickDecision {
     match (toggles_launcher, launcher_was_open) {
         (true, false) => ClickDecision::ToggleLauncher,
         (true, true) => ClickDecision::Nothing,
@@ -44,7 +50,7 @@ pub(super) fn decide_click(toggles_launcher: bool, launcher_was_open: bool) -> C
 /// own on the press), is closed the same way: the same left click again, no new Activate, no
 /// flicker. See docs/decisions.md, "A tray menu is closed by the button that opened it, or by any
 /// right click".
-pub(super) fn closes_own_menu(
+pub(in crate::wayland) fn closes_own_menu(
     menu_shown_for: Option<&ItemKey>,
     pressed_icon: Option<&ItemKey>,
     b: Option<Button>,
@@ -53,7 +59,7 @@ pub(super) fn closes_own_menu(
     menu_shown_for.is_some() && menu_shown_for == pressed_icon && b.is_some() && (b == Some(Button::Right) || b == opened_by)
 }
 
-pub(super) fn closed_recently(
+pub(in crate::wayland) fn closed_recently(
     record: Option<&(ItemKey, Button, Instant)>,
     pressed_icon: Option<&ItemKey>,
     b: Option<Button>,
@@ -77,7 +83,7 @@ pub(crate) fn closed_by_done(record: &mut Option<(ModulePopup, Instant)>, presse
 }
 
 /// A pointer event as the popup sees it; the wheel goes through the bar's `Wheel` (notches).
-pub(super) fn popup_pointer_kind(wheel: &mut Wheel, kind: &PointerEventKind) -> Option<PopupPointer> {
+pub(in crate::wayland) fn popup_pointer_kind(wheel: &mut Wheel, kind: &PointerEventKind) -> Option<PopupPointer> {
     match kind {
         PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => Some(PopupPointer::Motion),
         PointerEventKind::Leave { .. } => Some(PopupPointer::Leave),

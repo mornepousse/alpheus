@@ -7,7 +7,7 @@
 //! See: docs/features/captures.md, docs/decisions.md ("A capture never touches the clipboard unless
 //! it succeeded")
 
-use super::screencopy::transform_of;
+use super::screencopy::transform::transform_of;
 use super::select_app::{fill_rect, guarded, lay_over};
 use crate::shell::host::OpenAsk;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};

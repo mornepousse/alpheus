@@ -60,7 +60,7 @@ Two files in `crates/alpheus-daemon/src/features/calendar/`:
   the current local time, the locale's first day and `[clock] week_numbers`, opens the popup and
   paints it; `calendar_scroll` moves the month and repaints.
 
-**The path of a click.** The bar's click handler (`App::click` in `wayland/mod.rs`) finds the clock's
+**The path of a click.** The bar's click handler (`App::click` in `wayland/app/mod.rs`) finds the clock's
 zone and calls the popup table's `toggle` for it, which is `calendar_toggle`. Inside the popup a key
 reaches `calendar_key` and a wheel step `calendar_pointer`; both end in `calendar_scroll`, or in
 `popup_close` for Esc.

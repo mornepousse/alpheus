@@ -2,7 +2,7 @@
 //!
 //! Never: carry a decision of the mode: a step says what to do, the leaf already decided.
 
-use crate::shell::socket::Pending;
+use crate::shell::socket::pending::Pending;
 use alpheus_shield::shield::notice_kind::NoticeKind;
 use alpheus_shield::shield::run::job::Job;
 use alpheus_shield::shield::state::edge::Edge;

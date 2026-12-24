@@ -12,7 +12,7 @@ use alpheus_popups::calendar::{Calendar, locale_first_day};
 use alpheus_quick::panel::focus_of;
 
 impl App {
-    /// A press on its module (`click`, wayland/mod.rs): asks to open `p` under `anchor`, or closes
+    /// A press on its module (`click`, wayland/app/mod.rs): asks to open `p` under `anchor`, or closes
     /// it when it is open. `target` is the zone pressed (the quick panel's section).
     pub(crate) fn module_toggle(&mut self, p: ModulePopup, anchor: Anchor, target: &Target) {
         match p {

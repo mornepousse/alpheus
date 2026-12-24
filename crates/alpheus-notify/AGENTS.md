@@ -9,7 +9,7 @@ failed-units notice, the captive portal, the configuration errors.
   `crates/alpheus-notify/src/dnd.rs`.
 - Its glue (the files that name `App`, Wayland, the loop, the socket): `crates/alpheus-daemon/src/features/notify/`,
   `crates/alpheus-daemon/src/features/dnd/`, `crates/alpheus-daemon/src/features/failed/`,
-  `crates/alpheus-daemon/src/features/portal/`, `crates/alpheus-daemon/src/features/config_errors/`.
+  `crates/alpheus-daemon/src/features/portal/`, `crates/alpheus-daemon/src/features/config_errors.rs`.
 - Never in a log: an app's name, a notification's text, a unit name, a portal's address.
 
 ## Tests

@@ -6,7 +6,7 @@
 //!
 //! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
-use super::App;
+use crate::wayland::app::App;
 use smithay_client_toolkit::reexports::client::globals::{BindError, GlobalList};
 use smithay_client_toolkit::reexports::client::{Dispatch, Proxy, QueueHandle};
 use smithay_client_toolkit::registry::RegistryState;

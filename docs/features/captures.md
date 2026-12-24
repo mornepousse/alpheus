@@ -139,8 +139,8 @@ On a compositor that fades layer surfaces, see
   notice; start the external tool or the recorder and watch their pidfds (`capture_child_ready`), stop
   the recorder, light the privacy glyph. The frame and the worker's ending come back through the
   loop's mail (`Mail::Capture`), a child's end through its pidfd.
-- `features/captures/screencopy.rs`: the only file that speaks `zwlr_screencopy_manager_v1`. One frame in
-  its own short-lived shm pool, dropped at the answer; a `PendingFrame` can be cancelled.
+- `features/captures/screencopy/`: the only folder that speaks `zwlr_screencopy_manager_v1`, one public type a
+  file. One frame in its own short-lived shm pool, dropped at the answer; a `PendingFrame` can be cancelled.
 - `alpheus-captures/select/selection.rs` and `select_app/mod.rs`: the selector's model and its Overlay layer surface.
 - `alpheus-captures/output/deliver.rs`: the worker's job on the short-lived `alpheus-capture` thread: cut the area,
   encode the PNG (`encode.rs`, the `png` crate), copy or save it. The copy writes the PNG to a

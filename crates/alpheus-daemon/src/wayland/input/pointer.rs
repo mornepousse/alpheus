@@ -3,9 +3,29 @@
 //! Never: run anything from here but through `click`, which keeps to the allowlist.
 //! See: docs/features/bar.md.
 
-use super::*;
+use crate::features::tray::{HoverChange, HoverKey, HoverRef};
+use crate::shell::overlay::CloseReason;
+use crate::shell::popup::input::Input;
+use crate::shell::popup::popup_body::PopupBody;
+use crate::shell::popup::popup_close::PopupClose;
+use alpheus_bar::input::button::{self};
+use alpheus_bar::input::wheel::{self};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::paint::{self};
+use alpheus_vocab::vocab::Anchor as PopupAnchor;
+use smithay_client_toolkit::reexports::client::protocol::wl_pointer;
+use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
+use smithay_client_toolkit::seat::pointer::{AxisScroll, CursorIcon, PointerEvent, PointerEventKind, PointerHandler};
+use smithay_client_toolkit::shell::WaylandSurface;
+use std::time::Instant;
+
 use crate::features::captures::crosshair;
 use crate::shell::host::{OpenAsk, PopupAsk};
+use crate::wayland::app::App;
+use crate::wayland::find::{bar_index, position_by};
+use crate::wayland::input::clicks::{closed_recently, closes_own_menu, popup_pointer_kind};
+use crate::wayland::surface_id::SurfaceId;
+use alpheus_base::log::write as log;
 use alpheus_vocab::vocab::PopupKind;
 
 impl PointerHandler for App {
@@ -269,7 +289,7 @@ impl App {
     /// A module's tooltip, armed or shown, is anchored to its cells: when a redraw moved them (a
     /// wider volume, a new window title) or dropped them, it goes, as a moved tray icon's does.
     /// Read from the grid just painted; nothing at all while no module is hovered.
-    pub(super) fn hover_module_moved(&mut self) {
+    pub(in crate::wayland) fn hover_module_moved(&mut self) {
         let Some((key @ HoverRef::Module(_), anchor)) = self.hover.target() else { return };
         let Some(surface) = self.hover.surface() else { return };
         let moved = match bar_index(&self.surfaces, surface).and_then(|i| self.surfaces[i].last.as_ref()) {

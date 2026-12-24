@@ -278,7 +278,7 @@ pub fn differences(found: &[(String, usize, usize)], rows: &[(&str, usize, usize
 
 #[test]
 fn features_touch_no_foreign_state() {
-    let src = std::fs::read_to_string(super::daemon().join("src/wayland/mod.rs")).unwrap();
+    let src = std::fs::read_to_string(super::daemon().join("src/wayland/app/mod.rs")).unwrap();
     let fields = object_fields(&src);
     assert!(fields.len() > 20, "App's feature fields were not found");
     let known = super::submodules();
@@ -389,7 +389,7 @@ fn an_accessor_of_a_feature_object_on_app_is_found() {
 
 #[test]
 fn app_hands_out_no_feature_object() {
-    let src = std::fs::read_to_string(super::daemon().join("src/wayland/mod.rs")).unwrap();
+    let src = std::fs::read_to_string(super::daemon().join("src/wayland/app/mod.rs")).unwrap();
     let objects = object_types(&src);
     assert!(objects.len() > 20, "App's object types were not found");
     let mut said = Vec::new();

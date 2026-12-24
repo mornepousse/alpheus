@@ -3,7 +3,10 @@
 //!
 //! See: docs/decisions.md.
 
-use super::*;
+use smithay_client_toolkit::reexports::client::protocol::wl_shm;
+use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
+
+use alpheus_base::log::write as log;
 
 /// Starting pool size (`App::new`): never taken back below this, so as not
 /// to keep recreating the pool around a tiny screen or when it's already at

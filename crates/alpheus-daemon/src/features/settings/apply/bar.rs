@@ -56,7 +56,7 @@ pub(super) fn apply(app: &mut App, key: &'static Key) -> Applied {
         && let Some(handle) = app.loop_handle.clone()
     {
         let seconds = wants_seconds(&app.bar.config);
-        app.settings.clock.follow(&handle, seconds, crate::startup::clock_source);
+        app.settings.clock.follow(&handle, seconds, crate::startup::run::clock_source);
     }
     if steps.reader && app.bar.config.modules.contains(&ModuleId::Resources) {
         app.settings.reader = Some(app.bar.config.resources.clone());

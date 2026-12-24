@@ -36,7 +36,7 @@ use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 use wallpaper_lists::WALLPAPER_PURE;
-use word_lists::{OSD_LOG_PLACEHOLDERS, OTHER_WRITES};
+use word_lists::{ERROR_PLACEHOLDERS, OSD_LOG_PLACEHOLDERS, OTHER_WRITES};
 
 use alpheus_bar::input::actions::{bound::Bound, bound::bound, command, run::run};
 use alpheus_bar::input::button::Button;
@@ -432,7 +432,7 @@ fn connection_allowed_anywhere_in_sources_not_just_hypr_and_niri() {
     assert!(compositor_connection_allowed("sources/niri.rs"));
     assert!(compositor_connection_allowed("sources/compositor.rs"), "not only the two named files");
     assert!(compositor_connection_allowed("sources/future/submodule.rs"), "even nested deeper");
-    assert!(!compositor_connection_allowed("wayland/mod.rs"));
+    assert!(!compositor_connection_allowed("wayland/app/mod.rs"));
     assert!(!compositor_connection_allowed("painter/mod.rs"));
 }
 
@@ -499,7 +499,7 @@ fn the_daemon_only_reads_from_the_compositor() {
 /// roundtrip at startup) would leave its debounce unarmed until the next hotplug.
 #[test]
 fn the_displays_timer_is_synced_once_the_loop_exists() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/run/mod.rs")).unwrap();
     let prod = production_code(&text);
     let set = "state.loop_handle = Some(handle.clone());";
     let at = prod.find(set).unwrap_or_else(|| panic!("{set} not found in startup.rs"));
@@ -510,9 +510,9 @@ fn the_displays_timer_is_synced_once_the_loop_exists() {
 /// output manager) still exists, before the connection's last flush carries it.
 #[test]
 fn the_displays_are_restored_before_the_app_is_dropped() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/stop.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/run/stop.rs")).unwrap();
     let prod = production_code(&text);
-    let body = &prod[prod.find("fn shut_down(").expect("shut_down in startup/stop.rs")..];
+    let body = &prod[prod.find("fn shut_down(").expect("shut_down in startup/run/stop.rs")..];
     let at = |needle: &str| body.find(needle).unwrap_or_else(|| panic!("{needle} not found in shut_down"));
     let restore = at("d.shutdown(");
     assert!(restore < at("drop(core.state);"), "restored before the app is dropped");
@@ -542,10 +542,10 @@ fn outputs_protocol_only_in_wlr_rs() {
     assert!(seen, "the protocol file names the protocol");
 }
 
-/// The only file that speaks `zwlr_screencopy_manager_v1`.
-const SCREENCOPY_PROTOCOL_FILE: &str = "features/captures/screencopy.rs";
+/// The only folder that speaks `zwlr_screencopy_manager_v1`.
+const SCREENCOPY_PROTOCOL_FOLDER: &str = "features/captures/screencopy/";
 
-/// One file speaks the screencopy protocol; the rest of the daemon only sees a `Frame`.
+/// One folder speaks the screencopy protocol; the rest of the daemon only sees a `Frame`.
 #[test]
 fn screencopy_only_in_screencopy_rs() {
     let mut seen = false;
@@ -553,12 +553,12 @@ fn screencopy_only_in_screencopy_rs() {
         let name = relative_path(&p);
         for token in ["zwlr_screencopy", "ZwlrScreencopy"] {
             if t.contains(token) {
-                assert_eq!(name, SCREENCOPY_PROTOCOL_FILE, "\"{token}\" outside the protocol file");
+                assert!(name.starts_with(SCREENCOPY_PROTOCOL_FOLDER), "\"{token}\" outside the protocol folder: {name}");
                 seen = true;
             }
         }
     }
-    assert!(seen, "the protocol file names the protocol");
+    assert!(seen, "the protocol folder names the protocol");
 }
 
 /// No output power management anywhere in alpheus, never a screen powered off (`dpms` is already a forbidden word in the daemon).
@@ -688,7 +688,7 @@ fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
 /// autosave) through its close, guarded, before the surfaces go.
 #[test]
 fn shutting_down_closes_and_saves_the_pad() {
-    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "startup/stop.rs").expect("startup/stop.rs");
+    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "startup/run/stop.rs").expect("startup/run/stop.rs");
     let prod = production_code_without_comments(&text);
     let body = function_body(&prod, "fn shut_down(");
     let close = body.find("notes_guarded(\"shutdown\", |app| app.notes_close(").expect("shut_down closes the pad, guarded");
@@ -728,7 +728,7 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 /// there must close the launcher, never take the bar down with it.
 ///
 /// The keyboard moved out of `OpenLauncher` into `App`, shared with a grabbing popup: `new_capability`/`remove_capability`/
-/// `remove_seat` (wayland/seat.rs) now call the shared `keyboard_acquire`/`Keyboard::lost` (popup/keyboard.rs), which only touch
+/// `remove_seat` (wayland/input/seat.rs) now call the shared `keyboard_acquire`/`Keyboard::lost` (popup/keyboard.rs), which only touch
 /// Wayland/seat state, not the launcher's model — nothing there to guard anymore. The guard moved with the actual launcher
 /// calls: `popup/keyboard.rs`'s `key_event` (every keypress, including `update_modifiers`'s own `self.keyboard.mods` write,
 /// touches no launcher state and needs none either) dispatches to the launcher only for its `KeyTo::Launcher` branch, guarded
@@ -739,7 +739,7 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 #[test]
 fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
     let files = source_files();
-    let wayland_prod = production_code_without_comments(&files.iter().find(|f| relative_path(&f.0) == "wayland/seat.rs").unwrap().1);
+    let wayland_prod = production_code_without_comments(&files.iter().find(|f| relative_path(&f.0) == "wayland/input/seat.rs").unwrap().1);
     for (func, call) in
         [("fn new_capability(", "keyboard_acquire"), ("fn remove_capability(", ".lose_keyboard"), ("fn remove_seat(", ".lose_keyboard")]
     {
@@ -792,7 +792,7 @@ fn keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call() {
 /// briefly shared by two bars — or the wrong bar (or none) gets reset, left stuck holding the user's
 /// keyboard. No fake Wayland surface exists to build two same-named bars in a unit test (the
 /// identity-vs-name LOGIC itself is unit-tested generically, `position_by_goes_by_the_projected_
-/// identity_never_a_shared_name` in `wayland/mod.rs`), so this checks the one thing that would
+/// identity_never_a_shared_name` in `wayland/tests.rs`), so this checks the one thing that would
 /// actually regress production code: a `.name ==` comparison reappearing in the parent lookup.
 #[test]
 fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
@@ -810,7 +810,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     );
 }
 
-/// `hover_fire` (wayland/pointer.rs) must not re-locate its bar
+/// `hover_fire` (wayland/input/pointer.rs) must not re-locate its bar
 /// by `s.name == anchor.output` — the same stale-name problem as above, reached from the tooltip's
 /// own deferred timer (up to ½ s after `hover_moved` armed it) instead of an output going away.
 /// It carries the surface's identity from `hover_moved`, which knows the exact surface,
@@ -820,7 +820,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
 #[test]
 fn hover_fire_finds_its_bar_by_surface_identity_never_by_name() {
     let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/pointer.rs").expect("wayland/pointer.rs").1;
+    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/input/pointer.rs").expect("wayland/input/pointer.rs").1;
     let prod = production_code_without_comments(wayland);
     let hover_fire = function_body(&prod, "pub(crate) fn hover_fire(");
     assert!(!hover_fire.contains(".name =="), "hover_fire must not look up its bar by name: {hover_fire}");
@@ -872,7 +872,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, startup) = (src("shell/popup/keyboard.rs"), src("startup/mod.rs"));
+    let (popup, startup) = (src("shell/popup/keyboard.rs"), src("startup/run/mod.rs"));
     for f in ["pub(crate) fn release(", "pub(crate) fn lost("] {
         let body = function_body(&popup, f);
         assert!(body.contains("self.retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
@@ -958,7 +958,7 @@ fn an_output_removal_and_a_launcher_open_also_cancel_a_stale_hover() {
     assert!(launcher_open.contains("hover.cancel()"), "launcher_open must also cancel a stale hover: {launcher_open}");
 }
 
-/// `tooltip_item_gone` (wayland/mod.rs) relies on a Tooltip popup
+/// `tooltip_item_gone` (wayland/app/mod.rs) relies on a Tooltip popup
 /// always being paired with `menu.tooltip_owner` (a tray item or a module) — set together in `hover_fire`, so it must be cleared
 /// together too, in `popup_close`, whatever the closing reason (hover ended, a press, a replaced
 /// popup…), or a later redraw's check would read a stale key left behind by an earlier tooltip.
@@ -1158,19 +1158,19 @@ fn nothing_resident_while_the_launcher_is_closed() {
     const TOKENS: [&str; 6] = ["Timer::", "thread::Builder", "thread::spawn", "Generic::new", "get_keyboard", "keyboard_with_repeat"];
     const ALLOWED: &[(&str, &str, usize)] = &[
         // The bar's clock and resources timers.
-        ("startup/mod.rs", "Timer::", 2),
+        ("startup/run/mod.rs", "Timer::", 2),
         // The launcher's request deadline, armed per connection and removed once it is read; the
         // listener's resume, armed only after an accept() error.
         ("shell/socket/glue/mod.rs", "Timer::", 2),
         // The bar's signal guard.
-        ("startup/mod.rs", "thread::Builder", 1),
+        ("startup/run/mod.rs", "thread::Builder", 1),
         // The launcher's listening socket (its fd: the one thing at rest) and one watch per connection being read.
         ("shell/socket/glue/mod.rs", "Generic::new", 2),
         // The media popup's tick, the power menu's question, the tray's calls, the privacy off-delay and the tooltip's, in `MediaApp`, `PowerApp`, `TrayApp`, `PrivacyApp` and `HoverApp`: each armed only while pending.
         ("features/media/media_app.rs", "Timer::", 1),
         ("features/power/power_app.rs", "Timer::", 1),
         ("features/privacy/privacy_app.rs", "Timer::", 1),
-        ("wayland/hover_app/mod.rs", "Timer::", 1),
+        ("wayland/input/hover_app.rs", "Timer::", 1),
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for 300 ms after a device open, close, creation or removal.
         ("features/privacy/camera_app.rs", "Timer::", 1),
@@ -2240,7 +2240,7 @@ fn the_theme_and_camera_watches_only_read() {
 /// sees no bus and gives up for good).
 #[test]
 fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/run/mod.rs")).unwrap();
     let prod = production_code_without_comments(&text);
     let at = |needle: &str| prod.find(needle).unwrap_or_else(|| panic!("{needle} not found in startup.rs"));
     let last = at("state.theme_changed();");
@@ -2266,7 +2266,7 @@ fn the_dnd_tick_fires_before_checking() {
 
 #[test]
 fn the_clock_rechecks_a_timed_dnd() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/run/mod.rs")).unwrap();
     let start = text.find("Msg::Clock(h)").expect("the clock closure");
     let end = start + text[start..].find("TimeoutAction::ToDuration").expect("the clock closure's end");
     assert!(text[start..end].contains("dnd.check_clock("), "the clock tick must call dnd.check_clock()");
@@ -2929,7 +2929,7 @@ fn the_timer_is_wired_through_one_path() {
     let tick = function_body(&app, "fn timer_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("timer_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
-    let startup = src("startup/mod.rs");
+    let startup = src("startup/run/mod.rs");
     let at = startup.find("Msg::Clock(h)").expect("the clock closure");
     let end = at + startup[at..].find("TimeoutAction::ToDuration").expect("the clock closure's end");
     assert!(startup[at..end].contains("timer_check_clock()"), "the clock tick must re-check the timer");
@@ -3662,7 +3662,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
 
 /// A tick applies the reading before it repaints, and repaints only
 /// while the popup is the open one (`App` cannot be built without Wayland: a source guardrail, as
-/// for the privacy feed). The timer in `startup/mod.rs` goes through it.
+/// for the privacy feed). The timer in `startup/run/mod.rs` goes through it.
 #[test]
 fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
     let files = source_files();
@@ -3679,7 +3679,7 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
     );
     let refresh = function_body(&app, "fn resources_refresh(");
     assert!(refresh.contains("popup_paint("), "{refresh}");
-    let startup = src("startup/mod.rs");
+    let startup = src("startup/run/mod.rs");
     assert!(startup.contains("state.resources_tick(reader.sample())"), "the timer goes through resources_tick");
     assert!(!startup.contains("Msg::Resources(reader.sample())"), "no bypass of the repaint");
 }
@@ -3925,7 +3925,9 @@ fn hook_logs_carry_fixed_words_only() {
 #[test]
 fn hooks_start_after_the_launcher_socket_watch() {
     let files = source_files();
-    let t = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup/mod.rs").expect("startup/mod.rs").1);
+    let t = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "startup/run/mod.rs").expect("startup/run/mod.rs").1,
+    );
     let body = function_body(&t, "pub fn run(");
     let watch = body.find("watch_launcher_socket(").expect("the socket watch in run");
     let started = body.find("hooks_started(").expect("hooks_started in run");
@@ -3945,7 +3947,7 @@ fn the_hooks_are_fed_where_state_changes() {
         ("startup/route/outs.rs", "fn map_dnd(", "hooks_dnd("),
         ("appearance/portal.rs", "fn publish_mode(", "hooks_mode("),
         ("startup/route/outs.rs", "fn map_privacy(", "hooks_capture("),
-        ("startup/mod.rs", "pub fn run(", "hooks_started("),
+        ("startup/run/mod.rs", "pub fn run(", "hooks_started("),
         ("startup/route/shield.rs", "fn map_shield(", "hooks_shield("),
     ] {
         let t = text(file);
@@ -4304,8 +4306,9 @@ fn no_test_spawns_wl_copy_outside_the_harness_helper() {
 #[test]
 fn the_panic_hook_is_installed_before_anything_else() {
     let files = source_files();
-    let startup =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "startup/mod.rs").expect("startup/mod.rs").1);
+    let startup = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "startup/run/mod.rs").expect("startup/run/mod.rs").1,
+    );
     let run = function_body(&startup, "pub fn run() -> Ending {");
     // A comment line is blank in this view, so the first line with anything on it is the first call.
     let first_call = run.lines().map(str::trim).find(|l| !l.is_empty() && l != &"{");
@@ -4317,11 +4320,6 @@ fn the_panic_hook_is_installed_before_anything_else() {
         }
     }
 }
-
-/// Format placeholders that print an error's own text: `{e}`, `{err:?}`, `{error:#?}`… A system error's
-/// message can quote a path, a name or an address, so a line carries `log::kind_word`/`error_word`
-/// (a fixed word) instead.
-const ERROR_PLACEHOLDERS: [&str; 9] = ["{e}", "{e:?}", "{e:#?}", "{err}", "{err:?}", "{err:#?}", "{error}", "{error:?}", "{error:#?}"];
 
 /// What in `code` (production code, comments removed) could put a program, an argument list, an
 /// error's text or a panic's payload in a log line or in the text one is built from; the first
@@ -4391,7 +4389,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ),
         ("alpheus-bar/launch/run.rs", "{program}: timed out", "the same"),
         ("alpheus-bar/launch/run.rs", "{program}: {m}", "the same"),
-        ("shell/socket/mod.rs", "read: {e}", "the reply to the launcher's client, not the log"),
+        ("shell/socket/pending/conn/mod.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("alpheus-launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
         (
@@ -4590,7 +4588,7 @@ fn data_control_only_in_control_rs() {
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
     let src = |name: &str| production_code_without_comments(&captures_file(name));
-    let wayland = src("wayland/mod.rs");
+    let wayland = src("wayland/app/build.rs");
     let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
     let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
     let (gate, bind) = (stmt.find("bar.config.clipboard.enabled.then("), stmt.find("ClipboardApp::bind("));
@@ -4970,11 +4968,11 @@ fn the_wallpaper_hooks_are_guarded() {
     }
     // The events the leaf answers by `Out` reach it from their host, each under its own guard.
     for (file, call) in [
-        ("wayland/outputs.rs", "guarded(\"output gone\", || self.wallpaper.output_gone("),
-        ("wayland/layer.rs", "guarded(\"configure\", || self.wallpaper.configured("),
-        ("wayland/layer.rs", "guarded(\"scale\", || self.wallpaper.scale_changed("),
-        ("wayland/layer.rs", "guarded(\"closed\", || self.wallpaper.closed("),
-        ("startup/mod.rs", "guarded(\"mail\", || state.wallpaper.mail("),
+        ("wayland/app/surface/outputs.rs", "guarded(\"output gone\", || self.wallpaper.output_gone("),
+        ("wayland/app/surface/layer.rs", "guarded(\"configure\", || self.wallpaper.configured("),
+        ("wayland/app/surface/layer.rs", "guarded(\"scale\", || self.wallpaper.scale_changed("),
+        ("wayland/app/surface/layer.rs", "guarded(\"closed\", || self.wallpaper.closed("),
+        ("startup/run/mod.rs", "guarded(\"mail\", || state.wallpaper.mail("),
     ] {
         assert!(production_code_without_comments(&captures_file(file)).contains(call), "{file}: {call} runs guarded");
     }
@@ -5017,7 +5015,7 @@ fn the_wallpaper_logs_fixed_words_only() {
 /// before the app is dropped, and the signal guard leaves that time while a recording runs.
 #[test]
 fn the_shutdown_ends_the_recording_before_anything_goes() {
-    let startup = production_code_without_comments(&(captures_file("startup/mod.rs") + &captures_file("startup/stop.rs")));
+    let startup = production_code_without_comments(&(captures_file("startup/run/mod.rs") + &captures_file("startup/run/stop.rs")));
     let shut = function_body(&startup, "fn shut_down(");
     let captures = shut.find("core.state.capture_shutdown();").expect("the shutdown ends the captures' children");
     for later in ["stop_running()", "drop(core.state)"] {

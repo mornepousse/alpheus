@@ -49,7 +49,7 @@ pub(crate) fn owns_surface(open: bool, is_box: bool, is_scrim: bool) -> bool {
 /// Whether a failed keyboard bind is worth a log line: `UnsupportedCapability`
 /// just means the seat has no keyboard yet — `launcher_bind_keyboard` (and the pad's) is
 /// retried once the capability appears (`SeatHandler`'s capability-added
-/// event, wayland/mod.rs) — expected and routine, not worth a line every time it
+/// event, wayland/app/mod.rs) — expected and routine, not worth a line every time it
 /// happens. Anything else (a dead seat, a protocol error) is.
 pub(crate) fn should_log_keyboard_error(e: &KeyboardError) -> bool {
     !matches!(e, KeyboardError::Seat(SeatError::UnsupportedCapability(_)))

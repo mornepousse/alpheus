@@ -3,7 +3,8 @@
 //!
 //! See: docs/tour.md.
 
-use super::*;
+use alpheus_bar::state::{bar::Bar, msg::Msg};
+use alpheus_base::sys::clock::LocalTime;
 
 /// What the loop needs to redraw at most once per pass through
 /// `loop.dispatch()`, even if a burst of events (e.g. niri, which sends
@@ -11,7 +12,7 @@ use super::*;
 /// each one calls `on_message`, which updates the bar and raises the
 /// `dirty` flag WITHOUT ever drawing; `after_dispatch`, called once after
 /// `dispatch()` returns, draws if needed and lowers the flag. `App`
-/// (wayland/mod.rs) implements it for real; the tests implement it on a plain
+/// (wayland/app/loop_hooks.rs) implements it for real; the tests implement it on a plain
 /// counter, with no Wayland connection.
 pub trait DeferredRedraw {
     fn bar_mut(&mut self) -> &mut Bar;

@@ -42,7 +42,7 @@ fn foundation() -> Vec<String> {
 /// The feature a root module of `krate` belongs to: the feature of its own name (`alpheus_notify::dnd`,
 /// `alpheus_launcher::tools`), else the one the crate is named for, else the one `SERVES` gives.
 fn feature_for(krate: &str, root: &str) -> String {
-    let is_feature = |name: &str| super::daemon().join("src/features").join(name).is_dir();
+    let is_feature = super::is_a_feature;
     let short = krate.trim_start_matches("alpheus-");
     let served = SERVES.iter().find(|(k, _)| *k == krate).map(|(_, f)| *f);
     [root, short].into_iter().chain(served).find(|name| is_feature(name)).map(str::to_string).unwrap_or_else(|| {
@@ -163,7 +163,7 @@ fn a_planted_path_below_another_feature_s_root_is_deep_and_its_own_is_not() {
 #[test]
 fn two_features_that_name_each_other_s_crate_are_a_pair() {
     let file = |feature: &str, text: &str| (format!("crates/alpheus-daemon/src/features/{feature}/app.rs"), text.to_string());
-    let is_feature = |name: &str| super::daemon().join("src/features").join(name).is_dir();
+    let is_feature = super::is_a_feature;
     let pairs = |files: &[(String, String)]| super::feature_pairs::pairs(&super::feature_pairs::edges(files, &is_feature));
     let one_way = [file("osd", "use alpheus_notify::dnd::Dnd;\n"), file("dnd", "use alpheus_notify::dnd::Dnd;\n")];
     assert!(pairs(&one_way).is_empty());
