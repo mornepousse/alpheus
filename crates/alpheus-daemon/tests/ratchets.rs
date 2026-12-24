@@ -89,6 +89,31 @@ fn daemon() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
 }
 
+/// The features of `features/`, each with its entry file: `features/<name>/mod.rs` for a folder,
+/// `features/<name>.rs` for a feature that is one file (`features/mod.rs`, the list, is none).
+/// A feature folder without a `mod.rs` fails.
+fn feature_entries() -> Vec<(String, PathBuf)> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten() {
+        let path = entry.path();
+        let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+        if path.is_dir() {
+            let file = path.join("mod.rs");
+            assert!(file.is_file(), "features/{name}/ has no mod.rs: a feature is a folder with a mod.rs");
+            out.push((name, file));
+        } else if name != "mod" && path.extension().is_some_and(|x| x == "rs") {
+            out.push((name, path));
+        }
+    }
+    out
+}
+
+/// Whether `name` is a feature of `features/`: a folder, or one file.
+fn is_a_feature(name: &str) -> bool {
+    let features = daemon().join("src/features");
+    features.join(name).is_dir() || features.join(format!("{name}.rs")).is_file()
+}
+
 /// A line without its leading `pub` or `pub(...)`.
 fn without_visibility(line: &str) -> &str {
     let Some(rest) = line.strip_prefix("pub") else { return line };
@@ -556,10 +581,9 @@ fn reexported_features() -> Vec<(String, PathBuf, PathBuf, Option<String>)> {
     for u in feature_paths::crate_uses(&root).into_iter().filter(|u| u.public) {
         let Some((dir, file)) = crate_module(&u.path) else { continue };
         let mut owner: Option<(usize, String)> = None;
-        for entry in std::fs::read_dir(&features).unwrap().flatten().filter(|e| e.path().is_dir()) {
-            let text = std::fs::read_to_string(entry.path().join("mod.rs")).unwrap_or_default();
+        for (name, entry) in feature_entries() {
+            let text = std::fs::read_to_string(entry).unwrap_or_default();
             let near = feature_paths::crate_uses(&text).into_iter().filter(|o| u.path.starts_with(&o.path)).map(|o| o.path.len()).max();
-            let name = entry.file_name().to_string_lossy().into_owned();
             if near.is_some_and(|n| owner.as_ref().is_none_or(|(best, was)| (n, was) > (*best, &name))) {
                 owner = near.map(|n| (n, name));
             }
@@ -569,20 +593,15 @@ fn reexported_features() -> Vec<(String, PathBuf, PathBuf, Option<String>)> {
     out
 }
 
-/// Each feature's submodules: a file `features/<f>/<m>.rs`, a folder, a `mod <m>` that its `mod.rs`
-/// declares (an inline one, or a `#[path]` one), or a module it re-exports from its family crate.
+/// Each feature's submodules: a file `features/<f>/<m>.rs`, a folder, a `mod <m>` that its entry
+/// file declares (an inline one, or a `#[path]` one), or a module it re-exports from its family crate.
 /// A feature that is only a re-export of `features/mod.rs` has the submodules of the module it
-/// names. A feature folder without a `mod.rs` fails.
+/// names. A feature folder without a `mod.rs` fails (`feature_entries`).
 fn submodules() -> Vec<(String, Vec<String>)> {
     let mut out = Vec::new();
-    for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten() {
-        if !entry.path().is_dir() {
-            continue;
-        }
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let text = std::fs::read_to_string(entry.path().join("mod.rs"))
-            .unwrap_or_else(|_| panic!("features/{name}/ has no mod.rs: a feature is a folder with a mod.rs"));
-        out.push((name, modules_below(&entry.path(), &text)));
+    for (name, entry) in feature_entries() {
+        let text = std::fs::read_to_string(entry).unwrap();
+        out.push((name.clone(), modules_below(&daemon().join("src/features").join(name), &text)));
     }
     for (name, dir, file, _) in reexported_features() {
         out.push((name, modules_below(&dir, &std::fs::read_to_string(file).unwrap())));
@@ -625,8 +644,8 @@ fn a_module_re_exported_from_a_workspace_crate_is_a_submodule_and_a_type_is_not(
 #[test]
 fn features_get_no_new_public_submodule() {
     let mut found = 0;
-    for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten().filter(|e| e.path().is_dir()) {
-        let text = std::fs::read_to_string(entry.path().join("mod.rs")).unwrap_or_else(|_| panic!("{:?} has no mod.rs", entry.path()));
+    for (_, entry) in feature_entries() {
+        let text = std::fs::read_to_string(&entry).unwrap_or_else(|_| panic!("{entry:?} has no mod.rs"));
         found += pub_mods(&text) + reexported_modules(&text).len();
     }
     found += reached_in_crates();
@@ -658,7 +677,7 @@ fn two_features_never_come_to_depend_on_each_other() {
     // A feature that is only a re-export is the feature it belongs to: `features::wifi` is quick's.
     let renamed = reexported_features();
     let folded = |name: &str| renamed.iter().find(|(n, ..)| n == name).and_then(|(.., owner)| owner.clone());
-    let is_feature = |name: &str| daemon().join("src/features").join(name).is_dir() || folded(name).is_some();
+    let is_feature = |name: &str| is_a_feature(name) || folded(name).is_some();
     let edges: Vec<(String, String)> = feature_pairs::edges(&files, &is_feature)
         .into_iter()
         .map(|(from, to)| (from, folded(&to).unwrap_or(to)))

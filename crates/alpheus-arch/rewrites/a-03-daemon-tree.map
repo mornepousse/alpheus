@@ -4,6 +4,16 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/config_errors.rs: a feature whose glue is one file is that file, not a folder of one `mod.rs`. The ratchets
+# that read each feature's `mod.rs` read its entry file (`feature_entries`: `features/<name>/mod.rs`, or
+# `features/<name>.rs`), and a name is a feature when it is a folder or such a file (`is_a_feature`). Three test bodies
+# changed their path resolution, by the owner's decision of 2026-12-24; no assertion, count or message changed.
+[crates/alpheus-daemon/tests/ratchets.rs]
+for entry in std::fs::read_dir(daemon().join("src/features")).unwrap().flatten().filter(|e| e.path().is_dir()) { let text = std::fs::read_to_string(entry.path().join("mod.rs")).unwrap_or_else(|_| panic!("{:?} has no mod.rs", entry.path())); => for (_, entry) in feature_entries() { let text = std::fs::read_to_string(&entry).unwrap_or_else(|_| panic!("{entry:?} has no mod.rs"));
+let is_feature = |name: &str| daemon().join("src/features").join(name).is_dir() || folded(name).is_some(); => let is_feature = |name: &str| is_a_feature(name) || folded(name).is_some();
+[crates/alpheus-daemon/tests/ratchets/leaf_crates.rs]
+let is_feature = |name: &str| super::daemon().join("src/features").join(name).is_dir(); => let is_feature = super::is_a_feature;
+[]
 # wayland/: the role's `mod.rs` is a list. `App` is `wayland/app/mod.rs`, and what reads its private fields is below it:
 # `app/build.rs` (`Bindings` and `App::new`), `app/loop_hooks.rs`, `app/globals.rs` and the bars' surfaces in
 # `app/surface/` (`Surface` in its `mod.rs`; `surfaces.rs`, `layer.rs`, `outputs.rs`, `placing.rs`, `restore.rs`). The

@@ -291,10 +291,11 @@ pub fn deep_paths(rel: &str, text: &str, own: Option<&str>, submodules: &dyn Fn(
         .collect()
 }
 
-/// The feature a workspace path lies in (`crates/alpheus-daemon/src/features/<f>/...`).
+/// The feature a workspace path lies in (`crates/alpheus-daemon/src/features/<f>/...`), or is when the feature
+/// is one file (`crates/alpheus-daemon/src/features/<f>.rs`; `features/mod.rs`, the list, is none).
 pub fn feature_of(rel: &str) -> Option<&str> {
     let rest = rel.strip_prefix("crates/alpheus-daemon/src/features/")?;
-    rest.split_once('/').map(|(f, _)| f)
+    rest.split_once('/').map(|(f, _)| f).or_else(|| rest.strip_suffix(".rs").filter(|f| *f != "mod"))
 }
 
 #[cfg(test)]
