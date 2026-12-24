@@ -36,7 +36,7 @@ fn qr_files() -> Vec<(String, String)> {
 
 /// The files of `alpheus-common` these guards read: the password buffer and the hardening every card shares.
 fn common_files() -> Vec<(String, String)> {
-    ["secret/mod.rs", "secret/page.rs", "harden/mod.rs"]
+    ["secret/mod.rs", "secret/page.rs", "process/harden.rs"]
         .into_iter()
         .map(|n| {
             let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n);
@@ -150,7 +150,7 @@ fn harden_comes_first_in_main() {
     // The card's `harden` is the common `apply(Full)`, which sets both limits.
     let harden_fn = body(file(&files, "alpheus-card/harden.rs"), "pub fn harden(");
     assert!(harden_fn.contains("apply(Hardening::Full)"), "{harden_fn}");
-    let apply = body(file(&files, "alpheus-common/harden/mod.rs"), "pub fn apply(");
+    let apply = body(file(&files, "alpheus-common/process/harden.rs"), "pub fn apply(");
     assert!(apply.contains("libc::PR_SET_DUMPABLE, zero") && apply.contains("libc::RLIMIT_CORE"), "{apply}");
 }
 

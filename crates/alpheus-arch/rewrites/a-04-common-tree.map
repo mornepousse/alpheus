@@ -1,0 +1,19 @@
+# The foundation's tree by role (2026-12-24, in progress): alpheus-common's loose root files go under the role each
+# belongs to and each role's tests under its `tests/` folder. First roles: `process/` (`harden`, `shutdown`, `terminal`,
+# `compositor`: what the process does to itself and learns of where it runs) and `dnd/` (`dnd_choices` -> `choices`,
+# `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
+# This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
+# newest. New pairs go above the older ones.
+[crates/alpheus-daemon/tests/]
+alpheus-common/harden/mod.rs => alpheus-common/process/harden.rs
+dnd_choices.rs => dnd/choices.rs
+dnd_file.rs => dnd/file.rs
+[crates/alpheus-arch/tests/]
+crates/alpheus-common/src/compositor.rs => crates/alpheus-common/src/process/compositor.rs
+[]
+alpheus_common::dnd_choices => alpheus_common::dnd::choices
+alpheus_common::dnd_file => alpheus_common::dnd::file
+alpheus_common::compositor => alpheus_common::process::compositor
+alpheus_common::shutdown => alpheus_common::process::shutdown
+alpheus_common::terminal => alpheus_common::process::terminal
+alpheus_common::harden => alpheus_common::process::harden

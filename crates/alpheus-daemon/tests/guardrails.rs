@@ -2296,7 +2296,7 @@ fn the_notification_server_has_no_panicking_path() {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
-    assert!(!common_sources(&["dnd_file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd_file.rs");
+    assert!(!common_sources(&["dnd/file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd/file.rs");
     let bus = text("alpheus-session-bus/wire/messages.rs");
     let start = bus.find("pub fn notify_reply").expect("the notification builders in bus.rs");
     let end = bus.find("pub mod testing").expect("the builders end before the test helpers");
@@ -2515,7 +2515,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
             ("alpheus-quick/panel/taken.rs", w),
         ],
     );
-    let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
+    let common = common_sources(&["toggle_state.rs", "dnd/choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(QUICK_MODEL_FILES, &names);
     assert!(unmatched.is_empty(), "QUICK_MODEL_FILES names no existing file: {unmatched:?}");

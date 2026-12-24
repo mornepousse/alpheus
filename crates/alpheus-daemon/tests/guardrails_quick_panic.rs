@@ -79,7 +79,7 @@ fn the_quick_panel_has_no_panicking_path() {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    for (n, t) in common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs", "power_menu.rs"]) {
+    for (n, t) in common_sources(&["toggle_state.rs", "dnd/choices.rs", "quick_argv.rs", "power_menu.rs"]) {
         assert!([".expect(", ".unwrap()", "panic!("].iter().all(|p| !production_code(&t).contains(p)), "a panic in {n}");
     }
 }

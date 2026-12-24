@@ -181,7 +181,7 @@ pub fn fixture_faults(variants: &[String], fixtures: &[String]) -> Vec<String> {
 fn every_dialect_row_has_a_fixture() {
     let files = production_files();
     let variants =
-        enum_variants(&file(&files, "crates/alpheus-common/src/compositor.rs").code, "enum Compositor").expect("enum Compositor");
+        enum_variants(&file(&files, "crates/alpheus-common/src/process/compositor.rs").code, "enum Compositor").expect("enum Compositor");
     assert!(variants.len() >= 4, "{variants:?}");
     let dir = root().join("crates/alpheus-compositor/tests/fixtures");
     let fixtures: Vec<String> =
