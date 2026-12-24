@@ -214,7 +214,7 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 - `alpheus-displays` (1000), `alpheus-polkit-prompt` (900), `alpheus-pinentry` (900),
   `alpheus-launch` (900), `alpheus-polkit` (800), `alpheus-settings` (600), `alpheus-wifi-qr`
   (600), `alpheus-vocab` (500), `alpheus` (200): to do.
-- `alpheus-launcher` (11200): to do.
+- `alpheus-launcher` (11200): tidied; its map is to write (`MAPPED`).
 - `alpheus-center` (18000): to do.
 - `alpheus-common` (19400): to do.
 - `alpheus-daemon` (31500): to do.
