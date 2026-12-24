@@ -3,7 +3,7 @@
 //! it stays readable, and goes through `state_file` (owner-only directory, atomic rename, never a
 //! link followed).
 
-use alpheus_base::state_file::{PrivateRead, read_private, remove_private, write_private};
+use alpheus_base::files::state_file::{PrivateRead, read_private, remove_private, write_private};
 use alpheus_common::settings::keys::{File, KEYS, Key};
 use alpheus_common::theme::saved::ThemeSaved;
 use std::io;

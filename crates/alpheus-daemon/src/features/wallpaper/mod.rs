@@ -10,7 +10,7 @@ pub mod job;
 pub(crate) mod surface;
 
 #[cfg(test)]
-use alpheus_base::images::{MAX_FILES, is_image_name, list, resolve_dir};
+use alpheus_base::files::images::{MAX_FILES, is_image_name, list, resolve_dir};
 use alpheus_config::wallpaper as config;
 pub(crate) use app::Out;
 use config::FILE_PLACEHOLDER;
@@ -18,7 +18,7 @@ use config::FILE_PLACEHOLDER;
 use config::{WallpaperConfig, parse_color, validate};
 
 #[cfg(test)]
-use alpheus_base::state_file::is_plain_name;
+use alpheus_base::files::state_file::is_plain_name;
 use std::path::Path;
 #[cfg(test)]
 use std::path::PathBuf;

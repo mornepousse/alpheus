@@ -52,7 +52,7 @@ fn user_dirs_names_the_pictures_folder() {
 
 #[test]
 fn a_file_is_named_by_its_second() {
-    use alpheus_base::clock::LocalTime;
+    use alpheus_base::sys::clock::LocalTime;
     let t = LocalTime { year: 2026, month: 3, day: 4, weekday: 3, hour: 9, minute: 5, second: 7 };
     assert_eq!(file_name(&t), "20260304-090507.png", "every field is zero-padded");
     // A second shot in the same second gets a number before the extension, never over the first.

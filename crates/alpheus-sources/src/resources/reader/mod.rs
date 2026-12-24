@@ -43,7 +43,7 @@ use crate::resources::gpu_busy::GpuBusy;
 use crate::resources::net_rate::NetRate;
 use crate::resources::sample::Sample;
 use alpheus_base::log::write as log;
-use alpheus_base::sys::FsBlocks;
+use alpheus_base::sys::calls::FsBlocks;
 use alpheus_config::modules::resources::DISKS;
 use alpheus_config::modules::{resources::ResourcesConfig, resources::gpu_metric::GpuMetric, resources::resource_item::ResourceItem};
 use std::fs::File;

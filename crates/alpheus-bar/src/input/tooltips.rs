@@ -19,7 +19,7 @@ use crate::layout::segments;
 use crate::state::bar::Bar;
 use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
-use alpheus_base::clock;
+use alpheus_base::sys::clock;
 use alpheus_config::{
     bar::module_id::ModuleId, commands::binding::Binding, commands::verb::Verb, modules::resources::resource_item::ResourceItem,
 };

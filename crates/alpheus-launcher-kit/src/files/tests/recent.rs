@@ -3,7 +3,7 @@ use crate::files::recent::{MAX_MOUNTINFO, read};
 use crate::files::recent_plan::RecentPlan;
 use crate::files::stat::{Stat, stat_real};
 use crate::files::xbel::MAX_XBEL;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::fs;

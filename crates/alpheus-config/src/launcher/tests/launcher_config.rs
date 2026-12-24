@@ -5,7 +5,7 @@ use crate::launcher::skin_tone::SkinTone;
 use crate::launcher::source_config::{NAME_MAX, SourceConfig};
 use crate::tools::tools_config::ToolsConfig;
 use crate::wallpaper::WallpaperConfig;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use alpheus_common::temp_path::TempPath;
 use std::path::{Path, PathBuf};
 

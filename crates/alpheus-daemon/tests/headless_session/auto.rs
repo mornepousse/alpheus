@@ -6,7 +6,7 @@ use super::*;
 /// day with its short day half a day away, so the clock is in full night, never on a ramp's edge,
 /// whatever the hour the test runs at.
 fn hhmm(minutes: i64) -> String {
-    let t = alpheus_base::clock::LocalTime::from_epoch(
+    let t = alpheus_base::sys::clock::LocalTime::from_epoch(
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64 + minutes * 60,
     );
     format!("{:02}:{:02}", t.hour, t.minute)

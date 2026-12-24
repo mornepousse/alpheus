@@ -244,7 +244,7 @@ impl Bus for DbusRsBus {
             self.fds.push(libc::pollfd { fd: w.fd, events, revents: 0 });
             // A tap without an fd (yet) keeps its slot with fd -1, which `poll` ignores.
             self.fds.extend(self.wakes.iter().map(|t| libc::pollfd { fd: t.wake_fd().unwrap_or(-1), events: libc::POLLIN, revents: 0 }));
-            alpheus_base::sys::poll(&mut self.fds, -1)?;
+            alpheus_base::sys::calls::poll(&mut self.fds, -1)?;
             if self.channel.read_write(Some(Duration::ZERO)).is_err() || !self.channel.is_connected() {
                 return Err(closed());
             }

@@ -125,6 +125,6 @@ fn only_the_notifications_path_is_ours() {
 
 #[test]
 fn the_minute_counts_the_days_since_1970() {
-    let day = minute_now() / alpheus_base::clock::DAY_MINUTES;
-    assert!(i64::from(day) >= alpheus_base::clock::days_from_civil(2026, 1, 1), "day {day}: the date, not only the time of day");
+    let day = minute_now() / alpheus_base::sys::clock::DAY_MINUTES;
+    assert!(i64::from(day) >= alpheus_base::sys::clock::days_from_civil(2026, 1, 1), "day {day}: the date, not only the time of day");
 }

@@ -14,7 +14,7 @@ use crate::notify::{Center, Entry, Rule, Shown, Timeouts};
 use alpheus_bar::input::actions::{Action, substitute};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::widgets::boxed::{self, Boxed};
-use alpheus_base::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
+use alpheus_base::sys::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
 use alpheus_base::width::truncate_title;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_common::wire::settings::MAX_APPS;
@@ -329,7 +329,7 @@ mod tests {
     /// wider, the app name cut before it; the same day, its time.
     #[test]
     fn an_entry_from_another_day_shows_its_date() {
-        use alpheus_base::clock::days_from_civil;
+        use alpheus_base::sys::clock::days_from_civil;
         let day = |y, m, d| u32::try_from(days_from_civil(y, m, d)).unwrap() * DAY_MINUTES;
         let late = day(2026, 10, 8) + 23 * 60 + 59;
         assert_eq!(clock(late, late), "23:59", "the same day");

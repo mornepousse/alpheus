@@ -20,7 +20,7 @@ fn saved(pairs: &[(&str, &str)]) -> Saved {
 /// A state directory holding a settings file with `text`.
 fn state_with(name: &str, text: &str) -> TempPath {
     let dir = TempPath::new(name);
-    alpheus_base::state_file::write_private(&dir, "settings.toml", text.as_bytes()).unwrap();
+    alpheus_base::files::state_file::write_private(&dir, "settings.toml", text.as_bytes()).unwrap();
     dir
 }
 

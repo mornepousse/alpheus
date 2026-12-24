@@ -273,7 +273,7 @@ impl Pending {
     pub fn hung_up(&self) -> bool {
         let mut fds = [libc::pollfd { fd: self.stream.as_raw_fd(), events: 0, revents: 0 }];
         // Timeout 0: never blocks.
-        let ready = alpheus_base::sys::poll(&mut fds, 0).is_ok_and(|r| r > 0);
+        let ready = alpheus_base::sys::calls::poll(&mut fds, 0).is_ok_and(|r| r > 0);
         let [p] = fds;
         ready && p.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0
     }

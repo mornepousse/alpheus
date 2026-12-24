@@ -7,7 +7,7 @@
 //! the kind (the compiler lists them), and the module's `popup` in `modules/mod.rs`.
 
 use super::*;
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 use alpheus_popups::calendar::{Calendar, locale_first_day};
 use alpheus_quick::panel::focus_of;
 

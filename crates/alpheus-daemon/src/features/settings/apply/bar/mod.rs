@@ -11,7 +11,7 @@
 
 use crate::features::settings::Applied;
 use crate::wayland::App;
-use alpheus_base::clock::has_seconds;
+use alpheus_base::sys::clock::has_seconds;
 use alpheus_common::settings::keys::Key;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_paint::fonts::Fonts;

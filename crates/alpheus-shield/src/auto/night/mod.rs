@@ -12,7 +12,7 @@
 mod ramp;
 mod sun;
 
-use alpheus_base::clock::{civil_from_days, days_from_civil};
+use alpheus_base::sys::clock::{civil_from_days, days_from_civil};
 use alpheus_common::launcher_ipc::NightSet;
 use alpheus_config::commands::{night_light_config::NightLightConfig, place::Place};
 pub use alpheus_vocab::vocab::NightRow;

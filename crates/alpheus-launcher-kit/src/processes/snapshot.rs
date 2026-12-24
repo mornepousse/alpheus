@@ -1,7 +1,7 @@
 //! The snapshot of one user's processes from a `/proc`-shaped folder, and a pid's ancestors.
 
 use super::proc_sample::ProcSample;
-use alpheus_base::sys::owner;
+use alpheus_base::sys::calls::owner;
 use std::fs;
 use std::io::Read;
 use std::path::Path;

@@ -11,7 +11,7 @@ use super::frame::{Frame, cut_size, to_rgba};
 use super::paths::numbered;
 use super::tools::is_tool_file;
 use super::{Finish, Goal, Job, Rect};
-use alpheus_base::state_file::{dir_is_ours, remove_private, write_private};
+use alpheus_base::files::state_file::{dir_is_ours, remove_private, write_private};
 use alpheus_common::exec::Executor;
 use std::fs::OpenOptions;
 use std::io::Write;

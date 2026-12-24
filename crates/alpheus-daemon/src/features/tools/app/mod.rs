@@ -23,7 +23,7 @@ use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_bar::input::actions::substitute;
 use alpheus_bar::launch::run::{self, RunContext};
-use alpheus_base::images::resolve_dir;
+use alpheus_base::files::images::resolve_dir;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::ExecError;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};

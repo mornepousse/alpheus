@@ -4,8 +4,8 @@
 
 use super::*;
 use alpheus_bar::launch::run::RunContext;
-use alpheus_base::state_file::{read_wallpaper, save_wallpaper};
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::state_file::{read_wallpaper, save_wallpaper};
+use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;
 use std::os::unix::fs::PermissionsExt;
@@ -189,7 +189,7 @@ fn a_remembered_name_outside_the_folder_is_not_applied() {
     save_wallpaper(&state, "dir.png").unwrap();
     assert_eq!(start_choice(&w, &state, None), Start::Nothing);
     // A path the state file was edited to hold.
-    std::fs::write(state.join(alpheus_base::state_file::WALLPAPER_FILE), "../beside.png\n").unwrap();
+    std::fs::write(state.join(alpheus_base::files::state_file::WALLPAPER_FILE), "../beside.png\n").unwrap();
     assert_eq!(start_choice(&w, &state, None), Start::Nothing);
 }
 

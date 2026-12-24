@@ -2,7 +2,7 @@
 //! Nothing here reads the real `/proc`.
 
 use super::*;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use std::fs;
 
 const ME: u32 = 1000;

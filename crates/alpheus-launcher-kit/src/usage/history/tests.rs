@@ -1,6 +1,6 @@
 use super::*;
 use crate::usage::keys::{app_key, command_key, source_id, source_key, symbol_key};
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use alpheus_config::launcher::source_config::{LINE_MAX, NAME_MAX};
 use std::os::unix::fs::PermissionsExt;
 

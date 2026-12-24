@@ -10,7 +10,7 @@
 //! first day comes from the locale, read at each open", "Calendar week numbers are ISO 8601").
 
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
-use alpheus_base::clock::{LocalTime, MONTHS, SHORT_DAYS};
+use alpheus_base::sys::clock::{LocalTime, MONTHS, SHORT_DAYS};
 use std::ffi::CStr;
 
 /// Monday, with 0 = Sunday: the first day of the week when the locale says nothing usable (C or

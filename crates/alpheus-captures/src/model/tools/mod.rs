@@ -7,8 +7,8 @@
 //! child of the daemon")
 
 use super::ToolEnd;
-use alpheus_base::argv::fill;
-use alpheus_base::state_file::{PrivateRead, read_private, remove_private, write_private};
+use alpheus_base::files::state_file::{PrivateRead, read_private, remove_private, write_private};
+use alpheus_base::sys::argv::fill;
 use alpheus_common::exec::{Executor, Watched};
 use std::path::{Path, PathBuf};
 

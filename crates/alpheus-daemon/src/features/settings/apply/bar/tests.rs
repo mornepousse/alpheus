@@ -5,8 +5,8 @@ use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_common::theme::settings::BarStyle;
 use alpheus_config::bar::bar_config::FontConfig;
 
-const NOON: alpheus_base::clock::LocalTime =
-    alpheus_base::clock::LocalTime { year: 2026, month: 11, day: 15, weekday: 0, hour: 13, minute: 17, second: 9 };
+const NOON: alpheus_base::sys::clock::LocalTime =
+    alpheus_base::sys::clock::LocalTime { year: 2026, month: 11, day: 15, weekday: 0, hour: 13, minute: 17, second: 9 };
 
 fn clock_text(config: BarConfig) -> String {
     let mut bar = Bar::new(config);

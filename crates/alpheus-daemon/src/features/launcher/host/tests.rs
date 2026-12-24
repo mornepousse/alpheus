@@ -528,7 +528,7 @@ fn a_failed_scan_settles_the_recent_files_too() {
 #[test]
 fn the_open_reads_no_settings_file() {
     let state = alpheus_common::temp_path::TempPath::new("host-no-settings-file");
-    alpheus_base::state_file::write_private(&state, "settings.toml", b"[launcher]\nrows = 12\n").unwrap();
+    alpheus_base::files::state_file::write_private(&state, "settings.toml", b"[launcher]\nrows = 12\n").unwrap();
     let (settings, _) =
         crate::features::settings::SettingsApp::at_start_with(alpheus_config::bar::bar_config::BarConfig::default(), &state, &mut |_| {});
     std::fs::remove_file(state.join("settings.toml")).unwrap();

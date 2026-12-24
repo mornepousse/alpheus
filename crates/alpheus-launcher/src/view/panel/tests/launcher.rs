@@ -559,7 +559,7 @@ fn a_title_made_only_of_zero_width_characters_falls_back_to_the_class() {
 
 #[test]
 fn the_command_card_shows_the_full_path_when_known() {
-    let dir = alpheus_base::testing::TempDir::new("view-command-path");
+    let dir = alpheus_base::files::testing::TempDir::new("view-command-path");
     std::fs::write(dir.join("btop"), b"").unwrap();
     let (mut l, b) = panel_launcher();
     l.path_dirs = vec![dir.to_path_buf()];

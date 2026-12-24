@@ -6,8 +6,10 @@
 //!   never counted")
 
 use crate::privacy::Holders as _;
-use alpheus_base::inotify::{Event, Events, Inotify};
 use alpheus_base::log::write as log;
+use alpheus_base::sys::inotify::Inotify;
+use alpheus_base::sys::inotify::event::Event;
+use alpheus_base::sys::inotify::events::Events;
 use alpheus_sources::sound::pipewire::sound::drawable;
 use alpheus_vocab::vocab::Indicator;
 use std::collections::{HashMap, HashSet};

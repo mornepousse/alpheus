@@ -4,7 +4,7 @@ use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
 use crate::state::modules::table::MODULES;
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_compositor::state::{compositor_state::CompositorState, window::Window};
 use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::resources::resource_item::ResourceItem};

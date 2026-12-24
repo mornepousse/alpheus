@@ -2,7 +2,7 @@
 //! signalled (a recording fake, never `kill(2)`), what the box says, and when the timer is wanted.
 
 use super::*;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::matching::mode::Mode;
 use alpheus_launcher::state::outcome::Outcome;

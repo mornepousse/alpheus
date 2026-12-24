@@ -8,7 +8,7 @@ use super::tests::bar_shapes::fonts;
 use super::*;
 use crate::layout::placement::Placement;
 use crate::state::{bar::Bar, msg::Msg};
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::theme::presets::preset;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::state::{compositor_state::CompositorState, window::Window, workspace::Workspace};
