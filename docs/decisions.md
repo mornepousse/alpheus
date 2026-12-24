@@ -1693,7 +1693,7 @@ from `$PATH` is reported in the box before anything is spawned. The command mode
 a shell is used, and only for the text the user typed. A window is focused through the configured
 template, never in a scope.
 
-Date: 2026-10-05 · Source: tests `an_app_starts_in_its_scope_or_detached`, `without_systemd_run_the_app_is_retried_detached`, `a_missing_program_is_reported_before_systemd_run` and `windows_are_focused_through_the_template_never_in_a_scope` (`crates/alpheus-launcher/src/run/tests.rs`); guardrail `every_launcher_activation_stays_on_the_allowlist`
+Date: 2026-10-05 · Source: tests `an_app_starts_in_its_scope_or_detached`, `without_systemd_run_the_app_is_retried_detached`, `a_missing_program_is_reported_before_systemd_run` and `windows_are_focused_through_the_template_never_in_a_scope` (`crates/alpheus-launcher/src/run/tests/perform.rs`); guardrail `every_launcher_activation_stays_on_the_allowlist`
 
 ### The launcher reads its command sources after the apps, on the same thread
 
@@ -2051,7 +2051,7 @@ readable by every user in `/proc/<pid>/cmdline`. It is never in a log line, the 
 (which keeps the entry and its fixed choice), a `{:?}` of the action, or another mode's query when
 the prompt is left by a click.
 
-Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`crates/alpheus-launcher/src/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`crates/alpheus-config/src/tools/tests/validate.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`crates/alpheus-launcher/src/tools/nav/tests/mod.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`crates/alpheus-launcher/src/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails_tools.rs`)
+Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`crates/alpheus-launcher/src/run/tests/perform.rs`), `invalid_rules_make_the_file_invalid` (`crates/alpheus-config/src/tools/tests/validate.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`crates/alpheus-launcher/src/tools/nav/tests/mod.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`crates/alpheus-launcher/src/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails_tools.rs`)
 
 ### The diagnostics tools run in the held terminal, and the scan's target is typed
 
@@ -2755,7 +2755,7 @@ Every pick key on a symbol row of the `:` prefix (Enter, Ctrl+Enter, Shift+Enter
 
 Why: a symbol is looked up again and again (the same arrow, the same heart), and a short list of the last ones saves the typing; the file already holds ids and numbers only, and a symbol is an id. It replaces the earlier rule that an emoji is never recorded, which the owner chose to drop: what the user picks is not what they typed.
 
-Date: 2026-12-15 · Source: `a_picked_symbol_is_recorded_by_its_symbol_only`, `the_calculator_answer_is_never_recorded` (`crates/alpheus-launcher/src/run/tests.rs`)
+Date: 2026-12-15 · Source: `a_picked_symbol_is_recorded_by_its_symbol_only`, `the_calculator_answer_is_never_recorded` (`crates/alpheus-launcher/src/run/tests/perform.rs`)
 
 ### No popularity rank for emoji, until Unicode allows one
 
