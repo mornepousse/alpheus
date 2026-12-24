@@ -322,7 +322,7 @@ freed at close.
   `$PATH`, bounded everywhere (files, depth, counts). Nothing of it outlives the delivery.
 - `sources/capture.rs`: the command sources, read on that same thread through `Executor::capture`.
 - `matching/`: the matching and the ranking. `nucleo-matcher` (fzf scoring, smart case, Unicode
-  folding), then frecency from the history; the `Ranker` (in `matching/ranker.rs`) owns the
+  folding), then frecency from the history; the `Ranker` (in `matching/ranker/mod.rs`) owns the
   matcher's scratch memory, built when the launcher opens.
 - `calc/evaluate.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
   and evaluation over exact `i128` values that fall back to `f64`. No state, no I/O.
