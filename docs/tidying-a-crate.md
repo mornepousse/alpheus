@@ -208,8 +208,8 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 - `alpheus-status` (2400), `alpheus-notes` (2200), `alpheus-notify` (1900), `alpheus-surface`
   (1900), `alpheus-keyring-prompt` (1800), `alpheus-captures` (1800): to do.
 - `alpheus-card` (1700): tidied; its map is to write (`MAPPED`).
-- `alpheus-shield` (1600), `alpheus-base` (1600), `alpheus-paint` (1500),
-  `alpheus-timer` (1500), `alpheus-popups` (1400): to do.
+- `alpheus-shield` (1600), `alpheus-base` (1600), `alpheus-paint` (1500), `alpheus-popups` (1400): to do.
+- `alpheus-timer` (1500): tidied; its map is to write (`MAPPED`).
 - `alpheus-displays` (1000): tidied; its map is to write (`MAPPED`).
 - `alpheus-polkit-prompt` (900), `alpheus-pinentry` (900), `alpheus-launch` (900), `alpheus-polkit` (800), `alpheus-settings` (600), `alpheus-wifi-qr`
   (600), `alpheus-vocab` (500), `alpheus` (200): to do.
