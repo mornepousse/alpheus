@@ -163,15 +163,17 @@ fn the_secret_types_cannot_be_printed() {
     let common =
         |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret").join(n)).unwrap();
     let (mod_rs, page_rs) = (common("buffer/mod.rs"), common("buffer/page.rs"));
-    let secret = file("secret.rs");
-    for (name, text) in
-        [("secret.rs", &secret), ("alpheus-common secret/buffer/mod.rs", &mod_rs), ("alpheus-common secret/buffer/page.rs", &page_rs)]
-    {
+    let secret = file("password/secret.rs");
+    for (name, text) in [
+        ("password/secret.rs", &secret),
+        ("alpheus-common secret/buffer/mod.rs", &mod_rs),
+        ("alpheus-common secret/buffer/page.rs", &page_rs),
+    ] {
         assert!(!code(name, text).contains("Debug"), "{name} mentions Debug");
         assert!(!code(name, text).contains("Clone"), "a Secret is never copied: {name}");
     }
-    let field = file("field.rs");
-    let prelude = prelude(code("field.rs", &field), "pub struct Field ").expect("pub struct Field");
+    let field = file("password/field.rs");
+    let prelude = prelude(code("password/field.rs", &field), "pub struct Field ").expect("pub struct Field");
     assert!(!prelude.contains("derive") && !prelude.contains("Debug"), "Field's attributes: {prelude}");
     for (name, text) in &files {
         for ty in ["Field", "Secret"] {
@@ -188,7 +190,7 @@ fn no_test_calls_pam() {
         let prod = code(&name, &text);
         let tests = &text[prod.len()..];
         for call in ["pam_start(", "pam_authenticate(", "pam_acct_mgmt(", "pam_end("] {
-            assert!(name == "pam.rs" || !prod.contains(call), "{name} calls {call}");
+            assert!(name == "auth/pam.rs" || !prod.contains(call), "{name} calls {call}");
             assert!(!tests.contains(call), "{name}'s tests call {call}");
         }
         assert!(!tests.contains("Pam::for_current_user") && !tests.contains("Pam {"), "{name}'s tests build a Pam");
@@ -209,7 +211,7 @@ fn the_binary_checks_the_pam_service_before_locking() {
     let main = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/main.rs")).unwrap();
     let main: String = main.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
     let check = main
-        .find("if let Some(code) = alpheus_lock::pam::preflight(")
+        .find("if let Some(code) = alpheus_lock::auth::pam::preflight(")
         .expect("main.rs lets the check's result decide (`if let Some(code) = …preflight(`)");
     let exit = main[check..].find("exit(code)").map(|i| check + i).expect("the refusal exits with its code");
     let run = main.find("alpheus_lock::run(").expect("main.rs runs the lock");
@@ -223,7 +225,7 @@ fn stdio_is_filled_before_the_lock_file() {
     let files = sources();
     let lib = files.iter().find(|(p, _)| p == "lib.rs").map(|(_, t)| t.clone()).unwrap();
     let code = code("lib.rs", &lib);
-    let fill = code.find("auth::stdio_open()").expect("run calls auth::stdio_open()");
+    let fill = code.find("auth::child::stdio_open()").expect("run calls auth::child::stdio_open()");
     let claim = code.find("instance::claim(").expect("run claims the lock file");
     assert!(fill < claim, "stdio_open after the claim");
 }
@@ -243,18 +245,18 @@ fn the_fake_stays_out_of_alpheus_lock() {
     let manifest = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
     assert!(manifest.contains("default = []") && manifest.contains("required-features = [\"fake-auth\"]"), "{manifest}");
     for (name, text) in sources() {
-        let allowed = ["lib.rs", "harden.rs", "bin/alpheus-lock-fake.rs"].contains(&name.as_str());
+        let allowed = ["lib.rs", "process/harden.rs", "bin/alpheus-lock-fake.rs"].contains(&name.as_str());
         assert!(allowed || !code(&name, &text).contains("KeepDumpable"), "{name} weakens the hardening");
     }
 }
 
-/// Unit tests never open a Wayland connection: only session/mod.rs's production code connects.
+/// Unit tests never open a Wayland connection: only session/app/mod.rs's production code connects.
 #[test]
 fn no_unit_test_touches_wayland() {
     for (name, text) in sources() {
         let prod = code(&name, &text);
         assert!(!text[prod.len()..].contains("connect_to_env"), "{name}'s tests connect to Wayland");
-        assert!(name == "session/mod.rs" || !prod.contains("connect_to_env"), "{name} connects to Wayland");
+        assert!(name == "session/app/mod.rs" || !prod.contains("connect_to_env"), "{name} connects to Wayland");
     }
 }
 
@@ -272,9 +274,9 @@ fn the_only_unlock_follows_the_ok_verdict() {
     }
     assert_eq!(calls.len(), 1, "exactly one unlock call: {calls:?}");
     let (name, at) = &calls[0];
-    assert_eq!(name, "session/mod.rs");
-    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
-    let prod = code("session/mod.rs", &text);
+    assert_eq!(name, "session/app/mod.rs");
+    let text = sources().into_iter().find(|(n, _)| n == "session/app/mod.rs").unwrap().1;
+    let prod = code("session/app/mod.rs", &text);
     let body_start = prod.find("fn auth_answer(").expect("fn auth_answer");
     let ok = prod[body_start..].find("Verdict::Ok =>").map(|o| body_start + o).expect("a Verdict::Ok arm in auth_answer");
     assert!(*at > ok, "the unlock comes after Verdict::Ok =>");
@@ -300,8 +302,8 @@ fn the_only_unlock_follows_the_ok_verdict() {
 /// (`forget`) before acting on the key; a KeyEvent is never kept.
 #[test]
 fn the_key_text_is_read_once_then_wiped() {
-    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
-    let prod = code("session/mod.rs", &text);
+    let text = sources().into_iter().find(|(n, _)| n == "session/app/mod.rs").unwrap().1;
+    let prod = code("session/app/mod.rs", &text);
     let uses = prod.matches("utf8").count();
     let allowed = prod.matches("event.utf8.as_deref()").count() + prod.matches("= event.utf8 {").count();
     assert_eq!(uses, allowed, "utf8 used another way");
@@ -318,8 +320,8 @@ fn the_key_text_is_read_once_then_wiped() {
 /// headless test cannot tell on this sway, which releases late enough either way.
 #[test]
 fn a_released_keyboard_is_held_not_dropped() {
-    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
-    let prod = code("session/mod.rs", &text);
+    let text = sources().into_iter().find(|(n, _)| n == "session/app/mod.rs").unwrap().1;
+    let prod = code("session/app/mod.rs", &text);
     let gone = &prod[prod.find("fn keyboard_gone(").expect("fn keyboard_gone")..];
     let gone = &gone[..gone.find("\n    }\n").unwrap_or(gone.len())];
     assert!(gone.contains("self.retired.hold(k)") && !gone.contains("drop("), "keyboard_gone holds the keyboard: {gone}");
@@ -335,16 +337,16 @@ fn the_short_deadline_is_a_test_build_only() {
     let gate = "#[cfg(any(test, feature = \"fake-auth\"))]";
     let files = sources();
     let file = |n: &str| files.iter().find(|(p, _)| p == n).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{n}"));
-    let auth = file("auth.rs");
-    let at = code("auth.rs", &auth).find("pub fn with_deadline(").expect("with_deadline");
-    assert!(code("auth.rs", &auth)[..at].trim_end().ends_with(gate), "with_deadline is gated");
+    let auth = file("auth/child/children.rs");
+    let at = code("auth/child/children.rs", &auth).find("pub fn with_deadline(").expect("with_deadline");
+    assert!(code("auth/child/children.rs", &auth)[..at].trim_end().ends_with(gate), "with_deadline is gated");
     let lib = file("lib.rs");
     let lib = code("lib.rs", &lib);
     let call = lib.find(".with_deadline(").expect("run applies it");
     assert!(lib[..call].rfind(gate).is_some_and(|g| call - g < 120), "its caller is gated");
     for (name, text) in &files {
         let calls = code(name, text).matches("with_deadline(").count();
-        assert!(calls == 0 || name == "auth.rs" || name == "lib.rs", "{name} sets a deadline");
+        assert!(calls == 0 || name == "auth/child/children.rs" || name == "lib.rs", "{name} sets a deadline");
         assert!(name == "fake.rs" || !code(name, text).contains("DEADLINE_ENV"), "{name} reads the fake's variable");
     }
     assert!(auth.contains("pub const CHECK_DEADLINE: Duration = Duration::from_secs(30);"), "production stays at 30 s");
@@ -355,8 +357,8 @@ fn the_short_deadline_is_a_test_build_only() {
 /// reply to `feed` is what decides; the order is the EOF path's.
 #[test]
 fn a_child_speaking_garbage_is_dropped() {
-    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
-    let prod = code("session/mod.rs", &text);
+    let text = sources().into_iter().find(|(n, _)| n == "session/app/mod.rs").unwrap().1;
+    let prod = code("session/app/mod.rs", &text);
     let said = &prod[prod.find("fn child_said(").expect("fn child_said")..];
     let said = &said[..said.find("\n    }\n").unwrap_or(said.len())];
     assert!(
@@ -383,8 +385,8 @@ fn content_takes_no_pointer(prod: &str) -> bool {
 /// whether the region was there: so the request itself is pinned.
 #[test]
 fn the_content_takes_no_pointer() {
-    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
-    assert!(content_takes_no_pointer(code("session/mod.rs", &text)), "the content surface sets an empty input region");
+    let text = sources().into_iter().find(|(n, _)| n == "session/app/mod.rs").unwrap().1;
+    assert!(content_takes_no_pointer(code("session/app/mod.rs", &text)), "the content surface sets an empty input region");
     let bitten = "let (sub, surface) = create_subsurface(); sub.set_desync(); Some(Content { surface })";
     assert!(!content_takes_no_pointer(bitten), "a content surface without the region is caught");
 }
@@ -413,8 +415,8 @@ fn buffers_sized_from_the_output(prod: &str) -> Vec<String> {
 /// fallback.
 #[test]
 fn no_buffer_is_sized_from_the_output() {
-    let text = sources().into_iter().find(|(n, _)| n == "session/mod.rs").unwrap().1;
-    let prod = code("session/mod.rs", &text);
+    let text = sources().into_iter().find(|(n, _)| n == "session/app/mod.rs").unwrap().1;
+    let prod = code("session/app/mod.rs", &text);
     assert!(prod.contains("create_buffer("), "the scanner finds the buffers");
     let bad = buffers_sized_from_the_output(prod);
     assert!(bad.is_empty(), "a buffer sized from the output: {bad:?}");

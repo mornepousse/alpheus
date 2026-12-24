@@ -13,7 +13,7 @@ const SLACK: usize = 0;
 const DAEMON_ROOT: &str = "crates/alpheus-daemon/src";
 
 /// Folders over the ceiling (workspace path, files).
-const WIDE: &[(&str, usize)] = &[("crates/alpheus-lock/src", 15)];
+const WIDE: &[(&str, usize)] = &[];
 
 /// The production files directly in each folder, from a list of workspace paths.
 pub fn widths<'a>(paths: impl Iterator<Item = &'a str>) -> Found {

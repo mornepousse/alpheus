@@ -3,6 +3,35 @@
 # re-export keeps an old path: a caller names the file that owns the item.
 # This file's name sorts before `a-03-daemon-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# alpheus-lock: `auth/` checks the password (`authenticator.rs`, `verdict.rs`, `expiry.rs`, `reap.rs`, `wire.rs` with
+# its `Decoder`, `pam.rs`; `child/mod.rs` the link, the fork and the child's loop, `child/children.rs` the children
+# and their tests, a child that reads the link's fields), `password/` what is typed (`field.rs`, `show.rs`, `tone.rs`,
+# `action.rs`, `secret.rs`), `process/` the locker's own (`harden.rs`, `instance.rs`), `screen/` what is drawn
+# (`painter.rs`, `view.rs`, `layout.rs`, `stack.rs`, `date.rs`), `session/` the lock on Wayland (`app/` whole as the
+# driver with `handlers.rs` and `paint.rs`, `background.rs`, `buffer_plan.rs`, `minute_timer.rs`, `tick.rs`). The
+# lock's guards name each file where the code they pin is now, whole: the one `.unlock()`, the key's wipe, the
+# buffers and the input region in `session/app/mod.rs`; PAM's calls in `auth/pam.rs`; the deadline in
+# `auth/child/children.rs`. Every test stays inline: the guards read a file's production part as what precedes its
+# `#[cfg(test)]`. The first pair is rustfmt's reflow of the secret's list, longer by its new path.
+[crates/alpheus-lock/tests/guardrails.rs]
+for (name, text) in [("secret.rs", &secret), ("alpheus-common secret/buffer/mod.rs", &mod_rs), ("alpheus-common secret/buffer/page.rs", &page_rs)] { => for (name, text) in [("password/secret.rs", &secret), ("alpheus-common secret/buffer/mod.rs", &mod_rs), ("alpheus-common secret/buffer/page.rs", &page_rs),] {
+"session/mod.rs" => "session/app/mod.rs"
+"auth.rs" => "auth/child/children.rs"
+"field.rs" => "password/field.rs"
+"secret.rs" => "password/secret.rs"
+"pam.rs" => "auth/pam.rs"
+"harden.rs" => "process/harden.rs"
+alpheus_lock::pam::preflight( => alpheus_lock::auth::pam::preflight(
+auth::stdio_open() => auth::child::stdio_open()
+[crates/alpheus-lock/src/auth/pam.rs]
+crate::session::EXIT_ERROR => crate::session::app::EXIT_ERROR
+[crates/alpheus-lock/src/screen/painter.rs]
+crate::field:: => crate::password::field::
+[crates/alpheus-lock/src/session/app/mod.rs]
+crate::wire::{FAIL, OK} => crate::auth::wire::{FAIL, OK}
+[crates/alpheus-lock/src/password/secret.rs]
+"secret::tests::refused_mlock_child" => "password::secret::tests::refused_mlock_child"
+[]
 # alpheus-polkit: `polkitd/` is what is spoken with polkitd (`register.rs`, the dispatch `agent.rs`, `effect.rs`),
 # `process/` the processes (the prompt child `prompt/mod.rs` with `prompt/outcome.rs`; the resident, its driver
 # `resident/mod.rs` with the program, and its loop `resident/poll.rs`, a child that reads the driver's fields). The

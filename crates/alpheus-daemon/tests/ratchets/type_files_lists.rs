@@ -42,6 +42,5 @@ pub const CROWDED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/watch/watches/mod.rs", 1),
     ("crates/alpheus-keyring-prompt/src/prompt/prompter.rs", 1),
     ("crates/alpheus-keyring-prompt/src/wire/exchange/mod.rs", 1),
-    ("crates/alpheus-lock/src/auth.rs", 1),
-    ("crates/alpheus-lock/src/session/mod.rs", 2),
+    ("crates/alpheus-lock/src/session/app/mod.rs", 1),
 ];

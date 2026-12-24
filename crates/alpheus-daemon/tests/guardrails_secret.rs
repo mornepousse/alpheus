@@ -105,7 +105,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
 const KEEP_DUMPABLE_HOMES: &[&str] = &[
     "alpheus-common/src/process/harden.rs",
     "alpheus-lock/src/lib.rs",
-    "alpheus-lock/src/harden.rs",
+    "alpheus-lock/src/process/harden.rs",
     "alpheus-lock/src/bin/alpheus-lock-fake.rs",
 ];
 
