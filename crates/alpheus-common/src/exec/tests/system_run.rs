@@ -1,6 +1,10 @@
 //! `run` on a real executor: how it waits and what it reads (pidfd and pipes, no polling).
 
-use super::*;
+use crate::exec::error::ExecError;
+use crate::exec::executor::Executor;
+use crate::exec::system::SystemExecutor;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 // Only `sh`, `sleep` and `head` are launched here: no session tool.
 fn exec() -> SystemExecutor {
@@ -28,7 +32,7 @@ fn output_is_lossy_utf8() {
 /// poll(2) calls; without one the 5 ms slices make dozens (which proves the counter sees them).
 #[test]
 fn waiting_does_not_poll() {
-    use super::system::POLLS;
+    use crate::exec::system::POLLS;
     let polls = |use_pidfd: bool| {
         POLLS.with(|p| p.set(0));
         let out = exec().run_inner("sleep", &["0.3"], Duration::from_secs(5), use_pidfd).unwrap();

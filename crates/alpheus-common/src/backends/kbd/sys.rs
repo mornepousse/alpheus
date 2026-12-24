@@ -2,7 +2,7 @@
 
 use crate::backends::kbd::KbdBacklight;
 use crate::backends::result::{BResult, run_ok};
-use crate::exec::Executor;
+use crate::exec::executor::Executor;
 use crate::radios::kbd_backlight::{Kbd, find};
 use crate::radios::quick_argv::kbd_argv;
 use std::path::PathBuf;

@@ -2,7 +2,8 @@
 //! Everforest, Kanagawa, Solarized, Nord and Dracula (their `Roles`, one const per half).
 
 use super::h;
-use crate::theme::{Hues, Roles};
+use crate::theme::hues::Hues;
+use crate::theme::roles::Roles;
 
 /// Catppuccin Mocha.
 pub(crate) const CATPPUCCIN_DARK: Roles = Roles {

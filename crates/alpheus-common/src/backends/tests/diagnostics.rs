@@ -14,10 +14,14 @@ use crate::diagnostics::query::preset::Preset;
 use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::query::{JournalQuery, journal_args};
 use crate::diagnostics::report::host::HostFacts;
-use crate::exec::Captured;
+use crate::exec::captured::Captured;
+use crate::exec::captured::end::CaptureEnd;
+use crate::exec::captured::limits::CaptureLimits;
+use crate::exec::error::ExecError;
+use crate::exec::executor::MAX_INPUT;
 use crate::exec::fake::FakeExecutor;
-use crate::exec::{CaptureEnd, CaptureLimits, ExecError, MAX_INPUT};
-use crate::launcher_ipc::{Reply, Request};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -203,15 +207,15 @@ fn a_check_reports_its_first_line() {
     assert_eq!(t.check(&check(&["good"])), CheckResult { ok: true, detail: String::new() });
     f.respond(
         "bad one",
-        Ok(crate::exec::Output { code: Some(1), stdout: "\n  2 hypridle running\u{1b}[2J\nsecond".into(), stderr: "err".into() }),
+        Ok(crate::exec::output::Output { code: Some(1), stdout: "\n  2 hypridle running\u{1b}[2J\nsecond".into(), stderr: "err".into() }),
     );
     assert_eq!(t.check(&check(&["bad", "one"])), CheckResult { ok: false, detail: "2 hypridle running".into() });
-    f.respond("quiet", Ok(crate::exec::Output::fail(1, "only on stderr\nmore")));
+    f.respond("quiet", Ok(crate::exec::output::Output::fail(1, "only on stderr\nmore")));
     assert_eq!(t.check(&check(&["quiet"])).detail, "only on stderr");
     assert_eq!(t.check(&check(&["nothing"])), CheckResult { ok: false, detail: "nothing not found".into() });
     f.respond("slow", Err(ExecError::Timeout));
     assert_eq!(t.check(&check(&["slow"])).detail, "slow is not responding");
-    f.respond("long", Ok(crate::exec::Output::fail(1, &"x".repeat(300))));
+    f.respond("long", Ok(crate::exec::output::Output::fail(1, &"x".repeat(300))));
     assert_eq!(t.check(&check(&["long"])).detail.chars().count(), 120);
     assert!(!t.check(&check(&[])).ok);
 }
@@ -288,7 +292,8 @@ fn the_system_journal_is_readable_only_when_a_journal_file_opens() {
 
 /// A daemon of one connection in the test's directory: reads one request, answers `reply`.
 fn serve(dir: &std::path::Path, reply: Reply) -> (SocketPoke, std::thread::JoinHandle<Request>) {
-    use crate::launcher_ipc::{RequestDecoder, encode_reply};
+    use crate::launcher_ipc::decode::RequestDecoder;
+    use crate::launcher_ipc::encode::encode_reply;
     use std::io::{Read, Write};
     let socket = dir.join("alpheus-launcher.sock");
     let _ = std::fs::remove_file(&socket);

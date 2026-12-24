@@ -7,8 +7,12 @@ use std::process::{Child, ChildStdout};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use super::CaptureLimits;
+use super::captured::limits::CaptureLimits;
 use super::system::{Running, exited, kill_group};
+
+/// How often a quiet read checks whether the command already ended (a child it left behind may
+/// keep the pipe open long after): only while a capture runs, never at rest.
+const EXIT_CHECK: Duration = Duration::from_millis(25);
 
 /// How `read_until` stopped.
 pub(super) enum Stop {
@@ -16,10 +20,6 @@ pub(super) enum Stop {
     TimedOut,
     Capped,
 }
-
-/// How often a quiet read checks whether the command already ended (a child it left behind may
-/// keep the pipe open long after): only while a capture runs, never at rest.
-const EXIT_CHECK: Duration = Duration::from_millis(25);
 
 /// Where the read is cut once a cap is passed: just after the `max_lines`-th line when anything
 /// follows it, or at `max_bytes`. Incremental: the buffer only grows between calls, and each byte is
@@ -31,6 +31,15 @@ pub(super) struct Cutter {
     lines: usize,
     /// Just after the `max_lines`-th newline, once seen.
     line_end: Option<usize>,
+}
+
+/// A command started by `stream`: reading it reads its standard output;
+/// dropping it kills its process group (if `kill_running` hasn't already)
+/// and reaps it, so a stream never leaves anything behind.
+pub(super) struct ChildStream {
+    pub(super) child: Child,
+    pub(super) stdout: ChildStdout,
+    pub(super) running: Arc<Mutex<Running>>,
 }
 
 impl Cutter {
@@ -182,15 +191,6 @@ pub(super) fn ended(pid: u32) -> bool {
         // waitid failing on our own unreaped child: stop waiting for it, read what is there.
         Err(_) => true,
     }
-}
-
-/// A command started by `stream`: reading it reads its standard output;
-/// dropping it kills its process group (if `kill_running` hasn't already)
-/// and reaps it, so a stream never leaves anything behind.
-pub(super) struct ChildStream {
-    pub(super) child: Child,
-    pub(super) stdout: ChildStdout,
-    pub(super) running: Arc<Mutex<Running>>,
 }
 
 impl Read for ChildStream {

@@ -21,16 +21,9 @@ pub mod relation;
 use super::mode::Mode;
 use super::output::short_from_description;
 use super::scale::Scale;
+use error::GeoError;
+use placement::Placement;
 use relation::next_to;
-
-// Re-exported for the control center's `app/displays/mod.rs`, which names them all: with a line per file its imports
-// took it to 809 lines for a ceiling of 800 (`size_ceiling::no_production_file_exceeds_its_ceiling`). Other callers
-// name the file.
-pub use align::Align;
-pub use error::GeoError;
-pub use placed::deduce;
-pub use placement::Placement;
-pub use relation::Relation;
 
 /// A screen for the computation: `id` = description (stable), `label` =
 /// short name (messages), `size` = logical size.

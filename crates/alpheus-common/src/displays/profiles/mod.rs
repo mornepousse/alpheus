@@ -27,11 +27,6 @@ use file::{FileToml, from_toml, to_toml};
 use screen::ProfileScreen;
 use std::path::Path;
 
-// Re-exported for the control center's `app/displays/mod.rs`, which names them all: with a line per file its imports
-// took it to 809 lines for a ceiling of 800 (`size_ceiling::no_production_file_exceeds_its_ceiling`). Other callers
-// name the file.
-pub use plan::plan_profile;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Profile {
     pub name: String,

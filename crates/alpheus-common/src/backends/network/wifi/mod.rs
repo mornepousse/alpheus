@@ -77,7 +77,7 @@ fn security_of(field: &str) -> WifiSecurity {
 /// `IN-USE,SSID,SIGNAL,SECURITY`: one network per SSID at its strongest signal, hidden SSIDs
 /// dropped, ordered as the panel: connected, saved, then by signal (then by name), at most `WIFI_MAX`.
 /// `saved` is `(uuid, ssid)` of each saved profile.
-pub fn parse_list(out: &str, saved: &[(String, Vec<u8>)]) -> BResult<Vec<WifiNetwork>> {
+pub(super) fn parse_list(out: &str, saved: &[(String, Vec<u8>)]) -> BResult<Vec<WifiNetwork>> {
     let mut v: Vec<WifiNetwork> = Vec::new();
     for line in out.lines().filter(|l| !l.trim().is_empty()) {
         let f = split_terse(line);
@@ -120,7 +120,7 @@ pub fn parse_list(out: &str, saved: &[(String, Vec<u8>)]) -> BResult<Vec<WifiNet
 }
 
 /// The uuids of the Wi-Fi profiles in `UUID,TYPE` lines, at most `SAVED_MAX`.
-pub fn parse_wifi_profiles(out: &str) -> BResult<Vec<String>> {
+pub(super) fn parse_wifi_profiles(out: &str) -> BResult<Vec<String>> {
     let mut v = Vec::new();
     for line in out.lines().filter(|l| !l.trim().is_empty()) {
         let f = split_terse(line);
@@ -135,6 +135,6 @@ pub fn parse_wifi_profiles(out: &str) -> BResult<Vec<String>> {
 }
 
 /// A profile's SSID from `nmcli -g 802-11-wireless.ssid`: one line, escapes undone.
-pub fn parse_profile_ssid(out: &str) -> Vec<u8> {
+pub(super) fn parse_profile_ssid(out: &str) -> Vec<u8> {
     split_terse(out.trim_end_matches('\n')).join(":").into_bytes()
 }

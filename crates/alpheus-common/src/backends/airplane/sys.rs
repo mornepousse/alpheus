@@ -2,7 +2,7 @@
 
 use crate::backends::airplane::AirplaneMode;
 use crate::backends::result::{BResult, run_ok};
-use crate::exec::Executor;
+use crate::exec::executor::Executor;
 use crate::radios::quick_argv::airplane_argv;
 use crate::radios::rfkill::{self, airplane::Airplane};
 use std::path::PathBuf;

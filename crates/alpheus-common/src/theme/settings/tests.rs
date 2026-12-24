@@ -1,5 +1,13 @@
+use super::mode_setting::{effective_mode, portal_mode};
+use super::resolved::{resolve, resolve_detailed, resolve_dir};
+use super::style::decoration::Decoration;
+use super::style::family::Family;
+use super::style::shape::Shape;
+use super::style::surface::Surface;
 use super::*;
-use crate::theme::HUE_NAMES;
+use crate::theme::hues::HUE_NAMES;
+use crate::theme::mode::Mode;
+use crate::theme::presets::Preset;
 use std::path::PathBuf;
 
 /// `$TMPDIR/alpheus-<pid>-<name>`, emptied and created; removed when

@@ -2,7 +2,9 @@
 
 use crate::backends::diagnostics::poke::DaemonPoke;
 use crate::backends::diagnostics::poke_answer::PokeAnswer;
-use crate::launcher_ipc::{Reply, Request, exchange_waiting};
+use crate::launcher_ipc::client::exchange_waiting;
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
 use crate::text::clean_line;
 use std::path::PathBuf;
 

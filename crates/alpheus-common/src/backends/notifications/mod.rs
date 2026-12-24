@@ -17,7 +17,7 @@ pub mod client;
 pub mod dnd_state;
 
 use crate::backends::result::BResult;
-use crate::launcher_ipc::DndEnd;
+use crate::launcher_ipc::verbs::dnd_end::DndEnd;
 use dnd_state::DndState;
 
 pub trait Notifications: Send + Sync {

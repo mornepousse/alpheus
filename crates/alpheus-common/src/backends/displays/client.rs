@@ -5,7 +5,8 @@ use crate::backends::daemon::{ask, done};
 use crate::backends::displays::Displays;
 use crate::displays::step::Step;
 use crate::displays::wire::{Snapshot, decode_snapshot, encode_desired};
-use crate::launcher_ipc::{Reply, Request};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
 use std::path::PathBuf;
 
 /// The client of the daemon's `outputs` verbs. Every error is a sentence the tab shows as is.

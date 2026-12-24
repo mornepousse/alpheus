@@ -3,7 +3,7 @@
 use crate::backends::bluetooth::adapter::Bluetooth;
 use crate::backends::bluetooth::device::BtDevice;
 use crate::backends::bluetooth::*;
-use crate::exec::Executor;
+use crate::exec::executor::Executor;
 use crate::exec::fake::FakeExecutor;
 use std::sync::Arc;
 
@@ -85,29 +85,39 @@ struct Bounds {
 }
 
 impl Executor for Bounds {
-    fn run(&self, prog: &str, args: &[&str]) -> Result<crate::exec::Output, crate::exec::ExecError> {
+    fn run(&self, prog: &str, args: &[&str]) -> Result<crate::exec::output::Output, crate::exec::error::ExecError> {
         self.inner.run(prog, args)
     }
-    fn run_within(&self, prog: &str, args: &[&str], limit: std::time::Duration) -> Result<crate::exec::Output, crate::exec::ExecError> {
+    fn run_within(
+        &self,
+        prog: &str,
+        args: &[&str],
+        limit: std::time::Duration,
+    ) -> Result<crate::exec::output::Output, crate::exec::error::ExecError> {
         self.seen.lock().unwrap().push((format!("{prog} {}", args.join(" ")), limit));
         self.inner.run(prog, args)
     }
-    fn spawn(&self, _: &str, _: &[&str]) -> Result<(), crate::exec::ExecError> {
+    fn spawn(&self, _: &str, _: &[&str]) -> Result<(), crate::exec::error::ExecError> {
         unreachable!()
     }
-    fn spawn_with_input(&self, _: &str, _: &[&str], _: &[&[u8]]) -> Result<(), crate::exec::ExecError> {
+    fn spawn_with_input(&self, _: &str, _: &[&str], _: &[&[u8]]) -> Result<(), crate::exec::error::ExecError> {
         unreachable!()
     }
-    fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), crate::exec::ExecError> {
+    fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), crate::exec::error::ExecError> {
         unreachable!()
     }
-    fn stream(&self, _: &str, _: &[&str]) -> Result<crate::exec::Stream, crate::exec::ExecError> {
+    fn stream(&self, _: &str, _: &[&str]) -> Result<crate::exec::stream::Stream, crate::exec::error::ExecError> {
         unreachable!()
     }
-    fn capture(&self, _: &str, _: &[&str], _: crate::exec::CaptureLimits) -> Result<crate::exec::Captured, crate::exec::ExecError> {
+    fn capture(
+        &self,
+        _: &str,
+        _: &[&str],
+        _: crate::exec::captured::limits::CaptureLimits,
+    ) -> Result<crate::exec::captured::Captured, crate::exec::error::ExecError> {
         unreachable!()
     }
-    fn run_silent(&self, _: &str, _: &[&str]) -> Result<Option<i32>, crate::exec::ExecError> {
+    fn run_silent(&self, _: &str, _: &[&str]) -> Result<Option<i32>, crate::exec::error::ExecError> {
         unreachable!()
     }
 }

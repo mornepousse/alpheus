@@ -1,6 +1,7 @@
 //! `Show`, what the daemon asks a managed window, and its one-line wire form.
 
-use crate::launcher_ipc::{CenterThen, center_tab_ok, center_word_ok};
+use crate::launcher_ipc::verbs::center::then::CenterThen;
+use crate::launcher_ipc::verbs::center::{center_tab_ok, center_word_ok};
 
 /// A request is a short line: anything longer is refused.
 pub(super) const MAX_LINE: usize = 64;

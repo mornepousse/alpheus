@@ -15,6 +15,3 @@ pub fn path_dirs(var: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     }
     out
 }
-
-#[cfg(test)]
-mod tests;

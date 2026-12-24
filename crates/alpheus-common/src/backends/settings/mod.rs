@@ -33,9 +33,6 @@ pub trait SettingsControl: Send + Sync {
     fn apps(&self) -> BResult<Vec<String>>;
 }
 
-#[cfg(any(test, feature = "testing"))]
-pub use testing::FakeSettings;
-
 /// Test helpers, shared with the control center's tests.
 #[cfg(any(test, feature = "testing"))]
 #[doc(hidden)]

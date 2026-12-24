@@ -1,7 +1,27 @@
 //! Reading the protocol: the server's `RequestDecoder` (a header line, then bounded blobs) and
 //! the client's `decode_reply`, with the header grammar and the bounded field readers they share.
 
-use super::*;
+use super::dmenu_flags::DmenuFlags;
+use super::error::IpcError;
+use super::limits::{
+    MAGIC, MAX_DMENU_BYTES, MAX_ERROR, MAX_FEATURE_BODY, MAX_HEADER, MAX_LINES, MAX_PROMPT, MAX_SETTINGS_BODY, MAX_SHIELD_BODY,
+};
+use super::reply::Reply;
+use super::request::Request;
+use super::verbs::capture::CaptureVerb;
+use super::verbs::center::then::CenterThen;
+use super::verbs::center::{CenterAsk, center_tab_ok, center_word_ok};
+use super::verbs::dnd::DndVerb;
+use super::verbs::dnd_end::DndEnd;
+use super::verbs::night_set::NightSet;
+use super::verbs::osd::OsdVerb;
+use super::verbs::popup::PopupVerb;
+use super::verbs::quick::QuickVerb;
+use super::verbs::settings::SettingsVerb;
+use super::verbs::shield::ShieldVerb;
+use super::verbs::timer::{TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
+use super::verbs::wallpaper::WallpaperVerb;
+use crate::displays::wire::MAX_OUTPUTS_BODY;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Header {
@@ -526,7 +546,7 @@ pub fn decode_reply(bytes: &[u8]) -> Result<Reply, IpcError> {
 }
 
 #[cfg(test)]
-mod word_tests {
+mod tests {
     use super::*;
 
     #[test]

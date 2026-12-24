@@ -2,7 +2,9 @@
 
 use crate::backends::daemon::{self, UNEXPECTED};
 use crate::backends::shield::Shield;
-use crate::launcher_ipc::{Reply, Request, ShieldVerb};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::verbs::shield::ShieldVerb;
 use crate::wire::shield::{ShieldBody, decode};
 use std::path::PathBuf;
 

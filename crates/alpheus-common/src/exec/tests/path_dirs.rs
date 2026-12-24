@@ -1,6 +1,8 @@
 //! The `$PATH` reader: absolute entries only, in order, each once.
 
-use super::*;
+use crate::exec::path_dirs::*;
+use std::ffi::OsString;
+use std::path::PathBuf;
 
 fn env(path: &'static str) -> impl Fn(&str) -> Option<OsString> {
     move |k| (k == "PATH").then(|| OsString::from(path))

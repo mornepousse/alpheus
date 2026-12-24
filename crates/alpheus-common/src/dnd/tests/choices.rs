@@ -1,7 +1,9 @@
 //! Tests of the do-not-disturb choices, their labels, marks and requests.
 
 use crate::dnd::choices::*;
-use crate::launcher_ipc::{DndEnd, DndVerb, Request};
+use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::verbs::dnd::DndVerb;
+use crate::launcher_ipc::verbs::dnd_end::DndEnd;
 
 #[test]
 fn the_six_choices_and_their_labels() {

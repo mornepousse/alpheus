@@ -2,7 +2,8 @@
 //! one const per half).
 
 use super::h;
-use crate::theme::{Hues, Roles};
+use crate::theme::hues::Hues;
+use crate::theme::roles::Roles;
 
 /// Ember dark (an alpheus design, docs/features/themes.md).
 pub(super) const EMBER_DARK: Roles = Roles {

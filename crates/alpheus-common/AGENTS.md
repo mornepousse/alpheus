@@ -5,7 +5,7 @@ ratatui, no Wayland.
 
 - Layer: L0, the base. It names no crate above L0; its edges inside L0 are rows of `ALLOWED`
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: no crate.
-- Read first: `crates/alpheus-common/src/lib.rs`, `crates/alpheus-common/src/exec/mod.rs`,
+- Read first: `crates/alpheus-common/src/lib.rs`, `crates/alpheus-common/src/exec/executor.rs`,
   `crates/alpheus-common/src/config/center/mod.rs`.
 - Never in a log: a backend's output is data, never a log line; tests use `FakeExecutor`, never a real tool.
 

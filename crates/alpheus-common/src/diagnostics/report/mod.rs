@@ -9,24 +9,24 @@
 //! Never:
 //! - add a field the list does not name, and never show one thing and copy another: the redaction
 //!   happens before anyone sees the text;
-//! - grow past the copy program's one page of standard input (`exec::MAX_INPUT`).
+//! - grow past the copy program's one page of standard input (`exec::executor::MAX_INPUT`).
 //!
 //! See: docs/features/control-center.md ("Diag", the bug report), AGENTS.md ("No private data").
 
-use crate::exec::MAX_INPUT;
+use crate::exec::executor::MAX_INPUT;
 use crate::text::clean_line;
 
 pub mod crash;
 pub mod error;
 pub mod host;
-mod redact;
+pub mod redact;
 pub mod restart_loop;
 pub mod unit;
 pub mod utc;
 
 use crash::ReportCrash;
 use error::ReportError;
-pub use redact::Redactions;
+use redact::Redactions;
 use restart_loop::ReportLoop;
 use unit::ReportUnit;
 

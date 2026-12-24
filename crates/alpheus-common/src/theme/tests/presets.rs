@@ -1,5 +1,10 @@
-use super::*;
+//! The compiled-in presets: their list, their values, their size and their legibility.
+
 use crate::theme::contrast::ratio;
+use crate::theme::presets::classic::CATPPUCCIN_DARK;
+use crate::theme::presets::{DEFAULT_PRESET, PRESETS, Preset, preset};
+use crate::theme::rgb::Rgb;
+use crate::theme::roles::Roles;
 
 #[test]
 fn the_fifteen_families_in_order() {

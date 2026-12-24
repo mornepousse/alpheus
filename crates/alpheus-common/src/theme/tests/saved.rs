@@ -1,7 +1,13 @@
-use super::*;
-use crate::theme::Mode;
-use crate::theme::settings::{ModeSetting, ModuleColors, ThemeSource, resolve_dir};
-use std::path::PathBuf;
+//! The saved theme keys: laid over theme.toml key by key, checked with its words, read with care.
+
+use crate::theme::mode::Mode;
+use crate::theme::saved::ThemeSaved;
+use crate::theme::settings::mode_setting::ModeSetting;
+use crate::theme::settings::module_colors::ModuleColors;
+use crate::theme::settings::resolved::resolve_dir;
+use crate::theme::settings::source::ThemeSource;
+use crate::theme::settings::theme_settings::ThemeSettings;
+use std::path::{Path, PathBuf};
 
 /// `$TMPDIR/alpheus-<pid>-<name>`, emptied and created; removed when dropped.
 struct TempDir(PathBuf);

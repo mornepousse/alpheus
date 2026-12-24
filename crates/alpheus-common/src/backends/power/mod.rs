@@ -19,8 +19,8 @@ pub mod session_commands;
 
 use crate::backends::error::BackendError;
 use crate::backends::result::{BResult, exec_error};
-use crate::exec::Executor;
-use crate::scope;
+use crate::exec::executor::Executor;
+use crate::exec::scope;
 use action::PowerAction;
 use perform::Power;
 use session_commands::SessionCommands;

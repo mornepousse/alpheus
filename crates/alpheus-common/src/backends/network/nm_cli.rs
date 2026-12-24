@@ -8,7 +8,7 @@ use crate::backends::network::wifi::enter_owned::WifiEnterOwned;
 use crate::backends::network::wifi::{self, WifiNetwork};
 use crate::backends::network::{Network, VPN_MAX, valid_uuid};
 use crate::backends::result::{BResult, run_ok};
-use crate::exec::Executor;
+use crate::exec::executor::Executor;
 use crate::radios::quick_argv::vpn_argv;
 use std::sync::Arc;
 

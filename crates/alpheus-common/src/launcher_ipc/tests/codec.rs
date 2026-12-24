@@ -1,5 +1,37 @@
-use super::*;
+//! The launcher's codec: every request and reply round trips, every cap is checked as it is read.
+
+use crate::displays::wire::MAX_OUTPUTS_BODY;
+use crate::launcher_ipc::client::exchange;
+use crate::launcher_ipc::decode::{RequestDecoder, decode_reply};
+use crate::launcher_ipc::dmenu_flags::DmenuFlags;
+use crate::launcher_ipc::encode::{encode_reply, encode_request};
+use crate::launcher_ipc::error::IpcError;
+use crate::launcher_ipc::limits::{
+    MAGIC, MAX_DMENU_BYTES, MAX_ERROR, MAX_FEATURE_BODY, MAX_HEADER, MAX_LINES, MAX_PROMPT, MAX_SETTINGS_BODY, MAX_SHIELD_BODY,
+    REPLY_TIMEOUT, STATUS_TIMEOUT,
+};
+use crate::launcher_ipc::lines::{numbered_lines, split_lines};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::socket::socket_path;
+use crate::launcher_ipc::verbs::capture::CaptureVerb;
+use crate::launcher_ipc::verbs::center::then::CenterThen;
+use crate::launcher_ipc::verbs::center::{CenterAsk, center_tab_ok, center_word_ok};
+use crate::launcher_ipc::verbs::dnd::DndVerb;
+use crate::launcher_ipc::verbs::dnd_end::{DND_MAX_SECS, DND_MIN_SECS, DndEnd};
+use crate::launcher_ipc::verbs::night_set::NightSet;
+use crate::launcher_ipc::verbs::osd::OsdVerb;
+use crate::launcher_ipc::verbs::popup::PopupVerb;
+use crate::launcher_ipc::verbs::quick::QuickVerb;
+use crate::launcher_ipc::verbs::settings::SettingsVerb;
+use crate::launcher_ipc::verbs::shield::ShieldVerb;
+use crate::launcher_ipc::verbs::timer::{TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
+use crate::launcher_ipc::verbs::wallpaper::WallpaperVerb;
+use crate::launcher_ipc::scrub::{wipe, zero};
 use crate::settings::keys::page::Page;
+use std::io::ErrorKind;
+use std::path::Path;
+use std::time::Duration;
 
 fn requests() -> Vec<Request> {
     vec![

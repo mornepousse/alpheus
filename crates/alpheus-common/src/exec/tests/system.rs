@@ -1,4 +1,19 @@
-use super::*;
+//! The real executor on `sh` and `sleep`: what it starts, bounds, kills, captures and watches.
+
+use crate::exec::capture::{Cutter, cut_at, ended, readable};
+use crate::exec::captured::Captured;
+use crate::exec::captured::end::CaptureEnd;
+use crate::exec::captured::limits::CaptureLimits;
+use crate::exec::error::ExecError;
+use crate::exec::executor::{Executor, MAX_INPUT};
+use crate::exec::fake;
+use crate::exec::system::{SystemExecutor, env_ok, exited, group_target, signal_group_and_pid, spawn_detached};
+use crate::exec::watched::Watched;
+use std::io::Read;
+use std::os::unix::process::CommandExt;
+use std::process::Command;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 // Only `sh` and `sleep` are launched here: no session tool.
 fn exec() -> SystemExecutor {
@@ -279,7 +294,7 @@ fn run_with_stdin_file_never_follows_a_link() {
 /// cannot tell a quiet wait from a polling one, so the source is read.
 #[test]
 fn run_with_stdin_file_waits_on_the_pidfd_without_polling() {
-    let source = include_str!("system.rs");
+    let source = include_str!("../system.rs");
     let open = source.find("O_NOFOLLOW").expect("the copy's input is opened");
     let start = source[..open].rfind("    fn run_with_stdin_file(").expect("the executor's method");
     let body = &source[start..start + source[start..].find("\n    }\n").expect("its end")];
@@ -967,7 +982,7 @@ fn a_watched_program_is_interrupted_when_its_thread_ends() {
 /// process's, and no test can make the kernel reuse it on cue, so the order is read in the source.
 #[test]
 fn an_interrupt_is_never_sent_to_a_reaped_pid() {
-    let source = include_str!("watched.rs");
+    let source = include_str!("../watched_child.rs");
     let start = source.find("    fn interrupt(&mut self) -> bool {").expect("the watched interrupt");
     let body = &source[start..start + source[start..].find("\n    }\n").expect("its end")];
     let checked = body.find("if self.try_exit().is_some() {").expect("the end is checked first");
@@ -1017,7 +1032,7 @@ fn a_program_outside_its_group_is_signalled_by_its_pid() {
 /// its group is still stopped, and a drop never waits for a program its kill missed.
 #[test]
 fn a_watched_program_s_signals_fall_back_to_its_pid() {
-    let source = include_str!("watched.rs");
+    let source = include_str!("../watched_child.rs");
     let start = source.find("impl Watched for WatchedChild {").expect("the watched child");
     let rest = &source[start..];
     let body = |name: &str| {
@@ -1041,7 +1056,7 @@ fn left_group_child(dir: &std::path::Path) -> (Box<dyn Watched>, i32) {
     let exe = std::env::current_exe().unwrap();
     let exe = exe.to_str().unwrap();
     let var = format!("{LEFT_GROUP_FILE}={}", file.display());
-    let child = exec().spawn_watched("env", &[&var, exe, "--exact", "exec::tests::left_group_program_entry"], None).unwrap();
+    let child = exec().spawn_watched("env", &[&var, exe, "--exact", "exec::tests::system::left_group_program_entry"], None).unwrap();
     let pid = pid_written(&file);
     // SAFETY: getpgid(2) on the process this test started; no pointer.
     assert_ne!(unsafe { libc::getpgid(pid) }, pid, "it left its own group, which the helper keeps alive");
@@ -1225,7 +1240,7 @@ fn a_paused_program_still_ends_on_terminate_and_interrupt() {
 /// pid may be another process's, so the order is read in the source.
 #[test]
 fn pause_and_resume_are_never_sent_to_a_reaped_pid() {
-    let source = include_str!("watched.rs");
+    let source = include_str!("../watched_child.rs");
     for (signature, signal) in [
         ("    fn pause(&mut self) -> bool {", "signal_group_and_pid(self.child.id(), libc::SIGSTOP)"),
         ("    fn resume(&mut self) -> bool {", "signal_group_and_pid(self.child.id(), libc::SIGCONT)"),

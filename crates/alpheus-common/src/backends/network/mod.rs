@@ -11,19 +11,14 @@ pub mod connection;
 pub mod nm_cli;
 pub mod status;
 pub mod vpn_profile;
-mod wifi;
-mod wifi_enter;
+pub mod wifi;
+pub mod wifi_enter;
 
 use crate::backends::result::BResult;
 use status::NetStatus;
 use vpn_profile::VpnProfile;
-
-pub use wifi::enter::Enter;
-pub use wifi::enter_owned::WifiEnterOwned;
-pub use wifi::security::WifiSecurity;
-pub use wifi::{SAVED_MAX, WIFI_MAX, WifiNetwork};
-pub use wifi_enter::EnterView;
-pub use wifi_enter::kind::{EnterKind, enter_kind};
+use wifi::WifiNetwork;
+use wifi::enter_owned::WifiEnterOwned;
 
 /// The profiles the VPN section lists, at most.
 pub const VPN_MAX: usize = 16;

@@ -8,7 +8,8 @@
 //! - read more than `READ_CAP` bytes, or open a link, a FIFO or someone else's file;
 //! - apply a saved value that theme.toml's checks refuse: it is dropped, with their words.
 
-use super::settings::{ThemeSettings, apply_key};
+use super::settings::apply_key;
+use super::settings::theme_settings::ThemeSettings;
 use crate::settings::keys::KEYS;
 use crate::settings::keys::file::File;
 use std::io::Read;
@@ -99,6 +100,3 @@ impl ThemeSaved {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

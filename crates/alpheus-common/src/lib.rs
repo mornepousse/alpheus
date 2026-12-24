@@ -21,12 +21,10 @@ pub mod dnd;
 pub mod exec;
 pub mod launcher_ipc;
 pub mod local_time;
-pub mod path_dirs;
 pub mod paths;
 pub mod polkit_request;
 pub mod process;
 pub mod radios;
-pub mod scope;
 pub mod secret;
 pub mod settings;
 #[cfg(any(test, feature = "testing"))]

@@ -3,12 +3,14 @@
 //! tab shows as it is.
 //!
 //! Never:
-//! - spell the socket's path out: the caller hands `launcher_ipc::socket_path`'s;
+//! - spell the socket's path out: the caller hands `launcher_ipc::socket::socket_path`'s;
 //! - call a tool: the daemon answers from its memory.
 //!
 //! See: docs/cli.md (the socket), docs/features/control-center.md.
 
-use crate::launcher_ipc::{Reply, Request, exchange_waiting};
+use crate::launcher_ipc::client::exchange_waiting;
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -52,7 +54,8 @@ pub(crate) fn done(socket: &Path, request: &Request) -> Result<(), String> {
 /// answers `reply` and hands the request back.
 #[cfg(test)]
 pub(crate) fn serve(dir: &Path, reply: Reply) -> (std::path::PathBuf, std::thread::JoinHandle<Request>) {
-    use crate::launcher_ipc::{RequestDecoder, encode_reply};
+    use crate::launcher_ipc::decode::RequestDecoder;
+    use crate::launcher_ipc::encode::encode_reply;
     use std::io::{Read, Write};
     use std::os::unix::net::UnixListener;
     let socket = dir.join("alpheus-launcher.sock");

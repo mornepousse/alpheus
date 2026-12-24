@@ -36,7 +36,7 @@ use crate::backends::shield::Shield;
 use crate::backends::shield::client::DaemonShield;
 use crate::backends::sound::Sound;
 use crate::backends::sound::wpctl::WpctlSound;
-use crate::exec::Executor;
+use crate::exec::executor::Executor;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -78,17 +78,17 @@ impl Backends {
                 PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"), env)
                     .with_night_light(session.night_light.clone()),
             ),
-            notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
+            notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket::socket_path(&runtime_dir))),
             kbd: Arc::new(SysKbd::new(exec.clone(), session.kbd_backlight_dir.clone(), session.kbd_backlight)),
             power: Arc::new(SessionPower::new(exec.clone(), session, runtime_dir.clone(), path_dirs)),
-            displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket_path(&runtime_dir))),
-            battery: Arc::new(DaemonBattery::new(crate::launcher_ipc::socket_path(&runtime_dir))),
-            night_light: Arc::new(DaemonNightLight::new(crate::launcher_ipc::socket_path(&runtime_dir))),
-            shield: Arc::new(DaemonShield::new(crate::launcher_ipc::socket_path(&runtime_dir))),
-            settings: Arc::new(DaemonSettings::new(crate::launcher_ipc::socket_path(&runtime_dir))),
-            portal: Arc::new(DaemonPortal::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket::socket_path(&runtime_dir))),
+            battery: Arc::new(DaemonBattery::new(crate::launcher_ipc::socket::socket_path(&runtime_dir))),
+            night_light: Arc::new(DaemonNightLight::new(crate::launcher_ipc::socket::socket_path(&runtime_dir))),
+            shield: Arc::new(DaemonShield::new(crate::launcher_ipc::socket::socket_path(&runtime_dir))),
+            settings: Arc::new(DaemonSettings::new(crate::launcher_ipc::socket::socket_path(&runtime_dir))),
+            portal: Arc::new(DaemonPortal::new(crate::launcher_ipc::socket::socket_path(&runtime_dir))),
             diagnostics: Arc::new(SystemdTools::new(exec)),
-            poke: Arc::new(SocketPoke::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            poke: Arc::new(SocketPoke::new(crate::launcher_ipc::socket::socket_path(&runtime_dir))),
         }
     }
 
@@ -100,7 +100,7 @@ impl Backends {
         b.energy = Arc::new(PowerProfiles::new(exec.clone(), None, runtime_dir.join("no-proc"), Arc::new(|_| None)));
         b.kbd = Arc::new(SysKbd::new(exec.clone(), runtime_dir.join("no-leds"), true));
         b.airplane = Arc::new(SysAirplane::new(exec.clone(), runtime_dir.join("no-rfkill"), true));
-        b.notifications = Arc::new(DaemonDnd::new(runtime_dir.join("no-state"), crate::launcher_ipc::socket_path(&runtime_dir)));
+        b.notifications = Arc::new(DaemonDnd::new(runtime_dir.join("no-state"), crate::launcher_ipc::socket::socket_path(&runtime_dir)));
         b.diagnostics = Arc::new(SystemdTools::for_tests(
             exec,
             vec![runtime_dir.join("no-journal")],

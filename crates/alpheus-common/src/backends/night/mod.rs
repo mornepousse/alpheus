@@ -5,7 +5,7 @@
 
 pub mod client;
 
-use crate::launcher_ipc::NightSet;
+use crate::launcher_ipc::verbs::night_set::NightSet;
 use crate::wire::night::NightBody;
 
 pub trait NightLight: Send + Sync {

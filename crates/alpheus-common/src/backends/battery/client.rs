@@ -2,7 +2,8 @@
 
 use crate::backends::battery::BatteryLimit;
 use crate::backends::daemon::{self, UNEXPECTED};
-use crate::launcher_ipc::{Reply, Request};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
 use crate::wire::battery::{BatteryBody, decode};
 use std::path::PathBuf;
 

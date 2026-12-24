@@ -3,9 +3,12 @@
 use crate::backends::daemon::{NOT_RUNNING, OLDER, UNEXPECTED, serve};
 use crate::backends::error::BackendError;
 use crate::backends::settings::client::DaemonSettings;
+use crate::backends::settings::testing::FakeSettings;
 use crate::backends::settings::verdict::Verdict;
 use crate::backends::settings::*;
-use crate::launcher_ipc::{Reply, Request, SettingsVerb};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::verbs::settings::SettingsVerb;
 use crate::settings::keys;
 use crate::settings::keys::page::Page;
 use crate::temp_path::TempPath;

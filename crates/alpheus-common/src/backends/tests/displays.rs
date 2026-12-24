@@ -1,6 +1,6 @@
 //! Tests of the client of the daemon's `outputs` verbs.
 
-use crate::backends::daemon::UNEXPECTED;
+use crate::backends::daemon::{NOT_RUNNING, UNEXPECTED};
 use crate::backends::displays::client::DaemonDisplays;
 use crate::backends::displays::*;
 use crate::displays::step::Step;
@@ -9,7 +9,8 @@ use crate::displays::wire::Snapshot;
 use crate::displays::wire::status::Status;
 use crate::displays::wire::trial_state::TrialState;
 use crate::displays::wire::{decode_desired, encode_snapshot};
-use crate::launcher_ipc::{Reply, Request};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
 use crate::temp_path::TempPath;
 use std::os::unix::net::UnixListener;
 use std::path::Path;

@@ -21,13 +21,9 @@ use super::mode::Mode;
 use super::output::Output;
 use super::scale::Scale;
 use super::step::Step;
-
-// Re-exported for the control center's `app/displays/mod.rs`, which names them all: with a line per file its imports
-// took it to 809 lines for a ceiling of 800 (`size_ceiling::no_production_file_exceeds_its_ceiling`). Other callers
-// name the file.
-pub use status::Status;
-pub use trial_end::TrialEnd;
-pub use trial_state::TrialState;
+use status::Status;
+use trial_end::TrialEnd;
+use trial_state::TrialState;
 
 /// Longest body, in bytes, on the wire either way.
 pub const MAX_OUTPUTS_BODY: usize = 64 * 1024;
