@@ -8,7 +8,6 @@
 //!
 //! See: docs/features/keyring-prompt.md.
 
-pub mod app;
-pub mod assuan;
+pub mod card;
 pub mod log;
-pub mod session;
+pub mod protocol;

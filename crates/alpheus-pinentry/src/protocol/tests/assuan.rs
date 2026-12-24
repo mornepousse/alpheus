@@ -1,7 +1,8 @@
 //! Tests of the Assuan line helpers: unescaping, escaping into a locked buffer, the line limit.
 
-use super::*;
-use alpheus_card::secret::CAPACITY;
+use alpheus_card::secret::{CAPACITY, Secret};
+
+use crate::protocol::assuan::{Line, MAX_LINE, escape_into, parse, unescape};
 
 fn escaped(bytes: &[u8]) -> Option<String> {
     let mut out = Secret::new();

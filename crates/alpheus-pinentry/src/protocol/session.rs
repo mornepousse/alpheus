@@ -14,7 +14,10 @@
 
 use std::time::Duration;
 
-use crate::assuan::{Line, parse, unescape};
+use crate::protocol::assuan::{Line, parse, unescape};
+use crate::protocol::card_ask::CardAsk;
+use crate::protocol::step::Step;
+use crate::protocol::texts::Texts;
 
 /// The longest a card waits for its answer, whatever `SETTIMEOUT` says.
 pub const LIMIT: Duration = Duration::from_secs(5 * 60);
@@ -24,42 +27,6 @@ pub const ERR_UNKNOWN: &str = "ERR 536871187 Unknown IPC command";
 pub const ERR_LINE_TOO_LONG: &str = "ERR 536871175 Line too long";
 /// libassuan's answer to a bad argument (`GPG_ERR_ASS_PARAMETER`): a `GETINFO` it cannot give.
 pub const ERR_PARAMETER: &str = "ERR 536871192 IPC parameter error";
-
-/// gpg-agent's texts for the next card.
-#[derive(Default)]
-pub struct Texts {
-    pub title: String,
-    pub desc: String,
-    pub prompt: String,
-    pub error: Option<String>,
-    pub ok: Option<String>,
-    pub cancel: Option<String>,
-    pub notok: Option<String>,
-    pub repeat: Option<String>,
-    pub repeat_error: Option<String>,
-}
-
-/// The card a line asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CardAsk {
-    Pin,
-    Confirm { one_button: bool },
-}
-
-/// What the program does with a line.
-#[derive(Debug)]
-pub enum Step {
-    /// Write this line: `OK` or a fixed `ERR`.
-    Reply(&'static str),
-    /// Write `D <text>`, then `OK`.
-    Info(String),
-    /// Show the card; the program answers when it is answered.
-    Card(CardAsk),
-    /// Write `OK` and end.
-    Bye,
-    /// Nothing to write: an empty line or an Assuan comment (`#`).
-    Quiet,
-}
 
 #[derive(Default)]
 pub struct Session {
@@ -126,6 +93,3 @@ impl Session {
         Step::Reply("OK")
     }
 }
-
-#[cfg(test)]
-mod tests;

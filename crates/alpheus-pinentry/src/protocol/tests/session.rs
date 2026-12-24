@@ -1,7 +1,11 @@
 //! Tests of the pure Assuan session: what each command changes and what it answers.
 
-use super::*;
-use crate::assuan::MAX_LINE;
+use std::time::Duration;
+
+use crate::protocol::assuan::MAX_LINE;
+use crate::protocol::card_ask::CardAsk;
+use crate::protocol::session::{ERR_LINE_TOO_LONG, ERR_PARAMETER, ERR_UNKNOWN, LIMIT, Session};
+use crate::protocol::step::Step;
 
 fn session() -> Session {
     Session::default()

@@ -89,6 +89,3 @@ pub fn escape_into(secret: &[u8], out: &mut Secret) -> bool {
     }
     true
 }
-
-#[cfg(test)]
-mod tests;

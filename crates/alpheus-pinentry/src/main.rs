@@ -12,5 +12,5 @@ fn main() {
     alpheus_card::harden::harden();
     // SAFETY: no other thread runs yet; cosmic-text parses fonts with rayon, one thread is enough.
     unsafe { std::env::set_var("RAYON_NUM_THREADS", "1") };
-    std::process::exit(alpheus_pinentry::app::run())
+    std::process::exit(alpheus_pinentry::card::pinentry::app::run())
 }
