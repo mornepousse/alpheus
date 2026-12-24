@@ -6,7 +6,9 @@
 
 use super::step::Step;
 use crate::shell::socket::Pending;
-use alpheus_shield::shield::{Edge, Job, NoticeKind};
+use alpheus_shield::shield::notice_kind::NoticeKind;
+use alpheus_shield::shield::run::job::Job;
+use alpheus_shield::shield::state::edge::Edge;
 use alpheus_vocab::vocab::QuickOut;
 
 type Spawn = (Job, u64, Vec<String>);

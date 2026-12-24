@@ -8,8 +8,12 @@
 
 use crate::shell::socket::Pending;
 use alpheus_config::commands::shield_config::ShieldConfig;
+use alpheus_shield::shield::state::Shield;
+use alpheus_shield::shield::state::reason::Reason;
 use alpheus_shield::shield::usb::Parsed;
-use alpheus_shield::shield::{ERR_SAME, ERR_UNKNOWN, Reason, Shield, VerbCtx};
+use alpheus_shield::shield::verbs::refusals::ERR_SAME;
+use alpheus_shield::shield::verbs::refusals::ERR_UNKNOWN;
+use alpheus_shield::shield::verbs::verb_ctx::VerbCtx;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_vocab::vocab::ERR_BUSY;
 use std::path::Path;
@@ -103,7 +107,7 @@ impl ShieldApp {
 }
 
 #[cfg(test)]
-use alpheus_shield::shield::incoming;
+use alpheus_shield::shield::notice_kind::incoming;
 
 mod leaf;
 mod out;

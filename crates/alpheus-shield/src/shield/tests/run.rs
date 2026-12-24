@@ -1,9 +1,19 @@
 //! Tests of the Shield runner (`run.rs`): the exit code a command reports, a listing parsed on the
 //! worker, and the worker delivering exactly once. A fake executor stands in for every program.
 
-use super::*;
+use crate::shield::run::LIST_LIMITS;
+use crate::shield::run::job::Job;
+use crate::shield::run::run_job;
+use crate::shield::run::run_outcome::RunOutcome;
+use crate::shield::run::shield_mail::ShieldMail;
+use crate::shield::run::spawn_job;
+use alpheus_common::exec::CaptureEnd;
+use alpheus_common::exec::CaptureLimits;
+use alpheus_common::exec::ExecError;
+use alpheus_common::exec::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{Captured, Output};
+use std::sync::Arc;
 use std::sync::mpsc;
 
 fn argv(s: &[&str]) -> Vec<String> {

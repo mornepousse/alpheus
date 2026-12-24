@@ -1,7 +1,12 @@
 //! Tests of USBGuard's line format (`usb/mod.rs`): a device line, the quote-aware reading of a hostile
 //! name, the checks on ids, the cap on devices and the picker's row. Fictional devices only.
 
-use super::*;
+use crate::shield::usb::DEVICES_MAX;
+use crate::shield::usb::NAME_CHARS;
+use crate::shield::usb::UsbDevice;
+use crate::shield::usb::allow_argv;
+use crate::shield::usb::parse_blocked;
+use crate::shield::usb::picker_line;
 
 const LINE: &str = r#"12: block id 1234:5678 serial "S1" name "Test Stick" hash "h" parent-hash "p" via-port "1-2" with-interface 08:06:50 with-connect-type "hotplug""#;
 

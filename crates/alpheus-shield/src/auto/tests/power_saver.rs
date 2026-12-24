@@ -1,4 +1,10 @@
-use super::*;
+//! Tests of the automatic power saving.
+
+use crate::auto::power_acts::PowerActs;
+use crate::auto::power_saver::PowerSaver;
+use alpheus_sources::power::profile::Profile;
+use alpheus_sources::power::profile_state::ProfileState;
+use alpheus_vocab::vocab::Battery;
 use alpheus_vocab::vocab::Charge;
 
 fn at(percent: u8, charge: Charge) -> Option<Battery> {

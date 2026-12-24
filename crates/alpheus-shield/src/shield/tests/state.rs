@@ -1,8 +1,49 @@
 //! Tests of Shield mode's model (`mod.rs`): the flag's readings and edges, the switch attempt, the
 //! status text and the verbs; no clock, no daemon.
 
-use super::*;
-use alpheus_common::temp_path::TempPath;
+use crate::shield::run::job::Job;
+use crate::shield::run::run_outcome::RunOutcome;
+use crate::shield::run::shield_mail::ShieldMail;
+use crate::shield::state::Shield;
+use crate::shield::state::edge::Edge;
+use crate::shield::state::finish::Finish;
+use crate::shield::state::reason::Reason;
+use crate::shield::usb::Parsed;
+use crate::shield::usb::UsbDevice;
+use alpheus_config::commands::shield_config::ShieldConfig;
+use std::time::Duration;
+use std::time::Instant;
+
+/// The instant a test counts from.
+fn start_time() -> Instant {
+    Instant::now()
+}
+
+/// `base` plus `s` seconds.
+fn seconds_after(base: Instant, s: u64) -> Instant {
+    base + Duration::from_secs(s)
+}
+
+/// A worker's report of `job`, `generation` and `outcome`, with no listing.
+fn done_mail(job: Job, generation: u64, outcome: RunOutcome) -> ShieldMail {
+    ShieldMail::Done { job, generation, outcome, listed: None }
+}
+
+/// A model that has seen the flag off, with a switch to on begun.
+fn switching_on(now: Instant) -> (Shield, u64) {
+    let mut s = Shield::default();
+    s.observe(Some(false));
+    let (target, g) = s.begin_switch(now).expect("a switch starts");
+    assert!(target, "off -> on");
+    (s, g)
+}
+
+/// What a new model says when the one read it began ends as `o`.
+fn list_finish(o: RunOutcome) -> Finish {
+    let mut s = Shield::default();
+    s.begin_list();
+    s.done(done_mail(Job::List, 0, o), start_time()).unwrap()
+}
 
 #[test]
 fn the_first_reading_seeds() {
@@ -50,34 +91,6 @@ fn the_unknown_spell_is_noted_once() {
 }
 
 #[test]
-fn read_flag_tells_missing_from_unreadable() {
-    let d = TempPath::dir("shield-flag");
-    let flag = d.as_ref().join("on");
-    assert_eq!(read_flag(&flag), Some(false));
-    std::fs::write(&flag, "").unwrap();
-    assert_eq!(read_flag(&flag), Some(true));
-    // A parent that is a plain file: the answer is an error, not "off".
-    let plain = d.as_ref().join("plain");
-    std::fs::write(&plain, "").unwrap();
-    assert_eq!(read_flag(&plain.join("on")), None);
-}
-
-#[test]
-fn a_directory_at_the_flag_path_is_not_on() {
-    let d = TempPath::dir("shield-flag-kinds");
-    let d = d.as_ref();
-    std::fs::create_dir(d.join("dir")).unwrap();
-    assert_eq!(read_flag(&d.join("dir")), None, "a directory is neither on nor off");
-    std::fs::write(d.join("file"), "").unwrap();
-    std::os::unix::fs::symlink(d.join("file"), d.join("to-file")).unwrap();
-    assert_eq!(read_flag(&d.join("to-file")), Some(true), "a link to a regular file counts");
-    std::os::unix::fs::symlink(d.join("dir"), d.join("to-dir")).unwrap();
-    assert_eq!(read_flag(&d.join("to-dir")), None);
-    std::os::unix::fs::symlink(d.join("absent"), d.join("dangling")).unwrap();
-    assert_eq!(read_flag(&d.join("dangling")), Some(false), "a dangling link is nothing there");
-}
-
-#[test]
 fn the_view_follows_the_config() {
     let mut c = ShieldConfig::default();
     let s = Shield::default();
@@ -87,32 +100,6 @@ fn the_view_follows_the_config() {
     c.allow = vec!["x".into(), "{id}".into()];
     let v = s.view(&c, Instant::now());
     assert_eq!((v.can_list, v.can_allow), (false, true));
-}
-
-use crate::shield::usb::UsbDevice;
-
-/// The instant a test counts from.
-fn start_time() -> Instant {
-    Instant::now()
-}
-
-/// `base` plus `s` seconds.
-fn seconds_after(base: Instant, s: u64) -> Instant {
-    base + Duration::from_secs(s)
-}
-
-/// A worker's report of `job`, `generation` and `outcome`, with no listing.
-fn done_mail(job: Job, generation: u64, outcome: RunOutcome) -> ShieldMail {
-    ShieldMail::Done { job, generation, outcome, listed: None }
-}
-
-/// A model that has seen the flag off, with a switch to on begun.
-fn switching_on(now: Instant) -> (Shield, u64) {
-    let mut s = Shield::default();
-    s.observe(Some(false));
-    let (target, g) = s.begin_switch(now).expect("a switch starts");
-    assert!(target, "off -> on");
-    (s, g)
 }
 
 #[test]
@@ -239,13 +226,6 @@ fn one_read_at_a_time() {
     assert_eq!(failed(RunOutcome::NotFound), Finish::ListFailed(Reason::NotFound));
 }
 
-/// What a new model says when the one read it began ends as `o`.
-fn list_finish(o: RunOutcome) -> Finish {
-    let mut s = Shield::default();
-    s.begin_list();
-    s.done(done_mail(Job::List, 0, o), start_time()).unwrap()
-}
-
 #[test]
 fn a_read_does_not_hold_the_action_slot() {
     let mut s = Shield::default();
@@ -327,252 +307,4 @@ fn an_allow_ends_on_its_exit() {
         let g = s.begin_allow(9, "Other".into(), now).unwrap();
         assert_eq!(s.done(done_mail(Job::Allow(9), g, o), now), Some(Finish::AllowFailed(9, r)));
     }
-}
-
-#[test]
-fn the_status_text_lists_the_devices_only_while_on_and_listable() {
-    let p = Parsed {
-        devices: vec![
-            UsbDevice { id: 1, vid_pid: "1234:5678".into(), name: "Test Stick".into() },
-            UsbDevice { id: 2, vid_pid: "abcd:0001".into(), name: "Test Keyboard".into() },
-        ],
-        more: false,
-    };
-    assert_eq!(
-        status_text(Some(true), Some(Ok(&p))),
-        "Shield: on\nBlocked USB devices:\n  1234:5678  ·  Test Stick\n  abcd:0001  ·  Test Keyboard"
-    );
-    assert_eq!(status_text(Some(true), Some(Ok(&Parsed::default()))), "Shield: on\nBlocked USB devices: none");
-    assert_eq!(status_text(Some(true), Some(Err(Reason::TimedOut))), "Shield: on\nBlocked USB devices: cannot list (timed out)");
-    assert_eq!(status_text(Some(true), None), "Shield: on", "no device list configured");
-    assert_eq!(status_text(Some(false), Some(Ok(&p))), "Shield: off");
-    assert_eq!(status_text(None, None), "Shield: unknown");
-}
-
-#[test]
-fn each_reason_has_its_fixed_words() {
-    let all = [
-        (Reason::Exit(126), "exit 126"),
-        (Reason::Killed, "killed"),
-        (Reason::OutputTooLong, "output too long"),
-        (Reason::NoChangeAfter, "no change after the command"),
-        (Reason::NoChangeIn60, "no change in 60 s"),
-        (Reason::TimedOut, "timed out"),
-        (Reason::NotFound, "program not found"),
-        (Reason::CouldNotStart, "could not start"),
-    ];
-    for (r, t) in all {
-        assert_eq!(r.text(), t);
-    }
-}
-
-#[test]
-fn shield_failures_read_command_failed() {
-    let c = ShieldConfig::default();
-    assert_eq!(notice(&NoticeKind::SwitchFailed, &c).1, "Command failed");
-    assert_eq!(notice(&NoticeKind::AllowFailed, &c).1, "Command failed");
-}
-
-#[test]
-fn each_notice_has_its_summary_and_body() {
-    let c = ShieldConfig::default();
-    assert_eq!(notice(&NoticeKind::On, &c), ("Shield on".into(), "Protections for public networks are on.".into()));
-    assert_eq!(notice(&NoticeKind::Off, &c), ("Shield off".into(), "Back to the usual settings.".into()));
-    let c = ShieldConfig { on_text: Some("Up".into()), off_text: Some("Down".into()), ..Default::default() };
-    assert_eq!(notice(&NoticeKind::On, &c).1, "Up");
-    assert_eq!(notice(&NoticeKind::Off, &c).1, "Down");
-    assert_eq!(notice(&NoticeKind::SwitchFailed, &c), ("Shield unchanged".into(), "Command failed".into()));
-    assert_eq!(notice(&NoticeKind::Allowed("Test Stick".into()), &c), ("USB device allowed".into(), "Test Stick".into()));
-    assert_eq!(notice(&NoticeKind::AllowFailed, &c), ("USB device not allowed".into(), "Command failed".into()));
-    assert_eq!(notice(&NoticeKind::NothingBlocked, &c).0, "No blocked USB device");
-}
-
-// ---- the verbs' decisions ----
-
-/// What the model knows for a verb: `state`, no command running, both commands configured.
-fn verb_context(state: Option<bool>) -> VerbCtx {
-    VerbCtx { state, action_busy: false, can_list: true, can_allow: true }
-}
-
-/// The plan that refuses with `t`.
-fn error_plan(t: &str) -> VerbPlan {
-    VerbPlan::Answer(Reply::Error(t.into()))
-}
-
-#[test]
-fn on_and_off_in_the_asked_state_run_nothing() {
-    assert_eq!(plan_verb(ShieldVerb::On, &verb_context(Some(true))), VerbPlan::Answer(Reply::Done));
-    assert_eq!(plan_verb(ShieldVerb::Off, &verb_context(Some(false))), VerbPlan::Answer(Reply::Done));
-    assert_eq!(plan_verb(ShieldVerb::On, &verb_context(Some(false))), VerbPlan::Switch(true));
-    assert_eq!(plan_verb(ShieldVerb::Off, &verb_context(Some(true))), VerbPlan::Switch(false));
-    assert_eq!(plan_verb(ShieldVerb::Toggle, &verb_context(Some(true))), VerbPlan::Switch(false));
-    assert_eq!(plan_verb(ShieldVerb::Toggle, &verb_context(Some(false))), VerbPlan::Switch(true));
-    // Even while a command runs: nothing to start, nothing wrong.
-    let busy = VerbCtx { action_busy: true, ..verb_context(Some(true)) };
-    assert_eq!(plan_verb(ShieldVerb::On, &busy), VerbPlan::Answer(Reply::Done));
-}
-
-#[test]
-fn a_verb_while_busy_is_an_error() {
-    let busy = VerbCtx { action_busy: true, ..verb_context(Some(false)) };
-    for v in [ShieldVerb::On, ShieldVerb::Toggle] {
-        assert_eq!(plan_verb(v, &busy), error_plan(ERR_BUSY), "{v:?}");
-    }
-    let busy_on = VerbCtx { action_busy: true, ..verb_context(Some(true)) };
-    assert_eq!(plan_verb(ShieldVerb::Off, &busy_on), error_plan(ERR_BUSY));
-}
-
-#[test]
-fn an_unknown_state_is_an_error_but_for_status() {
-    for v in [ShieldVerb::On, ShieldVerb::Off, ShieldVerb::Toggle, ShieldVerb::Allow] {
-        assert_eq!(plan_verb(v, &verb_context(None)), error_plan(ERR_UNKNOWN), "{v:?}");
-    }
-    assert_eq!(plan_verb(ShieldVerb::Status, &verb_context(None)), VerbPlan::Answer(Reply::Shield("Shield: unknown".into())));
-}
-
-#[test]
-fn status_reads_the_list_only_while_on_and_listable() {
-    assert_eq!(plan_verb(ShieldVerb::Status, &verb_context(Some(true))), VerbPlan::StatusRead);
-    assert_eq!(plan_verb(ShieldVerb::Status, &verb_context(Some(false))), VerbPlan::Answer(Reply::Shield("Shield: off".into())));
-    let nolist = VerbCtx { can_list: false, ..verb_context(Some(true)) };
-    assert_eq!(plan_verb(ShieldVerb::Status, &nolist), VerbPlan::Answer(Reply::Shield("Shield: on".into())));
-}
-
-#[test]
-fn allow_needs_the_mode_on_and_both_commands() {
-    assert_eq!(plan_verb(ShieldVerb::Allow, &verb_context(Some(true))), VerbPlan::AllowRead);
-    assert_eq!(plan_verb(ShieldVerb::Allow, &verb_context(Some(false))), error_plan(ERR_OFF));
-    let noallow = VerbCtx { can_allow: false, ..verb_context(Some(true)) };
-    assert_eq!(plan_verb(ShieldVerb::Allow, &noallow), error_plan(ERR_NO_ALLOW));
-    let nolist = VerbCtx { can_list: false, ..verb_context(Some(true)) };
-    assert_eq!(plan_verb(ShieldVerb::Allow, &nolist), error_plan(ERR_NO_ALLOW));
-}
-
-#[test]
-fn the_picker_lines_ids_and_names_go_together() {
-    use crate::shield::usb::UsbDevice;
-    let d = |id, n: &str| UsbDevice { id, vid_pid: "1234:5678".into(), name: n.into() };
-    let (lines, ids) = picker(&[d(7, "Test Keyboard"), d(12, "Test Stick")]);
-    assert_eq!(lines, ["1234:5678  ·  Test Keyboard", "1234:5678  ·  Test Stick"]);
-    assert_eq!(ids, [(7, "Test Keyboard".to_string()), (12, "Test Stick".to_string())]);
-    // What the chosen index maps to: only a real position, never typed text. The name goes with the
-    // id (the notice names the device; the listing is gone by then, so `?` was announced).
-    assert_eq!(picked(&ids, Reply::Index(Some(1))), Some((12, "Test Stick".to_string())));
-    assert_eq!(picked(&ids, Reply::Index(Some(2))), None);
-    assert_eq!(picked(&ids, Reply::Index(None)), None, "typed text runs nothing");
-    assert_eq!(picked(&ids, Reply::Chosen("1234:5678  ·  Test Stick".into())), None);
-    assert_eq!(picked(&ids, Reply::Cancelled), None);
-}
-
-#[test]
-fn the_panels_allow_names_the_device_from_its_listing() {
-    use crate::shield::usb::UsbDevice;
-    let d = |id, n: &str| UsbDevice { id, vid_pid: "1234:5678".into(), name: n.into() };
-    let ok = Ok(Parsed { devices: vec![d(7, "Test Keyboard"), d(12, "Test Stick")], more: false });
-    assert_eq!(device_name(Some(&ok), 12), "Test Stick");
-    assert_eq!(device_name(Some(&ok), 99), "?", "an id the listing lacks");
-    assert_eq!(device_name(Some(&Err(Reason::TimedOut)), 12), "?");
-    assert_eq!(device_name(None, 12), "?");
-}
-
-#[test]
-fn the_status_text_never_passes_the_reply_cap() {
-    use crate::shield::usb::UsbDevice;
-    use alpheus_common::launcher_ipc::MAX_SHIELD_BODY;
-    // 64 devices of 64 four-byte characters: 256 bytes a name, past 16 KiB in all.
-    let name = "\u{1F600}".repeat(64);
-    let devices: Vec<UsbDevice> = (0..64).map(|id| UsbDevice { id, vid_pid: "1234:5678".into(), name: name.clone() }).collect();
-    let p = Parsed { devices, more: false };
-    let text = status_text(Some(true), Some(Ok(&p)));
-    assert!(text.len() <= MAX_SHIELD_BODY, "{} bytes", text.len());
-    let last = text.lines().last().unwrap();
-    assert!(last.starts_with("  \u{2026} ") && last.ends_with(" more"), "the cut is said: {last}");
-    let shown = text.lines().filter(|l| l.contains(&name)).count();
-    assert!(shown > 0 && last.contains(&(64 - shown).to_string()), "{shown} shown, {last}");
-    // A short list is never cut.
-    let few = Parsed { devices: p.devices[..3].to_vec(), more: false };
-    let text = status_text(Some(true), Some(Ok(&few)));
-    assert_eq!(text.lines().count(), 5);
-    assert!(!text.contains(" more"));
-}
-
-/// Every refusal a verb can get carries a word of the log's closed list (one wording per condition).
-#[test]
-fn every_refusal_is_a_word_of_the_closed_list() {
-    let states = [None, Some(false), Some(true)];
-    for verb in [ShieldVerb::On, ShieldVerb::Off, ShieldVerb::Toggle, ShieldVerb::Status, ShieldVerb::Allow] {
-        for state in states {
-            for (action_busy, can_list, can_allow) in [(false, true, true), (true, true, true), (false, false, true), (false, true, false)]
-            {
-                let c = VerbCtx { state, action_busy, can_list, can_allow };
-                if let VerbPlan::Answer(Reply::Error(e)) = plan_verb(verb, &c) {
-                    assert!(ERR_ALL.contains(&e.as_str()), "{verb:?} {state:?}: {e}");
-                }
-            }
-        }
-    }
-    let mut sorted = ERR_ALL.to_vec();
-    sorted.sort_unstable();
-    sorted.dedup();
-    assert_eq!(sorted.len(), ERR_ALL.len(), "one wording per condition");
-}
-
-// ---- the control center's verbs ----
-
-fn usb(id: u32, vid_pid: &str, name: &str) -> UsbDevice {
-    UsbDevice { id, vid_pid: vid_pid.into(), name: name.into() }
-}
-
-#[test]
-fn devices_plan_follows_the_state() {
-    let ctx = |state, can_list| VerbCtx { state, action_busy: false, can_list, can_allow: true };
-    assert_eq!(plan_devices(&ctx(None, true)), DevicesPlan::Answer(ShieldBody::Unknown));
-    assert_eq!(plan_devices(&ctx(Some(false), true)), DevicesPlan::Answer(ShieldBody::Off));
-    assert_eq!(plan_devices(&ctx(Some(true), false)), DevicesPlan::Answer(ShieldBody::Unlisted), "no `blocked` command");
-    assert_eq!(plan_devices(&ctx(Some(true), true)), DevicesPlan::Read);
-    // A running command does not stop the reading.
-    let busy = VerbCtx { action_busy: true, ..ctx(Some(true), true) };
-    assert_eq!(plan_devices(&busy), DevicesPlan::Read);
-}
-
-#[test]
-fn the_listing_becomes_the_body() {
-    let parsed = Parsed { devices: vec![usb(3, "1234:5678", "Stick"), usb(5, "abcd:0001", "Keyboard")], more: false };
-    let want = ShieldBody::Listed(vec![
-        BlockedDevice { id: 3, vid_pid: "1234:5678".into(), name: "Stick".into() },
-        BlockedDevice { id: 5, vid_pid: "abcd:0001".into(), name: "Keyboard".into() },
-    ]);
-    assert_eq!(devices_body(Some(true), Ok(&parsed)), want);
-    assert_eq!(devices_body(Some(true), Err(Reason::CouldNotStart)), ShieldBody::Unlisted);
-    // The mode went off, or became unreadable, while the list was read.
-    assert_eq!(devices_body(Some(false), Ok(&parsed)), ShieldBody::Off);
-    assert_eq!(devices_body(None, Ok(&parsed)), ShieldBody::Unknown);
-    // Only the first 32, the panel's order.
-    let many = Parsed { devices: (0..64).map(|id| usb(id, "1234:5678", "x")).collect(), more: true };
-    let ShieldBody::Listed(shown) = devices_body(Some(true), Ok(&many)) else { panic!("listed") };
-    assert_eq!(shown.len(), 32);
-    assert_eq!(shown[31].id, 31);
-}
-
-#[test]
-fn allow_by_id_refuses_an_id_not_in_the_last_listing() {
-    let ctx = verb_context(Some(true));
-    let known = [3, 5];
-    assert_eq!(plan_allow_id(&ctx, &known, 4), Err(ERR_NO_SUCH), "an unplugged and re-plugged device has a new id");
-    assert_eq!(plan_allow_id(&ctx, &known, 5), Ok(()));
-    assert_eq!(plan_allow_id(&ctx, &[], 5), Err(ERR_NO_SUCH), "nothing listed yet");
-    assert!(allow_known(&known, 3) && !allow_known(&known, 0));
-}
-
-#[test]
-fn allow_by_id_refuses_like_the_verb_before_it_looks_at_the_id() {
-    let known = [5];
-    assert_eq!(plan_allow_id(&verb_context(None), &known, 5), Err(ERR_UNKNOWN));
-    assert_eq!(plan_allow_id(&verb_context(Some(false)), &known, 5), Err(ERR_OFF));
-    let no_allow = VerbCtx { can_allow: false, ..verb_context(Some(true)) };
-    assert_eq!(plan_allow_id(&no_allow, &known, 5), Err(ERR_NO_ALLOW));
-    let no_list = VerbCtx { can_list: false, ..verb_context(Some(true)) };
-    assert_eq!(plan_allow_id(&no_list, &known, 5), Err(ERR_NO_ALLOW));
-    let busy = VerbCtx { action_busy: true, ..verb_context(Some(true)) };
-    assert_eq!(plan_allow_id(&busy, &known, 5), Err(ERR_BUSY));
 }

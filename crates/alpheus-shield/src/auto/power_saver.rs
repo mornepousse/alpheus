@@ -5,20 +5,12 @@
 //! moved after ours); fire again before the charger came back; act on a charge it cannot read.
 //! See: docs/features/auto.md
 
+use crate::auto::power_acts::PowerActs;
 use alpheus_sources::backlight::BRIGHTNESS_MIN;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_vocab::vocab::{Battery, Charge};
-
-/// What a battery reading makes the glue do.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct PowerActs {
-    pub profile: Option<Profile>,
-    /// The device and the level to set.
-    pub brightness: Option<(String, u8)>,
-    /// The battery percent for the bubble: on the edge only, and only when something was done.
-    pub saving: Option<u8>,
-}
+use alpheus_vocab::vocab::Battery;
+use alpheus_vocab::vocab::Charge;
 
 /// What alpheus changed, kept to undo it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,6 +132,3 @@ impl PowerSaver {
         acts
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -1,7 +1,12 @@
-use super::*;
+//! Tests of the automatic Shield.
+
+use crate::auto::auto_shield::AutoShield;
+use alpheus_sources::network::uplink::Uplink;
 
 const UNTRUSTED: Uplink = Uplink::Wifi { id: 7, trusted: false };
+
 const TRUSTED: Uplink = Uplink::Wifi { id: 8, trusted: true };
+
 const CABLE: Uplink = Uplink::Ethernet { id: 9 };
 
 /// An untrusted Wi-Fi with Shield off: alpheus orders it on, and the flag then appears.

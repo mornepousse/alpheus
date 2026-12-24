@@ -6,14 +6,20 @@
 //! See: docs/features/shield.md, docs/decisions.md ("Shield commands and reads run on a short-lived
 //!   thread")
 
-use super::usb::parse_blocked;
-use super::{Job, RunOutcome, ShieldMail};
+use crate::shield::usb::parse_blocked;
 use alpheus_common::exec::{CaptureEnd, CaptureLimits, ExecError, Executor};
+use job::Job;
+use run_outcome::RunOutcome;
+use shield_mail::ShieldMail;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Duration;
+
+pub mod job;
+pub mod run_outcome;
+pub mod shield_mail;
 
 /// A device list: short and small (2 s, 64 KiB, 1,024 lines).
 pub const LIST_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(2), max_bytes: 64 * 1024, max_lines: 1024 };
@@ -72,6 +78,3 @@ pub fn spawn_job(
         deliver(mail);
     })
 }
-
-#[cfg(test)]
-mod tests;

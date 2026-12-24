@@ -92,6 +92,3 @@ impl AutoShield {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;
