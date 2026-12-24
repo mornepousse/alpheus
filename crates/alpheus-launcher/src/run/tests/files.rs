@@ -196,10 +196,10 @@ fn recording(path: &Path, limit: usize) -> Launcher {
 }
 
 fn type_and_enter(l: &mut Launcher, text: &str, fake: &FakeExecutor) -> Result<Done, String> {
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     for c in text.chars() {
         l.key(alpheus_surface::keys::key::Key::Char(c));
     }
-    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let bin = stubs(&format!("queries-{}", CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)), &["fox"]);
     let dirs = [bin.to_path_buf()];
     let ctx = Launch::new(RunContext { exec: fake, spawner: Spawner::Detached, path_dirs: &dirs }, None);

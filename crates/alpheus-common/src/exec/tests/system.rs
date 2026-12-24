@@ -321,9 +321,9 @@ fn thread_count() -> usize {
 /// would add N persistent threads, far past this margin.
 #[test]
 fn spawn_leaves_no_thread_for_the_lifetime_of_the_children() {
+    const N: usize = 50;
     let e = exec();
     let before = thread_count();
-    const N: usize = 50;
     for _ in 0..N {
         e.spawn("sleep", &["2"]).unwrap();
     }

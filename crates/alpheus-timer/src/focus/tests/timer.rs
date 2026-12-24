@@ -100,6 +100,7 @@ fn the_stopwatch_counts_and_caps() {
 
 #[test]
 fn pomodoro_runs_its_rounds_then_ends() {
+    use Phase::*;
     // Chains `due` at each end; returns the Ends seen and the last state.
     fn run(l: &Lengths) -> (Vec<End>, Timer) {
         let mut t = Timer::Idle { done: false }.apply(Change::Pomodoro, l, T0);
@@ -118,7 +119,6 @@ fn pomodoro_runs_its_rounds_then_ends() {
         (ends, t)
     }
     let (ends, last) = run(&L);
-    use Phase::*;
     assert_eq!(
         ends,
         vec![

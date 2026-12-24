@@ -34,6 +34,7 @@ fn a_ppm_is_read_pixel_by_pixel() {
 /// reaches it).
 #[test]
 fn the_fifo_fake_pw_dump_prints_the_initial_dump_then_each_send() {
+    use std::os::unix::fs::OpenOptionsExt;
     // Declared first, so dropped last: removed after the child's group is gone, even on a failure.
     let tmp = TempDir::new("alpheus-it-pw-fifo");
     let dir = tmp.0.clone();
@@ -76,7 +77,6 @@ fn the_fifo_fake_pw_dump_prints_the_initial_dump_then_each_send() {
     child.kill().unwrap();
     child.wait().unwrap();
     assert!(child.reaped(), "reaped by the test: the guard never signals its group again");
-    use std::os::unix::fs::OpenOptionsExt;
     let left = std::fs::OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open(dir.join("pw-dump.fifo"));
     assert_eq!(left.err().and_then(|e| e.raw_os_error()), Some(libc::ENXIO), "nothing reads the pipe once the fake is gone");
 }

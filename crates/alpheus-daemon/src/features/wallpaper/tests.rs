@@ -61,6 +61,7 @@ fn an_unknown_wallpaper_key_is_refused() {
 
 #[test]
 fn resolve_dir_expands_home_and_refuses_relative() {
+    use std::os::unix::ffi::OsStrExt;
     let home = Path::new("/home/someone");
     assert_eq!(resolve_dir("~/Walls", Some(home)), Some(PathBuf::from("/home/someone/Walls")));
     assert_eq!(resolve_dir("/srv/walls", Some(home)), Some(PathBuf::from("/srv/walls")));
@@ -68,7 +69,6 @@ fn resolve_dir_expands_home_and_refuses_relative() {
     assert_eq!(resolve_dir("~/Walls", None), None, "no home: never a relative folder");
     assert_eq!(resolve_dir("~/Walls", Some(Path::new("relative-home"))), None);
     // A home that is not UTF-8: the path would change on its way into `then`'s argv.
-    use std::os::unix::ffi::OsStrExt;
     let odd = Path::new(std::ffi::OsStr::from_bytes(b"/home/some\xffone"));
     assert_eq!(resolve_dir("~/Walls", Some(odd)), None, "a folder that is not UTF-8 is refused");
     for dir in ["", "walls", "~", "~walls", "./walls"] {

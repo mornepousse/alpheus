@@ -367,6 +367,17 @@ fn marks_follow_the_visible_page_only() {
 
 #[test]
 fn hostile_names_never_misalign_the_panel() {
+    fn check(l: &mut Launcher, columns: u16) {
+        let b = launcher_layout(columns, 49, l.has_modes());
+        fit(l, &b);
+        let rows = draw_in(l, &b);
+        for r in &rows.rows {
+            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == alpheus_bar::layout::grid::cell::CONT), "{:?}", r.text());
+            assert!(!r.text().contains(['\u{2028}', '\u{2029}']), "{:?}", r.text());
+        }
+        assert_no_raw_hostile_characters(&rows);
+    }
+
     let hostile = [
         "x".repeat(300),
         "tab\there\nnewline\u{1b}[31m escape".to_string(),
@@ -404,17 +415,6 @@ fn hostile_names_never_misalign_the_panel() {
         check(&mut s, columns);
         s.key(Key::CtrlU);
         check(&mut s, columns);
-    }
-
-    fn check(l: &mut Launcher, columns: u16) {
-        let b = launcher_layout(columns, 49, l.has_modes());
-        fit(l, &b);
-        let rows = draw_in(l, &b);
-        for r in &rows.rows {
-            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == alpheus_bar::layout::grid::cell::CONT), "{:?}", r.text());
-            assert!(!r.text().contains(['\u{2028}', '\u{2029}']), "{:?}", r.text());
-        }
-        assert_no_raw_hostile_characters(&rows);
     }
 }
 

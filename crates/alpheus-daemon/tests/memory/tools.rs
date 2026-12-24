@@ -435,6 +435,7 @@ fn wallpaper_daemon(sway: &Sway, launcher_toml: &str) -> Daemon {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn at_rest_no_wakeups_with_a_wallpaper_drawn() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let sway = Sway::start("wallpaper-rest", 1);
     let toml = wallpaper_mem_setup(&sway, Some("b.png"));
@@ -442,7 +443,6 @@ fn at_rest_no_wakeups_with_a_wallpaper_drawn() {
     assert!(d.wait_for("wallpaper: applied", DELAY), "the remembered wallpaper was not applied: {:?}", d.log());
     std::thread::sleep(Duration::from_secs(2));
     assert!(d.thread_wakeups("alpheus-wallpap").is_none(), "the decode thread is gone");
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -510,6 +510,7 @@ fn wallpaper_replaced_50_times_no_growth() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn at_rest_no_wakeups_after_tools() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let sway = Sway::start("tools-rest", 1);
     let on = tools_mem_script(&sway, "fake-on", "exit 0");
@@ -536,7 +537,6 @@ fn at_rest_no_wakeups_after_tools() {
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_secs(2));
     let threads = d.threads();
-    const REST: Duration = Duration::from_secs(5);
     let rest = |what: &str| {
         std::thread::sleep(Duration::from_millis(1500));
         away_from_the_minute(REST);

@@ -90,9 +90,9 @@ fn island_rects(groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
 /// from the band's top (`placement::band_top`; the notch's tab from the surface's); the radius is
 /// the painter's own, fitted to the band's physical size.
 fn split_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
-    let shape = style.parts().shape;
     use crate::paint::styles::floating::FLOAT_RADIUS;
     use alpheus_surface::paint::round::fitted_radius;
+    let shape = style.parts().shape;
     let e = geometry.scale.max(1) as u32;
     let top = crate::layout::placement::band_top(style) as i32;
     for b in crate::paint::styles::split::bands(shape, groups, geometry.split, geometry.centred).iter().flatten() {

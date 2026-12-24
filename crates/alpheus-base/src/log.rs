@@ -156,7 +156,6 @@ mod tests {
                 Some(self)
             }
         }
-        assert_eq!(error_word(&Loops), "error");
         #[derive(Debug)]
         struct Wraps(Box<dyn std::error::Error + 'static>);
         impl std::fmt::Display for Wraps {
@@ -169,6 +168,7 @@ mod tests {
                 Some(self.0.as_ref())
             }
         }
+        assert_eq!(error_word(&Loops), "error");
         let mut chain: Box<dyn std::error::Error + 'static> = Box::new(io::Error::from(io::ErrorKind::NotFound));
         for _ in 0..5 {
             chain = Box::new(Wraps(chain));

@@ -244,6 +244,7 @@ impl Sway {
 
     /// A new `VirtualKeyboard` on this sway, once sway has its keymap (a round trip).
     pub fn keyboard(&self) -> VirtualKeyboard {
+        static KEYMAPS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let stream = UnixStream::connect(self.runtime.join(&self.wayland)).unwrap();
         let connection = Connection::from_socket(stream).unwrap();
         let (globals, mut queue) = registry_queue_init::<NoEvents>(&connection).unwrap();
@@ -253,7 +254,6 @@ impl Sway {
         let keyboard = manager.create_virtual_keyboard(&seat, &qh, ());
         // The keymap travels as a file descriptor, NUL-terminated; the file lives in this sway's
         // own runtime directory.
-        static KEYMAPS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let n = KEYMAPS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let path = self.runtime.join(format!("keymap-{n}"));
         fs::write(&path, [TWO_LAYOUTS.as_bytes(), b"\0"].concat()).unwrap();

@@ -224,6 +224,7 @@ fn large_dmenu_pss_is_reported() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn pss_under_budget_and_stable() {
+    const RETURN_MARGIN_KB: u64 = 2 * 1024;
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("memory");
     let _workstation = Workstation::serve(&bus);
@@ -261,7 +262,6 @@ fn pss_under_budget_and_stable() {
     // 15 MB at rest"); measured 11.3 to 11.9 MB, never raise.
     assert!(end < 15 * 1024, "PSS {end} KB >= 15 MB");
     assert!(end <= baseline + 1024, "growth: {baseline} -> {end} KB");
-    const RETURN_MARGIN_KB: u64 = 2 * 1024;
     assert!(end.abs_diff(initial) <= RETURN_MARGIN_KB, "PSS does not come back close to the start: {initial} KB -> {end} KB");
     assert!(d.log().iter().all(|l| !l.contains("sound source down")), "pw-dump kept up: {:?}", d.log());
 }
@@ -674,6 +674,7 @@ fn ten_fake_items_cost_at_most_2_mb() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_with_a_populated_tray() {
+    const REST: Duration = Duration::from_secs(10);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("tray-rest");
     let session = PrivateBus::start("tray-rest-session");
@@ -681,7 +682,6 @@ fn at_rest_no_wakeups_with_a_populated_tray() {
     let (_sway, _hypr, d) = start("tray-rest", 1, &bus, Some(&session), Some(toml), PwDump::Silent);
     let _items = populate(&d, &session);
     std::thread::sleep(TRAY_SETTLE);
-    const REST: Duration = Duration::from_secs(10);
     away_from_the_minute(REST);
     let before = d.wakeups();
     let main_before = d.main_thread_wakeups();
@@ -821,13 +821,13 @@ fn module_tooltips_free_everything_on_close() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_a_module_tooltip() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("module-tooltip-rest");
     let (sway, _hypr, d) = start("module-tooltip-rest", 1, &bus, None, Some("modules = [\"clock\"]\n"), PwDump::Silent);
     std::thread::sleep(Duration::from_millis(500));
     clock_tooltip_cycle(&sway, &d, 1);
     std::thread::sleep(Duration::from_secs(1));
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);

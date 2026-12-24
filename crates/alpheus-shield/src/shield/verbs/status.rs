@@ -25,10 +25,11 @@ pub fn status_text(state: Option<bool>, listing: Option<Result<&Parsed, Reason>>
         Some(Err(why)) => _ = write!(out, "\nBlocked USB devices: cannot list ({})", why.text()),
         Some(Ok(parsed)) if parsed.devices.is_empty() => out.push_str("\nBlocked USB devices: none"),
         Some(Ok(parsed)) => {
-            out.push_str("\nBlocked USB devices:");
             // The reply has a cap (`MAX_SHIELD_BODY`, the client refuses more): lines that would pass
             // it, keeping room for the cut's own line, are left out and counted.
             const MORE_ROOM: usize = 32;
+
+            out.push_str("\nBlocked USB devices:");
             for (i, device) in parsed.devices.iter().enumerate() {
                 let line = format!("\n  {}", usb::picker_line(device));
                 if out.len() + line.len() + MORE_ROOM > MAX_SHIELD_BODY {

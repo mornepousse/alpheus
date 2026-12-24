@@ -192,6 +192,7 @@ fn launcher_calc_pss_open_and_closed() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_with_a_timed_dnd() {
+    const REST: Duration = Duration::from_secs(10);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("dnd-rest");
     let session = PrivateBus::start("dnd-rest-session");
@@ -218,7 +219,6 @@ fn at_rest_no_wakeups_with_a_timed_dnd() {
     assert!(d.wait_for("bell: dnd on", DELAY), "{:?}", d.log());
     wait_for_the_notification_server(&session);
     std::thread::sleep(TRAY_SETTLE);
-    const REST: Duration = Duration::from_secs(10);
     away_from_the_minute(REST);
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -234,6 +234,7 @@ fn at_rest_no_wakeups_with_a_timed_dnd() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_a_calc_cycle() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("calc-rest");
     let (sway, _hypr, d) = start_launcher("calc-rest", &bus, Some(AT_REST_NO_RESOURCES), &[], None);
@@ -244,7 +245,6 @@ fn at_rest_no_wakeups_after_a_calc_cycle() {
     assert!(d.wait_for_count("launcher closed (escape)", 1, DELAY), "{:?}", d.log());
     // Past the key repeat's one firing and the scan thread.
     std::thread::sleep(Duration::from_secs(3));
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (main_before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -259,6 +259,7 @@ fn at_rest_no_wakeups_after_a_calc_cycle() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_with_the_launcher_keyboard_kept() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("kept-kb-rest");
     let (sway, _hypr, d) = start_launcher("kept-kb-rest", &bus, Some(AT_REST_NO_RESOURCES), &[], None);
@@ -270,7 +271,6 @@ fn at_rest_no_wakeups_with_the_launcher_keyboard_kept() {
     assert_eq!(d.count("keyboard kept"), 2, "the keyboard must be kept at each close: {:?}", d.log());
     assert_eq!(d.count("keyboard released"), 0, "{:?}", d.log());
     std::thread::sleep(Duration::from_secs(3));
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (main_before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -286,6 +286,7 @@ fn at_rest_no_wakeups_with_the_launcher_keyboard_kept() {
 #[test]
 #[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
 fn a_keymap_change_releases_the_kept_launcher_keyboard() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("kept-kb-keymap");
     let (sway, _hypr, d) = start_launcher("kept-kb-keymap", &bus, Some(AT_REST_NO_RESOURCES), &[], None);
@@ -298,7 +299,6 @@ fn a_keymap_change_releases_the_kept_launcher_keyboard() {
     assert!(wtype(&sway, &["-s", "300", "-k", "Shift_L"]).success());
     assert!(d.wait_for("keyboard released", DELAY), "the keymap change kept the keyboard: {:?}", d.log());
     std::thread::sleep(Duration::from_secs(3)); // the virtual keyboard going settles
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (main_before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -437,6 +437,7 @@ fn notes_open_and_closed(sway: &Sway, d: &Daemon, label: &str) {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn at_rest_no_wakeups_after_notes() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let (sway, d) = notes_daemon("notes-rest");
     std::thread::sleep(Duration::from_secs(2));
@@ -445,7 +446,6 @@ fn at_rest_no_wakeups_after_notes() {
     assert!(wtype(&sway, &["-s", "300", "hello pad", "-s", "300", "-k", "Escape"]).success());
     assert!(d.wait_for_count("notes closed (escape)", 1, DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_millis(1100));
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (main_before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -533,6 +533,7 @@ fn launcher_symbols_pss_with_nerd() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn windows_switcher_pss_and_rest() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let sway = Sway::start("windows-cost", 1);
     let _windows: Vec<_> = ["a", "b", "c"]
@@ -613,7 +614,6 @@ fn windows_switcher_pss_and_rest() {
     // The pages too: a burst touches no more of the pools than paced steps (a third buffer would).
     assert!(unpaced.1 <= paced.1 + 64, "back to back: pools' PSS {} KB over paced {} KB + 64", unpaced.1, paced.1);
     assert!(again <= closed + 256, "closed again {again} KB vs {closed} KB before: more than 256 KB kept");
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (main_before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -739,13 +739,13 @@ fn hooks_pss_at_start_and_after_fires() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_with_hooks() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("hooks-rest");
     let _workstation = Workstation::serve(&bus);
     let toml = format!("modules = [{}, \"notifications\"]\n{}", resting_modules!(), all_hooks());
     let (sway, _hypr, d) = hooks_start("hooks-rest", &bus, &toml);
     assert!(d.wait_for("hook: started", DELAY), "{:?}", d.log());
-    const REST: Duration = Duration::from_secs(5);
     // The burst takes ~20 s and the rest window must start within a second of its end: the whole
     // sequence fits one minute, so the clock never ticks inside the window.
     away_from_the_minute(Duration::from_secs(30));

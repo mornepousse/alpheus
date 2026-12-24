@@ -230,6 +230,7 @@ fn launcher_preview_pss_open_and_closed() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_launcher_files() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("files-rest");
     let (sway, _hypr, d) = start_launcher_with("files-rest", &bus, Some(AT_REST_NO_RESOURCES), &[], None, true);
@@ -274,7 +275,6 @@ fn at_rest_no_wakeups_after_launcher_files() {
     assert_eq!(record.iter().filter(|l| *l == "gdbus").count(), 1, "{record:?}");
     // Past the key repeat's one firing, the scan and loader threads.
     std::thread::sleep(Duration::from_secs(3));
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (main_before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);

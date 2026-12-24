@@ -393,11 +393,6 @@ fn a_wrong_password_says_so_and_stays_locked() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop, --features fake-auth)"]
 fn the_password_never_reaches_the_log() {
-    let (sway, mut l) = locked("lock-log", 1);
-    type_and_enter(&sway, WRONG_PASSWORD);
-    assert!(l.wait_for("authentication failed", DELAY));
-    type_and_enter(&sway, FAKE_PASSWORD);
-    assert_eq!(l.exit(DELAY), Some(0));
     // Every line is one of the locker's own messages: a line carrying typed text (a key, a
     // character, a length) is none of them.
     const KNOWN: [&str; 9] = [
@@ -411,6 +406,12 @@ fn the_password_never_reaches_the_log() {
         "hardening: ",
         "lock file: ",
     ];
+
+    let (sway, mut l) = locked("lock-log", 1);
+    type_and_enter(&sway, WRONG_PASSWORD);
+    assert!(l.wait_for("authentication failed", DELAY));
+    type_and_enter(&sway, FAKE_PASSWORD);
+    assert_eq!(l.exit(DELAY), Some(0));
     for line in l.log() {
         let message = line.strip_prefix("alpheus-lock: ").unwrap_or(&line);
         assert!(KNOWN.iter().any(|k| message.starts_with(k)), "an unexpected log line: {line:?}");

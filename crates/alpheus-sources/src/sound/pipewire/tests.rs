@@ -511,13 +511,13 @@ fn the_tap_reads_the_sinks_at_open_and_the_stream_carries_them_while_open() {
 /// the sinks and both defaults with their mute — read from the thread's model at once.
 #[test]
 fn opening_reads_the_whole_panel_state_even_what_the_base_scope_never_published() {
-    let muted = r#"[{"id":123,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo"},"params":{"Props":[{"channelVolumes":[1.0,1.0],"mute":true}]}}}]"#;
     /// pw-dump silent after its last batch, still running: the panel opens then.
     struct OpenAtTheEnd<'a> {
         data: &'a [u8],
         tap: &'a SoundTap,
         open: Option<SoundState>,
     }
+
     impl Read for OpenAtTheEnd<'_> {
         fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
             if self.data.is_empty() && self.open.is_none() {
@@ -526,6 +526,8 @@ fn opening_reads_the_whole_panel_state_even_what_the_base_scope_never_published(
             self.data.read(buf)
         }
     }
+
+    let muted = r#"[{"id":123,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo"},"params":{"Props":[{"channelVolumes":[1.0,1.0],"mute":true}]}}}]"#;
     let tap = SoundTap::default();
     let text = format!("{INITIAL}{muted}\n");
     let mut reader = OpenAtTheEnd { data: text.as_bytes(), tap: &tap, open: None };

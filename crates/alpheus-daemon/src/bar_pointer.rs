@@ -18,13 +18,13 @@ impl App {
     /// hovered block of `dividers`, and repaints the bar when it changed.
     pub(crate) fn bar_pointer(&mut self, surface: &WlSurface, ev: &PointerEvent) -> Option<(usize, PointerEvent)> {
         use smithay_client_toolkit::seat::pointer::PointerEventKind::Leave;
+        use smithay_client_toolkit::seat::pointer::PointerEventKind::{Enter, Motion};
         let i = bar_index(&self.surfaces, surface)?;
         let (x, y) = ev.position;
         // Off the band (halo's glow, a floating band's shadow rows): no event for the bar, but the
         // hovered block of `dividers` is let go, as on a leave.
         let on = matches!(ev.kind, Leave { .. }) || on_band(self.bar.style, x, y, self.surfaces[i].width, self.bar.config.height);
         let ev = PointerEvent { position: (band_x(self.bar.style, x), y), ..ev.clone() };
-        use smithay_client_toolkit::seat::pointer::PointerEventKind::{Enter, Motion};
         let col = match ev.kind {
             _ if !on => None,
             Enter { .. } | Motion { .. } => {

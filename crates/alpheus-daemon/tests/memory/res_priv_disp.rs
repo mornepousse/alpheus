@@ -109,6 +109,7 @@ fn resources_history_full_keeps_nothing_more() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_the_resources_popup() {
+    const REST: Duration = Duration::from_secs(10);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("res-popup-rest");
     let toml = "modules = [\"resources\"]\n[resources]\ninterval = 60\n";
@@ -122,7 +123,6 @@ fn at_rest_no_wakeups_after_the_resources_popup() {
     }
     assert!(started.elapsed() < Duration::from_secs(20), "the cycles took {:?}: the harness was too slow", started.elapsed());
     std::thread::sleep(Duration::from_millis(300));
-    const REST: Duration = Duration::from_secs(10);
     assert!(fits_the_minute(REST), "the window would hold the clock's minute tick: the harness was too slow");
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -193,11 +193,11 @@ fn privacy_pss_with_a_capture_and_after() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_a_capture() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("privacy-rest");
     let (sway, _hypr, d) = start("privacy-rest", 1, &bus, None, Some(PRIVACY_BAR), PwDump::Fifo);
     std::thread::sleep(Duration::from_millis(500)); // pw-dump's initial state read
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST + Duration::from_secs(3));
     capture_cycle(&sway, &d, 0);
     std::thread::sleep(Duration::from_millis(300));
@@ -265,6 +265,9 @@ fn camera_cycle(sway: &Sway, d: &Daemon, cam: &FakeCam, n: u32) {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn privacy_camera_pss_and_rest() {
+    // The loop at rest after the holder went: the scan timer and the off-delay's are gone.
+    const REST: Duration = Duration::from_secs(5);
+
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("camera-cost");
     let cam = FakeCam::new("camera-cost");
@@ -290,8 +293,6 @@ fn privacy_camera_pss_and_rest() {
     assert!(shown <= idle + 512, "shown {shown} KB vs idle {idle} KB: one glyph and a scan");
     assert!(ended <= shown + 64, "ended {ended} KB vs shown {shown} KB: the holder must leave nothing");
     assert!(cycled <= ended + 128, "cycled {cycled} KB vs ended {ended} KB: 20 holders must keep nothing");
-    // The loop at rest after the holder went: the scan timer and the off-delay's are gone.
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST + Duration::from_secs(3));
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -425,6 +426,11 @@ fn trial(sway: &Sway, d: &Daemon, keep: bool) {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn displays_pss_after_trials() {
+    // The last trial ends the run: its 15 s deadline and the watchdog fall inside the rest window,
+    // which must not cross the minute (the clock's tick); a trial overrunning on a loaded machine
+    // is followed by one more.
+    const REST: Duration = Duration::from_secs(16);
+
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("displays-trials");
     let (sway, _hypr, d) = start("displays-trials", 2, &bus, None, Some(DISPLAYS_BAR), PwDump::Silent);
@@ -442,10 +448,6 @@ fn displays_pss_after_trials() {
     for n in 0..19 {
         trial(&sway, &d, n % 2 == 0);
     }
-    // The last trial ends the run: its 15 s deadline and the watchdog fall inside the rest window,
-    // which must not cross the minute (the clock's tick); a trial overrunning on a loaded machine
-    // is followed by one more.
-    const REST: Duration = Duration::from_secs(16);
     let mut extra = 0;
     loop {
         away_from_the_minute(REST + Duration::from_secs(3));
@@ -488,6 +490,10 @@ const HOTPLUG_STEP: usize = 20;
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn displays_pss_after_plug_unplug_cycles() {
+    // The last cycle ends the run: the rest window must not cross the minute (the clock's tick);
+    // a cycle overrunning on a loaded machine is followed by one more.
+    const REST: Duration = Duration::from_secs(10);
+
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("displays-plug");
     let sway = Sway::start("displays-plug", 1);
@@ -521,9 +527,6 @@ fn displays_pss_after_plug_unplug_cycles() {
             readings.push((n, d.pss_and_shm_kb()));
         }
     }
-    // The last cycle ends the run: the rest window must not cross the minute (the clock's tick);
-    // a cycle overrunning on a loaded machine is followed by one more.
-    const REST: Duration = Duration::from_secs(10);
     let mut extra = 0;
     loop {
         away_from_the_minute(REST + Duration::from_secs(5));

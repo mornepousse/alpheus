@@ -385,11 +385,11 @@ fn grouped() -> Binds {
 
 #[test]
 fn open_binds_lists_all_then_a_group_tab() {
+    use PanelRow::{Section, Tool};
     let b = grouped();
     assert_eq!(b.groups, ["General", "Windows", "Desktops"]);
     let groups: Vec<usize> = b.binds.iter().map(|x| x.group).collect();
     assert_eq!(groups, [0, 1, 2, 0, 1, 1], "file order: config.conf, then more.conf");
-    use PanelRow::{Section, Tool};
     assert_eq!(
         rows(&b, 0),
         [

@@ -286,6 +286,7 @@ fn the_binds_builtin_shows_only_with_a_known_dialect() {
 
 #[test]
 fn shown_follows_the_context() {
+    type Flip = (fn(&mut Context), &'static [&'static str]);
     let none = Context::default();
     assert_eq!(
         ids_shown(&none),
@@ -303,7 +304,6 @@ fn shown_follows_the_context() {
         ],
         "the five tabs (not diagnostics), notes, emoji, the kill list, Reload and the USB events"
     );
-    type Flip = (fn(&mut Context), &'static [&'static str]);
     let flips: [Flip; 17] = [
         (|c| c.quick = true, &["quick", "quick.sound", "quick.wifi", "quick.bluetooth", "quick.vpn"]),
         (|c| c.notifications = true, &["dnd", "notifications"]),

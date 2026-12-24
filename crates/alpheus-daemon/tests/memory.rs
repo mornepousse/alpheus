@@ -556,6 +556,7 @@ fn power_menu_pss_idle_open_and_closed() {
 #[test]
 #[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
 fn at_rest_no_wakeups_after_the_power_menu() {
+    const REST: Duration = Duration::from_secs(10);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("power-rest");
     let (sway, _hypr, d) = start("power-rest", 1, &bus, None, Some(POWER_COUNTDOWN_BAR), PwDump::Silent);
@@ -566,7 +567,6 @@ fn at_rest_no_wakeups_after_the_power_menu() {
         power_click(&sway, &d, "popup closed", n);
     }
     assert_eq!(d.count("popup closed"), 3, "three plain cycles: {:?}", d.log());
-    const REST: Duration = Duration::from_secs(10);
     // Before the question: its 3 s deadline must fall inside the rest window, never in a wait for the minute.
     away_from_the_minute(REST + Duration::from_secs(5));
     power_click(&sway, &d, "power menu shown", 4);
@@ -705,12 +705,12 @@ fn timer_pss_idle_running_and_popup() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_with_the_timer_idle_or_paused() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("timer-rest");
     let (sway, _hypr, d) = start("timer-rest", 1, &bus, None, Some(TIMER_BAR), PwDump::Silent);
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
     std::thread::sleep(TRAY_SETTLE);
-    const REST: Duration = Duration::from_secs(5);
     let window = |what: &str| {
         away_from_the_minute(REST);
         let (before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
@@ -736,12 +736,12 @@ fn at_rest_no_wakeups_with_the_timer_idle_or_paused() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_with_a_shutdown_scheduled() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("shutdown-rest");
     let (sway, _hypr, d) = start("shutdown-rest", 1, &bus, None, Some(TIMER_POWEROFF_BAR), PwDump::Silent);
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
     std::thread::sleep(TRAY_SETTLE);
-    const REST: Duration = Duration::from_secs(5);
     // The verb, a second to settle and the window: ten seconds clear of the clock's tick, and the
     // chip's first change comes a full minute after the verb.
     away_from_the_minute(Duration::from_secs(10));
@@ -771,8 +771,8 @@ fn at_rest_no_wakeups_with_a_shutdown_scheduled() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn the_warning_minute_samples_the_lock_every_five_seconds_then_rests() {
-    require_release(cfg!(debug_assertions));
     const BAR: &str = "modules = [\"workspaces\", \"timer\", \"clock\"]\n[quick]\npoweroff = [\"true\"]\n";
+    require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("shutdown-warning");
     let (sway, _hypr, d) = start("shutdown-warning", 1, &bus, None, Some(BAR), PwDump::Silent);
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());

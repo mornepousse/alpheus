@@ -62,8 +62,8 @@ fn updates() {
 
 #[test]
 fn display_read_ignored_during_a_setting() {
-    let mut a = ready_app();
     use crate::app::center::testing::ready;
+    let mut a = ready_app();
     a.on_update(Update::Displays(Ok(ready(Vec::new()))), Instant::now());
     assert_eq!(a.data.displays, Loadable::Ready(Vec::new()));
     a.send_op(Op::TryDisplays(crate::displays::plan::Plan::default()));
