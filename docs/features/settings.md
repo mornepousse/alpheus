@@ -139,8 +139,8 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
 - `alpheus-common/src/settings/keys/mod.rs`: the table of settable keys (path, page, label, widget and
   bounds, class, the file whose words it is in), shared by both sides; `wire/settings/mod.rs` the verbs'
   bodies; `theme/saved/mod.rs` the capped, `O_NOFOLLOW` reader of the `[theme]` table.
-- `alpheus-settings/src/settings/`, the pure half: `file.rs` (parse, print, read, write), `overlay.rs`
-  (laid over `bar.toml` at start), `class/mod.rs` (does this change start or stop a source),
+- `alpheus-settings/src/settings/`, the pure half: `saved.rs` (the saved values), `file.rs` (parse, print, read, write), `overlay.rs`
+  (laid over `bar.toml` at start), `class.rs` (does this change start or stop a source),
   `launcher.rs` and `theme.rs` (the launcher's and the theme's keys).
 - `alpheus-daemon/src/features/settings/`, the glue: `mod.rs` (the held values and where each came
   from), `apply/` (one function per page that carries a change to the feature owning it),
@@ -160,7 +160,7 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
   `an_unknown_key_is_ignored_and_counted_never_named`, `a_link_is_not_ours`,
   `a_file_over_16_kib_is_refused_and_kept` (`features/settings/tests.rs`): precedence and the file.
 - `a_module_wired_at_start_restarts_the_bar`, `a_trusted_wifi_list_is_read_by_the_network_thread_so_a_change_restarts`,
-  `the_charge_limit_is_kept_by_the_battery_thread_so_a_change_restarts` (`alpheus-settings`, `settings/class/tests.rs`):
+  `the_charge_limit_is_kept_by_the_battery_thread_so_a_change_restarts` (`alpheus-settings`, `settings/tests/class.rs`):
   what restarts.
 - `settings_logs_are_fixed_words_a_key_name_or_a_count`, `the_settings_file_is_written_only_through_state_file`,
   `launcher_config_is_loaded_only_through_the_overlay`, `apps_never_logged`,

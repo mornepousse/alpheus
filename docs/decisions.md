@@ -2418,7 +2418,7 @@ Date: 2026-12-01 · Source: tests `the_launcher_box_is_the_panels_size`, `rows_c
 
 ### Without window pids, the managed window is the focused `alpheus` one
 
-On a compositor that names no window pids, `ours()` (`alpheus-settings`, `center/mod.rs`) takes the focused toplevel of the
+On a compositor that names no window pids, `ours()` (`alpheus-settings`, `center/press.rs`) takes the focused toplevel of the
 app id `alpheus`, so a window opened by the no-daemon fallback (`alone_argv`, same app id) could be
 taken for ours and closed or focused by a press. Accepted: Sway, Hyprland, niri and Mango all give
 pids, and a press then compares them with our terminal's. If it ever matters: give the fallback its own
@@ -2951,7 +2951,7 @@ Date: 2026-12-18 · Source: tests `one_bad_saved_value_is_dropped_alone_and_kept
 
 Most changes apply in place. One that starts or stops a source or a thread that holds what it read at start (a module that needs the network, sound or battery reader, the on-screen display's pills, the power saver, the headset pause, the trusted Wi-Fi list, the charge limit) is asked first, then the daemon re-executes itself with the same pid, so a unit or a compositor's `exec` sees nothing end. The notification and clipboard histories are lost, an open launcher closes; the do-not-disturb state, the timer and the wallpaper come back from their files. The trusted Wi-Fi list and the charge limit restart even for a small edit because their threads keep what they read at start; making them live is possible later, at the cost of a channel to each thread.
 
-Date: 2026-12-18 · Source: tests `a_module_wired_at_start_restarts_the_bar`, `a_trusted_wifi_list_is_read_by_the_network_thread_so_a_change_restarts`, `the_charge_limit_is_kept_by_the_battery_thread_so_a_change_restarts` (`alpheus-settings`, `settings/class/tests.rs`); headless `a_restart_applies_the_saved_modules_once_with_the_same_pid`
+Date: 2026-12-18 · Source: tests `a_module_wired_at_start_restarts_the_bar`, `a_trusted_wifi_list_is_read_by_the_network_thread_so_a_change_restarts`, `the_charge_limit_is_kept_by_the_battery_thread_so_a_change_restarts` (`alpheus-settings`, `settings/tests/class.rs`); headless `a_restart_applies_the_saved_modules_once_with_the_same_pid`
 
 ### Appearance writes theme.toml when it can, else the settings file
 
