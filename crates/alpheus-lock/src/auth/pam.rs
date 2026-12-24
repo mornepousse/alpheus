@@ -11,9 +11,9 @@
 //! asked for (pam_start already has it), so a visible question is refused rather than answered:
 //! nothing typed in the field ever goes to a prompt that could echo it.
 
-use crate::auth::Authenticator;
-use crate::secret::wipe_bytes;
-use crate::wire::{self, Verdict};
+use crate::auth::authenticator::Authenticator;
+use crate::auth::wire::{self, Verdict};
+use crate::password::secret::wipe_bytes;
 use alpheus_common::text;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
@@ -21,24 +21,6 @@ pub const SERVICE: &CStr = c"alpheus-lock";
 
 /// Where Linux-PAM reads service files: the system directory and the two vendor ones.
 pub const SERVICE_DIRS: [&str; 3] = ["/etc/pam.d", "/usr/lib/pam.d", "/usr/etc/pam.d"];
-
-/// Whether a regular file named after `SERVICE` can be opened in one of `dirs`, as PAM's own
-/// fopen does. Without it PAM falls back to its `other` service, which denies everything on
-/// Fedora and NixOS: the user would lock and never unlock. A file this user cannot read counts
-/// as missing.
-pub fn service_installed(dirs: &[&std::path::Path]) -> bool {
-    dirs.iter().any(|d| std::fs::File::open(d.join("alpheus-lock")).and_then(|f| f.metadata()).is_ok_and(|m| m.is_file()))
-}
-
-/// Before anything is locked: `None` when the service exists, else the exit code, after one
-/// fixed line on standard error.
-pub fn preflight(dirs: &[&std::path::Path]) -> Option<i32> {
-    if service_installed(dirs) {
-        return None;
-    }
-    crate::log::write("the PAM service alpheus-lock is not installed, so the lock was refused (docs/features/lock.md, Wiring)");
-    Some(crate::session::EXIT_ERROR)
-}
 
 const PAM_SUCCESS: c_int = 0;
 const PAM_BUF_ERR: c_int = 5;
@@ -94,6 +76,35 @@ enum Answer {
     Refuse,
 }
 
+struct ConvData<'a> {
+    password: &'a [u8],
+    /// The last informational or error message's text, as `system_message` keeps it.
+    message: Option<String>,
+}
+
+/// The real authenticator: PAM service `alpheus-lock` for the current user.
+pub struct Pam {
+    user: CString,
+}
+
+/// Whether a regular file named after `SERVICE` can be opened in one of `dirs`, as PAM's own
+/// fopen does. Without it PAM falls back to its `other` service, which denies everything on
+/// Fedora and NixOS: the user would lock and never unlock. A file this user cannot read counts
+/// as missing.
+pub fn service_installed(dirs: &[&std::path::Path]) -> bool {
+    dirs.iter().any(|d| std::fs::File::open(d.join("alpheus-lock")).and_then(|f| f.metadata()).is_ok_and(|m| m.is_file()))
+}
+
+/// Before anything is locked: `None` when the service exists, else the exit code, after one
+/// fixed line on standard error.
+pub fn preflight(dirs: &[&std::path::Path]) -> Option<i32> {
+    if service_installed(dirs) {
+        return None;
+    }
+    crate::log::write("the PAM service alpheus-lock is not installed, so the lock was refused (docs/features/lock.md, Wiring)");
+    Some(crate::session::app::EXIT_ERROR)
+}
+
 // The visible-question arm is spelled out beside the catch-all so the rule reads in the code.
 #[allow(clippy::match_same_arms)]
 fn answer(style: c_int) -> Answer {
@@ -104,12 +115,6 @@ fn answer(style: c_int) -> Answer {
         PAM_PROMPT_ECHO_ON => Answer::Refuse,
         _ => Answer::Refuse,
     }
-}
-
-struct ConvData<'a> {
-    password: &'a [u8],
-    /// The last informational or error message's text, as `system_message` keeps it.
-    message: Option<String>,
 }
 
 /// PAM's message as the field may show it: control and bidi characters gone (`text::clean`),
@@ -229,11 +234,6 @@ fn outcome(authenticated: c_int, account: c_int, message: Option<String>) -> Ver
     }
 }
 
-/// The real authenticator: PAM service `alpheus-lock` for the current user.
-pub struct Pam {
-    user: CString,
-}
-
 impl Pam {
     pub fn for_current_user() -> Option<Pam> {
         user_name().map(|user| Pam { user })
@@ -312,7 +312,7 @@ mod tests {
         let empty = TempPath::dir("pam-empty");
         let full = TempPath::dir("pam-full");
         std::fs::write(full.join("alpheus-lock"), "").unwrap();
-        assert_eq!(preflight(&[empty.as_path()]), Some(crate::session::EXIT_ERROR));
+        assert_eq!(preflight(&[empty.as_path()]), Some(crate::session::app::EXIT_ERROR));
         assert_eq!(preflight(&[empty.as_path(), full.as_path()]), None);
     }
 

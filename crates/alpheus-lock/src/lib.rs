@@ -5,32 +5,27 @@
 //! leaves the session locked.
 
 pub mod auth;
-pub mod date;
 #[cfg(any(test, feature = "fake-auth"))]
 pub mod fake;
-pub mod field;
-pub mod harden;
-pub mod instance;
-pub mod layout;
 pub mod log;
-pub mod minute;
-pub mod pam;
+pub mod password;
+pub mod process;
 pub mod screen;
-pub mod secret;
 pub mod session;
-pub mod wire;
 
 use alpheus_common::paths;
-use instance::Instance;
+use process::harden;
+use process::instance::{self, Instance};
+use screen::date;
 
 pub use alpheus_common::process::harden::Hardening;
 
 /// The whole locker; returns the process's exit code. `make` builds the
 /// authenticator inside each authentication child (`pam::Pam` in the locker, `fake::Fake` in the
 /// test binary).
-pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, make: F) -> i32 {
+pub fn run<A: auth::authenticator::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, make: F) -> i32 {
     // Stdio first: a closed slot would take the lock file or a child's socket, which a child keeps.
-    if !auth::stdio_open() {
+    if !auth::child::stdio_open() {
         log::write("stdio: /dev/null could not be opened");
     }
     // Before anything else.
@@ -52,7 +47,7 @@ pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, m
         Instance::Mine(file) => Some(file),
     };
     // Before any thread or Wayland connection: only processes so far.
-    let (children, warnings) = auth::Children::fork(&make, &hardening, auth::CHILDREN);
+    let (children, warnings) = auth::child::children::Children::fork(&make, &hardening, auth::child::children::CHILDREN);
     for w in &warnings {
         log::write(w);
     }
@@ -67,11 +62,11 @@ pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, m
     // cosmic-text shapes with a rayon pool: one thread is enough (the bar's rule, launch.rs).
     // SAFETY: no thread exists yet in this process; the children are separate processes.
     unsafe { std::env::set_var("RAYON_NUM_THREADS", "1") };
-    let (painter, warnings) = screen::Painter::new(roles, &font(&config_dir));
+    let (painter, warnings) = screen::painter::Painter::new(roles, &font(&config_dir));
     for w in &warnings {
         log::write(w);
     }
-    session::run(children, painter, date::locale_names())
+    session::app::run(children, painter, date::locale_names())
 }
 
 /// bar.toml's `[font]` (the lock draws with the bar's font), as the cards read it.

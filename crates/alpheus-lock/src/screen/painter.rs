@@ -2,8 +2,12 @@
 //! (every output), the field and Caps Lock under them (the active one), all in one small content box
 //! whose size depends on the fonts and the scale only, never on the output's.
 
-use crate::field::{FIELD_CELLS, Show, Tone};
-use crate::layout::{self, CAPS_TEXT, DATE_CELLS, Stack, centred};
+use crate::password::field::FIELD_CELLS;
+use crate::password::show::Show;
+use crate::password::tone::Tone;
+use crate::screen::layout::{self, CAPS_TEXT, DATE_CELLS, centred};
+use crate::screen::stack::{self, Stack};
+use crate::screen::view::View;
 use alpheus_common::config::font::FontConfig;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::border::frame_ink::FrameInk;
@@ -15,18 +19,6 @@ use alpheus_surface::paint::GridPaint;
 
 /// The lock's grid: no click lands on it, so its zones target nothing.
 type Grid = alpheus_surface::grid::Grid<()>;
-
-/// One surface's content: the time and date (every output), the field and Caps Lock (the active one).
-#[derive(Clone, Copy)]
-pub struct View<'a> {
-    pub time: &'a str,
-    pub date: &'a str,
-    /// Some on the active output only.
-    pub field: Option<Show>,
-    pub caps: bool,
-    /// The system's message under "Account refused by the system" (the active output only).
-    pub detail: Option<&'a str>,
-}
 
 pub struct Painter {
     roles: Roles,
@@ -84,7 +76,7 @@ impl Painter {
         let (clock_row, text_row) = (self.clock_row.saturating_mul(e), self.text_row.saturating_mul(e));
         let (_, text) = self.fonts.as_mut()?;
         let (_, field_h) = field_size(text, text_row, scale);
-        Some(layout::stack_in(layout::MARGIN_Y * e, clock_row, text_row, field_h, scale))
+        Some(stack::stack_in(layout::MARGIN_Y * e, clock_row, text_row, field_h, scale))
     }
 
     /// The whole content box (`w` × `h`, from `content_size`): bar_bg, the clock, the date, then the
@@ -201,7 +193,8 @@ pub fn fill_rows(px: &mut [u8], w: u32, y0: u32, y1: u32, Rgb(r, g, b): Rgb) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::field::{Tone, WRONG};
+    use crate::password::field::WRONG;
+    use crate::password::tone::Tone;
 
     fn painter() -> Painter {
         let (p, warnings) = Painter::new(Roles::default(), &FontConfig::default());
@@ -252,7 +245,7 @@ mod tests {
     /// The widest of everything on one box: no ink on the outer row or column, at both scales.
     #[test]
     fn no_text_is_clipped_at_scale_1_and_2() {
-        use crate::field::ACCOUNT_REFUSED;
+        use crate::password::field::ACCOUNT_REFUSED;
         let r = Roles::default();
         let detail = "Your account has expired; please contact your system administrator and ask for a new one.";
         for scale in [1, 2] {
@@ -330,7 +323,7 @@ mod tests {
         let long = "Your account has expired; please contact your system administrator and ask for a new one.";
         let paint = |p: &mut Painter, detail: Option<&str>, caps: bool| {
             let mut px = vec![0u8; (w * h * 4) as usize];
-            let show = Show::Message(crate::field::ACCOUNT_REFUSED, Tone::Error);
+            let show = Show::Message(crate::password::field::ACCOUNT_REFUSED, Tone::Error);
             p.content(&mut px, w, h, 1, &View { detail, caps, ..view(Some(show), false) });
             px
         };
@@ -366,7 +359,7 @@ mod tests {
     /// would hide Mae's wording (the headless screenshot caught it at 24 cells).
     #[test]
     fn every_field_message_fits_the_field() {
-        use crate::field::{ACCOUNT_REFUSED, CHECKING, TOO_LONG, UNAVAILABLE};
+        use crate::password::field::{ACCOUNT_REFUSED, CHECKING, TOO_LONG, UNAVAILABLE};
         for m in [CHECKING, WRONG, TOO_LONG, ACCOUNT_REFUSED, UNAVAILABLE] {
             assert!(text_width(m) <= FIELD_CELLS, "{m:?} is {} cells, the field {FIELD_CELLS}", text_width(m));
         }

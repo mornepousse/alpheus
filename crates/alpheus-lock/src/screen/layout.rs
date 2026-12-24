@@ -1,5 +1,6 @@
 //! Where things go on a lock surface, in physical px, and which output is active. Pure.
 
+use crate::screen::stack::stack_in;
 use alpheus_common::config::font::FontConfig;
 
 /// The clock's size over the bar's font size (84 px by default; hyprlock's is 90).
@@ -17,6 +18,7 @@ pub const DATE_CELLS: u16 = 32;
 /// Logical px of margin above and below the content box's column (the rows carry their own leading).
 pub const MARGIN_Y: u32 = 8;
 pub const CAPS_TEXT: &str = "Caps Lock";
+const MARGIN_NANOS: u32 = 20_000_000;
 
 pub struct Sizes {
     pub clock: FontConfig,
@@ -38,28 +40,6 @@ pub fn sizes(font: &FontConfig) -> Sizes {
         text: FontConfig { size: text, ..font.clone() },
         text_row: row(text, ROW_RATIO),
     }
-}
-
-/// The column's rows, physical px from the surface's top.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Stack {
-    pub clock_y: u32,
-    pub date_y: u32,
-    pub field_y: u32,
-    pub caps_y: u32,
-    /// Below Caps Lock's row: the field band is [field_y, bottom).
-    pub bottom: u32,
-}
-
-/// The column laid out from `top` (physical px, the content box's top margin): the clock's and
-/// text's rows and the field box's height, all physical; the gaps at `scale`.
-pub fn stack_in(top: u32, clock_row: u32, text_row: u32, field_h: u32, scale: i32) -> Stack {
-    let e = scale.max(1) as u32;
-    let (g1, g2, g3) = (GAPS.0 * e, GAPS.1 * e, GAPS.2 * e);
-    let date_y = top + clock_row + g1;
-    let field_y = date_y + text_row + g2;
-    let caps_y = field_y + field_h + g3;
-    Stack { clock_y: top, date_y, field_y, caps_y, bottom: caps_y + text_row }
 }
 
 /// The content box's physical size (the clock, date, field and Caps Lock, with `MARGIN_Y` above
@@ -113,8 +93,6 @@ pub fn refresh_after_removal(was_active: bool, count: usize) -> Option<usize> {
 pub fn minute_deadline(secs: i64) -> (i64, u32) {
     ((secs.div_euclid(60) + 1) * 60, MARGIN_NANOS)
 }
-
-const MARGIN_NANOS: u32 = 20_000_000;
 
 #[cfg(test)]
 mod tests {

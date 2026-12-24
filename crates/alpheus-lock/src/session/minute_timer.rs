@@ -5,22 +5,12 @@
 //! once when the wall clock has passed its deadline, and `TFD_TIMER_CANCEL_ON_SET` wakes it when the
 //! clock is stepped (NTP, a timezone-less `date -s`). One fd, no thread, one wake-up a minute.
 
+use crate::session::tick::Tick;
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
 pub struct MinuteTimer {
     fd: OwnedFd,
-}
-
-/// What reading the timer said.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tick {
-    /// The minute boundary passed.
-    Minute,
-    /// The wall clock was stepped (resume, NTP, `date -s`): the time shown may be wrong.
-    Stepped,
-    /// Nothing to read (a spurious wake-up).
-    Nothing,
 }
 
 impl MinuteTimer {
@@ -41,7 +31,7 @@ impl MinuteTimer {
     /// Arms it (replacing any earlier deadline) at the next minute boundary after `now`
     /// (`secs` since the epoch).
     pub fn arm(&self, secs: i64) -> io::Result<()> {
-        let (s, n) = crate::layout::minute_deadline(secs);
+        let (s, n) = crate::screen::layout::minute_deadline(secs);
         // Fallible on a 32-bit `c_long`, infallible here: the fallback is never reached on x86_64.
         #[allow(clippy::unnecessary_fallible_conversions)]
         let nanos = libc::c_long::try_from(n).unwrap_or(libc::c_long::MAX);

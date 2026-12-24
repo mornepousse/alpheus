@@ -2,7 +2,10 @@
 //! message goes. The session feeds it keys (`keys::Key`, already layout-resolved by xkbcommon) and
 //! the authentication child's answers, and paints what `show` says. It shows dots, never text.
 
-use crate::secret::{Secret, new_secret};
+use crate::password::action::Action;
+use crate::password::secret::{Secret, new_secret};
+use crate::password::show::Show;
+use crate::password::tone::Tone;
 use alpheus_surface::keys::Key;
 use std::time::{Duration, Instant};
 
@@ -18,34 +21,6 @@ pub const UNAVAILABLE: &str = "Authentication unavailable";
 pub const ACCOUNT_REFUSED: &str = "Account refused by the system";
 /// An attempt longer than the buffer (`secret::CAPACITY`), refused before PAM; shown like WRONG.
 pub const TOO_LONG: &str = "Password too long";
-
-/// What the field shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Show {
-    /// One dot per character typed, at most FIELD_CELLS.
-    Dots(u16),
-    Message(&'static str, Tone),
-    Empty,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tone {
-    /// `fg_dim`: checking.
-    Dim,
-    /// `error`: wrong password, authentication unavailable.
-    Error,
-}
-
-/// What a key asks of the session.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Action {
-    Nothing,
-    Redraw,
-    Submit,
-    /// Enter on an attempt longer than the buffer: nothing is sent, the field is cleared; the
-    /// session calls `too_long(now)` and arms the message timer, as for a wrong password.
-    TooLong,
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Status {
@@ -262,7 +237,7 @@ impl Default for Field {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::secret::CAPACITY;
+    use crate::password::secret::CAPACITY;
     use std::time::Duration;
 
     fn typed(s: &str) -> Field {

@@ -3,8 +3,10 @@
 
 use alpheus_common::config::font::FontConfig;
 use alpheus_common::theme::Roles;
-use alpheus_lock::field::{Show, Tone};
-use alpheus_lock::screen::{Painter, View};
+use alpheus_lock::password::show::Show;
+use alpheus_lock::password::tone::Tone;
+use alpheus_lock::screen::painter::Painter;
+use alpheus_lock::screen::view::View;
 
 const LOCK_FRAME: u64 = 2_625_272_832_152_690_933;
 

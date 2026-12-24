@@ -3,6 +3,7 @@
 //! unchanged (three methods gain `pub(super)` to stay reachable from the parent).
 
 use super::*;
+use crate::session::buffer_plan::{BufferPlan, plan_buffer};
 
 impl App {
     /// Shows surface `i`'s background: the shared pixel stretched to the output, or (no viewporter)

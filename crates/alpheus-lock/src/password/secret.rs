@@ -59,7 +59,7 @@ mod tests {
             return;
         }
         let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
-        cmd.args(["--exact", "secret::tests::refused_mlock_child", "--ignored", "--nocapture", "--test-threads=1"]);
+        cmd.args(["--exact", "password::secret::tests::refused_mlock_child", "--ignored", "--nocapture", "--test-threads=1"]);
         cmd.env(REFUSED_CHILD, "1");
         // SAFETY: setrlimit(2) only, async-signal-safe, in the child between fork and exec.
         unsafe {

@@ -13,15 +13,21 @@
 //! Nothing here unlocks but `auth_answer` (a guardrail counts it). A panic, an error, a signal, the
 //! connection dying or the compositor ending the lock all leave the session locked.
 
-use crate::auth::{Children, Expiry};
-use crate::date::{self, Names};
-use crate::field::{Action, Field};
-use crate::layout;
+use crate::auth::child::children::Children;
+use crate::auth::decoder::Decoder;
+use crate::auth::expiry::Expiry;
+use crate::auth::wire::Verdict;
 use crate::log::write as log;
-use crate::minute::{MinuteTimer, Tick};
-use crate::screen::{Painter, View, fill_rows};
-use crate::secret::wipe_bytes;
-use crate::wire::{Decoder, Verdict};
+use crate::password::action::Action;
+use crate::password::field::Field;
+use crate::password::secret::wipe_bytes;
+use crate::screen::date::{self, Names};
+use crate::screen::layout;
+use crate::screen::painter::{Painter, fill_rows};
+use crate::screen::view::View;
+use crate::session::background::{Background, background_plan};
+use crate::session::minute_timer::MinuteTimer;
+use crate::session::tick::Tick;
 use alpheus_common::local_time::clock::{self, LocalTime};
 use alpheus_common::theme::Rgb;
 use alpheus_surface::deadline::DeadlineTimer;
@@ -58,110 +64,10 @@ pub const EXIT_REFUSED: i32 = 2;
 /// One buffer shown, one painted while the compositor still holds the first; never a third.
 pub const MAX_BUFFERS: usize = 2;
 
-/// What `finished` means: before `locked` the compositor refused (another lock screen),
-/// so exit 2 having drawn nothing; after it, the compositor ended the lock itself, so exit 0.
-pub fn finished_exit(locked: bool) -> (i32, &'static str) {
-    if locked {
-        (EXIT_UNLOCKED, "the compositor ended the lock")
-    } else {
-        (EXIT_REFUSED, "the compositor refused the lock (another lock screen?)")
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BufferPlan {
-    Reuse(usize),
-    Add,
-    /// Both are held by the compositor: paint nothing, the next paint retries (never a third).
-    Wait,
-    /// The size changed: drop them all, then add.
-    Restart,
-}
-
-/// Which buffer to paint, from each buffer's (size, still held by the compositor).
-pub fn plan_buffer(buffers: &[((u32, u32), bool)], want: (u32, u32)) -> BufferPlan {
-    if buffers.iter().any(|(size, _)| *size != want) {
-        return BufferPlan::Restart;
-    }
-    if let Some(i) = buffers.iter().position(|(_, busy)| !busy) {
-        return BufferPlan::Reuse(i);
-    }
-    if buffers.len() < MAX_BUFFERS { BufferPlan::Add } else { BufferPlan::Wait }
-}
-
-/// How the background is made (decided once from the globals the compositor offers).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Background {
-    /// One 1x1 bar_bg buffer per lock surface, stretched by a viewport. `content`: the
-    /// subcompositor is there too, so a subsurface can carry the clock.
-    Stretched { content: bool },
-    /// One whole-output bar_bg buffer per output and no text: a lock that does not lock is worse
-    /// than a heavy one (owner, 2026-12-03).
-    WholeOutput,
-}
-
-pub fn background_plan(viewporter: bool, subcompositor: bool) -> Background {
-    if viewporter { Background::Stretched { content: subcompositor } } else { Background::WholeOutput }
-}
-
-impl Background {
-    /// The fixed log line for a missing global, if one is.
-    pub fn notice(self) -> Option<&'static str> {
-        match self {
-            Background::Stretched { content: true } => None,
-            Background::Stretched { content: false } => Some("wl_subcompositor missing: no clock"),
-            Background::WholeOutput => Some("wp_viewporter missing: a full-size background"),
-        }
-    }
-}
-
-/// What one byte from the child gives: its verdict once whole, and whether the child spoke garbage
-/// (its decoder is poisoned, nothing more can be trusted from it): the session then drops it.
-fn feed(decoder: &mut Decoder, byte: u8) -> (Option<Verdict>, bool) {
-    let verdict = decoder.push(byte);
-    (verdict, decoder.poisoned())
-}
-
-/// A send error that leaves the child as it was: only `InvalidInput`, raised before any byte is
-/// written. Every other error may have left a partial frame on a live child, which is dropped.
-fn child_kept(kind: ErrorKind) -> bool {
-    kind == ErrorKind::InvalidInput
-}
-
-/// A failed send: the attempt is wiped either way, whatever the child's fate.
-/// Returns whether the child stays (`child_kept`), in which case the field says "unavailable".
-fn send_failed(field: &mut Field, kind: ErrorKind, now: Instant) -> bool {
-    if child_kept(kind) {
-        field.unsent(now);
-        true
-    } else {
-        field.wipe();
-        false
-    }
-}
-
-/// Zeroes the text sctk allocated for a key, then drops the event.
-fn forget(event: KeyEvent) {
-    if let Some(mut text) = event.utf8 {
-        // SAFETY: zero bytes are valid UTF-8; the String is dropped right after.
-        wipe_bytes(unsafe { text.as_bytes_mut() });
-    }
-}
-
 struct Painted {
     buffer: Buffer,
     /// Physical px.
     size: (u32, u32),
-}
-
-/// A 4-byte pool holding one opaque `rgb` pixel.
-fn make_pixel(shm: &Shm, rgb: Rgb) -> Result<Pixel, String> {
-    let mut pool = SlotPool::new(4, shm).map_err(|e| e.to_string())?;
-    let (buffer, canvas) = pool.create_buffer(1, 1, 4, wl_shm::Format::Argb8888).map_err(|e| e.to_string())?;
-    let Rgb(r, g, b) = rgb;
-    // The slot is rounded up past the 4 bytes of the pixel.
-    canvas.get_mut(..4).ok_or("the slot is shorter than a pixel")?.copy_from_slice(&[b, g, r, 0xff]);
-    Ok(Pixel { _pool: pool, buffer })
 }
 
 struct LockSurface {
@@ -252,6 +158,59 @@ pub struct App {
     /// The one timer at rest: the next wall-clock minute boundary (None if it could not be made).
     minute: Option<MinuteTimer>,
     exit: Option<i32>,
+}
+
+/// What `finished` means: before `locked` the compositor refused (another lock screen),
+/// so exit 2 having drawn nothing; after it, the compositor ended the lock itself, so exit 0.
+pub fn finished_exit(locked: bool) -> (i32, &'static str) {
+    if locked {
+        (EXIT_UNLOCKED, "the compositor ended the lock")
+    } else {
+        (EXIT_REFUSED, "the compositor refused the lock (another lock screen?)")
+    }
+}
+
+/// What one byte from the child gives: its verdict once whole, and whether the child spoke garbage
+/// (its decoder is poisoned, nothing more can be trusted from it): the session then drops it.
+fn feed(decoder: &mut Decoder, byte: u8) -> (Option<Verdict>, bool) {
+    let verdict = decoder.push(byte);
+    (verdict, decoder.poisoned())
+}
+
+/// A send error that leaves the child as it was: only `InvalidInput`, raised before any byte is
+/// written. Every other error may have left a partial frame on a live child, which is dropped.
+fn child_kept(kind: ErrorKind) -> bool {
+    kind == ErrorKind::InvalidInput
+}
+
+/// A failed send: the attempt is wiped either way, whatever the child's fate.
+/// Returns whether the child stays (`child_kept`), in which case the field says "unavailable".
+fn send_failed(field: &mut Field, kind: ErrorKind, now: Instant) -> bool {
+    if child_kept(kind) {
+        field.unsent(now);
+        true
+    } else {
+        field.wipe();
+        false
+    }
+}
+
+/// Zeroes the text sctk allocated for a key, then drops the event.
+fn forget(event: KeyEvent) {
+    if let Some(mut text) = event.utf8 {
+        // SAFETY: zero bytes are valid UTF-8; the String is dropped right after.
+        wipe_bytes(unsafe { text.as_bytes_mut() });
+    }
+}
+
+/// A 4-byte pool holding one opaque `rgb` pixel.
+fn make_pixel(shm: &Shm, rgb: Rgb) -> Result<Pixel, String> {
+    let mut pool = SlotPool::new(4, shm).map_err(|e| e.to_string())?;
+    let (buffer, canvas) = pool.create_buffer(1, 1, 4, wl_shm::Format::Argb8888).map_err(|e| e.to_string())?;
+    let Rgb(r, g, b) = rgb;
+    // The slot is rounded up past the 4 bytes of the pixel.
+    canvas.get_mut(..4).ok_or("the slot is shorter than a pixel")?.copy_from_slice(&[b, g, r, 0xff]);
+    Ok(Pixel { _pool: pool, buffer })
 }
 
 /// Connects, locks, and runs until the lock ends; returns the exit code.
@@ -694,6 +653,7 @@ mod paint;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::session::buffer_plan::{BufferPlan, plan_buffer};
 
     #[test]
     fn finished_before_locked_is_a_refusal() {
@@ -704,7 +664,7 @@ mod tests {
 
     #[test]
     fn garbage_from_the_child_drops_it_and_only_an_unwritten_attempt_keeps_it() {
-        use crate::wire::{FAIL, OK};
+        use crate::auth::wire::{FAIL, OK};
         let mut d = Decoder::new();
         assert_eq!(feed(&mut d, OK), (Some(Verdict::Ok), false));
         assert_eq!(feed(&mut d, FAIL), (Some(Verdict::Fail), false));

@@ -2,8 +2,8 @@
 //! PAM's own failure delay. In unit tests and behind `fake-auth` (the `alpheus-lock-fake` binary of
 //! the headless tests); never in the production binary.
 
-use crate::auth::Authenticator;
-use crate::wire::Verdict;
+use crate::auth::authenticator::Authenticator;
+use crate::auth::wire::Verdict;
 use std::time::Duration;
 
 pub const FAKE_PASSWORD: &str = "plover-Xyzzy-42";
@@ -18,12 +18,12 @@ pub const FAKE_HANG: &str = "plover-Hang-42";
 /// runs in seconds, not 30 s. Read only behind `fake-auth` (lib.rs); production keeps 30 s.
 pub const DEADLINE_ENV: &str = "ALPHEUS_LOCK_FAKE_DEADLINE_MS";
 
+pub struct Fake;
+
 /// `DEADLINE_ENV`, if set to a number.
 pub fn deadline() -> Option<Duration> {
     std::env::var(DEADLINE_ENV).ok()?.parse().ok().map(Duration::from_millis)
 }
-
-pub struct Fake;
 
 impl Authenticator for Fake {
     fn check(&mut self, password: &[u8]) -> Verdict {
