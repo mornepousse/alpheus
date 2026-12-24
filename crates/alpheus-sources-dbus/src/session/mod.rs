@@ -2,10 +2,12 @@
 
 mod charge;
 pub mod connected;
+mod initial;
 mod publish_gate;
 mod reads;
 mod run;
 pub mod session_options;
+mod signals;
 pub mod start;
 pub mod system_state;
 pub mod taps;

@@ -1,8 +1,8 @@
 //! The reads a session makes by itself: the initial ones, the panels already open, the first publication.
 
-use super::Run;
 use crate::battery::upower;
 use crate::session::charge::charged;
+use crate::session::connected::Run;
 use crate::session::publish_gate::{asked, publish_if_changed};
 use crate::session::reads::{bt_into, read, read_all, vpn_into, wifi_into};
 use crate::session::units::{units_done, units_soft};

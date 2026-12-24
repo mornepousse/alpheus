@@ -32,7 +32,12 @@ pub(super) fn units_soft(r: io::Result<()>, link: &mut UnitsLink, now: Instant) 
 /// read did not fail): the read is remembered for the piggyback, systemd is subscribed to when
 /// wanted, and the loop is told the count was just read (`units_read`, outside the compared
 /// state: two reads of the same count are two words, one publication). False: the loop is gone.
-pub(super) fn units_done(link: &mut UnitsLink, bus: &mut dyn Bus, count: Option<u32>, units_read: &mut dyn FnMut() -> bool) -> io::Result<bool> {
+pub(super) fn units_done(
+    link: &mut UnitsLink,
+    bus: &mut dyn Bus,
+    count: Option<u32>,
+    units_read: &mut dyn FnMut() -> bool,
+) -> io::Result<bool> {
     let now = bus.now();
     link.read_done(bus, count, now)?;
     Ok(units_read())

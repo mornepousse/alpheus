@@ -44,10 +44,10 @@ mod trial_flow;
 pub use night::night_text;
 pub(in crate::app) use night::{night_adjust, night_done};
 pub use panel::Panel;
-pub use settings_panel::panel_field::PanelField;
-pub use settings_panel::place_choice::PlaceChoice;
 pub use placement::{panel_fields, place_label, placement_labels};
 pub use save_dialog::SaveDialog;
+pub use settings_panel::panel_field::PanelField;
+pub use settings_panel::place_choice::PlaceChoice;
 
 /// Delay before the daemon rolls back to the previous settings.
 pub const KEEP_DELAY: Duration = Duration::from_secs(15);

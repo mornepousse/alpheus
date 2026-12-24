@@ -26,33 +26,30 @@ use alpheus_paint::memory::release_memory;
 use alpheus_sources::panel_scope::PanelScope;
 use std::io;
 
-mod initial;
-mod signals;
-
-/// What one session carries from its first read to its last signal. The methods return whether the
-/// session goes on: false is the publication's or the loop's "gone", Err the outage the supervisor
-/// retries after.
-struct Run<'a, 'c> {
-    bus: &'a mut dyn Bus,
-    domains: &'a [Domain],
-    log_state: &'a mut DomainLog,
-    wifi: &'a WifiTap,
-    bt: &'a BtTap,
-    vpn: &'a VpnTap,
-    units: &'a UnitsTap,
-    publish: &'a mut dyn FnMut(SystemState) -> bool,
-    units_read: &'a mut dyn FnMut() -> bool,
-    charge: Option<&'a mut Charging<'c>>,
-    s: SystemState,
-    link: UnitsLink,
-    units_seen: u64,
-    reader: WifiReader,
-    bt_reader: BtReader,
-    vpn_reader: VpnReader,
-    wifi_seen: (PanelScope, u64),
-    bt_seen: (PanelScope, u64),
-    vpn_seen: (PanelScope, u64),
-    last: Option<SystemState>,
+/// What one session carries from its first read to its last signal. The methods (`initial.rs`,
+/// `signals.rs`) return whether the session goes on: false is the publication's or the loop's
+/// "gone", Err the outage the supervisor retries after.
+pub(super) struct Run<'a, 'c> {
+    pub(super) bus: &'a mut dyn Bus,
+    pub(super) domains: &'a [Domain],
+    pub(super) log_state: &'a mut DomainLog,
+    pub(super) wifi: &'a WifiTap,
+    pub(super) bt: &'a BtTap,
+    pub(super) vpn: &'a VpnTap,
+    pub(super) units: &'a UnitsTap,
+    pub(super) publish: &'a mut dyn FnMut(SystemState) -> bool,
+    pub(super) units_read: &'a mut dyn FnMut() -> bool,
+    pub(super) charge: Option<&'a mut Charging<'c>>,
+    pub(super) s: SystemState,
+    pub(super) link: UnitsLink,
+    pub(super) units_seen: u64,
+    pub(super) reader: WifiReader,
+    pub(super) bt_reader: BtReader,
+    pub(super) vpn_reader: VpnReader,
+    pub(super) wifi_seen: (PanelScope, u64),
+    pub(super) bt_seen: (PanelScope, u64),
+    pub(super) vpn_seen: (PanelScope, u64),
+    pub(super) last: Option<SystemState>,
 }
 
 /// Reads the wanted domains, publishes, then waits for signals: each signal of a wanted domain

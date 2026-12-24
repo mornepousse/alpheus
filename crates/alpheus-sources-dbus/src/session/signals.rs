@@ -1,7 +1,7 @@
 //! What a session does with each signal: a poke, a wake, a detail signal, a domain's signal.
 
-use super::Run;
 use crate::nm::wifi;
+use crate::session::connected::Run;
 use crate::session::publish_gate::spoke;
 use crate::session::reads::{bt_into, read, vpn_into, wifi_into};
 use crate::session::units::units_soft;
