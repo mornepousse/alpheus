@@ -1,9 +1,9 @@
 use super::job_event::*;
 use super::spawn::*;
 use super::why::*;
-use crate::tools::Job;
-use crate::tools::StateJob;
-use crate::tools::nav::Counts;
+use crate::tools::nav::counts::Counts;
+use crate::tools::nav::job::Job;
+use crate::tools::nav::state_job::StateJob;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, ExecError, Executor};
@@ -12,11 +12,8 @@ use alpheus_launcher_kit::sources::capture::{capture_lines, capture_status};
 use alpheus_launcher_kit::sources::limits::{LIST_DEADLINE, MAX_SOURCE_LINES};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::Mutex;
-use std::sync::atomic::AtomicBool;
-use std::sync::atomic::Ordering;
-use std::sync::mpsc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 /// `spawn_job` shares one static slot: the tests that use it run one at a time.

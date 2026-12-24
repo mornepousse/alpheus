@@ -5,15 +5,13 @@ use crate::run::perform::perform;
 use crate::run::typing::type_recorded;
 use crate::state::activation::Activation;
 use crate::state::launcher::Launcher;
-use crate::tools::BUILTINS;
-use crate::tools::ToolAction;
-use alpheus_bar::launch::run::RunContext;
-use alpheus_bar::launch::run::focus_argv;
+use crate::tools::catalog::builtin::table::BUILTINS;
+use crate::tools::nav::tool_action::ToolAction;
+use alpheus_bar::launch::run::{RunContext, focus_argv};
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::launcher_ipc::DmenuFlags;
-use alpheus_common::launcher_ipc::Reply;
+use alpheus_common::launcher_ipc::{DmenuFlags, Reply};
 use alpheus_common::scope::Spawner;
 use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::SourceConfig};
@@ -23,8 +21,7 @@ use alpheus_launcher_kit::scan::catalog::Catalog;
 use alpheus_launcher_kit::sources::entries::Entries;
 use alpheus_launcher_kit::sources::source_entry::SourceEntry;
 use alpheus_launcher_kit::usage::history::History;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const NOW: u64 = 1_800_000_000;
 const SCOPE: &str = "systemd-run --user --scope --quiet --collect --";
@@ -658,7 +655,8 @@ fn the_dollar_text_never_reaches_history_or_log() {
 // -- The Tools menu's entries --
 
 fn tools_launcher(text: &str) -> Launcher {
-    use crate::tools::{Catalog as ToolsCatalog, Context};
+    use crate::tools::catalog::Catalog as ToolsCatalog;
+    use crate::tools::catalog::context::Context;
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = ToolsCatalog::build(&config.tools, &Context { quick: true, ..Context::default() }, &mut |_| {});
     Launcher::for_tools(config, catalog, History::empty(200), NOW)

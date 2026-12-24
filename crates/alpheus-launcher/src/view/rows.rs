@@ -7,7 +7,9 @@ use alpheus_compositor::state::toplevel::Toplevel;
 
 use crate::state::launcher::Launcher;
 
-use crate::tools::{RowId, ToolsState, Trail};
+use crate::tools::nav::ToolsState;
+use crate::tools::nav::row_id::RowId;
+use crate::tools::nav::trail::Trail;
 
 use crate::view::box_layout::{BoxLayout, TOOLS_INSET};
 

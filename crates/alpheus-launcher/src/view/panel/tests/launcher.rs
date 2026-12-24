@@ -4,7 +4,7 @@ use crate::matching::mode::Mode;
 use crate::matching::source::Source;
 use crate::state::activation::Activation;
 use crate::state::outcome::Outcome;
-use crate::tools::Clip;
+use crate::tools::catalog::clip::Clip;
 use crate::view::box_layout::{BoxLayout, launcher_layout};
 use crate::view::click::{Click, hit};
 use crate::view::glyph_check::GlyphCheck;
@@ -646,7 +646,8 @@ fn the_footer_names_what_enter_does_for_each_source_and_fits_the_narrowest_box()
 
 #[test]
 fn a_tool_row_in_all_has_its_tools_glyph_as_a_tile() {
-    use crate::tools::{Catalog, Context};
+    use crate::tools::catalog::Catalog;
+    use crate::tools::catalog::context::Context;
     use crate::view::tests::render::TOOLS_CFG;
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
     let tools = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
@@ -932,7 +933,9 @@ fn a_bare_quote_says_the_clipboard_history_is_off() {
 /// A dim tool found in Mod+Space: its card says why and offers `Open` only when it has a place.
 #[test]
 fn a_dim_tools_card_offers_open_only_with_a_place() {
-    use crate::tools::{Catalog as Tools, Context, Program};
+    use crate::tools::catalog::Catalog as Tools;
+    use crate::tools::catalog::context::Context;
+    use crate::tools::catalog::program::Program;
     let c = Context { captures: true, ocr: Program::Missing("tesseract"), ..Context::default() };
     for (query, open) in [("ocr", false), ("wallpaper", true)] {
         let config = LauncherConfig::default();

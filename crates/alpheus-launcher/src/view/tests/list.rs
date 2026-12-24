@@ -28,7 +28,7 @@ fn the_slash_jump_is_painted_in_the_frame_the_box_was_sized_with() {
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
     let mut l = launcher();
-    l.set_tools(crate::tools::Catalog::build(&config.tools, &every_builtin(), &mut |_| {}));
+    l.set_tools(crate::tools::catalog::Catalog::build(&config.tools, &every_builtin(), &mut |_| {}));
     let b = launcher_layout(232, 49, true);
     assert_eq!(render(&l, &b).edge, edge(&l));
     typed(&mut l, "/");

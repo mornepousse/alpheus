@@ -1,13 +1,22 @@
-use super::*;
+use crate::tools::catalog::availability::shown;
+use crate::tools::catalog::builtin::Builtin;
+use crate::tools::catalog::builtin::table::DIAGNOSTICS;
+use crate::tools::catalog::clip::Clip;
+use crate::tools::catalog::program::Program;
+use crate::tools::catalog::*;
+use alpheus_common::launcher_ipc::QuickVerb;
 use alpheus_common::launcher_ipc::{CaptureVerb, PopupVerb};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
+use alpheus_config::panels::toggle::Toggle;
+use alpheus_config::tools::limits::BUILTIN_CATEGORIES;
+use alpheus_config::tools::tools_config::ToolsConfig;
 
-fn tools(text: &str) -> ToolsConfig {
+pub(super) fn tools(text: &str) -> ToolsConfig {
     LauncherConfig::from_text(text).unwrap().tools
 }
 
 /// Everything shown.
-fn all() -> Context<'static> {
+pub(super) fn all() -> Context<'static> {
     Context {
         quick: true,
         notifications: true,
@@ -34,21 +43,21 @@ fn all() -> Context<'static> {
     }
 }
 
-fn build(text: &str, c: &Context) -> (Catalog, Vec<String>) {
+pub(super) fn build(text: &str, c: &Context) -> (Catalog, Vec<String>) {
     let mut notes = Vec::new();
     let cat = Catalog::build(&tools(text), c, &mut |n| notes.push(n.to_string()));
     (cat, notes)
 }
 
-fn ids_shown(c: &Context) -> Vec<&'static str> {
+pub(super) fn ids_shown(c: &Context) -> Vec<&'static str> {
     BUILTINS.iter().filter(|b| shown(b, c)).map(|b| b.id).collect()
 }
 
-fn names(cat: &Catalog, rows: &[usize]) -> Vec<String> {
+pub(super) fn names(cat: &Catalog, rows: &[usize]) -> Vec<String> {
     rows.iter().map(|&i| cat.entries[i].name.clone()).collect()
 }
 
-fn category_names(cat: &Catalog, items: &[Item]) -> Vec<String> {
+pub(super) fn category_names(cat: &Catalog, items: &[Item]) -> Vec<String> {
     items
         .iter()
         .map(|i| match *i {
@@ -348,7 +357,7 @@ fn shown_follows_the_context() {
 }
 
 /// `all()` with the flag behind `rows` turned off.
-fn flip_off(c: &mut Context, rows: &[&str]) {
+pub(super) fn flip_off(c: &mut Context, rows: &[&str]) {
     match rows[0] {
         "quick" | "quick.sound" => c.quick = false,
         "dnd" => c.notifications = false,
@@ -371,7 +380,7 @@ fn flip_off(c: &mut Context, rows: &[&str]) {
     }
 }
 
-fn builtin_ids(cat: &Catalog) -> Vec<&'static str> {
+pub(super) fn builtin_ids(cat: &Catalog) -> Vec<&'static str> {
     cat.entries
         .iter()
         .filter_map(|e| match e.kind {
@@ -787,7 +796,7 @@ fn a_key_for_an_unknown_builtin_is_noted_once_and_never_quoted() {
 }
 
 /// The letter each shown entry claimed, by built-in id or user entry name.
-fn letter_of(cat: &Catalog, id: &str) -> Option<char> {
+pub(super) fn letter_of(cat: &Catalog, id: &str) -> Option<char> {
     cat.entries
         .iter()
         .find(|e| match e.kind {
@@ -957,11 +966,11 @@ fn quick_sound_description_says_volume() {
 
 // The rows that reach what a key reaches: the notification history.
 
-fn builtin(id: &str) -> &'static Builtin {
+pub(super) fn builtin(id: &str) -> &'static Builtin {
     BUILTINS.iter().find(|b| b.id == id).unwrap_or_else(|| panic!("no built-in {id}"))
 }
 
-fn shows(id: &str, c: &Context) -> bool {
+pub(super) fn shows(id: &str, c: &Context) -> bool {
     shown(builtin(id), c)
 }
 
@@ -993,8 +1002,6 @@ fn schedule_power_off_label() {
     assert_eq!(b.label, "Schedule power off");
     assert_eq!(b.action, BuiltinAction::Shutdown, "the id and the action stay");
 }
-
-mod dim;
 
 /// "Reload the bar" asks for a second Enter: it restarts the daemon (the notification and clipboard
 /// histories go), and once used it sits in Recent, under a reflex Enter.

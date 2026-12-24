@@ -1,7 +1,6 @@
 //! `ProcSubnet`, the subnet read from the kernel's route table.
 
-use crate::tools::Subnet;
-use crate::tools::diag::subnet::subnet_from_route;
+use crate::tools::diag::subnet::{Subnet, subnet_from_route};
 use std::path::PathBuf;
 
 /// The real subnet: `/proc/net/route`.

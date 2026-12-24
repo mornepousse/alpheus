@@ -2,8 +2,10 @@
 
 use super::launcher::{NOW, set_at, typed};
 use crate::state::launcher::*;
-use crate::tools::ToolAction;
-use crate::tools::{Bind, Binds, Panel};
+use crate::tools::binds::Binds;
+use crate::tools::binds::bind::Bind;
+use crate::tools::nav::tool_action::ToolAction;
+use crate::tools::panel::Panel;
 use std::time::{Duration, Instant};
 
 const FORGET_CFG: &str = r#"
@@ -32,7 +34,8 @@ run = ["x"]
 "#;
 
 fn tools_launcher() -> Launcher {
-    use crate::tools::{Catalog as ToolsCatalog, Context};
+    use crate::tools::catalog::Catalog as ToolsCatalog;
+    use crate::tools::catalog::context::Context;
     let config = LauncherConfig::from_text(FORGET_CFG).unwrap();
     let catalog = ToolsCatalog::build(&config.tools, &Context::default(), &mut |_| {});
     let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), 1_800_000_000);
@@ -98,7 +101,8 @@ choices = ["p", "q"]
 "#;
 
 fn choices_launcher() -> Launcher {
-    use crate::tools::{Catalog as ToolsCatalog, Context};
+    use crate::tools::catalog::Catalog as ToolsCatalog;
+    use crate::tools::catalog::context::Context;
     let config = LauncherConfig::from_text(CHOICES_CFG).unwrap();
     let catalog = ToolsCatalog::build(&config.tools, &Context::default(), &mut |_| {});
     let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), 1_800_000_000);
@@ -153,7 +157,8 @@ fn a_state_delivery_rebuilds_the_level() {
 /// the Tools mode comes back to.
 #[test]
 fn a_mode_click_from_the_prompt_drops_the_typed_text() {
-    use crate::tools::{Catalog as ToolsCatalog, Context};
+    use crate::tools::catalog::Catalog as ToolsCatalog;
+    use crate::tools::catalog::context::Context;
     let text = "[tools]\nbuiltins = false\n[[tools.entry]]\nname = \"Scan\"\nrun = [\"x\", \"{text}\"]\nask = \"Target\"\n";
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = ToolsCatalog::build(&config.tools, &Context::default(), &mut |_| {});
@@ -175,7 +180,8 @@ fn a_mode_click_from_the_prompt_drops_the_typed_text() {
 /// so the screen must show it.
 #[test]
 fn a_blank_answer_in_the_prompt_redraws() {
-    use crate::tools::{Catalog as ToolsCatalog, Context};
+    use crate::tools::catalog::Catalog as ToolsCatalog;
+    use crate::tools::catalog::context::Context;
     let text = "[tools]\nbuiltins = false\n[[tools.entry]]\nname = \"Scan\"\nrun = [\"x\", \"{text}\"]\nask = \"Target\"\n";
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = ToolsCatalog::build(&config.tools, &Context::default(), &mut |_| {});
@@ -193,7 +199,8 @@ fn a_blank_answer_in_the_prompt_redraws() {
 /// exit does: the next Tools entry is the list, not the old prompt.
 #[test]
 fn backspace_out_of_a_prompt_forgets_it() {
-    use crate::tools::{Catalog as ToolsCatalog, Context};
+    use crate::tools::catalog::Catalog as ToolsCatalog;
+    use crate::tools::catalog::context::Context;
     let text = "[tools]\nbuiltins = false\n[[tools.entry]]\nname = \"Scan\"\nrun = [\"x\", \"{text}\"]\nask = \"Target\"\n";
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = ToolsCatalog::build(&config.tools, &Context::default(), &mut |_| {});
@@ -213,8 +220,8 @@ fn backspace_out_of_a_prompt_forgets_it() {
 // The Super+X panel's root: letters and the search's start (the root still lists today's rows).
 
 /// Every built-in shown but "Stop recording".
-fn panel_context() -> crate::tools::Context<'static> {
-    crate::tools::Context {
+fn panel_context() -> crate::tools::catalog::context::Context<'static> {
+    crate::tools::catalog::context::Context {
         quick: true,
         notifications: true,
         timer: true,
@@ -232,16 +239,16 @@ fn panel_context() -> crate::tools::Context<'static> {
         shutdown_left: None,
         captures: true,
         recording: false,
-        annotate: crate::tools::Program::Ready,
-        ocr: crate::tools::Program::Ready,
-        record: crate::tools::Program::Ready,
+        annotate: crate::tools::catalog::program::Program::Ready,
+        ocr: crate::tools::catalog::program::Program::Ready,
+        record: crate::tools::catalog::program::Program::Ready,
         wallpaper: false,
         binds: true,
     }
 }
 
-fn panel_catalog(config: &LauncherConfig) -> crate::tools::Catalog {
-    crate::tools::Catalog::build(&config.tools, &panel_context(), &mut |_| {})
+fn panel_catalog(config: &LauncherConfig) -> crate::tools::catalog::Catalog {
+    crate::tools::catalog::Catalog::build(&config.tools, &panel_context(), &mut |_| {})
 }
 
 /// A `--tools` open of `text`'s launcher.toml, its panel opened in 104×35 cells.
@@ -258,13 +265,14 @@ const PINNED: &str = "[tools]\nroot = [\"quick.wifi\", \"diag.usb_reset\"]\n";
 
 /// The catalog index of the built-in `id`.
 fn builtin_entry(l: &Launcher, id: &str) -> usize {
-    use crate::tools::{BUILTINS, EntryKind};
+    use crate::tools::catalog::builtin::table::BUILTINS;
+    use crate::tools::catalog::entry_kind::EntryKind;
     let t = l.tools().unwrap();
     t.catalog.entries.iter().position(|e| matches!(e.kind, EntryKind::Builtin(b) if BUILTINS[b].id == id)).unwrap()
 }
 
 fn builtin_index(id: &str) -> usize {
-    crate::tools::BUILTINS.iter().position(|b| b.id == id).unwrap()
+    crate::tools::catalog::builtin::table::BUILTINS.iter().position(|b| b.id == id).unwrap()
 }
 
 fn selected_row(l: &Launcher) -> Option<RowId> {
@@ -416,7 +424,7 @@ fn panel_of(l: &Launcher) -> &Panel {
 
 /// Tab until the tab of the category `name` is open.
 fn open_tab(l: &mut Launcher, name: &str) {
-    use crate::tools::Tab;
+    use crate::tools::panel::tab::Tab;
     let t = l.tools().unwrap();
     let k = t.catalog.categories.iter().position(|c| c.name == name).unwrap();
     let at = panel_of(l).tabs.iter().position(|t| *t == Tab::Category(k)).unwrap();
@@ -498,7 +506,8 @@ fn page_down_moves_a_page_of_tools() {
 /// A Recent section from the launcher's history, newest first: what was read at open.
 #[test]
 fn recent_comes_from_the_launcher_s_history() {
-    use crate::tools::{Label, PanelRow};
+    use crate::tools::panel::label::Label;
+    use crate::tools::panel::panel_row::PanelRow;
     let config = LauncherConfig::from_text("").unwrap();
     let catalog = panel_catalog(&config);
     let history = History::parse("100\t1\ttool:builtin:emoji\n300\t1\ttool:builtin:timer\n200\t1\tapp:x.desktop\n", 200, 1_000);
@@ -936,7 +945,7 @@ fn enter_on_the_binds_builtin_opens_the_level() {
     assert_eq!(bind_hits(&l), [0, 3, 7, 1, 4, 5, 2, 6], "All: by group, in group order");
     let first = &l.tool_rows()[0];
     assert_eq!((first.icon, first.text.as_str()), (None, "Super+Return  Open term"));
-    assert_eq!(first.trail, crate::tools::Trail::Category("General".into()));
+    assert_eq!(first.trail, crate::tools::nav::trail::Trail::Category("General".into()));
     // Back where Enter was.
     l.key(Key::Escape);
     assert_eq!(l.selected, from);

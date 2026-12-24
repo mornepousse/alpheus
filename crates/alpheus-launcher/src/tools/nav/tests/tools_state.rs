@@ -1,10 +1,15 @@
-use super::*;
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
 use crate::state::activation::Activation;
 use crate::state::launcher::Launcher;
 use crate::state::outcome::Outcome;
-use crate::tools::catalog::{Catalog, Context};
+use crate::tools::catalog::Catalog;
+use crate::tools::catalog::context::Context;
+use crate::tools::nav::job::Job;
+use crate::tools::nav::step::Step;
+use crate::tools::nav::tool_action::ToolAction;
+use crate::tools::nav::*;
+use alpheus_bar::launch::confirm;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::usage::history::History;
 use alpheus_surface::keys::Key;
@@ -48,37 +53,37 @@ category = "Zed"
 run = ["x", "nixify"]
 "#;
 
-fn context() -> Context<'static> {
+pub(super) fn context() -> Context<'static> {
     Context { quick: true, notifications: true, timer: true, ..Context::default() }
 }
 
-fn catalog(text: &str) -> (LauncherConfig, Catalog) {
+pub(super) fn catalog(text: &str) -> (LauncherConfig, Catalog) {
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = Catalog::build(&config.tools, &context(), &mut |_| {});
     (config, catalog)
 }
 
-fn tools(text: &str) -> Launcher {
+pub(super) fn tools(text: &str) -> Launcher {
     let (config, catalog) = catalog(text);
     Launcher::for_tools(config, catalog, History::empty(200), 1_800_000_000)
 }
 
 /// A Mod+Space launcher whose Tools catalog is set (the `/` prefix works).
-fn apps(text: &str) -> Launcher {
+pub(super) fn apps(text: &str) -> Launcher {
     let (config, catalog) = catalog(text);
     let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), 1_800_000_000);
     l.set_tools(catalog);
     l
 }
 
-fn typed(l: &mut Launcher, text: &str) {
+pub(super) fn typed(l: &mut Launcher, text: &str) {
     for c in text.chars() {
         l.key(Key::Char(c));
     }
 }
 
 /// The texts of the rows the list shows, in order.
-fn texts(l: &Launcher) -> Vec<String> {
+pub(super) fn texts(l: &Launcher) -> Vec<String> {
     l.results
         .iter()
         .map(|h| match h.source {
@@ -88,12 +93,12 @@ fn texts(l: &Launcher) -> Vec<String> {
         .collect()
 }
 
-fn selected_text(l: &Launcher) -> String {
+pub(super) fn selected_text(l: &Launcher) -> String {
     texts(l)[l.selected].clone()
 }
 
 /// Selects the row named `name` (keys only: Home, then Down).
-fn select(l: &mut Launcher, name: &str) {
+pub(super) fn select(l: &mut Launcher, name: &str) {
     let at = texts(l).iter().position(|t| t == name).unwrap_or_else(|| panic!("{name} in {:?}", texts(l)));
     l.key(Key::Home);
     for _ in 0..at {
@@ -103,12 +108,12 @@ fn select(l: &mut Launcher, name: &str) {
 }
 
 /// A key at `t`.
-fn key_at(l: &mut Launcher, k: Key, t: Instant) -> Outcome {
+pub(super) fn key_at(l: &mut Launcher, k: Key, t: Instant) -> Outcome {
     l.set_now(t);
     l.key(k)
 }
 
-fn breadcrumb(l: &Launcher) -> String {
+pub(super) fn breadcrumb(l: &Launcher) -> String {
     l.tools().unwrap().breadcrumb()
 }
 
@@ -419,11 +424,11 @@ fn has_modes_is_false_in_tools_and_is_bare_unchanged() {
 
 // -- Mod+Space's search, the `/` prefix --
 
-fn catalog_entry(l: &Launcher, name: &str) -> usize {
+pub(super) fn catalog_entry(l: &Launcher, name: &str) -> usize {
     l.tools().unwrap().catalog.entries.iter().position(|e| e.name == name).unwrap()
 }
 
-fn tool_hits(l: &Launcher) -> Vec<String> {
+pub(super) fn tool_hits(l: &Launcher) -> Vec<String> {
     l.results.iter().filter_map(|h| if let Source::Tool(i) = h.source { Some(l.tool_rows()[i].text.clone()) } else { None }).collect()
 }
 
@@ -691,7 +696,7 @@ name = "Plain"
 run = ["x"]
 "#;
 
-fn ask_entry(l: &Launcher, name: &str) -> usize {
+pub(super) fn ask_entry(l: &Launcher, name: &str) -> usize {
     l.tools().unwrap().catalog.entries.iter().position(|e| e.name == name).unwrap()
 }
 
@@ -824,18 +829,18 @@ fn a_right_arrow_on_an_ask_entry_opens_its_prompt() {
 }
 
 /// A Tools box over the built-ins only, with the diagnostics on.
-fn diag_box() -> Launcher {
+pub(super) fn diag_box() -> Launcher {
     let config = LauncherConfig::from_text("").unwrap();
     let c = Context { nmap: true, usb_reset: true, diagnostics: true, ..Context::default() };
     let catalog = Catalog::build(&config.tools, &c, &mut |_| {});
     Launcher::for_tools(config, catalog, History::empty(200), 1_800_000_000)
 }
 
-fn builtin_index(id: &str) -> usize {
+pub(super) fn builtin_index(id: &str) -> usize {
     BUILTINS.iter().position(|b| b.id == id).unwrap()
 }
 
-fn into_scan_choices(l: &mut Launcher) {
+pub(super) fn into_scan_choices(l: &mut Launcher) {
     select(l, "Diagnostics");
     l.key(Key::Enter);
     select(l, "Network scan");
@@ -910,7 +915,7 @@ fn a_flat_search_choice_of_the_scan_asks_too() {
 }
 
 /// A Tools launcher with the built-ins, a shutdown pending or not.
-fn shutdown_tools(left: Option<u64>) -> Launcher {
+pub(super) fn shutdown_tools(left: Option<u64>) -> Launcher {
     let config = LauncherConfig::from_text("").unwrap();
     let ctx = Context { timer: true, shutdown: true, shutdown_left: left, ..Context::default() };
     let catalog = Catalog::build(&config.tools, &ctx, &mut |_| {});
@@ -1042,7 +1047,7 @@ fn a_letter_runs_only_a_tool_drawn_in_the_pane() {
     assert_eq!(t.letter('y', k, Some(k)), Some((k, RowId::Entry(nixify))), "scrolled to it");
     assert!(t.root_letters(0, Some(0)));
     // A box drawn shorter (a size the compositor imposed): Rooted is cut, its letter inert.
-    t.set_pane_eighths(panel::pane_eighths(4, true));
+    t.set_pane_eighths(panel::page::pane_eighths(4, true));
     assert_eq!(t.letter('r', 0, Some(0)), None);
     assert!(!t.root_letters(0, Some(0)), "no capsule drawn, no letter hint");
 }
@@ -1072,7 +1077,7 @@ fn next_tab_with_one_tab_does_nothing() {
 }
 
 /// The wallpaper built-in's catalog: `[wallpaper]` set, its folder there.
-fn wallpaper_catalog() -> (LauncherConfig, Catalog, usize) {
+pub(super) fn wallpaper_catalog() -> (LauncherConfig, Catalog, usize) {
     let config = LauncherConfig::from_text("").unwrap();
     let catalog = Catalog::build(&config.tools, &Context { wallpaper: true, ..Context::default() }, &mut |_| {});
     let at = catalog.entries.iter().position(|e| e.key == "tool:builtin:wallpaper.pick").unwrap();
@@ -1123,7 +1128,7 @@ fn a_wallpaper_name_never_joins_the_flat_rows() {
 }
 
 /// A Mod+Space launcher whose Tools catalog shows the built-ins that carry a hidden word.
-fn with_hidden_words() -> Launcher {
+pub(super) fn with_hidden_words() -> Launcher {
     let c = Context { quick: true, timer: true, shutdown: true, diagnostics: true, ..Context::default() };
     let config = LauncherConfig::from_text("").unwrap();
     let catalog = Catalog::build(&config.tools, &c, &mut |_| {});
@@ -1150,5 +1155,3 @@ fn a_hidden_word_finds_its_row_and_is_never_drawn() {
     let plain = t.flat_hits.iter().find(|h| h.name == "Sound").unwrap();
     assert_eq!(plain.path_text, "Quick settings Sound", "a row without a word keeps its path text");
 }
-
-mod dim;

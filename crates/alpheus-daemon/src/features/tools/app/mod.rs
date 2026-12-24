@@ -35,16 +35,21 @@ use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::wallpaper::WallpaperConfig;
 use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, panels::quick_config::QuickConfig};
 use alpheus_launcher::state::Launcher;
-use alpheus_launcher::tools::binds;
-use alpheus_launcher::tools::catalog::{
-    BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
-};
-use alpheus_launcher::tools::diag;
+use alpheus_launcher::tools::catalog::Catalog;
+use alpheus_launcher::tools::catalog::builtin::Builtin;
+use alpheus_launcher::tools::catalog::builtin::builtin_action::BuiltinAction;
+use alpheus_launcher::tools::catalog::builtin::states::{drives_native_night, known_builtin_states, night_reply};
+use alpheus_launcher::tools::catalog::builtin::table::BUILTINS;
+use alpheus_launcher::tools::catalog::clip::Clip;
+use alpheus_launcher::tools::catalog::context::Context;
+use alpheus_launcher::tools::catalog::program::Program;
 use alpheus_launcher::tools::diag::scan::Scan;
 use alpheus_launcher::tools::diag::subnet::Subnet;
-use alpheus_launcher::tools::nav::{Counts, Job, StateJob};
-use alpheus_launcher::tools::read;
+use alpheus_launcher::tools::nav::counts::Counts;
+use alpheus_launcher::tools::nav::job::Job;
+use alpheus_launcher::tools::nav::state_job::StateJob;
 use alpheus_launcher::tools::read::job_event::JobEvent;
+use alpheus_launcher::tools::{binds, diag, read};
 use alpheus_launcher_kit::scan::ScanEnv;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_timer::model::ShutdownChoice;

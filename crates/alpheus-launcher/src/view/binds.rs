@@ -5,9 +5,12 @@
 
 use crate::matching::source::Source;
 use crate::state::launcher::Launcher;
-use crate::tools::Binds;
-use crate::tools::{Label, PanelRow, window};
-use crate::tools::{RowId, ToolsState};
+use crate::tools::binds::Binds;
+use crate::tools::nav::ToolsState;
+use crate::tools::nav::row_id::RowId;
+use crate::tools::panel::label::Label;
+use crate::tools::panel::page::window;
+use crate::tools::panel::panel_row::PanelRow;
 use crate::view::box_layout::{BoxLayout, TOOLS_INSET, blank};
 use crate::view::click::Click;
 use crate::view::hints::{Hint, key_hints};

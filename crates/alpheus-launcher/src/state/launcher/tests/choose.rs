@@ -469,7 +469,8 @@ fn unpinning_puts_the_row_where_the_history_lists_it() {
 /// name ranks would index the old rows.
 #[test]
 fn set_tools_forgets_the_prepared_catalog() {
-    use crate::tools::{Catalog as ToolsCatalog, Context};
+    use crate::tools::catalog::Catalog as ToolsCatalog;
+    use crate::tools::catalog::context::Context;
     let build = |text: &str| {
         let config = LauncherConfig::from_text(text).unwrap();
         ToolsCatalog::build(&config.tools, &Context::default(), &mut |_| {})

@@ -385,9 +385,11 @@ impl Launcher {
     fn tools_drill(&mut self) -> Outcome {
         let drills = match (self.selected_tool(), &self.tools) {
             (Some(RowId::Category(_)), _) => true,
-            (Some(RowId::Entry(e)), Some(t)) => {
-                t.catalog.entries.get(e).is_some_and(|e| !matches!(e.choices, crate::tools::Choices::None) || e.ask.is_some())
-            }
+            (Some(RowId::Entry(e)), Some(t)) => t
+                .catalog
+                .entries
+                .get(e)
+                .is_some_and(|e| !matches!(e.choices, crate::tools::catalog::choices::Choices::None) || e.ask.is_some()),
             _ => false,
         };
         if drills { self.tools_enter() } else { Outcome::Nothing }
@@ -461,7 +463,7 @@ impl Launcher {
     /// A Mod+Space hit on a tool: runs it as the Tools box would; one that
     /// drills or must ask switches the box to the Tools mode, at its level.
     pub(super) fn tool_from_all(&mut self, i: usize) -> Outcome {
-        use crate::tools::Choices;
+        use crate::tools::catalog::choices::Choices;
         let Some(row) = self.tool_rows().get(i).map(|r| r.id) else { return Outcome::Nothing };
         let Some(t) = self.tools.as_mut() else { return Outcome::Nothing };
         let (entry, choice) = match row {

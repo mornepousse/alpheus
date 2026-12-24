@@ -1,14 +1,11 @@
 //! The walk through the config's files, each handed to its dialect's parser.
 
-use crate::tools::Binds;
 use crate::tools::binds::dialect::Dialect;
 use crate::tools::binds::files::Files;
-use crate::tools::binds::limits::MAX_BYTES;
-use crate::tools::binds::limits::MAX_FILES;
-use crate::tools::binds::mango;
+use crate::tools::binds::limits::{MAX_BYTES, MAX_FILES};
 use crate::tools::binds::parse::Parse;
 use crate::tools::binds::roots::Roots;
-use crate::tools::binds::sway;
+use crate::tools::binds::{Binds, mango, sway};
 use std::collections::VecDeque;
 use std::path::{Component, Path, PathBuf};
 

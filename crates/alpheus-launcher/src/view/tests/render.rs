@@ -1,7 +1,7 @@
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
 use crate::state::launcher::Launcher;
-use crate::tools::RowId;
+use crate::tools::nav::row_id::RowId;
 use crate::view::box_layout::{BOX_COLUMNS, BoxLayout, blank, launcher_layout, panel_room, tools_layout};
 use crate::view::click::{Click, hit};
 use crate::view::render::{frame_ink, render, snapshot};
@@ -200,7 +200,8 @@ run = ["x", "lock"]
 "#;
 
 pub(in crate::view) fn tools_box(text: &str) -> Launcher {
-    use crate::tools::{Catalog, Context};
+    use crate::tools::catalog::Catalog;
+    use crate::tools::catalog::context::Context;
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
     Launcher::for_tools(config, catalog, History::empty(200), NOW)
@@ -333,7 +334,8 @@ fn tools_help_rows() {
 
 #[test]
 fn the_help_row_of_an_apps_origin_root_offers_backspace_to_all() {
-    use crate::tools::{Catalog, Context};
+    use crate::tools::catalog::Catalog;
+    use crate::tools::catalog::context::Context;
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
     let catalog = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
     let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), NOW);
@@ -400,8 +402,8 @@ pub(in crate::view) fn kill_box() -> Launcher {
 // --- the Super+X panel's root (today's rows until the panel's own) ---
 
 /// Every built-in shown but "Stop recording".
-pub(in crate::view) fn every_builtin() -> crate::tools::Context<'static> {
-    crate::tools::Context {
+pub(in crate::view) fn every_builtin() -> crate::tools::catalog::context::Context<'static> {
+    crate::tools::catalog::context::Context {
         quick: true,
         notifications: true,
         timer: true,
@@ -411,7 +413,7 @@ pub(in crate::view) fn every_builtin() -> crate::tools::Context<'static> {
         lock: true,
         session: true,
         shield: true,
-        clipboard: crate::tools::Clip::Ready,
+        clipboard: crate::tools::catalog::clip::Clip::Ready,
         diagnostics: true,
         nmap: true,
         usb_reset: true,
@@ -419,9 +421,9 @@ pub(in crate::view) fn every_builtin() -> crate::tools::Context<'static> {
         shutdown_left: None,
         captures: true,
         recording: false,
-        annotate: crate::tools::Program::Ready,
-        ocr: crate::tools::Program::Ready,
-        record: crate::tools::Program::Ready,
+        annotate: crate::tools::catalog::program::Program::Ready,
+        ocr: crate::tools::catalog::program::Program::Ready,
+        record: crate::tools::catalog::program::Program::Ready,
         wallpaper: false,
         binds: true,
     }
@@ -439,8 +441,8 @@ pub(in crate::view) fn panel_box_with(text: &str, history: History) -> (Launcher
 }
 
 /// `panel_box_with` under the context `c`.
-pub(in crate::view) fn panel_box_under(text: &str, history: History, c: &crate::tools::Context) -> (Launcher, BoxLayout) {
-    use crate::tools::Catalog;
+pub(in crate::view) fn panel_box_under(text: &str, history: History, c: &crate::tools::catalog::context::Context) -> (Launcher, BoxLayout) {
+    use crate::tools::catalog::Catalog;
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = Catalog::build(&config.tools, c, &mut |_| {});
     let mut l = Launcher::for_tools(config, catalog, history, NOW);
@@ -538,7 +540,7 @@ fn a_user_entry_without_icon_shows_its_category_s_icon() {
 
 #[test]
 fn an_entry_s_icon_falls_back_to_its_category_s_then_the_generic_glyph() {
-    use crate::tools::FOLDER;
+    use crate::tools::catalog::FOLDER;
     let fallbacks = |cfg: &str| {
         let (l, b) = panel_box(cfg);
         let rows = draw_in(&l, &b);
@@ -552,7 +554,7 @@ fn an_entry_s_icon_falls_back_to_its_category_s_then_the_generic_glyph() {
 
 #[test]
 fn a_user_entry_without_icon_or_category_shows_the_generic_glyph() {
-    use crate::tools::FOLDER;
+    use crate::tools::catalog::FOLDER;
     let (l, b) = panel_box("[tools]\nbuiltins = false\n[[tools.entry]]\nname = \"Rebuild\"\nrun = [\"x\"]\n");
     let rows = draw_in(&l, &b);
     let (glyphs, blank) = tile_glyphs(&rows);
@@ -957,7 +959,7 @@ fn matched_characters_are_accented() {
 /// A click on a tab of the strip is that tab, scrolled or not; between two tabs it is nothing.
 #[test]
 fn a_click_on_a_tab_maps_to_it() {
-    use crate::tools::Tab;
+    use crate::tools::panel::tab::Tab;
     let (l, b) = panel_box("");
     let rows = draw_in(&l, &b);
     let (y, x) = find(&rows, " Captures ");
@@ -1015,7 +1017,8 @@ fn the_footer_hides_letters_when_they_are_not_live() {
 /// its level with the question pending, and the frame turns urgent there.
 #[test]
 fn a_confirm_from_all_asks_in_the_tools_mode_with_an_urgent_frame() {
-    use crate::tools::{Catalog, Context};
+    use crate::tools::catalog::Catalog;
+    use crate::tools::catalog::context::Context;
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
     let tools = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
     let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), NOW);
@@ -1146,7 +1149,7 @@ fn a_level_below_keeps_the_detail_card() {
     select_tool(&mut l, "Schedule power off");
     l.key(Key::Enter);
     let shutdown = entry_named(&l, "Schedule power off");
-    assert_eq!(l.tools().unwrap().level(), crate::tools::Level::Choices { entry: shutdown });
+    assert_eq!(l.tools().unwrap().level(), crate::tools::nav::level::Level::Choices { entry: shutdown });
     let rows = draw_in(&l, &b);
     let text = card_text(&rows);
     assert!(text.iter().any(|t| t == "Schedule power off"), "the entry's card: {}", snapshot_with_shapes(&rows));
@@ -1250,7 +1253,8 @@ fn a_click_on_a_chip_maps_to_it() {
 
 // --- the Keybindings level (docs/features/tools-menu.md, "Keybindings") ---
 
-use crate::tools::{Bind, Binds};
+use crate::tools::binds::Binds;
+use crate::tools::binds::bind::Bind;
 
 /// Invented bindings in three groups: General, Windows, Desktops.
 pub(in crate::view) fn three_groups() -> Binds {
@@ -1287,7 +1291,9 @@ pub(in crate::view) fn binds_panel(binds: Binds) -> (Launcher, BoxLayout) {
 
 /// `binds_panel` on an output `columns` cells wide (49 rows).
 pub(in crate::view) fn binds_panel_on(binds: Binds, columns: u16) -> (Launcher, BoxLayout) {
-    use crate::tools::{BUILTINS, Catalog, EntryKind};
+    use crate::tools::catalog::Catalog;
+    use crate::tools::catalog::builtin::table::BUILTINS;
+    use crate::tools::catalog::entry_kind::EntryKind;
     let config = LauncherConfig::from_text("").unwrap();
     let catalog = Catalog::build(&config.tools, &every_builtin(), &mut |_| {});
     let mut l = Launcher::for_tools(config, catalog, History::empty(200), NOW);

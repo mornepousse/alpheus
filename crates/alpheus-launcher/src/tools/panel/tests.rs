@@ -1,6 +1,8 @@
 use super::*;
-use crate::tools::catalog::Context;
+use crate::tools::catalog::context::Context;
 use crate::tools::diag::scan::TARGET_PROMPT;
+use crate::tools::panel::action::{Action, actions};
+use crate::tools::panel::recent::recent_entries;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 
 const CFG: &str = r#"
@@ -43,7 +45,7 @@ fn context() -> Context<'static> {
         night_light: true,
         lock: false,
         session: true,
-        clipboard: crate::tools::catalog::Clip::Ready,
+        clipboard: crate::tools::catalog::clip::Clip::Ready,
         diagnostics: true,
         nmap: true,
         usb_reset: true,
@@ -200,7 +202,8 @@ fn a_toggle_with_confirm_lists_both_actions() {
 
 #[test]
 fn a_dim_row_offers_its_place_or_nothing() {
-    use crate::tools::catalog::{Clip, Program};
+    use crate::tools::catalog::clip::Clip;
+    use crate::tools::catalog::program::Program;
     let c = Context { captures: true, ocr: Program::Unset, clipboard: Clip::Off, wallpaper: false, ..context() };
     let cat = Catalog::build(&LauncherConfig::default().tools, &c, &mut |_| {});
     assert_eq!(actions(&cat.entries[entry(&cat, "Clipboard")]), [Action::Open], "Enter opens Settings");

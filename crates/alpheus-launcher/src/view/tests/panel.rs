@@ -7,7 +7,7 @@ use super::render::{
     PINNED, capsules, card, every_builtin, launcher, panel_box, panel_box_under, panel_box_with, snapshot_with_shapes, tiles, typed,
 };
 use crate::state::launcher::Launcher;
-use crate::tools::ITEM_GAP;
+use crate::tools::panel::page::ITEM_GAP;
 use crate::view::box_layout::{BoxLayout, blank, launcher_layout, panel_room, tools_layout};
 use crate::view::click::{Click, hit};
 use crate::view::render::{render, snapshot};
@@ -751,7 +751,7 @@ fn a_placeholder_is_cut_after_its_last_whole_item() {
 /// A dim tool: its name muted, its reason as its second line, in place of its description.
 #[test]
 fn a_dim_tool_is_muted_and_says_why() {
-    use crate::tools::Context;
+    use crate::tools::catalog::context::Context;
     let (mut l, b) =
         panel_box_under("", alpheus_launcher_kit::usage::history::History::empty(200), &Context { wallpaper: false, ..every_builtin() });
     typed(&mut l, "wallpaper");

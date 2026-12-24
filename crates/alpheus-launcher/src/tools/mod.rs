@@ -9,17 +9,8 @@ pub mod nav;
 pub mod panel;
 pub mod read;
 
-#[cfg(test)]
-pub use binds::bind::Bind;
-pub use binds::{Binds, group_hits};
-#[cfg(test)]
-pub use catalog::Program;
-pub use catalog::{BUILTINS, BuiltinAction, Catalog, Context};
-pub use catalog::{Choices, Clip, Entry, EntryKind, FOLDER};
-pub use diag::subnet::Subnet;
-pub use nav::{Counts, Job, Level, RowId, StateJob, Step, ToolAction, ToolRow, ToolsState, Trail};
-#[cfg(test)]
-pub use panel::ITEM_GAP;
-pub use panel::{
-    Action, HEAD_LIFT, Label, Panel, PanelRow, RECENT_MAX, Tab, actions, pane_eighths, panel_page, recent_entries, window, window_of,
-};
+// What the daemon's other features name, through the role (its own feature, `features/tools`, names the files):
+// the launcher's surface runs a `ToolAction`, the startup hands the reader's `Counts` and `StateJob` to the loop.
+pub use nav::counts::Counts;
+pub use nav::state_job::StateJob;
+pub use nav::tool_action::ToolAction;

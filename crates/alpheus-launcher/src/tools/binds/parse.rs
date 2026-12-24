@@ -1,13 +1,9 @@
 //! `Parse`, the state one walk's parsers share.
 
-use crate::tools::Binds;
+use crate::tools::binds::Binds;
 use crate::tools::binds::bind::Bind;
 use crate::tools::binds::dialect::Dialect;
-use crate::tools::binds::limits::MAX_BINDS;
-use crate::tools::binds::limits::MAX_GROUPS;
-use crate::tools::binds::limits::MAX_LINE;
-use crate::tools::binds::limits::MAX_VAR;
-use crate::tools::binds::limits::MAX_VARS;
+use crate::tools::binds::limits::{MAX_BINDS, MAX_GROUPS, MAX_LINE, MAX_VAR, MAX_VARS};
 
 /// The parse state the dialects fill, carried across the files of one load.
 pub(crate) struct Parse {

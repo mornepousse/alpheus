@@ -200,7 +200,8 @@ fn open_path_dirs_uses_the_scan_s_path_for_the_app_launcher_only() {
 
 // --- the panel's box size (docs/features/tools-menu.md, "The command panel") ---
 
-use alpheus_launcher::tools::{Catalog, Context};
+use alpheus_launcher::tools::catalog::Catalog;
+use alpheus_launcher::tools::catalog::context::Context;
 use alpheus_surface::keys::Key;
 
 /// Every built-in a default launcher.toml shows with these answers.

@@ -4,7 +4,7 @@
 //! See: docs/features/tools-menu.md ("The command panel").
 
 use super::Geometry;
-use crate::tools::{HEAD_LIFT, pane_eighths, panel_page, window_of};
+use crate::tools::panel::page::{HEAD_LIFT, pane_eighths, panel_page, window_of};
 use crate::view::sheet::Sheet;
 use crate::view::sheet::look::Look;
 use crate::view::sheet::sheet_row::SheetRow;

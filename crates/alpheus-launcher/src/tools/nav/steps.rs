@@ -1,6 +1,12 @@
 //! What moves a Tools level: the state reads, going up, drilling, Enter, the question's answer and its deadline.
 
 use super::*;
+use crate::tools::nav::job::Job;
+use crate::tools::nav::level::Level;
+use crate::tools::nav::row_id::RowId;
+use crate::tools::nav::step::Step;
+use crate::tools::nav::tool_action::ToolAction;
+use crate::tools::{Counts, StateJob};
 
 impl ToolsState {
     /// The reads of every entry's `state`, in file order, or none.

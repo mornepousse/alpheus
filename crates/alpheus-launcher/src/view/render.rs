@@ -3,7 +3,7 @@
 use crate::matching::mode::Mode;
 use crate::state::launcher::Launcher;
 use crate::state::origin::Origin;
-use crate::tools::ToolsState;
+use crate::tools::nav::ToolsState;
 use crate::view::box_layout::{BoxLayout, TOOLS_INSET, blank, list_pane};
 use crate::view::glyph_check::{AllDrawn, GlyphCheck};
 use crate::view::hints::{key_hints, tools_hints};

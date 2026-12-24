@@ -5,7 +5,7 @@
 //! See: docs/features/tools-menu.md ("The command panel").
 
 use crate::state::launcher::Launcher;
-use crate::tools::panel_page;
+use crate::tools::panel::page::panel_page;
 use crate::view::box_layout::{BoxLayout, TOOLS_INSET, blank};
 use crate::view::click::Click;
 use crate::view::hints::{capsule, key_hints};

@@ -1,7 +1,7 @@
 //! `Activation`, what Enter, Ctrl+Enter or a click asks the run to do.
 
 use crate::state::file_action::FileAction;
-use crate::tools::ToolAction;
+use crate::tools::nav::tool_action::ToolAction;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Activation {

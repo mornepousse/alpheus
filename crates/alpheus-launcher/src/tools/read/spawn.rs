@@ -1,8 +1,8 @@
 //! The one thread that reads the tools' states and choices.
 
-use crate::tools::nav::{Counts, Job};
-use crate::tools::read::job_event::JobEvent;
-use crate::tools::read::job_event::run_job;
+use crate::tools::nav::counts::Counts;
+use crate::tools::nav::job::Job;
+use crate::tools::read::job_event::{JobEvent, run_job};
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use std::io;

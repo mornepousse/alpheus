@@ -5,7 +5,7 @@ use crate::state::activation::Activation;
 use crate::state::file_action::FileAction;
 use crate::state::origin::Origin;
 use crate::state::queries::keeps::keeps;
-use crate::tools::ToolAction;
+use crate::tools::nav::tool_action::ToolAction;
 use alpheus_base::testing::TempDir;
 use std::os::unix::fs::PermissionsExt;
 

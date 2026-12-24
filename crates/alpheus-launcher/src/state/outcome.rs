@@ -2,7 +2,7 @@
 
 use crate::state::activation::Activation;
 use crate::state::clip_edit::ClipEdit;
-use crate::tools::Job;
+use crate::tools::nav::job::Job;
 use alpheus_launcher_kit::processes::sig::Sig;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
