@@ -3,9 +3,9 @@
 use crate::privacy::camera::is_video;
 use crate::privacy::camera::record::Record;
 use crate::privacy::camera::record::classify;
-use alpheus_base::sys::inotify::events::Events;
-use alpheus_base::sys::inotify::Inotify;
 use alpheus_base::log::write as log;
+use alpheus_base::sys::inotify::Inotify;
+use alpheus_base::sys::inotify::events::Events;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fs;
