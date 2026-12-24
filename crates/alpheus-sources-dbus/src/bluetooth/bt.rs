@@ -308,10 +308,8 @@ fn adapter_of(path: &str, p: &Props) -> BtAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fake::fake_bus::FakeBus;
-    use crate::fake::workstation::BLUEZ_OWNER;
-    use crate::wire::prop::Prop;
-    use crate::wire::props::Props;
+    use crate::fake::{fake_bus::FakeBus, workstation::BLUEZ_OWNER};
+    use crate::wire::{prop::Prop, props::Props};
 
     const HCI0: &str = "/org/bluez/hci0";
     const HEADSET: &str = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_02";
