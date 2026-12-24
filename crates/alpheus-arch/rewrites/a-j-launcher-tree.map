@@ -2,6 +2,28 @@
 # This file's name sorts before `a-k-launcher-kit-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-i-…`).
 #
+# `matching/`: `mod.rs` is a list; `Mode`, `Source`, `Hit`, `Query`, `ToolHitRow` (with `group_choices`) and `ToolGroups`
+# (with `group_by_category` and `holds_every_word`) each have their file, the three constants are in `ranker.rs` beside the
+# ranker that reads them, `command_path` and `exec_program` in `program.rs`. `symbol_rank/` became the file
+# `symbol_rank.rs`; the role's tests are in `matching/tests/` (the old `tests.rs` is `tests/ranker.rs`).
+[crates/alpheus-launcher/src/]
+use crate::matching::{Ranker, Source}; => use crate::matching::ranker::Ranker; use crate::matching::source::Source;
+[crates/alpheus-launcher/src/ crates/alpheus-daemon/]
+matching::Mode => matching::mode::Mode
+matching::Source => matching::source::Source
+matching::Hit => matching::hit::Hit
+matching::Ranker => matching::ranker::Ranker
+matching::Query => matching::query::Query
+matching::ToolHitRow => matching::tool_hit_row::ToolHitRow
+matching::group_by_category => matching::tool_groups::group_by_category
+# The pair of the kit's map (`a-k-launcher-kit-tree.map`) that read this file where it was.
+[crates/alpheus-launcher/src/matching/tests/nerd_alias.rs]
+.is_some_and(|l| l.name == kept))); => .is_some_and(|l| l.name == kept)),);
+# The symbols' guard names the ranking's file, no longer a folder.
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+"alpheus-launcher/matching/symbol_rank", &[] => "alpheus-launcher/matching/symbol_rank.rs", &[]
+"alpheus-launcher/matching/symbol_rank/mod.rs" => "alpheus-launcher/matching/symbol_rank.rs"
+#
 # `files/`, the recent files: `actions/` became `files/row_action.rs` and `files/action_row.rs`, `files/rank/` the file
 # `files/rank.rs`, and `files/preview/mod.rs` a list over `thumb.rs`, `preview_content.rs`, `preview_state.rs`,
 # `preview_env.rs`, `job.rs`, `loaded.rs`, `started.rs`, `regular.rs` and `loader.rs`; the role's tests are in `files/tests/`.
