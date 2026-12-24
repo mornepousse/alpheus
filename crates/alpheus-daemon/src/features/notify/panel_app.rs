@@ -15,7 +15,8 @@
 //! See: docs/features/notifications.md.
 
 use crate::features::notify::Out as NotifyOut;
-use crate::features::notify::panel::{self, Panel, PanelAction};
+use crate::features::notify::panel::panel_action::PanelAction;
+use crate::features::notify::panel::{self, Panel};
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::App;
@@ -56,7 +57,7 @@ impl App {
                 let mut p = Panel::new(n.center(), players, room);
                 panel::scroll_into_view(&mut p, n.center(), players);
                 let rows = panel::rows(n.center(), players, &p, now, alpheus_session_bus::notify::notifications::minute_now());
-                let card = panel::items(n.center(), players).first() == Some(&panel::Item::Card);
+                let card = panel::items(n.center(), players).first() == Some(&panel::item::Item::Card);
                 (p, rows, card)
             })
         };

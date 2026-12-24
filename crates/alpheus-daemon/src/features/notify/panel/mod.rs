@@ -7,7 +7,14 @@
 //!
 //! See: docs/features/notifications.md.
 
+pub(super) mod chosen;
+pub(super) mod item;
+pub(super) mod panel_action;
+
 use crate::features::notify::bubbles::clock;
+use crate::features::notify::panel::chosen::Chosen;
+use crate::features::notify::panel::item::Item;
+use crate::features::notify::panel::panel_action::PanelAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_bar::widgets::boxed::{self, Boxed};
@@ -25,27 +32,6 @@ pub const WIDTH: u16 = alpheus_status::media::popup::WIDTH;
 const FOOTER: usize = 4;
 /// The last row, muted, never selected: what the panel's keys do.
 const KEYS: &str = "⏎ run · del remove · esc close";
-
-/// What can be selected, top to bottom.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Item {
-    Card,
-    /// The n-th of `Center::history()`.
-    Entry(usize),
-    Dnd,
-    Clear,
-}
-
-/// What is selected, by what it is rather than by its row: arrivals and removals above it move
-/// its row, never the selection off it (as `alpheus_status::media::popup::chosen::Chosen`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Chosen {
-    Card,
-    /// A history entry, by notification id.
-    Entry(u32),
-    Dnd,
-    Clear,
-}
 
 /// One row of the panel as drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,20 +64,6 @@ pub struct Panel {
     pub entries: usize,
     /// The media card heads the list (the log says so once it is shown).
     card: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PanelAction {
-    Nothing,
-    Redraw,
-    Close,
-    /// The card's: the media popup's actions, run by the wiring as the media popup's are.
-    Media(MediaAction),
-    /// (id, revision, action key): a live entry's default action.
-    Invoke(u32, u32, String),
-    Remove(u32),
-    ToggleDnd,
-    Clear,
 }
 
 /// The card's rows: the media popup's lines, none without a shown player.

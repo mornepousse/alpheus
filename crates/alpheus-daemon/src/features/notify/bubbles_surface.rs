@@ -78,12 +78,6 @@ impl BubbleSurface {
     }
 }
 
-/// The stack's (id, revision) pairs: what a compositor `closed` is remembered by. A replaced
-/// notification has a new revision, so it counts as another stack.
-fn keys(stack: &[BubbleBox]) -> Vec<(u32, u32)> {
-    stack.iter().map(|b| (b.id, b.revision)).collect()
-}
-
 /// What the compositor closing the bubbles' surface leaves behind.
 ///
 /// The surface is opened again once per stack; closed again for that same stack, it stays closed
@@ -96,6 +90,12 @@ pub(crate) struct Closes {
     held: Option<Vec<(u32, u32)>>,
     /// A close waiting for the batch's end: the stack it showed, and whether an output went since.
     pending: Option<(Vec<(u32, u32)>, bool)>,
+}
+
+/// The stack's (id, revision) pairs: what a compositor `closed` is remembered by. A replaced
+/// notification has a new revision, so it counts as another stack.
+fn keys(stack: &[BubbleBox]) -> Vec<(u32, u32)> {
+    stack.iter().map(|b| (b.id, b.revision)).collect()
 }
 
 impl Closes {

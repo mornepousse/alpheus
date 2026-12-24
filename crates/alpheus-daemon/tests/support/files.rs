@@ -507,7 +507,7 @@ pub const CAPTURES_PICK: [&str; 7] = [
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
 /// daemon, the server and its codec on the session bus.
 #[allow(dead_code)]
-pub const NOTIFY_NO_PANIC: [&str; 55] = [
+pub const NOTIFY_NO_PANIC: [&str; 58] = [
     "alpheus-notify/lib.rs",
     "alpheus-notify/config_errors/mod.rs",
     "alpheus-notify/config_errors/config_errors_app.rs",
@@ -546,6 +546,9 @@ pub const NOTIFY_NO_PANIC: [&str; 55] = [
     "features/notify/bubbles_surface.rs",
     "features/notify/bubble_ctx.rs",
     "features/notify/panel/mod.rs",
+    "features/notify/panel/chosen.rs",
+    "features/notify/panel/item.rs",
+    "features/notify/panel/panel_action.rs",
     "features/notify/panel_app.rs",
     "features/notify/service/mod.rs",
     "features/notify/service/types.rs",
@@ -648,7 +651,7 @@ pub const POWER_FILES: [&str; 11] = [
 /// The notifications' files that write no log line, which `the_notification_rules_log_nothing` reads: the model in
 /// `alpheus-notify` and the glue that logs nothing.
 #[allow(dead_code)]
-pub const NOTIFY_SILENT: [&str; 35] = [
+pub const NOTIFY_SILENT: [&str; 38] = [
     "alpheus-notify/notify/mod.rs",
     "alpheus-notify/notify/activation.rs",
     "alpheus-notify/notify/close_reason.rs",
@@ -684,6 +687,9 @@ pub const NOTIFY_SILENT: [&str; 35] = [
     "features/notify/service/click.rs",
     "features/notify/service/changed.rs",
     "features/notify/panel/mod.rs",
+    "features/notify/panel/chosen.rs",
+    "features/notify/panel/item.rs",
+    "features/notify/panel/panel_action.rs",
 ];
 
 #[cfg(test)]

@@ -183,7 +183,7 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
 
 - `the_notification_server_has_no_panicking_path`: `features/notify/mod.rs` (the model), `crates/alpheus-notify/src/notify/text.rs`, the server's consumer
   (`crates/alpheus-session-bus/src/notify/notifications.rs`), `features/notify/app.rs`, `features/dnd/mod.rs`, `features/dnd/app/mod.rs`, `crates/alpheus-notify/src/notify/bubbles.rs`,
-  `features/notify/bubbles_surface.rs`, `features/notify/panel/mod.rs`, `features/notify/panel_app.rs`, `state_file.rs`,
+  `features/notify/bubbles_surface.rs`, `features/notify/panel/`, `features/notify/panel_app.rs`, `state_file.rs`,
   the files of `crates/alpheus-session-bus/src/codec/` and the signal builders of `crates/alpheus-session-bus/src/wire/messages.rs` hold no `.unwrap()`, `.expect(`
   or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).
 - `the_notification_rules_log_nothing`: `features/notify/mod.rs` and `crates/alpheus-notify/src/notify/text.rs` write no log line, so a rule never names an app

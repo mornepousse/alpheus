@@ -23,6 +23,22 @@ use alpheus_session_bus::conn::bus_user::BusUser;
 use alpheus_session_bus::conn::hosting::Host;
 use alpheus_vocab::vocab::NotifyView;
 
+/// What the notifications module asks of the root (`map_notify`, startup/route/outs.rs): the answer
+/// of a verb (the socket, the tools menu, the quick panel's detail) and the panel's own row.
+#[must_use]
+#[derive(Debug, PartialEq)]
+pub(crate) enum Out {
+    /// Answered by the leaf: a refusal, or a request that is not its own.
+    Reply(Reply),
+    /// Do-not-disturb to change, with the end `dnd_end_unix` allowed.
+    Dnd(DndVerb, Option<u64>),
+    /// Every notification goes.
+    Clear,
+    /// The do-not-disturb row of a panel was used (`who` names it in the log): the other state,
+    /// whatever the module list says, the user being at the panel.
+    DndToggle(&'static str),
+}
+
 /// The bell's log lines for a new view: what changed (both, for the first view: `before` is None
 /// then). The headless tests wait on them.
 pub fn bell_lines(before: Option<NotifyView>, after: NotifyView) -> Vec<&'static str> {
@@ -117,22 +133,6 @@ impl App {
         self.notify_act(|n| n.act(Center::clear));
         log("notifications: cleared");
     }
-}
-
-/// What the notifications module asks of the root (`map_notify`, startup/route/outs.rs): the answer
-/// of a verb (the socket, the tools menu, the quick panel's detail) and the panel's own row.
-#[must_use]
-#[derive(Debug, PartialEq)]
-pub(crate) enum Out {
-    /// Answered by the leaf: a refusal, or a request that is not its own.
-    Reply(Reply),
-    /// Do-not-disturb to change, with the end `dnd_end_unix` allowed.
-    Dnd(DndVerb, Option<u64>),
-    /// Every notification goes.
-    Clear,
-    /// The do-not-disturb row of a panel was used (`who` names it in the log): the other state,
-    /// whatever the module list says, the user being at the panel.
-    DndToggle(&'static str),
 }
 
 /// Whether this daemon holds the notification name (`None`: no server): what a bubble given by
