@@ -1252,7 +1252,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // while one of them is open, released once neither is, except after a launcher close, which
         // keeps it (no wake-up; see "The launcher keeps its keyboard after a close" in
         // `docs/decisions.md`). The binding call itself is made in
-        // `alpheus-paint` (`overlay::keyboard_with_repeat`, shared with the control center's
+        // `alpheus-paint` (`overlay::repeat::keyboard_with_repeat`, shared with the control center's
         // surface): a direct call in the daemon (`get_keyboard`) is in no row and fails, and the
         // helper's one use stays here.
         ("shell/popup/keyboard.rs", "keyboard_with_repeat", 1),
@@ -1303,13 +1303,13 @@ fn nothing_resident_while_the_launcher_is_closed() {
     expected.sort();
     assert_eq!(found, expected, "a thread, timer, fd watch or keyboard outside the reviewed list");
     // The row above counts the helper's name, so a rename (`use … keyboard_with_repeat as bind`) would
-    // keep the count at one while hiding the call: every mention is the path `overlay::keyboard_with_repeat`, never renamed with `as`.
+    // keep the count at one while hiding the call: every mention is the path `overlay::repeat::keyboard_with_repeat`, never renamed with `as`.
     for (p, t) in source_files() {
         let prod = production_code(&t);
         assert_eq!(
             prod.matches("keyboard_with_repeat").count(),
-            prod.matches("overlay::keyboard_with_repeat").count(),
-            "keyboard_with_repeat named other than as overlay::keyboard_with_repeat (an alias) in {}",
+            prod.matches("overlay::repeat::keyboard_with_repeat").count(),
+            "keyboard_with_repeat named other than as overlay::repeat::keyboard_with_repeat (an alias) in {}",
             relative_path(&p)
         );
         assert!(!prod.contains("keyboard_with_repeat as"), "keyboard_with_repeat renamed with `as` in {}", relative_path(&p));
@@ -1333,7 +1333,7 @@ fn the_painting_crate_starts_no_thread_timer_watch_or_command() {
         }
         binds += prod.matches("get_keyboard").count();
     }
-    assert_eq!(binds, 1, "the keyboard is bound in one place in alpheus-paint (overlay::keyboard_with_repeat)");
+    assert_eq!(binds, 1, "the keyboard is bound in one place in alpheus-paint (overlay::repeat::keyboard_with_repeat)");
 }
 
 /// D-Bus only in src/sources/ and src/features/ (like the compositor's sockets), through one
