@@ -402,7 +402,7 @@ font, one size for the text: the card's title is bold, not larger. A tile's glyp
 larger, 1.75 times, from the same face and the same shaping (cosmic-text scales the size in its
 glyph cache's key; no second font or font system), and at the text's size when that would not fit
 inside its ring.
-`crates/alpheus-launcher/src/matching/mod.rs`'s `holds_every_word` decides which chip a query picks.
+`crates/alpheus-launcher/src/matching/tool_groups.rs`'s `holds_every_word` decides which chip a query picks.
 
 **The visual pass** (the panel's pixels only; its structure, keys and levels are as before):
 

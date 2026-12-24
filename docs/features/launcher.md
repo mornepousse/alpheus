@@ -321,7 +321,7 @@ freed at close.
   XDG data directories (no cache, since a NixOS rebuild changes every path) and the executables on
   `$PATH`, bounded everywhere (files, depth, counts). Nothing of it outlives the delivery.
 - `sources/capture.rs`: the command sources, read on that same thread through `Executor::capture`.
-- `matching/mod.rs`: the matching and the ranking. `nucleo-matcher` (fzf scoring, smart case, Unicode
+- `matching/`: the matching and the ranking. `nucleo-matcher` (fzf scoring, smart case, Unicode
   folding), then frecency from the history; the `Ranker` (in `matching/ranker.rs`) owns the
   matcher's scratch memory, built when the launcher opens.
 - `calc/evaluate.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
