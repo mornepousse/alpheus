@@ -132,6 +132,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-launcher-kit/sources/source_entry.rs",
     "alpheus-notify/dnd.rs",
     "features/dnd/app/mod.rs",
+    "features/dnd/app/end.rs",
     "features/hooks/mod.rs",
     "alpheus-launcher/prefix.rs",
     "alpheus-launcher/lib.rs",

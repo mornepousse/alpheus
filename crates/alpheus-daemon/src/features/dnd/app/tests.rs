@@ -1,8 +1,11 @@
 //! Tests of `DndApp` and the pure helpers beside it: the one place the state is held, its timer
 //! armed only while a timed do-not-disturb is on, the bounds of a requested end, the capture edges.
 //! No clock and no daemon: each test passes the time it wants.
+use super::end::dnd_end_unix;
 use super::*;
+use alpheus_common::launcher_ipc::DND_MAX_SECS;
 use smithay_client_toolkit::reexports::calloop::EventLoop;
+use std::time::Duration;
 
 const UNTIMED: Dnd = Dnd { on: true, until: None, by_sharing: false };
 

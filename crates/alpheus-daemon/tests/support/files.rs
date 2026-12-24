@@ -507,7 +507,7 @@ pub const CAPTURES_PICK: [&str; 7] = [
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
 /// daemon, the server and its codec on the session bus.
 #[allow(dead_code)]
-pub const NOTIFY_NO_PANIC: [&str; 54] = [
+pub const NOTIFY_NO_PANIC: [&str; 55] = [
     "alpheus-notify/lib.rs",
     "alpheus-notify/config_errors/mod.rs",
     "alpheus-notify/config_errors/config_errors_app.rs",
@@ -541,6 +541,7 @@ pub const NOTIFY_NO_PANIC: [&str; 54] = [
     "features/notify/app.rs",
     "alpheus-notify/dnd.rs",
     "features/dnd/app/mod.rs",
+    "features/dnd/app/end.rs",
     "alpheus-notify/notify/bubbles.rs",
     "features/notify/bubbles_surface.rs",
     "features/notify/bubble_ctx.rs",

@@ -3,6 +3,6 @@
 mod app;
 pub(crate) use app::DndApp;
 pub(crate) use app::Out;
-pub(crate) use app::dnd_end_unix;
+pub(crate) use app::end::dnd_end_unix;
 pub(crate) use app::muted_bell;
 pub(crate) use app::sharing_enabled;

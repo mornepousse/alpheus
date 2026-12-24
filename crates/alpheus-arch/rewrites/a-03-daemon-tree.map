@@ -4,6 +4,10 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/dnd/: the end's arithmetic left `app/mod.rs` for `app/end.rs`; the Shield's log guard reads both.
+[crates/alpheus-daemon/tests/guardrails_shield.rs]
+"features/dnd/app/mod.rs", => "features/dnd/app/mod.rs", "features/dnd/app/end.rs",
+[]
 # features/: `failed/` gives `start.rs` and its tests `tests/start.rs`; the glue of `portal/` and `battery/` is `app.rs`,
 # their tests `tests/app.rs`. The two older pairs scoped to the test files' old paths are repeated for the new ones.
 [crates/alpheus-daemon/src/features/failed/tests/start.rs]
