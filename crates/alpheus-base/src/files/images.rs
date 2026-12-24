@@ -2,13 +2,20 @@
 //!
 //! Never: read a file's content, follow a folder, or log (a file name or the folder never reaches a log).
 
-use crate::state_file::is_plain_name;
+use crate::files::state_file::is_plain_name;
 use std::path::{Path, PathBuf};
 
 /// At most this many names listed: the level's bound (about 100 KB of names).
 pub const MAX_FILES: usize = 2000;
 /// The listed extensions, matched in any case.
 pub const EXTENSIONS: [&str; 3] = ["png", "jpg", "jpeg"];
+
+/// The folder's images by name, sorted; `cut` when there were more than the cap.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Listing {
+    pub names: Vec<String>,
+    pub cut: bool,
+}
 
 /// `dir` with a leading `~/` replaced by `home`; None unless the result is absolute (no home, a
 /// relative home, `~user`, a relative `dir`): the folder is never relative to the daemon's. None
@@ -28,13 +35,6 @@ pub fn is_image_name(name: &str) -> bool {
         Some((stem, ext)) => !stem.is_empty() && EXTENSIONS.iter().any(|e| e.eq_ignore_ascii_case(ext)),
         None => false,
     }
-}
-
-/// The folder's images by name, sorted; `cut` when there were more than the cap.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Listing {
-    pub names: Vec<String>,
-    pub cut: bool,
 }
 
 /// One `read_dir` of `dir`: the image names (`is_image_name`) of regular files and of links to

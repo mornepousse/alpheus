@@ -22,34 +22,8 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
-/// `struct inotify_event`'s fixed part: wd, mask, cookie, len, 4 bytes each.
-pub const HEADER: usize = 16;
-
-/// One inotify record.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Event<'a> {
-    pub wd: i32,
-    pub mask: u32,
-    /// The entry's name without its NUL padding; empty for an event on the watched directory itself.
-    pub name: &'a [u8],
-}
-
-/// The records of a read(2) buffer, in order; a truncated tail is dropped (never a panic).
-pub struct Events<'a>(pub &'a [u8]);
-
-impl<'a> Iterator for Events<'a> {
-    type Item = Event<'a>;
-
-    fn next(&mut self) -> Option<Event<'a>> {
-        let buf = self.0;
-        let word = |i: usize| buf.get(i..i + 4).and_then(|b| <[u8; 4]>::try_from(b).ok()).map(u32::from_ne_bytes);
-        let (wd, mask, len) = (word(0)? as i32, word(4)?, word(12)? as usize);
-        let raw = buf.get(HEADER..HEADER + len)?;
-        self.0 = buf.get(HEADER + len..).unwrap_or_default();
-        let name = raw.split(|b| *b == 0).next().unwrap_or_default();
-        Some(Event { wd, mask, name })
-    }
-}
+pub mod event;
+pub mod events;
 
 /// An inotify instance.
 pub struct Inotify {
@@ -100,41 +74,5 @@ impl Inotify {
             }
             f(buf.get(..n).unwrap_or_default());
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use alpheus_common::temp_path::TempPath;
-
-    fn names(i: &Inotify) -> Vec<(i32, u32, Vec<u8>)> {
-        let mut seen = Vec::new();
-        i.drain(|chunk| seen.extend(Events(chunk).map(|e| (e.wd, e.mask, e.name.to_vec()))));
-        seen
-    }
-
-    #[test]
-    fn a_watch_reports_a_creation_and_drain_stops_when_the_queue_is_empty() {
-        let dir = TempPath::dir("inotify-wrapper");
-        let i = Inotify::new().unwrap();
-        let wd = i.add(dir.as_ref(), libc::IN_CREATE).unwrap();
-        assert!(names(&i).is_empty(), "nothing yet: drain returns, it does not block");
-        std::fs::write(dir.as_ref().join("a"), b"").unwrap();
-        assert_eq!(names(&i), vec![(wd, libc::IN_CREATE, b"a".to_vec())]);
-        assert!(names(&i).is_empty(), "read once, gone");
-    }
-
-    #[test]
-    fn a_removed_watch_reports_nothing_more_and_a_missing_path_is_an_error() {
-        let dir = TempPath::dir("inotify-wrapper-rm");
-        let i = Inotify::new().unwrap();
-        let wd = i.add(dir.as_ref(), libc::IN_CREATE).unwrap();
-        i.rm(wd);
-        names(&i);
-        std::fs::write(dir.as_ref().join("b"), b"").unwrap();
-        assert!(names(&i).is_empty(), "the watch is gone");
-        let missing = i.add(&dir.as_ref().join("nowhere"), libc::IN_CREATE).unwrap_err();
-        assert_eq!(missing.kind(), io::ErrorKind::NotFound);
     }
 }
