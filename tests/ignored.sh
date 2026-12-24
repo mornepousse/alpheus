@@ -61,6 +61,7 @@ alpheus-bar lib debug - - render_every_style_for_the_docs
 alpheus-launcher lib debug - - render_the_tools_panel_for_review
 alpheus-launcher-kit lib debug - - nerd_detection
 alpheus-paint lib release - - bench_glyph_cache_eviction
+alpheus-paint lib release - - bench_blit_against_blend
 alpheus-sources lib release - - parsing_a_whole_graph_from_a_reader_or_from_a_slice
 alpheus-keyring-prompt private_bus debug - - -
 alpheus-lock acceptance release - fake-auth -

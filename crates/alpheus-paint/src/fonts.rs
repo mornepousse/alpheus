@@ -7,7 +7,7 @@
 
 use crate::border::frame::Frame;
 use crate::border::ink::Ink;
-use crate::glyphs::blend::blend;
+use crate::glyphs::blend::blit;
 use crate::glyphs::inventory::{find_replacement, font_inventory, no_upright_face, useful_database};
 use crate::glyphs::shaped_glyph::{ShapedGlyph, attrs, is_unchecked, shape};
 use crate::masks::mask_cache::MaskCache;
@@ -289,12 +289,10 @@ impl Fonts {
         for g in self.shaped(ch, bold).iter() {
             let tint = g.color_opt.unwrap_or(base);
             self.last_use.insert(g.cache_key, self.clock);
-            self.cache.with_pixels(&mut self.fs, g.cache_key, tint, |dx, dy, c| {
-                let y = g.y + dy;
-                if y >= i32::try_from(rows.0).unwrap_or(i32::MAX) {
-                    blend(px, width, rows.1, x0 + g.dx + dx, y, c);
-                }
-            });
+            if let Some(image) = self.cache.get_image(&mut self.fs, g.cache_key) {
+                let origin = (x0 + g.dx + image.placement.left, g.y - image.placement.top);
+                blit(px, width, rows, origin, image, tint);
+            }
         }
     }
 }
