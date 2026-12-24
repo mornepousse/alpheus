@@ -1,7 +1,7 @@
 //! Tests of the prompt child: `sh` scripts in a scratch directory, never the real prompt.
 
 use super::*;
-use alpheus_common::polkit_request::{self, HelperPaths, Identity};
+use alpheus_common::polkit_request::{self, identity::Identity, probe::HelperPaths};
 use std::fs;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
@@ -81,7 +81,7 @@ fn a_prompt_gets_the_request_on_stdin_and_no_argument() {
     assert!(ended(&p));
     assert_eq!(p.reap(), PromptOutcome::Authenticated);
     assert_eq!(String::from_utf8(wait_for(&argc)).unwrap().trim(), "0");
-    let got = polkit_request::decode(&wait_for(&input)).unwrap();
+    let got = polkit_request::decode::decode(&wait_for(&input)).unwrap();
     assert!(got == request());
 }
 

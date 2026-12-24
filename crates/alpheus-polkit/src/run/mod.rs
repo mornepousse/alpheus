@@ -14,7 +14,7 @@ use crate::prompt::Prompt;
 use crate::register::{
     POLKIT_NAME, StartFailure, classify, locale, logind_by_pid, logind_display, register_call, session_id, unregister_call,
 };
-use alpheus_common::polkit_request::probe_helper;
+use alpheus_common::polkit_request::probe::probe_helper;
 use dbus::Message;
 use dbus::channel::{BusType, Channel};
 use dbus::message::MessageType;

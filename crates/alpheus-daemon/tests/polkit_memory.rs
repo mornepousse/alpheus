@@ -14,7 +14,8 @@
 
 mod common;
 
-use alpheus_common::polkit_request::{HelperPaths, Identity, Request, encode};
+use alpheus_common::polkit_request::request::{Request, encode};
+use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths};
 use common::polkit::{FakeAuthority, build_sibling, coreutils, fake_prompt, fake_script, start_agent};
 use common::{GroupChild, PrivateBus, Sway, TempDir, cpu_ticks, wtype};
 use std::io::Write;

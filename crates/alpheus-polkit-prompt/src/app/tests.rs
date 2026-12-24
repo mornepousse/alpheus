@@ -2,7 +2,7 @@
 
 use std::io::{self, Read};
 
-use alpheus_common::polkit_request::{HelperPaths, Identity, encode};
+use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths, request::encode};
 
 use super::*;
 use alpheus_card::card::span::Span;

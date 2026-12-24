@@ -14,7 +14,7 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
-use alpheus_common::polkit_request::HelperPaths;
+use alpheus_common::polkit_request::probe::HelperPaths;
 
 use crate::helper_protocol::{HelperLine, LineBuffer, write_response};
 

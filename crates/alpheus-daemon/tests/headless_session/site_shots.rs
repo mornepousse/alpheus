@@ -8,7 +8,8 @@
 //! `ALPHEUS_SITE_SHOTS=/tmp/shots nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --ignored site_shots`
 
 use super::*;
-use alpheus_common::polkit_request::{HelperPaths, Identity, Request as PolkitRequest, encode};
+use alpheus_common::polkit_request::request::{Request as PolkitRequest, encode};
+use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths};
 use common::polkit::{build_sibling, coreutils, fake_script};
 use common::skip;
 use std::os::unix::process::CommandExt;
