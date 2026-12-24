@@ -66,6 +66,7 @@ mod due;
 pub mod follow;
 pub(crate) mod keys;
 pub mod pace;
+mod pointer;
 mod setters;
 mod view;
 

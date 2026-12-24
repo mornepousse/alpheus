@@ -23,6 +23,7 @@ pub const QUICK_MODEL_FILES: &[&str] = &[
     "alpheus-quick/layout/line.rs",
     "alpheus-quick/layout/table.rs",
     "alpheus-quick/panel/quick/keys.rs",
+    "alpheus-quick/panel/quick/pointer.rs",
     "alpheus-quick/panel/quick/follow.rs",
     "alpheus-quick/layout/draw.rs",
     "alpheus-quick/panel/backlight.rs",

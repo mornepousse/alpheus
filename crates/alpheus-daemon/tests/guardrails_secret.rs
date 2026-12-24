@@ -48,6 +48,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "alpheus-quick/layout/line.rs",
         "alpheus-quick/layout/table.rs",
         "alpheus-quick/panel/quick/keys.rs",
+        "alpheus-quick/panel/quick/pointer.rs",
         "alpheus-quick/panel/quick/follow.rs",
         "alpheus-quick/details/wifi/mod.rs",
         "alpheus-quick/details/wifi/network.rs",
