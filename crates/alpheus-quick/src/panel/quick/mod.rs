@@ -39,6 +39,7 @@ pub use alpheus_bar::{
 use alpheus_common::radios::kbd_backlight::{self, Kbd};
 use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_config::panels::toggle::Toggle;
+use alpheus_sources::backlight::BRIGHTNESS_MIN;
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::act_error::ActError;
 use alpheus_sources::bluetooth::act::agent_id::AgentId;
@@ -52,8 +53,21 @@ use alpheus_sources::sound::headset::Headset;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_surface::keys::key::Key;
 use alpheus_vocab::quick::night_row::NightRow;
+use alpheus_vocab::quick::source::SOURCE;
 use alpheus_vocab::shield::shield_ask::ShieldAsk;
 use std::time::{Duration, Instant};
+
+use commands::{airplane_command, bar_value, brightness_command, cycle, default_sink, kbd_command, switches_a_radio, volume_command};
+use follow::TOGGLE_REREAD;
+use pace::Pace;
+
+mod commands;
+mod due;
+pub mod follow;
+pub(crate) mod keys;
+pub mod pace;
+mod setters;
+mod view;
 
 /// Content width in cells; a row is two more (a blank pad cell each side, as the other popups').
 pub const WIDTH: u16 = 32;
@@ -72,7 +86,6 @@ const _: () = assert!(PERCENT_AT + PERCENT_CELLS - GLYPH_AT - 3 - PERCENT_CELLS 
 pub const MORE_AT: u16 = 32;
 /// wpctl's targets: the default output, as the bar's own clicks name it, and the default input.
 pub const SINK: &str = alpheus_bar::input::actions::SINK;
-use alpheus_vocab::quick::source::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).
 pub const KEEP_AWAKE: char = '\u{f0176}';
@@ -80,10 +93,6 @@ pub const NIGHT_LIGHT: char = '\u{f0594}';
 pub const MIXER: char = '\u{f066a}'; // md-tune_vertical
 pub const KBD_BACKLIGHT: char = '\u{f030c}'; // md-keyboard
 pub const AIRPLANE: char = '\u{f001d}'; // md-airplane
-use alpheus_sources::backlight::BRIGHTNESS_MIN;
-use commands::{airplane_command, bar_value, brightness_command, cycle, default_sink, kbd_command, switches_a_radio, volume_command};
-use follow::TOGGLE_REREAD;
-use pace::Pace;
 /// The tag a list's entry shows while what was asked of it runs.
 pub(crate) const RUNNING_TAG: &str = "…";
 /// The tag a list's entry shows for `FAILED_SHOWN` after what ran on it failed.
@@ -339,11 +348,3 @@ pub fn describe(live: &Live, q: &Quick) -> String {
     let names: Vec<&str> = shown(live, q).into_iter().map(Row::name).collect();
     format!("rows: {}; sinks: {}", names.join(" "), q.sinks.len())
 }
-
-mod commands;
-mod due;
-pub mod follow;
-pub(crate) mod keys;
-pub mod pace;
-mod setters;
-mod view;

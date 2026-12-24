@@ -31,6 +31,17 @@ use code::Code;
 use order::BtOrder;
 use step::Step;
 
+pub mod action;
+mod calls;
+pub mod code;
+mod detail;
+mod input;
+pub mod order;
+mod pairing;
+mod rows;
+pub mod step;
+mod timing;
+
 /// The most devices the detail lists, paired and nearby together.
 pub const ROWS_MAX: usize = 32;
 /// The row's glyph for an adapter that is off or blocked: `md-bluetooth-off` (Nerd Font's Material
@@ -189,14 +200,3 @@ impl Bt {
         BtOrder::Call(call)
     }
 }
-
-pub mod action;
-mod calls;
-pub mod code;
-mod detail;
-mod input;
-pub mod order;
-mod pairing;
-mod rows;
-pub mod step;
-mod timing;
