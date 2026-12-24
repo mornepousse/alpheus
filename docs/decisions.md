@@ -1449,7 +1449,7 @@ file whose existence cannot be told (any error but "not found") is unknown, and 
 the panel does not say "off" on a guess. The same rule holds for Shield: see "An unknown Shield
 state is never read as off".
 
-Date: 2026-10-11 · Source: tests `an_unreadable_file_state_is_unknown_never_off` and `a_file_state_is_on_while_it_exists_and_expands_the_runtime_dir_and_home` (`crates/alpheus-common/src/toggle_state.rs`); `state::read`
+Date: 2026-10-11 · Source: tests `an_unreadable_file_state_is_unknown_never_off` and `a_file_state_is_on_while_it_exists_and_expands_the_runtime_dir_and_home` (`crates/alpheus-common/src/config/tests/toggle_state.rs`); `state::read`
 
 Status: awaiting confirmation at the trial
 
@@ -2669,7 +2669,7 @@ invalid-file fallback with its warning. A silent alias with no end date is not a
 compatibility path for a state that only existed before v0.1.0 (the first public tag) is removed
 outright. Every key on a retired path is listed in `RETIRED_KEYS`.
 
-Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-common/src/retired.rs`)
+Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-common/src/config/retired.rs`, `alpheus-common/src/config/tests/retired.rs`)
 
 ### The charge limit goes through UPower, and alpheus reasserts it at start
 

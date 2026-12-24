@@ -203,7 +203,7 @@ file; the human contributor follows the same split by review.
   replacement (never its value), and the CHANGELOG names the version that refuses it.
 - The next release refuses it through the file's existing unknown-key rule; no per-key parser path.
 - No silent alias without an end date: every one is listed in `RETIRED_KEYS`
-  (`crates/alpheus-common/src/retired.rs`).
+  (`crates/alpheus-common/src/config/retired.rs`).
 - A path for a state that existed only before v0.1.0 is removed outright.
 
 See `docs/decisions.md`, "A removed key warns for one release, then is refused".
@@ -268,7 +268,7 @@ on a tree that describes yesterday's; each rule has its own module there and its
   it is superseded (it moves to `docs/history/decisions-superseded.md`), and every quoted title it
   refers to is a heading.
 - F5: every key accepted through a retired path is in `RETIRED_KEYS`
-  (`crates/alpheus-common/src/retired.rs`), and the test fails when the workspace version reaches
+  (`crates/alpheus-common/src/config/retired.rs`), and the test fails when the workspace version reaches
   its `refused_from`: that is the day to refuse it.
 - F6: a guard's list of files covers its whole folder. This one lives in the guards themselves
   (`folder_fully_listed`, and the reverse check of the center's allowlist), not in the durability

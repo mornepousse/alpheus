@@ -5,7 +5,7 @@ one sentence. The tables are checked against the configuration structs, not agai
 documents: `crates/alpheus-config/src/bar/mod.rs` and the sections' folders beside `bar/` (`bar.toml`),
 `crates/alpheus-config/src/launcher/launcher_config.rs` and `crates/alpheus-config/src/tools/tools_config.rs` (`launcher.toml`),
 `crates/alpheus-common/src/theme/settings/mod.rs` (`theme.toml`),
-`crates/alpheus-common/src/config/mod.rs` (`config.toml`) and
+`crates/alpheus-common/src/config/center/mod.rs` (`config.toml`) and
 `crates/alpheus-common/src/displays/profiles/mod.rs` (`displays.toml`).
 
 - [Where the files are and when they are read](#where-the-files-are-and-when-they-are-read)
