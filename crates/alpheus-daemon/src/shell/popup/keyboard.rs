@@ -30,7 +30,7 @@ impl App {
             app.key_event(event);
             app.popup.keyboard_mut().repeat = false;
         });
-        match overlay::keyboard_with_repeat(&mut self.seats, qh, &seat, handle, repeat) {
+        match overlay::repeat::keyboard_with_repeat(&mut self.seats, qh, &seat, handle, repeat) {
             Ok(k) => self.popup.keyboard_mut().device = Some(k),
             // UnsupportedCapability just means the seat has no keyboard yet
             // (retried once the capability appears, new_capability): routine,

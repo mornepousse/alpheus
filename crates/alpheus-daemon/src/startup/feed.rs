@@ -88,7 +88,7 @@ pub fn after_dispatch_windows(target: &mut impl WindowsFeed) {
 
 /// The bar's messages for a published state, then the uplink's when it was read; None (the whole bus
 /// down): "–" for every module, no power profile, no Wi-Fi, no VPN, no failed-units count, no uplink.
-pub fn messages(s: Option<alpheus_sources_dbus::dbus::SystemState>) -> impl Iterator<Item = Msg> {
+pub fn messages(s: Option<alpheus_sources_dbus::session::system_state::SystemState>) -> impl Iterator<Item = Msg> {
     let (all, uplink) = match s {
         Some(s) => (
             [

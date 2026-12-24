@@ -63,7 +63,7 @@ use alpheus_paint::fonts::Fonts;
 use alpheus_sources::resources::reader;
 use alpheus_sources::resources::reader::roots::Roots;
 use alpheus_sources::sound::pipewire::scope::Scope;
-use alpheus_sources_dbus::dbus::Domain;
+use alpheus_sources_dbus::wire::domain::Domain;
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
 use alpheus_common::{paths, shutdown};
@@ -108,7 +108,7 @@ pub enum Mail {
         entries: Entries,
     },
     Files(u64, Vec<alpheus_launcher_kit::files::RecentFile>), // the recent files: `host::launcher_files`
-    Preview(alpheus_launcher::files::preview::Loaded),        // Quick Look's loader: `host::launcher_scan_mail`
+    Preview(alpheus_launcher::files::preview::loaded::Loaded), // Quick Look's loader: `host::launcher_scan_mail`
     /// One entry's `state`, read for the open Tools menu: adopted by the open
     /// launcher with this generation only.
     ToolState {
@@ -605,19 +605,19 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
         let tx = tx.clone();
         // The quick panel's Wi-Fi: the loop asks the D-Bus thread through this tap, two fds at rest, no thread, no timer (the panel and the network domain only).
         if state.quick_enabled() && want.dbus.contains(&Domain::Network) {
-            match alpheus_sources_dbus::dbus::wifi::WifiTap::new() {
+            match alpheus_sources_dbus::nm::wifi::wifi_tap::WifiTap::new() {
                 Ok(t) => state.quick.wifi_tap = Some(Arc::new(t)),
                 Err(e) => log(&format!("quick: no Wi-Fi tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
             // The VPN row and detail: read on the network domain, with the Wi-Fi's.
-            match alpheus_sources_dbus::dbus::vpn::VpnTap::new() {
+            match alpheus_sources_dbus::nm::vpn::vpn_tap::VpnTap::new() {
                 Ok(t) => state.quick.vpn_tap = Some(Arc::new(t)),
                 Err(e) => log(&format!("quick: no VPN tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         // The Bluetooth row and detail, the same way as the Wi-Fi tap above.
         if state.quick_enabled() && want.dbus.contains(&Domain::Bluetooth) {
-            match alpheus_sources_dbus::dbus::bt::BtTap::new() {
+            match alpheus_sources_dbus::bluetooth::bt_tap::BtTap::new() {
                 Ok(t) => state.quick.bt_tap = Some(Arc::new(t)),
                 Err(e) => log(&format!("quick: no Bluetooth tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
@@ -626,19 +626,19 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
         state.battery.make_tap(state.bar.config.battery.charge_limit, state.quick_enabled());
         // The failed-units count's word (`failed-refresh`), only with its domain.
         if want.dbus.contains(&Domain::Units) {
-            match alpheus_sources_dbus::dbus::UnitsTap::new() {
+            match alpheus_sources_dbus::session::taps::units_tap::UnitsTap::new() {
                 Ok(t) => state.units_tap = Some(Arc::new(t)),
                 Err(e) => log(&format!("failed: no units tap ({word})", word = alpheus_base::log::error_word(&e))),
             }
         }
         let tx_read = tx.clone();
-        alpheus_sources_dbus::dbus::start(
+        alpheus_sources_dbus::session::start::start(
             want.dbus.clone(),
             state.quick.wifi_tap.clone(),
             state.quick.bt_tap.clone(),
             state.quick.vpn_tap.clone(),
             state.units_tap.clone(),
-            alpheus_sources_dbus::dbus::SessionOptions::of(&state.bar.config),
+            alpheus_sources_dbus::session::session_options::SessionOptions::of(&state.bar.config),
             state.bar.config.battery.charge_limit,
             state.battery.tap(),
             move |s| messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),

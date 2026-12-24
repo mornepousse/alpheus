@@ -5,8 +5,9 @@
 
 mod common;
 
-use alpheus_session_bus::session_bus::bus::SessionBus;
-use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
+use alpheus_session_bus::conn::bus_output::BusOutput;
+use alpheus_session_bus::conn::session_conn::SessionConn;
+use alpheus_session_bus::wire::session_bus::SessionBus;
 use common::{FakeSystemd, PrivateBus};
 use std::path::PathBuf;
 use std::thread;

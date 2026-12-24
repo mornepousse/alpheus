@@ -1,0 +1,66 @@
+# The launcher kit's tree by role (2026-12-24): alpheus-launcher-kit's nine modules are nine role folders, each with a list
+# for `mod.rs`, and each public type has its file. `calc/` is the calculator (`answer.rs`, `calc_error.rs`, `arith.rs`,
+# `evaluate.rs`, `units.rs`); `desktop/` the desktop entries (their five types, `parse.rs`, `bad_exec.rs`,
+# `exec_context.rs`); `scan/` the catalog's thread (`scan_env.rs`, `catalog.rs`, `apps.rs`, `commands.rs`, `source_plan.rs`,
+# `spawn.rs`); `sources/` the command sources (`source_entry.rs`, `entries.rs`, `limits.rs`, `lines.rs`, `capture.rs`);
+# `files/` the recent files (`file_kind.rs`, `file_facts.rs`, `recent_file.rs`, `recent_plan.rs`, `stat.rs`, `recent.rs`,
+# `xbel.rs`, `mounts.rs`, `md5.rs`); `usage/` the frecency history (`history/`, `one_use.rs`, `keys.rs`); `clipboard/` the
+# history and the offer, each type in its file under `history/` and `offer/`; `processes/` the kill list (its six types,
+# `snapshot.rs`, `rows.rs`); `symbols/` the tables and their readers (`set.rs`, `table.rs`, `row.rs`, `line.rs`,
+# `lookup.rs`). Pure moves and cuts: a test's body changed only where it names a path. `files`, `scan` and `sources`
+# re-export `RecentFile`, `Catalog`, `ScanEnv` and `Entries` for the daemon outside the launcher's glue (the deep-path
+# ratchet); every other caller names the file that owns the item.
+# This file's name sorts before `a-l-session-bus-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-j-…`).
+# The crate's own tests that named a path inside a body, and the one that reads the source of `ClipRow`'s `Drop`.
+[crates/alpheus-launcher-kit/src/]
+use crate::symbols::{Set, rows}; => use crate::symbols::{lookup::rows, set::Set};
+use crate::files::recent::RecentPlan; => use crate::files::recent_plan::RecentPlan;
+[crates/alpheus-launcher-kit/src/clipboard/history/tests.rs]
+let src = include_str!("mod.rs"); => let src = include_str!("clip_row.rs");
+# The daemon's and the launcher's tests that named the crate inside a body.
+[crates/alpheus-daemon/src/ crates/alpheus-daemon/tests/ crates/alpheus-launcher/src/]
+alpheus_launcher_kit::clipboard::history::ClipRow => alpheus_launcher_kit::clipboard::history::clip_row::ClipRow
+alpheus_launcher_kit::clipboard::history::Pushed => alpheus_launcher_kit::clipboard::history::pushed::Pushed
+alpheus_launcher_kit::clipboard::offer::MARKER => alpheus_launcher_kit::clipboard::offer::mime::MARKER
+use alpheus_launcher_kit::clipboard::offer::{Skip, own_offer_types}; => use alpheus_launcher_kit::clipboard::offer::{mime::own_offer_types, skip::Skip};
+use alpheus_launcher_kit::clipboard::offer::{Skip, Verdict, verdict}; => use alpheus_launcher_kit::clipboard::offer::{skip::Skip, verdict::Verdict, verdict::verdict};
+use alpheus_launcher_kit::files::{FileKind, RecentFile}; => use alpheus_launcher_kit::files::{file_kind::FileKind, recent_file::RecentFile};
+alpheus_launcher_kit::files::FileFacts => alpheus_launcher_kit::files::file_facts::FileFacts
+alpheus_launcher_kit::scan::Catalog { => alpheus_launcher_kit::scan::catalog::Catalog {
+alpheus_launcher_kit::history::ID_MAX => alpheus_launcher_kit::usage::keys::ID_MAX
+alpheus_launcher_kit::history::History:: => alpheus_launcher_kit::usage::history::History::
+use alpheus_launcher_kit::processes::Sig; => use alpheus_launcher_kit::processes::sig::Sig;
+use alpheus_launcher_kit::processes::ProcRow; => use alpheus_launcher_kit::processes::proc_row::ProcRow;
+symbols::shown( => symbols::lookup::shown(
+symbols::line( => symbols::lookup::line(
+[crates/alpheus-daemon/src/features/processes/app/tests.rs]
+processes::send( => processes::signaller::send(
+# With its longer path this call no longer fits its line: rustfmt wrote the closure on a line of its own, with a comma.
+[crates/alpheus-launcher/src/matching/symbol_rank/tests/nerd_alias.rs]
+.is_some_and(|l| l.name == kept))); => .is_some_and(|l| l.name == kept)),);
+# The daemon's guards read the files where they are, and a guard that read one file reads every file cut from it. The
+# runner's guard reads the whole `sources/` folder for a shell or a spawn and allows `capture` in `capture.rs` alone; the
+# kill list's reads the nine files of `processes/` (`KILL_LIST_PURE`, tests/support/launcher_kit_lists.rs), where
+# `processes/mod.rs`, now a list, would have passed with nothing to read; the sensitive hints are in `offer/mime.rs`.
+[crates/alpheus-daemon/tests/guardrails.rs]
+let mut runner = None; => let mut runner: Option<String> = None;
+"alpheus-launcher-kit/sources.rs" | "alpheus-shield/shield/run/mod.rs" => "alpheus-launcher-kit/sources/capture.rs" | "alpheus-shield/shield/run/mod.rs"
+if name == "alpheus-launcher-kit/sources.rs" { runner = Some(prod); => if name.starts_with("alpheus-launcher-kit/sources/") { runner = Some(runner.take().unwrap_or_default() + &prod);
+let runner = runner.expect("alpheus-launcher-kit/sources.rs"); => let runner = runner.expect("alpheus-launcher-kit/sources/");
+"{never} in alpheus-launcher-kit/sources.rs" => "{never} in alpheus-launcher-kit/sources/"
+("alpheus-launcher-kit/scan/mod.rs", "thread::Builder", 1), => ("alpheus-launcher-kit/scan/spawn.rs", "thread::Builder", 1),
+for name in ["alpheus-launcher-kit/processes/mod.rs", "features/processes/app/mod.rs", "alpheus-compositor/sessions/peer.rs"] { => for name in KILL_LIST_PURE.iter().copied().chain(["features/processes/app/mod.rs", "alpheus-compositor/sessions/peer.rs"]) {
+for name in ["alpheus-launcher-kit/processes/mod.rs", "alpheus-compositor/sessions/peer.rs"] { => for name in KILL_LIST_PURE.iter().copied().chain(["alpheus-compositor/sessions/peer.rs"]) {
+if name == "alpheus-launcher-kit/clipboard/offer/mod.rs" { => if name == "alpheus-launcher-kit/clipboard/offer/mime.rs" {
+# The launcher's guards: the calculator's and the symbols' lists name every file of their folder, the recent files are
+# files of `files/`, and the two guards that read `recent/mod.rs` and `scan/mod.rs` read the files cut from them, joined.
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+let list = ["alpheus-launcher-kit/calc/mod.rs", "alpheus-launcher-kit/calc/units.rs", "features/hooks/mod.rs", "features/hooks/app/mod.rs"]; => let list = ["alpheus-launcher-kit/calc/mod.rs", "alpheus-launcher-kit/calc/answer.rs", "alpheus-launcher-kit/calc/arith.rs", "alpheus-launcher-kit/calc/calc_error.rs", "alpheus-launcher-kit/calc/evaluate.rs", "alpheus-launcher-kit/calc/units.rs", "features/hooks/mod.rs", "features/hooks/app/mod.rs",];
+"alpheus-launcher-kit/symbols/mod.rs", => "alpheus-launcher-kit/symbols/mod.rs", "alpheus-launcher-kit/symbols/lookup.rs", "alpheus-launcher-kit/symbols/row.rs", "alpheus-launcher-kit/symbols/set.rs", "alpheus-launcher-kit/symbols/table.rs",
+"alpheus-launcher-kit/files/xbel/mod.rs", => "alpheus-launcher-kit/files/xbel.rs",
+"alpheus-launcher-kit/files/mounts/mod.rs", => "alpheus-launcher-kit/files/mounts.rs",
+"alpheus-launcher-kit/files/md5/mod.rs", => "alpheus-launcher-kit/files/md5.rs",
+let production = production_code_without_comments(&file("alpheus-launcher-kit/files/recent/mod.rs")); => let production = production_code_without_comments(&["recent", "recent_plan", "stat"].map(|n| file(&format!("alpheus-launcher-kit/files/{n}.rs"))).concat(),);
+let scan = production_code(&file("alpheus-launcher-kit/scan/mod.rs")); => let scan = production_code(&["apps", "catalog", "commands", "scan_env", "source_plan", "spawn"].map(|n| file(&format!("alpheus-launcher-kit/scan/{n}.rs"))).concat(),);
+[]

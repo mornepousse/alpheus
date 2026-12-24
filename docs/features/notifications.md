@@ -149,7 +149,7 @@ glue, the server and the surfaces are `crates/alpheus-daemon/src/features/notify
   bubble, a pool of its own. Everything lives in `OpenBubbles`, created with the first bubble and dropped
   whole with the last, so nothing of it stays resident.
 - `panel.rs` and `panel_app.rs`: the panel's pure rows, selection and keys, and its wiring.
-- Elsewhere: `session_bus/notifications/mod.rs` (the server's D-Bus side), `session_bus/codec/mod.rs` (decoding
+- Elsewhere: `crates/alpheus-session-bus/src/notify/notifications.rs` (the server's D-Bus side), `crates/alpheus-session-bus/src/codec/inbound.rs` (decoding
   the calls and calling the cleaners), `state_file.rs` (the do-not-disturb file), `layout/segments/mod.rs` (the
   bell), `crates/alpheus-quick/src/details/dnd.rs` (the duration detail), `features/notify/service/` (`NotifyService`, the one door a notice goes
   through to the server), `startup/mod.rs` (the clock tick that re-checks a timed end).
@@ -166,7 +166,7 @@ bubbles' surface is changed only by `bubbles_sync`.
 hidden by do-not-disturb, and for nothing else. The timed do-not-disturb has its own, armed only while an
 end is set; the clock's minute tick re-checks the wall clock too.
 
-**The path of one notification.** A client calls `Notify`. `session_bus/codec/mod.rs` reads the arguments and
+**The path of one notification.** A client calls `Notify`. `crates/alpheus-session-bus/src/codec/inbound.rs` reads the arguments and
 calls the cleaners; the server asks `Center::notify`, which applies the rules, finds the entry it replaces
 or merges into, decides whether it gets a bubble, and answers an id. The host reads
 `take_bubbles_change`, and `bubbles_sync` builds the stack (`bubbles::stack`), creates or updates the
@@ -182,9 +182,9 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
 ## Rules it keeps
 
 - `the_notification_server_has_no_panicking_path`: `features/notify/mod.rs` (the model), `crates/alpheus-notify/src/notify/text.rs`, the server's consumer
-  (`session_bus/notifications/mod.rs`), `features/notify/app.rs`, `features/dnd/mod.rs`, `features/dnd/app/mod.rs`, `crates/alpheus-notify/src/notify/bubbles.rs`,
+  (`crates/alpheus-session-bus/src/notify/notifications.rs`), `features/notify/app.rs`, `features/dnd/mod.rs`, `features/dnd/app/mod.rs`, `crates/alpheus-notify/src/notify/bubbles.rs`,
   `features/notify/bubbles_surface.rs`, `features/notify/panel/mod.rs`, `features/notify/panel_app.rs`, `state_file.rs`,
-  `session_bus/codec/mod.rs`, `session_bus/codec/menu.rs`, `session_bus/codec/signal.rs` and the signal builders of `session_bus/bus/mod.rs` hold no `.unwrap()`, `.expect(`
+  the files of `crates/alpheus-session-bus/src/codec/` and the signal builders of `crates/alpheus-session-bus/src/wire/messages.rs` hold no `.unwrap()`, `.expect(`
   or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).
 - `the_notification_rules_log_nothing`: `features/notify/mod.rs` and `crates/alpheus-notify/src/notify/text.rs` write no log line, so a rule never names an app
   or a text.

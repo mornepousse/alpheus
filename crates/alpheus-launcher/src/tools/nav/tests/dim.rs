@@ -1,7 +1,16 @@
 //! Enter on a dim row: the tab that turns it on, or its reason on the help line.
 
-use super::*;
-use crate::tools::catalog::{Clip, Program};
+use super::tools_state::*;
+use crate::state::activation::Activation;
+use crate::state::{Launcher, Outcome};
+use crate::tools::catalog::clip::Clip;
+use crate::tools::catalog::context::Context;
+use crate::tools::catalog::program::Program;
+use crate::tools::nav::tool_action::ToolAction;
+use crate::tools::nav::*;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
+use alpheus_launcher_kit::usage::history::History;
+use alpheus_surface::keys::Key;
 
 /// The Tools mode over the built-ins, under `c`.
 fn tools_under(c: &Context<'static>) -> Launcher {

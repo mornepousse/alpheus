@@ -79,10 +79,10 @@ outright read the comments too — and fails on a forbidden pattern.
    and pinned. One: at a session's start, if the battery is wanted and UPower has no owner, one
    `StartServiceByName` goes to the bus driver (`upower::activate_if_absent`; decisions: "UPower is
    the one service the daemon may start"), and `start_service_by_name_names_upower_alone`
-   (`crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
-   acting connection, `crates/alpheus-sources-dbus/src/dbus/bt_act/mod.rs`.
+   (`crates/alpheus-sources-dbus/src/wire/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
+   acting connection, `crates/alpheus-sources-dbus/src/bluetooth/bt_act/mod.rs`.
    **Architecture invariant:** the `dbus` crate is named only in the files of `DBUS_FILES` (the
-   system bus's `dbusrs_bus/mod.rs`, `bt_act/mod.rs`, `crates/alpheus-sources-dbus/src/dbus/charge/act/mod.rs` and four files of `session_bus/`) and the system
+   system bus's four in `crates/alpheus-sources-dbus/src/wire/dbusrs_bus/`, `bt_act/mod.rs`, `crates/alpheus-sources-dbus/src/battery/charge/act/mod.rs` and the session bus's in `crates/alpheus-session-bus/src/wire/`, `crates/alpheus-session-bus/src/codec/` and `crates/alpheus-session-bus/src/tray/watcher.rs`) and the system
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
@@ -423,7 +423,7 @@ callbacks (an output, a capability): they have no chain to replace.
 
 #### One session bus owner, one notification service
 
-- `SessionConn` (`session_bus/conn.rs`; `session_bus::bus::SessionBus` is the wire type it wraps)
+- `SessionConn` (`crates/alpheus-session-bus/src/conn/session_conn.rs`; `wire::session_bus::SessionBus` is the wire type it wraps)
   owns the session connection, whether or not the tray module is on: opened once, at the first
   client that needs it (`startup/bus/`, `open_bus`), never reconnected. Media, notifications,
   portal and failed units are clients; the tray is a client too (`router::Tray` holds no
@@ -625,7 +625,7 @@ checked". Their figures only go down.
 |---|---|---|
 | [Automatic behaviours](features/auto.md) | `crates/alpheus-shield/src/auto/` | `features/auto/` (with `gamma/`, `the one file that speaks `zwlr_gamma_control_v1`)` |
 | [Bar](features/bar.md), [keyboard](features/keyboard.md), [themes](features/themes.md) | `crates/alpheus-bar/src/` | `wayland/`, `bar_pointer.rs`, `appearance/` |
-| Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/layout/battery.rs`, `crates/alpheus-quick/src/details/battery.rs`, `crates/alpheus-sources-dbus/src/dbus/charge/` | `features/battery/` |
+| Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/layout/battery.rs`, `crates/alpheus-quick/src/details/battery.rs`, `crates/alpheus-sources-dbus/src/battery/charge/` | `features/battery/` |
 | [Calendar](features/calendar.md) | `crates/alpheus-popups/src/calendar/` | `features/calendar/` |
 | [Captures](features/captures.md) | `crates/alpheus-captures/src/` | `features/captures/` |
 | [Clipboard](features/clipboard.md) | `crates/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
@@ -633,15 +633,15 @@ checked". Their figures only go down.
 | [Control center](features/control-center.md) (its terminal window) | `crates/alpheus-settings/src/center/` | `features/center/` |
 | [Displays](features/displays.md) | `crates/alpheus-displays/src/` | `features/displays/` |
 | Do not disturb | `crates/alpheus-notify/src/dnd.rs` | `features/dnd/` |
-| [Failed units](features/failed.md) | `crates/alpheus-notify/src/failed/`, `crates/alpheus-sources-dbus/src/dbus/units.rs`, `crates/alpheus-session-bus/src/session_bus/user_units/` | `features/failed/` |
+| [Failed units](features/failed.md) | `crates/alpheus-notify/src/failed/`, `crates/alpheus-sources-dbus/src/machine/units.rs`, `crates/alpheus-session-bus/src/follow/user_units.rs` | `features/failed/` |
 | [Hooks](features/hooks.md) | none: whole in the daemon | `features/hooks/` |
 | [Launcher](features/launcher.md) | `crates/alpheus-launcher/src/`, `crates/alpheus-launcher-kit/src/` | `features/launcher/`, `features/processes/` |
-| [Media](features/media.md) | `crates/alpheus-status/src/media/`, `crates/alpheus-session-bus/src/session_bus/mpris/` | `features/media/` |
+| [Media](features/media.md) | `crates/alpheus-status/src/media/`, `crates/alpheus-session-bus/src/follow/mpris/` | `features/media/` |
 | [Notes](features/notes.md) | `crates/alpheus-notes/src/` | `features/notes/` |
-| [Notifications](features/notifications.md) | `crates/alpheus-notify/src/notify/`, `crates/alpheus-session-bus/src/session_bus/notifications/` | `features/notify/` |
+| [Notifications](features/notifications.md) | `crates/alpheus-notify/src/notify/`, `crates/alpheus-session-bus/src/notify/` | `features/notify/` |
 | [On-screen display](features/osd.md) | `crates/alpheus-status/src/osd/` | `features/osd/` |
 | [Portal](features/network.md) | `crates/alpheus-notify/src/portal/` | `features/portal/` |
-| [Power menu](features/power.md) | `crates/alpheus-popups/src/power/`, `crates/alpheus-sources-dbus/src/dbus/power.rs` | `features/power/` |
+| [Power menu](features/power.md) | `crates/alpheus-popups/src/power/`, `crates/alpheus-sources-dbus/src/machine/power.rs` | `features/power/` |
 | [Privacy](features/privacy.md) | `crates/alpheus-status/src/privacy/`, `crates/alpheus-sources/src/sound/pipewire/` | `features/privacy/` |
 | [Quick settings](features/quick-settings.md), Wi-Fi, Bluetooth, VPN | `crates/alpheus-quick/src/` | `features/quick/` |
 | [Resources](features/resources.md) | `crates/alpheus-popups/src/resources/`, `crates/alpheus-sources/src/resources/` | `features/resources/` |
@@ -649,7 +649,7 @@ checked". Their figures only go down.
 | [Shield](features/shield.md) | `crates/alpheus-shield/src/shield/` | `features/shield/` |
 | [Timer](features/timer.md) | `crates/alpheus-timer/src/` | `features/timer/` |
 | [Tools menu](features/tools-menu.md) | `crates/alpheus-launcher/src/tools/` | `features/tools/` |
-| [Tray](features/tray.md) | `crates/alpheus-session-bus/src/session_bus/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
+| [Tray](features/tray.md) | `crates/alpheus-session-bus/src/tray/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
 | [Wallpaper](features/wallpaper.md) | none: whole in the daemon | `features/wallpaper/` |
 
 ### Inside the root's folders
@@ -679,7 +679,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
   - `startup/bus/` is the daemon's side of the session bus: `BusApp` is the `bus` field of `App`,
     and `bus_output` tells the features what the connection delivered, in the order of `BUS_ORDER`
     (`startup/bus/order.rs`). The connection is `SessionConn`
-    (`crates/alpheus-session-bus/src/session_bus/conn.rs`), the one owner ("One session bus owner,
+    (`crates/alpheus-session-bus/src/conn/session_conn.rs`), the one owner ("One session bus owner,
     one notification service").
 - **`wayland/`** is `App` and the Wayland handlers (`wayland/mod.rs`). `wayland/surfaces.rs` places,
   drops and draws one bar surface per output; `wayland/surface_id.rs` is the one lookup that says
@@ -739,11 +739,11 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/mod.rs`) | always |
 | `compositor` | one compositor session, read-only | `sources/mod.rs` (`spawn_source`) | always |
 | `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound/session.rs` (`spawn_source`) | when the sound source is needed |
-| `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/dbus/mod.rs` | when a domain is needed |
+| `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/session/start.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/mod.rs`) | always |
-| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/mod.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
-| `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/alpheus-launcher/src/files/preview/mod.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
-| `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/mod.rs` | only while the Tools box is open |
+| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/spawn.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
+| `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/alpheus-launcher/src/files/preview/loader.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
+| `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/spawn.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `crates/alpheus-shield/src/shield/run/mod.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `features/captures/app.rs` | until it has reported (one capture at a time) |
 | `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `features/wallpaper/app/mod.rs` | until the set ends or goes stale (one at a time) |

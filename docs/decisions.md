@@ -659,7 +659,7 @@ Date: 2026-10-09 · Source: test `each_pill_is_described_for_the_log`; `describe
 Pressing an icon asks for its menu, but nothing is drawn until the menu's first layout is back, and
 if it takes more than 2 s nothing is drawn at all. A half-built menu is never shown.
 
-Date: 2026-10-05 · Source: test `no_answer_within_2_s_closes` (`menu_session/tests.rs`); headless `a_menu_answering_after_2_s_is_not_shown` and `a_silent_menu_never_opens_and_leaves_nothing_pending`
+Date: 2026-10-05 · Source: test `no_answer_within_2_s_closes` (`crates/alpheus-session-bus/src/tray/tests/menu_session.rs`); headless `a_menu_answering_after_2_s_is_not_shown` and `a_silent_menu_never_opens_and_leaves_nothing_pending`
 
 ### A tray menu opens with its first entry selected
 
@@ -1566,7 +1566,7 @@ the battery is wanted and UPower has no owner at a session's start, the session 
 retried (a reconnection asks once more); the name appearing brings the battery in through
 `NameOwnerChanged`. `dbusrs_bus::message` refuses any other name, and a guardrail lists the method.
 
-Date: 2026-11-21 · Source: tests `start_service_by_name_names_upower_alone`, `upower_absent_and_the_battery_wanted_is_asked_for_once_and_its_appearance_is_followed` and `upower_already_running_is_not_activated`; `upower::activate_if_absent` (`crates/alpheus-sources-dbus/src/dbus/upower.rs`)
+Date: 2026-11-21 · Source: tests `start_service_by_name_names_upower_alone`, `upower_absent_and_the_battery_wanted_is_asked_for_once_and_its_appearance_is_followed` and `upower_already_running_is_not_activated`; `upower::activate_if_absent` (`crates/alpheus-sources-dbus/src/battery/upower.rs`)
 
 ### Dvorak navigation keys are off by default
 
@@ -1693,7 +1693,7 @@ from `$PATH` is reported in the box before anything is spawned. The command mode
 a shell is used, and only for the text the user typed. A window is focused through the configured
 template, never in a scope.
 
-Date: 2026-10-05 · Source: tests `an_app_starts_in_its_scope_or_detached`, `without_systemd_run_the_app_is_retried_detached`, `a_missing_program_is_reported_before_systemd_run` and `windows_are_focused_through_the_template_never_in_a_scope` (`crates/alpheus-launcher/src/run/tests.rs`); guardrail `every_launcher_activation_stays_on_the_allowlist`
+Date: 2026-10-05 · Source: tests `an_app_starts_in_its_scope_or_detached`, `without_systemd_run_the_app_is_retried_detached`, `a_missing_program_is_reported_before_systemd_run` and `windows_are_focused_through_the_template_never_in_a_scope` (`crates/alpheus-launcher/src/run/tests/perform.rs`); guardrail `every_launcher_activation_stays_on_the_allowlist`
 
 ### The launcher reads its command sources after the apps, on the same thread
 
@@ -1704,7 +1704,7 @@ source costs nothing, and a source that panics loses its own entries, never the 
 show in the All mode on a typed query only; at equal score they come after windows, apps and tools and
 before commands, and their frecency is kept per source and line.
 
-Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`crates/alpheus-launcher-kit/src/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`features/launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`crates/alpheus-launcher/src/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`crates/alpheus-launcher/src/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
+Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`crates/alpheus-launcher-kit/src/scan/tests/spawn.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`features/launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`crates/alpheus-launcher/src/state/launcher/tests/launcher.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`crates/alpheus-launcher/src/matching/tests/ranker.rs`); headless `the_empty_query_shows_no_source_entry`
 
 ### A command source is bounded and cannot stall the launcher
 
@@ -1715,7 +1715,7 @@ dropped, lines over 512 bytes and empty lines skipped, duplicates kept once) and
 logged once per open with its name and never its lines. There are at most 8 sources, and a `run`
 command holds `{line}` as exactly one whole argument, so a line can never be split or reinterpreted.
 
-Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`crates/alpheus-launcher-kit/src/sources.rs`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`crates/alpheus-config/src/launcher/tests/launcher_config.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
+Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`crates/alpheus-launcher-kit/src/sources/tests/`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`crates/alpheus-config/src/launcher/tests/launcher_config.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
 
 ### The tray owns the watcher when it can, and is a host of another's otherwise
 
@@ -1726,7 +1726,7 @@ applications register again on their own. The watcher and host are written in-ho
 protocol is small and the crates evaluated block on every call, always fetch icon pixmaps and have no
 host-only fallback.
 
-Date: 2026-10-05 · Source: tests `request_name_only_ever_asks_the_watcher_name_without_replacing` (`session_bus/bus/tests.rs`), `nothing_is_served_while_another_watcher_owns_the_name` and `the_watcher_answers_what_clients_check` (`session_bus/watcher.rs`)
+Date: 2026-10-05 · Source: tests `request_name_only_ever_asks_the_watcher_name_without_replacing` (`crates/alpheus-session-bus/src/wire/tests/session_bus.rs`), `nothing_is_served_while_another_watcher_owns_the_name` and `the_watcher_answers_what_clients_check` (`crates/alpheus-session-bus/src/tray/tests/watcher.rs`)
 
 ### The tray asks one property at a time, never icon pixmaps, with a 2 s timeout
 
@@ -1736,7 +1736,7 @@ never `GetAll` (which would carry the icon pixmaps, hundreds of KB for Steam or 
 is optional and allowed to fail, and a failed one is not asked again until a signal names it. The icons
 are glyphs, so the pixmaps are never requested.
 
-Date: 2026-10-05 · Source: tests `each_property_is_one_get_never_getall` and `failed_properties_are_not_asked_again_until_a_signal_names_them` (`session_bus/host/tests.rs`), `tooltip_title_without_decoding_pixmaps` (`session_bus/codec/tests.rs`)
+Date: 2026-10-05 · Source: tests `each_property_is_one_get_never_getall` and `failed_properties_are_not_asked_again_until_a_signal_names_them` (`crates/alpheus-session-bus/src/tray/items/tests/host.rs`), `tooltip_title_without_decoding_pixmaps` (`crates/alpheus-session-bus/src/codec/tests/decoding.rs`)
 
 ### The clipboard history is off by default, kept in memory, and wiped when removed
 
@@ -1960,7 +1960,7 @@ running then is let go, never killed (a kill would leave its file unplayable), a
 logged as not confirmed. An ending at shutdown is a log word only, never a notice: the notification
 server is alpheus's own and stops with the daemon, so nobody would see it. Nothing is persisted: a recording is never adopted after a restart.
 
-Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`crates/alpheus-captures/src/output/tests/record.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`crates/alpheus-status/src/privacy/tests/indicators.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`crates/alpheus-launcher/src/tools/catalog/tests/mod.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
+Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`crates/alpheus-captures/src/output/tests/record.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`crates/alpheus-status/src/privacy/tests/indicators.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`crates/alpheus-launcher/src/tools/catalog/tests/catalog.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
 
 ### Large blocks are always mapped on their own
 
@@ -1995,7 +1995,7 @@ time that differs sends nothing; `kill(2)` by pid is the fallback only for a ker
 as the power menu asks. The outcome is said in the box only: no log line or notification carries a
 name, a pid or a command line.
 
-Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`crates/alpheus-launcher-kit/src/processes/tests.rs`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`features/processes/app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`crates/alpheus-compositor/src/sessions/tests/peer.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`crates/alpheus-launcher-kit/src/processes/tests/`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`features/processes/app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`crates/alpheus-compositor/src/sessions/tests/peer.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
 
 ### A scheduled shutdown always warns a minute before, even when its time has passed
 
@@ -2051,7 +2051,7 @@ readable by every user in `/proc/<pid>/cmdline`. It is never in a log line, the 
 (which keeps the entry and its fixed choice), a `{:?}` of the action, or another mode's query when
 the prompt is left by a click.
 
-Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`crates/alpheus-launcher/src/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`crates/alpheus-config/src/tools/tests/validate.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`crates/alpheus-launcher/src/tools/nav/tests/mod.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`crates/alpheus-launcher/src/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails_tools.rs`)
+Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`crates/alpheus-launcher/src/run/tests/perform.rs`), `invalid_rules_make_the_file_invalid` (`crates/alpheus-config/src/tools/tests/validate.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`crates/alpheus-launcher/src/tools/nav/tests/tools_state.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`crates/alpheus-launcher/src/state/launcher/tests/tools.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails_tools.rs`)
 
 ### The diagnostics tools run in the held terminal, and the scan's target is typed
 
@@ -2069,7 +2069,7 @@ it opens the control center on that preset (`alpheus --tab diagnostics --preset 
 `launcher.toml`'s plain `terminal`, never through `[actions] open_tab`, whose command takes a tab and
 nothing else.
 
-Date: 2026-11-24 · Source: tests `each_scan_builds_its_nmap_command`, `a_target_starting_with_a_dash_is_a_host_never_an_option`, `only_digits_commas_and_dashes_are_ports`, `host_discovery_without_a_subnet_runs_nothing`, `no_default_route_no_connected_route_or_a_tiny_or_huge_net_is_no_subnet`, `the_usb_events_script_is_the_fixed_one` (`crates/alpheus-launcher/src/tools/diag/tests.rs`), `each_scan_runs_in_the_held_terminal_with_its_target_whole`, `usb_reset_runs_the_configured_command_in_the_terminal_after_confirm`, `the_usb_events_run_the_fixed_script_in_the_held_terminal` (`features/tools/app/tests.rs`), `nmap_missing_hides_the_scan_entry`, `an_empty_usb_reset_hides_it` (`crates/alpheus-launcher/src/tools/catalog/tests/mod.rs`), `every_builtin_argv_stays_on_the_allowlist` (`tests/guardrails_tools.rs`), `a_diag_preset_entry_opens_the_tab_on_it` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `each_scan_builds_its_nmap_command`, `a_target_starting_with_a_dash_is_a_host_never_an_option`, `only_digits_commas_and_dashes_are_ports`, `host_discovery_without_a_subnet_runs_nothing`, `no_default_route_no_connected_route_or_a_tiny_or_huge_net_is_no_subnet`, `the_usb_events_script_is_the_fixed_one` (`crates/alpheus-launcher/src/tools/diag/tests.rs`), `each_scan_runs_in_the_held_terminal_with_its_target_whole`, `usb_reset_runs_the_configured_command_in_the_terminal_after_confirm`, `the_usb_events_run_the_fixed_script_in_the_held_terminal` (`features/tools/app/tests.rs`), `nmap_missing_hides_the_scan_entry`, `an_empty_usb_reset_hides_it` (`crates/alpheus-launcher/src/tools/catalog/tests/catalog.rs`), `every_builtin_argv_stays_on_the_allowlist` (`tests/guardrails_tools.rs`), `a_diag_preset_entry_opens_the_tab_on_it` (`tests/headless_session.rs`)
 
 ### A system-bus signal is heard only when it is a broadcast
 
@@ -2081,7 +2081,7 @@ No sender check is added on top: every service the bar listens to broadcasts, an
 reaches the bar only through a rule whose `sender=` the bus itself resolves to the name's current
 owner, so a second table of owners kept by the bar would only copy the bus's own check.
 
-Date: 2026-11-25 · Source: tests `a_unicast_signal_is_never_heard` (`crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/tests.rs`), `a_unicast_signal_to_the_bar_is_never_heard` (`tests/dbus_private_bus.rs`, private bus), guardrail `d_bus_is_confined_to_sources_and_read_only`
+Date: 2026-11-25 · Source: tests `a_unicast_signal_is_never_heard` (`crates/alpheus-sources-dbus/src/wire/dbusrs_bus/tests.rs`), `a_unicast_signal_to_the_bar_is_never_heard` (`tests/dbus_private_bus.rs`, private bus), guardrail `d_bus_is_confined_to_sources_and_read_only`
 
 ### A Bluetooth removal is confirmed by a read
 
@@ -2091,7 +2091,7 @@ object. A removal nobody confirms would end a pairing in progress, since the pan
 action of a device that left the list and BlueZ's pending confirmation is then rejected. The signal
 of a device the panel does not list reads nothing.
 
-Date: 2026-11-25 · Source: tests `removed_device_goes`, `a_removal_the_service_denies_keeps_the_device` (`crates/alpheus-sources-dbus/src/dbus/bluetooth/bt.rs`)
+Date: 2026-11-25 · Source: tests `removed_device_goes`, `a_removal_the_service_denies_keeps_the_device` (`crates/alpheus-sources-dbus/src/bluetooth/bt.rs`)
 
 ### Everything alpheus keeps resident fits in 15 MB at rest
 
@@ -2122,7 +2122,7 @@ launcher's existing history (no new file), so a tool run from Mod+Space counts t
 sized once per open and keeps that size, so nothing jumps on the first key; one font size only, so
 no second font is loaded. `[tools] panel = false` keeps the category list.
 
-Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`crates/alpheus-launcher/src/model/tools/tests.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`crates/alpheus-launcher/src/matching/tests.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
+Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`crates/alpheus-launcher/src/state/launcher/tests/tools.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`crates/alpheus-launcher/src/matching/tests/ranker.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
 
 ### Every part is measured, resident or not
 
@@ -2698,7 +2698,7 @@ battery's and the line power's signals stay dropped (`upower_device_ignored`, a 
 storm): their properties are as fresh as the last re-read, which comes with each percent of the display
 device and after alpheus's own calls.
 
-The call is made on a short-lived acting connection of the D-Bus source (`crates/alpheus-sources-dbus/src/dbus/charge/act/mod.rs`), not the
+The call is made on a short-lived acting connection of the D-Bus source (`crates/alpheus-sources-dbus/src/battery/charge/act/mod.rs`), not the
 panel's: the start and unplug rules run with the panel closed. Its socket is polled beside the bus's
 by the same thread, so the thread never waits on polkit for the answer (libdbus 0.9's `Message` has no
 "allow interactive authorization" flag, so the call cannot ask: a policy that wants a password refuses it
@@ -2709,13 +2709,13 @@ read connection stays read-only. Without the key it is not even registered with 
 detail follows the panel's other details (a `‹ Battery` header, Esc and ← go back) and closes when its
 row goes.
 
-Date: 2026-12-07 · Source: `crates/alpheus-sources-dbus/src/dbus/charge/mod.rs` (`Keeper`), `charge/act/mod.rs`, `panel.rs`; UPower 1.91.5
+Date: 2026-12-07 · Source: `crates/alpheus-sources-dbus/src/battery/charge/mod.rs` (`Keeper`), `charge/act/mod.rs`, `panel.rs`; UPower 1.91.5
 
 ### A fraction of a row is a nudge in eighths, and a `Look` keeps the other modes as they were
 
 The Super+X panel needs half a row and small gaps, which blank grid rows are too big for. Rows and shapes carry a vertical nudge in eighths of a row, rounded once for both the painter and the hit test so a click lands on what is drawn under it; a `Look` on the `Sheet` keeps the launcher's modes on today's drawing, and the card, whose rows would inherit the gaps, is an overlay. The details are on the feature page.
 
-Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`crates/alpheus-launcher/src/view/panel_tests.rs`); `paint/tests/nudge.rs`
+Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`crates/alpheus-launcher/src/view/tests/panel.rs`); `paint/tests/nudge.rs`
 
 ### The daemon's code is a folder per feature
 
@@ -2755,7 +2755,7 @@ Every pick key on a symbol row of the `:` prefix (Enter, Ctrl+Enter, Shift+Enter
 
 Why: a symbol is looked up again and again (the same arrow, the same heart), and a short list of the last ones saves the typing; the file already holds ids and numbers only, and a symbol is an id. It replaces the earlier rule that an emoji is never recorded, which the owner chose to drop: what the user picks is not what they typed.
 
-Date: 2026-12-15 · Source: `a_picked_symbol_is_recorded_by_its_symbol_only`, `the_calculator_answer_is_never_recorded` (`crates/alpheus-launcher/src/run/tests.rs`)
+Date: 2026-12-15 · Source: `a_picked_symbol_is_recorded_by_its_symbol_only`, `the_calculator_answer_is_never_recorded` (`crates/alpheus-launcher/src/run/tests/perform.rs`)
 
 ### No popularity rank for emoji, until Unicode allows one
 
@@ -2845,7 +2845,7 @@ Date: 2026-12-15 · Source: `alt_digit_by_position`, `altgr_still_types`, `ctrl_
 
 ### Quick Look loads off the loop
 
-Quick Look's reads (a thumbnail's decode, a text head, the mount table, the link walk of `through_remote`) ran on the event loop, so a spun-down or dying local disk froze the bar. They now run on one short-lived thread, `alpheus-preview` (`crates/alpheus-launcher/src/files/preview/mod.rs`), started only while Quick Look is on and the selection names a file that is not loaded, and ending as soon as it has read. The owner approved this thread on 2026-12-16, against the plan's "no new thread".
+Quick Look's reads (a thumbnail's decode, a text head, the mount table, the link walk of `through_remote`) ran on the event loop, so a spun-down or dying local disk froze the bar. They now run on one short-lived thread, `alpheus-preview` (`crates/alpheus-launcher/src/files/preview/loader.rs`), started only while Quick Look is on and the selection names a file that is not loaded, and ending as soon as it has read. The owner approved this thread on 2026-12-16, against the plan's "no new thread".
 
 One loader at a time, behind its own flag (`LOADER_RUNNING`, cleared before the result is delivered, as the scan's flags are): a request while one runs spawns nothing. Every request carries a generation; the result comes back as `Mail::Preview` and is adopted only if it is the latest request's and the pane still waits for it. A stale result is dropped and, if a request is waiting, starts the next load. The pane shows an ellipsis meanwhile, the mount table is read once per loader run, and the file's path is checked against it again at load time (a file that moved behind a network mount since the scan, or a table that cannot be read, gets no text head).
 
@@ -2859,7 +2859,7 @@ The launcher lists GTK's `recently-used.xbel` and builds nothing of its own: the
 
 Why: the cost of the feature must be nothing while the box is closed (no thread, timer, descriptor or buffer), and a 200 KB read once per open is cheaper than anything that would keep an index fresh. The recent files come as their own delivery after the catalog, so the app list never waits on the xbel or a `stat`. The price is that a dead local mount can slow the scan thread, which the launcher already tolerates, and that a file saved while the box is open is missing until the next open.
 
-Date: 2026-12-16 · Source: `reads_marks_and_stats`, `a_file_over_4_mib_is_not_read`, `an_xbel_on_a_remote_mount_is_not_read`, `a_link_into_a_remote_mount_is_remote` (`crates/alpheus-launcher-kit/src/files/recent/tests.rs`), `a_stale_files_delivery_is_dropped_once_the_open_has_its_own` (`crates/alpheus-daemon/src/features/launcher/host/tests.rs`), `the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`)
+Date: 2026-12-16 · Source: `reads_marks_and_stats`, `a_file_over_4_mib_is_not_read`, `an_xbel_on_a_remote_mount_is_not_read`, `a_link_into_a_remote_mount_is_remote` (`crates/alpheus-launcher-kit/src/files/tests/recent.rs`), `a_stale_files_delivery_is_dropped_once_the_open_has_its_own` (`crates/alpheus-daemon/src/features/launcher/host/tests.rs`), `the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`)
 
 ### The query history is opt-in and kept apart from the frecency
 
@@ -2871,7 +2871,7 @@ Why not the frecency file: its guardrail ("ids and numbers only") is worth more 
 
 The history is read and written on the loop, like the frecency `History`: a hung NFS state directory would stall `Ctrl+R`, as it would the frecency. A crash temporary (`.launcher-queries.<pid>`) whose pid was reused by a live process survives until that process ends.
 
-Date: 2026-12-16 · Source: `keeps_table`, `off_creates_no_file`, `saved_0600_and_atomic` (`crates/alpheus-launcher/src/queries/tests.rs`), `a_query_starting_with_a_prefix_character_is_never_recorded` (`crates/alpheus-launcher/src/model/files/tests.rs`), `the_query_history_is_written_only_by_queries_rs`, `the_query_history_logs_a_fixed_word` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`)
+Date: 2026-12-16 · Source: `keeps_table`, `off_creates_no_file`, `saved_0600_and_atomic` (`crates/alpheus-launcher/src/state/queries/tests.rs`), `a_query_starting_with_a_prefix_character_is_never_recorded` (`crates/alpheus-launcher/src/state/launcher/tests/files.rs`), `the_query_history_is_written_only_by_queries_rs`, `the_query_history_logs_a_fixed_word` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`)
 
 ### Open folder is one watched `gdbus`, and it falls back on `open`
 
@@ -2914,13 +2914,13 @@ by tag it gets a new entry under a fresh id, and a `CloseNotification` on them i
 warning's click also checks, before the click is applied, that the id is the shell's own notice, so a
 peer's entry never cancels the power off, and a peer's repeat never merges into one of the shell's.
 
-Date: 2026-12-17 · Source: tests in `session_bus/notifications/tests.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`crates/alpheus-notify/src/notify/center/tests/intake.rs`)
+Date: 2026-12-17 · Source: tests in `crates/alpheus-session-bus/src/notify/tests/notifications.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`crates/alpheus-notify/src/notify/center/tests/intake.rs`)
 
 ### A window's class never stands for its app
 
 A window's class is the app id its client chose: nothing proves it is the app of the same name. A window linked to an installed app through its class (or `StartupWMClass`, or the `Exec` binary) is still found by the app's name, but it takes none of the app's standing: no frecency, no typed-whole rank, a class score capped at the app's, and in a tie it comes after the App row, so Enter on the app's name launches the app. To reach the open window, go down one row or use the Windows mode. A window that matches the query by its own title ranks by that title, as before: if that scores better than the app's row, it ranks first. Its card shows the window's own class, never the app's name.
 
-Date: 2026-12-17 · Source: `a_window_linked_to_an_app_by_its_class_ranks_below_the_app`, `a_window_cannot_pass_the_app_it_claims_through_its_class_or_frecency`, `a_class_that_matches_better_than_the_app_does_not_lift_the_window_over_it` (`crates/alpheus-launcher/src/matching/tests.rs`), `the_window_card_shows_its_own_class_never_the_linked_apps_name` (`view/panel/launcher/tests.rs`)
+Date: 2026-12-17 · Source: `a_window_linked_to_an_app_by_its_class_ranks_below_the_app`, `a_window_cannot_pass_the_app_it_claims_through_its_class_or_frecency`, `a_class_that_matches_better_than_the_app_does_not_lift_the_window_over_it` (`crates/alpheus-launcher/src/matching/tests/ranker.rs`), `the_window_card_shows_its_own_class_never_the_linked_apps_name` (`view/panel/tests/launcher.rs`)
 
 ### Every stream that records the microphone lights it
 
@@ -3009,7 +3009,7 @@ Date: 2026-12-22 · Source: `shell/host/tests.rs` (every sequence of up to four 
 
 ### One session bus, one fan-out
 
-`SessionConn` (`session_bus/conn.rs`) owns the one session-bus connection and every client on it (the tray's watcher, host and menu, the portal's follower, the media module, the notifications server, the failed-units count); `startup/bus/` opens it at the first client that needs it, with or without the tray module, and never reconnects it. One `bus_output` fans out what it delivers, in the order of `BUS_ORDER` (`startup/bus/order.rs`, test `bus_order_is_the_documented_order`). The old `Tray` and `SessionLink` each owned a connection and a fan-out (`tray_output`, `link_output`).
+`SessionConn` (`crates/alpheus-session-bus/src/conn/session_conn.rs`) owns the one session-bus connection and every client on it (the tray's watcher, host and menu, the portal's follower, the media module, the notifications server, the failed-units count); `startup/bus/` opens it at the first client that needs it, with or without the tray module, and never reconnects it. One `bus_output` fans out what it delivers, in the order of `BUS_ORDER` (`startup/bus/order.rs`, test `bus_order_is_the_documented_order`). The old `Tray` and `SessionLink` each owned a connection and a fan-out (`tray_output`, `link_output`).
 
 Behaviour changes of batch N1, each deliberate. A closed bus is handled first, as the link's fan-out did, not after the portal's mode as the tray's did: it drops the connection, so every later step (the icons, the menu, the refreshes) sees the final state; the only visible difference is the order of two log lines when a mode change and a close arrive in one batch. The log lines keep their words ("on the tray's session bus" when the tray module carries the connection, "on the bar's session bus" otherwise; the portal says nothing of a close the tray carried), because the headless suite reads them. The link's clients are now started like the tray's: their first calls are flushed and what the flush drained is routed at once, not left for the next read. A signal reaches the notifications server, then the media module, then the failed-units count (the tray's order; the link's put the count before the media, and the two claim disjoint signals). One timer and one deferred-idle claim serve the whole bus, where the tray and the link had one each. With the tray module on and its bus unavailable, nobody gets a bus, as before; with it off, the first client opens it, as before.
 

@@ -12,6 +12,12 @@
 
 #[path = "support/code.rs"]
 mod code;
+#[path = "support/dbus_lists.rs"]
+mod dbus_lists;
+#[path = "support/launcher_kit_lists.rs"]
+mod launcher_kit_lists;
+#[path = "support/osd_lists.rs"]
+mod osd_lists;
 #[path = "support/quick_lists.rs"]
 mod quick_lists;
 #[path = "support/thread_lists.rs"]
@@ -20,6 +26,9 @@ use code::{
     assert_placeholders_reached, both_bodies, function_body, log_calls, panicking_index, production_code, production_code_without_comments,
     without_comments,
 };
+use dbus_lists::DBUS_FILES;
+use launcher_kit_lists::{CLIPBOARD_NO_PANIC_NO_LOG, KILL_LIST_PURE};
+use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 
@@ -35,23 +44,28 @@ use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Top
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::SourceConfig};
 use alpheus_config::panels::quick_config::{PowerEntryConfig, QuickConfig};
-use alpheus_launcher::model::{Activation, Launcher, Outcome};
-use alpheus_launcher::{matching::Mode, run::Launch, run::perform};
-use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
-use alpheus_launcher_kit::sources::{Entries, SourceEntry};
-use alpheus_launcher_kit::{history::History, scan::Catalog};
+use alpheus_launcher::state::{activation::Activation, launcher::Launcher, outcome::Outcome};
+use alpheus_launcher::{matching::mode::Mode, run::launch::Launch, run::perform::perform};
+use alpheus_launcher_kit::desktop::{desktop_action::DesktopAction, desktop_entry::DesktopEntry};
+use alpheus_launcher_kit::sources::{entries::Entries, source_entry::SourceEntry};
+use alpheus_launcher_kit::{scan::catalog::Catalog, usage::history::History};
 use alpheus_popups::power::{menu::Power, power_action::PowerAction, power_entry::PowerEntry};
-use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
-use alpheus_session_bus::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
-use alpheus_session_bus::session_bus::{
+use alpheus_session_bus::follow::appearance::SETTING_RULE;
+use alpheus_session_bus::wire::call::{Call, method::Method as TrayMethod};
+use alpheus_session_bus::wire::messages::{DBUS_NAME_FLAG_DO_NOT_QUEUE, NOTIFICATIONS_NAME_FLAGS, message};
+use alpheus_session_bus::wire::names::{
     APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, NOTIFICATIONS_NAME, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE, SYSTEMD_MANAGER,
     SYSTEMD_NAME, SYSTEMD_PATH, WATCHER_NAME,
 };
 use alpheus_sources::bluetooth::{act::act_method::ActMethod, bt_device::BtDevice, bt_state::BtState};
 use alpheus_sources::network::{link::Link, net_state::NetState, reach::Reach};
 use alpheus_sources::{resources::sample::Sample, sound::sound_state::SoundState};
-use alpheus_sources_dbus::dbus::bt_act::{AGENT_PATH, CAPABILITY};
-use alpheus_sources_dbus::dbus::dbusrs_bus::{LOGIN1_RULE, MATCH_RULES, Method, WIFI_RULES};
+use alpheus_sources_dbus::bluetooth::bt_act::AGENT_PATH;
+use alpheus_sources_dbus::bluetooth::bt_act::CAPABILITY;
+use alpheus_sources_dbus::wire::dbusrs_bus::method::Method;
+use alpheus_sources_dbus::wire::dbusrs_bus::rules::LOGIN1_RULE;
+use alpheus_sources_dbus::wire::dbusrs_bus::rules::MATCH_RULES;
+use alpheus_sources_dbus::wire::dbusrs_bus::rules::WIFI_RULES;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, PowerState};
 use std::path::{Path, PathBuf};
@@ -573,7 +587,7 @@ fn no_acting_systemd1_method_in_the_daemon() {
     let mut seen = 0;
     for (path, text) in source_files() {
         let name = relative_path(&path);
-        if !(name.starts_with("alpheus-sources-dbus/dbus/") || name.starts_with("features/")) {
+        if !(name.starts_with("alpheus-sources-dbus/") || name.starts_with("features/")) {
             continue;
         }
         seen += 1;
@@ -609,13 +623,15 @@ fn no_acting_systemd1_method_in_the_daemon() {
         }
         // `Subscribe` is built in `dbusrs_bus/mod.rs` and driven from `units.rs`, nowhere else (the
         // test-only fake answers it).
-        let allowed = ["dbusrs_bus/mod.rs", "units.rs", "mod.rs", "fake.rs"].map(|f| format!("alpheus-sources-dbus/dbus/{f}"));
+        let allowed = ["wire/dbusrs_bus/mod.rs", "machine/units_link.rs", "wire/bus.rs", "fake/fake_bus.rs"]
+            .map(|f| format!("alpheus-sources-dbus/{f}"));
         if !allowed.contains(&name) {
             assert!(!prod.contains("subscribe_units("), "{name} subscribes to systemd");
         }
     }
-    assert!(seen >= 10, "alpheus-sources-dbus/dbus/ and features/ were not found: {seen} files");
-    let units = source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/units.rs").expect("units.rs").1;
+    assert!(seen >= 10, "alpheus-sources-dbus/ and features/ were not found: {seen} files");
+    let units = |(p, _): &(PathBuf, String)| relative_path(p).starts_with("alpheus-sources-dbus/machine/units");
+    let units: String = source_files().into_iter().filter(units).map(|(_, t)| t).collect();
     let prod = production_code(&units);
     assert!(!prod.contains("get_all(") && !prod.contains("\"Environment\""), "units.rs reads one property, never GetAll");
     assert_eq!(prod.matches("get_u32(").count(), 1, "one read");
@@ -861,7 +877,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     assert!(dispatch < drain, "drained after the dispatch returns, never inside it: {run}");
 }
 
-/// The settle rounds (session_bus/conn.rs) stop after `SETTLE_ROUNDS`, and
+/// The settle rounds (conn/session_conn.rs) stop after `SETTLE_ROUNDS`, and
 /// what the last round's flush drained waits in the bus's `ready`, which no fd event announces (the
 /// socket was read already). After every callback, `bus_sync` routes it from one idle read.
 /// libdbus's flush reads only when its write has to wait, so no private bus builds that
@@ -955,7 +971,7 @@ fn popup_close_resets_tooltip_owner_for_a_closed_tooltip() {
 /// a line — the line is one argv element.
 #[test]
 fn only_the_runners_capture_and_never_through_a_shell() {
-    let mut runner = None;
+    let mut runner: Option<String> = None;
     let mut shield = None;
     for (p, t) in source_files() {
         let name = relative_path(&p);
@@ -964,7 +980,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
             assert!(
                 matches!(
                     name.as_str(),
-                    "alpheus-launcher-kit/sources.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"
+                    "alpheus-launcher-kit/sources/capture.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"
                 ),
                 ".capture( in {name}: it blocks"
             );
@@ -976,16 +992,16 @@ fn only_the_runners_capture_and_never_through_a_shell() {
                 ".run_silent( in {name}: it blocks"
             );
         }
-        if name == "alpheus-launcher-kit/sources.rs" {
-            runner = Some(prod);
+        if name.starts_with("alpheus-launcher-kit/sources/") {
+            runner = Some(runner.take().unwrap_or_default() + &prod);
         } else if name == "alpheus-shield/shield/run/mod.rs" {
             shield = Some(prod);
         }
     }
-    let runner = runner.expect("alpheus-launcher-kit/sources.rs");
+    let runner = runner.expect("alpheus-launcher-kit/sources/");
     assert!(runner.contains(".capture("), "the runner reads through the executor");
     for never in ["shell_argv", "\"sh\"", "\"-c\"", "spawn("] {
-        assert!(!runner.contains(never), "{never} in alpheus-launcher-kit/sources.rs");
+        assert!(!runner.contains(never), "{never} in alpheus-launcher-kit/sources/");
     }
     // The Shield runner: a configured argv through `capture`, on its own worker
     // thread (`thread::Builder` is its one way to start it), never a shell and never a detached spawn.
@@ -1201,16 +1217,16 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // its calls is pending.
         ("startup/bus/mod.rs", "Generic::new", 1),
         // The scan: started at open, ends once its catalog is delivered.
-        ("alpheus-launcher-kit/scan/mod.rs", "thread::Builder", 1),
+        ("alpheus-launcher-kit/scan/spawn.rs", "thread::Builder", 1),
         // Quick Look's loader (owner's decision, 2026-12-16; "Quick Look loads off the loop" in `docs/decisions.md`): one short-lived thread, behind its running flag.
-        ("alpheus-launcher/files/preview/mod.rs", "thread::Builder", 1),
+        ("alpheus-launcher/files/preview/loader.rs", "thread::Builder", 1),
         // The Tools menu's reader: one short-lived thread per read of states or of a `choices_cmd`, while the menu is open.
-        ("alpheus-launcher/tools/read/mod.rs", "thread::Builder", 1),
+        ("alpheus-launcher/tools/read/spawn.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
         // while one of them is open, released once neither is, except after a launcher close, which
         // keeps it (no wake-up; see "The launcher keeps its keyboard after a close" in
         // `docs/decisions.md`). The binding call itself is made in
-        // `alpheus-paint` (`overlay::keyboard_with_repeat`, shared with the control center's
+        // `alpheus-paint` (`overlay::repeat::keyboard_with_repeat`, shared with the control center's
         // surface): a direct call in the daemon (`get_keyboard`) is in no row and fails, and the
         // helper's one use stays here.
         ("shell/popup/keyboard.rs", "keyboard_with_repeat", 1),
@@ -1243,7 +1259,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
         ("features/wallpaper/app/mod.rs", "thread::Builder", 1),
         // The bar's sources (compositor, sound; D-Bus).
-        ("alpheus-sources-dbus/dbus/mod.rs", "thread::Builder", 1),
+        ("alpheus-sources-dbus/session/start.rs", "thread::Builder", 1),
         ("alpheus-sources/supervise/source.rs", "thread::Builder", 1),
     ];
     let mut found: Vec<(String, &str, usize)> = Vec::new();
@@ -1261,13 +1277,13 @@ fn nothing_resident_while_the_launcher_is_closed() {
     expected.sort();
     assert_eq!(found, expected, "a thread, timer, fd watch or keyboard outside the reviewed list");
     // The row above counts the helper's name, so a rename (`use … keyboard_with_repeat as bind`) would
-    // keep the count at one while hiding the call: every mention is the path `overlay::keyboard_with_repeat`, never renamed with `as`.
+    // keep the count at one while hiding the call: every mention is the path `overlay::repeat::keyboard_with_repeat`, never renamed with `as`.
     for (p, t) in source_files() {
         let prod = production_code(&t);
         assert_eq!(
             prod.matches("keyboard_with_repeat").count(),
-            prod.matches("overlay::keyboard_with_repeat").count(),
-            "keyboard_with_repeat named other than as overlay::keyboard_with_repeat (an alias) in {}",
+            prod.matches("overlay::repeat::keyboard_with_repeat").count(),
+            "keyboard_with_repeat named other than as overlay::repeat::keyboard_with_repeat (an alias) in {}",
             relative_path(&p)
         );
         assert!(!prod.contains("keyboard_with_repeat as"), "keyboard_with_repeat renamed with `as` in {}", relative_path(&p));
@@ -1291,7 +1307,7 @@ fn the_painting_crate_starts_no_thread_timer_watch_or_command() {
         }
         binds += prod.matches("get_keyboard").count();
     }
-    assert_eq!(binds, 1, "the keyboard is bound in one place in alpheus-paint (overlay::keyboard_with_repeat)");
+    assert_eq!(binds, 1, "the keyboard is bound in one place in alpheus-paint (overlay::repeat::keyboard_with_repeat)");
 }
 
 /// D-Bus only in src/sources/ and src/features/ (like the compositor's sockets), through one
@@ -1306,8 +1322,8 @@ fn d_bus_is_confined_to_sources_and_read_only() {
         }
         // bt_act/mod.rs, Bluetooth's acting connection, has its own guardrail, below.
         // alpheus-quick/layout/draw.rs spells "Reboot" as a session button label, not as a method.
-        if (name.starts_with("alpheus-sources-dbus/dbus/") || name.starts_with("features/"))
-            && name != "alpheus-sources-dbus/dbus/bt_act/mod.rs"
+        if (name.starts_with("alpheus-sources-dbus/") || name.starts_with("features/"))
+            && name != "alpheus-sources-dbus/bluetooth/bt_act/mod.rs"
             && name != "alpheus-quick/layout/draw.rs"
         {
             let prod = production_code(&t);
@@ -1350,11 +1366,8 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             "Subscribe"
         ]
     );
-    let file = source_files()
-        .into_iter()
-        .find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/dbusrs_bus/mod.rs")
-        .expect("dbusrs_bus/mod.rs")
-        .1;
+    let connection = |(p, _): &(PathBuf, String)| relative_path(p).starts_with("alpheus-sources-dbus/wire/dbusrs_bus/");
+    let file: String = source_files().into_iter().filter(connection).map(|(_, t)| t).collect();
     // The counts are of calls, so they are read from the code alone; the forbidden names below keep
     // the comments, as every word list does.
     let code = production_code_without_comments(&file);
@@ -1406,18 +1419,6 @@ fn d_bus_is_confined_to_sources_and_read_only() {
     assert!(LOGIN1_RULE.starts_with("type='signal',"), "{LOGIN1_RULE}");
 }
 
-/// The files that may name the `dbus` crate: the system bus's, the acting connections of Bluetooth
-/// (`bt_act/mod.rs`) and the charge limit (`features/battery/charge/act/mod.rs`), and the tray's four (connection, codec, watcher, router).
-const DBUS_FILES: [&str; 7] = [
-    "alpheus-sources-dbus/dbus/dbusrs_bus/mod.rs",
-    "alpheus-sources-dbus/dbus/bt_act/mod.rs",
-    "alpheus-sources-dbus/dbus/charge/act/mod.rs",
-    "alpheus-session-bus/session_bus/bus/mod.rs",
-    "alpheus-session-bus/session_bus/codec/mod.rs",
-    "alpheus-session-bus/session_bus/watcher.rs",
-    "alpheus-session-bus/session_bus/router.rs",
-];
-
 /// Bluetooth's acting connection: the
 /// only D-Bus file that changes anything, and only through the pinned
 /// `ActMethod` list; one builder, one sender, auto-start off; never a name
@@ -1441,8 +1442,11 @@ fn the_bluetooth_connection_acts_only_through_act_method() {
             "UnregisterAgent"
         ]
     );
-    let file =
-        source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/bt_act/mod.rs").expect("bt_act/mod.rs").1;
+    let file = source_files()
+        .into_iter()
+        .find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/bluetooth/bt_act/mod.rs")
+        .expect("bt_act/mod.rs")
+        .1;
     // The counts are of calls, so they are read from the code alone; the forbidden names below keep
     // the comments, as every word list does.
     let code = production_code_without_comments(&file);
@@ -1493,8 +1497,11 @@ fn the_bluetooth_connection_acts_only_through_act_method() {
 #[test]
 fn the_bluetooth_connection_serves_only_the_agent() {
     assert_eq!((AGENT_PATH, CAPABILITY), ("/org/alpheus/bluetooth/agent", "KeyboardDisplay"));
-    let file =
-        source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/bt_act/mod.rs").expect("bt_act/mod.rs").1;
+    let file = source_files()
+        .into_iter()
+        .find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/bluetooth/bt_act/mod.rs")
+        .expect("bt_act/mod.rs")
+        .1;
     let prod = production_code_without_comments(&file);
     assert_eq!(prod.matches("method_return(").count(), 1);
     assert_eq!(prod.matches(".error(").count(), 1);
@@ -1521,9 +1528,9 @@ fn tray_d_bus_is_confined_and_allowlisted() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         if uses_crate(&t, "dbus_crossroads") {
-            assert_eq!(name, "alpheus-session-bus/session_bus/watcher.rs", "dbus-crossroads used in {name}");
+            assert_eq!(name, "alpheus-session-bus/tray/watcher.rs", "dbus-crossroads used in {name}");
         }
-        if !name.starts_with("alpheus-session-bus/session_bus/") {
+        if !name.starts_with("alpheus-session-bus/") {
             continue;
         }
         tray_files += 1;
@@ -1557,7 +1564,7 @@ fn tray_d_bus_is_confined_and_allowlisted() {
         }
     }
     assert!(tray_files >= 2, "the tray's sources were not found");
-    assert_eq!(built, ["alpheus-session-bus/session_bus/bus/mod.rs"], "every tray call is built by bus::message, from a Call");
+    assert_eq!(built, ["alpheus-session-bus/wire/messages.rs"], "every tray call is built by bus::message, from a Call");
     let names: Vec<&str> = TrayMethod::ALL.iter().map(|m| m.name()).collect();
     assert_eq!(
         names,
@@ -1639,7 +1646,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     let get = message(&Call::Get {
         destination: ":1.9".into(),
         path: SYSTEMD_PATH.into(),
-        property: alpheus_session_bus::session_bus::bus::Property::NFailedUnits,
+        property: alpheus_session_bus::wire::call::property::Property::NFailedUnits,
     });
     assert_eq!(get.read2::<&str, &str>().unwrap(), (SYSTEMD_MANAGER, "NFailedUnits"), "one property");
     assert!(!get.get_auto_start(), "never starts the manager");
@@ -1647,11 +1654,8 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     assert_eq!(sub.destination().as_deref(), Some(":1.9"), "to its unique name, never the well-known one");
     assert!(!sub.get_auto_start());
     assert_eq!(SYSTEMD_NAME, "org.freedesktop.systemd1");
-    let file = source_files()
-        .into_iter()
-        .find(|(p, _)| relative_path(p) == "alpheus-session-bus/session_bus/user_units/mod.rs")
-        .expect("app/mod.rs")
-        .1;
+    let file =
+        source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-session-bus/follow/user_units.rs").expect("app/mod.rs").1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "failed/app.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call(") && !prod.contains("get_all") && !prod.contains("GetAll"), "one Get, built by bus::message");
@@ -2052,12 +2056,12 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 for c in "6*7".chars() {
                     l.key(Key::Char(c));
                 }
-                assert_eq!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::Source::Calc));
+                assert_eq!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::source::Source::Calc));
                 let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on the calculator row activates nothing") };
                 let fake = FakeExecutor::new();
                 fake.ok("wl-copy", "");
                 let ctx = Launch::new(RunContext { exec: &fake, spawner, path_dirs: &copy_dirs }, None);
-                assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::Done::Close));
+                assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::done::Done::Close));
                 assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
                 assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
                 let spy = ArgvSpy::default();
@@ -2085,12 +2089,12 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 l
             };
             let mut l = fresh();
-            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::Source::Symbol(_))));
+            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::source::Source::Symbol(_))));
             let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on an emoji row activates nothing") };
             let fake = FakeExecutor::new();
             fake.ok("wl-copy", "");
             let ctx = Launch::new(RunContext { exec: &fake, spawner, path_dirs: &copy_dirs }, None);
-            assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::Done::Close));
+            assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::done::Done::Close));
             assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
             assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
             let spy = ArgvSpy::default();
@@ -2116,18 +2120,18 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 l.key(Key::Char(c));
             }
             // Type is reached only from a symbol row, whatever the mode or the query.
-            let on_symbol = matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::Source::Symbol(_)));
+            let on_symbol = matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::source::Source::Symbol(_)));
             if let Outcome::Activate(a) = l.key(Key::ShiftEnter) {
                 assert!(on_symbol || !format!("{a:?}").starts_with("Type"), "{mode:?} {query:?}: Type from a row that is no symbol");
             }
             for i in 0..l.results.len() {
                 for secondary in [false, true] {
                     let source = l.results[i].source;
-                    let is_calc = source == alpheus_launcher::matching::Source::Calc;
+                    let is_calc = source == alpheus_launcher::matching::source::Source::Calc;
                     let o = l.click(i, secondary);
                     let copies = matches!(&o, Outcome::Activate(a) if format!("{a:?}").starts_with("Copy"));
                     assert!(
-                        !copies || is_calc || matches!(source, alpheus_launcher::matching::Source::Symbol(_)),
+                        !copies || is_calc || matches!(source, alpheus_launcher::matching::source::Source::Symbol(_)),
                         "{mode:?} {query:?}: Copy from a result that is neither the calculator nor an emoji"
                     );
                     if is_calc {
@@ -2293,15 +2297,11 @@ fn the_notification_server_has_no_panicking_path() {
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
     assert!(!common_sources(&["dnd_file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd_file.rs");
-    let bus = text("alpheus-session-bus/session_bus/bus/mod.rs");
+    let bus = text("alpheus-session-bus/wire/messages.rs");
     let start = bus.find("pub fn notify_reply").expect("the notification builders in bus.rs");
-    let end = bus.find("pub fn session_address").expect("the builders end before session_address");
+    let end = bus.find("pub mod testing").expect("the builders end before the test helpers");
     assert!(!panics(&bus[start..end]), "a panicking call in bus.rs's notification builders");
 }
-
-/// The OSD's three files, each checked by the guardrails below; every entry must name a file
-/// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const OSD_FILES: &[&str] = &files::OSD_FILES;
 
 /// The OSD reads sysfs and shows, nothing else. Its three files
 /// write no file, create nothing, change no permission, make no raw system call (no `libc::`, no
@@ -2556,14 +2556,22 @@ fn only_bt_app_and_bt_act_name_btact() {
         }
     }
     naming.sort();
-    assert_eq!(naming, ["alpheus-sources-dbus/dbus/bt_act/mod.rs", "features/quick/app/mod.rs", "features/quick/bt_app.rs"]);
+    assert_eq!(
+        naming,
+        [
+            "alpheus-sources-dbus/bluetooth/bt_act/bt_event.rs",
+            "alpheus-sources-dbus/bluetooth/bt_act/mod.rs",
+            "features/quick/app/mod.rs",
+            "features/quick/bt_app.rs"
+        ]
+    );
 }
 
 /// No panic in the panel readers (the D-Bus thread's): bounded, cleaned, never unwrapped.
 #[test]
 fn the_panel_readers_have_no_panicking_path() {
     let files = source_files();
-    for name in ["alpheus-sources-dbus/dbus/wifi/mod.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs"] {
+    for name in ["alpheus-sources-dbus/nm/wifi/mod.rs", "alpheus-sources-dbus/nm/vpn/mod.rs"] {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3143,13 +3151,13 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     let files = source_files();
     let production_of =
         |name: &str| production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-    for name in ["alpheus-launcher-kit/processes/mod.rs", "features/processes/app/mod.rs", "alpheus-compositor/sessions/peer.rs"] {
+    for name in KILL_LIST_PURE.iter().copied().chain(["features/processes/app/mod.rs", "alpheus-compositor/sessions/peer.rs"]) {
         let production = production_of(name);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    for name in ["alpheus-launcher-kit/processes/mod.rs", "alpheus-compositor/sessions/peer.rs"] {
+    for name in KILL_LIST_PURE.iter().copied().chain(["alpheus-compositor/sessions/peer.rs"]) {
         let production = production_of(name);
         for p in ["log(", "log::write", "alpheus_base::log", "println!", "dbg!"] {
             assert!(!production.contains(p), "{p} in {name}'s production code: it logs nothing");
@@ -3287,18 +3295,6 @@ fn the_join_hooks_are_filled_in() {
     assert!(tab.contains("slug: \"diagnostics\""), "the control center has no tab with the slug alpheus-launch passes");
 }
 
-/// The clipboard history's pure files (and `control.rs`, which never logs either) run on each copy and must never panic (a boundary panic's
-/// message embeds the text), slice a string by range nor log (a copy is private). Production code
-/// only; Tasks 2 and 3 append theirs.
-const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &[
-    "alpheus-launcher-kit/clipboard/history/mod.rs",
-    "alpheus-launcher-kit/clipboard/offer/mod.rs",
-    "features/clipboard/control.rs",
-    "features/clipboard/device/mod.rs",
-    "features/clipboard/mod.rs",
-    "alpheus-launcher-kit/clipboard/mod.rs",
-];
-
 #[test]
 fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
     assert_listed(
@@ -3435,7 +3431,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let production = production_code(&t);
-        if name == "alpheus-launcher-kit/clipboard/offer/mod.rs" {
+        if name == "alpheus-launcher-kit/clipboard/offer/mime.rs" {
             let mut rest = production.clone();
             let start = rest.find("pub const SENSITIVE").expect("SENSITIVE");
             let end = start + rest[start..].find("];").expect("end of SENSITIVE") + 2;
@@ -3458,7 +3454,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
 #[test]
 fn the_bluetooth_d_bus_files_have_no_panicking_path() {
     let files = source_files();
-    for name in ["alpheus-sources-dbus/dbus/bluetooth/bt.rs", "alpheus-sources-dbus/dbus/bt_act/mod.rs"] {
+    for name in ["alpheus-sources-dbus/bluetooth/bt.rs", "alpheus-sources-dbus/bluetooth/bt_act/mod.rs"] {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -4399,12 +4395,12 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("features/displays/app/mod.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("alpheus-sources/sound/pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         (
-            "alpheus-session-bus/session_bus/codec/mod.rs",
+            "alpheus-session-bus/codec/values.rs",
             "{what}: {e}",
             "a `CallError::BadReply` whose text only `CallError::word` reaches the log from",
         ),
         (
-            "alpheus-session-bus/session_bus/bus/mod.rs",
+            "alpheus-session-bus/wire/messages.rs",
             "tray call {method:?} to {destination} {path}: {e}",
             "a panic message: the hook never prints one",
         ),
@@ -4445,7 +4441,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
     }
     // The two catch sites keep only the word "panic" (the hook already logged the thread and the place).
     let files = source_files();
-    for name in ["alpheus-sources/supervise/source.rs", "alpheus-sources-dbus/dbus/run.rs"] {
+    for name in ["alpheus-sources/supervise/source.rs", "alpheus-sources-dbus/session/run.rs"] {
         let code =
             production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         assert!(code.contains("panicked = true;") && code.contains("\"panic\""), "{name}: a caught panic is logged as the word `panic`");
@@ -4506,7 +4502,7 @@ fn the_vpn_logs_name_no_profile() {
         "alpheus-quick/details/vpn/listed.rs",
         "alpheus-quick/details/vpn/outcome.rs",
         "alpheus-quick/details/vpn/pick.rs",
-        "alpheus-sources-dbus/dbus/vpn/mod.rs",
+        "alpheus-sources-dbus/nm/vpn/mod.rs",
         "features/quick/app/mod.rs",
     ] {
         let prod = src(name);
@@ -4693,7 +4689,7 @@ fn the_clipboard_shutdown_wipes_pins_too() {
 /// never through a shell alpheus builds; and each shape is reached.
 #[test]
 fn every_tool_run_is_a_configured_argv_with_the_choice_whole() {
-    use alpheus_launcher::tools::{Catalog as ToolsCatalog, Context};
+    use alpheus_launcher::tools::catalog::{Catalog as ToolsCatalog, context::Context};
     let text = r#"
 [[tools.category]]
 name = "Nix"

@@ -20,7 +20,9 @@ use std::time::Instant;
 
 use alpheus_common::theme::Roles;
 use alpheus_paint::fonts::Fonts;
-use alpheus_paint::overlay::{Scrim, ScrimFill, keyboard_with_repeat};
+use alpheus_paint::overlay::repeat::keyboard_with_repeat;
+use alpheus_paint::overlay::scrim::Scrim;
+use alpheus_paint::overlay::scrim_fill::ScrimFill;
 use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState, FrameCallbackData};
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};

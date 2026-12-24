@@ -1,0 +1,40 @@
+# The session bus's tree by role (2026-12-24): alpheus-session-bus's one `session_bus` module went under six role folders,
+# and each public type has its file. `wire/` is the connection and what crosses it (`names.rs`, `call/` with `Call`,
+# `Method`, `Property`, `CallId` and `CallError`, `outbox.rs`, `incoming.rs`, `messages.rs`, `address.rs`,
+# `session_bus.rs`); `codec/` is what a message decodes to (`reply.rs`, `signal.rs`, `inbound.rs`, `values.rs`, `label.rs`,
+# `menu/`); `tray/` is the watcher, the items and their host (`items/`), the menu session, the icons and the router;
+# `follow/` is what the bar follows as a client (`mpris/`, `user_units.rs`, `appearance.rs`); `notify/` is the notification
+# server's wire; `conn/` is the one owner of the connection. Pure moves and cuts: a test's body changed only where it
+# names a path. No re-export keeps an old path: a caller names the file that owns the item.
+# This file's name sorts before `a-m-sources-dbus-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-k-…`).
+# The crate's own tests named a constant through the module that held them all; the names are `wire/names.rs`.
+[crates/alpheus-session-bus/src/]
+crate::session_bus:: => crate::wire::names::
+# The watcher's tests left their inline module: one level out, rustfmt wrote this call on one line, without its last comma.
+[crates/alpheus-session-bus/src/tray/tests/watcher.rs]
+let set = w.handle(call(WATCHER_PATH, "org.freedesktop.DBus.Properties", "Set").append3(WATCHER_INTERFACE, "ProtocolVersion", Variant(3i32),)); => let set = w.handle(call(WATCHER_PATH, "org.freedesktop.DBus.Properties", "Set").append3(WATCHER_INTERFACE, "ProtocolVersion", Variant(3i32)));
+# The daemon's tests that named the crate inside a body.
+[crates/alpheus-daemon/src/features/failed/tests.rs]
+alpheus_session_bus::session_bus::hosting::Host => alpheus_session_bus::conn::hosting::Host
+[crates/alpheus-daemon/src/features/notify/server/tests.rs]
+bus::testing:: => messages::testing::
+[crates/alpheus-daemon/tests/appearance_private_bus.rs]
+use alpheus_session_bus::session_bus::{APPEARANCE_NAMESPACE => use alpheus_session_bus::wire::names::{APPEARANCE_NAMESPACE
+# The daemon's guards read the files where they are. A row that named a file names the file its piece was cut to: the
+# call's one builder, the notification builders and the panic message are in `wire/messages.rs` (they end where its test
+# helpers begin, as they ended at `session_address`), the bad reply's text is in `codec/values.rs`, and the tray's guard
+# reads the whole crate, which the `session_bus` folder was.
+[crates/alpheus-daemon/tests/guardrails.rs]
+"alpheus-session-bus/session_bus/codec/mod.rs", "{what}: {e}", => "alpheus-session-bus/codec/values.rs", "{what}: {e}",
+"alpheus-session-bus/session_bus/bus/mod.rs", "tray call => "alpheus-session-bus/wire/messages.rs", "tray call
+let bus = text("alpheus-session-bus/session_bus/bus/mod.rs"); => let bus = text("alpheus-session-bus/wire/messages.rs");
+let end = bus.find("pub fn session_address").expect("the builders end before session_address"); => let end = bus.find("pub mod testing").expect("the builders end before the test helpers");
+property: alpheus_session_bus::session_bus::bus::Property::NFailedUnits, => property: alpheus_session_bus::wire::call::property::Property::NFailedUnits,
+relative_path(p) == "alpheus-session-bus/session_bus/user_units/mod.rs") => relative_path(p) == "alpheus-session-bus/follow/user_units.rs")
+assert_eq!(name, "alpheus-session-bus/session_bus/watcher.rs", => assert_eq!(name, "alpheus-session-bus/tray/watcher.rs",
+if !name.starts_with("alpheus-session-bus/session_bus/") { => if !name.starts_with("alpheus-session-bus/") {
+assert_eq!(built, ["alpheus-session-bus/session_bus/bus/mod.rs"], => assert_eq!(built, ["alpheus-session-bus/wire/messages.rs"],
+[crates/alpheus-daemon/tests/guardrails_notify.rs]
+"alpheus-notify/notify/tests/", "alpheus-session-bus/session_bus/"], => "alpheus-notify/notify/tests/", "alpheus-session-bus/"],
+[]

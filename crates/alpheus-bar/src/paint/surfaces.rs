@@ -15,7 +15,8 @@ use super::styles::blocks::{CLEAR, Px, fill_px, fitted_radius, opaque, over};
 use super::styles::floating::{FLOAT_RADIUS, SHADOW_ALPHA};
 use alpheus_common::theme::settings::Surface;
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_paint::masks::{CornerMask, MaskCache};
+use alpheus_paint::masks::corner_mask::CornerMask;
+use alpheus_paint::masks::mask_cache::MaskCache;
 use alpheus_paint::pixels::premultiplied;
 
 /// The share of `opacity` a ghost veil keeps: the default 0.8 gives 0.4, the mockup's look.

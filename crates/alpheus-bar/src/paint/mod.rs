@@ -35,19 +35,25 @@ use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
 use alpheus_config::bar::bar_config::FontConfig;
 #[cfg(test)]
+use alpheus_paint::border::frame::CHIP_INSET;
+#[cfg(test)]
+use alpheus_paint::border::frame::Frame;
+#[cfg(test)]
+use alpheus_paint::border::frame_ink::FrameInk;
+#[cfg(test)]
+use alpheus_paint::border::ink::Ink;
+#[cfg(test)]
 use alpheus_paint::fonts::Fonts;
 #[cfg(test)]
 use alpheus_paint::fonts::MAX_CACHE;
 #[cfg(test)]
-use alpheus_paint::fonts::{attrs, blend};
+use alpheus_paint::glyphs::blend::blend;
 #[cfg(test)]
-use alpheus_paint::fonts::{find_replacement, no_upright_face};
+use alpheus_paint::glyphs::inventory::{find_replacement, no_upright_face};
 #[cfg(test)]
-use alpheus_paint::frame::CHIP_INSET;
+use alpheus_paint::glyphs::shaped_glyph::attrs;
 #[cfg(test)]
-use alpheus_paint::frame::{Frame, FrameInk, Ink};
-#[cfg(test)]
-use alpheus_paint::overlay::columns;
+use alpheus_paint::overlay::cells::columns;
 #[cfg(test)]
 use alpheus_paint::pixels::fill;
 #[cfg(test)]

@@ -1,0 +1,220 @@
+//! An activation carried out: the program looked up, the command started through the executor, the use recorded.
+
+use crate::files::show::show_items;
+use crate::run::argv::{app_argv, shell_argv, tool_argv, user_argv};
+use crate::run::done::Done;
+use crate::run::launch::Launch;
+use crate::state::activation::Activation;
+use crate::state::file_action::FileAction;
+use crate::state::launcher::Launcher;
+use crate::state::queries::Queries;
+use crate::tools::catalog::builtin::builtin_action::BuiltinAction;
+use crate::tools::catalog::builtin::table::BUILTINS;
+use crate::tools::catalog::choices::Choices;
+use crate::tools::catalog::entry_kind::EntryKind;
+use crate::tools::nav::tool_action::ToolAction;
+use alpheus_bar::launch::run::{failure, focus_argv, launch, spawn};
+use alpheus_base::log::write as log;
+use alpheus_common::exec::ExecError;
+use alpheus_common::launcher_ipc::{Reply, wipe};
+use alpheus_common::scope::has_program;
+use alpheus_launcher_kit::sources::lines::run_argv;
+use alpheus_launcher_kit::usage::keys::{app_key, command_key, source_key};
+
+/// Ids only, never typed text; a save error is logged, not shown.
+/// On the event loop: one small write and a rename, no fsync (`History::save`;
+/// a crash may lose the last use, never the file).
+fn remember(l: &mut Launcher, ctx: &Launch, key: &str) {
+    let Some(path) = ctx.history_path() else { return };
+    l.history.record(key, l.now);
+    if let Err(e) = l.history.save(path) {
+        log(&format!("launcher history not saved ({})", alpheus_base::log::error_word(&e)));
+    }
+}
+
+/// The calculator's answer or a picked symbol on the copy program's stdin (never its argv, never
+/// a scope): a missing program is said, and the box stays open. A symbol is recorded by its id
+/// alone once copied; the answer never is.
+fn copy(l: &mut Launcher, ctx: &Launch, text: &str, record: Option<String>) -> Result<(), String> {
+    let (prog, args) = l.config.copy.split_first().ok_or_else(|| "copy: no program configured".to_string())?;
+    if !has_program(ctx.run().path_dirs, prog) {
+        return Err(failure(prog, ExecError::NotFound));
+    }
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    ctx.run().exec.spawn_with_input(prog, &args, &[text.as_bytes()]).map_err(|e| failure(prog, e))?;
+    if let Some(key) = record {
+        remember(l, ctx, &key);
+    }
+    Ok(())
+}
+
+/// A file row's action. Never recorded: a path is not an id the history may hold. Open folder asks
+/// the file manager (`Done::ShowFolder`); without `gdbus` it opens the parent at once.
+fn perform_file(l: &mut Launcher, index: usize, action: FileAction, ctx: &Launch) -> Result<Done, String> {
+    let gone = || "the list changed: try again".to_string();
+    let file = l.recent.as_ref().and_then(|r| r.get(index)).ok_or_else(gone)?.clone();
+    match action {
+        FileAction::Open => launch(ctx.run(), l.config.open.iter().cloned().chain([file.path]).collect())?,
+        FileAction::OpenFolder if has_program(ctx.run().path_dirs, "gdbus") => {
+            return Ok(Done::ShowFolder(show_items(&file, &l.config, ctx.run().spawner)));
+        }
+        FileAction::OpenFolder if l.config.open.is_empty() => return Err(failure("gdbus", ExecError::NotFound)),
+        FileAction::OpenFolder => launch(ctx.run(), l.config.open.iter().cloned().chain([file.parent().to_string()]).collect())?,
+        FileAction::CopyPath => copy(l, ctx, &file.path, None)?,
+        FileAction::CopyName => copy(l, ctx, file.name(), None)?,
+        FileAction::User(n) => {
+            let run = &l.config.files.actions.get(n).ok_or_else(gone)?.run;
+            launch(ctx.run(), user_argv(run, &file))?;
+        }
+    }
+    Ok(Done::Close)
+}
+
+/// A picked symbol to type: the program is looked up while the box is open (a missing one is said
+/// and the box stays), the pick is recorded, and nothing is spawned here; the glue closes the
+/// box first, then calls `type_text`.
+fn type_pick(l: &mut Launcher, ctx: &Launch, text: String, record: &str) -> Result<Done, String> {
+    let prog = l.config.type_argv.first().ok_or_else(|| "type: no program configured".to_string())?;
+    if !has_program(ctx.run().path_dirs, prog) {
+        return Err(failure(prog, ExecError::NotFound));
+    }
+    Ok(Done::Type { argv: l.config.type_argv.clone(), text, record: record.to_string() })
+}
+
+/// A Tools menu row. A built-in is recorded under `tool:builtin:<id>` and handed
+/// back for the glue to replay; a user entry is launched through the scope, recorded under its
+/// key (a fixed choice under its own; a `choices_cmd` line never), and logged by position only.
+// one row per kind of choices: each case reads on its own.
+#[allow(clippy::match_same_arms)]
+fn perform_tool(l: &mut Launcher, action: ToolAction, ctx: &Launch) -> Result<Done, String> {
+    let gone = || "the list changed: try again".to_string();
+    match action {
+        // A built-in's fixed choice is kept as `tool:builtin:<id>/<choice>` (the catalog's own key);
+        // what was typed never is.
+        ToolAction::Builtin { index, choice, text: _ } => {
+            let b = BUILTINS.get(index).ok_or_else(gone)?;
+            let id = b.id;
+            match choice {
+                // The shutdown's choice (a time) is not worth ranking by, and a wallpaper's (a file
+                // name) is never kept: recorded under the built-in alone, and replayed by the glue.
+                Some(c) if matches!(b.action, BuiltinAction::Shutdown | BuiltinAction::Wallpaper) => {
+                    remember(l, ctx, &format!("tool:builtin:{id}"));
+                    Ok(Done::BuiltinChoice(index, c))
+                }
+                Some(c) => {
+                    remember(l, ctx, &format!("tool:builtin:{id}/{c}"));
+                    Ok(Done::Builtin(index))
+                }
+                None => {
+                    remember(l, ctx, &format!("tool:builtin:{id}"));
+                    Ok(Done::Builtin(index))
+                }
+            }
+        }
+        ToolAction::User { entry, choice, text } => {
+            let catalog = &l.tools().ok_or_else(gone)?.catalog;
+            let e = catalog.entries.get(entry).ok_or_else(gone)?;
+            let EntryKind::User(at) = e.kind else { return Err(gone()) };
+            let config = l.config.tools.entries.get(at).ok_or_else(gone)?;
+            let argv = tool_argv(config, choice.as_deref(), text.as_deref(), &l.config.terminal, &l.config.terminal_hold);
+            let key = match (&e.choices, &choice) {
+                (Choices::Fixed(_), Some(c)) => Some(catalog.choice_key(entry, c)),
+                // A process list or a file name is never kept.
+                (Choices::Command, _) => None,
+                (_, None) => Some(e.key.clone()),
+                (Choices::None, Some(_)) => None,
+            };
+            let i = config.position;
+            launch(ctx.run(), argv)?;
+            log(&format!("tools: entry {i} run"));
+            if let Some(key) = key {
+                remember(l, ctx, &key);
+            }
+            Ok(Done::Close)
+        }
+    }
+}
+
+/// Looks the program up in `path_dirs` (`argv[0]` after the terminal is prepended; windows
+/// excepted), spawns through the executor (systemd-run NotFound → retried Detached), records
+/// history (apps under app_key, actions under their app, commands under command_key; Shell and
+/// windows never recorded; a source entry runs its source's `run` with the whole line as one
+/// argument, recorded under source_key) then saves it (a save error is logged, not shown; no fsync on the event
+/// loop). Err(message) on a missing program or a spawn failure: the caller shows it in the box
+/// and stays open.
+pub fn perform(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
+    let keep = l.keeps_query(&a);
+    let done = act(l, a, ctx)?;
+    if keep {
+        record_query(l);
+    }
+    Ok(done)
+}
+
+/// The search that led to the action just done goes on top of the query history (read and written
+/// back: nothing of it stays in memory). Only the fixed word is logged on a failure.
+fn record_query(l: &Launcher) {
+    let Some(path) = l.queries_path.as_deref() else { return };
+    // A history that exists but cannot be read is left alone, never replaced by one row.
+    let Some(mut q) = Queries::load_for_update(path, l.config.files.query_history) else { return };
+    q.record(&l.query);
+    if q.save(path).is_err() {
+        log("launcher queries: unwritable");
+    }
+}
+
+fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
+    let gone = || "the list changed: try again".to_string();
+    match a {
+        // Never recorded: no typed text, and a dmenu line is not an app.
+        Activation::Choose { mut text, line } if l.index => {
+            wipe(&mut text);
+            return Ok(Done::Reply(Reply::Index(line)));
+        }
+        Activation::Choose { text, .. } => return Ok(Done::Reply(Reply::Chosen(text))),
+        Activation::App { index, action } => {
+            let entry = l.catalog.as_ref().and_then(|c| c.apps.get(index)).ok_or_else(gone)?;
+            let argv = app_argv(entry, action, &l.config.terminal)?;
+            let key = app_key(&entry.id);
+            launch(ctx.run(), argv)?;
+            remember(l, ctx, &key);
+        }
+        Activation::Command { index, terminal } => {
+            let name = l.catalog.as_ref().and_then(|c| c.commands.get(index)).ok_or_else(gone)?.clone();
+            // By itself, never through `sh -c`: the held terminal runs the name as its argv.
+            let terminal = if terminal { &l.config.terminal_hold[..] } else { &[] };
+            launch(ctx.run(), terminal.iter().cloned().chain([name.clone()]).collect())?;
+            remember(l, ctx, &command_key(&name));
+        }
+        Activation::Entry(i) => {
+            let entries = l.entries.as_ref().ok_or_else(gone)?;
+            let item = entries.items.get(i).ok_or_else(gone)?;
+            let source = entries.sources.get(item.source).ok_or_else(gone)?;
+            let argv = run_argv(&source.run, &item.line);
+            let key = source_key(&source.name, &item.line);
+            launch(ctx.run(), argv)?;
+            remember(l, ctx, &key);
+        }
+        Activation::Shell { text, terminal } => {
+            let terminal = terminal.then_some(&l.config.terminal_hold[..]);
+            launch(ctx.run(), shell_argv(&text, terminal))?;
+        }
+        Activation::Copy { text, record } => copy(l, ctx, &text, record)?,
+        Activation::Type { text, record } => return type_pick(l, ctx, text, &record),
+        // The `?` row: `open` with the URL as its last argument, in a scope like an app; never
+        // recorded, and a failure names the program only (the URL holds what the user typed).
+        Activation::Open { url } => {
+            launch(ctx.run(), l.config.open.iter().cloned().chain([url]).collect())?;
+        }
+        Activation::File { index, action } => return perform_file(l, index, action, ctx),
+        // A history row never runs here: the app copies it from its own history first.
+        Activation::Clip { .. } => return Err("not a launcher action".to_string()),
+        Activation::Tool(action) => return perform_tool(l, action, ctx),
+        Activation::Window(i) => {
+            let selector = &l.windows.get(i).ok_or_else(gone)?.selector;
+            let argv = focus_argv(&l.config.focus, selector);
+            spawn(ctx.run().exec, &argv).map_err(|e| failure(argv.first().map_or("focus", String::as_str), e))?;
+        }
+    }
+    Ok(Done::Close)
+}

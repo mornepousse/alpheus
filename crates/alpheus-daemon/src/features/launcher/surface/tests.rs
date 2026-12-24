@@ -17,8 +17,8 @@ fn script() -> Launcher {
 /// shorter), decided at open and never moved by the selection.
 #[test]
 fn the_launcher_box_is_the_panels_size() {
-    let (columns, rows) = view::panel_room(200, 60);
-    let panel = view::tools_layout(200, 60, (columns, rows));
+    let (columns, rows) = view::box_layout::panel_room(200, 60);
+    let panel = view::box_layout::tools_layout(200, 60, (columns, rows));
     let all = open_layout(200, 60, &apps());
     assert_eq!((all.columns, all.rows, all.tabs), (panel.columns, panel.rows, true), "All has the Tools panel's box");
     assert_eq!(all.preview_columns, 0, "no preview pane: the card is the panel's");
@@ -81,10 +81,10 @@ fn a_press_maps_to_the_layouts_cells_and_the_margin_hits_none() {
     assert_eq!(hit(40.0, 6.0), None);
     assert_eq!(hit(498.0, 40.0), None, "right margin");
     assert_eq!(hit(40.0, 320.0), None, "bottom margin");
-    // And a press there is no click: `view::hit` never sees it.
+    // And a press there is no click: `view::click::hit` never sees it.
     let mut l = apps();
     l.set_list_rows(usize::from(b.list_rows));
-    assert_eq!(hit(0.0, 0.0).and_then(|(c, r, e)| view::hit(&l, &b, c, r, e)), None);
+    assert_eq!(hit(0.0, 0.0).and_then(|(c, r, e)| view::click::hit(&l, &b, c, r, e)), None);
 }
 
 /// The press knows where in its row it landed, in eighths of the row: the eighth `k` starts at the
@@ -200,7 +200,8 @@ fn open_path_dirs_uses_the_scan_s_path_for_the_app_launcher_only() {
 
 // --- the panel's box size (docs/features/tools-menu.md, "The command panel") ---
 
-use alpheus_launcher::tools::{Catalog, Context};
+use alpheus_launcher::tools::catalog::Catalog;
+use alpheus_launcher::tools::catalog::context::Context;
 use alpheus_surface::keys::Key;
 
 /// Every built-in a default launcher.toml shows with these answers.
@@ -229,8 +230,8 @@ fn a_tools_open_is_sized_to_its_panel() {
     open_panel_for_open(232, 49, &mut l);
     let size = l.panel_size().expect("a --tools open opens the panel");
     let b = open_layout(232, 49, &l);
-    assert_eq!(b, view::tools_layout(232, 49, size));
-    assert_eq!(b.columns, view::PANEL_COLUMNS + 2, "the panel's full width on a wide output");
+    assert_eq!(b, view::box_layout::tools_layout(232, 49, size));
+    assert_eq!(b.columns, view::box_layout::PANEL_COLUMNS + 2, "the panel's full width on a wide output");
     assert!(b.columns <= 232 * 9 / 10 && b.rows <= 49 * 8 / 10, "{b:?}");
 }
 
@@ -277,7 +278,7 @@ fn panel_off_draws_the_launcher_box() {
     let mut l = tools_open("[tools]\npanel = false\n");
     open_panel_for_open(232, 49, &mut l);
     assert!(l.panel_size().is_none(), "off: never opened");
-    assert_eq!(open_layout(232, 49, &l), view::launcher_layout(232, 49, true), "the launcher's box, the panel's size");
+    assert_eq!(open_layout(232, 49, &l), view::box_layout::launcher_layout(232, 49, true), "the launcher's box, the panel's size");
 }
 
 #[test]

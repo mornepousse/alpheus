@@ -1744,23 +1744,23 @@ impl Drop for MatchMonitor {
 
 /// `session` with the failed-units count's defaults, no charge keeper and nobody to tell (the other private-bus tests do not read it).
 pub fn session_plain(
-    bus: &mut dyn alpheus_sources_dbus::dbus::Bus,
-    domains: &[alpheus_sources_dbus::dbus::Domain],
-    log_state: &mut alpheus_sources_dbus::dbus::DomainLog,
-    wifi: &alpheus_sources_dbus::dbus::wifi::WifiTap,
-    bt: &alpheus_sources_dbus::dbus::bt::BtTap,
-    vpn: &alpheus_sources_dbus::dbus::vpn::VpnTap,
-    publish: &mut dyn FnMut(alpheus_sources_dbus::dbus::SystemState) -> bool,
+    bus: &mut dyn alpheus_sources_dbus::wire::bus::Bus,
+    domains: &[alpheus_sources_dbus::wire::domain::Domain],
+    log_state: &mut alpheus_sources_dbus::wire::domain_log::DomainLog,
+    wifi: &alpheus_sources_dbus::nm::wifi::wifi_tap::WifiTap,
+    bt: &alpheus_sources_dbus::bluetooth::bt_tap::BtTap,
+    vpn: &alpheus_sources_dbus::nm::vpn::vpn_tap::VpnTap,
+    publish: &mut dyn FnMut(alpheus_sources_dbus::session::system_state::SystemState) -> bool,
 ) -> std::io::Result<()> {
-    alpheus_sources_dbus::dbus::session(
+    alpheus_sources_dbus::session::connected::session(
         bus,
         domains,
         log_state,
         wifi,
         bt,
         vpn,
-        &alpheus_sources_dbus::dbus::UnitsTap::default(),
-        alpheus_sources_dbus::dbus::SessionOptions::default(),
+        &alpheus_sources_dbus::session::taps::units_tap::UnitsTap::default(),
+        alpheus_sources_dbus::session::session_options::SessionOptions::default(),
         publish,
         &mut || true,
         None,

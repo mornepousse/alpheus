@@ -8,9 +8,10 @@ use alpheus_common::theme::Mode;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::presets::preset;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode, resolve};
-use alpheus_session_bus::session_bus::PORTAL_NAME;
-use alpheus_session_bus::session_bus::bus::{SessionBus, TIMEOUT};
-use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
+use alpheus_session_bus::conn::bus_output::BusOutput;
+use alpheus_session_bus::conn::session_conn::SessionConn;
+use alpheus_session_bus::wire::names::PORTAL_NAME;
+use alpheus_session_bus::wire::session_bus::{SessionBus, TIMEOUT};
 use common::portal::FakePortal;
 use common::{Peer, PrivateBus};
 use std::path::PathBuf;
@@ -152,7 +153,7 @@ fn a_silent_portal_times_out_once_then_dark() {
 #[test]
 #[ignore = "private dbus-daemon (nix develop)"]
 fn a_peer_cannot_set_the_mode_with_a_unicast_signal() {
-    use alpheus_session_bus::session_bus::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_PATH, SETTINGS_INTERFACE};
+    use alpheus_session_bus::wire::names::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_PATH, SETTINGS_INTERFACE};
     let bus = PrivateBus::start("appearance-spoof");
     let session = SessionBus::at(&bus.address).unwrap();
     let ours = session.unique_name().to_string();

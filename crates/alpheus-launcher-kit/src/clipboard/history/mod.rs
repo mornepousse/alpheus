@@ -2,7 +2,16 @@
 //! wiped when removed"): the last `MAX_ENTRIES` plain-text copies of at most `MAX_BYTES`, newest first, with pins. Nothing here logs, panics or prints a text: `Debug` shows
 //! ids and flags only, and every text that leaves is zeroed before it is freed.
 
+pub mod clip_row;
+pub mod pin_error;
+pub mod pushed;
+#[cfg(test)]
+mod tests;
+
 use alpheus_common::launcher_ipc::wipe;
+use clip_row::ClipRow;
+use pin_error::PinError;
+use pushed::Pushed;
 use std::fmt;
 
 pub const MAX_ENTRIES: usize = 50;
@@ -11,7 +20,7 @@ pub const MAX_PINS: usize = 10;
 pub const PREVIEW_BYTES: usize = 1024;
 
 /// One kept copy. `pinned` is the pin's sequence number ("most recently pinned first").
-pub struct Entry {
+pub(super) struct Entry {
     id: u64,
     text: String,
     pinned: Option<u64>,
@@ -40,45 +49,6 @@ impl fmt::Debug for Entry {
 impl Drop for Entry {
     fn drop(&mut self) {
         wipe(&mut self.text);
-    }
-}
-
-/// What `push` did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pushed {
-    Added(u64),
-    Moved(u64),
-    Skipped,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PinError {
-    Full,
-    Gone,
-}
-
-/// A row for the launcher: a clean one-line preview, never the whole text.
-#[derive(Clone, PartialEq, Eq)]
-pub struct ClipRow {
-    pub id: u64,
-    pub preview: String,
-    /// The first non-blank line, folded: what the row shows (the launcher's row).
-    pub first: String,
-    /// The lines after `first` (trailing blank ones not counted): the row's dim `+N lines`.
-    pub more_lines: usize,
-    pub pinned: bool,
-}
-
-impl fmt::Debug for ClipRow {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ClipRow").field("id", &self.id).field("pinned", &self.pinned).finish()
-    }
-}
-
-impl Drop for ClipRow {
-    fn drop(&mut self) {
-        wipe(&mut self.preview);
-        wipe(&mut self.first);
     }
 }
 
@@ -228,6 +198,3 @@ fn row(e: &Entry) -> ClipRow {
     let more_lines = lines.rev().skip_while(|l| l.trim().is_empty()).count();
     ClipRow { id: e.id, preview: fold(cap(text)), first, more_lines, pinned: e.is_pinned() }
 }
-
-#[cfg(test)]
-mod tests;

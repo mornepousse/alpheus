@@ -15,12 +15,18 @@ use alpheus_sources::network::wifi::security::Security;
 use alpheus_sources::network::wifi::wifi_scope::WifiScope;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_sources_dbus::dbus::bt::BtTap;
-use alpheus_sources_dbus::dbus::dbusrs_bus::{DbusRsBus, WIFI_RULES};
-use alpheus_sources_dbus::dbus::units::UnitsOptions;
-use alpheus_sources_dbus::dbus::vpn::VpnTap;
-use alpheus_sources_dbus::dbus::wifi::WifiTap;
-use alpheus_sources_dbus::dbus::{Bus, DOMAINS, Domain, DomainLog, NM, UnitsTap};
+use alpheus_sources_dbus::bluetooth::bt_tap::BtTap;
+use alpheus_sources_dbus::machine::units_options::UnitsOptions;
+use alpheus_sources_dbus::nm::vpn::vpn_tap::VpnTap;
+use alpheus_sources_dbus::nm::wifi::wifi_tap::WifiTap;
+use alpheus_sources_dbus::session::taps::units_tap::UnitsTap;
+use alpheus_sources_dbus::wire::bus::Bus;
+use alpheus_sources_dbus::wire::dbusrs_bus::DbusRsBus;
+use alpheus_sources_dbus::wire::dbusrs_bus::rules::WIFI_RULES;
+use alpheus_sources_dbus::wire::domain::DOMAINS;
+use alpheus_sources_dbus::wire::domain::Domain;
+use alpheus_sources_dbus::wire::domain_log::DomainLog;
+use alpheus_sources_dbus::wire::names::NM;
 use alpheus_vocab::vocab::{ChargeLimit, PowerState};
 use common::{
     FakeAp, FakeNetworkManager, FakePowerProfiles, FakeSystemd, FakeVpn, NmChange, Peer, PrivateBus, UUID_HOME, UUID_NEW, Workstation,
@@ -605,7 +611,7 @@ fn units_session(b: &PrivateBus, domains: Vec<Domain>, opts: UnitsOptions) -> (m
     let (tx, rx) = mpsc::channel();
     let seen = tap.clone();
     std::thread::spawn(move || {
-        let _ = alpheus_sources_dbus::dbus::session(
+        let _ = alpheus_sources_dbus::session::connected::session(
             &mut bus,
             &domains,
             &mut DomainLog::default(),
@@ -613,7 +619,7 @@ fn units_session(b: &PrivateBus, domains: Vec<Domain>, opts: UnitsOptions) -> (m
             &BtTap::default(),
             &VpnTap::default(),
             &seen,
-            alpheus_sources_dbus::dbus::SessionOptions { units: opts, trusted: None },
+            alpheus_sources_dbus::session::session_options::SessionOptions { units: opts, trusted: None },
             &mut |s| tx.send(s.units).is_ok(),
             &mut || true,
             None,
@@ -699,7 +705,7 @@ fn a_failing_systemd_leaves_the_other_domains_flowing() {
     let (tx, rx) = mpsc::channel();
     let (end_tx, end_rx) = mpsc::channel();
     std::thread::spawn(move || {
-        let r = alpheus_sources_dbus::dbus::session(
+        let r = alpheus_sources_dbus::session::connected::session(
             &mut bus,
             &domains,
             &mut DomainLog::default(),
@@ -707,7 +713,7 @@ fn a_failing_systemd_leaves_the_other_domains_flowing() {
             &BtTap::default(),
             &VpnTap::default(),
             &tap,
-            alpheus_sources_dbus::dbus::SessionOptions {
+            alpheus_sources_dbus::session::session_options::SessionOptions {
                 units: UnitsOptions { subscribe: false, piggyback: Duration::from_secs(1) },
                 trusted: None,
             },

@@ -2,7 +2,7 @@
 //! table when no comment describes it (`spawn,firefox` → `Run firefox`; an unknown function shows
 //! raw; Mango's and Sway's tables), and the group headers of the comments (`# ── Name ──`).
 
-use super::Dialect;
+use crate::tools::binds::dialect::Dialect;
 
 /// The combo of `mods` (joined by `+`) and `key`: modifiers named the usual way (`SUPER`, `Mod4`
 /// → `Super`, `Mod1` → `Alt`, `CTRL`, `Control` → `Ctrl`), `NONE` dropped, others title-cased; a

@@ -7,11 +7,15 @@ mod common;
 
 use alpheus_common::theme::Mode;
 use alpheus_config::modules::media_config::MediaConfig;
-use alpheus_session_bus::session_bus::bus::{Call, Incoming, SessionBus, refusal};
-use alpheus_session_bus::session_bus::codec;
-use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
-use alpheus_session_bus::session_bus::mpris::Mpris;
-use alpheus_session_bus::session_bus::router::Role;
+use alpheus_session_bus::codec;
+use alpheus_session_bus::conn::bus_output::BusOutput;
+use alpheus_session_bus::conn::session_conn::SessionConn;
+use alpheus_session_bus::follow::mpris::Mpris;
+use alpheus_session_bus::tray::role::Role;
+use alpheus_session_bus::wire::call::Call;
+use alpheus_session_bus::wire::incoming::Incoming;
+use alpheus_session_bus::wire::messages::refusal;
+use alpheus_session_bus::wire::session_bus::SessionBus;
 use alpheus_sources::session::players::MAX_PLAYERS;
 use alpheus_status::media::view;
 use alpheus_vocab::vocab::{Control, MediaView};
@@ -71,11 +75,11 @@ impl Driver {
         for i in incoming {
             match i {
                 Incoming::Answer { id, call, result } => {
-                    let result = result.and_then(|m| codec::reply(&call, &m));
+                    let result = result.and_then(|m| codec::reply::reply(&call, &m));
                     self.mpris.answer(&mut self.bus, id, result);
                 }
                 Incoming::Signal(m) => {
-                    self.mpris.signal(&mut self.bus, &codec::signal(&m));
+                    self.mpris.signal(&mut self.bus, &codec::signal::signal(&m));
                 }
                 Incoming::MethodCall(m) => self.bus.send_message(refusal(&m)),
                 Incoming::Closed => {}

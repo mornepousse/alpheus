@@ -18,7 +18,7 @@
 
 use crate::layout::grid::{text_width, truncate};
 
-pub use alpheus_paint::overlay::EIGHTHS;
+pub use alpheus_paint::overlay::cells::EIGHTHS;
 
 /// The end of `s` that fits in `max` cells, "…" first when cut: the
 /// input line keeps showing what is being typed.

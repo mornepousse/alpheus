@@ -6,8 +6,9 @@ use super::{OnBlock, Pieces, color, fitted_radius, round_block};
 use crate::boxed::{Boxed, ShapeKind};
 use crate::grid::{CONT, Grid, Tint};
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_paint::fonts::{Fonts, MAX_CACHE, blend};
-use alpheus_paint::frame::CHIP_INSET;
+use alpheus_paint::border::frame::CHIP_INSET;
+use alpheus_paint::fonts::{Fonts, MAX_CACHE};
+use alpheus_paint::glyphs::blend::blend;
 use alpheus_paint::pixels::rect;
 use cosmic_text::Color;
 

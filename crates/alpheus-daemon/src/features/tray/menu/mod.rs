@@ -20,7 +20,9 @@ use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_bar::widgets::list;
 use alpheus_bar::widgets::row::{self, Row};
-use alpheus_session_bus::session_bus::codec::{Layout, MenuNode, Toggle};
+use alpheus_session_bus::codec::menu::layout::Layout;
+use alpheus_session_bus::codec::menu::menu_node::MenuNode;
+use alpheus_session_bus::codec::menu::toggle::Toggle;
 use alpheus_surface::keys::Key;
 
 /// What a menu interaction asks for.

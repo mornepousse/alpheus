@@ -4,8 +4,15 @@
 
 mod common;
 
-use alpheus_session_bus::session_bus::Prop;
-use alpheus_session_bus::session_bus::bus::{Call, CallError, CallId, Incoming, Outbox, Property, SessionBus, TIMEOUT, session_address};
+use alpheus_session_bus::tray::prop::Prop;
+use alpheus_session_bus::wire::address::session_address;
+use alpheus_session_bus::wire::call::Call;
+use alpheus_session_bus::wire::call::call_error::CallError;
+use alpheus_session_bus::wire::call::call_id::CallId;
+use alpheus_session_bus::wire::call::property::Property;
+use alpheus_session_bus::wire::incoming::Incoming;
+use alpheus_session_bus::wire::outbox::Outbox;
+use alpheus_session_bus::wire::session_bus::{SessionBus, TIMEOUT};
 use common::{Peer, PrivateBus};
 use dbus::arg::Variant;
 use std::ffi::OsString;
@@ -220,48 +227,9 @@ fn the_xdg_runtime_bus_socket_is_found() {
 
 // ---- The fakes themselves, driven by a plain Peer ----
 
-use alpheus_session_bus::session_bus::{DEFAULT_ITEM_PATH, ITEM_INTERFACE, MENU_INTERFACE, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
-use common::sni::{FakeItem, FakeMenu, FakeWatcher, Registration, Spec, Value};
+use alpheus_session_bus::wire::names::{DEFAULT_ITEM_PATH, ITEM_INTERFACE, MENU_INTERFACE, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
+use common::sni::{FakeItem, FakeMenu, FakeWatcher, Registration, Spec, Value, add_match, ask, next_signal, property};
 use dbus::Message;
-
-/// `method` on `destination` at `path`, waited for at most `timeout`.
-fn ask(
-    peer: &Peer,
-    destination: &str,
-    path: &str,
-    interface: &str,
-    member: &str,
-    args: impl FnOnce(Message) -> Message,
-    timeout: Duration,
-) -> Result<Message, String> {
-    let m = args(Message::new_method_call(destination, path, interface, member).unwrap());
-    peer.channel.send_with_reply_and_block(m, timeout).map_err(|e| e.name().unwrap_or("").to_string())
-}
-
-fn property(peer: &Peer, destination: &str, path: &str, interface: &str, name: &str) -> Result<Message, String> {
-    ask(peer, destination, path, "org.freedesktop.DBus.Properties", "Get", |m| m.append2(interface, name), Duration::from_secs(2))
-}
-
-/// The next signal named `member` the peer receives (it must have a match rule for it).
-fn next_signal(peer: &Peer, member: &str, timeout: Duration) -> Option<Message> {
-    let end = Instant::now() + timeout;
-    while Instant::now() < end {
-        if let Ok(Some(m)) = peer.channel.blocking_pop_message(Duration::from_millis(20))
-            && m.msg_type() == dbus::message::MessageType::Signal
-            && m.member().as_deref() == Some(member)
-        {
-            return Some(m);
-        }
-    }
-    None
-}
-
-fn add_match(peer: &Peer, rule: &str) {
-    let m = Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "AddMatch")
-        .unwrap()
-        .append1(rule);
-    peer.call(m).unwrap();
-}
 
 #[test]
 #[ignore = "private dbus-daemon (nix develop)"]
@@ -683,9 +651,10 @@ fn an_icon_pixmap_value_is_available_though_never_read() {
 
 // ---- The watcher and the router ----
 
-use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
-use alpheus_session_bus::session_bus::host::Item;
-use alpheus_session_bus::session_bus::router::Role;
+use alpheus_session_bus::conn::bus_output::BusOutput;
+use alpheus_session_bus::conn::session_conn::SessionConn;
+use alpheus_session_bus::tray::items::Item;
+use alpheus_session_bus::tray::role::Role;
 use std::collections::HashSet;
 use std::os::fd::AsRawFd;
 use std::sync::atomic::{AtomicBool, Ordering};

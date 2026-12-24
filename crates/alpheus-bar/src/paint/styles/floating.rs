@@ -11,7 +11,8 @@ use super::super::Background;
 use super::blocks::{CLEAR, block_fill, block_x, fill_px, fitted_radius, island_radius, island_y, opaque, pills, round_block};
 use crate::layout::grid::Cell;
 use alpheus_common::theme::Roles;
-use alpheus_paint::masks::{CornerMask, MaskCache};
+use alpheus_paint::masks::corner_mask::CornerMask;
+use alpheus_paint::masks::mask_cache::MaskCache;
 
 /// Logical px radius of the floating bar's ends.
 pub(crate) const FLOAT_RADIUS: u32 = 10;

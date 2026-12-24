@@ -59,7 +59,7 @@ do-not-disturb duration, outputs, Shield's blocked devices); in the code `crates
 
 ### Domain
 
-One system service the D-Bus thread follows, the `Domain` enum in `crates/alpheus-sources-dbus/src/dbus/mod.rs`: network,
+One system service the D-Bus thread follows, the `Domain` enum in `crates/alpheus-sources-dbus/src/wire/domain.rs`: network,
 Bluetooth, battery, power profile and systemd's failed-units count. A signal re-reads only its own
 domain.
 
@@ -199,7 +199,7 @@ The 16 colour *roles* (`bar_bg`, `fg`, `accent`, ...) and 7 *hues* (red to purpl
 
 ### Scope and tap
 
-A `Tap` (`crates/alpheus-sources-dbus/src/dbus/tap.rs`) is how the loop tells the D-Bus thread what to read for an open
+A `Tap` (`crates/alpheus-sources-dbus/src/session/taps/tap.rs`) is how the loop tells the D-Bus thread what to read for an open
 quick panel: a `PanelScope` (`Closed`, `Row` or `Detail`) plus a socket pair the thread polls beside
 the bus. The thread reads and follows only what the scope covers, and nothing when it is `Closed`.
 

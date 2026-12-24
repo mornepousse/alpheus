@@ -389,7 +389,7 @@ The drawing is the launcher's view: `crates/alpheus-launcher/src/view/panel/mod.
 (search field, tab strip, the list beside the detail card, footer) and maps a click to a tab, a row
 or a chip; `crates/alpheus-launcher/src/view/binds.rs` draws the Keybindings level in the same box with the same pieces
 (the tab strip takes names, so the groups are its tabs) and maps a click to a tab or a binding;
-`view::tools_layout` sizes the box once per open. Its rounded parts are the painter's
+`view::box_layout::tools_layout` sizes the box once per open. Its rounded parts are the painter's
 shapes (`boxed::ShapeKind`: `Card` for the detail card, `Tile` for a tool's tile, `Chip` for a
 capsule, `Ringed` for the search field and the tabs (a chip inside the tile's ring), `Key` for the
 `Super` and `X` capsules inside a ringed field (inset so the ring passes them unbroken), `Band` for
@@ -402,7 +402,7 @@ font, one size for the text: the card's title is bold, not larger. A tile's glyp
 larger, 1.75 times, from the same face and the same shaping (cosmic-text scales the size in its
 glyph cache's key; no second font or font system), and at the text's size when that would not fit
 inside its ring.
-`crates/alpheus-launcher/src/matching/mod.rs`'s `holds_every_word` decides which chip a query picks.
+`crates/alpheus-launcher/src/matching/tool_groups.rs`'s `holds_every_word` decides which chip a query picks.
 
 **The visual pass** (the panel's pixels only; its structure, keys and levels are as before):
 
@@ -414,7 +414,7 @@ inside its ring.
   of a row is a nudge, never a blank grid row. Every other surface has every nudge at 0 and no
   overlay, which is today's drawing.
 - *One placement.* `crates/alpheus-launcher/src/view/panel/layout.rs` places the list (`list`, `covers`, `row_nudge`)
-  for both `render_sheet` and `hit_sheet`; `tools/panel/mod.rs`'s `panel_page(pane_rows)` gives the page
+  for both `render_sheet` and `hit_sheet`; `tools/panel/page.rs`'s `panel_page(pane_rows)` gives the page
   (its capacity in eighths and the gap) to the view, the model's navigation and `fit`, so the letters
   reach exactly the tools drawn.
 - *`Look`.* The `Sheet` carries a `Look`: `Classic` (the launcher's modes, which share
@@ -442,7 +442,7 @@ inside its ring.
 
 The kill list is a mode of the launcher (`Mode::Processes`), not a file of the Tools folder:
 
-- `alpheus-launcher-kit/processes/mod.rs`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
+- `alpheus-launcher-kit/processes/`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
   the rows built from one or two snapshots, the exclusions, and `send`, the one way a signal leaves,
   through the `Signaller` seam (a test records the signal instead of sending it).
 - `features/processes/app/mod.rs`: the wiring. The first read at open, the second 300 ms later, the
@@ -475,12 +475,12 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 
 ### Notes the source files' headers used to carry
 
-- **Kill list** (`processes/mod.rs`, `processes/app/mod.rs`): `snapshot` reads a `/proc`-shaped folder and keeps only one user's processes, at most `MAX_PROCESSES`; `rows` sorts by memory, or by CPU once a second snapshot (300 ms later) gave a figure; `send` is the only way a signal leaves, through a `Signaller` so a test records it. One `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill question) and exists only while the list is open and one is pending. The real signal is `kill(2)` plus a start-time read.
+- **Kill list** (`processes/snapshot.rs`, `processes/rows.rs`, `processes/signaller.rs`, `processes/app/mod.rs`): `snapshot` reads a `/proc`-shaped folder and keeps only one user's processes, at most `MAX_PROCESSES`; `rows` sorts by memory, or by CPU once a second snapshot (300 ms later) gave a figure; `send` is the only way a signal leaves, through a `Signaller` so a test records it. One `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill question) and exists only while the list is open and one is pending. The real signal is `kill(2)` plus a start-time read.
 - **Built-ins** (`tools/app/mod.rs`): the catalog is built from the configuration and the app's state at open; states and choices are read on the reader's short-lived thread, one at a time, and adopted into the open launcher; Enter first reaches `tools_prepare`, which checks the program while the box is open (a missing one is said in the box), then the box closes and `run_builtin` replays the daemon's verb or `tools_spawn` hands the argv to the launcher's own start function, in its own scope. One `DeadlineTimer`, armed only while a confirmation question is pending.
-- **Diagnostics** (`tools/diag/mod.rs`): `Scan` is the ten nmap scans, in order; `scan_argv` builds the exact argv from a typed target and ports; `Subnet` is the seam to the network, its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is chosen, and takes the connected route of the default route's interface, so nothing parses the output of `ip`.
+- **Diagnostics** (`tools/diag/`): `Scan` is the ten nmap scans, in order; `scan_argv` builds the exact argv from a typed target and ports; `Subnet` is the seam to the network, its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is chosen, and takes the connected route of the default route's interface, so nothing parses the output of `ip`.
 - **Hook points** (`tools/join.rs`): the clipboard, the shield and the diagnostics tab are features of their own, built in parallel with the menu; this file gives, for each, a function that says whether its row shows and one that opens it (the diagnostics tab is a constant).
 - **Keybindings** (`tools/binds/`): `roots` names the first files (`binds_files`, else the dialect's own config); `load` walks them breadth-first, each file's includes queued after it; the dialect's parser (`mango.rs`, `sway.rs`) turns each line into a `Bind`. Mango: `bind`, `bindl`, `bindsl`, `bindr`, `source=`, `env=`; mouse, axis and gesture binds are skipped. Sway: `bindsym`, `bindcode`, `set`, `include` (a `*` or `?` in the last component lists a folder), `mode` blocks as groups, every other block skipped whole (a bar's `bindsym` are mouse buttons); a line ending in a backslash goes on.
-- **Reader** (`tools/read/mod.rs`): commands through `sources::capture_*` (1 s, 2,000 lines, 256 KiB, the group killed and reaped), the wallpaper folder by one `read_dir` (2,000 names). States arrive one entry per delivery; a waiting choices job stops a states job after its current entry and gets the unread ones back.
+- **Reader** (`tools/read/`): commands through `sources::capture_*` (1 s, 2,000 lines, 256 KiB, the group killed and reaped), the wallpaper folder by one `read_dir` (2,000 names). States arrive one entry per delivery; a waiting choices job stops a states job after its current entry and gets the unread ones back.
 
 ## Rules it keeps
 
@@ -494,7 +494,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   a typed text is one argv element, neither the history nor a `{:?}` of the action shows it, and it
   never becomes another mode's query. The log lines are held to fixed words by
   `the_tools_logs_are_fixed_words`.
-- `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: `processes/mod.rs`, `processes/app/mod.rs` and
+- `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: the files of `processes/`, `processes/app/mod.rs` and
   `crates/alpheus-compositor/src/sessions/peer.rs` never panic (a panic's message would carry a process's name); the pure files and
   the peer lookup log nothing, the glue fixed words only. `pid_1_alpheus_and_the_session_leader_are_never_offered`,
   `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`,
@@ -530,15 +530,15 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`,
   `a_letter_without_a_capsule_starts_the_search_with_it`, `a_held_letter_space_or_slash_runs_and_types_nothing`,
   `a_tool_shown_twice_keeps_one_letter`, `a_mod_space_jump_into_tools_never_runs_a_letter` and
-  `panel_off_keeps_today_s_root` (`model/tools/tests.rs`) pin when a letter acts;
+  `panel_off_keeps_today_s_root` (`state/launcher/tests/tools.rs`) pin when a letter acts;
   `enter_without_a_picked_chip_opens_the_choices`, `a_query_picks_the_matching_chip_of_each_entry`,
   `a_click_on_a_chip_picks_it_and_runs_nothing` and `a_click_on_a_picked_chip_selects_its_row` pin
-  that a choice runs only once the user picks it; `crates/alpheus-launcher/src/view/panel_tests.rs` pins the spacing (the
+  that a choice runs only once the user picks it; `crates/alpheus-launcher/src/view/tests/panel.rs` pins the spacing (the
   half row, the gap, the card's own rows, no ink under the footer's line, a letter reaching only the
   tools drawn), `the_launcher_s_modes_keep_every_nudge_at_zero` that the other modes keep today's drawing,
   `a_click_in_a_gap_hits_nothing` and `a_click_on_the_lower_half_of_a_tab_hits_it` the hit test,
   `the_list_starts_where_the_field_starts` and `the_panel_s_content_is_as_far_from_the_frame_on_every_side`
-  (`view/frame_tests.rs`) the equal margins, `the_field_and_each_tab_have_a_ring`,
+  (`view/tests/frame.rs`) the equal margins, `the_field_and_each_tab_have_a_ring`,
   `the_field_s_ring_is_unbroken_past_its_capsules` and `the_field_s_key_capsules_hold_their_descenders`
   the rings, and `the_card_s_title_sits_on_the_tile_s_rows`, `a_long_name_is_cut_beside_the_tile` and
   `a_short_card_draws_nothing_under_its_bottom` the card and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the

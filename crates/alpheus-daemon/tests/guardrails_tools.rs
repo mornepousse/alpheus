@@ -43,8 +43,9 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 
     use alpheus_config::tools::builtin_commands::BuiltinCommands;
 
-    use alpheus_launcher::tools::Subnet;
-    use alpheus_launcher::tools::{BUILTINS, BuiltinAction};
+    use alpheus_launcher::tools::catalog::builtin::builtin_action::BuiltinAction;
+    use alpheus_launcher::tools::catalog::builtin::table::BUILTINS;
+    use alpheus_launcher::tools::diag::subnet::Subnet;
     struct Net;
     impl Subnet for Net {
         fn default_v4(&self) -> Option<String> {
@@ -140,7 +141,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 20] = [
+const TOOLS_PURE: [&str; 65] = [
     "features/tools/mod.rs",
     "alpheus-launcher/tools/mod.rs",
     "features/tools/app/binds_disk.rs",
@@ -152,12 +153,57 @@ const TOOLS_PURE: [&str; 20] = [
     "alpheus-config/tools/tools_config.rs",
     "alpheus-config/tools/validate.rs",
     "alpheus-launcher/tools/catalog/mod.rs",
+    "alpheus-launcher/tools/catalog/availability.rs",
     "alpheus-launcher/tools/catalog/blocked.rs",
+    "alpheus-launcher/tools/catalog/category.rs",
+    "alpheus-launcher/tools/catalog/choices.rs",
+    "alpheus-launcher/tools/catalog/clip.rs",
+    "alpheus-launcher/tools/catalog/context.rs",
+    "alpheus-launcher/tools/catalog/entry.rs",
+    "alpheus-launcher/tools/catalog/entry_kind.rs",
+    "alpheus-launcher/tools/catalog/flat.rs",
+    "alpheus-launcher/tools/catalog/item.rs",
+    "alpheus-launcher/tools/catalog/program.rs",
+    "alpheus-launcher/tools/catalog/builtin/mod.rs",
+    "alpheus-launcher/tools/catalog/builtin/builtin_action.rs",
+    "alpheus-launcher/tools/catalog/builtin/states.rs",
+    "alpheus-launcher/tools/catalog/builtin/table.rs",
     "alpheus-launcher/tools/nav/mod.rs",
+    "alpheus-launcher/tools/nav/counts.rs",
+    "alpheus-launcher/tools/nav/job.rs",
+    "alpheus-launcher/tools/nav/level.rs",
+    "alpheus-launcher/tools/nav/row_id.rs",
+    "alpheus-launcher/tools/nav/state_job.rs",
+    "alpheus-launcher/tools/nav/step.rs",
     "alpheus-launcher/tools/nav/steps.rs",
-    "alpheus-launcher/tools/diag/mod.rs",
+    "alpheus-launcher/tools/nav/tool_action.rs",
+    "alpheus-launcher/tools/nav/tool_row.rs",
+    "alpheus-launcher/tools/nav/trail.rs",
     "alpheus-launcher/tools/panel/mod.rs",
+    "alpheus-launcher/tools/panel/action.rs",
+    "alpheus-launcher/tools/panel/label.rs",
+    "alpheus-launcher/tools/panel/line.rs",
+    "alpheus-launcher/tools/panel/page.rs",
+    "alpheus-launcher/tools/panel/panel_row.rs",
+    "alpheus-launcher/tools/panel/recent.rs",
+    "alpheus-launcher/tools/panel/slot.rs",
+    "alpheus-launcher/tools/panel/tab.rs",
+    "alpheus-launcher/tools/diag/mod.rs",
+    "alpheus-launcher/tools/diag/argv.rs",
+    "alpheus-launcher/tools/diag/proc_subnet.rs",
+    "alpheus-launcher/tools/diag/scan.rs",
+    "alpheus-launcher/tools/diag/subnet.rs",
+    "alpheus-launcher/tools/read/mod.rs",
+    "alpheus-launcher/tools/read/why.rs",
     "alpheus-launcher/tools/binds/mod.rs",
+    "alpheus-launcher/tools/binds/bind.rs",
+    "alpheus-launcher/tools/binds/cut.rs",
+    "alpheus-launcher/tools/binds/dialect.rs",
+    "alpheus-launcher/tools/binds/files.rs",
+    "alpheus-launcher/tools/binds/limits.rs",
+    "alpheus-launcher/tools/binds/load.rs",
+    "alpheus-launcher/tools/binds/parse.rs",
+    "alpheus-launcher/tools/binds/roots.rs",
     "alpheus-launcher/tools/binds/mango.rs",
     "alpheus-launcher/tools/binds/sway.rs",
     "alpheus-launcher/tools/binds/describe.rs",
@@ -170,7 +216,12 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         &TOOLS_PURE,
         "features/tools",
-        &[("alpheus-launcher/tools/read/mod.rs", logs), ("features/tools/app/mod.rs", logs), ("features/tools/join.rs", join)],
+        &[
+            ("alpheus-launcher/tools/read/job_event.rs", logs),
+            ("alpheus-launcher/tools/read/spawn.rs", logs),
+            ("features/tools/app/mod.rs", logs),
+            ("features/tools/join.rs", join),
+        ],
     );
     let files = source_files();
     for name in TOOLS_PURE.iter().copied() {
@@ -245,7 +296,12 @@ fn the_tools_logs_are_fixed_words() {
     for name in listed(
         "features/tools",
         &TOOLS_PURE.map(|f| (f, "a pure file: it logs nothing, TOOLS_PURE reads it")),
-        ["alpheus-launcher/tools/read/mod.rs", "features/tools/app/mod.rs", "features/tools/join.rs"],
+        [
+            "alpheus-launcher/tools/read/job_event.rs",
+            "alpheus-launcher/tools/read/spawn.rs",
+            "features/tools/app/mod.rs",
+            "features/tools/join.rs",
+        ],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         // The code alone: a commented example of a line that would leak is not read as a log call,
@@ -256,7 +312,7 @@ fn the_tools_logs_are_fixed_words() {
         all += &code;
     }
     assert_placeholders_reached(&TOOLS_LOG_PLACEHOLDERS, &all, &["log(", "note("]);
-    let run = &files.iter().find(|(p, _)| relative_path(p) == "alpheus-launcher/run/mod.rs").expect("run.rs").1;
+    let run = &files.iter().find(|(p, _)| relative_path(p) == "alpheus-launcher/run/perform.rs").expect("run.rs").1;
     // `perform_tool`'s body in the code view: a comment can neither end it early nor pass for a log
     // call.
     let mut found = false;

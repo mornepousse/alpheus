@@ -1,8 +1,9 @@
 //! Mango's config lines: `bind*` lines become binds, `source=` names the next file, `env=` defines a
 //! variable, `# ── Name ──` opens a group; mouse, axis and gesture binds are skipped.
 
-use super::describe::{self, rule_name};
-use super::{Dialect, Parse};
+use crate::tools::binds::describe::{self, rule_name};
+use crate::tools::binds::dialect::Dialect;
+use crate::tools::binds::parse::Parse;
 use std::path::{Path, PathBuf};
 
 /// Parses one file's `text` (its folder is `here`) into `st`; gives the `source=` paths, in order.

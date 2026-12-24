@@ -2,7 +2,10 @@
 
 use super::pinned::pinned;
 use super::shared::{CLDR_COPYRIGHT, Cldr, Source, UNICODE_COPYRIGHT, check_folded_lines, parsed, table_line, wrapper, write};
-use crate::symbols::{Row, Set, line, line_fr, rows};
+use crate::symbols::line::Line;
+use crate::symbols::lookup::{line, line_fr, rows};
+use crate::symbols::row::Row;
+use crate::symbols::set::Set;
 
 const EMOJI_URL: &str = "https://www.unicode.org/Public/emoji/16.0/emoji-test.txt";
 const DATA_URL: &str = "https://www.unicode.org/Public/16.0.0/ucd/emoji/emoji-data.txt";
@@ -152,7 +155,7 @@ fn the_emoji_tables_keep_their_licence_notice() {
     }
 }
 
-fn row_of(symbol: &str) -> (crate::symbols::Line<'static>, crate::symbols::Line<'static>) {
+fn row_of(symbol: &str) -> (Line<'static>, Line<'static>) {
     rows(Set::Emoji).find(|(_, e, _)| e.symbol == symbol).map(|(_, e, f)| (e, f)).unwrap_or_else(|| panic!("{symbol:?} is not a row"))
 }
 

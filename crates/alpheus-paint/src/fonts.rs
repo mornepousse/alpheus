@@ -5,11 +5,15 @@
 //! cleared past `MAX_CACHE` entries. A character with no glyph in the family or any fallback is
 //! not drawn at all, rather than drawn as the resolved face's `.notdef` box.
 
-use crate::frame::{Frame, Ink};
-use crate::masks::MaskCache;
+use crate::border::frame::Frame;
+use crate::border::ink::Ink;
+use crate::glyphs::blend::blend;
+use crate::glyphs::inventory::{find_replacement, font_inventory, no_upright_face, useful_database};
+use crate::glyphs::shaped_glyph::{ShapedGlyph, attrs, is_unchecked, shape};
+use crate::masks::mask_cache::MaskCache;
 use alpheus_common::config::font::FontConfig;
 use alpheus_common::theme::Rgb;
-use cosmic_text::{Attrs, Buffer, CacheKey, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Weight, fontdb};
+use cosmic_text::{Buffer, Color, FontSystem, Metrics, Shaping, SwashCache};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -19,76 +23,6 @@ pub const MAX_CACHE: usize = 2048;
 /// How many times the text's size a tile's glyph is drawn at, from the same face (the P1 render's
 /// tiles), when it fits.
 pub const TILE_GLYPH_ZOOM: f32 = 1.75;
-
-/// Everything `glyph` needs to blend one shaped glyph, for a given (char,
-/// bold) pair at the current scale — computed once by `shaped`, cached, and
-/// reused on every later cell, column, scale or redraw.
-///
-/// A cell's left edge (`x0`, see `paint`'s `edge`) is always an exact
-/// integer physical pixel: shifting the glyph by an integer leaves its
-/// swash subpixel bin, and therefore its rasterized `cache_key`, unchanged
-/// (`cosmic_text::glyph_cache::SubpixelBin` bins on the fractional part of
-/// the position alone), and shifts its physical x by that same integer.
-/// `dx` below is this glyph's physical x measured at `x0 = 0`: the real
-/// draw position for any cell is just `x0 + dx`, no reshaping needed.
-#[derive(Clone, Copy)]
-pub struct ShapedGlyph {
-    pub cache_key: CacheKey,
-    /// Physical x at `x0 = 0`; add the cell's integer left edge to place it.
-    pub dx: i32,
-    /// Physical y (the line's baseline plus the glyph's own y): independent
-    /// of the column, constant for the whole (single-line) buffer.
-    pub y: i32,
-    pub color_opt: Option<Color>,
-}
-
-/// Shapes `ch` (bold or not) at the buffer's current scale and metrics,
-/// collecting every glyph cosmic-text produces for it (almost always
-/// exactly one — a lone `char` can still decompose into several glyphs
-/// through font fallback or shaping rules, so this never assumes a single
-/// result).
-///
-/// Masking: a glyph whose id is 0 (`.notdef`, reserved by the OpenType spec
-/// for exactly this — no face, neither `family` nor any configured
-/// fallback, has a cmap entry for `ch`) is dropped here rather than kept
-/// for `glyph` to draw. Left in, it would paint whatever "missing glyph"
-/// box the resolved face happens to use for `.notdef` (the bug this masks:
-/// window-manager spinners and odd title symbols outside every loaded
-/// font). Dropping it here, before a `ShapedGlyph` is ever produced, costs
-/// nothing extra in `glyph` and needs no change to `Grid::write`'s column
-/// accounting: the cell stays exactly as wide as the character's own
-/// width already made it, just with nothing painted into it.
-///
-/// `zoom` rasterises the glyph that many times larger from the same face and shaping (a tile's
-/// glyph): cosmic-text scales the size in its `CacheKey`, so no second buffer or font system.
-fn shape(fs: &mut FontSystem, buffer: &mut Buffer, family: &str, ch: char, bold: bool, zoom: f32) -> Vec<ShapedGlyph> {
-    let mut s = [0u8; 4];
-    buffer.set_text(ch.encode_utf8(&mut s), &attrs(family, bold), Shaping::Advanced, None);
-    buffer.shape_until_scroll(fs, false);
-    let mut shaped = Vec::new();
-    for run in buffer.layout_runs() {
-        for gl in run.glyphs {
-            if gl.glyph_id == 0 {
-                continue;
-            }
-            let phys = gl.physical((-gl.x * zoom, 0.0), zoom);
-            shaped.push(ShapedGlyph { cache_key: phys.cache_key, dx: phys.x, y: run.line_y as i32 + phys.y, color_opt: gl.color_opt });
-        }
-    }
-    shaped
-}
-
-/// A code point that joins or selects and draws nothing of its own: the glyph check skips it
-/// (`Fonts::has_glyphs`), and a symbol's code point note does not count it.
-pub fn is_ignorable(c: char) -> bool {
-    matches!(c, '\u{FE0F}' | '\u{FE0E}' | '\u{200D}' | '\u{1F3FB}'..='\u{1F3FF}' | '\u{E0020}'..='\u{E007F}')
-}
-
-/// A code point `Fonts::has_glyphs` does not look up: the ignorable ones, and the spaces, which
-/// draw nothing by design (a font without a space glyph does not make a space row "missing").
-fn is_unchecked(c: char) -> bool {
-    is_ignorable(c) || c.is_whitespace()
-}
 
 pub struct Fonts {
     pub fs: FontSystem,
@@ -115,175 +49,6 @@ pub struct Fonts {
     pub shapes: HashMap<(char, bool, bool), Rc<[ShapedGlyph]>>,
     /// The bar shapes' corner masks, made on first use per radius and scale.
     pub masks: MaskCache,
-}
-
-pub fn attrs(family: &str, bold: bool) -> Attrs<'_> {
-    let a = Attrs::new().family(Family::Name(family));
-    if bold { a.weight(Weight::BOLD) } else { a }
-}
-
-/// Blends a glyph pixel (color and coverage) onto the background.
-pub fn blend(px: &mut [u8], width: u32, height: u32, x: i32, y: i32, c: Color) {
-    if x < 0 || y < 0 || x as u32 >= width || y as u32 >= height {
-        return;
-    }
-    let a = u32::from(c.a());
-    if a == 0 {
-        return;
-    }
-    // x and y are positive and in bounds here: usize right away.
-    let o = (y as usize * width as usize + x as usize) * 4;
-    let src = [c.b(), c.g(), c.r()];
-    for k in 0..3 {
-        px[o + k] = ((u32::from(src[k]) * a + u32::from(px[o + k]) * (255 - a)) / 255) as u8;
-    }
-    // Premultiplied "over": an opaque destination stays exactly 255 (flat, popups: unchanged);
-    // a transparent or translucent one (islands, translucent) keeps a valid premultiplied pixel.
-    px[o + 3] = ((255 * a + u32::from(px[o + 3]) * (255 - a)) / 255) as u8;
-}
-
-fn has_family(f: &fontdb::FaceInfo, family: &str) -> bool {
-    f.families.iter().any(|(n, _)| n == family)
-}
-
-/// True if `family` has no upright face (normal style, vertical posture) in
-/// the database. A family that only has italic or oblique faces is then
-/// treated as absent (replacement and warning, see `from_dir`) rather than
-/// silently loading no face at all.
-pub fn no_upright_face(db: &fontdb::Database, family: &str) -> bool {
-    !db.faces().any(|f| has_family(f, family) && f.style == fontdb::Style::Normal)
-}
-
-/// Deterministic sort key for a face, to pick a replacement: by family name
-/// then path then index, never by `fontdb`'s traversal order (itself
-/// `read_dir`, which changes from one machine to another).
-fn sort_key(f: &fontdb::FaceInfo) -> (String, String, u32) {
-    let family = f.families.first().map(|(n, _)| n.clone()).unwrap_or_default();
-    let path = match &f.source {
-        fontdb::Source::File(p) => p.display().to_string(),
-        _ => String::new(),
-    };
-    (family, path, f.index)
-}
-
-/// Monospace replacement: among upright faces (normal style), the first by
-/// `sort_key`, for a stable pick from one machine to another.
-pub fn find_replacement<'a>(faces: impl Iterator<Item = &'a fontdb::FaceInfo>) -> Option<String> {
-    faces
-        .filter(|f| f.monospaced && f.style == fontdb::Style::Normal)
-        .min_by_key(|f| sort_key(f))
-        .and_then(|f| f.families.first().map(|(n, _)| n.clone()))
-}
-
-/// Faces to load for a family: the regular and the bold one (normal style,
-/// weight closest to 400 and to 700), with no duplicate. Returned as cloned
-/// `FaceInfo` (id reset to `ID::dummy()`, see `from_dir`) rather than as a
-/// `Source`: a font packaged as a collection (.ttc, common for system CJK
-/// fonts) must only bring THIS face into the final database, never every
-/// other face in its file.
-fn useful_faces(inventory: &fontdb::Database, family: &str) -> Vec<fontdb::FaceInfo> {
-    let faces: Vec<&fontdb::FaceInfo> = inventory.faces().filter(|f| has_family(f, family) && f.style == fontdb::Style::Normal).collect();
-    let closest = |target: i32| faces.iter().min_by_key(|f| (i32::from(f.weight.0) - target).abs()).map(|f| f.id);
-    let mut ids = Vec::new();
-    for id in [closest(400), closest(700)].into_iter().flatten() {
-        if !ids.contains(&id) {
-            ids.push(id);
-        }
-    }
-    ids.into_iter()
-        .filter_map(|id| inventory.face(id))
-        .map(|f| {
-            let mut info = f.clone();
-            info.id = fontdb::ID::dummy();
-            info
-        })
-        .collect()
-}
-
-/// A family's name for comparing with a file's: lower case, letters and digits only
-/// ("JetBrainsMono Nerd Font" and `JetBrainsMonoNerdFont-Bold.ttf` start alike).
-fn name_key(s: &str) -> String {
-    s.chars().filter(char::is_ascii_alphanumeric).map(|c| c.to_ascii_lowercase()).collect()
-}
-
-/// The font files under `dir` (subdirectories too, symlinks followed) whose name starts with one of
-/// `families`' (`name_key`): the only ones worth parsing for them. Opens nothing but the directories.
-fn named_font_files(dir: &Path, families: &[&str]) -> Vec<PathBuf> {
-    fn walk(dir: &Path, keys: &[String], depth: u8, found: &mut Vec<PathBuf>) {
-        let Ok(entries) = std::fs::read_dir(dir) else { return };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let Ok(meta) = std::fs::metadata(&path) else { continue };
-            if meta.is_dir() {
-                if depth > 0 {
-                    walk(&path, keys, depth - 1, found);
-                }
-                continue;
-            }
-            let font = path
-                .extension()
-                .and_then(|e| e.to_str())
-                .is_some_and(|e| ["ttf", "ttc", "otf", "otc"].contains(&e.to_ascii_lowercase().as_str()));
-            let key = name_key(&entry.file_name().to_string_lossy());
-            if meta.is_file() && font && keys.iter().any(|k| key.starts_with(k.as_str())) {
-                found.push(path);
-            }
-        }
-    }
-    let keys: Vec<String> = families.iter().map(|f| name_key(f)).collect();
-    let mut found = Vec::new();
-    walk(dir, &keys, 4, &mut found);
-    found
-}
-
-/// The metadata of the faces of `dir` worth knowing for `families`. Parsing a face is the cost: only
-/// the files named after a wanted family are parsed (the filter assumes all of a family's faces are
-/// named alike: a bold under another name is lost when the upright face was found by name), and the
-/// whole directory when that does not find every family (a file not named after its family, a family
-/// that is not there).
-pub fn directory_inventory(dir: &Path, families: &[&str]) -> fontdb::Database {
-    let mut inventory = fontdb::Database::new();
-    for file in named_font_files(dir, families) {
-        let _ = inventory.load_font_file(file);
-    }
-    if families.iter().any(|f| no_upright_face(&inventory, f)) {
-        inventory = fontdb::Database::new();
-        inventory.load_fonts_dir(dir);
-    }
-    inventory
-}
-
-/// The faces on offer, metadata only: the package's directory, then the system fonts if one of the
-/// configured families has no upright face there.
-fn font_inventory(directory: Option<&Path>, font: &FontConfig) -> fontdb::Database {
-    let mut inventory = fontdb::Database::new();
-    let wanted = std::iter::once(&font.family).chain(&font.fallback);
-    if let Some(d) = directory {
-        let families: Vec<&str> = wanted.clone().map(String::as_str).collect();
-        inventory = directory_inventory(d, &families);
-    }
-    if wanted.clone().any(|f| no_upright_face(&inventory, f)) {
-        inventory.load_system_fonts();
-    }
-    inventory
-}
-
-/// The database of the faces `family` and the fallbacks need, a warning for each fallback with none.
-fn useful_database(inventory: &fontdb::Database, family: &str, font: &FontConfig, warnings: &mut Vec<String>) -> fontdb::Database {
-    let mut db = fontdb::Database::new();
-    for f in useful_faces(inventory, family) {
-        db.push_face_info(f);
-    }
-    for r in &font.fallback {
-        let faces = useful_faces(inventory, r);
-        if faces.is_empty() {
-            warnings.push(format!("fallback font \"{r}\" not found"));
-        }
-        for f in faces {
-            db.push_face_info(f);
-        }
-    }
-    db
 }
 
 impl Fonts {
@@ -552,61 +317,5 @@ mod tests {
         assert!(fonts.has_glyphs(" "));
         assert!(fonts.has_glyphs("\u{00A0}"));
         assert!(fonts.has_glyphs("\u{2003}"));
-    }
-
-    fn dir_with(name: &str, files: &[&str]) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("alpheus-fonts-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("sub")).unwrap();
-        for f in files {
-            std::fs::write(dir.join(f), b"").unwrap();
-        }
-        dir
-    }
-
-    fn names(dir: &Path, families: &[&str]) -> Vec<String> {
-        let mut found: Vec<String> =
-            named_font_files(dir, families).iter().map(|p| p.strip_prefix(dir).unwrap().display().to_string()).collect();
-        found.sort();
-        found
-    }
-
-    #[test]
-    fn only_the_files_named_after_a_wanted_family_are_candidates() {
-        let dir = dir_with(
-            "named",
-            &[
-                "DejaVuSansMono.ttf",
-                "DejaVuSansMono-Bold.TTF",
-                "DejaVuSans.ttf",
-                "JetBrainsMonoNerdFontMono-Regular.ttf",
-                "JetBrainsMonoNLNerdFont-Bold.ttf",
-                "dejavu sans mono-oblique.otf",
-                "DejaVuSansMono.txt",
-                "sub/DejaVuSansMono-Nested.ttf",
-            ],
-        );
-        let found = names(&dir, &["DejaVu Sans Mono", "JetBrainsMono Nerd Font Mono"]);
-        std::fs::remove_dir_all(&dir).unwrap();
-        // Case, spaces and punctuation of the family are ignored; the extension must be a font's;
-        // a subdirectory is searched; `DejaVuSans.ttf` is another family and `...NL...` another file.
-        assert_eq!(
-            found,
-            [
-                "DejaVuSansMono-Bold.TTF",
-                "DejaVuSansMono.ttf",
-                "JetBrainsMonoNerdFontMono-Regular.ttf",
-                "dejavu sans mono-oblique.otf",
-                "sub/DejaVuSansMono-Nested.ttf"
-            ]
-        );
-    }
-
-    #[test]
-    fn a_directory_with_no_candidate_gives_none_so_the_caller_scans_everything() {
-        let dir = dir_with("none", &["Unrelated-Regular.ttf", "Other.otf"]);
-        let found = names(&dir, &["DejaVu Sans Mono"]);
-        std::fs::remove_dir_all(&dir).unwrap();
-        assert!(found.is_empty(), "{found:?}");
     }
 }

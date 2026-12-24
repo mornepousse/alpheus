@@ -2,156 +2,41 @@
 //! how the question is asked and expires. Pure: no thread, no command, no log; the model owns the
 //! query and the selection, the host runs the jobs.
 
-use super::binds::{self, Binds};
-use super::catalog::{BUILTINS, Blocked, BuiltinAction, Catalog, Choices, EntryKind, Item};
-use super::panel::{self, Panel, PanelRow, window};
-use crate::matching::ToolHitRow;
+pub mod counts;
+pub mod job;
+pub mod level;
+pub mod row_id;
+pub mod state_job;
+pub mod step;
+pub mod tool_action;
+pub mod tool_row;
+pub mod trail;
+
+use crate::matching::tool_hit_row::ToolHitRow;
+use crate::tools::binds::Binds;
+use crate::tools::catalog::Catalog;
+use crate::tools::catalog::blocked::Blocked;
+use crate::tools::catalog::builtin::builtin_action::BuiltinAction;
+use crate::tools::catalog::builtin::table::BUILTINS;
+use crate::tools::catalog::choices::Choices;
+use crate::tools::catalog::entry_kind::EntryKind;
+use crate::tools::catalog::item::Item;
+use crate::tools::nav::level::Level;
+use crate::tools::nav::row_id::RowId;
+use crate::tools::nav::tool_row::ToolRow;
+use crate::tools::nav::trail::Trail;
+use crate::tools::panel::Panel;
+use crate::tools::panel::page::window;
+use crate::tools::panel::panel_row::PanelRow;
+use crate::tools::{binds, panel};
 use alpheus_bar::launch::confirm::{self, Activation as Ask};
 use alpheus_config::tools::tools_config::ToolsConfig;
-use alpheus_launcher_kit::sources::PATH_JOIN;
+use alpheus_launcher_kit::sources::lines::PATH_JOIN;
 use std::path::PathBuf;
 use std::time::Instant;
-
 mod steps;
-
-/// One `state` to read: the catalog entry, its 1-based position in launcher.toml (what a log names
-/// it by) and its argv.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StateJob {
-    pub entry: usize,
-    pub position: usize,
-    pub argv: Vec<String>,
-}
-
-/// How many states a menu's reads found so far, carried across a preempted job's slices so the
-/// last one logs the whole menu's totals.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Counts {
-    pub on: usize,
-    pub off: usize,
-    pub unknown: usize,
-}
-
-/// What the reader thread is asked: the states of every entry that has one, a `choices_cmd`, or
-/// the wallpaper folder's names. A choices or folder job carries the token of the open it answers:
-/// a delivery with another token is stale.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Job {
-    /// The entries to read, and the counts of the slices already read (none for a first slice).
-    States(Vec<StateJob>, Counts),
-    Choices {
-        entry: usize,
-        position: usize,
-        argv: Vec<String>,
-        token: u64,
-    },
-    /// The wallpaper built-in's level: `dir`'s image names, answered as a choices read.
-    Folder {
-        entry: usize,
-        dir: PathBuf,
-        token: u64,
-    },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Level {
-    Root,
-    Category(usize),
-    /// The choices of the catalog entry.
-    Choices {
-        entry: usize,
-    },
-    /// The text the entry asks for: one row, the typed query is its answer.
-    Prompt {
-        entry: usize,
-    },
-    /// The compositor's key bindings (`ToolsState::binds`), on the tab `bind_tab`.
-    Binds,
-}
-
-/// A row's identity, stable while the rows around it change: the question and the selection
-/// follow it, never an index.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RowId {
-    Category(usize),
-    Entry(usize),
-    /// A choice of the entry: an index into its fixed choices or into the lines read.
-    Choice(usize, usize),
-    /// The prompt row of the entry.
-    Prompt(usize),
-    /// A key binding of the Keybindings level: an index into `Binds::binds`.
-    Bind(usize),
-}
-
-/// What a row shows at its right edge.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Trail {
-    None,
-    /// ` ›`: a category, or an entry with choices.
-    Chevron,
-    /// The quick panel's switch, for a state that is known.
-    Switch(bool),
-    /// A flat search's row: its category, dimmed after the entry (empty for a root entry); a dim
-    /// row's reason, in any list.
-    Category(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ToolRow {
-    pub id: RowId,
-    pub icon: Option<char>,
-    pub text: String,
-    pub trail: Trail,
-}
-
-/// What a row runs. `Builtin` indexes `catalog::BUILTINS`; `User` names the catalog entry (its
-/// `EntryKind::User` indexes the `[[tools.entry]]` list), the chosen line and the typed text, whole.
-/// The text is never written to a log or to the history.
-#[derive(Clone, PartialEq, Eq)]
-pub enum ToolAction {
-    /// A built-in (an index into `BUILTINS`), with its fixed choice and typed text when it has them.
-    Builtin {
-        index: usize,
-        choice: Option<String>,
-        text: Option<String>,
-    },
-    User {
-        entry: usize,
-        choice: Option<String>,
-        text: Option<String>,
-    },
-}
-
-// By hand: the typed text never reaches a `{:?}`, a panic message or an assertion's output.
-impl std::fmt::Debug for ToolAction {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ToolAction::Builtin { index, choice, text } => {
-                write!(f, "Builtin {{ index: {index}, choice: {choice:?}, text: {} }}", if text.is_some() { "Some(..)" } else { "None" })
-            }
-            ToolAction::User { entry, choice, text } => {
-                write!(f, "User {{ entry: {entry}, choice: {choice:?}, text: {} }}", if text.is_some() { "Some(..)" } else { "None" })
-            }
-        }
-    }
-}
-
-/// What `ToolsState::enter` decided.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Step {
-    /// A level was opened; a `choices_cmd` entry carries the read to start.
-    Drill(Option<Job>),
-    /// The question shows (or shows again).
-    Ask,
-    /// Too soon after the question: nothing.
-    Wait,
-    Run(ToolAction),
-    /// The Keybindings built-in: the glue reads the bindings, then `open_binds` opens the level,
-    /// `up` landing on the given row (from the root's flat search, the entry in its category).
-    Binds(usize),
-    /// A dim row with no place to turn it on: its reason, for the help line.
-    Say(String),
-}
+#[cfg(test)]
+mod tests;
 
 pub struct ToolsState {
     pub catalog: Catalog,
@@ -283,7 +168,7 @@ impl ToolsState {
     pub fn open_panel(&mut self, columns: u16, rows: u16, recent: Vec<usize>) {
         // No room (a very short or narrow output): not opened, the root and the box stay today's.
         self.panel = (columns > 0 && rows > 0).then_some((columns, rows));
-        self.pane_eighths = panel::panel_page(usize::from(rows)).0;
+        self.pane_eighths = panel::page::panel_page(usize::from(rows)).0;
         self.home = self.panel.map(|_| Panel::build(&self.catalog, &recent, 0));
         self.recent = recent;
         self.rev += 1;
@@ -401,7 +286,7 @@ impl ToolsState {
     /// `selected` selected: (index into `Panel::tools`, entry), in row order.
     fn drawn(&self, top: usize, selected: Option<usize>) -> Vec<(usize, usize)> {
         let Some(panel) = self.panel() else { return Vec::new() };
-        let (lines, start) = window(&panel.rows, top, selected, self.pane_eighths, panel::panel_page(0).1);
+        let (lines, start) = window(&panel.rows, top, selected, self.pane_eighths, panel::page::panel_page(0).1);
         lines
             .iter()
             .filter(|x| x.drawn(start, self.pane_eighths))
@@ -638,6 +523,3 @@ impl ToolsState {
         parts.join(PATH_JOIN)
     }
 }
-
-#[cfg(test)]
-mod tests;

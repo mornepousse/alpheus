@@ -4,10 +4,12 @@
 use super::*;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_config::modules::media_config::MediaConfig;
-use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
-use alpheus_session_bus::session_bus::bus::{Call, CallId};
-use alpheus_session_bus::session_bus::codec::{Reply, Signal};
-use alpheus_session_bus::session_bus::mpris::Mpris;
+use alpheus_session_bus::codec::reply::Reply;
+use alpheus_session_bus::codec::signal::Signal;
+use alpheus_session_bus::follow::mpris::Mpris;
+use alpheus_session_bus::wire::call::Call;
+use alpheus_session_bus::wire::call::call_id::CallId;
+use alpheus_session_bus::wire::messages::testing::FakeOutbox;
 use alpheus_sources::sound::device_name::DeviceName;
 use alpheus_sources::sound::sound_state::SoundState;
 use std::time::Duration;

@@ -10,7 +10,7 @@ frame of a boxed surface. It knows neither a grid nor a widget.
 
 ## Tests
 
-- Its own: inline, at the foot of each file.
+- Its own: inline, at the foot of the file tested; the overlay's in `crates/alpheus-paint/src/overlay/tests/`.
 - Guards that read its files: `the_paint_crate_carries_neither_ratatui_nor_dbus`
   (`crates/alpheus-common/tests/boundaries.rs`), `the_painting_crate_starts_no_thread_timer_watch_or_command`
   (`crates/alpheus-daemon/tests/guardrails.rs`).

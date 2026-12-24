@@ -68,7 +68,7 @@ fn auto_logs_carry_no_private_value() {
     for (name, text) in source_files() {
         if !(name.starts_with("features/auto/")
             || name.starts_with("alpheus-shield/auto/")
-            || name == "alpheus-sources-dbus/dbus/uplink/mod.rs")
+            || name.starts_with("alpheus-sources-dbus/nm/uplink/"))
         {
             continue;
         }

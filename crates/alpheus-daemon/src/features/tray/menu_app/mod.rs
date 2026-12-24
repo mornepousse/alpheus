@@ -11,8 +11,8 @@ use crate::shell::popup::{Input, MenuBody, PopupBody, PopupClose, Popups, popup_
 use crate::wayland::{App, position_by};
 use alpheus_bar::input::button::Button;
 use alpheus_base::log::write as log;
-use alpheus_session_bus::session_bus::codec::Layout;
-use alpheus_session_bus::session_bus::conn::SessionConn;
+use alpheus_session_bus::codec::menu::layout::Layout;
+use alpheus_session_bus::conn::session_conn::SessionConn;
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::tray::item_key::ItemKey;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
@@ -124,7 +124,7 @@ impl App {
         // The layout must come within `bus::TIMEOUT` of the request. Each call has its own 2 s, so
         // a layout can land later than that in all; the menu then opens nothing. See
         // docs/decisions.md, "A tray menu is shown only once its layout has arrived".
-        let too_late = self.menu.asked_at.is_some_and(|asked_at| asked_at.elapsed() > alpheus_session_bus::session_bus::bus::TIMEOUT);
+        let too_late = self.menu.asked_at.is_some_and(|asked_at| asked_at.elapsed() > alpheus_session_bus::wire::session_bus::TIMEOUT);
         if too_late {
             self.menu_end();
             log("tray: menu not shown (timeout)");

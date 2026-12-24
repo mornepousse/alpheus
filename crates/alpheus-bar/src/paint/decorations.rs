@@ -35,7 +35,8 @@ use crate::layout::grid::{Cell, Group, Hue, Tint};
 use crate::paint::background::cell_edge;
 use alpheus_common::theme::settings::Decoration;
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_paint::masks::{CornerMask, MaskCache};
+use alpheus_paint::masks::corner_mask::CornerMask;
+use alpheus_paint::masks::mask_cache::MaskCache;
 
 /// How much of its hue a capsule takes, over `bar_bg`.
 const CAPSULE_TINT: f32 = 0.18;

@@ -1,7 +1,31 @@
 //! The ranker: the matcher's scratch memory, what a list prepares once per open, and the sort
 //! that keeps the top results.
 
-use super::*;
+use crate::matching::hit::Hit;
+use crate::matching::mode::Mode;
+use crate::matching::program::exec_program;
+use crate::matching::query::Query;
+use crate::matching::source::Source;
+use crate::matching::symbol_rank;
+use alpheus_launcher_kit::clipboard::history::clip_row::ClipRow;
+use alpheus_launcher_kit::desktop::desktop_entry::DesktopEntry;
+use alpheus_launcher_kit::processes::proc_row::ProcRow;
+use alpheus_launcher_kit::symbols;
+use alpheus_launcher_kit::usage::keys::source_id;
+use nucleo_matcher::pattern::{AtomKind, CaseMatching, Normalization, Pattern};
+use nucleo_matcher::{Config, Matcher, Utf32Str};
+use std::borrow::Cow;
+use std::cmp::Ordering;
+use std::collections::HashMap;
+
+/// Scores within one bucket (one matched character's worth, nucleo's
+/// SCORE_MATCH) count as equal: frecency decides between them.
+pub const SCORE_BUCKET: u32 = 16;
+/// An app whose own name matches outranks one matched by a generic name,
+/// keywords or a binary (two buckets).
+pub const NAME_BONUS: u32 = 2 * SCORE_BUCKET;
+/// Most hits returned (the event loop never sorts more for the view).
+pub const MAX_RESULTS: usize = 500;
 
 /// Owns the nucleo Matcher and scratch buffers: created at open, dropped at close.
 pub struct Ranker {
@@ -343,7 +367,7 @@ impl Ranker {
     /// the recent ones for a needle with no words, at most `limit`; the Nerd glyphs only when `nerd`.
     /// `frecency` is keyed by symbol.
     pub fn rank_symbols(&mut self, text: &str, limit: usize, nerd: bool, frecency: &HashMap<&str, u32>) -> Vec<Hit> {
-        let tables = symbols::tables();
+        let tables = symbols::lookup::tables();
         // The Nerd table is the last: left out, its pages are never read.
         let searched = if nerd { &tables[..] } else { &tables[..tables.len() - 1] };
         symbol_rank::rank(&mut self.matcher, text, searched, limit, frecency)

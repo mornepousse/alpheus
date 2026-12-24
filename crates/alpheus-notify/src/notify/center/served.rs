@@ -5,7 +5,7 @@ use alpheus_sources::session::{centre::Centre, wire::Wire};
 use alpheus_vocab::vocab::{Incoming, NotifyView};
 use std::time::Instant;
 
-/// The centre is what the server on the bus is given to decide with (`session_bus::notifications`).
+/// The centre is what the server on the bus is given to decide with (`alpheus_session_bus::notify::notifications`).
 impl Centre for Center {
     type Effect = Effect;
 

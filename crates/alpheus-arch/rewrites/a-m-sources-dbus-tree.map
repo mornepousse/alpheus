@@ -1,0 +1,63 @@
+# The system bus readers' tree by role (2026-12-24): alpheus-sources-dbus's one `dbus` module went under seven role folders,
+# and each public type has its file. `wire/` is the bus as a reader sees it (`names.rs`, `bus.rs`, `signal.rs`, `domain.rs`,
+# `prop.rs`, `props.rs`, `objects.rs`, `outage.rs`, `domain_log.rs`) and the reading connection (`dbusrs_bus/`, cut into its
+# method, rules, errors, replies and messages); `session/` is the thread (`start.rs`, `run.rs`, `connected.rs`, the options,
+# the published state, `taps/`); `nm/` is NetworkManager (`network.rs`, `uplink/`, `wifi/`, `vpn/`); `bluetooth/`, `battery/`
+# (`upower.rs`, `limitable.rs`, `charge/`), `machine/` (`power.rs`, the failed units) and `fake/` (the fake bus, cut in four).
+# Pure moves and cuts: a test's body changed only where it names a path. No re-export keeps an old path: a caller names
+# the file that owns the item.
+# This file's name sorts before `a-n-config-tree.map`: the maps are undone in the files' order, these paths are the newest,
+# and the older maps read what these put back. The next crate's map sorts before this one (`a-l-…`).
+[]
+alpheus_sources_dbus::dbus::units::UnitsOptions::default => alpheus_sources_dbus::machine::units_options::UnitsOptions::default
+alpheus_sources_dbus::dbus::SessionOptions => alpheus_sources_dbus::session::session_options::SessionOptions
+alpheus_sources_dbus::dbus::vpn::VpnTap => alpheus_sources_dbus::nm::vpn::vpn_tap::VpnTap
+alpheus_sources_dbus::dbus::session => alpheus_sources_dbus::session::connected::session
+alpheus_sources_dbus::dbus::fake::FakeBus => alpheus_sources_dbus::fake::fake_bus::FakeBus
+alpheus_sources_dbus::dbus::props::Prop => alpheus_sources_dbus::wire::prop::Prop
+alpheus_sources_dbus::dbus::uplink::read => alpheus_sources_dbus::nm::uplink::read
+# The crate's own tests. The reading connection's errors are told from the outage's file, no longer two modules up.
+[crates/alpheus-sources-dbus/src/wire/dbusrs_bus/tests.rs]
+super::super::is_service_gone => crate::wire::outage::is_service_gone
+# The session's tests: the Wi-Fi rules are in the connection's `rules.rs`, `BtChange` and `UnitsLink` in their files.
+[crates/alpheus-sources-dbus/src/session/tests/]
+dbusrs_bus::WIFI_RULES => dbusrs_bus::rules::WIFI_RULES
+use bt::BtChange; => use crate::bluetooth::bt_change::BtChange;
+crate::dbus::upower::activate_if_absent => crate::battery::upower::activate_if_absent
+units::UnitsLink::new => units_link::UnitsLink::new
+# A `use` with a list, written in a test's body: one line per item, each naming its file.
+[crates/alpheus-sources-dbus/src/nm/uplink/tests.rs]
+use crate::dbus::{SessionOptions, Trusted}; => use crate::session::session_options::SessionOptions; use crate::nm::uplink::trusted::Trusted;
+use crate::dbus::{SystemState, Trusted}; => use crate::nm::uplink::trusted::Trusted; use crate::session::system_state::SystemState;
+[crates/alpheus-sources-dbus/src/nm/vpn/tests.rs]
+crate::dbus::wifi::SETTINGS_PATH => crate::nm::wifi::SETTINGS_PATH
+[crates/alpheus-sources-dbus/src/battery/charge/session_tests.rs]
+crate::dbus::upower::DISPLAY_DEVICE => crate::battery::upower::DISPLAY_DEVICE
+# The daemon's guards read the files where they are. A row that named a file names each file cut from it: the reading
+# connection and the failed units are read as their folder's files together, the charge limit's lists name `charging.rs`
+# and `charge_act.rs`, the acting connection's name is also in `bt_event.rs`'s doc.
+[crates/alpheus-daemon/tests/guardrails.rs]
+assert!(seen >= 10, "alpheus-sources-dbus/dbus/ and features/ were not found: {seen} files"); let units = source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/units.rs").expect("units.rs").1; => assert!(seen >= 10, "alpheus-sources-dbus/ and features/ were not found: {seen} files"); let units = |(p, _): &(PathBuf, String)| relative_path(p).starts_with("alpheus-sources-dbus/machine/units"); let units: String = source_files().into_iter().filter(units).map(|(_, t)| t).collect();
+let file = source_files() .into_iter() .find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/dbusrs_bus/mod.rs") .expect("dbusrs_bus/mod.rs") .1; => let connection = |(p, _): &(PathBuf, String)| relative_path(p).starts_with("alpheus-sources-dbus/wire/dbusrs_bus/"); let file: String = source_files().into_iter().filter(connection).map(|(_, t)| t).collect();
+assert_eq!(naming, ["alpheus-sources-dbus/dbus/bt_act/mod.rs", "features/quick/app/mod.rs", "features/quick/bt_app.rs"]); => assert_eq!( naming, [ "alpheus-sources-dbus/bluetooth/bt_act/bt_event.rs", "alpheus-sources-dbus/bluetooth/bt_act/mod.rs", "features/quick/app/mod.rs", "features/quick/bt_app.rs" ] );
+let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/bt_act/mod.rs").expect("bt_act/mod.rs").1; => let file = source_files() .into_iter() .find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/bluetooth/bt_act/mod.rs") .expect("bt_act/mod.rs") .1;
+let allowed = ["dbusrs_bus/mod.rs", "units.rs", "mod.rs", "fake.rs"].map(|f| format!("alpheus-sources-dbus/dbus/{f}")); => let allowed = ["wire/dbusrs_bus/mod.rs", "machine/units_link.rs", "wire/bus.rs", "fake/fake_bus.rs"] .map(|f| format!("alpheus-sources-dbus/{f}"));
+if (name.starts_with("alpheus-sources-dbus/dbus/") || name.starts_with("features/")) && name != "alpheus-sources-dbus/dbus/bt_act/mod.rs" => if (name.starts_with("alpheus-sources-dbus/") || name.starts_with("features/")) && name != "alpheus-sources-dbus/bluetooth/bt_act/mod.rs"
+for name in ["alpheus-sources-dbus/dbus/bluetooth/bt.rs", "alpheus-sources-dbus/dbus/bt_act/mod.rs"] { => for name in ["alpheus-sources-dbus/bluetooth/bt.rs", "alpheus-sources-dbus/bluetooth/bt_act/mod.rs"] {
+for name in ["alpheus-sources/supervise/source.rs", "alpheus-sources-dbus/dbus/run.rs"] { => for name in ["alpheus-sources/supervise/source.rs", "alpheus-sources-dbus/session/run.rs"] {
+for name in ["alpheus-sources-dbus/dbus/wifi/mod.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs"] { => for name in ["alpheus-sources-dbus/nm/wifi/mod.rs", "alpheus-sources-dbus/nm/vpn/mod.rs"] {
+if !(name.starts_with("alpheus-sources-dbus/dbus/") || name.starts_with("features/")) { => if !(name.starts_with("alpheus-sources-dbus/") || name.starts_with("features/")) {
+("alpheus-sources-dbus/dbus/mod.rs", "thread::Builder", 1), => ("alpheus-sources-dbus/session/start.rs", "thread::Builder", 1),
+"alpheus-sources-dbus/dbus/vpn/mod.rs", => "alpheus-sources-dbus/nm/vpn/mod.rs",
+[crates/alpheus-daemon/tests/guardrails_auto.rs]
+|| name == "alpheus-sources-dbus/dbus/uplink/mod.rs") => || name.starts_with("alpheus-sources-dbus/nm/uplink/"))
+[crates/alpheus-daemon/tests/guardrails_charge.rs]
+"alpheus-sources-dbus/dbus/charge/mod.rs", "alpheus-sources-dbus/dbus/charge/act/mod.rs", "alpheus-sources-dbus/dbus/session.rs", => "alpheus-sources-dbus/battery/charge/mod.rs", "alpheus-sources-dbus/battery/charge/charging.rs", "alpheus-sources-dbus/battery/charge/act/mod.rs", "alpheus-sources-dbus/battery/charge/act/charge_act.rs", "alpheus-sources-dbus/session/connected.rs",
+for name in ["alpheus-sources-dbus/dbus/charge/mod.rs", "alpheus-sources-dbus/dbus/charge/act/mod.rs"] { => for name in [ "alpheus-sources-dbus/battery/charge/mod.rs", "alpheus-sources-dbus/battery/charge/charging.rs", "alpheus-sources-dbus/battery/charge/act/mod.rs", "alpheus-sources-dbus/battery/charge/act/charge_act.rs", ] {
+&& (!matches!(name, "alpheus-sources-dbus/dbus/session.rs" | "features/quick/app/mod.rs" | "features/battery/app/mod.rs") || l.contains("charge limit")) => && (!matches!( name, "alpheus-sources-dbus/session/connected.rs" | "features/quick/app/mod.rs" | "features/battery/app/mod.rs" ) || l.contains("charge limit"))
+let prod = production_code_without_comments(&file("alpheus-sources-dbus/dbus/mod.rs")); => let prod = production_code_without_comments(&file("alpheus-sources-dbus/session/start.rs"));
+let text = file("alpheus-sources-dbus/dbus/charge/act/mod.rs"); => let text = file("alpheus-sources-dbus/battery/charge/act/mod.rs");
+if name == "alpheus-sources-dbus/dbus/charge/act/mod.rs" { => if name.starts_with("alpheus-sources-dbus/battery/charge/act/") {
+[crates/alpheus-daemon/tests/guardrails_quick_bt.rs]
+"alpheus-sources-dbus/dbus/bt_act/mod.rs", "alpheus-sources-dbus/dbus/bluetooth/bt.rs", => "alpheus-sources-dbus/bluetooth/bt_act/mod.rs", "alpheus-sources-dbus/bluetooth/bt.rs",
+[]

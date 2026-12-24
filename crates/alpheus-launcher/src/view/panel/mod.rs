@@ -4,32 +4,39 @@
 //!
 //! See: docs/features/tools-menu.md ("The command panel").
 
-use super::sheet::{Card, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
-use super::{BoxLayout, Click, LETTER_CELLS, SEARCH_ICON, TOOLS_INSET, blank, capsule, key_hints, ring_shape};
-use crate::model::Launcher;
-use crate::tools::panel_page;
+use crate::state::launcher::Launcher;
+use crate::tools::panel::page::panel_page;
+use crate::view::box_layout::{BoxLayout, TOOLS_INSET, blank};
+use crate::view::click::Click;
+use crate::view::hints::{capsule, key_hints};
+use crate::view::icons::SEARCH_ICON;
+use crate::view::render::ring_shape;
+use crate::view::sheet::Sheet;
+use crate::view::sheet::card::Card;
+use crate::view::sheet::field::Field;
+use crate::view::sheet::item::Item;
+use crate::view::sheet::look::Look;
+use crate::view::sheet::sheet_row::SheetRow;
+use crate::view::sheet::tile::Tile;
+use crate::view::sheet::trail::Trail;
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate, truncate_middle};
 use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list::{EIGHTHS, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
+pub use files::{preview_area, preview_cells};
+pub(super) use launcher::{drawn as launcher_drawn, hit as launcher_hit, render as launcher_render};
 use std::borrow::Cow;
-
+pub(super) use tools::{level_card, level_detail, section, shown};
 mod files;
 mod launcher;
 mod layout;
+#[cfg(test)]
+mod tests;
 mod tools;
-pub use files::{preview_area, preview_cells};
-pub(super) use launcher::{drawn as launcher_drawn, hit as launcher_hit, render as launcher_render};
-pub(super) use tools::{level_card, level_detail, section, shown};
 
 /// The rows around the panes: the ring's two, the search field, a blank row (the P1 render's gap),
 /// the tabs, the line under them, the line over the footer, the footer.
 pub(super) const CHROME_ROWS: u16 = 8;
-
-/// The box's chrome rows: the tab row is one of them, collapsed when the menu has one mode.
-pub(super) const fn chrome_rows(tabs: bool) -> u16 {
-    if tabs { CHROME_ROWS } else { CHROME_ROWS - 1 }
-}
 /// The panes' lines the box asks for: the planned 30-row box less its chrome, room for six
 /// two-line tools even when each sits under its own section label (18 lines, the worst case).
 pub(super) const PANE_ROWS: u16 = 22;
@@ -48,10 +55,13 @@ const KEY_HINT_COLUMNS: u16 = 56;
 const MASK: char = '•';
 /// The search field's cursor: a thin bar, as a block would spill past the chip's rounded edge.
 const CURSOR: &str = "▏";
-
 /// What a picked chip's and the open tab's text is drawn in: the surface's background kept under
 /// it (a filled cell would square the pill).
 const ON_ACCENT: Style = Style { fg: Tint::OnAccent, bg: Tint::Bg, bold: true };
+/// What separates the items of a placeholder that lists several.
+pub(in crate::view) const ITEM_SEPARATOR: &str = " · ";
+/// The cells of a tool's letter capsule at the right of its row: the letter between two blanks.
+const LETTER_CELLS: u16 = 3;
 
 /// Where the panel's parts lie in a box (ring coordinates, ends exclusive).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +76,27 @@ pub(super) struct Geometry {
     pub(super) list: (u16, u16),
     /// The detail card's columns, when the box has room for it.
     pub(super) card: Option<(u16, u16)>,
+}
+
+/// The tabs a strip shows: each drawn tab's index, first column, width and name; whether tabs are
+/// cut off at the left and at the right.
+pub(super) struct Strip<'a> {
+    pub(super) tabs: Vec<(usize, u16, u16, Cow<'a, str>)>,
+    cut_left: bool,
+    cut_right: bool,
+}
+
+/// The chips a row's line shows: each drawn chip's index, first column, width and text; whether
+/// chips are cut off at the left and at the right.
+struct ChipLine<'a> {
+    chips: Vec<(usize, u16, u16, Cow<'a, str>)>,
+    cut_left: bool,
+    cut_right: bool,
+}
+
+/// The box's chrome rows: the tab row is one of them, collapsed when the menu has one mode.
+pub(super) const fn chrome_rows(tabs: bool) -> u16 {
+    if tabs { CHROME_ROWS } else { CHROME_ROWS - 1 }
 }
 
 pub(super) fn geometry(b: &BoxLayout) -> Geometry {
@@ -89,7 +120,7 @@ pub fn model_rows(l: &Launcher, b: &BoxLayout) -> usize {
     if l.panel_size().is_some() {
         let (capacity, gap) = panel_page(pane_lines(b));
         ((capacity + gap) / (2 * EIGHTHS as usize + gap)).max(1)
-    } else if l.mode == crate::matching::Mode::Tools {
+    } else if l.mode == crate::matching::mode::Mode::Tools {
         usize::from(b.list_rows)
     } else {
         launcher::page(l, b)
@@ -263,17 +294,6 @@ pub(in crate::view) fn cut_at_item(text: &str, room: u16) -> &str {
     kept
 }
 
-/// What separates the items of a placeholder that lists several.
-pub(in crate::view) const ITEM_SEPARATOR: &str = " · ";
-
-/// The tabs a strip shows: each drawn tab's index, first column, width and name; whether tabs are
-/// cut off at the left and at the right.
-pub(super) struct Strip<'a> {
-    pub(super) tabs: Vec<(usize, u16, u16, Cow<'a, str>)>,
-    cut_left: bool,
-    cut_right: bool,
-}
-
 /// The strip in box `b`: a pill per tab from the left; when they do not fit, it starts as far
 /// right as the open tab needs, two cells kept at each cut end for its mark (at the left only
 /// once it starts past the first tab).
@@ -434,14 +454,6 @@ fn marked(g: &mut Grid, x: u16, stop: u16, name: &str, marks: &[u32]) -> u16 {
         x = g.write(x, stop, c.encode_utf8(&mut buf), if hit { Style::ACCENT } else { Style::NORMAL });
     }
     x
-}
-
-/// The chips a row's line shows: each drawn chip's index, first column, width and text; whether
-/// chips are cut off at the left and at the right.
-struct ChipLine<'a> {
-    chips: Vec<(usize, u16, u16, Cow<'a, str>)>,
-    cut_left: bool,
-    cut_right: bool,
 }
 
 /// A row's fixed choices as chips within `columns`, one blank cell apart: the line starts at the

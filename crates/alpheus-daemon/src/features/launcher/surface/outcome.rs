@@ -2,7 +2,7 @@
 //! dmenu client's reply and a symbol typed after the box closes.
 
 use super::*;
-use alpheus_launcher::queries::Queries;
+use alpheus_launcher::state::queries::Queries;
 use smithay_client_toolkit::reexports::client::Proxy;
 use smithay_client_toolkit::registry::ProvidesRegistryState;
 
@@ -10,7 +10,7 @@ use smithay_client_toolkit::registry::ProvidesRegistryState;
 /// pane shows an ellipsis until its mail comes; nothing when the preview is off or the box closed).
 pub(super) fn preview_sync(app: &mut App) {
     use crate::features::launcher::host::start_loader;
-    use alpheus_launcher::files::preview::{PreviewEnv, sync};
+    use alpheus_launcher::files::preview::{loader::sync, preview_env::PreviewEnv};
     if app.launcher.as_ref().is_none_or(|o| o.model.preview.is_none()) {
         return;
     }
@@ -60,7 +60,7 @@ pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], 
     if let Some(backend) = app.registry().registry().backend().upgrade() {
         let _ = backend.flush();
     }
-    run::type_recorded(app.exec.as_ref(), (argv, text, record), at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t)));
+    run::typing::type_recorded(app.exec.as_ref(), (argv, text, record), at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t)));
 }
 
 /// Open folder: the box closes, then the file manager is asked (`show::start`).

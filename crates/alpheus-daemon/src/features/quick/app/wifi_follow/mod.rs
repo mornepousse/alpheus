@@ -17,7 +17,7 @@ use alpheus_quick::panel::quick::Quick;
 use alpheus_quick::panel::quick_action::QuickAction;
 use alpheus_sources::network::wifi::wifi_scope::WifiScope;
 use alpheus_sources::network::wifi::wifi_state::WifiState;
-use alpheus_sources_dbus::dbus::wifi::WifiTap;
+use alpheus_sources_dbus::nm::wifi::wifi_tap::WifiTap;
 use std::time::Instant;
 
 /// An attempt on a not-saved network that outlives the panel: followed until it ends, so a failed

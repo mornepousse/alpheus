@@ -2,7 +2,9 @@
 
 use super::pinned::pinned;
 use super::shared::{CLDR_COPYRIGHT, Cldr, Source, UNICODE_COPYRIGHT, check_folded_lines, parsed, table_line, wrapper, write};
-use crate::symbols::{Line, Set, rows};
+use crate::symbols::line::Line;
+use crate::symbols::lookup::rows;
+use crate::symbols::set::Set;
 use std::collections::{BTreeMap, HashSet};
 
 const DATA_URL: &str = "https://www.unicode.org/Public/16.0.0/ucd/UnicodeData.txt";

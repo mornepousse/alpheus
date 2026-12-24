@@ -34,14 +34,22 @@ use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::wallpaper::WallpaperConfig;
 use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, panels::quick_config::QuickConfig};
-use alpheus_launcher::model::Launcher;
-use alpheus_launcher::tools::binds;
-use alpheus_launcher::tools::catalog::{
-    BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,
-};
-use alpheus_launcher::tools::diag::{self, Scan, Subnet};
-use alpheus_launcher::tools::nav::{Counts, Job, StateJob};
-use alpheus_launcher::tools::read::{self, JobEvent};
+use alpheus_launcher::state::Launcher;
+use alpheus_launcher::tools::catalog::Catalog;
+use alpheus_launcher::tools::catalog::builtin::Builtin;
+use alpheus_launcher::tools::catalog::builtin::builtin_action::BuiltinAction;
+use alpheus_launcher::tools::catalog::builtin::states::{drives_native_night, known_builtin_states, night_reply};
+use alpheus_launcher::tools::catalog::builtin::table::BUILTINS;
+use alpheus_launcher::tools::catalog::clip::Clip;
+use alpheus_launcher::tools::catalog::context::Context;
+use alpheus_launcher::tools::catalog::program::Program;
+use alpheus_launcher::tools::diag::scan::Scan;
+use alpheus_launcher::tools::diag::subnet::Subnet;
+use alpheus_launcher::tools::nav::counts::Counts;
+use alpheus_launcher::tools::nav::job::Job;
+use alpheus_launcher::tools::nav::state_job::StateJob;
+use alpheus_launcher::tools::read::job_event::JobEvent;
+use alpheus_launcher::tools::{binds, diag, read};
 use alpheus_launcher_kit::scan::ScanEnv;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_timer::poweroff::ShutdownChoice;
@@ -174,15 +182,15 @@ fn in_terminal(terminal: &[String], name: &str, rest: Vec<String>, path_dirs: &[
 fn scan_in_terminal(c: &Commands) -> Result<Option<Vec<String>>, String> {
     let Some(scan) = c.choice.and_then(Scan::from_label) else { return Err("the list changed: try again".to_string()) };
     let (target, ports) = match (scan, c.text) {
-        (Scan::Ports, Some(text)) => match diag::split_ports(text) {
-            Some((_, ports)) if !diag::valid_ports(ports) => return Err("ports: digits, commas, dashes".to_string()),
+        (Scan::Ports, Some(text)) => match diag::argv::split_ports(text) {
+            Some((_, ports)) if !diag::argv::valid_ports(ports) => return Err("ports: digits, commas, dashes".to_string()),
             Some((target, ports)) => (Some(target), Some(ports)),
             None => return Err("type the target, then the ports".to_string()),
         },
         (_, text) => (text, None),
     };
     let subnet = if scan == Scan::HostDiscovery { c.subnet.default_v4() } else { None };
-    match diag::scan_argv(scan, target, ports, subnet.as_deref()) {
+    match diag::argv::scan_argv(scan, target, ports, subnet.as_deref()) {
         Some(argv) => in_terminal(c.terminal_hold, "terminal_hold", argv, c.path_dirs),
         None if scan == Scan::HostDiscovery => Err("no network".to_string()),
         None => Err("no target".to_string()),
@@ -213,7 +221,7 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         BuiltinAction::WifiQr => {
             return alpheus_quick::details::qr_argv(alpheus_common::quick_argv::qr_path(std::env::current_exe()).as_deref());
         }
-        BuiltinAction::UsbEvents => return in_terminal(c.terminal_hold, "terminal_hold", diag::usb_events_argv(), c.path_dirs),
+        BuiltinAction::UsbEvents => return in_terminal(c.terminal_hold, "terminal_hold", diag::argv::usb_events_argv(), c.path_dirs),
         BuiltinAction::UsbReset => {
             if c.usb_reset.is_empty() {
                 return Err("nothing to run".to_string());
@@ -497,7 +505,7 @@ impl App {
                         Job::Choices { entry, token, .. } | Job::Folder { entry, token, .. } => (Some(*entry), *token),
                         Job::States(..) => (None, 0),
                     };
-                    match read::spawn_job(job, exec, preempt, move |e| {
+                    match read::spawn::spawn_job(job, exec, preempt, move |e| {
                         let _ = tx.send(match e {
                             JobEvent::State { entry, state } => Mail::ToolState { generation, entry, state },
                             JobEvent::StatesDone { unread, counts } => Mail::ToolStatesDone { generation, unread, counts },
@@ -587,7 +595,7 @@ impl App {
             open_tab: &self.bar.config.actions.open_tab,
             terminal_hold: &open.model.config.terminal_hold,
             usb_reset: &open.model.config.tools.builtin.usb_reset,
-            subnet: &diag::ProcSubnet::new(),
+            subnet: &diag::proc_subnet::ProcSubnet::new(),
             choice,
             text,
             path_dirs: &open.model.path_dirs,

@@ -234,7 +234,7 @@ a `*_tests.rs`, a file under a `tests/` folder.
 `clippy::self_named_module_files` is `deny` in `[workspace.lints.clippy]` (Lot 1b of the
 architecture plan moved the 251 files). One style; and the tests beside a `mod.rs` are
 unambiguous: `tests.rs` there tests that folder. `test_layout.rs`'s list is empty, and
-`module_paths.rs` lists one `#[path]` (`crates/alpheus-sources-dbus/src/dbus/mod.rs`, which shares a file with the
+`module_paths.rs` lists one `#[path]` (`crates/alpheus-sources-dbus/src/lib.rs`, which shares a file with the
 integration tests).
 
 Why: whoever reads the code, a person or a model, should not pay for 400 lines of tests to read

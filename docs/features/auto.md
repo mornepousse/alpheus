@@ -133,7 +133,7 @@ clock or a file: the glue judges a battery reading together with the profile of 
 kept until the profile message that follows it), and reads the backlight only when that can matter:
 at the edge, or while a dimmed screen waits for the mains.
 
-Shield's uplink is read on the D-Bus thread (`crates/alpheus-sources-dbus/src/dbus/uplink/mod.rs`), with the network domain and
+Shield's uplink is read on the D-Bus thread (`crates/alpheus-sources-dbus/src/nm/uplink/mod.rs`), with the network domain and
 only when `[auto] shield` is set: the first activated Wi-Fi connection (else Ethernet), the number
 that ends its active connection's path, and whether its SSID is in the list. `Msg::Uplink` carries
 that and nothing else, last in a publish, and the bar ignores it. The glue gives the machine Shield's

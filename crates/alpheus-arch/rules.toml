@@ -24,7 +24,7 @@ id = "R-03"
 text = "A released wl_keyboard is retired and dropped after the dispatch (core §0.3, ovl 0.5)"
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::a_released_keyboard_is_retired_then_dropped_after_the_dispatch",
-    "test:crates/alpheus-surface/src/retired/tests.rs::a_retired_object_goes_after_the_dispatch_once_no_one_else_holds_it",
+    "test:crates/alpheus-surface/src/retired/tests/list.rs::a_retired_object_goes_after_the_dispatch_once_no_one_else_holds_it",
 ]
 
 [[rule]]
@@ -250,8 +250,8 @@ pins = [
 id = "R-29"
 text = "Confirmation delay 0.4 to 3 s; a held key never acts twice (ovl 0.2-0.3)"
 pins = [
-    "test:crates/alpheus-launcher/src/tools/nav/tests/mod.rs::a_held_enter_does_nothing_in_tools",
-    "test:crates/alpheus-launcher/src/model/tools/tests.rs::a_held_letter_space_or_slash_runs_and_types_nothing",
+    "test:crates/alpheus-launcher/src/tools/nav/tests/tools_state.rs::a_held_enter_does_nothing_in_tools",
+    "test:crates/alpheus-launcher/src/state/launcher/tests/tools.rs::a_held_letter_space_or_slash_runs_and_types_nothing",
 ]
 
 [[rule]]
@@ -287,9 +287,9 @@ text = "Signals checked at the last moment; only the recorder alpheus started is
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails_captures.rs::the_recording_signal_reaches_only_the_recorder_alpheus_started",
     "test:crates/alpheus-arch/tests/it/rules/pinned.rs::a_signal_is_sent_by_one_file",
-    "test:crates/alpheus-launcher-kit/src/processes/tests.rs::an_excluded_pid_is_refused_even_when_asked_for",
-    "test:crates/alpheus-launcher-kit/src/processes/tests.rs::a_matching_start_time_sends_the_signal",
-    "test:crates/alpheus-launcher-kit/src/processes/tests.rs::a_pid_that_is_gone_is_never_signalled",
+    "test:crates/alpheus-launcher-kit/src/processes/tests/signaller.rs::an_excluded_pid_is_refused_even_when_asked_for",
+    "test:crates/alpheus-launcher-kit/src/processes/tests/signaller.rs::a_matching_start_time_sends_the_signal",
+    "test:crates/alpheus-launcher-kit/src/processes/tests/signaller.rs::a_pid_that_is_gone_is_never_signalled",
     "test:crates/alpheus-arch/tests/it/rules/pinned.rs::a_test_proc_dir_is_under_the_temp_dir",
 ]
 
@@ -309,7 +309,7 @@ id = "R-35"
 text = "D-Bus confined and read-only; broadcast only (core §14)"
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::d_bus_is_confined_to_sources_and_read_only",
-    "test:crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/tests.rs::start_service_by_name_names_upower_alone",
+    "test:crates/alpheus-sources-dbus/src/wire/dbusrs_bus/tests.rs::start_service_by_name_names_upower_alone",
 ]
 
 [[rule]]
@@ -376,11 +376,11 @@ id = "R-43"
 text = "A hostile tray item or menu is capped (`RegisterStatusNotifierItem` size, dbusmenu depth) (WS)"
 pins = [
     "suite:crates/alpheus-daemon/tests/tray_private_bus.rs",
-    "test:crates/alpheus-session-bus/src/session_bus/watcher.rs::an_oversized_registration_is_answered_but_never_kept",
-    "test:crates/alpheus-session-bus/src/session_bus/codec/tests.rs::layout_bounded_to_500_entries_and_depth_8",
-    "test:crates/alpheus-session-bus/src/session_bus/codec/tests.rs::graft_and_patch_keep_the_bounds",
-    "test:crates/alpheus-session-bus/src/session_bus/host/tests.rs::one_owner_holds_at_most_16_items",
-    "test:crates/alpheus-session-bus/src/session_bus/host/tests.rs::the_65th_item_is_refused",
+    "test:crates/alpheus-session-bus/src/tray/tests/watcher.rs::an_oversized_registration_is_answered_but_never_kept",
+    "test:crates/alpheus-session-bus/src/codec/tests/decoding.rs::layout_bounded_to_500_entries_and_depth_8",
+    "test:crates/alpheus-session-bus/src/codec/tests/decoding.rs::graft_and_patch_keep_the_bounds",
+    "test:crates/alpheus-session-bus/src/tray/items/tests/host.rs::one_owner_holds_at_most_16_items",
+    "test:crates/alpheus-session-bus/src/tray/items/tests/host.rs::the_65th_item_is_refused",
 ]
 
 [[rule]]
@@ -443,5 +443,5 @@ pins = [
     "test:crates/alpheus-daemon/src/sources/tests.rs::outage_dash_then_backoff_with_growing_delay",
     "test:crates/alpheus-bar/src/layout/tests/segments.rs::volume_hidden_while_waiting_or_without_sink_dash_when_down",
     "test:crates/alpheus-sources/src/sound/session.rs::pw_dump_exit_dash_then_restart",
-    "test:crates/alpheus-sources-dbus/src/dbus/tests.rs::an_outage_blanks_only_what_it_covers_during_the_backoff",
+    "test:crates/alpheus-sources-dbus/src/session/tests/connected.rs::an_outage_blanks_only_what_it_covers_during_the_backoff",
 ]

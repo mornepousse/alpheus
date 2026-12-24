@@ -147,7 +147,7 @@ pub(super) fn activate(app: &mut App, a: Activation) -> Out {
     // The scan's $PATH: a program missing from it is reported in the box.
     let run = RunContext { exec: exec.as_ref(), spawner: open.spawner, path_dirs: &path_dirs };
     let ctx = Launch::new(run, open.history_path.as_deref());
-    match run::perform(&mut open.model, a, &ctx) {
+    match run::perform::perform(&mut open.model, a, &ctx) {
         Err(m) => {
             // A launch failure shows in the box, which stays open.
             open.model.show_message(m);

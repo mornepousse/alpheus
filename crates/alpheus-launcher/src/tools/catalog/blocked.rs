@@ -5,28 +5,6 @@
 use std::borrow::Cow;
 use std::path::Path;
 
-/// A `[captures]` key's program, as the open found it.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum Program<'a> {
-    /// The key is empty: the tool is off.
-    #[default]
-    Unset,
-    Ready,
-    /// Its first word, not found on the `$PATH`.
-    Missing(&'a str),
-}
-
-/// The clipboard history, as the open found it.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub enum Clip {
-    /// `[clipboard] enabled` is false.
-    #[default]
-    Off,
-    /// On, but the compositor offers no data-control protocol.
-    NoProtocol,
-    Ready,
-}
-
 /// Why a row is dim.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Blocked {

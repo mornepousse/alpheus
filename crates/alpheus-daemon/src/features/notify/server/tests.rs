@@ -4,10 +4,11 @@
 use crate::features::notify::Notifications;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
 use alpheus_notify::notify::{center::Center, close_reason::CloseReason};
-use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
-use alpheus_session_bus::session_bus::bus::{self, Message};
-use alpheus_session_bus::session_bus::codec::{Reply, Signal};
-use alpheus_session_bus::session_bus::{NOTIFICATIONS_INTERFACE, NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
+use alpheus_session_bus::codec::reply::Reply;
+use alpheus_session_bus::codec::signal::Signal;
+use alpheus_session_bus::wire::messages::testing::FakeOutbox;
+use alpheus_session_bus::wire::names::{NOTIFICATIONS_INTERFACE, NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
+use alpheus_session_bus::wire::{Message, messages};
 use alpheus_vocab::vocab::{Action, Incoming, NotifyView, Urgency};
 use std::time::Instant;
 
@@ -83,7 +84,7 @@ fn served_calls_get_their_replies_and_close_by_call_emits_reason_3() {
     assert_eq!(info.read4::<&str, &str, &str, &str>().unwrap(), ("alpheus", "alpheus", env!("CARGO_PKG_VERSION"), "1.3"));
     let caps = n.handle(&call("GetCapabilities"), now, || 600).unwrap();
     assert!(caps.read1::<Vec<String>>().unwrap().contains(&"actions".to_string()));
-    let id = n.handle(&bus::testing::notify_call("retract me"), now, || 600).unwrap().read1::<u32>().unwrap();
+    let id = n.handle(&messages::testing::notify_call("retract me"), now, || 600).unwrap().read1::<u32>().unwrap();
     let closed = n.handle(&call("CloseNotification").append1(id), now, || 600).unwrap();
     assert_eq!(closed.iter_init().count(), 0, "an empty reply");
     let effects = n.take_effects();
@@ -104,7 +105,7 @@ fn a_critical_demoted_by_a_flood_is_signalled_closed() {
     let mut n = held();
     let ids: Vec<u32> = (0..9)
         .map(|i| {
-            let reply = n.handle(&bus::testing::critical_notify_call(&format!("alert {i}")), Instant::now(), || 600).unwrap();
+            let reply = n.handle(&messages::testing::critical_notify_call(&format!("alert {i}")), Instant::now(), || 600).unwrap();
             reply.read1::<u32>().unwrap()
         })
         .collect();
@@ -119,7 +120,7 @@ fn a_critical_demoted_by_a_flood_is_signalled_closed() {
 #[test]
 fn the_minute_is_read_only_for_a_served_notify() {
     let never = || -> u32 { panic!("the clock read for a call that needs no time") };
-    let notify = || bus::testing::notify_call("hello");
+    let notify = || messages::testing::notify_call("hello");
     let (_, mut queued) = started(false);
     assert!(queued.handle(&notify(), Instant::now(), never).is_some(), "refused while not held, no clock read");
     let mut n = held();

@@ -6,10 +6,10 @@ use model::bubbles;
 use model::center::Center;
 
 /// The notifications server as the daemon runs it: with this feature's centre.
-pub(crate) type Notifications = alpheus_session_bus::session_bus::notifications::Notifications<Center>;
+pub(crate) type Notifications = alpheus_session_bus::notify::notifications::Notifications<Center>;
 
 /// The session connection as the daemon runs it.
-pub(crate) type SessionConn = alpheus_session_bus::session_bus::conn::SessionConn<Center>;
+pub(crate) type SessionConn = alpheus_session_bus::conn::session_conn::SessionConn<Center>;
 
 pub mod app;
 pub(crate) use app::{Out, serving, verb};

@@ -285,7 +285,7 @@ fn production_view(text: &str) -> String {
 /// text, so a comment or a literal never moves them. A function without a body and an `fn(...)`
 /// pointer type are not functions; a nested function counts for itself and in its parent. A
 /// `#[cfg(test)]` item inside a function is not part of its length (`rank_tools` in
-/// `alpheus-launcher/model/rank/mod.rs` is 61 source lines and needs no entry).
+/// `alpheus-launcher/state/launcher/rank.rs` is 61 source lines and needs no entry).
 fn function_lengths(text: &str) -> Vec<(String, usize)> {
     let view = production_view(text);
     functions::spans(&view)

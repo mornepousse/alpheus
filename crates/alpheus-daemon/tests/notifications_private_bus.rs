@@ -8,11 +8,16 @@ mod common;
 use alpheus_common::theme::Mode;
 use alpheus_config::{modules::media_config::MediaConfig, notify::notifications_config::NotificationsConfig};
 use alpheus_notify::notify::{center::Center, close_reason::CloseReason, effect::Effect};
-use alpheus_session_bus::session_bus::bus::{Incoming, SessionBus, refusal};
-use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
-use alpheus_session_bus::session_bus::notifications::{self, Notifications};
-use alpheus_session_bus::session_bus::router::Role;
-use alpheus_session_bus::session_bus::{WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH, codec};
+use alpheus_session_bus::codec;
+use alpheus_session_bus::conn::bus_output::BusOutput;
+use alpheus_session_bus::conn::session_conn::SessionConn;
+use alpheus_session_bus::notify::notifications;
+use alpheus_session_bus::notify::notifications::Notifications;
+use alpheus_session_bus::tray::role::Role;
+use alpheus_session_bus::wire::incoming::Incoming;
+use alpheus_session_bus::wire::messages::refusal;
+use alpheus_session_bus::wire::names::{WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
+use alpheus_session_bus::wire::session_bus::SessionBus;
 use alpheus_vocab::vocab::{NotifyView, Urgency};
 use common::PrivateBus;
 use common::mpris::{FakePlayer, Spec as PlayerSpec};
@@ -118,13 +123,13 @@ impl Driver {
         for i in incoming {
             match i {
                 Incoming::Answer { id, call, result } => {
-                    let result = result.and_then(|m| codec::reply(&call, &m));
+                    let result = result.and_then(|m| codec::reply::reply(&call, &m));
                     if self.n.owns(id) {
                         self.n.answer(id, result);
                     }
                 }
                 Incoming::Signal(m) => {
-                    self.n.signal(&codec::signal(&m));
+                    self.n.signal(&codec::signal::signal(&m));
                 }
                 Incoming::MethodCall(m) => {
                     // 14:02, as the panel would show it.

@@ -17,12 +17,8 @@ const SLACK: usize = 50;
 const PRODUCTION_LISTED: &[(&str, usize)] = &[];
 
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
-const TEST_LISTED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/tests/guardrails.rs", 5098),
-    ("crates/alpheus-daemon/tests/common/mod.rs", 1791),
-    ("crates/alpheus-sources-dbus/src/dbus/tests.rs", 1743),
-    ("crates/alpheus-daemon/tests/tray_private_bus.rs", 1518),
-];
+const TEST_LISTED: &[(&str, usize)] =
+    &[("crates/alpheus-daemon/tests/guardrails.rs", 5078), ("crates/alpheus-daemon/tests/common/mod.rs", 1791)];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Class {

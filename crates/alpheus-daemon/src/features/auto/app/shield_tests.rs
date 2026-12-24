@@ -15,7 +15,7 @@ use alpheus_shield::shield::run::shield_mail::ShieldMail;
 use alpheus_shield::shield::state::edge::Edge;
 use alpheus_shield::shield::state::finish::Finish;
 use alpheus_shield::shield::state::flag::read_flag;
-use alpheus_sources_dbus::dbus::Uplink;
+use alpheus_sources_dbus::nm::uplink::Uplink;
 
 const UNTRUSTED: Uplink = Uplink::Wifi { id: 7, trusted: false };
 const TRUSTED: Uplink = Uplink::Wifi { id: 8, trusted: true };
@@ -177,13 +177,13 @@ fn an_unknown_shield_waits_for_the_flag() {
 
 #[test]
 fn no_ssid_is_ever_held_or_shown() {
-    use alpheus_sources_dbus::dbus::fake::FakeBus;
-    use alpheus_sources_dbus::dbus::props::Prop;
+    use alpheus_sources_dbus::fake::fake_bus::FakeBus;
+    use alpheus_sources_dbus::wire::prop::Prop;
     let mut bus = FakeBus::workstation();
     bus.with_wifi();
     let ap = "/org/freedesktop/NetworkManager/AccessPoint/10";
     bus.props_mut(ap, "org.freedesktop.NetworkManager.AccessPoint").0.insert("Ssid".into(), Prop::Bytes(b"Cafe-Libre".to_vec()));
-    let uplink = alpheus_sources_dbus::dbus::uplink::read(&mut bus, &["Maison-Test".to_string()]).unwrap().unwrap();
+    let uplink = alpheus_sources_dbus::nm::uplink::read(&mut bus, &["Maison-Test".to_string()]).unwrap().unwrap();
     let mut r = rig("no_ssid_is_ever_held_or_shown");
     r.uplink(uplink);
     r.flag(true);

@@ -147,7 +147,7 @@ fn band_background(
 
 /// The floating look's whole surface: the bar's ends, its pills blocks, and the shadow below the band.
 fn band_edges(
-    masks: &mut alpheus_paint::masks::MaskCache,
+    masks: &mut alpheus_paint::masks::mask_cache::MaskCache,
     (px, above): (&mut [u8], &mut [u8]),
     (width, height, band): (u32, u32, u32),
     (scale, advance): (i32, f32),

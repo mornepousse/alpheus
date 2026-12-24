@@ -3,7 +3,7 @@
 //! (the caller passes `now`), and free of any view: what the bar and the popup show of it is the
 //! media feature's.
 //!
-//! Never: name D-Bus (`session_bus/codec` turns what a player sends into `Value`), read the clock,
+//! Never: name D-Bus (`alpheus-session-bus`'s `codec` turns what a player sends into `Value`), read the clock,
 //! start a thread or a process, or write anything to a player.
 //!
 //! See: docs/features/media.md, docs/decisions.md ("The active media player is the pinned one, else

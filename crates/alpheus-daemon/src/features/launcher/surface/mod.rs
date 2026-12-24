@@ -16,16 +16,26 @@ use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
 use alpheus_common::scope::{Spawner, spawner};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_launcher::matching::Mode;
-use alpheus_launcher::model::{Activation, Launcher, Origin, Outcome};
-use alpheus_launcher::run::{self, Done, Launch};
+use alpheus_launcher::matching::mode::Mode;
+use alpheus_launcher::run;
+use alpheus_launcher::run::done::Done;
+use alpheus_launcher::run::launch::Launch;
+use alpheus_launcher::state::activation::Activation;
+use alpheus_launcher::state::launcher::Launcher;
+use alpheus_launcher::state::origin::Origin;
+use alpheus_launcher::state::outcome::Outcome;
 use alpheus_launcher::tools::ToolAction;
-use alpheus_launcher::view::{self, BoxLayout, Click, box_frame, hit_cell, layout_size};
-use alpheus_launcher_kit::history;
-use alpheus_launcher_kit::scan::ScanEnv;
+use alpheus_launcher::view;
+use alpheus_launcher::view::box_layout::{BoxLayout, layout_size};
+use alpheus_launcher::view::click::{Click, hit_cell};
+use alpheus_launcher::view::render::box_frame;
+use alpheus_launcher_kit::scan::scan_env::ScanEnv;
+use alpheus_launcher_kit::usage::history;
+use alpheus_paint::border::frame::Frame;
 use alpheus_paint::fonts::Fonts;
-use alpheus_paint::frame::Frame;
-use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
+use alpheus_paint::overlay::cells::{FALLBACK_OUTPUT_SIZE, output_cells};
+use alpheus_paint::overlay::redraw::{Redraw, plan_configure, plan_redraw, pool_size};
+use alpheus_paint::overlay::scrim::{Scrim, adds_scrim};
 use alpheus_surface::keys;
 use alpheus_surface::paint::GridPaint;
 use alpheus_vocab::vocab::OverlayKind;
@@ -46,27 +56,27 @@ use open::{OpenTarget, activate, launcher_pool_failed, launcher_refused, open_bo
 const NAMESPACE: &str = "alpheus-launcher";
 const SCRIM_NAMESPACE: &str = "alpheus-launcher-scrim";
 /// The box's layout, decided once per open (2026-10-05): the panel's size for every mode
-/// (`view::launcher_layout`, `rows` caps the results listed, not the box), so the box never
+/// (`view::box_layout::launcher_layout`, `rows` caps the results listed, not the box), so the box never
 /// changes size as the selection moves; a menu with one mode (dmenu, the switcher, the
 /// calculator...) has no tab row and is a line shorter. Driven by the model's kind alone, never by
 /// the selection. An opened Tools panel sizes the box to its own cells instead
-/// (`view::tools_layout`), at every level of the open, so search and levels draw inside it.
+/// (`view::box_layout::tools_layout`), at every level of the open, so search and levels draw inside it.
 pub(crate) fn open_layout(output_columns: u16, output_rows: u16, model: &Launcher) -> BoxLayout {
     match model.panel_size() {
-        Some(wanted) => view::tools_layout(output_columns, output_rows, wanted),
-        None => view::launcher_layout(output_columns, output_rows, model.has_modes() || model.mode == Mode::Tools),
+        Some(wanted) => view::box_layout::tools_layout(output_columns, output_rows, wanted),
+        None => view::box_layout::launcher_layout(output_columns, output_rows, model.has_modes() || model.mode == Mode::Tools),
     }
 }
 
 /// Opens the Super+X panel at open, in the room the box's cap leaves on this output
-/// (`view::panel_room`): an `alpheus-launch --tools` open only. A Mod+Space box reaching the
+/// (`view::box_layout::panel_room`): an `alpheus-launch --tools` open only. A Mod+Space box reaching the
 /// Tools mode (the `/` prefix, a Tools hit) keeps today's root list and size; `[tools] panel =
 /// false` is `Launcher::open_panel`'s own no-op. Before `open_layout`, which sizes the box to it.
 pub(crate) fn open_panel_for_open(output_columns: u16, output_rows: u16, model: &mut Launcher) {
     if model.origin != Origin::Tools {
         return;
     }
-    let (columns, rows) = view::panel_room(output_columns, output_rows);
+    let (columns, rows) = view::box_layout::panel_room(output_columns, output_rows);
     model.open_panel(columns, rows);
 }
 
@@ -83,12 +93,16 @@ pub(crate) fn layout_within(
 ) -> BoxLayout {
     let e = scale.max(1) as u32;
     let (extra_w, extra_h) = frame.extra();
-    let columns = alpheus_paint::overlay::columns((size.0 * e).saturating_sub(extra_w), advance_phys);
+    let columns = alpheus_paint::overlay::cells::columns((size.0 * e).saturating_sub(extra_w), advance_phys);
     let rows = ((size.1 * e).saturating_sub(extra_h)).checked_div(row_height).map_or(0, |r| r.min(u32::from(u16::MAX)) as u16);
     match model.panel_size() {
         // The output's cap was applied when the box was asked: only the imposed cells bound it here.
-        Some(wanted) => view::tools_box(columns.saturating_add(2), rows.saturating_add(2), wanted),
-        None => view::launcher_box(columns.saturating_add(2), rows.saturating_add(2), model.has_modes() || model.mode == Mode::Tools),
+        Some(wanted) => view::box_layout::tools_box(columns.saturating_add(2), rows.saturating_add(2), wanted),
+        None => view::box_layout::launcher_box(
+            columns.saturating_add(2),
+            rows.saturating_add(2),
+            model.has_modes() || model.mode == Mode::Tools,
+        ),
     }
 }
 
@@ -334,7 +348,7 @@ impl OpenLauncher {
         self.model.set_now(Instant::now());
         let frame = box_frame(fonts, scale, &self.model);
         let cell = hit_cell(position, scale, advance, height * scale as u32, &frame, &self.layout, self.size);
-        match (cell.and_then(|(column, row, eighth)| view::hit(&self.model, &self.layout, column, row, eighth)), button) {
+        match (cell.and_then(|(column, row, eighth)| view::click::hit(&self.model, &self.layout, column, row, eighth)), button) {
             (Some(Click::Result(i)), Button::Left) => self.model.click(i, false),
             (Some(Click::Result(i) | Click::Chip(i, _)), Button::Right) => self.model.click(i, true),
             (Some(Click::Mode(m)), Button::Left) => self.model.click_mode(m),

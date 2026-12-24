@@ -11,16 +11,16 @@
 //! docs/decisions.md ("A battery alert is given only while the server serves").
 
 use crate::features::dnd::dnd_end_unix;
-use crate::features::notify::Notifications;
-use crate::features::notify::Posting;
+use crate::features::notify::{Notifications, Posting};
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_notify::notify::center::Center;
-use alpheus_session_bus::session_bus::conn::BusOutput;
-use alpheus_session_bus::session_bus::hosting::{BusUser, Host};
+use alpheus_session_bus::conn::bus_output::BusOutput;
+use alpheus_session_bus::conn::bus_user::BusUser;
+use alpheus_session_bus::conn::hosting::Host;
 use alpheus_vocab::vocab::NotifyView;
 
 /// The bell's log lines for a new view: what changed (both, for the first view: `before` is None

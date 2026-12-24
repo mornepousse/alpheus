@@ -3,28 +3,13 @@
 //! The one loop under every look: the bar's blocks, the flat bar, a box's rows. What a cell's
 //! background is, is the caller's closure; this file only walks the cells and places them.
 
-use super::{OnBlock, color, in_state};
 use crate::grid::{CONT, Cell, Grid, Style, Tint};
+use crate::paint::color::color;
+use crate::paint::fill::Fill;
+use crate::paint::on_block::{OnBlock, in_state};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::pixels::rect;
-
-/// What `fill_cells` paints for one cell's background.
-#[derive(Debug, Clone, Copy)]
-pub enum Fill {
-    /// Nothing: the surface shows.
-    None,
-    /// `ink` over the cell's columns and the band's whole height.
-    Whole(Rgb),
-    /// `ink` over the cell's columns cut to the physical x span `x` and the rows `y` (a block's).
-    Within { ink: Rgb, x: (u32, u32), y: (u32, u32) },
-}
-
-/// A cell's style under `underline` (2026-10-08): the active workspace has no fill, its text
-/// is `accent`; the 2 px accent underline marks it. Every other style is the cell's own.
-pub fn underlined(s: Style) -> Style {
-    if s == Style::ACTIVE { Style { fg: Tint::Accent, bg: Tint::Bg, bold: s.bold } } else { s }
-}
 
 /// What the grid painting does in cell loops, behind `GridPaint` and the bar's painting.
 pub trait Pieces {
@@ -93,4 +78,10 @@ impl Pieces for Fonts {
             self.glyph(c.ch, c.style.bold, edge(col) as f32, ink, px, width, (0, height));
         }
     }
+}
+
+/// A cell's style under `underline` (2026-10-08): the active workspace has no fill, its text
+/// is `accent`; the 2 px accent underline marks it. Every other style is the cell's own.
+pub fn underlined(s: Style) -> Style {
+    if s == Style::ACTIVE { Style { fg: Tint::Accent, bg: Tint::Bg, bold: s.bold } } else { s }
 }

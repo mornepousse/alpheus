@@ -1,6 +1,17 @@
 //! The box's rows: the modes row, the input row, and the result, process, tool and entry rows.
 
-use super::*;
+use crate::matching::source::Source;
+use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
+use alpheus_bar::widgets::row::{self, Row};
+use alpheus_compositor::state::toplevel::Toplevel;
+
+use crate::state::launcher::Launcher;
+
+use crate::tools::nav::ToolsState;
+use crate::tools::nav::row_id::RowId;
+use crate::tools::nav::trail::Trail;
+
+use crate::view::box_layout::{BoxLayout, TOOLS_INSET};
 
 /// A window's title, or its class when the title is empty — or made only of
 /// zero-width characters (a lone bidi mark, a combining mark with nothing to combine with):

@@ -4,18 +4,25 @@ use super::{catalog_is_current, entries_are_current, takes_scan_deliveries};
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_launcher::files::preview::{Job, Loaded, PreviewEnv, Started, adopt, spawn_loader};
-use alpheus_launcher::model::Launcher;
-use alpheus_launcher_kit::files::RecentFile;
-use alpheus_launcher_kit::scan::{self, Catalog, ScanEnv, SourcePlan};
-use alpheus_launcher_kit::sources::Entries;
+use alpheus_launcher::files::preview::job::Job;
+use alpheus_launcher::files::preview::loaded::Loaded;
+use alpheus_launcher::files::preview::loader::{adopt, spawn_loader};
+use alpheus_launcher::files::preview::preview_env::PreviewEnv;
+use alpheus_launcher::files::preview::started::Started;
+use alpheus_launcher::state::launcher::Launcher;
+use alpheus_launcher_kit::files::recent_file::RecentFile;
+use alpheus_launcher_kit::scan;
+use alpheus_launcher_kit::scan::catalog::Catalog;
+use alpheus_launcher_kit::scan::scan_env::ScanEnv;
+use alpheus_launcher_kit::scan::source_plan::SourcePlan;
+use alpheus_launcher_kit::sources::entries::Entries;
 use smithay_client_toolkit::reexports::calloop::channel;
 use std::io;
 
 /// Starts the scan of an open: its deliveries go to the loop as mail, tagged with `generation`.
 pub(super) fn start_scan(env: ScanEnv, plan: Option<SourcePlan>, tx: channel::Sender<Mail>, generation: u64) -> io::Result<()> {
     let (entries_tx, files_tx) = (tx.clone(), tx.clone());
-    scan::spawn_scan(
+    scan::spawn::spawn_scan(
         env,
         plan,
         move |catalog| {
@@ -119,7 +126,7 @@ pub(super) fn adopt_files(model: &mut Launcher, open_generation: u64, generation
 }
 
 /// Quick Look's loader finished: the result is adopted by the open launcher whose pane waits for it,
-/// else dropped; a stale one starts the next load (`preview::adopt`). Nothing starts with the box closed.
+/// else dropped; a stale one starts the next load (`preview::loader::adopt`). Nothing starts with the box closed.
 fn launcher_preview_mail(app: &mut App, loaded: Loaded) {
     app.launcher_guarded("preview", move |app| {
         let (Some(tx), Some(env)) = (app.mail.clone(), PreviewEnv::from_env(|k| std::env::var_os(k))) else { return };

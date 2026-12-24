@@ -4,8 +4,10 @@
 //! See: docs/features/tools-menu.md ("The command panel").
 
 use super::Geometry;
-use crate::tools::{HEAD_LIFT, pane_eighths, panel_page, window_of};
-use crate::view::sheet::{Look, Sheet, SheetRow};
+use crate::tools::panel::page::{HEAD_LIFT, pane_eighths, panel_page, window_of};
+use crate::view::sheet::Sheet;
+use crate::view::sheet::look::Look;
+use crate::view::sheet::sheet_row::SheetRow;
 use alpheus_bar::widgets::list::EIGHTHS;
 
 impl Look {
@@ -52,6 +54,22 @@ impl Look {
     }
 }
 
+/// A row of the list as drawn, whole: which row of the sheet, the grid row it starts on and how
+/// far down that row is nudged (eighths of a row, the lift included).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Placed {
+    /// An index into `Sheet::rows`.
+    pub(super) index: usize,
+    /// The ring's row its first line is written on.
+    pub(super) slot: usize,
+    pub(super) nudge: i16,
+    /// The grid rows it takes: a label's one, an item's one or two.
+    pub(super) cells: usize,
+    /// The item's index among the items; a label's, the next item's.
+    pub(super) tool: usize,
+    pub(super) item: bool,
+}
+
 /// The ring's rows the lift moves: from the blank row under the field down to the footer's line
 /// (excluded), which stays with the footer.
 pub(super) fn lifted(rows: usize) -> std::ops::Range<usize> {
@@ -70,22 +88,6 @@ pub(super) fn row_nudge(look: Look, rows: usize, slot: usize) -> i16 {
 pub(super) fn covers(slot: usize, cells: usize, nudge: i16, y8: usize) -> bool {
     let top = (slot * EIGHTHS as usize) as i64 + i64::from(nudge);
     (top..top + (cells * EIGHTHS as usize) as i64).contains(&(y8 as i64))
-}
-
-/// A row of the list as drawn, whole: which row of the sheet, the grid row it starts on and how
-/// far down that row is nudged (eighths of a row, the lift included).
-#[derive(Debug, Clone, Copy)]
-pub(super) struct Placed {
-    /// An index into `Sheet::rows`.
-    pub(super) index: usize,
-    /// The ring's row its first line is written on.
-    pub(super) slot: usize,
-    pub(super) nudge: i16,
-    /// The grid rows it takes: a label's one, an item's one or two.
-    pub(super) cells: usize,
-    /// The item's index among the items; a label's, the next item's.
-    pub(super) tool: usize,
-    pub(super) item: bool,
 }
 
 /// The rows of `s`'s list that show whole in its pane, top to bottom. Only what shows whole: an

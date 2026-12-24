@@ -134,7 +134,7 @@ fn every_moved_crate_is_a_lower_layer_or_a_feature_s() {
     assert_eq!(feature("alpheus_notify", "dnd"), Some("dnd"));
     assert_eq!(feature("alpheus_timer", "focus"), Some("timer"));
     assert_eq!(feature("alpheus_launcher", "tools"), Some("tools"));
-    assert_eq!(feature("alpheus_launcher", "model"), Some("launcher"));
+    assert_eq!(feature("alpheus_launcher", "state"), Some("launcher"));
     assert_eq!(feature("alpheus_launcher_kit", "clipboard"), Some("clipboard"));
     assert_eq!(feature("alpheus_launcher_kit", "scan"), Some("launcher"));
     assert_eq!(feature("alpheus_base", "log"), None, "a crate of FOUNDATION is no feature's");

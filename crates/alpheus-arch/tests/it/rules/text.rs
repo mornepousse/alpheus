@@ -124,7 +124,7 @@ fn no_watch_names_bar_toml() {
 }
 
 const BUS_OPENER: &str = "crates/alpheus-daemon/src/startup/bus/mod.rs";
-const BUS_OWNER: &str = "crates/alpheus-session-bus/src/session_bus/bus/mod.rs";
+const BUS_OWNER: &str = "crates/alpheus-session-bus/src/wire/session_bus.rs";
 
 /// The production files that connect a `SessionBus`, with how many times each does.
 pub fn bus_openings(files: &BTreeMap<String, Masked>) -> Vec<(String, usize)> {

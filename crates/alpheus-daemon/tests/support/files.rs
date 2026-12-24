@@ -40,7 +40,7 @@ pub fn is_test_file(path: &Path) -> bool {
 /// and launcher configs; `alpheus-vocab`: the words shared with the other crates; `alpheus-compositor`: the normalised model,
 /// the four sessions and `peer`; `alpheus-sources`: `system`, `backlight`, `pipewire`, `resources`,
 /// `sound`, `supervise`, and the plain data the bus crates fill (`tray`, `uplink`, `players/`, `value`, `clamp`); `alpheus-sources-dbus`: the system bus readers and the charge-limit core,
-/// under `dbus/`; `alpheus-session-bus`: the session bus, under `session_bus/`; `alpheus-bar`: what the bar paints, `state` to `painter`;
+/// under `dbus/`; `alpheus-session-bus`: the session bus, under its six role folders; `alpheus-bar`: what the bar paints, `state` to `painter`;
 /// wave C's leaves, each its pure files: `alpheus-displays`: `model/` and `control/`; `alpheus-popups`: `calendar/`,
 /// `resources/` and `power/`; `alpheus-status`: `battery/`, `media/`, `privacy/` and `osd/`; wave F's kit, `alpheus-launcher-kit`:
 /// the sources the launcher lists, `calc/` to `symbols/`, and its last crate, `alpheus-launcher`: the launcher's pure half,
@@ -177,7 +177,7 @@ pub const LEFT: &[(&str, &[&str])] = &[
         // The bar's chip is one file, not a folder: the entry names the file.
         &[
             "alpheus-status/battery",
-            "alpheus-sources-dbus/dbus/charge",
+            "alpheus-sources-dbus/battery/charge",
             "alpheus-bar/layout/battery.rs",
             "alpheus-quick/details/battery.rs",
         ],
@@ -507,7 +507,7 @@ pub const CAPTURES_PICK: [&str; 7] = [
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
 /// daemon, the server and its codec on the session bus.
 #[allow(dead_code)]
-pub const NOTIFY_NO_PANIC: [&str; 47] = [
+pub const NOTIFY_NO_PANIC: [&str; 54] = [
     "alpheus-notify/lib.rs",
     "alpheus-notify/config_errors/mod.rs",
     "alpheus-notify/config_errors/config_errors_app.rs",
@@ -536,7 +536,8 @@ pub const NOTIFY_NO_PANIC: [&str; 47] = [
     "alpheus-notify/notify/center/settings.rs",
     "features/notify/mod.rs",
     "alpheus-notify/notify/text.rs",
-    "alpheus-session-bus/session_bus/notifications/mod.rs",
+    "alpheus-session-bus/notify/notifications.rs",
+    "alpheus-session-bus/notify/no_centre.rs",
     "features/notify/app.rs",
     "alpheus-notify/dnd.rs",
     "features/dnd/app/mod.rs",
@@ -552,9 +553,15 @@ pub const NOTIFY_NO_PANIC: [&str; 47] = [
     "alpheus-status/battery/battery_alerts.rs",
     "features/battery/app/mod.rs",
     "alpheus-base/state_file.rs",
-    "alpheus-session-bus/session_bus/codec/mod.rs",
-    "alpheus-session-bus/session_bus/codec/menu.rs",
-    "alpheus-session-bus/session_bus/codec/signal.rs",
+    "alpheus-session-bus/codec/reply.rs",
+    "alpheus-session-bus/codec/values.rs",
+    "alpheus-session-bus/codec/inbound.rs",
+    "alpheus-session-bus/codec/label.rs",
+    "alpheus-session-bus/codec/menu/layout.rs",
+    "alpheus-session-bus/codec/menu/menu_node.rs",
+    "alpheus-session-bus/codec/menu/menu_props.rs",
+    "alpheus-session-bus/codec/menu/toggle.rs",
+    "alpheus-session-bus/codec/signal.rs",
 ];
 
 /// The Mango and Sway backends in `alpheus-compositor/src`
@@ -581,25 +588,6 @@ pub const MEDIA_FILES: [&str; 10] = [
     "alpheus-status/media/popup/chosen.rs",
     "alpheus-status/media/popup/media_action.rs",
     "features/media/app.rs",
-];
-
-/// The OSD's files, each checked by the OSD's guardrails; every entry must name a file
-/// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-#[allow(dead_code)]
-pub const OSD_FILES: [&str; 13] = [
-    "alpheus-status/osd/mod.rs",
-    "alpheus-status/osd/display.rs",
-    "alpheus-status/osd/heard.rs",
-    "alpheus-status/osd/passive/mod.rs",
-    "alpheus-status/osd/passive/kinds.rs",
-    "alpheus-status/osd/passive/track_watch.rs",
-    "alpheus-status/osd/pill.rs",
-    "alpheus-status/osd/rows.rs",
-    "alpheus-status/osd/watch.rs",
-    "features/osd/mod.rs",
-    "features/osd/app/mod.rs",
-    "features/osd/app/surface.rs",
-    "alpheus-sources/backlight.rs",
 ];
 
 /// The privacy model, which `the_privacy_module_has_no_panicking_path` reads whole.

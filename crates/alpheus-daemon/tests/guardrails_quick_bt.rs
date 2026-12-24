@@ -110,8 +110,8 @@ fn the_bluetooth_logs_name_no_device() {
         "alpheus-quick/details/bt/order.rs",
         "alpheus-quick/details/bt/step.rs",
         "features/quick/bt_app.rs",
-        "alpheus-sources-dbus/dbus/bt_act/mod.rs",
-        "alpheus-sources-dbus/dbus/bluetooth/bt.rs",
+        "alpheus-sources-dbus/bluetooth/bt_act/mod.rs",
+        "alpheus-sources-dbus/bluetooth/bt.rs",
     ] {
         let prod =
             production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);

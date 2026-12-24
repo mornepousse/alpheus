@@ -1,9 +1,13 @@
 //! Sway's config lines: `bindsym` and `bindcode` become binds, `set` defines a variable, `include`
 //! names the next files, a `mode` block is a group; every other block is skipped whole.
 
-use super::describe::{self, rule_name};
-use super::mango::split_comment;
-use super::{Dialect, Files, MAX_FILES, MAX_LINE, Parse, normal};
+use crate::tools::binds::describe::{self, rule_name};
+use crate::tools::binds::dialect::Dialect;
+use crate::tools::binds::files::Files;
+use crate::tools::binds::limits::{MAX_FILES, MAX_LINE};
+use crate::tools::binds::load::normal;
+use crate::tools::binds::mango::split_comment;
+use crate::tools::binds::parse::Parse;
 use std::path::{Path, PathBuf};
 
 /// Blocks open at once that are told apart; deeper ones count as skipped blocks, so a config of

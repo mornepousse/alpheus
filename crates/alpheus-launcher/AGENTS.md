@@ -6,8 +6,8 @@ files, the Tools menu, the view.
 - Layer: L5, a leaf. It may name L0 to L4, never another leaf, never the daemon
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: the kit, bar, compositor, sources, vocab, config, base,
   common, paint, surface.
-- Read first: `crates/alpheus-launcher/src/lib.rs`, `crates/alpheus-launcher/src/model/mod.rs`,
-  `crates/alpheus-launcher/src/tools/catalog/mod.rs`.
+- Read first: `crates/alpheus-launcher/src/lib.rs` (six roles: `matching`, `files`, `state`, `run`, `tools`, `view`),
+  `crates/alpheus-launcher/src/state/launcher/mod.rs`, `crates/alpheus-launcher/src/tools/catalog/mod.rs`.
 - Its glue (the files that name `App`, Wayland, the loop, the socket): `crates/alpheus-daemon/src/features/launcher/`,
   `crates/alpheus-daemon/src/features/tools/`, `crates/alpheus-daemon/src/features/clipboard/`,
   `crates/alpheus-daemon/src/features/processes/`.
@@ -15,7 +15,9 @@ files, the Tools menu, the view.
 
 ## Tests
 
-- Its own: a `tests.rs` in each folder; `crates/alpheus-launcher/src/view/panel_tests.rs`.
+- Its own: a `tests/` folder per role, one file per file tested (deeper for `state/launcher/`, `view/panel/`, the
+  tools' catalog and navigation); a `tests.rs` beside the deeper folders whose tests read private items (the preview,
+  the queries, the tools' binds, diag, panel and read). Pixel tests: `crates/alpheus-launcher/src/view/tests/panel.rs`.
 - Guards that read its files: `every_file_of_the_launcher_crates_logs_fixed_words`
   (`crates/alpheus-daemon/tests/guardrails_launcher.rs`), `every_builtin_argv_stays_on_the_allowlist`
   (`crates/alpheus-daemon/tests/guardrails_tools.rs`).

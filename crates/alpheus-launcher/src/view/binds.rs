@@ -3,13 +3,20 @@
 //!
 //! See: docs/features/tools-menu.md ("Keybindings").
 
-use super::panel::{self, Geometry};
-use super::{BoxLayout, Click, Hint, TOOLS_INSET, blank, key_hints, ring_shape, tools_chip};
-use crate::matching::Source;
-use crate::model::Launcher;
-use crate::tools::Binds;
-use crate::tools::{Label, PanelRow, window};
-use crate::tools::{RowId, ToolsState};
+use crate::matching::source::Source;
+use crate::state::launcher::Launcher;
+use crate::tools::binds::Binds;
+use crate::tools::nav::ToolsState;
+use crate::tools::nav::row_id::RowId;
+use crate::tools::panel::label::Label;
+use crate::tools::panel::page::window;
+use crate::tools::panel::panel_row::PanelRow;
+use crate::view::box_layout::{BoxLayout, TOOLS_INSET, blank};
+use crate::view::click::Click;
+use crate::view::hints::{Hint, key_hints};
+use crate::view::panel::{self, Geometry};
+use crate::view::render::{ring_shape, tools_chip};
+use crate::view::sheet::look::Look;
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate};
 use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list::{EIGHTHS, wrap};
@@ -83,12 +90,12 @@ pub(super) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
     let mut shapes = Vec::new();
     let mut grid: Vec<Grid> = (0..rows).map(|_| blank(b)).collect();
     if let Some(row) = grid.get_mut(1) {
-        tools_chip(l, b, row, &mut shapes, (1, super::sheet::Look::Panel));
+        tools_chip(l, b, row, &mut shapes, (1, Look::Panel));
     }
     // One group or none: All is the only tab, so no strip.
     let tab_row = g.line - 1;
     if let Some(row) = grid.get_mut(tab_row).filter(|_| binds.groups.len() > 1) {
-        panel::tab_strip(&tab_names(binds), t.bind_tab(), b, row, &mut shapes, (tab_row, super::sheet::Look::Panel));
+        panel::tab_strip(&tab_names(binds), t.bind_tab(), b, row, &mut shapes, (tab_row, Look::Panel));
     }
     let list = list_rows(l, t, binds);
     let pane = list_lines(&g, binds);

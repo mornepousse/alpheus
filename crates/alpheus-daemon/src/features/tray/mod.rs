@@ -1,4 +1,4 @@
-//! The status-notifier tray's wiring on the bar; the tray itself is in `session_bus/`, and this folder
+//! The status-notifier tray's wiring on the bar; the tray itself is in `alpheus-session-bus`'s `tray/`, and this folder
 //! holds the files that connect it to the bar (`app/mod.rs`, `bridge/mod.rs`, `menu_app/mod.rs`).
 //!
 //! Never: start a thread, a process or a command; talk to D-Bus directly (every call goes through `Tray`).

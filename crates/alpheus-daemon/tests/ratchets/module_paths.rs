@@ -14,7 +14,7 @@ const SLACK: usize = 0;
 const ADVICE: &str = "name the module for its file (`mod x;` for `x.rs` or `x/mod.rs`), or move the file";
 
 /// Files with a `#[path]` on a module (workspace path, uses).
-const PATHS: &[(&str, usize)] = &[("crates/alpheus-sources-dbus/src/dbus/mod.rs", 1)];
+const PATHS: &[(&str, usize)] = &[("crates/alpheus-sources-dbus/src/lib.rs", 1)];
 
 /// The `#[path = ..]` attributes of a text, comments and strings left out.
 pub fn path_attributes(text: &str) -> usize {

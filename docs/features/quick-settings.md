@@ -211,7 +211,7 @@ it follows the profile when WirePlumber switches it on its own. The device and i
 **How it talks to BlueZ.** What the panel shows is read on the D-Bus thread's read-only connection,
 only while the panel is open: a tap with a scope (Closed, Row or Detail) and its own socket pair, and
 a reader that adds no match rule. What the panel changes goes through `bt_act/mod.rs` in
-`crates/alpheus-sources-dbus/src/dbus/`, a second connection to the system bus on the event loop, opened only while the detail
+`crates/alpheus-sources-dbus/src/bluetooth/`, a second connection to the system bus on the event loop, opened only while the detail
 is open or a call is in flight and closed with its agent unregistered first. Its calls are a pinned
 list (the power and trust properties, discovery, removal, connect, disconnect, pair, cancel, and the
 agent's registration), each sent to BlueZ's unique name with auto-start off, plus `GetNameOwner` to
@@ -392,8 +392,8 @@ name below is a file of the crate, except the wiring's `app.rs` (now `app/mod.rs
 - `dnd.rs` and `shield.rs`: the do-not-disturb detail and the Shield detail, each its own struct
   with its own state, rows and keys (the Shield detail also its tags).
 - `crates/alpheus-quick/src/details/wifi/`, `bt.rs`, `vpn.rs` and `bt_app.rs`: the Wi-Fi, Bluetooth and VPN lists. Their reads are
-  on the D-Bus thread (`crates/alpheus-sources-dbus/src/dbus/wifi/mod.rs`, `bt.rs`, `vpn.rs`); Bluetooth's calls go through its
-  own connection (`crates/alpheus-sources-dbus/src/dbus/bt_act/mod.rs`).
+  on the D-Bus thread (`crates/alpheus-sources-dbus/src/nm/wifi/mod.rs`, `crates/alpheus-sources-dbus/src/bluetooth/bt.rs`, `crates/alpheus-sources-dbus/src/nm/vpn/mod.rs`); Bluetooth's calls go through its
+  own connection (`crates/alpheus-sources-dbus/src/bluetooth/bt_act/mod.rs`).
 - `kbd_backlight.rs` (outside this folder, next to `backlight.rs`): the keyboard backlight's LED,
   found and re-read in sysfs (at most 64 names, capped reads), and its steps, cycle and nearest
   level. Read only, no command: the row's `brightnessctl` is a `QuickAction` like the others.
@@ -467,7 +467,7 @@ These are enforced by tests, so a change that breaks one fails the build.
 - `the_bluetooth_logs_name_no_device`: no log line of the Bluetooth files names a device, and their
   glue formats nothing with `Debug` but an `io::ErrorKind`.
 - `the_panel_readers_have_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production
-  code of the Wi-Fi and VPN readers on the D-Bus thread (`crates/alpheus-sources-dbus/src/dbus/wifi/mod.rs`, `vpn.rs`).
+  code of the Wi-Fi and VPN readers on the D-Bus thread (`crates/alpheus-sources-dbus/src/nm/wifi/mod.rs`, `crates/alpheus-sources-dbus/src/nm/vpn/mod.rs`).
 - `the_tray_spawns_no_thread`: the quick panel's model files and `bt_app.rs` are on its
   `NO_THREAD_NOR_COMMAND` list, so they run no command and start no thread.
 - `the_radio_readers_only_read` and `the_radio_readers_have_no_panicking_path`: `kbd_backlight.rs`

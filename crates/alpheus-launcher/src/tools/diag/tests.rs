@@ -1,7 +1,10 @@
 //! Tests of the diagnostics tools' pure parts: the scan table and its argv, the subnet read from
 //! `/proc/net/route` text, and the typed text's split. No program is ever started.
 
-use super::*;
+use super::argv::*;
+use super::proc_subnet::*;
+use super::scan::*;
+use super::subnet::*;
 
 fn v(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()

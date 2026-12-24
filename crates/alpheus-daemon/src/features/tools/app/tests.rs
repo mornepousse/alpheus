@@ -10,12 +10,18 @@ use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
 use alpheus_common::scope::Spawner;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_launcher::tools::binds::{Dialect, Files};
-use alpheus_launcher::tools::catalog::Clip;
-use alpheus_launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
-use alpheus_launcher::tools::diag::Subnet;
-use alpheus_launcher::tools::nav::{Counts, StateJob};
-use alpheus_launcher::tools::read::{JobEvent, run_job};
+use alpheus_launcher::tools::binds::dialect::Dialect;
+use alpheus_launcher::tools::binds::files::Files;
+use alpheus_launcher::tools::catalog::Catalog;
+use alpheus_launcher::tools::catalog::builtin::Builtin;
+use alpheus_launcher::tools::catalog::builtin::table::BUILTINS;
+use alpheus_launcher::tools::catalog::clip::Clip;
+use alpheus_launcher::tools::catalog::context::Context;
+use alpheus_launcher::tools::catalog::entry_kind::EntryKind;
+use alpheus_launcher::tools::diag::subnet::Subnet;
+use alpheus_launcher::tools::nav::counts::Counts;
+use alpheus_launcher::tools::nav::state_job::StateJob;
+use alpheus_launcher::tools::read::job_event::{JobEvent, run_job};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
@@ -422,7 +428,8 @@ fn a_refused_verb_reply_is_a_refusal() {
 #[test]
 fn the_clipboard_builtin_needs_the_history_on_and_bound() {
     use crate::features::clipboard::app::availability;
-    use alpheus_launcher::tools::catalog::{Catalog, EntryKind};
+    use alpheus_launcher::tools::catalog::Catalog;
+    use alpheus_launcher::tools::catalog::entry_kind::EntryKind;
     let shows = |enabled, bound| {
         let ctx = context(
             &BarConfig::default(),
@@ -453,7 +460,7 @@ fn diag_with<'a>(
 
 #[test]
 fn each_scan_runs_in_the_held_terminal_with_its_target_whole() {
-    use alpheus_launcher::tools::diag::Scan;
+    use alpheus_launcher::tools::diag::scan::Scan;
     let bin = Bin::new("scan", &["foot"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
@@ -484,7 +491,7 @@ fn each_scan_runs_in_the_held_terminal_with_its_target_whole() {
 
 #[test]
 fn host_discovery_without_a_subnet_says_so_and_runs_nothing() {
-    use alpheus_launcher::tools::diag::Scan;
+    use alpheus_launcher::tools::diag::scan::Scan;
     let bin = Bin::new("nosubnet", &["foot"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
@@ -726,7 +733,7 @@ fn the_tools_entry_follows_the_native_light() {
     let c = context(&bar, &launcher, true, native);
     assert!(c.night_light, "the native light shows the entry with no command");
     let b = builtin_by_id("night_light");
-    assert!(alpheus_launcher::tools::catalog::shown(b, &c));
+    assert!(alpheus_launcher::tools::catalog::availability::shown(b, &c));
     assert!(drives_native_night(b, true), "and the daemon toggles it, no command");
     assert!(!drives_native_night(b, false), "with a command the command runs");
     assert!(!drives_native_night(builtin_by_id("keep_awake"), true), "only the night light");

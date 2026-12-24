@@ -15,7 +15,7 @@ use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
-use alpheus_session_bus::session_bus::mpris::Mpris;
+use alpheus_session_bus::follow::mpris::Mpris;
 use alpheus_status::media::popup::media_action::MediaAction;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
 use alpheus_vocab::vocab::MediaView;

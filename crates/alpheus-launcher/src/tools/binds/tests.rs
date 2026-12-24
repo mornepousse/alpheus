@@ -1,9 +1,24 @@
 //! Tests of the binds parser: Mango's chain of `source=` files, groups, descriptions, `env=`
 //! variables, combos, and every bound; Sway's `set` variables, modes, flags and include globs. Files come from a `FakeFiles` map; no real file is read.
 
+use super::bind::*;
+use super::cut::*;
+use super::dialect::*;
+use super::files::*;
+use super::limits::*;
+use super::load::*;
+use super::roots::*;
 use super::*;
+use crate::matching::hit::Hit;
+use crate::matching::source::Source;
+use crate::tools::nav::row_id::RowId;
+use crate::tools::nav::tool_row::ToolRow;
+use crate::tools::panel::label::Label;
+use crate::tools::panel::panel_row::PanelRow;
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 
 /// A map of path → text standing for the disk, counting the reads of each path.
 #[derive(Default)]
@@ -394,7 +409,7 @@ fn open_binds_lists_all_then_a_group_tab() {
 fn typing_groups_the_results_by_their_best_hit() {
     let b = grouped();
     let rows: Vec<ToolRow> = (0..b.binds.len())
-        .map(|i| ToolRow { id: RowId::Bind(i), icon: None, text: String::new(), trail: crate::tools::nav::Trail::None })
+        .map(|i| ToolRow { id: RowId::Bind(i), icon: None, text: String::new(), trail: crate::tools::nav::trail::Trail::None })
         .collect();
     let hit = |i: usize| Hit { source: Source::Tool(i), score: 0, frecency: 0 };
     // Ranked: group 1's bind 5, group 0's bind 0, group 1's bind 4, group 2's bind 2.

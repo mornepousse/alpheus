@@ -13,7 +13,7 @@
 //! through one file").
 
 use crate::wayland::App;
-use alpheus_launcher::tools::catalog::Clip;
+use alpheus_launcher::tools::catalog::clip::Clip;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
 

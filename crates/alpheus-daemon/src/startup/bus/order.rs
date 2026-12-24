@@ -6,7 +6,7 @@
 //! See: docs/ARCHITECTURE.md ("One session bus owner"), docs/decisions.md ("One session bus, one
 //! fan-out").
 
-use alpheus_session_bus::session_bus::conn::BusOutput;
+use alpheus_session_bus::conn::bus_output::BusOutput;
 
 /// The order of the fan-out of a session-bus event, one `bus_output` for every client. Each
 /// position says why it is there, or says it is kept as found.
