@@ -1,8 +1,8 @@
 //! Editing the open settings panel: moving between fields, changing a value, the mode search, Apply.
 
-use super::placement::{panel_fields, wrap};
-use super::{Panel, PanelField, PlaceChoice};
 use crate::app::center::App;
+use crate::app::center::tabs::displays::placement::{panel_fields, wrap};
+use crate::app::center::tabs::displays::{Panel, PanelField, PlaceChoice};
 use crate::displays::geometry::align::Align;
 use crate::displays::geometry::relation::Relation;
 use crate::displays::output::short_names;

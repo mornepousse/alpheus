@@ -1,8 +1,8 @@
 //! Opening the settings panel of an output, the modes and references it offers, and its draft's plan.
 
-use super::placement::{kept_in_place, rightmost, targets};
-use super::{Panel, PanelField, PlaceChoice};
 use crate::app::center::App;
+use crate::app::center::tabs::displays::placement::{kept_in_place, rightmost, targets};
+use crate::app::center::tabs::displays::{Panel, PanelField, PlaceChoice};
 use crate::displays::geometry::align::Align;
 use crate::displays::geometry::error::GeoError;
 use crate::displays::geometry::placed::deduce;

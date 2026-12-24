@@ -1,8 +1,8 @@
 //! What the Displays tab says and does when the worker answers a try, a keep or a revert, and as time passes.
 
-use super::KEEP_DELAY;
-use super::placement::remaining;
 use crate::app::center::App;
+use crate::app::center::tabs::displays::KEEP_DELAY;
+use crate::app::center::tabs::displays::placement::remaining;
 use crate::backends::result::BResult;
 use crate::displays::wire::trial_end::TrialEnd;
 use crate::run::worker::op::Op;

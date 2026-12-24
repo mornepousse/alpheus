@@ -2,8 +2,8 @@
 //!
 //! See: docs/features/displays.md.
 
-use crate::app::center::tabs::displays::panel_field::PanelField;
-use crate::app::center::tabs::displays::place_choice::PlaceChoice;
+use crate::app::center::tabs::displays::settings_panel::panel_field::PanelField;
+use crate::app::center::tabs::displays::settings_panel::place_choice::PlaceChoice;
 use crate::displays::geometry::align::Align;
 use crate::displays::mode::Mode;
 use crate::displays::scale::Scale;

@@ -1,7 +1,7 @@
 //! What the Displays tab does with the daemon's reads: the outputs, how its trial stands, a queued profile.
 
-use super::placement::remaining;
 use crate::app::center::App;
+use crate::app::center::tabs::displays::placement::remaining;
 use crate::backends::result::BResult;
 use crate::displays::wire::Snapshot;
 use crate::displays::wire::status::Status;
