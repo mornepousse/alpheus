@@ -131,7 +131,7 @@ fn the_frame_deadline_is_armed_only_while_a_frame_is_awaited() {
     let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert_eq!(app.matches("due = Some(").count(), 1, "one place arms the deadline");
     let grab = function_body(&app, "fn capture_grab(");
-    let asked = grab.find("Some(pending) =>").expect("the frame was asked");
+    let asked = grab.find("if let Some(pending) =").expect("the frame was asked");
     assert!(grab[asked..].contains("due = Some(Instant::now() + GRAB_LIMIT)"), "armed only once a frame request exists");
     let frame = function_body(&app, "fn capture_frame(");
     assert!(frame.contains("due = None"), "an answer disarms it");
