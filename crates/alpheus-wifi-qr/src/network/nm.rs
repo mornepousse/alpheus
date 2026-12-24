@@ -17,15 +17,17 @@ use alpheus_card::secret::{Secret, wipe_bytes};
 use alpheus_common::backends::network::valid_uuid;
 use alpheus_common::exec::{CaptureEnd, CaptureLimits, Captured, Executor};
 
-use crate::payload::{self, Profile, Refusal, active_wifi, payload as build_payload, secret_field};
+use super::payload::{self, active_wifi, payload as build_payload, secret_field};
+use super::profile::Profile;
+use super::refusal::Refusal;
 
 /// The password's read: one line, 128 bytes, a minute (a polkit prompt of nmcli's own may ask first).
 pub const SECRET_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(60), max_bytes: 128, max_lines: 1 };
 /// The profile reads: short and small.
-const PROFILE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 4096, max_lines: 7 };
+pub(super) const PROFILE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 4096, max_lines: 7 };
 const ACTIVE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 16 * 1024, max_lines: 64 };
 
-const PROFILE_FIELDS: &str = "802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,\
+pub(super) const PROFILE_FIELDS: &str = "802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,\
 802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags,802-11-wireless-security.wep-tx-keyidx,802-11-wireless-security.wep-key-type";
 
 /// What the steps came to.
@@ -122,6 +124,3 @@ pub fn read(exec: &dyn Executor, uuid: Option<&str>) -> Read {
         Err(r) => Read::Refused(r),
     }
 }
-
-#[cfg(test)]
-mod tests;

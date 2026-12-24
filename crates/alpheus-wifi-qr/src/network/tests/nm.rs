@@ -1,9 +1,12 @@
 //! Tests of the nmcli steps, over the fake executor (never a real nmcli).
 
-use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::{CaptureEnd, Captured};
+use std::time::Duration;
 
-use super::*;
+use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::exec::{CaptureEnd, Captured, Executor};
+
+use crate::network::nm::{PROFILE_FIELDS, PROFILE_LIMITS, Read, SECRET_LIMITS, read};
+use crate::network::refusal::Refusal;
 
 const UUID: &str = "bbbb1111-2222-4333-8444-555555555555";
 const PASSWORD: &str = "fake-pass-1234";

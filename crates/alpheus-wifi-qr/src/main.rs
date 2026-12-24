@@ -8,7 +8,7 @@
 //! See: docs/features/network.md.
 
 use alpheus_common::exec::SystemExecutor;
-use alpheus_wifi_qr::app;
+use alpheus_wifi_qr::card::qr::app;
 
 fn main() {
     alpheus_card::log::set_program("alpheus-wifi-qr");

@@ -1,6 +1,11 @@
 //! Tests of the profile reading and of the payload (anonymised networks).
 
-use super::*;
+use alpheus_card::secret::Secret;
+
+use crate::network::key_mgmt::KeyMgmt;
+use crate::network::payload::{active_wifi, payload, profile, secret_field, unescape_terse};
+use crate::network::profile::Profile;
+use crate::network::refusal::Refusal;
 
 fn secret(text: &str) -> Secret {
     let mut s = Secret::new();

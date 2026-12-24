@@ -16,54 +16,9 @@
 use alpheus_card::secret::Secret;
 use alpheus_common::backends::network::valid_uuid;
 
-/// What the code says the network needs.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum KeyMgmt {
-    None,
-    Wep,
-    Wpa,
-}
-
-/// Why no code is made; `message` is what the card says, word for word.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refusal {
-    NotConnected,
-    Enterprise,
-    EnhancedOpen,
-    NotStored,
-    BadName,
-    NoSecret,
-    NoNmcli,
-    /// The active connection or the profile could not be read (nmcli failed, or answered nonsense).
-    NoState,
-    /// A WEP passphrase: NetworkManager derives the key from it, the stored text is not the key.
-    Unsupported,
-}
-
-impl Refusal {
-    pub fn message(self) -> &'static str {
-        match self {
-            Refusal::NotConnected => "Not connected to a Wi-Fi network",
-            Refusal::Enterprise => "Enterprise networks cannot be shared by QR code",
-            Refusal::EnhancedOpen => "Enhanced Open networks cannot be shared by QR code",
-            Refusal::NotStored => "The password is not stored here: no QR code is possible",
-            Refusal::BadName => "This network's name cannot be put in a QR code",
-            Refusal::NoSecret => "Could not read the password",
-            Refusal::NoNmcli => "Could not run nmcli",
-            Refusal::NoState => "Could not read the Wi-Fi state",
-            Refusal::Unsupported => "WEP passphrases cannot be shared by QR code",
-        }
-    }
-}
-
-/// The connected network's profile, without its password.
-pub struct Profile {
-    pub ssid: String,
-    pub hidden: bool,
-    pub kind: KeyMgmt,
-    /// Which of a WEP network's four keys it transmits with (`wep-tx-keyidx`); 0 for the others.
-    pub wep_key: u8,
-}
+use super::key_mgmt::KeyMgmt;
+use super::profile::Profile;
+use super::refusal::Refusal;
 
 /// The characters of a terse nmcli value: `\:` is `:`, `\\` is `\`, nothing else is an escape (nmcli
 /// escapes those two only, `src/nmcli/utils.c` `print_data`), so a lone backslash stays.
@@ -189,6 +144,3 @@ pub fn payload(p: &Profile, secret: Option<&Secret>) -> Result<Secret, Refusal> 
     ok = ok && out.push(';');
     if ok { Ok(out) } else { Err(Refusal::NoSecret) }
 }
-
-#[cfg(test)]
-mod tests;

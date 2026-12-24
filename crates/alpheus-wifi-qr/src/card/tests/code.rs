@@ -1,9 +1,12 @@
 //! Tests of the encoder against qrencode's own matrix.
 
-use super::*;
+use alpheus_card::secret::Secret;
+use qrcodegen::{Mask, QrCodeEcc};
+
+use crate::card::code::{encode, encode_with, qr_code};
 
 const PAYLOAD: &str = "WIFI:S:Maison-Test;T:WPA;P:fake-pass-1234;;";
-const FIXTURE: &str = include_str!("../../tests/fixtures/qr-medium.txt");
+const FIXTURE: &str = include_str!("../../../tests/fixtures/qr-medium.txt");
 
 fn secret(text: &str) -> Secret {
     let mut s = Secret::new();

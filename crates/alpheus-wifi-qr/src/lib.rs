@@ -7,7 +7,5 @@
 //!
 //! See: docs/features/network.md.
 
-pub mod app;
-pub mod code;
-pub mod nm;
-pub mod payload;
+pub mod card;
+pub mod network;
