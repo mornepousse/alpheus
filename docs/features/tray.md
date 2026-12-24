@@ -80,7 +80,7 @@ connect that to the bar, in `crates/alpheus-daemon/src/features/tray/`:
   `Msg::Tray`, a menu closed, asked for or changed; `bus_output` in `startup/bus/` runs them in
   the order of `BUS_ORDER`); `tray_sync` runs after every tray callback (the bus's idle callbacks
   and timer, and one frame callback); `tray_gesture_at` sends a click or wheel step to the item
-  under the pointer. The tray is a client of the one session connection (`crates/alpheus-session-bus/src/conn/session_conn.rs`),
+  under the pointer. The tray is a client of the one session connection (`crates/alpheus-session-bus/src/conn/session_conn/mod.rs`),
   which also carries the media, notification, portal and failed-units clients.
 - `menu_app.rs`: `menu_requested` asks for a menu, `menu_layout_changed` opens its popup on the
   first layout and patches it afterwards, `menu_action` carries out what the user did, and

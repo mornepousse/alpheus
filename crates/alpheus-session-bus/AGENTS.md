@@ -6,7 +6,7 @@ the user's units, the appearance setting.
 - Layer: L3, a source. It may name L0 to L2; an edge to another L3 crate is a row of `ALLOWED`
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: base, common, config, vocab, sources, and
   `alpheus-sources-dbus` for the D-Bus plumbing.
-- Read first: `crates/alpheus-session-bus/src/lib.rs`, `crates/alpheus-session-bus/src/conn/session_conn.rs`,
+- Read first: `crates/alpheus-session-bus/src/lib.rs`, `crates/alpheus-session-bus/src/conn/session_conn/mod.rs`,
   `crates/alpheus-session-bus/src/wire/call/mod.rs`.
 - Never in a log: an app, a track or an artist, a notification's text, an address or object path, a unit name.
 

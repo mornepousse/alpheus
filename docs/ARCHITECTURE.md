@@ -425,7 +425,7 @@ callbacks (an output, a capability): they have no chain to replace.
 
 #### One session bus owner, one notification service
 
-- `SessionConn` (`crates/alpheus-session-bus/src/conn/session_conn.rs`; `wire::session_bus::SessionBus` is the wire type it wraps)
+- `SessionConn` (`crates/alpheus-session-bus/src/conn/session_conn/mod.rs`; `wire::session_bus::SessionBus` is the wire type it wraps)
   owns the session connection, whether or not the tray module is on: opened once, at the first
   client that needs it (`startup/bus/`, `open_bus`), never reconnected. Media, notifications,
   portal and failed units are clients; the tray is a client too (`router::Tray` holds no
@@ -681,7 +681,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
   - `startup/bus/` is the daemon's side of the session bus: `BusApp` is the `bus` field of `App`,
     and `bus_output` tells the features what the connection delivered, in the order of `BUS_ORDER`
     (`startup/bus/order.rs`). The connection is `SessionConn`
-    (`crates/alpheus-session-bus/src/conn/session_conn.rs`), the one owner ("One session bus owner,
+    (`crates/alpheus-session-bus/src/conn/session_conn/mod.rs`), the one owner ("One session bus owner,
     one notification service").
 - **`wayland/`** is `App` and the Wayland handlers (`wayland/app/mod.rs`). `wayland/app/surface/surfaces.rs` places,
   drops and draws one bar surface per output; `wayland/surface_id.rs` is the one lookup that says
