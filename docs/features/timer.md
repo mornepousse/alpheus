@@ -185,10 +185,10 @@ model and its lock lookup.
   power off first), `warned_at` (a warning moves the end to a minute away at least), `warning_holds`
   (a warning slept through no longer counts), the Tools choices, the chip text, the warning's
   notification and the state line. Like `mod.rs` it reads no clock and starts nothing.
-- `lockscreen/mod.rs`: whether the session is locked, as whether a screen locker of the user's own
+- `crates/alpheus-timer/src/poweroff/lockscreen.rs`: whether the session is locked, as whether a screen locker of the user's own
   runs. It reads `/proc` (the `comm` of each process, then the owner of a match) and nothing else.
-- The tests sit next to each file (`tests.rs`, `app/tests.rs`, `popup/tests.rs`, `shutdown/tests.rs`,
-  `lockscreen/tests.rs`).
+- The tests sit next to each file: `app/tests.rs` in the daemon, and in the crate each role's `tests/` folder
+  (`crates/alpheus-timer/src/focus/tests/`, `crates/alpheus-timer/src/popup/tests/`, `crates/alpheus-timer/src/poweroff/tests/`).
 
 **The one deadline.** The countdown owns a single `DeadlineTimer` (a one-shot timer on the event
 loop). It is armed only while a timer runs, at the next instant anything changes: the end, the next
@@ -264,23 +264,23 @@ These are enforced by tests, so a change that breaks one fails the build.
   goes before any warning; and the check looks for a locker in one place, which logs nothing.
 - `the_timer_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the five files' production
   code (the state file is not ours, and the arithmetic is on wall-clock times).
-- `the_tray_spawns_no_thread`: `features/timer/mod.rs`, `crates/alpheus-timer/src/model/popup/mod.rs` and `crates/alpheus-timer/src/model/shutdown/mod.rs` start no
+- `the_tray_spawns_no_thread`: `features/timer/mod.rs`, `crates/alpheus-timer/src/popup/` and `crates/alpheus-timer/src/poweroff/` start no
   thread, process or command. The list it reads is itself checked: an entry that names no file fails
   the test.
 - `nothing_resident_while_the_launcher_is_closed`: two `DeadlineTimer`s are built in `features/timer/app/mod.rs`
   (the timer's and the shutdown's), and no other timer.
 - The shutdown's own tests: `the_warning_comes_sixty_seconds_before_the_end`,
   `a_past_shutdown_warns_first_then_powers_off`, `a_warning_holds_only_if_the_wall_clock_did_not_outrun_the_monotonic_one`
-  (`shutdown/tests.rs`); `a_timer_change_never_touches_the_shutdown`,
+  (`crates/alpheus-timer/src/poweroff/tests/`); `a_timer_change_never_touches_the_shutdown`,
   `the_chip_shows_the_shutdown_before_the_timer`, `an_old_state_file_loads_without_a_shutdown`
-  (`tests.rs`); `the_shutdown_check_warns_then_powers_off_and_never_at_once`,
+  (`crates/alpheus-timer/src/focus/tests/`); `the_shutdown_check_warns_then_powers_off_and_never_at_once`,
   `a_suspend_in_the_warning_minute_warns_again_and_never_powers_off_at_once`,
   `a_shutdown_from_before_this_boot_is_dropped`, `a_warning_waits_for_the_server_but_never_for_long`,
   `a_locked_session_is_never_warned_or_powered_off_until_it_unlocks`,
   `the_lock_is_looked_at_only_when_a_step_is_due_or_a_warning_is_in_force`, `only_a_non_zero_exit_is_a_failed_power_off`, `a_power_off_still_running_is_released_never_killed_when_dropped`, `a_lock_inside_the_warning_minute_gives_a_fresh_minute_at_the_unlock`,
   `the_power_off_runs_the_configured_command_and_logs_no_command` (`app/tests.rs`),
-  `power_off_failure_notice_words` (`shutdown/tests.rs`); the lookup's own
-  (`lockscreen/tests.rs`: the names, the owner, numeric folders only, an unreadable `/proc` reads as
+  `power_off_failure_notice_words` (`crates/alpheus-timer/src/poweroff/tests/shutdown.rs`); the lookup's own
+  (`crates/alpheus-timer/src/poweroff/tests/lockscreen.rs`: the names, the owner, numeric folders only, an unreadable `/proc` reads as
   not locked); and, headless, `shutdown_warns_then_runs_poweroff`,
   `a_shutdown_due_while_locked_waits_for_the_unlock_then_warns` (its locker is an entry of a fake
   `/proc` folder, `[timer] proc_dir`, of the test's own), `a_failed_power_off_shows_a_critical_notice`

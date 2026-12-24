@@ -13,9 +13,9 @@ each term at its first use here) and [`tour.md`](tour.md) for how a message reac
 
 | Piece | The timer's file |
 |---|---|
-| the pure model | `crates/alpheus-timer/src/model/mod.rs` |
-| the popup's content | `crates/alpheus-timer/src/model/popup/mod.rs` |
-| the model's tests | `crates/alpheus-timer/src/model/tests.rs` |
+| the pure model | `crates/alpheus-timer/src/focus/` |
+| the popup's content | `crates/alpheus-timer/src/popup/timer_popup.rs` |
+| the model's tests | `crates/alpheus-timer/src/focus/tests/` |
 | the chip in the bar | `crates/alpheus-bar/src/layout/segments/mod.rs` (`timer`) |
 | the configuration | `crates/alpheus-config/src/panels/timer_config.rs` |
 | the glue | `crates/alpheus-daemon/src/features/timer/app/mod.rs` |
@@ -56,10 +56,10 @@ and the popup, the glue reads the configuration. Add the row in step 3 with `seg
 `popup: None` (the defaults of `row(...)`), and fill them in at steps 4 and 7; until the glue
 exists, leave the `Msg` arm in step 2 as the only reader of the new `Bar` field.
 
-## 1. The pure model: `crates/alpheus-timer/src/model/mod.rs`
+## 1. The pure model: `crates/alpheus-timer/src/focus/`
 
-Start here, with its tests. `crates/alpheus-timer/src/model/mod.rs` begins with the `//!` header STYLE asks for (what it
-is, `Never:` lines, `See:` line), and the module is declared in `crates/alpheus-timer/src/lib.rs`. It holds:
+Start here, with its tests. `crates/alpheus-timer/src/focus/timer.rs` begins with the `//!` header STYLE asks for (what it
+is, `Never:` lines, `See:` line), and its folder is declared in `crates/alpheus-timer/src/lib.rs`. The folder holds, one type per file:
 
 - the state, `Timer`, a small value never edited in place: `Timer::apply(self, Change, &Lengths,
   now) -> Timer`;
@@ -70,7 +70,7 @@ is, `Never:` lines, `See:` line), and the module is declared in `crates/alpheus-
   becomes (`incoming`).
 
 Every time is passed in (`now` in Unix milliseconds): the model never reads a clock, which is why
-`crates/alpheus-timer/src/model/tests.rs` can test any moment (`a_late_end_is_applied_once_and_the_next_phase_starts_now`,
+`crates/alpheus-timer/src/focus/tests/` can test any moment (`a_late_end_is_applied_once_and_the_next_phase_starts_now`,
 `the_chip_reads_minutes`, `the_saved_line_round_trips`). Write these tests first and watch them
 fail for the right reason.
 
@@ -169,7 +169,7 @@ thread, wait for the sound, log a command). The pieces:
 Tests of the glue that need no Wayland live in `crates/alpheus-daemon/src/features/timer/app/tests.rs`
 (`effects_follow_dnd_serving_and_the_sound`, `change_lines_are_fixed_words`,
 `a_due_end_is_applied_before_the_change`): the functions that matter are free functions over plain
-values (`step`, `change_step`, `effects`, in `crates/alpheus-timer/src/model/steps.rs`) precisely so
+values (`step`, `change_step`, `effects`, in `crates/alpheus-timer/src/steps/`) precisely so
 that they can be tested alone.
 
 **One deadline, armed only while there is something to wait for.** That is the rule that keeps the
@@ -186,9 +186,9 @@ A module popup is three small additions (then fill in the row's `popup` field):
    of the judge (`vocab_api_is_snapshotted` fails until the orchestrator records the new one).
    `crates/alpheus-daemon/src/shell/popup/mod.rs`: a `PopupBody` variant (`Timer`) and its arm in
    `module_popup`.
-2. The content. `crates/alpheus-timer/src/model/popup/mod.rs`: the popup's pure content (`TimerPopup`, `items`, `render`, `key`, `hover`,
+2. The content. `crates/alpheus-timer/src/popup/timer_popup.rs`: the popup's pure content (`TimerPopup`, `items`, `render`, `key`, `hover`,
    `press`, `scroll`); it answers a `TimerAction` and changes nothing itself (tests in
-   `crates/alpheus-timer/src/model/popup/tests.rs`). It draws through the shared `list` rows, so the keys and the mouse
+   `crates/alpheus-timer/src/popup/tests/`). It draws through the shared `list` rows, so the keys and the mouse
    behave as in the other menus.
 3. The arms, in the daemon. There is no table of popups: every match over `ModulePopup` and
    `PopupBody` is exhaustive, so the compiler names each place to fill. They are the click on the
@@ -238,7 +238,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
   module makes this test fail until you change the count, with a reason.
 - `the_tray_spawns_no_thread`: the list of files that must start no thread, process or command
   (`NO_THREAD_NOR_COMMAND` in `crates/alpheus-daemon/tests/support/thread_lists.rs`) includes
-  `"alpheus-timer/model/mod.rs"` and `"alpheus-timer/model/popup/mod.rs"`; a new pure file, in the
+  `"alpheus-timer/focus/"` and `"alpheus-timer/popup/"`; a new pure file, in the
   daemon or in a leaf crate, is added to it, and an entry that names no file fails (`unmatched_entries`).
 - `the_timer_is_wired_through_one_path` and `the_timer_has_no_panicking_path`: a module's own rules
   (the model is assigned in three functions only; no `unwrap`, `expect` or `panic!` in production
@@ -336,7 +336,7 @@ anything.
 
 | Step | The timer's file | Test or guardrail |
 |---|---|---|
-| model, `pub mod` | `crates/alpheus-timer/src/model/mod.rs`, `crates/alpheus-timer/src/lib.rs` | `crates/alpheus-timer/src/model/tests.rs` |
+| model, `pub mod` | `crates/alpheus-timer/src/focus/`, `crates/alpheus-timer/src/lib.rs` | `crates/alpheus-timer/src/focus/tests/` |
 | `Msg` and state | `crates/alpheus-bar/src/state/msg.rs`, `crates/alpheus-bar/src/state/bar.rs` | `a_timer_message_redraws_only_on_change` |
 | `ModuleId` variant, `ALL` | `crates/alpheus-config/src/bar/module_id.rs` | `the_timer_module_sits_just_before_the_clock` |
 | `GroupKind` | `crates/alpheus-surface/src/grid/mod.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
@@ -347,7 +347,7 @@ anything.
 | glue, its `App` field | `crates/alpheus-daemon/src/features/timer/app/mod.rs`, `crates/alpheus-daemon/src/wayland/mod.rs` | `crates/alpheus-daemon/src/features/timer/app/tests.rs` |
 | clock tick, start | `crates/alpheus-daemon/src/features/timer/app/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `crates/alpheus-bar/src/input/actions/direct.rs` (`timer_middle`) | `crates/alpheus-bar/src/input/tests/direct.rs` |
-| popup | `crates/alpheus-vocab/src/vocab/popup/module_popup.rs`, `crates/alpheus-timer/src/model/popup/mod.rs`, `crates/alpheus-daemon/src/shell/popup/mod.rs`, `crates/alpheus-daemon/src/shell/popup/kinds.rs` | the compiler (exhaustive matches over `ModulePopup` and `PopupBody`), `the_module_popups_ask_the_host_and_the_table_is_gone` |
+| popup | `crates/alpheus-vocab/src/vocab/popup/module_popup.rs`, `crates/alpheus-timer/src/popup/timer_popup.rs`, `crates/alpheus-daemon/src/shell/popup/mod.rs`, `crates/alpheus-daemon/src/shell/popup/kinds.rs` | the compiler (exhaustive matches over `ModulePopup` and `PopupBody`), `the_module_popups_ask_the_host_and_the_table_is_gone` |
 | verb | `crates/alpheus-common/src/launcher_ipc/mod.rs`, `crates/alpheus-common/src/launcher_ipc/verbs.rs`, `crates/alpheus-launch/src/lib.rs`, `crates/alpheus-daemon/src/shell/socket/glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `an_unknown_request_exits_3_naming_the_option` |
 | guardrails | `crates/alpheus-daemon/tests/guardrails.rs`, the lists of `crates/alpheus-daemon/tests/support/` | the ones named in step 9 |
 | ratchets, judge | `crates/alpheus-daemon/tests/ratchets.rs` (a new feature adds its one `App` field and nothing else on `App`); `crates/alpheus-arch/` (the rows of step 9) | `app_gets_no_new_field`, `app_gets_no_new_method`, `no_function_is_longer_than_its_ceiling`, `every_module_is_classified`, `every_log_word_is_golden` |

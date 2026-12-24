@@ -647,7 +647,7 @@ checked". Their figures only go down.
 | [Resources](features/resources.md) | `crates/alpheus-popups/src/resources/`, `crates/alpheus-sources/src/resources/` | `features/resources/` |
 | [Settings](features/settings.md) | `crates/alpheus-settings/src/settings/` | `features/settings/` |
 | [Shield](features/shield.md) | `crates/alpheus-shield/src/shield/` | `features/shield/` |
-| [Timer](features/timer.md) | `crates/alpheus-timer/src/model/` | `features/timer/` |
+| [Timer](features/timer.md) | `crates/alpheus-timer/src/` | `features/timer/` |
 | [Tools menu](features/tools-menu.md) | `crates/alpheus-launcher/src/tools/` | `features/tools/` |
 | [Tray](features/tray.md) | `crates/alpheus-session-bus/src/session_bus/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
 | [Wallpaper](features/wallpaper.md) | none: whole in the daemon | `features/wallpaper/` |
