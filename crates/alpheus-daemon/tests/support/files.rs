@@ -636,6 +636,27 @@ pub const POWER_FILES: [&str; 11] = [
     "features/power/power_app.rs",
 ];
 
+/// The notifications' files that write no log line, which `the_notification_rules_log_nothing` reads: the model in
+/// `alpheus-notify` and the glue that logs nothing.
+#[allow(dead_code)]
+pub const NOTIFY_SILENT: [&str; 15] = [
+    "alpheus-notify/notify/mod.rs",
+    "features/notify/mod.rs",
+    "alpheus-notify/notify/text.rs",
+    "alpheus-status/battery/battery_alerts.rs",
+    "alpheus-notify/notify/bubbles.rs",
+    "alpheus-notify/dnd.rs",
+    "alpheus-notify/lib.rs",
+    "alpheus-notify/config_errors/mod.rs",
+    "alpheus-notify/config_errors/out.rs",
+    "alpheus-notify/portal/mod.rs",
+    "features/notify/service/mod.rs",
+    "features/notify/service/types.rs",
+    "features/notify/service/click.rs",
+    "features/notify/service/changed.rs",
+    "features/notify/panel/mod.rs",
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;

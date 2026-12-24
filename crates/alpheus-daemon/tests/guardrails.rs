@@ -341,23 +341,7 @@ fn the_notification_rules_log_nothing() {
                 "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
         ],
-        [
-            "alpheus-notify/notify/mod.rs",
-            "features/notify/mod.rs",
-            "alpheus-notify/notify/text.rs",
-            "alpheus-status/battery/battery_alerts.rs",
-            "alpheus-notify/notify/bubbles.rs",
-            "alpheus-notify/dnd.rs",
-            "alpheus-notify/lib.rs",
-            "alpheus-notify/config_errors/mod.rs",
-            "alpheus-notify/config_errors/out.rs",
-            "alpheus-notify/portal/mod.rs",
-            "features/notify/service/mod.rs",
-            "features/notify/service/types.rs",
-            "features/notify/service/click.rs",
-            "features/notify/service/changed.rs",
-            "features/notify/panel/mod.rs",
-        ],
+        files::NOTIFY_SILENT,
     ) {
         let text = text_of(file);
         let prod = production_code(&text);
