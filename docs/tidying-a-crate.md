@@ -220,8 +220,9 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 - `alpheus-popups` (1400): tidied; its map is to write (`MAPPED`).
 - `alpheus-timer` (1500): tidied; its map is to write (`MAPPED`).
 - `alpheus-displays` (1000): tidied; its map is to write (`MAPPED`).
-- `alpheus-polkit-prompt` (900), `alpheus-pinentry` (900), `alpheus-launch` (900), `alpheus-polkit` (800), `alpheus-wifi-qr`
+- `alpheus-polkit-prompt` (900), `alpheus-pinentry` (900), `alpheus-polkit` (800), `alpheus-wifi-qr`
   (600), `alpheus-vocab` (500), `alpheus` (200): to do.
+- `alpheus-launch` (900): tidied; its map is to write (`MAPPED`).
 - `alpheus-settings` (600): tidied; its map is to write (`MAPPED`).
 - `alpheus-launcher` (11200): tidied; its map is to write (`MAPPED`).
 - `alpheus-center` (18000): to do.
