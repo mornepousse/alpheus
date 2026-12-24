@@ -47,7 +47,7 @@ fn track_titles_inside_the_grace_after_a_player_appears_show_nothing() {
     assert_eq!(w.hear(None, late), None, "the last player left");
     let back = late + millis(100);
     assert_eq!(w.hear(Some(&track(true, "Loading")), back), None, "a player appears: the baseline");
-    assert_eq!(w.hear(Some(&track(true, "B")), back + GRACE - millis(1)), None, "its metadata settling");
+    assert_eq!(w.hear(Some(&track(true, "B")), (back + GRACE).checked_sub(millis(1)).unwrap()), None, "its metadata settling");
     assert_eq!(w.hear(Some(&track(true, "C")), back + GRACE), Some("C".to_string()), "at the grace end it is over");
 }
 

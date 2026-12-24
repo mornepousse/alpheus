@@ -18,7 +18,7 @@ fn passive_first_value_is_the_baseline() {
 #[test]
 fn passive_inside_the_grace_nothing_shows() {
     let (mut p, t0) = heard_baseline(false);
-    assert_eq!(p.hear(Some(true), t0 + GRACE - millis(1)), None, "a change just inside the grace");
+    assert_eq!(p.hear(Some(true), (t0 + GRACE).checked_sub(millis(1)).unwrap()), None, "a change just inside the grace");
     assert_eq!(p.hear(Some(true), t0 + GRACE + millis(1)), None, "that value became the last: unchanged now");
     assert_eq!(p.hear(Some(false), t0 + GRACE + millis(2)), Some(false));
 }

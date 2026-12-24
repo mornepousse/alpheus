@@ -41,13 +41,13 @@ fn the_countdown_steps_each_second_then_runs() {
     let (_, at) = confirm_power_off(&mut p, t);
     for n in 1..5u32 {
         assert_eq!(p.deadline(), Some(at + n * SECOND), "the {n}th second");
-        assert_eq!(p.due(at + n * SECOND - Duration::from_millis(1)), PowerAction::Nothing, "not yet");
+        assert_eq!(p.due((at + n * SECOND).checked_sub(Duration::from_millis(1)).unwrap()), PowerAction::Nothing, "not yet");
         assert_eq!(p.due(at + n * SECOND), PowerAction::Redraw);
         assert_eq!(p.counting.map(|c| c.left), Some(5 - n as u8));
     }
     assert_eq!(row_texts(&p.render())[2], format!(" {POWER} Power off in 1 s · Esc"));
     assert_eq!(p.deadline(), Some(at + 5 * SECOND), "then its end");
-    assert_eq!(p.due(at + 5 * SECOND - Duration::from_millis(1)), PowerAction::Nothing);
+    assert_eq!(p.due((at + 5 * SECOND).checked_sub(Duration::from_millis(1)).unwrap()), PowerAction::Nothing);
     assert_eq!(p.due(at + 5 * SECOND), PowerAction::RunAndClose(PowerEntry::Session(Session::Poweroff)));
     assert_eq!((p.counting, p.deadline()), (None, None), "and nothing left to wait for");
     // A late tick (the loop was busy) still lands on the right second.

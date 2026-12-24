@@ -159,7 +159,7 @@ fn moving_another_entry_a_key_or_3_s_cancel_the_question() {
     let mut p = asking();
     assert_eq!(p.press(0, t + CONFIRM_AFTER), PowerAction::RunAndClose(PowerEntry::Session(Session::Lock)), "lock runs at once");
     let mut p = asking();
-    assert_eq!(p.due(t + CONFIRM - Duration::from_millis(1)), PowerAction::Nothing);
+    assert_eq!(p.due((t + CONFIRM).checked_sub(Duration::from_millis(1)).unwrap()), PowerAction::Nothing);
     assert_eq!(p.due(t + CONFIRM), PowerAction::Redraw, "3 s later the question goes");
     assert_eq!((p.question, p.deadline()), (None, None), "and its timer");
     assert_eq!(row_texts(&p.render())[2], format!(" {POWER} Power off"), "the row back");

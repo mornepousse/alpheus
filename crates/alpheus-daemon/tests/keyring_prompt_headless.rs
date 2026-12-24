@@ -375,8 +375,8 @@ fn idle_exit() {
     c.stop().unwrap();
     let stopped = Instant::now();
     c.done();
-    assert_eq!(s.exit(IDLE - Duration::from_secs(2)), None, "the prompter waits for the next caller");
-    assert_eq!(s.exit(IDLE + Duration::from_secs(1) - stopped.elapsed()), Some(0), "gone after the idle delay");
+    assert_eq!(s.exit(IDLE.checked_sub(Duration::from_secs(2)).unwrap()), None, "the prompter waits for the next caller");
+    assert_eq!(s.exit((IDLE + Duration::from_secs(1)).checked_sub(stopped.elapsed()).unwrap()), Some(0), "gone after the idle delay");
     assert!(!process_alive(pid));
 }
 

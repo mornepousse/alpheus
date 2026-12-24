@@ -374,7 +374,11 @@ fn a_daemon_that_never_answers_a_toggle_is_given_up_on() {
     let took = start.elapsed();
     assert_eq!(code, EXIT_ERROR);
     assert!(err.contains("no answer"), "{err}");
-    assert!(took >= CLIENT_REPLY_TIMEOUT - Duration::from_millis(50) && took < CLIENT_REPLY_TIMEOUT + Duration::from_secs(1), "{took:?}");
+    assert!(
+        took >= CLIENT_REPLY_TIMEOUT.checked_sub(Duration::from_millis(50)).unwrap()
+            && took < CLIENT_REPLY_TIMEOUT + Duration::from_secs(1),
+        "{took:?}"
+    );
     assert_eq!(daemon.join().unwrap(), Request::Toggle);
 }
 
@@ -435,7 +439,11 @@ fn a_trickling_reply_is_still_given_up_on_within_the_deadline() {
     let took = start.elapsed();
     assert_eq!((code, out.as_str()), (EXIT_ERROR, ""));
     assert!(err.contains("no answer"), "{err}");
-    assert!(took >= CLIENT_REPLY_TIMEOUT - Duration::from_millis(100) && took < CLIENT_REPLY_TIMEOUT + Duration::from_secs(1), "{took:?}");
+    assert!(
+        took >= CLIENT_REPLY_TIMEOUT.checked_sub(Duration::from_millis(100)).unwrap()
+            && took < CLIENT_REPLY_TIMEOUT + Duration::from_secs(1),
+        "{took:?}"
+    );
     assert_eq!(daemon.join().unwrap(), Request::Toggle);
 }
 

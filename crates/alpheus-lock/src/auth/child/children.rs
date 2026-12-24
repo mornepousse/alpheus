@@ -401,7 +401,7 @@ mod tests {
         children.submit(FAKE_HANG.as_bytes(), now).unwrap();
         assert_eq!(children.deadline(), Some(now + CHECK_DEADLINE));
         let first = children.current().unwrap().pid();
-        assert_eq!(children.expire(now + CHECK_DEADLINE - Duration::from_millis(1)), Expiry::Pending);
+        assert_eq!(children.expire((now + CHECK_DEADLINE).checked_sub(Duration::from_millis(1)).unwrap()), Expiry::Pending);
         assert_eq!(children.current().unwrap().pid(), first, "not before the deadline");
         assert_eq!(children.expire(now + CHECK_DEADLINE), Expiry::SpareTookOver);
         assert!(settled(&mut children, first), "killed and reaped");

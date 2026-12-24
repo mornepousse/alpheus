@@ -153,7 +153,7 @@ fn closing_during_a_failing_new_network_attempt_still_deletes_its_profile() {
     w.key(&c, Key::Enter, t);
     let mut f = closed_during(&mut w).expect("an open network: followed");
     assert_eq!(f.set_state(Some(followed(&base, ACTIVATED, Some("Maison-Test"), &[(NEW, "Cafe-Libre")]))), Outcome::Waiting);
-    assert_eq!(f.due(t + CONNECT_TIMEOUT - Duration::from_millis(1)), Outcome::Waiting);
+    assert_eq!(f.due((t + CONNECT_TIMEOUT).checked_sub(Duration::from_millis(1)).unwrap()), Outcome::Waiting);
     assert_eq!(f.due(t + CONNECT_TIMEOUT), Outcome::Failed { why: "no answer in 20 s", cleanup: Some(delete(NEW)) });
 }
 

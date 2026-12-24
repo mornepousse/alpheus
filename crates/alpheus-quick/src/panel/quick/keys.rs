@@ -479,9 +479,10 @@ impl Counting {
         format!("{} {} in {} s · Esc", self.session.glyph(), self.session.prompt(), self.left)
     }
 
-    /// The instant `left` next changes: the end of the current second.
+    /// The instant `left` next changes: the end of the current second. Should the clock not hold
+    /// that instant (before its origin), `ends` stands in: the row changes by then at the latest.
     pub fn next(&self) -> Instant {
-        self.ends - Duration::from_secs(u64::from(self.left.saturating_sub(1)))
+        self.ends.checked_sub(Duration::from_secs(u64::from(self.left.saturating_sub(1)))).unwrap_or(self.ends)
     }
 }
 

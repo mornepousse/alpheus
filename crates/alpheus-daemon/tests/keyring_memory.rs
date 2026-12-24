@@ -135,7 +135,7 @@ fn card_memory_is_recorded_and_the_idle_exit_leaves_nothing() {
     // Idle before the exit: the card is gone, the timer is armed, and nothing runs until it fires.
     std::thread::sleep(Duration::from_millis(500));
     let (before, woke) = (ticks(pid), switches(pid));
-    std::thread::sleep((stopped + IDLE - Duration::from_millis(1000)).saturating_duration_since(Instant::now()));
+    std::thread::sleep((stopped + IDLE).checked_sub(Duration::from_millis(1000)).unwrap().saturating_duration_since(Instant::now()));
     let after = ticks(pid);
     assert!(prompt.try_wait().unwrap().is_none(), "the prompter waits for the next caller");
     assert_eq!(after, before, "CPU ticks at idle before the exit");

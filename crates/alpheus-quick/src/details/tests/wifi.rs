@@ -487,7 +487,7 @@ fn a_failed_device_state_a_20_s_silence_and_networkmanager_gone_each_end_the_att
     pick(&mut w, "Cafe-Libre");
     w.key(&c, Key::Enter, t);
     saved_added(&mut w, NEW, "Cafe-Libre", t);
-    assert_eq!(w.due(t + CONNECT_TIMEOUT - Duration::from_millis(1)), (vec![], None, false));
+    assert_eq!(w.due((t + CONNECT_TIMEOUT).checked_sub(Duration::from_millis(1)).unwrap()), (vec![], None, false));
     assert_eq!(w.due(t + CONNECT_TIMEOUT), (vec![delete(NEW)], Some("no answer in 20 s"), true));
     let mut w = open(state());
     pick(&mut w, "Cafe-Libre");
@@ -569,7 +569,7 @@ fn a_field_outlives_its_network_leaving_the_list_for_a_while() {
     w.fit(&c, PortalAsk::default());
     assert!(w.field.is_some() && labels(&w).contains(&"Bureau-Test".to_string()), "kept, its row too");
     assert_eq!(w.deadline(), Some(t + FIELD_KEPT));
-    assert_eq!(w.due(t + FIELD_KEPT - Duration::from_millis(1)), (vec![], None, false));
+    assert_eq!(w.due((t + FIELD_KEPT).checked_sub(Duration::from_millis(1)).unwrap()), (vec![], None, false));
     w.set_state(Some(state()), t + Duration::from_secs(5));
     assert_eq!(w.deadline(), None, "back in the list: no deadline");
     w.set_state(Some(s.clone()), t + Duration::from_secs(6));

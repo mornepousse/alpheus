@@ -218,7 +218,7 @@ fn no_word_fails_the_attempt_at_20_s_and_a_still_activating_one_waits_to_60_s() 
     let t = Instant::now();
     let mut v = three(&[]);
     v.enter(&uuid(1), t);
-    assert_eq!(v.due(t + CONNECT_TIMEOUT - S), (None, false), "before the deadline");
+    assert_eq!(v.due((t + CONNECT_TIMEOUT).checked_sub(S).unwrap()), (None, false), "before the deadline");
     assert_eq!(v.deadline(), Some(t + CONNECT_TIMEOUT));
     assert_eq!(v.due(t + CONNECT_TIMEOUT), (Some("no answer in 20 s"), true));
     assert_eq!(v.failed, Some((uuid(1), t + CONNECT_TIMEOUT + FAILED_SHOWN)));
@@ -229,7 +229,7 @@ fn no_word_fails_the_attempt_at_20_s_and_a_still_activating_one_waits_to_60_s() 
     set(&mut v, &[(1, ACTIVATING)], t + S);
     assert_eq!(v.due(t + CONNECT_TIMEOUT), (None, false), "still activating: it waits");
     assert_eq!(v.deadline(), Some(t + ACTIVATION_BOUND), "to 60 s from Enter");
-    assert_eq!(v.due(t + ACTIVATION_BOUND - S), (None, false));
+    assert_eq!(v.due((t + ACTIVATION_BOUND).checked_sub(S).unwrap()), (None, false));
     assert_eq!(v.due(t + ACTIVATION_BOUND), (Some("still activating after 60 s"), true));
     assert!(v.attempt.is_none());
     assert_eq!(v.failed, Some((uuid(1), t + ACTIVATION_BOUND + FAILED_SHOWN)));
@@ -259,7 +259,7 @@ fn a_failure_shows_failed_for_4_s() {
     set(&mut v, &[], t + 2 * S);
     let end = t + 2 * S + FAILED_SHOWN;
     assert_eq!(v.deadline(), Some(end));
-    assert_eq!(v.due(end - Duration::from_millis(1)), (None, false));
+    assert_eq!(v.due(end.checked_sub(Duration::from_millis(1)).unwrap()), (None, false));
     assert!(v.failed.is_some());
     assert_eq!(v.due(end), (None, true), "gone at +4 s, redrawn");
     assert_eq!(v.failed, None);
@@ -442,7 +442,7 @@ fn the_tag_after_a_name_follows_the_attempt_the_state_and_the_failure() {
     assert!(g.text().trim_end().ends_with("failed"));
     assert_eq!(&g.styles()[27..33], "wwwwww");
     assert_eq!(v.deadline(), Some(t + S + FAILED_SHOWN));
-    assert_eq!(v.due(t + S + FAILED_SHOWN - Duration::from_millis(1)), (None, false), "still shown");
+    assert_eq!(v.due((t + S + FAILED_SHOWN).checked_sub(Duration::from_millis(1)).unwrap()), (None, false), "still shown");
     assert_eq!(v.due(t + S + FAILED_SHOWN), (None, true), "4 s later: gone");
     assert!(!row(&v, Line::VpnProfile(0), false).text().contains("failed"));
 }

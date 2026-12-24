@@ -299,7 +299,7 @@ mod tests {
         assert!(!f.checking());
         assert_eq!(f.show(), Show::Message(WRONG, Tone::Error));
         assert_eq!(f.deadline(), Some(now + WRONG_FOR));
-        assert!(!f.expire(now + WRONG_FOR - Duration::from_millis(1)));
+        assert!(!f.expire((now + WRONG_FOR).checked_sub(Duration::from_millis(1)).unwrap()));
         assert!(f.expire(now + WRONG_FOR));
         assert_eq!((f.show(), f.deadline()), (Show::Empty, None));
     }

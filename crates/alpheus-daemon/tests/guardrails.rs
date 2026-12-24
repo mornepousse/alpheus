@@ -2856,8 +2856,9 @@ fn power_call(p: &mut Power, f: impl FnOnce(&mut Power) -> PowerAction) -> (Powe
 fn power_countdown_end(p: &mut Power) -> Option<PowerAction> {
     let c = p.counting?;
     let mut early = p.clone();
-    assert!(!matches!(early.due(c.ends - Duration::from_millis(1)), PowerAction::RunAndClose(_)), "ran before its end: {c:?}");
-    let mut last = c.ends - Duration::from_secs(u64::from(c.left));
+    let before_end = c.ends.checked_sub(Duration::from_millis(1)).unwrap();
+    assert!(!matches!(early.due(before_end), PowerAction::RunAndClose(_)), "ran before its end: {c:?}");
+    let mut last = c.ends.checked_sub(Duration::from_secs(u64::from(c.left))).unwrap();
     for _ in 0..=c.left {
         let at = p.deadline().expect("a countdown has a deadline");
         assert!(at > last && at - last <= Duration::from_secs(1), "a tick a second: {c:?}");

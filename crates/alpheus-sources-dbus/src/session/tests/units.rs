@@ -93,7 +93,7 @@ fn piggyback_rule() {
     let t0 = Instant::now();
     let interval = Duration::from_secs(60);
     assert!(units::should_piggyback(None, t0, interval), "never read: read");
-    assert!(!units::should_piggyback(Some(t0), t0 + interval - Duration::from_secs(1), interval));
+    assert!(!units::should_piggyback(Some(t0), (t0 + interval).checked_sub(Duration::from_secs(1)).unwrap(), interval));
     assert!(units::should_piggyback(Some(t0), t0 + interval, interval));
     assert!(!units::should_piggyback(Some(t0 + interval), t0, interval), "a clock that went back: not due");
 }

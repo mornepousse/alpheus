@@ -94,7 +94,7 @@ fn a_silent_peer_times_out_after_2_s_then_nothing_is_pending() {
     tray.flush();
     let deadline = tray.next_deadline().expect("a pending call has a deadline");
     assert!(deadline >= sent + TIMEOUT && deadline <= Instant::now() + TIMEOUT);
-    assert!(tray.expire(deadline - Duration::from_millis(1)).is_empty(), "not yet");
+    assert!(tray.expire(deadline.checked_sub(Duration::from_millis(1)).unwrap()).is_empty(), "not yet");
     assert_eq!(answers(read_until(&mut tray, 1, Duration::from_millis(500))), []);
     let expired = answers(tray.expire(deadline));
     assert_eq!(expired, [(id, get(&silent.name, Prop::Title), format!("{:?}", CallError::Timeout))], "due at its deadline exactly");

@@ -267,7 +267,7 @@ fn a_failed_switch_is_not_in_the_view_from_its_end_time_even_before_due_runs() {
     s.done(done_mail(Job::Switch(true), g, RunOutcome::Exited(Some(1))), now);
     let c = ShieldConfig::default();
     // `due` has not run: the view alone decides, at the last instant before the end and at it.
-    assert_eq!(s.view(&c, seconds_after(now, 4) - Duration::from_millis(1)).failed_until, Some(seconds_after(now, 4)));
+    assert_eq!(s.view(&c, seconds_after(now, 4).checked_sub(Duration::from_millis(1)).unwrap()).failed_until, Some(seconds_after(now, 4)));
     assert_eq!(s.view(&c, seconds_after(now, 4)).failed_until, None, "an end time that has come is not shown");
 }
 

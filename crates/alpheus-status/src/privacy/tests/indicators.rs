@@ -71,7 +71,7 @@ fn hyprland_releases_count_after_the_hold() {
     assert!(!p.due(r + CAST_HOLD + millis(200)), "the hold ended 200 ms ago: the delay counts from the release");
     assert!(p.shown().screen.active());
     assert_eq!(p.deadline(), Some(r + CAST_HOLD + OFF_DELAY));
-    assert!(!p.due(r + CAST_HOLD + OFF_DELAY - millis(1)));
+    assert!(!p.due((r + CAST_HOLD + OFF_DELAY).checked_sub(millis(1)).unwrap()));
     assert!(p.due(r + CAST_HOLD + OFF_DELAY));
     assert!(p.shown().is_empty());
     assert_eq!(p.deadline(), None);
@@ -231,7 +231,7 @@ fn recording_lights_the_privacy_screen_glyph() {
     assert!(p.shown().screen.active());
     assert_eq!(p.shown().screen.names, ["alpheus"], "obs went, alpheus stays shown");
     assert_eq!(p.deadline(), Some(t0 + millis(100) + OFF_DELAY));
-    assert!(!p.due(t0 + millis(100) + OFF_DELAY - millis(1)));
+    assert!(!p.due((t0 + millis(100) + OFF_DELAY).checked_sub(millis(1)).unwrap()));
     assert!(p.due(t0 + millis(100) + OFF_DELAY));
     assert!(p.shown().is_empty());
     // The ignore list applies to alpheus as to any name.

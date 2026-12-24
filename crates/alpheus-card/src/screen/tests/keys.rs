@@ -87,7 +87,7 @@ fn a_confirm_card_ignores_enter_until_it_has_had_the_keyboard_for_a_moment() {
     // Focus not yet taken, or just taken: the Enter of another window must not answer.
     assert!(held(BodyKind::Confirm, &Key::Enter, false, None, t));
     assert!(held(BodyKind::Confirm, &Key::Enter, false, Some(t), t));
-    assert!(held(BodyKind::Confirm, &Key::Enter, false, Some(t), t + ARM_DELAY - Duration::from_millis(1)));
+    assert!(held(BodyKind::Confirm, &Key::Enter, false, Some(t), (t + ARM_DELAY).checked_sub(Duration::from_millis(1)).unwrap()));
     // Past the delay a fresh press answers.
     assert!(!held(BodyKind::Confirm, &Key::Enter, false, Some(t), t + ARM_DELAY));
     // Escape (deny) and the other kinds are never held back.

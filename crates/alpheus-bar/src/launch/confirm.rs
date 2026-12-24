@@ -17,6 +17,8 @@ pub const CONFIRM: Duration = Duration::from_secs(3);
 /// The second activation counts only this long after the question showed (2026-10-11): a
 /// double click or a double Enter never confirms.
 pub const CONFIRM_AFTER: Duration = Duration::from_millis(400);
+/// A question with more than this still to run was asked under CONFIRM_AFTER ago: too soon.
+const TOO_SOON: Duration = CONFIRM.saturating_sub(CONFIRM_AFTER);
 
 /// What an activation of an entry does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,7 +46,7 @@ pub fn activate(question: &mut Option<(Session, Instant)>, s: Session, now: Inst
 /// question, or an expired one, never answers it: `q` asks its own.
 pub fn ask<Q: PartialEq + Clone>(question: &mut Option<(Q, Instant)>, q: Q, now: Instant) -> Activation {
     match question {
-        Some((c, until)) if *c == q && now < *until && until.saturating_duration_since(now) > CONFIRM - CONFIRM_AFTER => Activation::Wait,
+        Some((c, until)) if *c == q && now < *until && until.saturating_duration_since(now) > TOO_SOON => Activation::Wait,
         Some((c, until)) if *c == q && now < *until => {
             *question = None;
             Activation::Run

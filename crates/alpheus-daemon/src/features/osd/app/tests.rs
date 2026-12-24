@@ -63,7 +63,7 @@ fn the_pill_expires_at_its_deadline_and_only_then() {
     let (mut osd, start) = (OsdApp::new(), Instant::now());
     assert!(matches!(osd.show(Pill::Dnd(true), start, &c), Out::Row { .. }));
     let deadline = osd.model.deadline().expect("a shown pill has a deadline");
-    assert_eq!(osd.expire(deadline - Duration::from_millis(1)), Out::Nothing, "not before its deadline");
+    assert_eq!(osd.expire(deadline.checked_sub(Duration::from_millis(1)).unwrap()), Out::Nothing, "not before its deadline");
     assert!(osd.model.shown().is_some());
     assert_eq!(osd.expire(deadline), Out::Drop("timeout"));
     assert!(osd.model.shown().is_none() && osd.model.deadline().is_none(), "nothing left to arm");

@@ -194,7 +194,7 @@ fn a_thread_keeps_looking_for_its_name_while_it_has_its_parents() {
 
 #[test]
 fn poll_since_counts_from_the_trigger_not_from_the_call() {
-    let t0 = Instant::now() - ms(50);
+    let t0 = Instant::now().checked_sub(ms(50)).unwrap();
     let mut calls = 0;
     let waited = common::poll_since(t0, ms(1_000), || {
         calls += 1;

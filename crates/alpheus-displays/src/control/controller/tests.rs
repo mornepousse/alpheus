@@ -390,7 +390,7 @@ fn a_resend_keeps_the_first_sends_watchdog() {
     let a = c.on_event(Event::Done(vec![alpha(0)]), t0 + ms(3100));
     assert_eq!(sends(&a).len(), 1, "re-sent");
     assert_eq!(c.next_deadline(), Some(t0 + WATCHDOG), "the first send's deadline, not the re-send's");
-    assert!(c.tick(&|| Vec::new(), t0 + WATCHDOG - ms(1)).is_empty());
+    assert!(c.tick(&|| Vec::new(), (t0 + WATCHDOG).checked_sub(ms(1)).unwrap()).is_empty());
     let a = c.tick(&|| Vec::new(), t0 + WATCHDOG);
     assert_eq!(logs(&a), vec!["displays: no answer from the compositor"]);
     assert_eq!(replies(&a), vec![Ok(())], "possibly applied: the try is answered");
@@ -454,7 +454,7 @@ fn the_watchdog_ends_an_unanswered_configuration() {
     let mut c = Controller::new(true);
     c.on_event(Event::Done(vec![alpha(1920), bravo(0)]), t0);
     c.tick(&|| src.get(), t0 + DEBOUNCE);
-    assert!(c.tick(&|| src.get(), t0 + DEBOUNCE + WATCHDOG - ms(1)).is_empty());
+    assert!(c.tick(&|| src.get(), (t0 + DEBOUNCE + WATCHDOG).checked_sub(ms(1)).unwrap()).is_empty());
     let a = c.tick(&|| src.get(), t0 + DEBOUNCE + WATCHDOG);
     assert_eq!(logs(&a), vec!["displays: no answer from the compositor"]);
     assert_eq!(c.next_deadline(), None);
@@ -554,7 +554,7 @@ fn the_trial_reverts_at_the_deadline_without_the_tui() {
     let deadline = t0 + ms(10) + TRIAL;
     assert_eq!(c.next_deadline(), Some(deadline));
     assert_eq!(c.trial_state(t0 + ms(10)), TrialState::Open { seconds_left: 15 });
-    assert!(c.tick(&|| Vec::new(), deadline - ms(1)).is_empty());
+    assert!(c.tick(&|| Vec::new(), deadline.checked_sub(ms(1)).unwrap()).is_empty());
     let a = c.tick(&|| Vec::new(), deadline);
     let sent = sends(&a);
     assert_eq!(sent.len(), 1);
@@ -1282,7 +1282,7 @@ fn a_skipped_profile_is_retried_when_the_window_ends() {
     let mut c = Controller::new(true);
     let retry = burst(&mut c) + Duration::from_secs(60);
     assert_eq!(c.next_deadline(), Some(retry));
-    assert!(c.tick(&profiles, retry - ms(1)).is_empty());
+    assert!(c.tick(&profiles, retry.checked_sub(ms(1)).unwrap()).is_empty());
     let a = c.tick(&profiles, retry);
     assert_eq!(sends(&a).len(), 1, "{a:?}");
     c.on_event(failed(&c), retry + ms(10));
@@ -1297,7 +1297,7 @@ fn a_skipped_profile_is_retried_when_the_window_ends() {
     // A try flying when the window ends: no retry over it.
     let mut c = Controller::new(true);
     let retry = burst(&mut c) + Duration::from_secs(60);
-    c.try_(&[move_to("DP-1", 100)], retry - ms(100)).unwrap();
+    c.try_(&[move_to("DP-1", 100)], retry.checked_sub(ms(100)).unwrap()).unwrap();
     assert!(sends(&c.tick(&profiles, retry)).is_empty());
 }
 

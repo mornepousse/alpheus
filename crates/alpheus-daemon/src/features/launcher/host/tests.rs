@@ -416,7 +416,7 @@ fn a_quick_reopen_during_a_scan_shows_no_error() {
     let busy = io::ErrorKind::WouldBlock;
     assert!(!scan_refusal_is_an_error(busy, None), "no scan known to be running yet: wait quietly");
     assert!(
-        !scan_refusal_is_an_error(busy, Some(SCAN_STUCK_AFTER - Duration::from_millis(1))),
+        !scan_refusal_is_an_error(busy, Some(SCAN_STUCK_AFTER.checked_sub(Duration::from_millis(1)).unwrap())),
         "still well within a normal scan's time: not an error"
     );
 }

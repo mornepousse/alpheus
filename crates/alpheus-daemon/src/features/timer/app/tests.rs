@@ -476,12 +476,12 @@ fn a_held_step_is_looked_at_again_a_minute_after_the_last_real_look() {
     let secs = Duration::from_secs;
     // The last real look 25 s ago, a check answered from the memo just now: it asks a minute on
     // (85 s after the look), the cap brings it to a minute after the look.
-    let seen = mono - secs(25);
+    let seen = mono.checked_sub(secs(25)).unwrap();
     assert_eq!(at_for(end, None, now, mono, Some(seen)), Some(seen + secs(60)));
     // Not held (no lock seen): the minute from now, uncapped.
     assert_eq!(at_for(end, None, now, mono, None), Some(mono + secs(60)));
     // A look already further than a minute back is due at once, never in the past.
-    assert_eq!(at_for(end, None, now, mono, Some(mono - secs(120))), Some(mono));
+    assert_eq!(at_for(end, None, now, mono, Some(mono.checked_sub(secs(120)).unwrap())), Some(mono));
 }
 
 /// The wall clock steps back, far before the warning, while a step is held: nothing is due and no
@@ -492,7 +492,7 @@ fn a_clock_stepped_back_while_held_neither_caps_nor_keeps_the_hold() {
     let mono = Instant::now() + Duration::from_secs(1000); // never underflows below
     let end = T0 + 10 * MINUTE_MS;
     let back = end - 5 * MINUTE_MS;
-    let seen = mono - Duration::from_secs(50);
+    let seen = mono.checked_sub(Duration::from_secs(50)).unwrap();
     // Nothing due: the deadline is the chip's next minute, not the stale look's minute (10 s on).
     assert_eq!(at_for(end, None, back, mono, Some(seen)), Some(mono + Duration::from_millis(MINUTE_MS)));
     // The check that follows made no look: the hold is let go, without a line.
@@ -504,7 +504,7 @@ fn a_clock_stepped_back_while_held_neither_caps_nor_keeps_the_hold() {
 #[test]
 fn the_lock_bookkeeping_follows_the_looks() {
     let t = Instant::now();
-    let earlier = t - Duration::from_secs(20);
+    let earlier = t.checked_sub(Duration::from_secs(20)).unwrap();
     let waits = Some("timer: shutdown waits for the unlock");
     assert_eq!(hold_after(Some(true), false, false, None, t), Hold { held: true, seen: Some(t), line: waits });
     assert_eq!(hold_after(Some(true), false, true, Some(earlier), t), Hold { held: true, seen: Some(t), line: None });
