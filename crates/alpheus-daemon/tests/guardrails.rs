@@ -2503,9 +2503,7 @@ fn the_osd_log_guardrail_bites() {
 #[test]
 fn the_resources_popup_has_no_panicking_path() {
     let files = source_files();
-    for name in
-        listed("features/resources", &[], ["alpheus-popups/resources/mod.rs", "features/resources/mod.rs", "features/resources/app.rs"])
-    {
+    for name in listed("features/resources", &[], files::RESOURCES_FILES) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -2904,11 +2902,7 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
 #[test]
 fn the_power_menu_has_no_panicking_path() {
     let files = source_files();
-    for name in listed(
-        "features/power",
-        &[],
-        ["alpheus-popups/power/mod.rs", "features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"],
-    ) {
+    for name in listed("features/power", &[], files::POWER_FILES) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {

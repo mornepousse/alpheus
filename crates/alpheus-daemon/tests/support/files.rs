@@ -607,6 +607,15 @@ pub fn camera_texts(files: &[(PathBuf, String)]) -> Vec<(&'static str, String)> 
     ]
 }
 
+/// The resources popup's files, which `the_resources_popup_has_no_panicking_path` reads: the model and the glue.
+#[allow(dead_code)]
+pub const RESOURCES_FILES: [&str; 3] = ["alpheus-popups/resources/mod.rs", "features/resources/mod.rs", "features/resources/app.rs"];
+
+/// The power menu's files, which `the_power_menu_has_no_panicking_path` reads: the model and the glue.
+#[allow(dead_code)]
+pub const POWER_FILES: [&str; 4] =
+    ["alpheus-popups/power/mod.rs", "features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"];
+
 #[cfg(test)]
 mod tests {
     use super::*;
