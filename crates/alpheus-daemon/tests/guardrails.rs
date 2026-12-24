@@ -306,17 +306,7 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
 /// path in the media files (`mod.rs`, `media_app.rs`, `popup/mod.rs`, `app.rs`) may panic. Production code only.
 #[test]
 fn the_media_files_have_no_panicking_path() {
-    for file in listed(
-        "features/media",
-        &[],
-        [
-            "alpheus-status/media/mod.rs",
-            "features/media/mod.rs",
-            "features/media/media_app.rs",
-            "alpheus-status/media/popup/mod.rs",
-            "features/media/app.rs",
-        ],
-    ) {
+    for file in listed("features/media", &[], files::MEDIA_FILES) {
         let text = text_of(file);
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
@@ -2327,13 +2317,7 @@ fn the_notification_server_has_no_panicking_path() {
 
 /// The OSD's three files, each checked by the guardrails below; every entry must name a file
 /// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const OSD_FILES: &[&str] = &[
-    "alpheus-status/osd/mod.rs",
-    "features/osd/mod.rs",
-    "features/osd/app/mod.rs",
-    "features/osd/app/surface.rs",
-    "alpheus-sources/backlight.rs",
-];
+const OSD_FILES: &[&str] = &files::OSD_FILES;
 
 /// The OSD reads sysfs and shows, nothing else. Its three files
 /// write no file, create nothing, change no permission, make no raw system call (no `libc::`, no
@@ -3592,7 +3576,7 @@ fn the_keyboards_own_repeat_is_told_from_a_press() {
 fn the_privacy_module_has_no_panicking_path() {
     let files = source_files();
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    let mut texts = vec![production_code(raw("alpheus-status/privacy/mod.rs")), production_code(raw("features/privacy/app.rs"))];
+    let mut texts = vec![production_code(&files::PRIVACY_MODEL.map(|f| raw(f).as_str()).concat()), production_code(raw("features/privacy/app.rs"))];
     // The graph's privacy functions only: each body in both views, so neither a token in a comment
     // nor a comment's brace ending a body early can hide a line from the scan.
     for f in ["fn flag(", "fn graph_node(", "pub fn apply_privacy(", "fn track(", "fn bound(", "fn bound_line(", "fn held("] {
@@ -3719,24 +3703,13 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
 }
 
 fn camera_sources() -> Vec<(&'static str, String)> {
-    let files = source_files();
-    ["alpheus-status/privacy/camera.rs", "features/privacy/camera_app.rs"]
-        .into_iter()
-        .map(|name| (name, production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)))
-        .collect()
+    files::camera_texts(&source_files()).into_iter().map(|(name, t)| (name, production_code(&t))).collect()
 }
 
 /// The same two files read from the code alone, for the scans that read what calls what: no comment
 /// can satisfy one of those checks, nor move a body's boundaries.
 fn camera_code() -> Vec<(&'static str, String)> {
-    let files = source_files();
-    ["alpheus-status/privacy/camera.rs", "features/privacy/camera_app.rs"]
-        .into_iter()
-        .map(|name| {
-            let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-            (name, production_code_without_comments(t))
-        })
-        .collect()
+    files::camera_texts(&source_files()).into_iter().map(|(name, t)| (name, production_code_without_comments(&t))).collect()
 }
 
 /// No panic in the camera watch's production code.

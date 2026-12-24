@@ -620,3 +620,42 @@ mod tests {
         assert_eq!(unmatched_entries(&["media.rs"], &twice), ["media.rs"], "a file entry matching two files");
     }
 }
+
+/// The media files, which `the_media_files_have_no_panicking_path` reads: the glue and the model.
+#[allow(dead_code)]
+pub const MEDIA_FILES: [&str; 5] = [
+    "alpheus-status/media/mod.rs",
+    "features/media/mod.rs",
+    "features/media/media_app.rs",
+    "alpheus-status/media/popup/mod.rs",
+    "features/media/app.rs",
+];
+
+/// The OSD's files, each checked by the OSD's guardrails; every entry must name a file
+/// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
+#[allow(dead_code)]
+pub const OSD_FILES: [&str; 5] = [
+    "alpheus-status/osd/mod.rs",
+    "features/osd/mod.rs",
+    "features/osd/app/mod.rs",
+    "features/osd/app/surface.rs",
+    "alpheus-sources/backlight.rs",
+];
+
+/// The privacy model, which `the_privacy_module_has_no_panicking_path` reads whole.
+#[allow(dead_code)]
+pub const PRIVACY_MODEL: [&str; 1] = ["alpheus-status/privacy/mod.rs"];
+
+/// The camera's model, which the camera's guards read as one text.
+#[allow(dead_code)]
+pub const CAMERA_MODEL: [&str; 1] = ["alpheus-status/privacy/camera.rs"];
+
+/// The camera's two texts among `files`, the model first and then its glue, each under the name the guards print.
+#[allow(dead_code)]
+pub fn camera_texts(files: &[(PathBuf, String)]) -> Vec<(&'static str, String)> {
+    let text = |name: &str| files.iter().find(|(p, _)| daemon_path(p) == name).unwrap_or_else(|| panic!("{name}")).1.as_str();
+    vec![
+        ("alpheus-status/privacy/camera.rs", CAMERA_MODEL.map(text).concat()),
+        ("features/privacy/camera_app.rs", text("features/privacy/camera_app.rs").to_string()),
+    ]
+}
