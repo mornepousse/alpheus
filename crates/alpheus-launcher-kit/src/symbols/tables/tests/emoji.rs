@@ -22,7 +22,7 @@ fn modifier_bases(data: &str) -> Vec<u32> {
         if property.trim() != "Emoji_Modifier_Base" {
             continue;
         }
-        let (first, last) = range.trim().split_once("..").unwrap_or((range.trim(), range.trim()));
+        let (first, last) = range.trim().split_once("..").unwrap_or_else(|| (range.trim(), range.trim()));
         let (first, last) = (u32::from_str_radix(first, 16).unwrap(), u32::from_str_radix(last, 16).unwrap());
         bases.extend(first..=last);
     }

@@ -55,7 +55,7 @@ struct Known {
 impl Known {
     /// The device from its `Device1` properties; `before`: what the detail knew of it.
     fn new(path: &str, p: &Props, before: Option<&Known>) -> Known {
-        let alias = drawable(p.str("Alias").or(p.str("Name")).unwrap_or(""));
+        let alias = drawable(p.str("Alias").or_else(|| p.str("Name")).unwrap_or(""));
         let flag = |k: &str| p.bool(k) == Some(true);
         Known {
             entry: BtEntry {
@@ -67,7 +67,7 @@ impl Known {
                 connected: flag("Connected"),
             },
             named: p.str("Name").is_some_and(|n| !drawable(n).is_empty()),
-            rssi: p.int("RSSI").or(before.and_then(|b| b.rssi)),
+            rssi: p.int("RSSI").or_else(|| before.and_then(|b| b.rssi)),
             listed_rssi: before.and_then(|b| b.listed_rssi),
         }
     }

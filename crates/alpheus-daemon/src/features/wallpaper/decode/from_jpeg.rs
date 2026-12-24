@@ -133,7 +133,7 @@ pub(super) fn frame_sampling<R: Read + Seek>(r: &mut R) -> Option<([(u8, u8); 4]
 /// is not `channels`), every component counts at full size.
 pub(super) fn coefficient_bytes(size: Size, factors: Option<&[(u8, u8)]>, channels: usize) -> u64 {
     let full = [(1u8, 1u8); 4];
-    let factors = factors.filter(|f| f.len() == channels).or(full.get(..channels.min(4))).unwrap_or(&[]);
+    let factors = factors.filter(|f| f.len() == channels).or_else(|| full.get(..channels.min(4))).unwrap_or(&[]);
     let hmax = u64::from(factors.iter().map(|f| f.0).max().unwrap_or(1));
     let vmax = u64::from(factors.iter().map(|f| f.1).max().unwrap_or(1));
     factors

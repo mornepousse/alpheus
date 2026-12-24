@@ -38,7 +38,7 @@ pub fn read(bus: &mut dyn Bus) -> io::Result<BtState> {
             if d.bool("Connected") != Some(true) {
                 return None;
             }
-            let name = d.str("Alias").or(d.str("Name")).or(d.str("Address")).unwrap_or("?").to_string();
+            let name = d.str("Alias").or_else(|| d.str("Name")).or_else(|| d.str("Address")).unwrap_or("?").to_string();
             let battery = i.get(BATTERY).and_then(|b| b.int("Percentage")).map(|p| p.clamp(0, 100) as u8);
             Some(BtDevice { name, battery })
         })

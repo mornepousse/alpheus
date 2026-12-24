@@ -120,7 +120,7 @@ pub fn frame_ink(l: &Launcher) -> FrameInk {
 pub fn snapshot(b: &Boxed) -> String {
     let texts: Vec<String> = b.rows.iter().map(Grid::text).collect();
     let styles: Vec<String> = b.rows.iter().map(Grid::styles).collect();
-    let divider = b.divider.map_or("none".to_string(), |c| c.to_string());
+    let divider = b.divider.map_or_else(|| "none".to_string(), |c| c.to_string());
     format!("{}\n\n{}\n\ndivider: {divider}", texts.join("\n"), styles.join("\n"))
 }
 

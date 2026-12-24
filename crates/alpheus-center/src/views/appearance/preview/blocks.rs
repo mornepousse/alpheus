@@ -99,7 +99,7 @@ pub(super) fn fill(p: &Roles, style: BarStyle, colors: ModuleColors, b: &Block, 
         (Decoration::Separators, _) => None,
         (Decoration::Underline, _) => Some(p.pill_bg),
         // Always in its hue, whatever the module colours; without one, the alternating tones.
-        (Decoration::RoundCaps, _) => Some(b.hue.unwrap_or(if i.is_multiple_of(2) { p.pill_bg } else { p.raised })),
+        (Decoration::RoundCaps, _) => Some(b.hue.unwrap_or_else(|| if i.is_multiple_of(2) { p.pill_bg } else { p.raised })),
         (Decoration::Arrows, _) => match (colors, b.hue) {
             (ModuleColors::Pills, Some(hue)) => Some(hue),
             _ if i.is_multiple_of(2) => Some(p.pill_bg),

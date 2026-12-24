@@ -192,7 +192,7 @@ pub fn log_words(m: &Masked) -> BTreeSet<String> {
         from = at + 1;
         let line_end = at + m.code[at..].find(';').unwrap_or(0);
         let item = &m.code[at..line_end];
-        if let (Some(_), Some(q)) = (item.find("&str").or(item.find("&'static str")), item.find('"')) {
+        if let (Some(_), Some(q)) = (item.find("&str").or_else(|| item.find("&'static str")), item.find('"')) {
             out.extend(source::literal_at(m, at + q));
         }
     }

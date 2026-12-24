@@ -72,7 +72,7 @@ impl Watcher {
     /// The machine-id: `/etc/machine-id`, then `/var/lib/dbus/machine-id`, 32 hex digits once trimmed.
     /// Read here, never through libdbus, which aborts the process when neither file exists.
     fn machine_id(&self) -> Option<String> {
-        let root = self.root.as_deref().unwrap_or(std::path::Path::new("/"));
+        let root = self.root.as_deref().unwrap_or_else(|| std::path::Path::new("/"));
         ["etc/machine-id", "var/lib/dbus/machine-id"].iter().find_map(|file| {
             let id = std::fs::read_to_string(root.join(file)).ok()?;
             let id = id.trim();

@@ -73,7 +73,7 @@ fn journal_view_priorities() {
     let find = |needle: &str| -> ratatui::style::Color {
         for y in 0..40 {
             let line: String = (0..120).map(|x| buf[(x, y)].symbol().to_string()).collect();
-            if let Some(x) = line.chars().position(|_| false).or(line.find(needle).map(|b| line[..b].chars().count())) {
+            if let Some(x) = line.chars().position(|_| false).or_else(|| line.find(needle).map(|b| line[..b].chars().count())) {
                 return buf[(x as u16, y)].fg;
             }
         }

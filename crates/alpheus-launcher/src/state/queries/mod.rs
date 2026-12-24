@@ -117,7 +117,7 @@ pub fn path_for(limit: usize, state_dir: &Path) -> Option<PathBuf> {
 }
 
 fn split(path: &Path) -> Option<(&Path, &str)> {
-    Some((path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new(".")), path.file_name()?.to_str()?))
+    Some((path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or_else(|| Path::new(".")), path.file_name()?.to_str()?))
 }
 
 #[cfg(test)]

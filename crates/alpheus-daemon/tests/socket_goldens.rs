@@ -233,7 +233,7 @@ fn wait_or_kill(child: &mut GroupChild) -> String {
     let t = std::time::Instant::now();
     while t.elapsed() < DELAY {
         if let Some(s) = child.try_wait().unwrap() {
-            return s.code().map_or("signal".into(), |c| c.to_string());
+            return s.code().map_or_else(|| "signal".into(), |c| c.to_string());
         }
         std::thread::sleep(Duration::from_millis(50));
     }

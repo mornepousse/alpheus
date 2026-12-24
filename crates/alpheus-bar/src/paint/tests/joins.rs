@@ -231,7 +231,7 @@ fn every_group_is_underlined_in_its_hue() {
             for scale in [1, 2] {
                 let bg = background(BarStyle::Underline, 0.8, mc, &groups);
                 let s = Painted::new(&mut p, &Grid::empty(COLUMNS), &roles, &bg, scale, DEFAULT_HEIGHT);
-                let want = hue.map_or(opaque(roles.accent), |h| hue_fill(&roles, h));
+                let want = hue.map_or_else(|| opaque(roles.accent), |h| hue_fill(&roles, h));
                 for y in [s.h - 3 * s.e, s.h - s.e - 1] {
                     assert_eq!(s.at(s.mid(7), y), want, "{hue:?} {mc:?} scale {scale}: the clock's line, row {y}");
                 }

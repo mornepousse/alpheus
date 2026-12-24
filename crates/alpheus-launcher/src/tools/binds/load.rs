@@ -55,7 +55,7 @@ impl Walk<'_> {
         self.bytes += text.len();
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         self.st.start_file(name);
-        let here = path.parent().unwrap_or(Path::new("/"));
+        let here = path.parent().unwrap_or_else(|| Path::new("/"));
         let includes = match self.st.dialect {
             Dialect::Mango => mango::parse(&text, here, &mut self.st),
             Dialect::Sway => sway::parse(&text, here, &mut self.st, self.files, &self.taken),

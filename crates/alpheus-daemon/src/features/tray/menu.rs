@@ -314,7 +314,7 @@ impl Menu {
             .filter(|e| !e.is_separator())
             .map(|e| 4 + toggles + text_width(e.label()) + if e.has_submenu() { 2 } else { 0 })
             .max()
-            .unwrap_or(4 + text_width(EMPTY));
+            .unwrap_or_else(|| 4 + text_width(EMPTY));
         let header_width = match self.header() {
             0 => 0,
             _ => 6 + layout.node(self.level().parent).map_or(0, |n| text_width(n.label())),

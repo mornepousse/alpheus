@@ -71,7 +71,7 @@ impl Tabs {
 
     /// The position before the current one, the first wrapping to the last.
     pub fn prev(&self) -> usize {
-        self.current.checked_sub(1).unwrap_or(self.list.len().saturating_sub(1))
+        self.current.checked_sub(1).unwrap_or_else(|| self.list.len().saturating_sub(1))
     }
 
     /// The index of the tab at 1-based `position`; none beyond the count.

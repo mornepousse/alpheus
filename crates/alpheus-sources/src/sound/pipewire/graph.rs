@@ -56,11 +56,12 @@ impl Model {
     pub(super) fn track(&mut self, id: u32, kind: Option<&str>, info: &PrivacyInfo) {
         if kind == Some("PipeWire:Interface:Link") {
             let last = self.links.get(&id).copied();
-            let (Some(output), Some(input)) = (info.output_node.or(last.map(|l| l.output)), info.input_node.or(last.map(|l| l.input)))
+            let (Some(output), Some(input)) =
+                (info.output_node.or_else(|| last.map(|l| l.output)), info.input_node.or_else(|| last.map(|l| l.input)))
             else {
                 return;
             };
-            let active = info.state.as_deref().map(|s| s == "active").or(last.map(|l| l.active)).unwrap_or(false);
+            let active = info.state.as_deref().map(|s| s == "active").or_else(|| last.map(|l| l.active)).unwrap_or(false);
             if last.is_none() && self.links.len() >= MAX_LINKS {
                 self.bound(true);
                 return;

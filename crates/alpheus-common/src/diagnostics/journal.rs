@@ -65,8 +65,8 @@ fn entry(o: &serde_json::Map<String, serde_json::Value>) -> Option<Entry> {
         cursor,
         time_us: str_of("__REALTIME_TIMESTAMP").and_then(|t| t.parse().ok()).unwrap_or(0),
         priority: str_of("PRIORITY").and_then(|p| p.parse().ok()).unwrap_or(6),
-        ident: clean_line(str_of("SYSLOG_IDENTIFIER").or(str_of("_COMM")).unwrap_or(""), 100),
-        unit: clean_line(str_of("_SYSTEMD_UNIT").or(str_of("_SYSTEMD_USER_UNIT")).unwrap_or(""), 256),
+        ident: clean_line(str_of("SYSLOG_IDENTIFIER").or_else(|| str_of("_COMM")).unwrap_or(""), 100),
+        unit: clean_line(str_of("_SYSTEMD_UNIT").or_else(|| str_of("_SYSTEMD_USER_UNIT")).unwrap_or(""), 256),
         pid: str_of("_PID").and_then(|p| p.parse().ok()),
         message,
     })

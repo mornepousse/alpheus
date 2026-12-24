@@ -176,7 +176,7 @@ impl Host {
         // The first rows the owner asked with are painted once the popup exists.
         if let OpenAsk::Popup(p) = ask {
             let kind = p.kind();
-            self.rows = p.into_paint().map(|rows| (kind, rows)).or(self.rows.take());
+            self.rows = p.into_paint().map(|rows| (kind, rows)).or_else(|| self.rows.take());
         }
     }
 

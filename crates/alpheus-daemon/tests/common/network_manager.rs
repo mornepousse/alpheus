@@ -268,7 +268,7 @@ impl NmState {
         let interface = call.read1::<&str>().ok().map(String::from).unwrap_or_default();
         calls.lock().unwrap().push(if member == "GetAll" { format!("GetAll {path} {interface}") } else { format!("{member} {path}") });
         let index = |prefix: &str| path.strip_prefix(prefix).and_then(|n| n.parse::<usize>().ok());
-        let active_ap = self.active.as_ref().map_or("/".to_string(), |(n, _)| nm_ap_path(*n));
+        let active_ap = self.active.as_ref().map_or_else(|| "/".to_string(), |(n, _)| nm_ap_path(*n));
         let json = match (member.as_str(), path.as_str(), interface.as_str()) {
             ("GetAll", NM_PATH, NM_ROOT) => Some(self.root()),
             ("GetAll", NM_ACTIVE, _) => self.active.as_ref().map(|(_, uuid)| {

@@ -77,7 +77,7 @@ pub fn dead_links(root: &Path, file: &Path, text: &str) -> Vec<(usize, String, &
         }
         let (target, fragment) = link.split_once('#').unwrap_or((&link, ""));
         let resolved =
-            if target.is_empty() { file.to_path_buf() } else { normalized(&file.parent().unwrap_or(Path::new("")).join(target)) };
+            if target.is_empty() { file.to_path_buf() } else { normalized(&file.parent().unwrap_or_else(|| Path::new("")).join(target)) };
         let relative = resolved.strip_prefix(normalized(root)).unwrap_or(&resolved);
         if skipped(relative) {
             continue;

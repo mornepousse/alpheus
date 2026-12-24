@@ -79,7 +79,7 @@ fn is_mod_rs(file: &Path, dir: &Path) -> bool {
 }
 
 fn module_dir(file: &Path, mod_rs: bool) -> PathBuf {
-    let parent = file.parent().unwrap_or(Path::new("")).to_path_buf();
+    let parent = file.parent().unwrap_or_else(|| Path::new("")).to_path_buf();
     if mod_rs { parent } else { parent.join(file.file_stem().unwrap_or_default()) }
 }
 

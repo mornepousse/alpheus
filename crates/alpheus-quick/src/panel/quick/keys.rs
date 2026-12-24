@@ -159,7 +159,7 @@ impl Quick {
     /// The volume by a step or to a level, from the level shown: shown at once, sent as an
     /// absolute level now or when its window ends.
     fn volume(&mut self, live: &Live, to: Level, now: Instant) -> QuickAction {
-        let Some(from) = self.volume_level.or(live.sound.and_then(|s| s.sink).map(|v| v.percent)) else {
+        let Some(from) = self.volume_level.or_else(|| live.sound.and_then(|s| s.sink).map(|v| v.percent)) else {
             return QuickAction::Nothing;
         };
         let n = to.from(from, 0);

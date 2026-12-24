@@ -190,7 +190,7 @@ impl History {
         if self.limit == 0 {
             return Ok(());
         }
-        let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
         let name = path.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "history path without a file name"))?;
         DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
         let tmp = dir.join(format!("{}.tmp-{}", name.to_string_lossy(), std::process::id()));

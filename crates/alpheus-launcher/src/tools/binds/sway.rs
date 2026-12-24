@@ -231,7 +231,7 @@ fn include(path: &str, here: &Path, files: &dyn Files, st: &mut Parse, out: &mut
     }
     let path = if path == "~" || path.starts_with("~/") || path.starts_with('/') { PathBuf::from(path) } else { here.join(path) };
     let pattern = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let dir = path.parent().unwrap_or(Path::new("/"));
+    let dir = path.parent().unwrap_or_else(|| Path::new("/"));
     if dir.to_string_lossy().contains(['*', '?']) {
         st.out.not_understood += 1;
         return;

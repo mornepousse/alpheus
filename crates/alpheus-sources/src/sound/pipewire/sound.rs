@@ -87,9 +87,9 @@ impl Model {
         };
         let known = self.nodes.get(&o.id);
         // A re-dump without params keeps the last known volume; one without a label, the label.
-        let volume = info.params.props.iter().find_map(to_volume).or(known.and_then(|n| n.volume));
+        let volume = info.params.props.iter().find_map(to_volume).or_else(|| known.and_then(|n| n.volume));
         let label = label_of(&info.props).or_else(|| known.map(|n| n.label.clone()));
-        let device = info.props.device_id.or(known.and_then(|n| n.device));
+        let device = info.props.device_id.or_else(|| known.and_then(|n| n.device));
         let name = info.props.node_name.unwrap_or_default();
         let label = label.unwrap_or_else(|| drawable(&name));
         self.nodes.insert(o.id, Node { kind, name, label, volume, device });

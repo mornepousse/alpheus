@@ -1271,7 +1271,7 @@ fn a_skipped_profile_is_retried_when_the_window_ends() {
             c.tick(&profiles, at + DEBOUNCE);
             c.on_event(Event::Done(vec![alpha(1920), bravo(0)]), at + ms(1000));
             let a = c.tick(&profiles, at + ms(1000) + DEBOUNCE);
-            oldest.get_or_insert(at + ms(1000) + DEBOUNCE);
+            oldest.get_or_insert_with(|| at + ms(1000) + DEBOUNCE);
             if c.in_flight().is_some() {
                 c.on_event(failed(c), at + ms(1600));
             }

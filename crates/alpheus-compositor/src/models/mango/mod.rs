@@ -244,7 +244,7 @@ impl Model {
             })
             .collect();
         // Mango keeps a layout and a mode per monitor; the active one's is the keyboard's.
-        let (layout, mode) = match monitors.iter().find(|m| m.active).or(monitors.first()).filter(|_| self.keyboard) {
+        let (layout, mode) = match monitors.iter().find(|m| m.active).or_else(|| monitors.first()).filter(|_| self.keyboard) {
             Some(m) => (named(&m.keyboardlayout), named(&m.keymode)),
             None => (None, None),
         };
