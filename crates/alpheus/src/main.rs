@@ -1,7 +1,7 @@
 //! The `alpheus` program: reads the command line (`alpheus [--terminal] [--tab <name>] [--preset
 //! <slug> | --tool <name>]`) and runs the terminal control center, or, without a TTY, asks the
 //! daemon for its managed window (`center`). A bad option prints a message and exits with code 2;
-//! everything else is in the library (`app::run`, `mode`).
+//! everything else is in the library (`app::run`, `start`).
 //!
 //! Never:
 //! - do anything else: a bad option is a message and exit code 2, and everything that could fail
@@ -9,7 +9,10 @@
 //!
 //! See: docs/cli.md (the options and the exit codes), docs/features/control-center.md.
 
-use alpheus::mode::{Cli, Mode, Outcome, alone_argv, ask_of, choose, outcome, parse_cli, tab_given};
+use alpheus::start::ask::ask_of;
+use alpheus::start::cli::{Cli, parse_cli, tab_given};
+use alpheus::start::mode::{Mode, choose};
+use alpheus::start::outcome::{Outcome, alone_argv, outcome};
 use alpheus_common::config::terminals::launcher_terminals;
 use alpheus_common::launcher_ipc::{Request, exchange, socket_path};
 use alpheus_common::paths::{config_dir, runtime_dir};
