@@ -7,4 +7,4 @@
 pub const CAPACITY: usize = 256;
 
 /// The password's buffer: the common one, on a page of its own.
-pub type Secret = alpheus_common::secret::Secret<CAPACITY>;
+pub type Secret = alpheus_common::secret::buffer::Secret<CAPACITY>;

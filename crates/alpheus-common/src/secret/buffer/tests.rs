@@ -178,7 +178,7 @@ fn in_child(name: &str, var: &str, limit_memlock: bool) {
 fn dropping_a_secret_leaves_the_other_locked() {
     const VAR: &str = "ALPHEUS_SECRET_DROP_CHILD";
     if std::env::var_os(VAR).is_none() {
-        return in_child("secret::tests::dropping_a_secret_leaves_the_other_locked", VAR, false);
+        return in_child("secret::buffer::tests::dropping_a_secret_leaves_the_other_locked", VAR, false);
     }
     let base = vmlck_kb();
     let (a, b) = (S::new(), S::new());
@@ -213,7 +213,7 @@ fn a_refused_mlock_never_stops_the_buffer() {
     if std::env::var_os(VAR).is_none() {
         // SAFETY: geteuid(2) cannot fail.
         if unsafe { libc::geteuid() } != 0 {
-            in_child("secret::tests::a_refused_mlock_never_stops_the_buffer", VAR, true);
+            in_child("secret::buffer::tests::a_refused_mlock_never_stops_the_buffer", VAR, true);
         }
         return;
     }
