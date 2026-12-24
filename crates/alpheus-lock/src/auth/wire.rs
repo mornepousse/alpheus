@@ -21,6 +21,14 @@ pub const MESSAGE_BYTES: usize = MESSAGE_CHARS * 4;
 /// The longest reply: the verdict, the length, the message.
 pub const REPLY_MAX: usize = 3 + MESSAGE_BYTES;
 
+/// The parent's side: bytes in as they arrive (the socket may hand a reply over in pieces), a
+/// verdict out once one is whole.
+pub struct Decoder {
+    buf: [u8; REPLY_MAX],
+    filled: usize,
+    poisoned: bool,
+}
+
 /// The length prefix; None past the buffer's capacity (CAPACITY fits a u16).
 pub fn header(len: usize) -> Option<[u8; 2]> {
     if len > CAPACITY {
@@ -68,14 +76,6 @@ fn put(dst: &mut [u8], src: &[u8]) -> usize {
         }
         None => 0,
     }
-}
-
-/// The parent's side: bytes in as they arrive (the socket may hand a reply over in pieces), a
-/// verdict out once one is whole.
-pub struct Decoder {
-    buf: [u8; REPLY_MAX],
-    filled: usize,
-    poisoned: bool,
 }
 
 impl Decoder {
