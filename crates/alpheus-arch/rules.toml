@@ -400,7 +400,7 @@ id = "R-45"
 text = "Baselines and graces (bar I4): hooks seed and 3 s window; OSD first-state baseline and 1 s per-stream grace; failed per-manager seeds; a first reading or a reconnect is never an event"
 pins = [
     "test:crates/alpheus-daemon/src/features/hooks/tests.rs::the_first_value_of_each_event_is_a_seed_and_never_fires",
-    "test:crates/alpheus-status/src/osd/tests.rs::the_first_state_is_the_baseline_and_a_restart_takes_a_new_one",
+    "test:crates/alpheus-status/src/osd/tests/watch.rs::the_first_state_is_the_baseline_and_a_restart_takes_a_new_one",
     "test:crates/alpheus-daemon/src/features/osd/app/tests.rs::a_listed_kind_shows_after_its_baseline_and_grace",
     "test:crates/alpheus-notify/src/failed/tests.rs::a_notice_waits_until_both_managers_answered_once",
     "test:crates/alpheus-daemon/src/features/hooks/tests.rs::a_source_down_is_not_a_state",
