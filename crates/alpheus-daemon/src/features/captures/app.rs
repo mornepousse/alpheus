@@ -10,7 +10,7 @@
 
 use super::screencopy::capture_done::CaptureDone;
 use super::screencopy::capture_error::CaptureError;
-use super::screencopy::frame_data::pending_frame::PendingFrame;
+use super::screencopy::pending_frame::PendingFrame;
 use super::screencopy::transform::transform_of;
 use super::select_app::{focused_output, guarded};
 use crate::features::captures::capture_mail::CaptureMail;

@@ -77,7 +77,7 @@ pub struct App {
     /// scrims to their output (no full-output buffer).
     pub(crate) viewporter: Option<WpViewporter>,
     /// wlr-screencopy, if the compositor has it (captures/screencopy/); None hides the captures.
-    pub(crate) screencopy: Option<crate::features::captures::screencopy::frame_data::pending_frame::screencopy::Screencopy>,
+    pub(crate) screencopy: Option<crate::features::captures::screencopy::manager::Screencopy>,
     /// The screens through the output management protocol (features/displays/app.rs); None without `displays` in
     /// `modules` or without the manager.
     pub(crate) displays: Option<crate::features::displays::app::OutputsApp>,

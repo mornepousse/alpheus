@@ -9,7 +9,7 @@ use alpheus_captures::pixels::encode::encode_png;
 use alpheus_captures::pixels::frame::{Frame, to_rgba};
 use alpheus_captures::pixels::rect::Rect;
 use alpheus_daemon::features::captures::screencopy::capture_error::CaptureError;
-use alpheus_daemon::features::captures::screencopy::frame_data::pending_frame::screencopy::Screencopy;
+use alpheus_daemon::features::captures::screencopy::manager::Screencopy;
 use alpheus_paint::memory::release_memory;
 use common::Sway;
 use smithay_client_toolkit::delegate_dispatch2;

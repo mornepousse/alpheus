@@ -17,8 +17,6 @@ use smithay_client_toolkit::shm::{
 };
 use std::sync::Mutex;
 
-pub mod pending_frame;
-
 /// The widest or tallest capture taken (a compositor announcing more is refused).
 const MAX_SIDE: u32 = 16384;
 /// The most bytes one capture buffer may hold (256 MiB: an 8K by 8K output).
@@ -102,8 +100,13 @@ impl Grab {
 }
 
 impl FrameData {
+    /// The state of a capture just asked for: its answer to give, nothing announced yet.
+    pub(super) fn new(shm: Shm, done: CaptureDone) -> FrameData {
+        FrameData(Mutex::new(Grab { shm, done: Some(done), shape: None, held: None, y_invert: false }))
+    }
+
     /// The capture gave up: its answer and its buffer are dropped, the frame will answer nobody.
-    fn cancel(&self) {
+    pub(super) fn cancel(&self) {
         let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
         g.done = None;
         g.held = None;

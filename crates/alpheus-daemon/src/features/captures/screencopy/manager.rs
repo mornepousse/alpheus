@@ -1,7 +1,7 @@
 //! `Screencopy`, the bound screencopy manager: it asks for one frame of an output.
 
-use super::super::{FrameData, Grab};
-use super::PendingFrame;
+use super::frame_data::FrameData;
+use super::pending_frame::PendingFrame;
 use crate::features::captures::screencopy::capture_done::CaptureDone;
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
@@ -10,7 +10,6 @@ use smithay_client_toolkit::reexports::client::{Dispatch, QueueHandle, delegate_
 use smithay_client_toolkit::reexports::protocols_wlr::screencopy::v1::client::zwlr_screencopy_frame_v1::ZwlrScreencopyFrameV1;
 use smithay_client_toolkit::reexports::protocols_wlr::screencopy::v1::client::zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1;
 use smithay_client_toolkit::shm::Shm;
-use std::sync::Mutex;
 
 /// The bound screencopy manager. Binding it costs nothing at rest; absent, the captures are off.
 pub struct Screencopy {
@@ -34,8 +33,8 @@ impl Screencopy {
     where
         D: Dispatch<ZwlrScreencopyFrameV1, FrameData> + 'static,
     {
-        let grab = Grab { shm: Shm::from(shm.wl_shm().clone()), done: Some(done), shape: None, held: None, y_invert: false };
-        PendingFrame(self.manager.capture_output(0, output, qh, FrameData(Mutex::new(grab))))
+        let data = FrameData::new(Shm::from(shm.wl_shm().clone()), done);
+        PendingFrame::new(self.manager.capture_output(0, output, qh, data))
     }
 }
 

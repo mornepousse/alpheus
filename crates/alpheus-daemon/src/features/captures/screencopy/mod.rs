@@ -8,4 +8,6 @@
 pub mod capture_done;
 pub mod capture_error;
 pub mod frame_data;
+pub mod manager;
+pub mod pending_frame;
 pub mod transform;
