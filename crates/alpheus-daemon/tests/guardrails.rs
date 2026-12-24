@@ -14,6 +14,8 @@
 mod code;
 #[path = "support/dbus_lists.rs"]
 mod dbus_lists;
+#[path = "support/launcher_kit_lists.rs"]
+mod launcher_kit_lists;
 #[path = "support/osd_lists.rs"]
 mod osd_lists;
 #[path = "support/quick_lists.rs"]
@@ -25,6 +27,7 @@ use code::{
     without_comments,
 };
 use dbus_lists::DBUS_FILES;
+use launcher_kit_lists::CLIPBOARD_NO_PANIC_NO_LOG;
 use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
@@ -3337,18 +3340,6 @@ fn the_join_hooks_are_filled_in() {
     let tab = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/src/app/tab.rs")).expect("the TUI's tab.rs");
     assert!(tab.contains("slug: \"diagnostics\""), "the control center has no tab with the slug alpheus-launch passes");
 }
-
-/// The clipboard history's pure files (and `control.rs`, which never logs either) run on each copy and must never panic (a boundary panic's
-/// message embeds the text), slice a string by range nor log (a copy is private). Production code
-/// only; Tasks 2 and 3 append theirs.
-const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &[
-    "alpheus-launcher-kit/clipboard/history/mod.rs",
-    "alpheus-launcher-kit/clipboard/offer/mod.rs",
-    "features/clipboard/control.rs",
-    "features/clipboard/device/mod.rs",
-    "features/clipboard/mod.rs",
-    "alpheus-launcher-kit/clipboard/mod.rs",
-];
 
 #[test]
 fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
