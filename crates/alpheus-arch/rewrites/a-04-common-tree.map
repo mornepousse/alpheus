@@ -14,6 +14,10 @@
 # names the file. `NOT_RUNNING` is named where it is defined, `backends::daemon`. A test's body changed only where it
 # names such a path; an import inside a body whose names now live in several files is several statements, and those
 # pairs come first, the longest first.
+[crates/alpheus-daemon/tests/guardrails_settings.rs]
+alpheus-common/src/theme/saved/mod.rs => alpheus-common/src/theme/saved.rs
+[crates/alpheus-center/src/views/tests/home.rs]
+std::sync::Arc::new(|_| None))); => std::sync::Arc::new(|_| None), ));
 [crates/alpheus-common/src/backends/tests/diagnostics.rs]
 use crate::launcher_ipc::{RequestDecoder, encode_reply}; => use crate::launcher_ipc::decode::RequestDecoder; use crate::launcher_ipc::encode::encode_reply;
 [crates/alpheus-common/src/backends/tests/set.rs]
@@ -25,7 +29,7 @@ include_str!("watched.rs") => include_str!("../watched_child.rs")
 [crates/alpheus-common/src/exec/tests/system_run.rs]
 use super::system::POLLS; => use crate::exec::system::POLLS;
 [crates/alpheus-daemon/tests/guardrails.rs]
-use alpheus_common::launcher_ipc::{ CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb, }; => use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags; use alpheus_common::launcher_ipc::request::Request; use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb; use alpheus_common::launcher_ipc::verbs::center::CenterAsk; use alpheus_common::launcher_ipc::verbs::dnd::DndVerb; use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd; use alpheus_common::launcher_ipc::verbs::osd::OsdVerb; use alpheus_common::launcher_ipc::verbs::quick::QuickVerb; use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb; use alpheus_common::launcher_ipc::verbs::timer::TimerVerb; use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
+use alpheus_common::launcher_ipc::{ CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb, }; => use alpheus_common::launcher_ipc::verbs::{ capture::CaptureVerb, center::CenterAsk, dnd::DndVerb, dnd_end::DndEnd, osd::OsdVerb, quick::QuickVerb, shield::ShieldVerb, timer::TimerVerb, wallpaper::WallpaperVerb, }; use alpheus_common::launcher_ipc::{dmenu_flags::DmenuFlags, request::Request};
 [crates/alpheus-captures/src/output/tests/deliver.rs]
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Output}; => use alpheus_common::exec::captured::Captured; use alpheus_common::exec::captured::limits::CaptureLimits; use alpheus_common::exec::error::ExecError; use alpheus_common::exec::output::Output;
 [crates/alpheus/src/mode/tests.rs]
@@ -41,7 +45,7 @@ use crate::backends::{PowerAction, SessionCommands}; => use crate::backends::pow
 [crates/alpheus-center/src/views/tests/network.rs]
 use crate::backends::{WifiNetwork, WifiSecurity}; => use crate::backends::network::wifi::WifiNetwork; use crate::backends::network::wifi::security::WifiSecurity;
 [crates/alpheus-daemon/src/features/power/app.rs]
-use alpheus_common::exec::{ExecError, fake::FakeExecutor}; => use alpheus_common::exec::error::ExecError; use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::exec::{ExecError, fake::FakeExecutor}; => use alpheus_common::exec::{error::ExecError, fake::FakeExecutor};
 [crates/alpheus-daemon/src/features/dnd/app/tests.rs]
 use alpheus_common::launcher_ipc::DndEnd::{For, Until}; => use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd::{For, Until};
 [crates/alpheus-center/src/run/tests/worker.rs]
