@@ -5,7 +5,7 @@
 //!   beyond `nmcli connection up|down uuid` and `vpn_more`, log a profile, or panic.
 //! See: docs/features/quick-settings.md, docs/decisions.md ("alpheus never handles a VPN secret")
 
-pub use crate::details::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
+use crate::details::wifi::CONNECT_TIMEOUT;
 use crate::layout::draw::text_row;
 use crate::layout::line::Line;
 use crate::panel::quick::{FAILED_TAG, RUNNING_TAG, moved, nav};

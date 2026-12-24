@@ -9,7 +9,7 @@ pub mod wifi;
 
 // The front doors: what another feature's glue (the battery popup, the Tools menu) names.
 pub use battery::battery_body;
-pub use wifi::qr_argv;
+pub use wifi::rows::qr_argv;
 
 #[cfg(test)]
 mod tests;

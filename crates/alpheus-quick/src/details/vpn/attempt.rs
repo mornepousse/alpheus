@@ -5,7 +5,8 @@
 //!   taking a profile down is no attempt")
 
 use super::outcome::Outcome;
-use super::{ACTIVATED, ACTIVATING, ACTIVATION_BOUND, DEACTIVATED, DEACTIVATING, active_state};
+use super::{ACTIVATED, ACTIVATING, DEACTIVATED, DEACTIVATING, active_state};
+use crate::details::wifi::ACTIVATION_BOUND;
 use crate::details::wifi::NM_GONE;
 use alpheus_sources::network::vpn::vpn_state::VpnState;
 use std::time::Instant;

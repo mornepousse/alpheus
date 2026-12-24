@@ -3,7 +3,7 @@
 //! what NetworkManager reports (fictional networks and made-up uuids); no D-Bus and no command:
 //! each test passes the times it wants.
 
-use crate::details::wifi::rows::BARS;
+use crate::details::wifi::rows::{BARS, bars, qr_argv, steps};
 use crate::details::wifi::*;
 use crate::details::wifi::{field::Field, pick::Pick, secret::CAPACITY, secret::Secret};
 use crate::layout::line::Line;

@@ -192,13 +192,13 @@ fn the_vpn_rides_the_panel_s_one_timer() {
     q.selected = Row::Vpn;
     q.key(&l, Key::Char(' '), false, t);
     assert_eq!(q.vpn_scope(), VpnScope::Detail, "an attempt widens the read");
-    assert_eq!(q.deadline(), Some(t + vpn::CONNECT_TIMEOUT));
+    assert_eq!(q.deadline(), Some(t + crate::details::wifi::CONNECT_TIMEOUT));
     assert_eq!(q.due(t + Duration::from_secs(19)).vpn_failed, None);
-    let due = q.due(t + vpn::CONNECT_TIMEOUT);
+    let due = q.due(t + crate::details::wifi::CONNECT_TIMEOUT);
     assert_eq!(due.vpn_failed, Some("no answer in 20 s"));
     assert!(due.redraw);
-    assert_eq!(q.deadline(), Some(t + vpn::CONNECT_TIMEOUT + FAILED_SHOWN), "the failed mark");
-    assert!(q.due(t + vpn::CONNECT_TIMEOUT + FAILED_SHOWN).redraw);
+    assert_eq!(q.deadline(), Some(t + crate::details::wifi::CONNECT_TIMEOUT + FAILED_SHOWN), "the failed mark");
+    assert!(q.due(t + crate::details::wifi::CONNECT_TIMEOUT + FAILED_SHOWN).redraw);
     assert_eq!(q.deadline(), None);
 }
 

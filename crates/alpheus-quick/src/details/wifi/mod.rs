@@ -61,10 +61,10 @@ use network::Network;
 use outcome::Outcome;
 use pick::Pick;
 use rows::{SAVED_TAG, network_row, password_row};
-pub use rows::{SHARE_TAG, qr_argv, tag_columns};
+use rows::{SHARE_TAG, tag_columns};
 use secret::Secret;
 
-pub use rows::{bars, hidden, label, steps};
+use rows::{hidden, label, steps};
 
 /// The most networks the detail lists.
 pub const NETWORKS_MAX: usize = 32;
