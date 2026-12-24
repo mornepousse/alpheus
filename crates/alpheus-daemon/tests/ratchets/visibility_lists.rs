@@ -432,7 +432,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-surface/src/keys/mods.rs", 4),
     ("crates/alpheus-surface/src/paint/on_block.rs", 5),
     ("crates/alpheus-wifi-qr/src/network/profile.rs", 4),
-    ("crates/alpheus/src/mode/mod.rs", 2),
+    ("crates/alpheus/src/start/cli.rs", 2),
     ("crates/alpheus-sources/src/network/portal_ask.rs", 2),
 ];
 
