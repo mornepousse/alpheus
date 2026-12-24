@@ -1,0 +1,76 @@
+# The re-exports removed (2026-12-24): a caller names the file that owns the item (alpheus-surface, alpheus-bar,
+# alpheus-launcher-kit, alpheus-launcher, alpheus-quick, alpheus-shield, the daemon). A test body changed only where it
+# names a path. This file sorts before `a-00-programs.map`: its paths are the newest.
+[crates/alpheus-bar/src/layout/tests/bar.rs]
+g.cells()[usize::from(media.start)..usize::from(media.end)].iter().filter(|c| c.ch != grid::CONT).map(|c| c.ch).collect(); => g.cells()[usize::from(media.start)..usize::from(media.end)].iter().filter(|c| c.ch != grid::cell::CONT).map(|c| c.ch).collect();
+[crates/alpheus-bar/src/layout/tests/bar.rs]
+let cells: String = g.cells()[usize::from(status.start)..usize::from(status.end)].iter().filter(|c| c.ch != grid::CONT).map(|c| c.ch).collect(); => let cells: String = g.cells()[usize::from(status.start)..usize::from(status.end)] .iter() .filter(|c| c.ch != grid::cell::CONT) .map(|c| c.ch) .collect();
+[crates/alpheus-bar/src/layout/tests/bar.rs]
+let t: String = g.cells()[64..81].iter().filter(|c| c.ch != grid::CONT).map(|c| c.ch).collect(); => let t: String = g.cells()[64..81].iter().filter(|c| c.ch != grid::cell::CONT).map(|c| c.ch).collect();
+[crates/alpheus-bar/src/paint/styles/blocks.rs]
+use crate::layout::grid::GroupKind; => use crate::layout::grid::group_kind::GroupKind;
+[crates/alpheus-bar/src/paint/tests/decorations.rs]
+use crate::layout::grid::GroupKind; => use crate::layout::grid::group_kind::GroupKind;
+[crates/alpheus-bar/src/paint/tests/painter.rs]
+use crate::layout::grid::{Group, GroupKind}; => use crate::layout::grid::group::Group; use crate::layout::grid::group_kind::GroupKind;
+[crates/alpheus-bar/src/paint/tests/surfaces.rs]
+use crate::layout::grid::Style; => use crate::layout::grid::style::Style;
+[crates/alpheus-daemon/src/features/launcher/host/tests.rs]
+m.key(alpheus_surface::keys::Key::Backspace); => m.key(alpheus_surface::keys::key::Key::Backspace);
+[crates/alpheus-daemon/src/features/launcher/host/tests.rs]
+m.key(alpheus_surface::keys::Key::Char('/')); => m.key(alpheus_surface::keys::key::Key::Char('/'));
+[crates/alpheus-daemon/src/features/launcher/surface/tests.rs]
+assert!(view::pane_lines(&b) >= 1, "a line for the list: {b:?}"); => assert!(view::panel::pane_lines(&b) >= 1, "a line for the list: {b:?}");
+[crates/alpheus-daemon/src/features/launcher/surface/tests.rs]
+assert!(view::pane_lines(&b) >= 1, "{columns} x {rows}: a line for the list: {b:?}"); => assert!(view::panel::pane_lines(&b) >= 1, "{columns} x {rows}: a line for the list: {b:?}");
+[crates/alpheus-daemon/src/features/tools/app/tests.rs]
+use alpheus_shield::auto::NightRow; => use alpheus_shield::auto::night::NightRow;
+[crates/alpheus-daemon/src/shell/popup/tests.rs]
+use crate::shell::host::{Asked, Refusal}; => use crate::shell::host::refusal::Refusal; use crate::shell::host::types::Asked;
+[crates/alpheus-launcher/src/files/tests/action_row.rs]
+use alpheus_surface::keys::Key; => use alpheus_surface::keys::key::Key;
+[crates/alpheus-launcher/src/run/tests/files.rs]
+assert_eq!(l.key(alpheus_surface::keys::Key::Escape), crate::state::outcome::Outcome::Close); => assert_eq!(l.key(alpheus_surface::keys::key::Key::Escape), crate::state::outcome::Outcome::Close);
+[crates/alpheus-launcher/src/run/tests/files.rs]
+l.key(alpheus_surface::keys::Key::Char(c)); => l.key(alpheus_surface::keys::key::Key::Char(c));
+[crates/alpheus-launcher/src/run/tests/files.rs]
+let a = match l.key(alpheus_surface::keys::Key::Enter) { => let a = match l.key(alpheus_surface::keys::key::Key::Enter) {
+[crates/alpheus-launcher/src/run/tests/files.rs]
+menu.key(alpheus_surface::keys::Key::Char(c)); => menu.key(alpheus_surface::keys::key::Key::Char(c));
+[crates/alpheus-launcher/src/run/tests/files.rs]
+pw.key(alpheus_surface::keys::Key::Char(c)); => pw.key(alpheus_surface::keys::key::Key::Char(c));
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+alpheus_surface::keys::Key::Enter, alpheus_surface::keys::Key::CtrlC, alpheus_surface::keys::Key::CtrlEnter, alpheus_surface::keys::Key::ShiftEnter, => alpheus_surface::keys::key::Key::Enter, alpheus_surface::keys::key::Key::CtrlC, alpheus_surface::keys::key::Key::CtrlEnter, alpheus_surface::keys::key::Key::ShiftEnter,
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+let a = activation(&mut l, alpheus_surface::keys::Key::Enter); => let a = activation(&mut l, alpheus_surface::keys::key::Key::Enter);
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+let a = activation(&mut l, alpheus_surface::keys::Key::ShiftEnter); => let a = activation(&mut l, alpheus_surface::keys::key::Key::ShiftEnter);
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+let enter = activation(&mut l, alpheus_surface::keys::Key::Enter); assert_eq!(activation(&mut l, alpheus_surface::keys::Key::CtrlC), enter); => let enter = activation(&mut l, alpheus_surface::keys::key::Key::Enter); assert_eq!(activation(&mut l, alpheus_surface::keys::key::Key::CtrlC), enter);
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+let enter = activation(&mut l, alpheus_surface::keys::Key::Enter); assert_eq!(activation(&mut l, alpheus_surface::keys::Key::ShiftEnter), enter); => let enter = activation(&mut l, alpheus_surface::keys::key::Key::Enter); assert_eq!(activation(&mut l, alpheus_surface::keys::key::Key::ShiftEnter), enter);
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+let enter = pick(&mut l, alpheus_surface::keys::Key::Enter); => let enter = pick(&mut l, alpheus_surface::keys::key::Key::Enter);
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+let name = activation(&mut l, alpheus_surface::keys::Key::CtrlEnter); => let name = activation(&mut l, alpheus_surface::keys::key::Key::CtrlEnter);
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+let name = pick(&mut l, alpheus_surface::keys::Key::CtrlEnter); => let name = pick(&mut l, alpheus_surface::keys::key::Key::CtrlEnter);
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+use alpheus_surface::keys::Key; => use alpheus_surface::keys::key::Key;
+[crates/alpheus-launcher/src/tools/catalog/tests/catalog.rs]
+use alpheus_bar::layout::grid::Hue; => use alpheus_bar::layout::grid::hue::Hue;
+[crates/alpheus-launcher/src/view/panel/tests/launcher.rs]
+assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == alpheus_bar::layout::grid::CONT), "{:?}", r.text()); => assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == alpheus_bar::layout::grid::cell::CONT), "{:?}", r.text());
+[crates/alpheus-launcher/src/view/tests/panel.rs]
+use alpheus_surface::paint::row_y; => use alpheus_surface::paint::shapes::row_y;
+[crates/alpheus-quick/src/panel/tests/quick.rs]
+let dim = alpheus_bar::layout::grid::Style::MUTED.code(); => let dim = alpheus_bar::layout::grid::style::Style::MUTED.code();
+[crates/alpheus-quick/src/panel/tests/vpn_panel.rs]
+assert_eq!(q.deadline(), Some(t + vpn::CONNECT_TIMEOUT + FAILED_SHOWN), "the failed mark"); assert!(q.due(t + vpn::CONNECT_TIMEOUT + FAILED_SHOWN).redraw); => assert_eq!(q.deadline(), Some(t + crate::details::wifi::CONNECT_TIMEOUT + FAILED_SHOWN), "the failed mark"); assert!(q.due(t + crate::details::wifi::CONNECT_TIMEOUT + FAILED_SHOWN).redraw);
+[crates/alpheus-quick/src/panel/tests/vpn_panel.rs]
+assert_eq!(q.deadline(), Some(t + vpn::CONNECT_TIMEOUT)); => assert_eq!(q.deadline(), Some(t + crate::details::wifi::CONNECT_TIMEOUT));
+[crates/alpheus-quick/src/panel/tests/vpn_panel.rs]
+let due = q.due(t + vpn::CONNECT_TIMEOUT); => let due = q.due(t + crate::details::wifi::CONNECT_TIMEOUT);
+[crates/alpheus-surface/src/keys/tests/translate.rs]
+let at = |s, code, m| crate::keys::translate(s, None, m, code); => let at = |s, code, m| crate::keys::translate::translate(s, None, m, code);
+[]
