@@ -3,225 +3,63 @@
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
 pub(super) mod action;
+mod decide;
+pub(super) mod open;
 pub(super) mod opened;
+pub(super) mod scan_mail;
+mod scan_rules;
 pub(super) mod script_owner;
+mod windows;
 
 use crate::features::launcher::host::action::Action;
+use crate::features::launcher::host::decide::{decide, opened};
+use crate::features::launcher::host::open::{apps_open_model, load_history};
 use crate::features::launcher::host::opened::Opened;
+use crate::features::launcher::host::scan_mail::start_scan;
+use crate::features::launcher::host::scan_rules::scan_refusal_is_an_error;
 use crate::features::launcher::host::script_owner::ScriptOwner;
+use crate::features::launcher::host::windows::{adopt_windows, feeds_windows, toplevels};
 use crate::features::launcher::surface::closing::reply_on_close;
-use crate::features::launcher::surface::opening::history_path_for;
 use crate::features::tools::clipboard_state;
-#[cfg(test)]
-use crate::shell::debounce::TOGGLE_DEBOUNCE;
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::guard::guarded;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::conn::Conn;
 use crate::wayland::App;
-use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::paths;
-use alpheus_compositor::state::toplevel::Toplevel;
-use alpheus_config::bar::bar_config::FontConfig;
-use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_config::launcher::launcher_config::read_config;
 use alpheus_launcher::state::launcher::Launcher;
-use alpheus_launcher::state::origin::Origin;
 use alpheus_launcher::state::outcome::Outcome;
 use alpheus_launcher::state::queries;
 use alpheus_launcher_kit::files::recent_plan::RecentPlan;
 use alpheus_launcher_kit::scan::catalog::Catalog;
 use alpheus_launcher_kit::scan::scan_env::ScanEnv;
 use alpheus_launcher_kit::scan::source_plan::SourcePlan;
-use alpheus_launcher_kit::symbols;
-use alpheus_launcher_kit::usage::history::History;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::io;
 use std::time::{Duration, Instant};
 
-use scan_mail::start_scan;
-
-pub(super) mod scan_mail;
-
-/// How long a scan `spawn_scan` refused (`WouldBlock`) must have been
-/// running before a reopen shows the "could not scan" message instead of
-/// waiting quietly for it: a normal scan finishes well
-/// under this (bounded file counts and depth); one still going past
-/// it is more likely stuck (a hung NFS/FUSE mount) than merely slow, and
-/// the daemon's own `REQUEST_DEADLINE` already uses the same order of
-/// magnitude for "too long" elsewhere on this socket.
-const SCAN_STUCK_AFTER: Duration = Duration::from_secs(2);
-
-/// The open model's kind.
-pub fn opened(model: &Launcher) -> Opened {
-    if model.is_script() {
-        Opened::Script
-    } else if model.is_switcher() {
-        Opened::Switcher
-    } else if model.mode == alpheus_launcher::matching::mode::Mode::Clipboard {
-        Opened::Clipboard
-    } else if model.mode == alpheus_launcher::matching::mode::Mode::Processes {
-        Opened::Processes
-    } else if model.at_binds() {
-        Opened::Binds
-    } else if model.mode == alpheus_launcher::matching::mode::Mode::Tools {
-        // A Mod+Space open that jumped in with `/` counts: `--tools` closes it.
-        Opened::Tools
-    } else {
-        Opened::Apps
-    }
-}
-
-/// open: None (closed), else what is open (`Opened`). `since_open` is the time elapsed
-/// since the launcher opened (ignored when `open` is None). The Reply, when Some, is sent at once
-/// on this connection: Toggle/Close/Calc → Done (Toggle and Calc close an open script launcher: its own client gets
-/// Cancelled through launcher_close, unless debounced — see `TOGGLE_DEBOUNCE`); Dmenu while a script
-/// is open → (Nothing, Some(Busy)); Dmenu otherwise → (OpenScript, None).
-// one row per (request, state): the toggles repeat their bodies on purpose, each row kept beside its comment.
-#[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
-pub fn decide(request: Request, open: Option<Opened>, since_open: Duration) -> (Action, Option<Reply>) {
-    match (request, open) {
-        (Request::Toggle, None) => (Action::OpenApps, Some(Reply::Done)),
-        // A second `--calc` closes the calculator, as a Toggle does, with the same debounce
-        // against a re-fired press bind.
-        (Request::Calc, None) => (Action::OpenCalc, Some(Reply::Done)),
-        (Request::Calc, Some(_)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
-        (Request::Calc, Some(_)) => (Action::Close(CloseReason::Toggle), Some(Reply::Done)),
-        // A repeated `--windows` (Alt+Tab held) steps to the next window, except within the debounce of the
-        // switcher's own open (a press-bind refire would move the selection off the previous window).
-        (Request::Windows, Some(Opened::Switcher)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
-        (Request::Windows, Some(Opened::Switcher)) => (Action::StepWindows, Some(Reply::Done)),
-        // From nothing, an app launcher or a script menu: the switcher replaces it, as a script does.
-        (Request::Windows, _) => (Action::OpenWindows, Some(Reply::Done)),
-        // `--clipboard` toggles the history (with the same debounce against a re-fired press bind)
-        // and replaces anything else open, as `--windows` does.
-        (Request::Clipboard, None) => (Action::OpenClipboard, Some(Reply::Done)),
-        (Request::Clipboard, Some(Opened::Clipboard)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
-        (Request::Clipboard, Some(Opened::Clipboard)) => (Action::Close(CloseReason::Toggle), Some(Reply::Done)),
-        (Request::Clipboard, Some(_)) => (Action::OpenClipboard, Some(Reply::Done)),
-        // `--tools` toggles the menu (with the debounce against a re-fired press
-        // bind) and replaces anything else open, as `--clipboard` does.
-        (Request::Tools, None) => (Action::OpenTools, Some(Reply::Done)),
-        (Request::Tools, Some(Opened::Tools | Opened::Binds)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
-        (Request::Tools, Some(Opened::Tools | Opened::Binds)) => (Action::Close(CloseReason::Toggle), Some(Reply::Done)),
-        (Request::Tools, Some(_)) => (Action::OpenTools, Some(Reply::Done)),
-        // `--binds` toggles the Keybindings level alone the same way, and replaces anything else
-        // open, the Tools menu at another level included.
-        (Request::Binds, None) => (Action::OpenBinds, Some(Reply::Done)),
-        (Request::Binds, Some(Opened::Binds)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
-        (Request::Binds, Some(Opened::Binds)) => (Action::Close(CloseReason::Toggle), Some(Reply::Done)),
-        (Request::Binds, Some(_)) => (Action::OpenBinds, Some(Reply::Done)),
-        // `--kill` toggles the list (with the same debounce) and replaces anything else open.
-        (Request::Kill, None) => (Action::OpenProcesses, Some(Reply::Done)),
-        (Request::Kill, Some(Opened::Processes)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
-        (Request::Kill, Some(Opened::Processes)) => (Action::Close(CloseReason::Toggle), Some(Reply::Done)),
-        (Request::Kill, Some(_)) => (Action::OpenProcesses, Some(Reply::Done)),
-        // The socket still answers Done (alpheus-launch must exit 0), but no Close
-        // action: the Hyprland press-bind refire must not take the box right back down.
-        (Request::Toggle, Some(_)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
-        (Request::Toggle, Some(_)) => (Action::Close(CloseReason::Toggle), Some(Reply::Done)),
-        (Request::Close, None) => (Action::Nothing, Some(Reply::Done)),
-        (Request::Close, Some(_)) => (Action::Close(CloseReason::Close), Some(Reply::Done)),
-        (Request::Dmenu { .. }, Some(Opened::Script)) => (Action::Nothing, Some(Reply::Busy)),
-        (Request::Dmenu { prompt, lines, flags }, _) => (Action::OpenScript { prompt, lines, flags }, None),
-        // Not the launcher's: `watch_connection` answers them (`route`, exhaustive, names who)
-        // before they could reach here. Answered all the same, never a panic.
-        _ => (Action::Nothing, Some(Reply::Error("not a launcher request".into()))),
-    }
-}
-
-/// The launcher's state after `action`.
+// What the tests of this folder reach through `super::*`.
 #[cfg(test)]
-pub fn open_after(open: Option<Opened>, action: &Action) -> Option<Opened> {
-    match action {
-        Action::Nothing | Action::StepWindows => open,
-        // The calculator is not a script: it stands for the apps' state (Dmenu replaces it).
-        Action::OpenApps | Action::OpenCalc => Some(Opened::Apps),
-        Action::Close(_) => None,
-        Action::OpenScript { .. } => Some(Opened::Script),
-        Action::OpenWindows => Some(Opened::Switcher),
-        Action::OpenClipboard => Some(Opened::Clipboard),
-        Action::OpenTools => Some(Opened::Tools),
-        Action::OpenBinds => Some(Opened::Binds),
-        Action::OpenProcesses => Some(Opened::Processes),
-    }
-}
-
-/// A finished scan is for the open launcher if its generation is the open
-/// one's (the normal case), or — a quick reopen while the previous open's
-/// scan is still running: `spawn_scan` allows only one scan
-/// at a time, so a reopen whose own attempt was refused (`WouldBlock`,
-/// `launcher_open_apps`) never starts a second one — if the open launcher
-/// has not received a catalog of its own yet, whatever arrives next can
-/// only be that same in-flight scan's answer, whichever generation it
-/// carries.
-pub fn catalog_is_current(open: Option<(u64, bool)>, generation: u64) -> bool {
-    match open {
-        Some((g, has_catalog)) => g == generation || !has_catalog,
-        None => false,
-    }
-}
-
-/// Whether a source delivery is for the open launcher: the catalog's rule (`catalog_is_current`),
-/// on an app launcher only (a script menu has no use for entries).
-///
-/// Two narrow races remain, both harmless. An open with no entries yet adopts whatever delivery
-/// comes first: if the previous open's run lands, then its own (a reopen after that run ended but
-/// before it was delivered), the open takes both, the second replacing the first — the same
-/// sources, read twice. And the scan thread's "the previous open's are still being read" log
-/// assumes the refused thread is the later one: an earlier open's thread that lost the race to the
-/// next open's (it delivered its apps, then stalled before claiming the run) logs it too, though
-/// the run in flight is then the next open's — the one the open launcher adopts anyway. The log
-/// can name the wrong open, never the entries shown.
-pub fn entries_are_current(open: Option<(u64, bool)>, takes_entries: bool, generation: u64) -> bool {
-    takes_entries && catalog_is_current(open, generation)
-}
-
-/// Whether a scan refusal (`spawn_scan`'s `Err`) is shown as an error in the
-/// box: any refusal other than `WouldBlock`, right away — `WouldBlock` only
-/// once the scan it is waiting on has been running at least `SCAN_STUCK_AFTER`
-/// (`running_for`, `None` when no scan is known to be in flight at all).
-/// A quick close-then-reopen while a normal scan is still finishing must
-/// look like nothing happened, not like a failure; one that has run
-/// suspiciously long deserves to say so.
-pub(crate) fn scan_refusal_is_an_error(kind: io::ErrorKind, running_for: Option<Duration>) -> bool {
-    kind != io::ErrorKind::WouldBlock || running_for.is_some_and(|d| d >= SCAN_STUCK_AFTER)
-}
-
-/// The model of an apps open: the app launcher, with the Nerd glyphs on when the bar's font is a
-/// Nerd Font (read at each open).
-fn apps_open_model(config: LauncherConfig, windows: Vec<Toplevel>, (history, now): (History, u64), font: &FontConfig) -> Launcher {
-    let mut model = Launcher::for_apps(config, windows, history, now);
-    model.nerd = symbols::lookup::nerd_on(font);
-    model.home = std::env::var("HOME").ok().filter(|h| h.starts_with('/'));
-    model
-}
-
-/// Whether a scan's deliveries (catalog, entries) are for this model: by how the open began, not
-/// by its current mode (`Origin`), so a `/` jump into the Tools menu and back keeps them; a
-/// `--tools` open, a script menu, the calculator or the switcher take none.
-pub(crate) fn takes_scan_deliveries(model: &Launcher) -> bool {
-    model.origin == Origin::Apps
-}
-
-/// Only an app launcher (and the switcher) is fed the compositor's windows: the other menus have
-/// nothing to rank them against.
-pub(crate) fn feeds_windows(open: Option<&Launcher>) -> bool {
-    open.is_some_and(|m| m.origin == Origin::Apps || m.is_switcher())
-}
-
-/// Whether `Launcher::set_windows` is worth calling: it rebuilds the
-/// ranker's per-window facts and refilters, so a feed that would deliver the
-/// same list already fed (`current`) is skipped rather than paid for again.
-pub(crate) fn windows_changed(current: &[Toplevel], new: &[Toplevel]) -> bool {
-    current != new
-}
+use crate::features::launcher::host::decide::open_after;
+#[cfg(test)]
+use crate::features::launcher::host::scan_rules::{SCAN_STUCK_AFTER, catalog_is_current, entries_are_current, takes_scan_deliveries};
+#[cfg(test)]
+use crate::features::launcher::host::windows::windows_changed;
+#[cfg(test)]
+use crate::shell::debounce::TOGGLE_DEBOUNCE;
+#[cfg(test)]
+use alpheus_compositor::state::toplevel::Toplevel;
+#[cfg(test)]
+use alpheus_config::launcher::launcher_config::LauncherConfig;
+#[cfg(test)]
+use alpheus_launcher_kit::usage::history::History;
 
 /// The message shown in the box when `spawn_scan` is refused (a previous
 /// scan still stuck, e.g. a hung mount): the box stays open with the
@@ -236,20 +74,6 @@ pub(crate) fn scan_failed(model: &mut Launcher, e: &io::Error) {
     model.set_catalog(Catalog::default());
     model.set_recent(Vec::new());
     model.show_message(scan_failure_message(e));
-}
-
-/// The history file of `config` (empty with the history off or no state dir), its warning logged.
-pub(crate) fn load_history(config: &LauncherConfig, now: u64) -> History {
-    match history_path_for(config, &paths::state_dir()) {
-        Some(path) => {
-            let (h, warning) = History::load(&path, config.history, now);
-            if let Some(w) = warning {
-                log(&w);
-            }
-            h
-        }
-        None => History::empty(0),
-    }
 }
 
 impl App {
@@ -536,24 +360,6 @@ impl App {
             watch_client(app);
         });
     }
-}
-
-/// The compositor's windows as the launcher lists them: none until the feed is ready.
-fn toplevels(compositor: &Feed<alpheus_compositor::state::compositor_state::CompositorState>) -> Vec<Toplevel> {
-    match compositor {
-        Feed::Ready(c) => c.toplevels.clone(),
-        _ => Vec::new(),
-    }
-}
-
-/// Gives `windows` to `model` when they differ from the ones it has (`windows_changed`: setting them
-/// re-ranks); says whether it did.
-fn adopt_windows(model: &mut Launcher, windows: Vec<Toplevel>) -> bool {
-    if !windows_changed(&model.windows, &windows) {
-        return false; // unchanged since the last feed
-    }
-    model.set_windows(windows);
-    true
 }
 
 /// Pushes the compositor's current windows to an open launcher: called at most once per

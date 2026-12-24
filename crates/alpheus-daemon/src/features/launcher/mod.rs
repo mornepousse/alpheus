@@ -10,7 +10,7 @@ mod host;
 pub mod show;
 mod surface;
 
-pub(crate) use host::{launcher_windows_changed, load_history, scan_mail::launcher_scan_mail};
+pub(crate) use host::{launcher_windows_changed, open::load_history, scan_mail::launcher_scan_mail};
 pub use show::ShowRun;
 pub use surface::OpenLauncher;
 pub(crate) use surface::draw::launcher_configured;
