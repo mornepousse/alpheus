@@ -1,7 +1,7 @@
 //! The tests of the wallpaper's decoder.
 
 use super::*;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use std::path::PathBuf;
 
 fn png_file(

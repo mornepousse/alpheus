@@ -10,7 +10,7 @@ use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
 use crate::state::{bar::Bar, msg::Msg};
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_compositor::state::compositor_state::CompositorState;

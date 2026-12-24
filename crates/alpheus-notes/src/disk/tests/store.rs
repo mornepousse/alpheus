@@ -9,7 +9,7 @@ use crate::edit::refusal::Refusal;
 use crate::tabs::files::FIRST as FILE;
 use crate::tabs::files::{CLOSED, CURRENT};
 use crate::text::pad::CAP;
-use alpheus_base::state_file::write_private;
+use alpheus_base::files::state_file::write_private;
 use alpheus_common::temp_path::TempPath;
 use std::io;
 use std::os::unix::fs::PermissionsExt;

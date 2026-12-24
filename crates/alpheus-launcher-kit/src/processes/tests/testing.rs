@@ -1,7 +1,7 @@
 //! What the kill list's tests share: a fake `/proc` and its processes.
 
 use crate::processes::excluded::Excluded;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use std::fs;
 use std::path::Path;
 

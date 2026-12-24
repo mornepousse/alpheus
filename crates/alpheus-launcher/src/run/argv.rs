@@ -1,7 +1,7 @@
 //! The command line of each kind of row: an app, typed shell text, a tool entry, a user's file action.
 
 use crate::files::show::path_uri;
-use alpheus_base::argv::fill;
+use alpheus_base::sys::argv::fill;
 use alpheus_config::tools::{
     entry_config::EntryConfig,
     limits::{CHOICE_PLACEHOLDER, TEXT_PLACEHOLDER},
@@ -54,7 +54,7 @@ pub fn tool_argv(e: &EntryConfig, choice: Option<&str>, text: Option<&str>, term
 }
 
 /// A user file action's argv: `run`, each element that is exactly `{path}`, `{uri}`, `{name}` or
-/// `{dir}` replaced by that of the file, whole (`alpheus_base::argv::fill`); no shell is involved.
+/// `{dir}` replaced by that of the file, whole (`alpheus_base::sys::argv::fill`); no shell is involved.
 pub fn user_argv(run: &[String], file: &RecentFile) -> Vec<String> {
     let uri = path_uri(&file.path);
     fill(run, &[("{path}", &file.path), ("{uri}", &uri), ("{name}", file.name()), ("{dir}", file.parent())])

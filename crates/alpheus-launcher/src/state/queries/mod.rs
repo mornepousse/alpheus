@@ -14,7 +14,7 @@
 //!
 //! See: docs/features/launcher.md, docs/decisions.md ("The query history is opt-in").
 
-use alpheus_base::state_file::{PrivateRead, read_private, write_private};
+use alpheus_base::files::state_file::{PrivateRead, read_private, write_private};
 use std::io;
 use std::path::{Path, PathBuf};
 

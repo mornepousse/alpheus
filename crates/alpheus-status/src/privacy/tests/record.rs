@@ -3,7 +3,7 @@
 use crate::privacy::camera::is_video;
 use crate::privacy::camera::record::Record;
 use crate::privacy::camera::record::classify;
-use alpheus_base::inotify::Event;
+use alpheus_base::sys::inotify::event::Event;
 
 #[test]
 fn each_inotify_record_is_classified_by_its_watch_and_mask() {

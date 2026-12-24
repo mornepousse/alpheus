@@ -3,7 +3,7 @@
 use crate::sources::capture::{read_all, read_source};
 use crate::sources::limits::{LIST_DEADLINE, MAX_SOURCE_BYTES, MAX_SOURCE_LINES};
 use crate::sources::source_entry::SourceEntry;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::CaptureEnd;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{Captured, SystemExecutor};

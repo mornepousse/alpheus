@@ -8,8 +8,8 @@
 
 use crate::output::tool_files::ToolFiles;
 use crate::steps::tool_end::ToolEnd;
-use alpheus_base::argv::fill;
-use alpheus_base::state_file::{PrivateRead, read_private, remove_private, write_private};
+use alpheus_base::files::state_file::{PrivateRead, read_private, remove_private, write_private};
+use alpheus_base::sys::argv::fill;
 use alpheus_common::exec::{Executor, Watched};
 
 /// Where the image handed to a tool goes in its argv.

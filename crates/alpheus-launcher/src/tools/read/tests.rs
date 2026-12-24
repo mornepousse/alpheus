@@ -4,7 +4,7 @@ use super::why::*;
 use crate::tools::nav::counts::Counts;
 use crate::tools::nav::job::Job;
 use crate::tools::nav::state_job::StateJob;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, ExecError, Executor};
 use alpheus_common::exec::{Captured, SystemExecutor};
@@ -348,13 +348,13 @@ fn a_folder_job_lists_names_like_a_choices_cmd() {
 #[test]
 fn a_folder_cut_at_the_cap_says_so_in_a_fixed_note() {
     let d = TempDir::new("tools-folder-cut");
-    for i in 0..=alpheus_base::images::MAX_FILES {
+    for i in 0..=alpheus_base::files::images::MAX_FILES {
         std::fs::write(d.join(format!("secret-{i:04}.png")), b"").unwrap();
     }
     let mut notes = Vec::new();
     let job = Job::Folder { entry: 1, dir: d.to_path_buf(), token: 2 };
     let last = run_job(job, &FakeExecutor::new(), &AtomicBool::new(false), &mut |_| {}, &mut |n| notes.push(n.to_string()));
     let JobEvent::Choices { lines, failed, .. } = last else { panic!("a choices read: {last:?}") };
-    assert_eq!((lines.len(), failed), (alpheus_base::images::MAX_FILES, false));
+    assert_eq!((lines.len(), failed), (alpheus_base::files::images::MAX_FILES, false));
     assert_eq!(notes, ["tools: folder cut, 2000 kept"]);
 }

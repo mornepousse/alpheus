@@ -11,7 +11,7 @@ use crate::request::job::Job;
 use crate::request::scope::Scope;
 use crate::steps::finish::Finish;
 use crate::steps::notice::notice;
-use alpheus_base::state_file::write_private;
+use alpheus_base::files::state_file::write_private;
 use alpheus_common::exec::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;

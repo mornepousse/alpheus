@@ -1,5 +1,6 @@
 use super::*;
-use alpheus_base::inotify::{Event, HEADER};
+use alpheus_base::sys::inotify::event::Event;
+use alpheus_base::sys::inotify::events::HEADER;
 use alpheus_common::theme::settings::THEME_FILE;
 
 #[test]

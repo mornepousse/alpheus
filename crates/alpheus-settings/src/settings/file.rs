@@ -4,7 +4,7 @@
 //! link followed).
 
 use crate::settings::saved::{Saved, dig, place};
-use alpheus_base::state_file::{PrivateRead, read_private, remove_private, write_private};
+use alpheus_base::files::state_file::{PrivateRead, read_private, remove_private, write_private};
 use alpheus_common::settings::keys::{File, KEYS};
 use std::{io, path::Path};
 use toml::{Table, Value};

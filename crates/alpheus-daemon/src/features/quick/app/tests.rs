@@ -464,7 +464,7 @@ fn a_do_not_disturb_choice_becomes_the_request_the_command_line_sends() {
     let Some(Request::DndOn(DndEnd::Until(t))) = dnd_request(DndChoice::Until, at, now) else { panic!("until") };
     let t = t as i64;
     assert!(now < t && t <= now + 90_000, "{} s ahead", t - now);
-    let local = alpheus_base::clock::LocalTime::from_epoch(t);
+    let local = alpheus_base::sys::clock::LocalTime::from_epoch(t);
     assert_eq!((u32::from(local.hour), u32::from(local.minute)), at, "the end falls on the configured wall-clock time");
 }
 
@@ -660,7 +660,7 @@ fn the_chain_keeps_an_ask_and_ends_with_nothing_without_a_panel() {
 /// The panel's read of do-not-disturb, built from the mode's own state as the wiring does.
 mod dnd_end {
     use super::{Bar, Live, dnd_read, quick};
-    use alpheus_base::clock::LocalTime;
+    use alpheus_base::sys::clock::LocalTime;
 
     /// The panel's read of the bar with the mode's own do-not-disturb state, as the wiring builds it.
     fn live<'a>(bar: &'a Bar, dnd: &alpheus_notify::dnd::Dnd) -> Live<'a> {

@@ -6,7 +6,7 @@ use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::modules::row::ModuleRow as _;
 use crate::state::msg::Msg;
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::state::{compositor_state::CompositorState, example::example, window::Window};

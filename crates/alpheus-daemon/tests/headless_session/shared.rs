@@ -254,7 +254,7 @@ pub(crate) fn away_from_the_minute() {
 /// turn, and a slow runner handles that redraw after a test that stopped waiting at second 0 has
 /// taken its count.
 pub(crate) fn away_from_the_minute_until(latest: u8) {
-    while !(2..=latest).contains(&alpheus_base::clock::LocalTime::now().0.second) {
+    while !(2..=latest).contains(&alpheus_base::sys::clock::LocalTime::now().0.second) {
         thread::sleep(Duration::from_millis(200));
     }
 }

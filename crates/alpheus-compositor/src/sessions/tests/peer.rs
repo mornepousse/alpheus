@@ -1,7 +1,7 @@
 //! Tests of `peer_pid`, on a socket this test listens on itself: never the session's compositor.
 
 use crate::sessions::peer::*;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::net::UnixListener;

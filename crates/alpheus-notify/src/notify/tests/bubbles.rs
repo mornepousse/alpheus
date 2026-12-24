@@ -11,7 +11,7 @@ use crate::notify::{
     tests::support::{NOW, entry, shown, texts},
 };
 use alpheus_bar::layout::grid::text_width;
-use alpheus_base::clock::DAY_MINUTES;
+use alpheus_base::sys::clock::DAY_MINUTES;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use std::time::Instant;
@@ -56,7 +56,7 @@ fn a_bubble_shows_the_glyph_the_app_and_the_time_then_the_summary_in_bold() {
 /// wider, the app name cut before it; the same day, its time.
 #[test]
 fn an_entry_from_another_day_shows_its_date() {
-    use alpheus_base::clock::days_from_civil;
+    use alpheus_base::sys::clock::days_from_civil;
     let day = |y, m, d| u32::try_from(days_from_civil(y, m, d)).unwrap() * DAY_MINUTES;
     let late = day(2026, 10, 8) + 23 * 60 + 59;
     assert_eq!(clock(late, late), "23:59", "the same day");

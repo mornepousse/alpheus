@@ -99,7 +99,7 @@ impl CalendarApp {
 mod tests {
     //! The calendar alone: no host, no Wayland, one `check` helper over what a key or a press answers.
     use super::*;
-    use alpheus_base::clock::LocalTime;
+    use alpheus_base::sys::clock::LocalTime;
 
     fn anchor() -> PopupAnchor {
         PopupAnchor { output: "DP-1".into(), start: 0, end: 4 }

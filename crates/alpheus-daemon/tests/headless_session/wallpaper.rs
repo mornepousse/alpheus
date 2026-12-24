@@ -97,7 +97,7 @@ fn start(name: &str, outputs: u32, remembered: Option<&str>, extra: &str, before
     fake_argv_recorder(&sway, "fake-then");
     let toml = wallpaper_setup(&sway, &format!("then = [\"fake-then\", \"{{file}}\"]\n{extra}"));
     if let Some(name) = remembered {
-        alpheus_base::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), name).unwrap();
+        alpheus_base::files::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), name).unwrap();
     }
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);

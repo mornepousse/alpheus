@@ -35,7 +35,7 @@ use crate::panels::clipboard_config::ClipboardConfig;
 use crate::panels::displays_config::DisplaysConfig;
 use crate::panels::quick_config::{PowerConfig, QuickConfig, check_power, check_quick};
 use crate::panels::timer_config::{TimerConfig, check_timer};
-use alpheus_base::clock;
+use alpheus_base::sys::clock;
 use serde::Deserialize;
 use serde::de::IntoDeserializer;
 use std::collections::BTreeMap;

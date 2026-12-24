@@ -6,7 +6,7 @@
 //! See: docs/features/captures.md, docs/configuration.md (`[captures] dir`)
 
 use crate::pixels::rect::Rect;
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 use std::path::{Path, PathBuf};
 
 /// The folder a screenshot is saved in: `configured` (`[captures] dir`: absolute or `~/…`) when set,

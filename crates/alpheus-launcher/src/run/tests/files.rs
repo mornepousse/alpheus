@@ -10,7 +10,7 @@ use crate::state::activation::Activation;
 use crate::state::file_action::FileAction;
 use crate::state::launcher::Launcher;
 use alpheus_bar::launch::run::RunContext;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;

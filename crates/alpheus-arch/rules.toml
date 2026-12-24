@@ -336,7 +336,7 @@ pins = [
 id = "R-38"
 text = "State files are hostile, atomic, never through a link (ovl 0.12)"
 pins = [
-    "suite:crates/alpheus-base/src/state_file.rs",
+    "suite:crates/alpheus-base/src/files/tests/state_file.rs",
 ]
 
 [[rule]]

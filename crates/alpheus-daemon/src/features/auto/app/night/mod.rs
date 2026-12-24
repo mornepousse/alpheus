@@ -18,7 +18,7 @@ use crate::features::auto::gamma::Gamma;
 use crate::features::auto::night::local_minute::LocalMinute;
 use crate::features::auto::night::{DAY_KELVIN, NightLight, NightRow};
 use crate::wayland::App;
-use alpheus_base::clock::{LocalTime, utc_offset_minutes};
+use alpheus_base::sys::clock::{LocalTime, utc_offset_minutes};
 use alpheus_common::launcher_ipc::{NightSet, Reply, Request};
 use alpheus_common::wire::night::{NightBody, NightState, encode};
 use alpheus_config::bar::bar_config::BarConfig;

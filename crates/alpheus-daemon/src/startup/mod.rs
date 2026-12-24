@@ -45,8 +45,8 @@ use crate::sources;
 use crate::wayland::App;
 use alpheus_bar::state::modules::needs::needs_of;
 use alpheus_bar::state::{bar::Bar, msg::Msg};
-use alpheus_base::clock::{self, LocalTime};
-use alpheus_base::nonblocking::NonBlocking;
+use alpheus_base::sys::clock::{self, LocalTime};
+use alpheus_base::sys::nonblocking::NonBlocking;
 use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
@@ -518,7 +518,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
             Roots {
                 root: "/".into(),
                 home: std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from),
-                statfs: alpheus_base::sys::statvfs,
+                statfs: alpheus_base::sys::calls::statvfs,
             },
             &plan.resources_config,
         );

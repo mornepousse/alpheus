@@ -16,7 +16,7 @@ use alpheus_bar::{
     widgets::boxed::{self, Boxed},
 };
 use alpheus_base::{
-    clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days},
+    sys::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days},
     width::truncate_title,
 };
 

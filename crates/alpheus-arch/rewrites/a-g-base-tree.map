@@ -1,0 +1,26 @@
+# The base crate's tree by role (2026-12-24): alpheus-base keeps `log.rs`, `text.rs` and `width.rs` beside `lib.rs`; the
+# state files, a folder's images and the tests' temporary folder went to `files/`, and the raw calls (`calls.rs`, which was
+# `sys.rs`), the clock, inotify, the argv template and the executor that never blocks to `sys/`. Inotify's three public
+# types have a file each (`sys/inotify/mod.rs` holds `Inotify`, `event.rs` `Event`, `events.rs` `Events` and `HEADER`). Pure
+# moves and cuts: a test's body changed only where it names a path. No re-export keeps an old path: a caller names the
+# file that owns the item.
+# This file's name sorts before `a-h-surface-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-f-…`).
+alpheus_base::sys:: => alpheus_base::sys::calls::
+alpheus_base::clock => alpheus_base::sys::clock
+alpheus_base::argv => alpheus_base::sys::argv
+alpheus_base::nonblocking => alpheus_base::sys::nonblocking
+alpheus_base::state_file => alpheus_base::files::state_file
+alpheus_base::images => alpheus_base::files::images
+alpheus_base::testing => alpheus_base::files::testing
+# The guards name the files where they are; the inotify guard takes the wrapper's folder, whose three files it reads.
+alpheus-base/nonblocking.rs => alpheus-base/sys/nonblocking.rs
+alpheus-base/images.rs => alpheus-base/files/images.rs
+alpheus-base/state_file.rs => alpheus-base/files/state_file.rs
+[crates/alpheus-daemon/tests/guardrails.rs]
+name == "alpheus-base/inotify.rs" => name.starts_with("alpheus-base/sys/inotify/")
+outside alpheus-base/inotify.rs => outside alpheus-base/sys/inotify/
+# The ratchet's own sample re-exports the clock under another name: the clock is a module of `sys` now.
+[crates/alpheus-daemon/tests/ratchets.rs]
+pub use base::{log, clock as time}; => pub use base::{log, sys::clock as time};
+[]

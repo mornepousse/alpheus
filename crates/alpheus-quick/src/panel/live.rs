@@ -6,7 +6,7 @@
 use crate::panel::dnd_read::DndRead;
 use alpheus_bar::state::bar::Bar;
 use alpheus_bar::state::feed::Feed;
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 use alpheus_config::modules::network_config::NetworkConfig;
 use alpheus_config::{bar::module_id::ModuleId, panels::quick_config::QuickConfig};
 use alpheus_sources::bluetooth::bt_state::BtState;

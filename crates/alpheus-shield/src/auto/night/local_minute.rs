@@ -1,7 +1,7 @@
 //! `LocalMinute`, a minute of a day in local time, with its offset from UTC.
 
 use super::window::DAY;
-use alpheus_base::clock::{civil_from_days, days_from_civil};
+use alpheus_base::sys::clock::{civil_from_days, days_from_civil};
 
 /// A minute of a local day, with the offset of that day's clock (minutes east of UTC).
 ///

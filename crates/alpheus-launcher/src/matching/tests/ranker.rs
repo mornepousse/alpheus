@@ -436,9 +436,9 @@ fn app_for_window_by_class() {
 
 #[test]
 fn command_path_finds_the_first_dir_that_has_it() {
-    let dir = alpheus_base::testing::TempDir::new("command-path");
+    let dir = alpheus_base::files::testing::TempDir::new("command-path");
     std::fs::write(dir.join("btop"), b"").unwrap();
-    let empty = alpheus_base::testing::TempDir::new("command-path-empty");
+    let empty = alpheus_base::files::testing::TempDir::new("command-path-empty");
     let dirs = [empty.to_path_buf(), dir.to_path_buf()];
     assert_eq!(command_path(&dirs, "btop").as_deref(), Some(dir.join("btop").as_path()), "skips the empty dir, finds it in the next");
     assert_eq!(command_path(&dirs, "missing"), None, "not in any dir");

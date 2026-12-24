@@ -6,7 +6,7 @@ use crate::state::capture_view::CaptureView;
 use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use crate::state::msg::Msg;
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};

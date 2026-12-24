@@ -1,7 +1,7 @@
 //! What the scan's tests share: a tree of desktop files and its environment.
 
 use crate::scan::scan_env::ScanEnv;
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};

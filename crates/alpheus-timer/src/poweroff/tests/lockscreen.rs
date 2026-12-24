@@ -2,7 +2,7 @@
 //! Nothing here reads the real `/proc`.
 
 use crate::poweroff::lockscreen::{is_locker, locker_running};
-use alpheus_base::testing::TempDir;
+use alpheus_base::files::testing::TempDir;
 use std::fs;
 use std::path::Path;
 

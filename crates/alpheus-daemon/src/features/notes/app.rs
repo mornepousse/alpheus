@@ -305,7 +305,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use alpheus_base::testing::TempDir;
+    use alpheus_base::files::testing::TempDir;
     use alpheus_common::exec::fake::FakeExecutor;
     use alpheus_notes::tabs::files::FIRST as FILE;
 

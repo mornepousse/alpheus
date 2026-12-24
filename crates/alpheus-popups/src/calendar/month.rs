@@ -1,7 +1,7 @@
 //! `Month`, a month of a year: its length, its first weekday and its neighbours.
 
 use crate::calendar::dates::{days_from_civil, weekday};
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 
 /// A month of a year.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

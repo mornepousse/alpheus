@@ -1,7 +1,7 @@
 //! What the calendar's tests share: a today, Sunday, and the rows as a snapshot's text.
 
 use alpheus_bar::layout::grid::Grid;
-use alpheus_base::clock::LocalTime;
+use alpheus_base::sys::clock::LocalTime;
 
 /// Monday 5 October 2026.
 pub(super) const TODAY: LocalTime = LocalTime { year: 2026, month: 10, day: 5, weekday: 1, hour: 9, minute: 30, second: 0 };

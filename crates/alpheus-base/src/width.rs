@@ -19,21 +19,6 @@ use unicode_width::UnicodeWidthChar;
 /// never fall next to it.
 const ZWJ: char = '\u{200d}';
 
-/// C0/C1 controls, and Unicode line/paragraph separators (U+2028, U+2029):
-/// a width of 1 according to `unicode-width`, but nothing to show as-is in a
-/// cell. Treated the same everywhere (`char_width` and `Grid::write`) so
-/// they never disagree on their width.
-pub fn is_displayed_control(c: char) -> bool {
-    c.is_control() || c == '\u{2028}' || c == '\u{2029}'
-}
-
-/// Displayed width: a control character (or treated as one, see
-/// `is_displayed_control`) becomes a space (1), a combining mark takes no
-/// cell (0), CJK and emoji take 2.
-pub fn char_width(c: char) -> u16 {
-    if is_displayed_control(c) { 1 } else { c.width().unwrap_or(0) as u16 }
-}
-
 /// Iterates the characters of `s` recomposed to NFC (decomposed accents,
 /// coming from macOS for example, recomposed to precomposed form):
 /// `text_width`, `truncate` and `Grid::write` all three see this same text,
@@ -59,6 +44,21 @@ impl<'a> Iterator for NfcChars<'a> {
             NfcChars::Recompose(it) => it.next(),
         }
     }
+}
+
+/// C0/C1 controls, and Unicode line/paragraph separators (U+2028, U+2029):
+/// a width of 1 according to `unicode-width`, but nothing to show as-is in a
+/// cell. Treated the same everywhere (`char_width` and `Grid::write`) so
+/// they never disagree on their width.
+pub fn is_displayed_control(c: char) -> bool {
+    c.is_control() || c == '\u{2028}' || c == '\u{2029}'
+}
+
+/// Displayed width: a control character (or treated as one, see
+/// `is_displayed_control`) becomes a space (1), a combining mark takes no
+/// cell (0), CJK and emoji take 2.
+pub fn char_width(c: char) -> u16 {
+    if is_displayed_control(c) { 1 } else { c.width().unwrap_or(0) as u16 }
 }
 
 /// The characters of `s` in NFC, without an allocation when `s` already is.

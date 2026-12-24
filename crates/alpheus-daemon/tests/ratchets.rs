@@ -610,7 +610,7 @@ fn reached_in_crates() -> usize {
 #[test]
 fn a_module_re_exported_from_a_workspace_crate_is_a_submodule_and_a_type_is_not() {
     let text =
-        "use alpheus_base as base;\npub use base::{log, clock as time};\npub(crate) use alpheus_base::log::write;\nuse base::text;\n";
+        "use alpheus_base as base;\npub use base::{log, sys::clock as time};\npub(crate) use alpheus_base::log::write;\nuse base::text;\n";
     assert_eq!(reexported_modules(text), ["log", "time"]);
     // The tree's own: the timer's shutdown countdown and the feature that is only a re-export.
     let known = submodules();

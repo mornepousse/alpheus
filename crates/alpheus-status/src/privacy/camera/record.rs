@@ -2,7 +2,7 @@
 
 use crate::privacy::camera::camera_watch::NODE_MASK;
 use crate::privacy::camera::is_video;
-use alpheus_base::inotify::Event;
+use alpheus_base::sys::inotify::event::Event;
 
 /// What one inotify record asks of the glue.
 #[derive(Debug, Clone, PartialEq, Eq)]

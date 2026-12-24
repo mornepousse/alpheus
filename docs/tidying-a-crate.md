@@ -215,7 +215,7 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 - `alpheus-notes` (2200): tidied; its map is to write (`MAPPED`).
 - `alpheus-card` (1700): tidied; its map is to write (`MAPPED`).
 - `alpheus-shield` (1600): tidied; its map is to write (`MAPPED`).
-- `alpheus-base` (1600): to do.
+- `alpheus-base` (1600): tidied; its map is to write (`MAPPED`).
 - `alpheus-paint` (1500): tidied; its map is to write (`MAPPED`).
 - `alpheus-popups` (1400): tidied; its map is to write (`MAPPED`).
 - `alpheus-timer` (1500): tidied; its map is to write (`MAPPED`).

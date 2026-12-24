@@ -8,7 +8,7 @@ use crate::tabs::files::{CLOSED, CURRENT, MAX_TABS, file_of};
 use crate::tabs::name::START_BYTES;
 use crate::text::clean::clean;
 use crate::text::pad::CAP;
-use alpheus_base::state_file::{PrivateRead, read_private, remove_private, rename_over_private, rename_private, write_private};
+use alpheus_base::files::state_file::{PrivateRead, read_private, remove_private, rename_over_private, rename_private, write_private};
 use std::io;
 use std::path::Path;
 use std::time::{Duration, Instant};

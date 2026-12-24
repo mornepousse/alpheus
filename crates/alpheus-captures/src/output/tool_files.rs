@@ -4,7 +4,7 @@
 //! See: docs/features/captures.md
 
 use crate::output::tools::Tool;
-use alpheus_base::state_file::remove_private;
+use alpheus_base::files::state_file::remove_private;
 use std::path::{Path, PathBuf};
 
 /// The private files of one tool run, by name in `dir`: the image handed to the tool, and what it

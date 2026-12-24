@@ -13,8 +13,8 @@
 //! docs/decisions.md ("The user's choice wins over a capture", "A timed do-not-disturb ends on the
 //! wall clock").
 
+use alpheus_base::files::state_file;
 use alpheus_base::log::write as log;
-use alpheus_base::state_file;
 use alpheus_common::dnd::file::{parse_saved, saved_text};
 use alpheus_common::launcher_ipc::{DND_MAX_SECS, DND_MIN_SECS, DndEnd, DndVerb};
 use alpheus_common::paths;

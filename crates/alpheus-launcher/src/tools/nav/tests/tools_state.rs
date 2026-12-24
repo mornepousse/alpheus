@@ -1088,7 +1088,7 @@ pub(super) fn wallpaper_catalog() -> (LauncherConfig, Catalog, usize) {
 /// its level's Enter hands out, never before.
 #[test]
 fn the_folder_is_read_only_when_its_level_opens() {
-    let d = alpheus_base::testing::TempDir::new("nav-wallpaper");
+    let d = alpheus_base::files::testing::TempDir::new("nav-wallpaper");
     std::fs::write(d.join("a.png"), b"").unwrap();
     let (config, catalog, at) = wallpaper_catalog();
     let mut t = ToolsState::new(catalog).with_folder(Some(d.to_path_buf()));

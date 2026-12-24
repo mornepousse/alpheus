@@ -6,7 +6,7 @@ use crate::calendar::{
     month::Month,
 };
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
-use alpheus_base::clock::{LocalTime, MONTHS, SHORT_DAYS};
+use alpheus_base::sys::clock::{LocalTime, MONTHS, SHORT_DAYS};
 
 /// Cells of a day number ("dd", right-aligned).
 const DAY_CELLS: u16 = 2;
