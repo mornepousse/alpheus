@@ -4,6 +4,16 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `wire/` (2026-12-24): the role's `mod.rs` is a list (`Lines` and its cap in `lines.rs`, `Fields` and its cap in
+# `fields.rs`, the fixed words and the number in `value.rs`); each body keeps its `*Body` and codec in its folder's
+# `mod.rs` and `BatteryInfo`, `NightState`, `Origin`, `Row` and `BlockedDevice` have a file each. An import of two names
+# that now live in two files is two statements: that pair comes first.
+[crates/alpheus-center/src/run/tests/]
+use alpheus_common::wire::night::{NightBody, NightState}; => use alpheus_common::wire::night::NightBody; use alpheus_common::wire::night::state::NightState;
+[]
+wire::night::NightState => wire::night::state::NightState
+wire::settings::Origin => wire::settings::origin::Origin
+crate::wire::MAX_LINE => crate::wire::lines::MAX_LINE
 # `displays/` (2026-12-24): the role's `mod.rs` is a list; `Mode`, `Scale`, `Active`, `Output`, `Step` and `Plan` have a
 # file each, `geometry.rs` and `wire.rs` are folders that keep their main type, and the profiles' screen, match and plan
 # have their files. An import whose names now live in several files is several statements: those pairs come first.
