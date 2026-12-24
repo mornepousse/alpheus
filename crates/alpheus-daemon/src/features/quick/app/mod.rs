@@ -747,7 +747,7 @@ fn quick_open_sound(app: &mut App) -> (Vec<Sink>, Option<Headset>) {
 
 /// The panel's state at the open, its rows and what it shows; `None` when it is empty.
 fn quick_build(
-    app: &mut App,
+    app: &App,
     focus: Focus,
     sinks: Vec<Sink>,
     headset: Option<Headset>,

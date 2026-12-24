@@ -105,7 +105,7 @@ impl Center {
     }
 
     /// Writes the tab (and tool) asked to the window's control socket, which never waits.
-    fn show(&mut self, s: &Setup, ask: &CenterAsk) {
+    fn show(&self, s: &Setup, ask: &CenterAsk) {
         let (Some(m), Some(tab)) = (self.managed.as_ref(), ask.tab.as_ref()) else { return };
         if !center_control::send::send(s.dir, &m.token, &Show { tab: tab.clone(), then: ask.then.clone() }) {
             log("center: switch not delivered");

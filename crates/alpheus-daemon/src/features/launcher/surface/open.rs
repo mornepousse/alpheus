@@ -90,7 +90,7 @@ pub(super) fn reset_script_path(model: &mut Launcher) {
 
 /// The scrims, then the box's layer surface on the target output (None: the compositor's choice).
 pub(super) fn open_box(
-    app: &mut App,
+    app: &App,
     qh: &QueueHandle<App>,
     size: (u32, u32),
     named: Option<&wl_output::WlOutput>,

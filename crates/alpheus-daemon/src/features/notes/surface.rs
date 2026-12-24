@@ -288,7 +288,7 @@ impl App {
         }
     }
 
-    fn notes_scrims(&mut self, qh: &QueueHandle<App>) -> Vec<Scrim> {
+    fn notes_scrims(&self, qh: &QueueHandle<App>) -> Vec<Scrim> {
         if self.viewporter.is_none() {
             log("notes: no wp_viewporter, a click outside will not close it");
             return Vec::new();

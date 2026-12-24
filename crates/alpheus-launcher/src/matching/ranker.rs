@@ -466,7 +466,7 @@ impl Ranker {
     /// precomputed order (O(results shown), not a fresh sort) — then open windows in the
     /// compositor's order (2026-10-05: an empty query is about what you launch most, not
     /// about what happens to be open right now), or the dmenu lines as given.
-    pub(super) fn everything(&mut self, q: &Query, pr: &Prepared) -> Vec<Hit> {
+    pub(super) fn everything(&self, q: &Query, pr: &Prepared) -> Vec<Hit> {
         let mut hits = Vec::new();
         if matches!(q.mode, Mode::All | Mode::Apps) {
             // The final `rank` truncates to MAX_RESULTS anyway: never build more of the

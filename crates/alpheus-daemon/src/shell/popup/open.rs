@@ -45,7 +45,7 @@ fn popup_pool(app: &App, p: &Placement, scale: i32) -> Option<SlotPool> {
 /// The xdg popup under `layer`, grabbed with `serial` when there is one. `exclusive` hands the bar
 /// the keyboard first (back to None on a failure).
 fn create_popup(
-    app: &mut App,
+    app: &App,
     qh: &QueueHandle<App>,
     layer: &LayerSurface,
     positioner: &XdgPositioner,

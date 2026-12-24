@@ -437,7 +437,7 @@ impl App {
         self.popup.reset_compose();
     }
 
-    fn launcher_scrims(&mut self, qh: &QueueHandle<App>) -> Vec<Scrim> {
+    fn launcher_scrims(&self, qh: &QueueHandle<App>) -> Vec<Scrim> {
         if self.viewporter.is_none() {
             log("launcher: no wp_viewporter, a click outside will not close it");
             return Vec::new();
@@ -449,7 +449,7 @@ impl App {
     /// One output's scrim under `namespace` (the launcher's, or the quick notepad's); None without
     /// `wp_viewporter` (already logged once at open by `launcher_scrims` — a hot-plugged output
     /// stays silent about it too, nothing new to say).
-    pub(crate) fn make_scrim(&mut self, qh: &QueueHandle<App>, output: wl_output::WlOutput, namespace: &'static str) -> Option<Scrim> {
+    pub(crate) fn make_scrim(&self, qh: &QueueHandle<App>, output: wl_output::WlOutput, namespace: &'static str) -> Option<Scrim> {
         Scrim::new(&self.compositor, &self.layers, self.viewporter.as_ref(), output, qh, namespace)
     }
 

@@ -115,7 +115,7 @@ impl Backdrop {
         self.shown = Some((frame.size, name.into()));
     }
 
-    fn attach(&mut self, buffer: &WlBuffer, (w, h): Size) {
+    fn attach(&self, buffer: &WlBuffer, (w, h): Size) {
         let surface = self.layer.wl_surface();
         match (&self.viewport, self.logical) {
             (Some(viewport), Some((lw, lh))) => viewport.set_destination(lw.max(1) as i32, lh.max(1) as i32),

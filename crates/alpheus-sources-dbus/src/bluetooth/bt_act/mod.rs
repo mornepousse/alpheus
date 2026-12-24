@@ -164,7 +164,7 @@ impl BtAct {
     }
 
     /// The only place a message leaves; Some(its serial) once libdbus queued it.
-    fn post(&mut self, m: Message) -> Option<u32> {
+    fn post(&self, m: Message) -> Option<u32> {
         self.channel.send(m).ok()
     }
 
@@ -371,13 +371,13 @@ impl BtAct {
     }
 
     /// Posts `answer(m, outcome)` unless `m` expects no reply; true when posted.
-    fn respond(&mut self, m: &Message, outcome: Result<(), &'static str>) -> bool {
+    fn respond(&self, m: &Message, outcome: Result<(), &'static str>) -> bool {
         !m.get_no_reply() && self.post(answer(m, outcome)).is_some()
     }
 
     /// `AgentManager1.RegisterAgent` or `UnregisterAgent` for AGENT_PATH, to `owner`; no reply
     /// expected (a refused registration shows up as a failed `Pair`). True when posted.
-    fn agent_manager(&mut self, owner: &str, method: ActMethod) -> bool {
+    fn agent_manager(&self, owner: &str, method: ActMethod) -> bool {
         let Ok(agent) = Path::new(AGENT_PATH) else { return false };
         let Some(m) = build(owner, AGENT_MANAGER_PATH, method) else { return false };
         let mut m = if method == ActMethod::RegisterAgent { m.append2(agent, CAPABILITY) } else { m.append1(agent) };

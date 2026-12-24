@@ -324,7 +324,7 @@ impl Bt {
     /// The selected device's forget question (Delete, a right press): only on a paired device, with
     /// no action running (a nearby device cannot be forgotten). The question lasts
     /// `confirm::CONFIRM`.
-    fn ask_forget(&mut self, confirm: &mut Option<(Question, Instant)>, now: Instant) -> QuickAction {
+    fn ask_forget(&self, confirm: &mut Option<(Question, Instant)>, now: Instant) -> QuickAction {
         let Some(p) = self.selected.clone() else { return QuickAction::Nothing };
         let paired = self.view.as_ref().is_some_and(|v| v.paired.iter().any(|e| e.path == p));
         if self.action.is_some() || !paired {

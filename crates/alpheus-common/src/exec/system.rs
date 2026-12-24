@@ -94,10 +94,10 @@ impl SystemExecutor {
             }
             guard.pids.insert(pid);
         }
-        let (mut out, mut err) = (child.stdout.take().expect("piped"), child.stderr.take().expect("piped"));
+        let (out, err) = (child.stdout.take().expect("piped"), child.stderr.take().expect("piped"));
         // None on a kernel without pidfd_open, or on request (a test): `collect` falls back.
         let pidfd = if use_pidfd { pidfd_open(pid) } else { None };
-        let (ended, out, err) = collect(pid, &mut out, &mut err, pidfd.as_ref(), Instant::now() + limit);
+        let (ended, out, err) = collect(pid, &out, &err, pidfd.as_ref(), Instant::now() + limit);
         // Removed from the list BEFORE being reaped (see `kill_running`).
         self.running.lock().unwrap().pids.remove(&pid);
         if let Err(e) = ended {
@@ -205,8 +205,8 @@ thread_local! {
 /// waited for. The child is never reaped here (its PID stays ours, see `kill_running`).
 fn collect(
     pid: u32,
-    out: &mut ChildStdout,
-    err: &mut ChildStderr,
+    out: &ChildStdout,
+    err: &ChildStderr,
     pidfd: Option<&OwnedFd>,
     deadline: Instant,
 ) -> (Result<(), ExecError>, Vec<u8>, Vec<u8>) {

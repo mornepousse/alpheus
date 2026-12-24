@@ -77,7 +77,7 @@ impl PrivacyApp {
 
     /// What is shown changed: the bar's `view` follows the machine (the bar is redrawn after the
     /// pass), and the answer says what the popup and the root do next.
-    pub(crate) fn publish(&mut self, view: &mut CaptureView, popup_open: bool) -> Out {
+    pub(crate) fn publish(&self, view: &mut CaptureView, popup_open: bool) -> Out {
         *view = self.view();
         super::app::changed(&self.machine, popup_open)
     }

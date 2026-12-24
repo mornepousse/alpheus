@@ -128,7 +128,7 @@ impl App {
 
     /// The row's own command (`[quick]`'s for a fixed row, its `run` for a user row), and nothing
     /// else.
-    fn power_spawn(&mut self, entry: PowerEntry) {
+    fn power_spawn(&self, entry: PowerEntry) {
         let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
         let argv = entry.command(&self.bar.config);
         if let Some(line) = spawn_session(self.exec.as_ref(), &paths::runtime_dir(), &path_dirs, argv, entry) {

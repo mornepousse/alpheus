@@ -240,7 +240,7 @@ fn refuse(conn: Conn, m: String) {
 /// One accepted connection: read when readable; once whole, answered or
 /// handed to the launcher. Its deadline (REQUEST_DEADLINE) is a timer that
 /// exists only while the connection is being read.
-fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight: &Rc<Cell<usize>>) {
+fn watch_connection(state: &App, conn: Conn, qh: &QueueHandle<App>, inflight: &Rc<Cell<usize>>) {
     if too_many_connections(inflight.get()) {
         log("launcher socket: too many connections at once, one refused");
         reply_guarded(conn, &Reply::Error("too many connections".to_string()));

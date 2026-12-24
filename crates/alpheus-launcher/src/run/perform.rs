@@ -74,7 +74,7 @@ fn perform_file(l: &mut Launcher, index: usize, action: FileAction, ctx: &Launch
 /// A picked symbol to type: the program is looked up while the box is open (a missing one is said
 /// and the box stays), the pick is recorded, and nothing is spawned here; the glue closes the
 /// box first, then calls `type_text`.
-fn type_pick(l: &mut Launcher, ctx: &Launch, text: String, record: &str) -> Result<Done, String> {
+fn type_pick(l: &Launcher, ctx: &Launch, text: String, record: &str) -> Result<Done, String> {
     let prog = l.config.type_argv.first().ok_or_else(|| "type: no program configured".to_string())?;
     if !has_program(ctx.run().path_dirs, prog) {
         return Err(failure(prog, ExecError::NotFound));

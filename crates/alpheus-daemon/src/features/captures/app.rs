@@ -538,14 +538,14 @@ impl App {
     /// Puts a watched child's pidfd on the event loop: readable once the child has ended, and quiet
     /// until then (it never wakes the loop while the tool or the recorder runs). None without a loop
     /// or a descriptor.
-    fn capture_watch(&mut self, fd: Option<OwnedFd>, child: Child) -> Option<RegistrationToken> {
+    fn capture_watch(&self, fd: Option<OwnedFd>, child: Child) -> Option<RegistrationToken> {
         let (Some(handle), Some(fd)) = (self.loop_handle.clone(), fd) else { return None };
         let source = Generic::new(fd, Interest::READ, Mode::Level);
         handle.insert_source(source, move |_, _, app: &mut App| Ok(app.capture_child_ready(child))).ok()
     }
 
     /// Takes a child's watch off the loop (a run given up from outside its own callback).
-    fn capture_unwatch(&mut self, watch: Option<RegistrationToken>) {
+    fn capture_unwatch(&self, watch: Option<RegistrationToken>) {
         if let (Some(handle), Some(token)) = (self.loop_handle.as_ref(), watch) {
             handle.remove(token);
         }

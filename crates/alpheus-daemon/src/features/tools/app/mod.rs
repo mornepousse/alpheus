@@ -425,7 +425,7 @@ impl App {
     }
 
     /// `argv` in its own scope, looked up on the daemon's own `$PATH`.
-    fn tools_spawn(&mut self, id: &str, argv: Vec<String>) {
+    fn tools_spawn(&self, id: &str, argv: Vec<String>) {
         let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
         if spawn_builtin(self.exec.as_ref(), &paths::runtime_dir(), &path_dirs, argv).is_err() {
             log(&format!("tools: built-in {id} could not start"));

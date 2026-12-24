@@ -88,6 +88,6 @@ pub(crate) fn login(app: &mut App) {
 }
 
 /// `portal login` (`shell/socket/glue/mod.rs`).
-pub(crate) fn portal_request(app: &mut App, _request: &Request) -> Reply {
+pub(crate) fn portal_request(app: &App, _request: &Request) -> Reply {
     app.portal.request(&*app.exec)
 }
