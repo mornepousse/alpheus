@@ -1,8 +1,8 @@
 use crate::sound::pipewire::bt::{MAX_BT_DEVICES, MAX_PROFILES};
 use crate::sound::pipewire::follow::{follow, follow_tapped};
+use crate::sound::pipewire::frame::Arrays;
 use crate::sound::pipewire::sound::{LABEL_MAX, MAX_SINKS, to_volume};
 use crate::sound::pipewire::wire::params::Params;
-use crate::sound::pipewire::frame::Arrays;
 use crate::sound::pipewire::*;
 use std::time::Instant;
 
