@@ -113,7 +113,7 @@ The variant is in `alpheus-config`, the block in `alpheus-surface`, the row and 
   [deadline timer](GLOSSARY.md#deadline-timer)), so its row sets no `needs`. A module with its own
   source thread or connection adds a flag, its reader goes in `alpheus-sources` (or
   `alpheus-sources-dbus` for the system bus), and `start_sources` or `start_modules` in
-  `crates/alpheus-daemon/src/startup/run/mod.rs` starts it when the flag is set.
+  `crates/alpheus-daemon/src/startup/run/start.rs` starts it when the flag is set.
 - **A narrow bar.** `REMOVAL` in `crates/alpheus-bar/src/layout/bar.rs` lists the order in which modules disappear when
   space runs short; the timer is there (after `Launcher`, before `Failed`), pinned by
   `the_timer_is_a_block_of_its_own_before_the_clock` (`crates/alpheus-bar/src/layout/tests/bar.rs`). A module missing from
@@ -160,7 +160,7 @@ thread, wait for the sound, log a command). The pieces:
   does `self.bar.apply(Msg::Timer(chip))` and raises the `dirty` flag) and re-arms the deadline
   (`TimerApp::sync`).
 - `timer_tick` (the deadline's callback), `timer_end` (notification and sound), and two calls from
-  `crates/alpheus-daemon/src/startup/run/mod.rs`: `timer_load` (read the state file at start, from `start_modules`) and `timer_check_clock` (called by
+  `crates/alpheus-daemon/src/startup/run/`: `timer_load` (read the state file at start, from `start_modules` in `start.rs`) and `timer_check_clock` (called from `mod.rs` by
   the clock's minute tick, because a monotonic timer stops during a suspend).
 - the click path: `timer_toggle` and `timer_closed`, called from the popup's arms (step 7), and
   `timer_middle_click`, routed by `actions::direct::timer_middle` (`crates/alpheus-bar/src/input/actions/direct.rs`),
@@ -221,7 +221,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
   (`crates/alpheus-launch/src/client/tests/too_old.rs`), and `an_old_daemon_refusing_a_verb_exits_3_after_one_request`
   (`crates/alpheus-launch/tests/client.rs`).
 - `src/shell/socket/glue/mod.rs`: `Route::Timer` sends the request to `App::timer_verb`
-  (`src/features/timer/app/mod.rs`), answered before the launcher's own guard. The reply is an error when the
+  (`src/features/timer/app/controls.rs`), answered before the launcher's own guard. The reply is an error when the
   module is not in `modules` (a headless test, `timer_verbs_need_the_module`).
 - The exhaustive match in the guardrail `adding_a_request_variant_must_update_this_exhaustive_match`
   (`tests/guardrails.rs`) fails until the new variant is listed (the timer is `"timer"`), so a verb

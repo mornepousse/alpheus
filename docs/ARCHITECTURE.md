@@ -260,7 +260,7 @@ fonts, connects to Wayland and builds `wayland::App` and the calloop `EventLoop`
 `insert_core_sources` adds the [mail](GLOSSARY.md#mail) channel, the clock and the
 resources timer; `start_modules` and `start_sources` start what the configured modules
 [need](GLOSSARY.md#needs); `start_guard` starts the signal thread; `main_loop` dispatches until
-`App::stop` is set, then `shut_down`. The loop lives in `startup/run/mod.rs`; `wayland/app/mod.rs` holds `App` and
+`App::stop` is set, then `shut_down`. The loop lives in `startup/run/pass.rs`; `wayland/app/mod.rs` holds `App` and
 the Wayland handlers.
 
 **The control center.** `crates/alpheus/src/main.rs` calls `app::run::run` (in `crates/alpheus-center/src`), which builds the `App`,
@@ -737,12 +737,12 @@ The daemon is one event loop plus a few threads that block without a timeout:
 
 | Thread | What it does | Started in | Lives |
 |---|---|---|---|
-| main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/run/mod.rs`) | always |
+| main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/run/pass.rs`) | always |
 | `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/run/mod.rs`) | always |
 | `compositor` | one compositor session, read-only | `sources/compositor.rs` (`spawn_source`) | always |
 | `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound/session.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/session/start.rs` | when a domain is needed |
-| a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/run/mod.rs`) | always |
+| a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/run/build.rs`) | always |
 | the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/spawn.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
 | `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/alpheus-launcher/src/files/preview/loader.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
 | `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/spawn.rs` | only while the Tools box is open |

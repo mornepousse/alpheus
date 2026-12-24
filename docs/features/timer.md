@@ -178,7 +178,7 @@ model and its lock lookup.
   `TimerAction`. It changes nothing itself.
 - `app.rs`: the wiring (`TimerApp` on the `App`, and the `timer_*` methods). It reads the clock,
   keeps the one deadline, sends the notification, starts the sound, and reads and writes the state
-  file. The shutdown's wiring is here too (`shutdown_do`, `shutdown_check_clock`, the warning and
+  file. The shutdown's wiring is in `scheduled.rs` beside it (`shutdown_do`, `shutdown_check_clock`, the warning and
   the power off).
 - `shutdown.rs`: the scheduled shutdown's model. The `Shutdown` value (its end and when it was
   scheduled, both wall-clock times), `next` (the step due: the warning, then the power off, never the
@@ -234,7 +234,7 @@ read by the same rules, with its end at most 25 hours ahead; a file without it s
 
 1. The bar's click handler (`App::click` in `wayland/app/mod.rs`) finds which module was clicked. A left
    click on the timer's zone calls the popup table's `toggle` for it, which is `OPS` in
-   `features/timer/app/mod.rs`, so `timer_toggle` opens the popup. A middle click goes to
+   `features/timer/app/controls.rs`, so `timer_toggle` opens the popup. A middle click goes to
    `App::timer_middle_click` instead.
 2. Inside the popup, a key reaches `timer_key` (or a pointer event `timer_pointer`), which asks
    `TimerPopup` what to do. If it answers `TimerAction::Do(change)`, the wiring calls `timer_do`.
