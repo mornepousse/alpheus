@@ -141,7 +141,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 68] = [
+const TOOLS_PURE: [&str; 73] = [
     "features/tools/mod.rs",
     "alpheus-launcher/tools/mod.rs",
     "features/tools/app/binds_disk.rs",
@@ -172,14 +172,15 @@ const TOOLS_PURE: [&str; 68] = [
     "alpheus-launcher/tools/catalog/builtin/states.rs",
     "alpheus-launcher/tools/catalog/builtin/table.rs",
     "alpheus-launcher/tools/nav/mod.rs",
-    "alpheus-launcher/tools/nav/chips.rs",
     "alpheus-launcher/tools/nav/counts.rs",
     "alpheus-launcher/tools/nav/job.rs",
-    "alpheus-launcher/tools/nav/keybindings.rs",
     "alpheus-launcher/tools/nav/level.rs",
-    "alpheus-launcher/tools/nav/panel_state.rs",
     "alpheus-launcher/tools/nav/row_id.rs",
-    "alpheus-launcher/tools/nav/rows.rs",
+    "alpheus-launcher/tools/nav/state/mod.rs",
+    "alpheus-launcher/tools/nav/state/chips.rs",
+    "alpheus-launcher/tools/nav/state/keybindings.rs",
+    "alpheus-launcher/tools/nav/state/panel_state.rs",
+    "alpheus-launcher/tools/nav/state/rows.rs",
     "alpheus-launcher/tools/nav/state_job.rs",
     "alpheus-launcher/tools/nav/step.rs",
     "alpheus-launcher/tools/nav/steps.rs",

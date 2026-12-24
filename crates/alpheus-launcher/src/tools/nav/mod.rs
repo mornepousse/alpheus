@@ -31,10 +31,7 @@ use alpheus_bar::launch::confirm::{self, Activation as Ask};
 use alpheus_config::tools::tools_config::ToolsConfig;
 use std::path::PathBuf;
 use std::time::Instant;
-mod chips;
-mod keybindings;
-mod panel_state;
-mod rows;
+mod state;
 mod steps;
 #[cfg(test)]
 mod tests;

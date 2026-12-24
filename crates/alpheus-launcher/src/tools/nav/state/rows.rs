@@ -1,10 +1,10 @@
 //! `ToolsState`'s rows: what the current level lists, a row as a search candidate, its question and breadcrumb.
 
-use super::ToolsState;
 use crate::matching::tool_hit_row::ToolHitRow;
 use crate::tools::binds;
 use crate::tools::catalog::choices::Choices;
 use crate::tools::catalog::item::Item;
+use crate::tools::nav::ToolsState;
 use crate::tools::nav::level::Level;
 use crate::tools::nav::row_id::RowId;
 use crate::tools::nav::tool_row::ToolRow;

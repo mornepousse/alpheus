@@ -1,7 +1,7 @@
 //! `ToolsState`'s Keybindings level: the bindings held while it is open, its tabs, opening and dropping.
 
-use super::ToolsState;
 use crate::tools::binds::Binds;
+use crate::tools::nav::ToolsState;
 use crate::tools::nav::level::Level;
 
 impl ToolsState {
@@ -62,7 +62,7 @@ impl ToolsState {
     }
 
     /// Drops the bindings held: what leaving the Keybindings level, by any way, does.
-    pub(super) fn drop_binds(&mut self) {
+    pub(in crate::tools::nav) fn drop_binds(&mut self) {
         self.binds = None;
         self.bind_tab = 0;
     }

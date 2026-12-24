@@ -1,6 +1,6 @@
 //! `ToolsState`'s Super+X panel: opened at a size, its tabs, and the letters that run a tool.
 
-use super::ToolsState;
+use crate::tools::nav::ToolsState;
 use crate::tools::nav::level::Level;
 use crate::tools::nav::row_id::RowId;
 use crate::tools::panel;

@@ -1,7 +1,7 @@
 //! `ToolsState`'s chips: the fixed choices an entry's row shows in the panel's search, and the one picked.
 
-use super::ToolsState;
 use crate::tools::catalog::choices::Choices;
+use crate::tools::nav::ToolsState;
 
 impl ToolsState {
     /// The fixed choices `entry`'s row shows as chips in the panel's search: none for an entry
