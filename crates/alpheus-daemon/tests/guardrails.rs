@@ -22,6 +22,8 @@ mod osd_lists;
 mod quick_lists;
 #[path = "support/thread_lists.rs"]
 mod thread_lists;
+#[path = "support/wallpaper_lists.rs"]
+mod wallpaper_lists;
 use code::{
     assert_placeholders_reached, both_bodies, function_body, log_calls, panicking_index, production_code, production_code_without_comments,
     without_comments,
@@ -31,6 +33,7 @@ use launcher_kit_lists::{CLIPBOARD_NO_PANIC_NO_LOG, KILL_LIST_PURE};
 use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
+use wallpaper_lists::WALLPAPER_PURE;
 
 use alpheus_bar::input::actions::{bound::Bound, bound::bound, command, run::run};
 use alpheus_bar::input::button::Button;
@@ -3224,12 +3227,6 @@ fn tooltips_name_no_private_field() {
         }
     }
 }
-
-/// The wallpaper picker's pure files: no panicking path (a file name or the folder may sit in a
-/// message), no log (a name, the folder or an argv never reaches one), no slicing by range.
-/// Production code only; the setter and the glue are pinned by their own test.
-const WALLPAPER_PURE: &[&str] =
-    &["features/wallpaper/mod.rs", "alpheus-config/wallpaper.rs", "features/wallpaper/decode/mod.rs", "features/wallpaper/job/mod.rs"];
 
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
