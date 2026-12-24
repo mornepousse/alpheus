@@ -1760,7 +1760,7 @@ history. Nothing ever clears the
 user's clipboard. This is not a write to the compositor's configuration, which `docs/SCOPE.md` forbids;
 it is what every application's copy does.
 
-Date: 2026-11-16 · Source: guardrails `the_clipboard_selection_is_set_only_by_the_own_source` and `the_clipboard_offer_is_wrapped_in_destroy_on_drop`; tests `own_marker_is_skipped` (`crates/alpheus-launcher-kit/src/clipboard/offer/tests.rs`) and `own_offer_is_never_read` (`features/clipboard/app.rs`)
+Date: 2026-11-16 · Source: guardrails `the_clipboard_selection_is_set_only_by_the_own_source` and `the_clipboard_offer_is_wrapped_in_destroy_on_drop`; tests `own_marker_is_skipped` (`crates/alpheus-launcher-kit/src/clipboard/offer/tests.rs`) and `own_offer_is_never_read` (`features/clipboard/tests/app.rs`)
 
 ### Night light writes gamma, from one file
 
