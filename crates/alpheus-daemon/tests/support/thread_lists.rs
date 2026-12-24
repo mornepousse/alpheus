@@ -240,6 +240,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/tools/app/context.rs",
     "features/tools/app/scheduler.rs",
     "alpheus-quick/panel/more.rs",
+    "features/quick/app/mod.rs",
     "features/quick/app/out.rs",
     "features/quick/app/center.rs",
     "features/quick/app/open.rs",
@@ -298,8 +299,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
 
 /// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or runs a command, and says which.
 pub const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
-    ("features/quick/app/mod.rs", "hands the panel's commands to spawn.rs (quick_spawn); the executor call is not here"),
-    ("features/quick/app/act.rs", "hands the panel's commands to spawn.rs (quick_spawn); the executor call is not here"),
+    ("features/quick/app/act.rs", "hands the panel's commands to spawn.rs (quick_spawn, quick_spawn_secret); no executor call here"),
     ("features/quick/spawn.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn_secret)"),
     ("features/timer/app/mod.rs", "spawns the alarm sound and the poweroff command through the executor"),
     ("alpheus-timer/steps/effects.rs", "spawns the alarm sound through the executor (`spawn_sound`)"),

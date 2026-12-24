@@ -4504,11 +4504,11 @@ fn the_vpn_logs_name_no_profile() {
         "alpheus-quick/details/vpn/pick.rs",
         "alpheus-sources-dbus/nm/vpn/mod.rs",
         "features/quick/app/mod.rs",
+        "features/quick/app/act.rs",
+        "features/quick/app/open.rs",
     ] {
-        let prod = src(name);
-        let own = name != "features/quick/app/mod.rs";
-        for statement in vpn_log_statements(&prod) {
-            if !own && !statement.to_ascii_lowercase().contains("vpn") {
+        for statement in vpn_log_statements(&src(name)) {
+            if name.starts_with("features/quick/app/") && !statement.to_ascii_lowercase().contains("vpn") {
                 continue;
             }
             statements += 1;
