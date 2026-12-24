@@ -2,6 +2,13 @@
 //! scan's catalog, the compositor's windows and a dmenu client's hang-up, every entry point behind
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
+pub(super) mod action;
+pub(super) mod opened;
+pub(super) mod script_owner;
+
+use crate::features::launcher::host::action::Action;
+use crate::features::launcher::host::opened::Opened;
+use crate::features::launcher::host::script_owner::ScriptOwner;
 use crate::features::launcher::surface::{history_path_for, reply_on_close};
 use crate::features::tools::clipboard_state;
 #[cfg(test)]
@@ -43,59 +50,6 @@ use std::time::{Duration, Instant};
 /// the daemon's own `REQUEST_DEADLINE` already uses the same order of
 /// magnitude for "too long" elsewhere on this socket.
 const SCAN_STUCK_AFTER: Duration = Duration::from_secs(2);
-
-/// What the daemon does with a request, decided purely (tested without Wayland).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Action {
-    Nothing,
-    OpenApps,
-    /// `--calc`: the calculator, with no scan.
-    OpenCalc,
-    /// `--windows`: the window switcher, with no scan.
-    OpenWindows,
-    /// `--clipboard`: the history alone, replacing any other open launcher.
-    OpenClipboard,
-    /// `--tools`: the Tools menu alone, replacing any other open launcher.
-    OpenTools,
-    /// `--binds`: the Tools menu's Keybindings level alone, replacing any other open launcher.
-    OpenBinds,
-    /// `--kill`: the kill list alone, replacing any other open launcher.
-    OpenProcesses,
-    /// `--windows` while the switcher is open: select the next window.
-    StepWindows,
-    Close(CloseReason),
-    /// Replaces an open app launcher (closed with CloseReason::Replaced) or opens fresh;
-    /// the connection is kept (`Conn::into_pending`) for the answer.
-    OpenScript {
-        prompt: Option<String>,
-        lines: Vec<String>,
-        flags: DmenuFlags,
-    },
-}
-
-/// Who a script menu's answer belongs to: a client's `--dmenu` (the chosen line goes back to it), or the
-/// daemon's own Shield picker (the chosen position runs `allow` for that device's id, announced by its
-/// name; nothing else ever does: the ids never reach the box).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum ScriptOwner {
-    #[default]
-    Client,
-    Shield(Vec<(u32, String)>),
-}
-
-/// What is open, for `decide`: the app launcher (the calculator counts as one), a script menu, the
-/// window switcher, the clipboard history, the Tools menu, its Keybindings level, or the kill list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Opened {
-    Apps,
-    Script,
-    Switcher,
-    Clipboard,
-    Tools,
-    /// The Tools menu on its Keybindings level, opened by `--binds` or from the menu.
-    Binds,
-    Processes,
-}
 
 /// The open model's kind.
 pub fn opened(model: &Launcher) -> Opened {

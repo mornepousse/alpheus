@@ -537,7 +537,8 @@ fn open_folder_stays_on_its_allowlist() {
 /// argv, which `show_items` starts with the literal `"gdbus"`, and no signal of any kind.
 #[test]
 fn open_folder_watches_only_gdbus() {
-    let code = production_code_without_comments(&file("features/launcher/show/mod.rs"));
+    let code = production_code_without_comments(&file("features/launcher/show/mod.rs"))
+        + &production_code_without_comments(&file("features/launcher/show/slot.rs"));
     assert_eq!(code.matches("spawn_watched(").count(), 1, "one watched child in show.rs");
     assert_eq!(code.matches("spawn_watched_free(").count(), 0);
     let begin = function_body(&code, "pub fn begin(");

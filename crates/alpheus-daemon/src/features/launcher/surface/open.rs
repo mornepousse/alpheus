@@ -5,6 +5,15 @@
 
 use super::*;
 
+/// Where a launcher opens: the named output (None: the compositor's choice), its name, its scale and
+/// its logical size.
+pub(super) struct OpenTarget {
+    pub(super) named: Option<wl_output::WlOutput>,
+    pub(super) output_name: Option<String>,
+    pub(super) scale: i32,
+    pub(super) output_size: (u32, u32),
+}
+
 /// The pool could not be allocated: logged, the client told, then the model and the arena freed in
 /// the order `pool_failure_order` pins.
 pub(super) fn launcher_pool_failed(e: &smithay_client_toolkit::shm::CreatePoolError, reply: Option<Pending>, model: Launcher) {
@@ -27,15 +36,6 @@ pub(super) fn launcher_refused(reply: Option<Pending>) {
     if let Some(p) = reply {
         p.reply(&Reply::Error("the launcher could not open".to_owned()));
     }
-}
-
-/// Where a launcher opens: the named output (None: the compositor's choice), its name, its scale and
-/// its logical size.
-pub(super) struct OpenTarget {
-    pub(super) named: Option<wl_output::WlOutput>,
-    pub(super) output_name: Option<String>,
-    pub(super) scale: i32,
-    pub(super) output_size: (u32, u32),
 }
 
 /// The output the launcher opens on and its sizing: the focused one found by name, else the

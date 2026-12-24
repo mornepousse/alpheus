@@ -2,7 +2,7 @@
 //! focus, one transparent scrim per output to catch a click outside, a pool of its own. All of it
 //! lives in `OpenLauncher`, dropped whole on close.
 
-use crate::features::launcher::host::ScriptOwner;
+use crate::features::launcher::host::script_owner::ScriptOwner;
 use crate::shell::host::OpenAsk;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::Pending;
@@ -55,6 +55,47 @@ use open::{OpenTarget, activate, launcher_pool_failed, launcher_refused, open_bo
 
 const NAMESPACE: &str = "alpheus-launcher";
 const SCRIM_NAMESPACE: &str = "alpheus-launcher-scrim";
+/// Everything one open launcher holds; dropped whole on close.
+pub struct OpenLauncher {
+    pub model: Launcher,
+    pub reply: Option<Pending>,
+    /// Whose script menu this is (`Client` for every other kind of box).
+    pub owner: ScriptOwner,
+    pub generation: u64,
+    pub requested_at: Instant,
+    pub spawner: Spawner,
+    pub history_path: Option<PathBuf>,
+    box_layer: LayerSurface,
+    scrims: Vec<Scrim>,
+    /// The box's own pool: dropped with it (a SlotPool never shrinks).
+    pool: SlotPool,
+    buffers: Vec<(Buffer, u32, u32)>,
+    /// Decided at open (`open_layout`); changed only by a scale change or an
+    /// imposed configure size, never by the selection.
+    layout: BoxLayout,
+    /// Logical size of the box (asked, or imposed by a configure).
+    size: (u32, u32),
+    /// The compositor's own last-imposed size (`plan_configure`), if any:
+    /// kept across scale changes (`resized_layout`), since it is a logical
+    /// size the compositor dictates, unaffected by scale.
+    imposed_size: Option<(u32, u32)>,
+    /// Some: the focused output, found by name; None: the compositor's choice.
+    output: Option<wl_output::WlOutput>,
+    output_name: Option<String>,
+    /// Logical size of the output the layout is computed for.
+    output_size: (u32, u32),
+    scale: i32,
+    configured: bool,
+    shown_logged: bool,
+    /// Rows last committed and the thumbnail (file, request) drawn over them: an unchanged frame is not repainted.
+    last: Option<(Boxed, Option<(String, u64)>)>,
+    /// A draw found both buffers held by the compositor: drawn again after the release
+    /// (`redraw_due`), so a burst of redraws coalesces instead of growing the pool.
+    waiting: bool,
+    /// The dmenu client's watch (host.rs), removed on drop.
+    client_watch: Option<(LoopHandle<'static, App>, RegistrationToken)>,
+}
+
 /// The box's layout, decided once per open (2026-10-05): the panel's size for every mode
 /// (`view::box_layout::launcher_layout`, `rows` caps the results listed, not the box), so the box never
 /// changes size as the selection moves; a menu with one mode (dmenu, the switcher, the
@@ -174,47 +215,6 @@ pub(crate) fn reply_on_close(reply: Option<Pending>, reason: CloseReason) {
 /// is read for it.
 pub(crate) fn open_path_dirs(script: bool, var: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     if script { Vec::new() } else { ScanEnv::from_env(var).path_dirs }
-}
-
-/// Everything one open launcher holds; dropped whole on close.
-pub struct OpenLauncher {
-    pub model: Launcher,
-    pub reply: Option<Pending>,
-    /// Whose script menu this is (`Client` for every other kind of box).
-    pub owner: ScriptOwner,
-    pub generation: u64,
-    pub requested_at: Instant,
-    pub spawner: Spawner,
-    pub history_path: Option<PathBuf>,
-    box_layer: LayerSurface,
-    scrims: Vec<Scrim>,
-    /// The box's own pool: dropped with it (a SlotPool never shrinks).
-    pool: SlotPool,
-    buffers: Vec<(Buffer, u32, u32)>,
-    /// Decided at open (`open_layout`); changed only by a scale change or an
-    /// imposed configure size, never by the selection.
-    layout: BoxLayout,
-    /// Logical size of the box (asked, or imposed by a configure).
-    size: (u32, u32),
-    /// The compositor's own last-imposed size (`plan_configure`), if any:
-    /// kept across scale changes (`resized_layout`), since it is a logical
-    /// size the compositor dictates, unaffected by scale.
-    imposed_size: Option<(u32, u32)>,
-    /// Some: the focused output, found by name; None: the compositor's choice.
-    output: Option<wl_output::WlOutput>,
-    output_name: Option<String>,
-    /// Logical size of the output the layout is computed for.
-    output_size: (u32, u32),
-    scale: i32,
-    configured: bool,
-    shown_logged: bool,
-    /// Rows last committed and the thumbnail (file, request) drawn over them: an unchanged frame is not repainted.
-    last: Option<(Boxed, Option<(String, u64)>)>,
-    /// A draw found both buffers held by the compositor: drawn again after the release
-    /// (`redraw_due`), so a burst of redraws coalesces instead of growing the pool.
-    waiting: bool,
-    /// The dmenu client's watch (host.rs), removed on drop.
-    client_watch: Option<(LoopHandle<'static, App>, RegistrationToken)>,
 }
 
 impl OpenLauncher {

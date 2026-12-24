@@ -8,6 +8,9 @@
 //! from memory; the source is not in this tree, and no `gdbus` is ever run by a test). The fallback
 //! is taken on any end but a clean exit 0, whichever way it ended.
 
+mod slot;
+
+use crate::features::launcher::show::slot::{cancel, settle};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor, Watched};
@@ -16,7 +19,7 @@ use alpheus_launcher::files::show::ShowItems;
 #[cfg(test)]
 use alpheus_launcher::files::show::show_items;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
-use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken};
+use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, RegistrationToken};
 
 /// The `gdbus` call running, until its end is heard.
 pub struct ShowRun {
@@ -97,30 +100,9 @@ fn ended(app: &mut App) -> PostAction {
     settle(&mut app.tools.show, app.exec.as_ref())
 }
 
-/// `ended` on the slot: a finished call leaves it (the loop removes the watch on our answer, so it
-/// is never removed again), a running one stays.
-fn settle(slot: &mut Option<ShowRun>, exec: &dyn Executor) -> PostAction {
-    let Some(mut run) = slot.take() else { return PostAction::Remove };
-    if run.ended(exec) {
-        run.watch = None;
-        return PostAction::Remove;
-    }
-    *slot = Some(run);
-    PostAction::Continue
-}
-
 /// A call still pending is given up: its watch off the loop, its child killed by the drop.
 fn drop_pending(app: &mut App) {
     cancel(&mut app.tools.show, app.loop_handle.as_ref());
-}
-
-/// `drop_pending` on the slot and the loop (the loop's data is any: the tests run one of `()`).
-fn cancel<D>(slot: &mut Option<ShowRun>, handle: Option<&LoopHandle<'_, D>>) {
-    if let Some(run) = slot.take()
-        && let (Some(handle), Some(token)) = (handle, run.watch)
-    {
-        handle.remove(token);
-    }
 }
 
 #[cfg(test)]

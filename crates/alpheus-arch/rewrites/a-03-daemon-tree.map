@@ -4,6 +4,12 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/launcher/: `host/action.rs`, `host/script_owner.rs` and `host/opened.rs` hold one public type each; the slot of
+# Open folder's pending call (`settle`, `cancel`) left `show/mod.rs` for `show/slot.rs` (`show/` keeps its tests as a
+# child: they read `ShowRun`'s private `watch`). The gdbus guard reads both files of `show/`.
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+let code = production_code_without_comments(&file("features/launcher/show/mod.rs")); assert_eq!(code.matches("spawn_watched(").count(), 1 => let code = production_code_without_comments(&file("features/launcher/show/mod.rs")) + &production_code_without_comments(&file("features/launcher/show/slot.rs")); assert_eq!(code.matches("spawn_watched(").count(), 1
+[]
 # features/quick/: `app/wifi_follow/` is `app/wifi_follow.rs`; the tests of `app/` are `app/tests/` (`app.rs`, the former
 # `app/tests.rs`, a descendant of `app` that still reads `QuickApp`'s private fields, and `wifi_follow.rs`). The older
 # pairs scoped to `app/tests.rs` no longer reach the file: a pair gives the base text back directly. With `Key` imported
