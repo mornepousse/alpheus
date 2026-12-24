@@ -1051,7 +1051,7 @@ answer) is not seen: `systemd-run` starts detached, the spawn returned Ok and no
 accepted, as for the launcher: the socket check makes it rare, and a synchronous wait would cost
 every start.
 
-Date: 2026-11-21 · Source: tests `a_built_in_that_spawns_runs_in_its_own_scope`, `the_glues_spawn_follows_the_runtime_dirs_systemd` and `builtin_argv_is_only_the_configured_command`; guardrail `the_tools_glue_spawns_only_through_launch`. Session commands: tests `a_missing_program_is_not_found_even_in_a_scope`, `a_program_starts_in_its_scope_or_bare_when_systemd_run_is_missing` (`alpheus-common/src/scope.rs`), `a_session_command_runs_in_its_own_scope_under_systemd` and `a_program_that_is_not_installed_is_reported_and_nothing_is_started` (`backends/power.rs`); guardrails `the_quick_panels_run_and_close_spawns_in_its_own_scope` and `the_session_commands_in_a_scope_are_still_on_the_allowlist`
+Date: 2026-11-21 · Source: tests `a_built_in_that_spawns_runs_in_its_own_scope`, `the_glues_spawn_follows_the_runtime_dirs_systemd` and `builtin_argv_is_only_the_configured_command`; guardrail `the_tools_glue_spawns_only_through_launch`. Session commands: tests `a_missing_program_is_not_found_even_in_a_scope`, `a_program_starts_in_its_scope_or_bare_when_systemd_run_is_missing` (`alpheus-common/src/scope.rs`), `a_session_command_runs_in_its_own_scope_under_systemd` and `a_program_that_is_not_installed_is_reported_and_nothing_is_started` (`backends/power/tests.rs`); guardrails `the_quick_panels_run_and_close_spawns_in_its_own_scope` and `the_session_commands_in_a_scope_are_still_on_the_allowlist`
 
 Status: awaiting confirmation at the trial
 
@@ -2885,13 +2885,13 @@ Date: 2026-12-16 · Source: `exit_1_or_a_signal_runs_the_fallback`, `a_gdbus_tha
 
 Every row of the quick panel has a place in the control center, by one of two paths. What a tool answers (`wpctl`, `nmcli`, `rfkill`, sysfs) the control center reads itself through its worker, with the panel's own argv builders moved to `alpheus-common`: it needs no daemon. What only the daemon knows (the battery's limit and its one-shot, the night light, the shield's devices, the portal state) goes through one verb on the socket and one bounded line-based body in `alpheus-common/src/wire/`. A section of the second kind shows `the alpheus daemon is not running` without the daemon (as Displays does) and `the alpheus daemon is older than the control center; restart it` with an older one, while the tool rows keep working. Why not read the daemon's state files from the window: a second reader would drift from the first and would have to repeat the daemon's checks (a file that is not ours, a value outside its bounds); why not tools for everything: the daemon's state is not in any tool. The daemon gains no thread, timer or poll for it: each verb is a free function answering from memory, and a tab that is not shown is never read.
 
-Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/shield.rs` (`shield_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`)
+Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/tests/shield.rs` (`shield_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`)
 
 ### The control center has no Suspend button
 
 The control center's Power tab lists Lock, Log out, Reboot and Power off, and no Suspend: the button, `PowerAction::Suspend` and the `systemctl suspend` fallback are gone, and the center's test of allowed `systemctl` lines no longer names it. alpheus never handles sleep: the bar's menu and the quick panel have no suspend entry, and a `[[power.entry]]` row that names one is refused. The Suspend button was the one exception, on one surface only. The same change gives the three surfaces one question rule: Reboot and Power off ask (`Reboot?`, `Power off?`), Lock and Log out run at once.
 
-Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/tests.rs`)
+Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power/tests.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/tests.rs`)
 
 ### A confirmation card's Enter waits 0.4 s after the card has the keyboard
 

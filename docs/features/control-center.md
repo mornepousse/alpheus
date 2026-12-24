@@ -615,14 +615,14 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
 - `items_per_tab` (`app/tests.rs`): the Network tab's items, the switch, `More…`, then the button.
 - `the_row_is_first_when_listed_and_absent_when_hidden`, `a_hard_block_has_nothing_to_flip`,
   `the_worker_reads_the_switch_and_runs_the_panels_line` (`app/network/airplane/tests.rs`) and
-  `airplane_follows_the_radios`, `space_runs_the_panels_command` (`backends/airplane.rs`): the airplane
+  `airplane_follows_the_radios`, `space_runs_the_panels_command` (`backends/tests/airplane.rs`): the airplane
   row's hiding rule and the panel's exact `rfkill` line; the center's guardrail allows `rfkill` with those
   two lines only.
 - `vpn_profiles_are_parsed_bounded_and_ordered`, `enter_brings_a_profile_up_or_down`
-  (`backends/network/mod.rs`) and `enter_brings_a_profile_down_or_up_and_says_so` (`app/network/vpn/tests.rs`):
+  (`backends/tests/network.rs`) and `enter_brings_a_profile_down_or_up_and_says_so` (`app/network/vpn/tests.rs`):
   16 profiles at most, the panel's line.
 - `wifi_list_is_one_row_per_ssid_bounded_and_ordered`, `an_escaped_ssid_reaches_nmcli_whole`,
-  `each_kind_of_network_has_the_panels_enter` (`backends/network/mod.rs`), `each_kind_runs_the_panels_command`,
+  `each_kind_of_network_has_the_panels_enter` (`backends/tests/network.rs`), `each_kind_runs_the_panels_command`,
   `an_ssid_nmcli_would_misread_has_no_action`, `the_period_never_rescans`, `share_shows_only_beside_the_program`,
   `log_in_shows_only_in_portal_state` (`app/network/wifi/tests.rs`): one row per name, the terse escapes
   undone and the name one argument, the window for a new password network, the list and the rescan never
@@ -644,7 +644,7 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
 - `headings_take_the_tab_hue` (`ui/tests/render.rs`): the heading is drawn in the tab's cyan.
 - `the_network_tab_at_80_by_24_matches_its_snapshot` (`views/tests/network.rs`, its snapshot in
   `views/tests/snapshots/`): the whole 80 by 24 screen.
-- `exact_commands` (`alpheus-common`, `backends/network/mod.rs`): the exact `nmcli` lines, and no
+- `exact_commands` (`alpheus-common`, `backends/tests/network.rs`): the exact `nmcli` lines, and no
   other.
 - `shield_items_follow_the_body`, `enter_on_a_device_allows_its_id`,
   `a_switch_that_cannot_be_told_asks_nothing` (`app/network/shield/tests.rs`): which items each answer
@@ -793,7 +793,7 @@ and `Op::SetBluetooth(false)`; the worker runs `bluetoothctl power off`
 - `the_bluetooth_tab_at_80_by_24_matches_its_snapshot` (`views/tests/bluetooth.rs`, its snapshot in
   `views/tests/snapshots/`): the whole 80 by 24 screen.
 - `powered_off_does_not_list_devices` and `exact_commands` (`alpheus-common`,
-  `backends/bluetooth/mod.rs`): an adapter that is off lists no device, and the exact `bluetoothctl`
+  `backends/tests/bluetooth.rs`): an adapter that is off lists no device, and the exact `bluetoothctl`
   lines.
 - `every_launched_command_is_on_the_allowlist` (`tests/guardrails.rs`): every command the backends
   run is on the allowed list, `bluetoothctl` included.
@@ -900,7 +900,7 @@ What each button runs (`SessionPower::perform`, through the injectable command e
 ### How it is built
 
 Two small files, the tab's row in `state/tab_spec.rs`, and `SessionCommands` in alpheus-common
-(`backends/power.rs`).
+(`backends/power/session_commands.rs`).
 
 - `SessionCommands` (alpheus-common): the four `[quick]` commands, their neutral defaults (which
   the daemon's `QuickConfig::default` also takes, so the two cannot drift), `load` (reads only the
@@ -944,7 +944,7 @@ Two small files, the tab's row in `state/tab_spec.rs`, and `SessionCommands` in 
 - `tick_reads_nothing_on_power` and `changing_tab` (`app/tests.rs`): nothing is read on this tab,
   not even after a minute.
 - `only_reboot_and_power_off_ask` and `configured_commands_run_as_given` (`alpheus-common`,
-  `backends/power.rs`): the two actions that ask, and the commands that run.
+  `backends/power/tests.rs`): the two actions that ask, and the commands that run.
 - `power_buttons_with_glyphs` (`ui/tests/render.rs`): each button has its glyph, and the focused one is
   filled with the tab's red.
 - `the_power_tab_at_80_by_24_matches_its_snapshot` (`views/tests/power.rs`, its snapshot in
