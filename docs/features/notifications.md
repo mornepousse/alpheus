@@ -139,7 +139,7 @@ glue, the server and the surfaces are `crates/alpheus-daemon/src/features/notify
   `notifications_verb` answers the two verbs, and `failed_deliver` and
   `shield_notice` hand a notice to the server only while it serves.
 - `crates/alpheus-notify/src/dnd.rs`: do-not-disturb as a pure model (`Dnd`, the three forms of the state file).
-- `crates/alpheus-status/src/battery/battery_alerts.rs`: the alerts as a pure model (`BatteryAlerts`, `alert_notification`); `features/battery/app/mod.rs`
+- `crates/alpheus-status/src/battery/battery_alerts.rs`: the alerts as a pure model (`BatteryAlerts`, `alert_notification`); `features/battery/app.rs`
   feeds it (`battery_feed`, `battery_deliver`) and hands an alert to the server only while it serves.
 - `bubbles.rs` (the crate): the pure layout of the bubbles (rows, spans, the hit map, the click rule).
 - `text.rs` (the crate): the text rules, the caps, the markup, the cleaners, the glyph of a category.

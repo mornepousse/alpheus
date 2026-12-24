@@ -3798,7 +3798,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     let body = function_body(&route, "pub(crate) fn on_bar_message(");
     assert!(body.contains("self.battery.on_reading(Some("), "the battery's reading is a feeder: {body}");
     assert!(feeder_before_bar(&route, "Battery"), "the battery is fed before the bar keeps the message");
-    for text in ["alpheus-status/battery/battery_alerts.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
+    for text in ["alpheus-status/battery/battery_alerts.rs", "features/battery/app.rs"].map(|f| production_code(raw(f))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
         }

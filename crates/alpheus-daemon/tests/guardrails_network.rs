@@ -149,7 +149,7 @@ fn the_portal_is_fed_from_three_places_and_spawns_only_on_a_click() {
             .contains("NoticeOwner::Portal, id, _)) if invoked => self.portal.clicked(id, &*self.exec)"),
         "a click reaches the portal"
     );
-    let app = code("features/portal/app/mod.rs");
+    let app = code("features/portal/app.rs");
     let feed = &app[app.find("fn feed(").unwrap()..app.find("fn given(").unwrap()];
     assert!(!feed.contains("spawn") && !feed.contains("run("), "a state opens nothing");
     assert_eq!(app.matches(".spawn(").count(), 1, "one spawn, in `run`");

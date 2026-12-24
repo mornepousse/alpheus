@@ -1,6 +1,10 @@
-use super::*;
+use crate::features::portal::app::*;
+use alpheus_bar::state::msg::Msg;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{ExecError, Output};
+use alpheus_common::launcher_ipc::Reply;
+use alpheus_config::bar::bar_config::BarConfig;
+use alpheus_notify::portal::order::Order;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;

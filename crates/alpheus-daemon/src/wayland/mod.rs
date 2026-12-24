@@ -284,13 +284,13 @@ pub struct App {
     pub(crate) media: crate::features::media::MediaApp,
     /// The notification bubbles' surface, expiry timer and close memory (notify/bubbles_surface.rs).
     pub(crate) bubbles: crate::features::notify::bubbles_surface::BubbleSurface,
-    /// The battery's alerts and the charge limit's tap (features/battery/app/mod.rs).
+    /// The battery's alerts and the charge limit's tap (features/battery/app.rs).
     pub(crate) battery: crate::features::battery::BatteryApp,
     /// The automatic behaviours of `[auto]` (features/auto/app/mod.rs).
     pub(crate) auto: crate::features::auto::AutoApp,
     /// The settings the control center saved, and where each value came from (features/settings/).
     pub(crate) settings: crate::features::settings::SettingsApp,
-    /// The captive-portal bubble and its click (features/portal/app/mod.rs).
+    /// The captive-portal bubble and its click (features/portal/app.rs).
     pub(crate) portal: crate::features::portal::PortalApp,
     /// Configuration errors said in a bubble, once (features/config_errors/).
     pub(crate) config_errors: crate::features::config_errors::ConfigErrorsApp,

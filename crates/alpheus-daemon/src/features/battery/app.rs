@@ -35,6 +35,8 @@ pub(crate) struct BatteryApp {
     charge_tap: Option<Arc<ChargeTap>>,
 }
 
+const NOT_ASKED: &str = "the charge limit is not asked here: charge_limit is not true in [battery]";
+
 impl BatteryApp {
     /// The alerts, when wanted; the tap is made later, before the D-Bus thread starts.
     pub(crate) fn new(config: &BarConfig) -> BatteryApp {
@@ -59,7 +61,7 @@ impl BatteryApp {
         Out::Notice(Box::new(alert_notification(alert)))
     }
 
-    fn alert(&mut self, reading: Option<Option<Battery>>, serving: bool) -> Option<Alert> {
+    pub(super) fn alert(&mut self, reading: Option<Option<Battery>>, serving: bool) -> Option<Alert> {
         let alerts = self.alerts.as_mut()?;
         // No new reading (the outer None): the last one again.
         let laptop = reading.unwrap_or_else(|| alerts.last());
@@ -83,7 +85,7 @@ pub(crate) fn battery_request(app: &mut App, request: &Request) -> Reply {
     answer(&app.battery, power, app.bar.config.battery.charge_limit, request)
 }
 
-fn answer(battery: &BatteryApp, power: Option<&PowerState>, key: Option<bool>, request: &Request) -> Reply {
+pub(super) fn answer(battery: &BatteryApp, power: Option<&PowerState>, key: Option<bool>, request: &Request) -> Reply {
     match request {
         Request::Battery => Reply::Battery(encode(&battery_body(power, key))),
         Request::BatteryAsk(full) => match refusal(power, key, *full) {
@@ -95,8 +97,6 @@ fn answer(battery: &BatteryApp, power: Option<&PowerState>, key: Option<bool>, r
         _ => Reply::Error(NOT_YET.into()),
     }
 }
-
-const NOT_ASKED: &str = "the charge limit is not asked here: charge_limit is not true in [battery]";
 
 /// Why the panel's button would not be there for this ask, in its own terms; None: ask the keeper.
 fn refusal(power: Option<&PowerState>, key: Option<bool>, full: bool) -> Option<&'static str> {
@@ -116,6 +116,3 @@ fn refusal(power: Option<&PowerState>, key: Option<bool>, full: bool) -> Option<
     }
     (!b.can_one_shot).then_some("no charge limit is set")
 }
-
-#[cfg(test)]
-mod tests;

@@ -551,7 +551,7 @@ pub const NOTIFY_NO_PANIC: [&str; 54] = [
     "features/notify/service/click.rs",
     "features/notify/service/changed.rs",
     "alpheus-status/battery/battery_alerts.rs",
-    "features/battery/app/mod.rs",
+    "features/battery/app.rs",
     "alpheus-base/files/state_file.rs",
     "alpheus-session-bus/codec/reply.rs",
     "alpheus-session-bus/codec/values.rs",

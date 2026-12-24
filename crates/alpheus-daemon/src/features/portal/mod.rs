@@ -3,3 +3,6 @@
 
 mod app;
 pub(crate) use app::{PortalApp, login, portal_request};
+
+#[cfg(test)]
+mod tests;

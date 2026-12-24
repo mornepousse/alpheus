@@ -1,7 +1,8 @@
 //! Tests of the failed-units glue: where the user manager's count starts, and the defaults the
 //! system bus reader shares with the configuration.
 
-use super::*;
+use crate::features::failed::*;
+
 use alpheus_config::{bar::bar_config::BarConfig, modules::failed_config::FailedConfig};
 
 #[test]

@@ -89,7 +89,7 @@ The counts come from two places, joined in one total.
 `failed_after_bar` (`startup/route/outs.rs`), which reads the user count again; the answer comes back to `failed_user`, which
 tells the hooks, applies `Msg::UserUnits` to the bar and calls `failed_deliver(false)`, which asks `Notice::deliver` and posts the bubble it answers (`startup/route/outs.rs`).
 
-The tests are next to the files: `features/failed/tests.rs` (the model), `crates/alpheus-session-bus/src/follow/tests/user_units.rs` (the user
+The tests are next to the files: `features/failed/tests/start.rs` (the model), `crates/alpheus-session-bus/src/follow/tests/user_units.rs` (the user
 manager's count against a fake outbox), `tests/failed_private_bus.rs` (a private bus) and the
 `failed_*` tests of `tests/headless_session/failed_units.rs`.
 

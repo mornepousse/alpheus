@@ -5,7 +5,7 @@
 pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/auto/app/night/mod.rs", 4),
     ("src/features/auto/gamma/mod.rs", 2),
-    ("src/features/battery/app/mod.rs", 3),
+    ("src/features/battery/app.rs", 3),
     ("src/features/captures/app.rs", 7),
     ("src/features/captures/pick_app/mod.rs", 4),
     ("src/features/captures/screencopy.rs", 2),
@@ -34,7 +34,7 @@ pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/notify/bubbles_surface.rs", 7),
     ("src/features/notify/panel_app.rs", 6),
     ("src/features/osd/app/surface.rs", 6),
-    ("src/features/portal/app/mod.rs", 4),
+    ("src/features/portal/app.rs", 4),
     ("src/features/power/app.rs", 6),
     ("src/features/privacy/app.rs", 5),
     ("src/features/privacy/camera_app.rs", 8),

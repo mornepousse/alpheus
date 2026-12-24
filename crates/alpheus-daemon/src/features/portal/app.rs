@@ -21,6 +21,9 @@ pub(crate) struct PortalApp {
     machine: Portal,
 }
 
+/// The refusal of `portal login` outside the portal state.
+const NO_PAGE: &str = "no login page";
+
 impl PortalApp {
     pub(crate) fn new(config: &BarConfig) -> PortalApp {
         PortalApp { machine: Portal::new(&config.network) }
@@ -67,11 +70,8 @@ impl PortalApp {
     }
 }
 
-/// The refusal of `portal login` outside the portal state.
-const NO_PAGE: &str = "no login page";
-
 /// Spawns the opener; the log line is a fixed word and, when it could not start, the executor's.
-fn run(argv: &[String], exec: &dyn Executor) -> String {
+pub(super) fn run(argv: &[String], exec: &dyn Executor) -> String {
     let Some((program, args)) = argv.split_first() else { return "portal: open could not start (not found)".into() };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match exec.spawn(program, &args) {
@@ -90,6 +90,3 @@ pub(crate) fn login(app: &mut App) {
 pub(crate) fn portal_request(app: &mut App, _request: &Request) -> Reply {
     app.portal.request(&*app.exec)
 }
-
-#[cfg(test)]
-mod tests;

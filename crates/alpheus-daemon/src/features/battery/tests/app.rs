@@ -1,6 +1,7 @@
 //! Tests of the battery's object: the alerts held back, and what a battery that is off makes.
 
-use super::*;
+use crate::features::battery::app::*;
+use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_vocab::vocab::{Battery, Charge};
 

@@ -3,3 +3,6 @@
 mod app;
 
 pub(crate) use app::{BatteryApp, Out, battery_request};
+
+#[cfg(test)]
+mod tests;

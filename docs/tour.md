@@ -140,7 +140,7 @@ bucket) and, if so, starts the configured command through `hook_spawn`. With no 
 features that stayed whole in the daemon: model and glue are both under `features/hooks/`.
 
 **The battery-alert feed.** This one is cut in two. The glue is `BatteryApp`
-(`features/battery/app/mod.rs`), `App`'s `battery` field; the decision is a leaf's,
+(`features/battery/app.rs`), `App`'s `battery` field; the decision is a leaf's,
 `BatteryAlerts` in `crates/alpheus-status/src/battery/battery_alerts.rs`. The arm hands the laptop's reading
 to `BatteryApp::on_reading`, which asks `BatteryAlerts::feed`: one alert per `[battery] warn`
 threshold crossed while discharging, re-armed by any charge. The leaf names neither `App` nor the
@@ -220,7 +220,7 @@ woke, and `0` is the number of wake-ups until the next event.
 | to the loop | `startup/feed.rs`: `messages`; `startup/mod.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup/mod.rs`: `insert_core_sources`; `startup/route/mod.rs`: `App::on_bar_message`, `FEED_ORDER` | hooks, alerts, then the bar |
 | hooks | `features/hooks/app/mod.rs`: `HooksApp::on_message`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
-| alerts | `features/battery/app/mod.rs`: `BatteryApp::on_reading`; `crates/alpheus-status/src/battery/battery_alerts.rs`: `BatteryAlerts::feed` | one per threshold, an `Out::Notice` the root posts |
+| alerts | `features/battery/app.rs`: `BatteryApp::on_reading`; `crates/alpheus-status/src/battery/battery_alerts.rs`: `BatteryAlerts::feed` | one per threshold, an `Out::Notice` the root posts |
 | state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `crates/alpheus-bar/src/state/bar.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup/feed.rs`: `after_dispatch`; `wayland/mod.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
 | segment, grid | `crates/alpheus-bar/src/state/modules/table.rs` row; `crates/alpheus-bar/src/layout/battery.rs`: `chip`; `crates/alpheus-bar/src/layout/bar.rs`: `Bar::grid` | cells and zones |
@@ -233,7 +233,7 @@ woke, and `0` is the number of wake-ups until the next event.
   `crates/alpheus-sources-dbus/src/fake/fake_bus.rs`; no test touches the system bus).
 - The read: the tests at the end of `crates/alpheus-sources-dbus/src/battery/upower.rs`; the chip:
   `crates/alpheus-bar/src/layout/tests/battery.rs`; the alerts: the tests at the end of
-  `crates/alpheus-status/src/battery/battery_alerts.rs` and `features/battery/app/tests.rs`.
+  `crates/alpheus-status/src/battery/battery_alerts.rs` and `features/battery/tests/app.rs`.
 - The bar's state and its single redraw: the tests at the end of
   `crates/alpheus-bar/src/state/tests/bar.rs` and `startup/tests.rs`
   (`a_burst_of_messages_redraws_only_once`, with a counting `DeferredRedraw`, no Wayland).

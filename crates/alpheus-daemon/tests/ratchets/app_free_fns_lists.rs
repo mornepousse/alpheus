@@ -5,7 +5,7 @@
 /// sorted by path.
 pub const APP_FREE_FNS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/auto/app/night/mod.rs", 4),
-    ("src/features/battery/app/mod.rs", 1),
+    ("src/features/battery/app.rs", 1),
     ("src/features/clipboard/app.rs", 2),
     ("src/features/clipboard/control.rs", 2),
     ("src/features/launcher/host/mod.rs", 3),
@@ -17,7 +17,7 @@ pub const APP_FREE_FNS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/notes/app.rs", 1),
     ("src/features/notes/surface.rs", 1),
     ("src/features/osd/app/surface.rs", 1),
-    ("src/features/portal/app/mod.rs", 2),
+    ("src/features/portal/app.rs", 2),
     ("src/features/privacy/camera_app.rs", 1),
     ("src/features/quick/app/mod.rs", 5),
     ("src/features/quick/app/wifi_follow/mod.rs", 1),
