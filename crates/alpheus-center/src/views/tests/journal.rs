@@ -1,9 +1,9 @@
 //! Tests of the journal view's drawing (`views/journal.rs`): the header, the entries and the picker as
 //! snapshots, the times, and the keys the shortcut bar offers.
 
-use crate::app::App;
-use crate::app::diagnostics::DiagItem;
-use crate::app::testing::diag_app;
+use crate::app::center::App;
+use crate::app::center::tabs::diagnostics::DiagItem;
+use crate::app::center::testing::diag_app;
 use crate::backends::JournalRead;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::preset::Preset;
@@ -238,7 +238,7 @@ fn the_keycap_row_follows_the_journal_view() {
 fn a_long_unit_name_is_cut_in_the_middle_in_the_header() {
     let mut a = open(Preset::Live, sample());
     let unit = format!("{}-tail.service", "head-of-a-very-long-unit-name".repeat(4));
-    if let crate::app::diagnostics::View::Journal(j) = &mut a.diag.view {
+    if let crate::app::center::tabs::diagnostics::View::Journal(j) = &mut a.diag.view {
         j.query.unit = Some((Scope::System, unit));
     }
     let all = rows(&a, 87, 26);

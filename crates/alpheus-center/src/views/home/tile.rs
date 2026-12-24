@@ -1,6 +1,6 @@
 //! The dashboard's tiles: a switch drawn as a block, filled with its hue when on.
 
-use crate::app::App;
+use crate::app::center::App;
 use crate::look::shape::Shape;
 use crate::state::intent::action::Action;
 use crate::state::loadable::Loadable;

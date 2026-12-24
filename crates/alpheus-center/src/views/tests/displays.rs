@@ -2,8 +2,8 @@
 //! snapshot, the columns an output row keeps, and a panel reference that is not connected. The
 //! rest of the tab's drawing is tested in `ui/tests/render.rs`.
 
-use crate::app::testing::ready_app;
-use crate::app::{Panel, PanelField, PlaceChoice};
+use crate::app::center::testing::ready_app;
+use crate::app::center::{Panel, PanelField, PlaceChoice};
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;

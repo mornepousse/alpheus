@@ -1,6 +1,6 @@
 //! One action run through the backends.
 
-use crate::app::settings::{self};
+use crate::app::center::tabs::settings;
 use crate::backends::PokeAnswer;
 use crate::backends::error::BackendError;
 use crate::backends::result::BResult;

@@ -10,7 +10,7 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::app::PanelField;
+use crate::app::center::PanelField;
 use crate::state::tab::Tab;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::theme::settings::{BarStyle, ModeSetting, ModuleColors};

@@ -36,7 +36,7 @@ fn the_palette_lists_every_action() {
 fn the_palette_drops_keep_awake_when_unconfigured() {
     let labels = |s: &SessionCommands| -> Vec<String> { palette_entries(&[], &[], s).into_iter().map(|(l, _)| l).collect() };
     assert!(!labels(&SessionCommands::default()).contains(&"Keep awake".to_string()));
-    let configured = SessionCommands { keep_awake: Some(crate::app::home::test_keep_awake()), ..SessionCommands::default() };
+    let configured = SessionCommands { keep_awake: Some(crate::app::center::tabs::home::test_keep_awake()), ..SessionCommands::default() };
     let p = palette_entries(&[], &[], &configured);
     assert!(p.contains(&("Keep awake".to_string(), Command::ToggleKeepAwake)));
 }

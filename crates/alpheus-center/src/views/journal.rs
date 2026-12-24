@@ -13,9 +13,9 @@
 //! See: docs/features/control-center.md.
 
 use super::home::local_time::LocalTime;
-use crate::app::App;
-use crate::app::diagnostics::{View, middle_cut};
-use crate::app::journal::{JournalView, Load, Picker, Scroll};
+use crate::app::center::App;
+use crate::app::center::tabs::diagnostics::{View, middle_cut};
+use crate::app::center::tabs::journal::{JournalView, Load, Picker, Scroll};
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::priority::Priority;
 use crate::diagnostics::query::scope::Scope;

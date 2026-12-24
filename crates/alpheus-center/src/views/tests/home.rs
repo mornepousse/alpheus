@@ -1,8 +1,8 @@
 //! Tests of the Home dashboard (`views/home/mod.rs`): the layout at several sizes, the clickable regions,
 //! the hints, and the whole screen at 80 by 24 as a snapshot.
 
-use crate::app::App;
-use crate::app::testing::{app, ready_app};
+use crate::app::center::App;
+use crate::app::center::testing::{app, ready_app};
 use crate::backends::{Connection, NodeRef};
 use crate::look::shape::Shape;
 use crate::run::worker::op::Op;
@@ -563,7 +563,7 @@ fn the_dashboard_fits_the_keyboard_gauge() {
 #[test]
 fn the_dashboard_fits_a_fifth_tile() {
     let mut a = ready_app();
-    a.session.night_light = Some(crate::app::home::test_keep_awake());
+    a.session.night_light = Some(crate::app::center::tabs::home::test_keep_awake());
     a.data.night_quick = Loadable::Ready(Some(true));
     for (w, h, name) in [(87, 26, "home_dashboard_night_87x26"), (120, 36, "home_dashboard_night_120x36"), (80, 24, "home_tab_night")] {
         let (rows, hits) = draw_at(&a, w, h, Some(T));

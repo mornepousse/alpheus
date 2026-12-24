@@ -17,8 +17,8 @@
 
 pub(super) mod preview;
 
-use crate::app::App;
-use crate::app::appearance::{Focus, STYLES, colors_label, mode_label, style_label};
+use crate::app::center::App;
+use crate::app::center::tabs::appearance::{Focus, STYLES, colors_label, mode_label, style_label};
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::ui::draw::{put, truncate};
@@ -220,7 +220,7 @@ fn extra_rows(buf: &mut Buffer, body: Rect, app: &App, y: u16) {
     if app.appearance_saved() {
         let style = if ap.focus == Focus::Toml { th.filled() } else { Style::default().fg(th.accent) };
         let w = put(buf, body, body.x, y, "[ Show as TOML ]", style);
-        let focused = crate::app::appearance::focused_path(ap.focus).and_then(|p| app.appearance_view(p));
+        let focused = crate::app::center::tabs::appearance::focused_path(ap.focus).and_then(|p| app.appearance_view(p));
         if let Some(v) = focused.filter(|v| !v.hint.is_empty()) {
             put(
                 buf,

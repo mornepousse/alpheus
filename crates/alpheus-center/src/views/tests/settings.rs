@@ -1,9 +1,9 @@
 //! The Settings tab's screens as snapshots: the Bar page in the rail and in the classic layout, a
 //! wide body with the page rail, the text box with a refusal, the restart question, no daemon.
 
-use crate::app::App;
-use crate::app::settings::testing::{app, body, set};
-use crate::app::settings::{SettingItem, TextEdit};
+use crate::app::center::App;
+use crate::app::center::tabs::settings::testing::{app, body, set};
+use crate::app::center::tabs::settings::{SettingItem, TextEdit};
 use crate::backends::daemon::{NOT_RUNNING, OLDER};
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
@@ -64,7 +64,7 @@ fn settings_text_box_with_error() {
         key: key("font.family").unwrap(),
         text: "Example Sans".into(),
         error: Some("font.family: a family name is at most 64 characters".into()),
-        target: crate::app::settings::EditTarget::Value,
+        target: crate::app::center::tabs::settings::EditTarget::Value,
         waiting: false,
     });
     shot("text_box_error", &a, &[(87, 26)]);

@@ -2,7 +2,7 @@
 //! commands are launched; nothing talks to the compositor directly, and
 //! nothing touches turning displays off.
 
-use alpheus_center::app::settings::SettingsOp;
+use alpheus_center::app::center::tabs::settings::SettingsOp;
 use alpheus_center::backends::set::Backends;
 use alpheus_center::backends::{NodeRef, PowerAction, WifiEnterOwned};
 use alpheus_center::displays::plan::Plan;
@@ -439,7 +439,7 @@ fn nothing_but_the_real_entry_point_reads_the_process_environment() {
     for f in files.into_iter().filter(|f| f.file_name().is_some_and(|n| n != "guardrails.rs")) {
         let t = std::fs::read_to_string(&f).unwrap();
         let n: usize = ["env::var_os", "env::var(", "env::vars"].iter().map(|call| t.matches(call).count()).sum();
-        if f == root.join("alpheus-center/src/app/run/mod.rs") {
+        if f == root.join("alpheus-center/src/app/center/run/mod.rs") {
             run_rs = n;
         } else {
             assert_eq!(n, 0, "an environment read in {}: the environment must be injected", f.display());
@@ -467,7 +467,7 @@ fn only_the_real_worker_builds_the_system_backends() {
         }
     }
     assert_eq!(found.len(), 1, "Backends::system( outside the real worker: {found:?}");
-    assert!(found[0].starts_with("alpheus-center/src/app/run/mod.rs:"), "{found:?}");
+    assert!(found[0].starts_with("alpheus-center/src/app/center/run/mod.rs:"), "{found:?}");
     // And the isolated one never reads the machine.
     let b = Backends::system_isolated(
         Arc::new(FakeExecutor::new()),
@@ -483,7 +483,7 @@ fn only_the_real_worker_builds_the_system_backends() {
 /// The tools it can start by default are the four known ones, whatever `[commands]` says later.
 #[test]
 fn the_control_center_starts_the_known_tools_only() {
-    use alpheus_center::app::App;
+    use alpheus_center::app::center::App;
     use alpheus_center::config::center::Config;
     use alpheus_center::input::keymap::Keymap;
     use alpheus_center::look::theme::Theme;

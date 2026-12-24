@@ -28,7 +28,7 @@ pub(super) mod clock;
 pub mod local_time;
 mod tile;
 
-use crate::app::App;
+use crate::app::center::App;
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::intent::command::profile_label;
@@ -216,7 +216,7 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: O
 
 /// `until HH:MM` while a timed do-not-disturb is on: the tile's subtitle.
 fn dnd_until(app: &App) -> Option<String> {
-    let (h, m) = crate::app::home::dnd_end_hm(app.data.dnd.ready()?)?;
+    let (h, m) = crate::app::center::tabs::home::dnd_end_hm(app.data.dnd.ready()?)?;
     Some(format!("until {h:02}:{m:02}"))
 }
 

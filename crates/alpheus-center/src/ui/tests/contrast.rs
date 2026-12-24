@@ -3,7 +3,7 @@
 //! five shapes and every tab. Letters and digits must reach 4.5:1; any other glyph (icons, dots,
 //! box lines) 3:1. The presets' own data is tested in alpheus-common; this checks what is drawn.
 
-use crate::app::testing::ready_app;
+use crate::app::center::testing::ready_app;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::tab::Tab;

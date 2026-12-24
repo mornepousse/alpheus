@@ -16,8 +16,8 @@ use crate::ui::hit_map::HitMap;
 use crate::ui::row::Row;
 
 pub(crate) mod shield;
-use crate::app::App;
-use crate::app::network::wifi;
+use crate::app::center::App;
+use crate::app::center::tabs::network::wifi;
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::intent::command::Command;
@@ -74,7 +74,7 @@ pub(crate) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
     wifi_rows(app, &items, rows);
     let vpn = vpn_rows(&items, rows);
     shield::rows(app, rows);
-    if vpn || crate::app::network::shield::visible(&app.data.shield) {
+    if vpn || crate::app::center::tabs::network::shield::visible(&app.data.shield) {
         rows.push(Row::Blank);
     }
     rows.extend(at(&Item::Button(Command::Open(External::Connections))).map(Row::Item));

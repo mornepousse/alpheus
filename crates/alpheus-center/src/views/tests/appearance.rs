@@ -2,10 +2,10 @@
 //! clickable regions, the preview of each style and module-colours setting, how the mini bar gives
 //! way in a narrow window, and the tab's screens as snapshots.
 
-use crate::app::App;
-use crate::app::appearance::tests::open;
-use crate::app::appearance::{STYLES, colors_label, mode_label, style_label};
-use crate::app::testing::ready_app;
+use crate::app::center::App;
+use crate::app::center::tabs::appearance::tests::appearance::open;
+use crate::app::center::tabs::appearance::{STYLES, colors_label, mode_label, style_label};
+use crate::app::center::testing::ready_app;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
 use crate::ui::hit::Target;
@@ -82,7 +82,7 @@ fn a_dark_preset_under_the_cursor_is_previewed_in_dark() {
 #[test]
 fn light_mode_and_the_focus_on_the_mode_row() {
     let (mut a, _dir) = open("snap-light", &[("theme.toml", "theme = \"gruvbox\"\nmode = \"light\"\n")]);
-    crate::app::appearance::tests::to_row(&mut a, 1);
+    crate::app::center::tabs::appearance::tests::appearance::to_row(&mut a, 1);
     insta::assert_snapshot!("appearance_light", draw(&a, 100, 24).0.join("\n"));
 }
 
@@ -181,7 +181,7 @@ fn the_footer_no_longer_sends_tab_inside_the_tab() {
     let (mut a, _dir) = open("footer", &[]);
     let last = |a: &App| draw(a, 100, 24).0[23].clone();
     assert!(last(&a).contains("Enter Apply") && !last(&a).contains("Tab Mode"), "{:?}", last(&a));
-    crate::app::appearance::tests::to_row(&mut a, 1);
+    crate::app::center::tabs::appearance::tests::appearance::to_row(&mut a, 1);
     assert!(last(&a).contains("Choose") && !last(&a).contains("Tab Colours"), "{:?}", last(&a));
 }
 
@@ -658,7 +658,7 @@ fn the_preview_draws_pills_where_the_daemon_does() {
 
 #[test]
 fn appearance_with_saved_mode_and_opacity() {
-    use crate::app::settings::testing::{body, set};
+    use crate::app::center::tabs::settings::testing::{body, set};
     use alpheus_common::wire::settings::origin::Origin;
     let (mut a, _dir) = open("snap-saved", &[("theme.toml", "theme = \"gruvbox\"\nmode = \"dark\"\nstyle = \"ghost\"\n")]);
     // The settings file the daemon would have written: the center reads its `[theme]` as the cards do.

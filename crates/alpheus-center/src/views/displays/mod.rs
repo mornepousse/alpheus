@@ -18,8 +18,8 @@ pub mod dialogs;
 pub mod map;
 pub mod output;
 
-use crate::app::App;
-use crate::app::displays::night_text;
+use crate::app::center::App;
+use crate::app::center::tabs::displays::night_text;
 use crate::input::keymap::Keymap;
 use crate::look::shape::Shape;
 use crate::state::intent::action::Action;

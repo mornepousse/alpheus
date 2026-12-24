@@ -22,7 +22,7 @@ use super::draw::{self, put};
 use super::hit::Target;
 use super::hit_map::HitMap;
 use super::{overlays, rail, row};
-use crate::app::App;
+use crate::app::center::App;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
 use crate::views::home::local_time::LocalTime;

@@ -1,3 +1,22 @@
+# `app/center/` (the `App` and everything that is `impl App`): the role's `mod.rs` is a list, so `App` is the main type of `app/center/mod.rs`
+# and its readers are its children, by subject: `input/` (keys, mouse, palette), `tabs/` (each tab) and `run/` (the loop, the worker's
+# answers, the foreground command). A folder that held one module and its tests is a file, its tests a file of the subject's `tests/`.
+# A body that named an item under `app` names it under `app/center`; the pairs that name one item come before the general ones, and
+# the two that name files follow the tests' own move (a fixture six folders up, the one file that reads the environment).
+[crates/alpheus-center/]
+crate::app::displays::tests::recorded_outputs => crate::app::center::tabs::displays::tests::displays::recorded_outputs
+crate::app::appearance::tests::to_row => crate::app::center::tabs::appearance::tests::appearance::to_row
+super::rows(&b) => crate::app::center::tabs::settings::pages::notifications::rows(&b)
+include_str!("../../../tests/fixtures/outputs-snapshot.txt") => include_str!("../../../../../../tests/fixtures/outputs-snapshot.txt")
+alpheus-center/src/app/run/mod.rs => alpheus-center/src/app/center/run/mod.rs
+crate::app:: => crate::app::center::tabs::
+crate::app:: => crate::app::center::
+alpheus_center::app:: => alpheus_center::app::center::
+# The two `super::super` forms of the worker's move (below) were scoped to two test files that have moved: the same pairs, for the files' new places.
+[crates/alpheus-center/src/app/center/tabs/appearance/tests/appearance.rs crates/alpheus-center/src/app/center/input/tests/keys.rs]
+super::super::worker::Request::Do => crate::run::worker::request::Request::Do
+super::super::worker::Update:: => crate::run::worker::update::Update::
+[]
 # The control center's tree by role (2026-12-24), one role folder at a time: alpheus-center's `theme.rs` and `theme_file.rs`
 # went under `look` (`theme.rs` with `Theme`, `shape.rs` with `Shape`, `entry.rs` with the theme list, `theme_file.rs` with
 # the one write, `writable.rs` with `Where`), their inline tests under `look/tests/`, one file per file tested. Pure moves

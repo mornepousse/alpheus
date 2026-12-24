@@ -4,7 +4,6 @@
 /// Production files whose inline test modules hold more than the ceiling (workspace path, lines).
 pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-base/src/log.rs", 88),
-    ("crates/alpheus-center/src/app/run/mod.rs", 408),
     ("crates/alpheus-common/src/backends/settings/mod.rs", 87),
     ("crates/alpheus-common/src/exec/fake.rs", 193),
     ("crates/alpheus-common/src/scope.rs", 120),

@@ -12,9 +12,9 @@ mod picker;
 
 pub use picker::app_picker;
 
-use crate::app::App;
-use crate::app::report_views::wrap_rows;
-use crate::app::settings::{RowView, SettingItem, TextEdit, TomlView, page_noun};
+use crate::app::center::App;
+use crate::app::center::tabs::report_views::wrap_rows;
+use crate::app::center::tabs::settings::{RowView, SettingItem, TextEdit, TomlView, page_noun};
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
@@ -157,10 +157,13 @@ fn item_row(buf: &mut Buffer, area: Rect, y: u16, i: usize, item: &SettingItem, 
         SettingItem::Entry(path, at) => entry(buf, area, (lx + 2, y), path, *at, app, label),
         SettingItem::Add(path) => {
             let full = key(path).is_some_and(|k| match k.widget {
-                Widget::Strings { max_items, .. } => app.settings.raw(path).is_some_and(|r| crate::app::settings::list_len(r) >= max_items),
-                Widget::Rules => {
-                    app.settings.raw(path).is_some_and(|r| crate::app::settings::rule_count(r) >= crate::app::settings::RULES_MAX)
+                Widget::Strings { max_items, .. } => {
+                    app.settings.raw(path).is_some_and(|r| crate::app::center::tabs::settings::list_len(r) >= max_items)
                 }
+                Widget::Rules => app
+                    .settings
+                    .raw(path)
+                    .is_some_and(|r| crate::app::center::tabs::settings::rule_count(r) >= crate::app::center::tabs::settings::RULES_MAX),
                 _ => false,
             });
             let label = if matches!(key(path).map(|k| k.widget), Some(Widget::Rules)) { "Add a rule…" } else { "Add…" };
@@ -238,7 +241,9 @@ fn show_toml(buf: &mut Buffer, area: Rect, (x, y): (u16, u16), app: &App, focuse
 fn hint_of(app: &App, item: Option<&Item>) -> String {
     let Some(Item::Setting(s)) = item else { return String::new() };
     match s {
-        SettingItem::Entry(p, _) if *p == crate::app::settings::RULES_KEY => crate::app::settings::RULES_HINT.to_string(),
+        SettingItem::Entry(p, _) if *p == crate::app::center::tabs::settings::RULES_KEY => {
+            crate::app::center::tabs::settings::RULES_HINT.to_string()
+        }
         SettingItem::Entry(p, at) if entry_why(app, p, *at).is_some() => entry_why(app, p, *at).unwrap_or_default().to_string(),
         SettingItem::Row(p) | SettingItem::Entry(p, _) | SettingItem::Add(p) => {
             let Some(v) = view(app, p) else { return String::new() };

@@ -10,7 +10,7 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::app::App;
+use crate::app::center::App;
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;

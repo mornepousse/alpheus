@@ -1,9 +1,9 @@
 //! Tests of the rail layout (`rail.rs`): when it is drawn, where its entries and header sit, the
 //! summaries, the fault widths and the keycaps, at several sizes and shapes.
 
-use crate::app::App;
-use crate::app::appearance::tests::{open, to_row};
-use crate::app::testing::{app, node, ready_app};
+use crate::app::center::App;
+use crate::app::center::tabs::appearance::tests::appearance::{open, to_row};
+use crate::app::center::testing::{app, node, ready_app};
 use crate::config::center::keys::KeysConfig;
 use crate::input::keymap::Keymap;
 use crate::look::shape::Shape;

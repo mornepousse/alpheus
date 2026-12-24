@@ -1,6 +1,6 @@
 //! The Network tab's whole screen at 80 by 24, as a snapshot.
 
-use crate::app::testing::ready_app;
+use crate::app::center::testing::ready_app;
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;
@@ -63,7 +63,7 @@ fn the_words_of_the_states_without_devices() {
     }
 }
 
-fn with_airplane(state: alpheus_common::radios::rfkill::airplane::Airplane) -> crate::app::App {
+fn with_airplane(state: alpheus_common::radios::rfkill::airplane::Airplane) -> crate::app::center::App {
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
     a.data.airplane = Loadable::Ready(Some(state));

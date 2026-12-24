@@ -1,7 +1,7 @@
 //! The overview's lines, built from what the worker read: health, failed units, loops, crashes, the boot, the journal.
 
-use crate::app::App;
-use crate::app::diagnostics::{DiagItem, Section};
+use crate::app::center::App;
+use crate::app::center::tabs::diagnostics::{DiagItem, Section};
 use crate::diagnostics::crashes::signal_name;
 use crate::diagnostics::query::scope::Scope;
 use crate::state::item::Item;
@@ -77,7 +77,7 @@ fn health_lines(out: &mut Vec<Ln>, app: &App, idx: Idx) {
     let summary = if health.is_empty() {
         ("…".to_string(), Tone::Muted)
     } else {
-        let s = crate::app::diagnostics::health_summary(&health);
+        let s = crate::app::center::tabs::diagnostics::health_summary(&health);
         let tone = if s.starts_with('✓') { Tone::Ok } else { Tone::Err };
         (s, tone)
     };

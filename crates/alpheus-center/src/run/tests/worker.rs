@@ -67,7 +67,7 @@ fn the_health_read_sees_only_the_environment_it_is_given() {
     // session running the tests has.
     let Update::Health(h) = fetch(&b, Domain::Health) else { panic!("not a health read") };
     assert!(h.compositor.is_none(), "{h:?}");
-    assert_eq!(h.wayland, crate::app::diagnostics::WaylandHealth::Unset);
+    assert_eq!(h.wayland, crate::app::center::tabs::diagnostics::WaylandHealth::Unset);
     // A given one is used, and a socket that is not there answers no.
     let env = |k: &str| (k == "SWAYSOCK").then(|| OsString::from("/nonexistent/alpheus-test.sock"));
     let Update::Health(h) = fetch_with(&b, Domain::Health, &env) else { panic!("not a health read") };
@@ -125,7 +125,7 @@ fn a_burst_of_requests_is_coalesced() {
 
 #[test]
 fn displays_are_read_and_changed_through_the_daemon() {
-    use crate::app::testing::FakeDisplays;
+    use crate::app::center::testing::FakeDisplays;
     use crate::displays::step::Step;
     use crate::displays::wire::status::Status;
     use crate::displays::wire::trial_state::TrialState;
@@ -434,7 +434,7 @@ fn an_open_home_tab_spawns_few_processes_a_minute() {
     f.ok("nmcli -t radio wifi", "enabled\n");
     f.ok("nmcli -t -f NAME,TYPE,DEVICE connection show --active", "");
     let b = backends(&f);
-    let mut a = crate::app::testing::app();
+    let mut a = crate::app::center::testing::app();
     let t0 = Instant::now();
     a.take_requests();
     for s in 1..=60u64 {

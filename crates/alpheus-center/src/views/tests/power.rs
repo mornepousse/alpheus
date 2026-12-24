@@ -1,6 +1,6 @@
 //! The Power tab's whole screen at 80 by 24, as a snapshot.
 
-use crate::app::testing::ready_app;
+use crate::app::center::testing::ready_app;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use std::time::Instant;
@@ -61,7 +61,7 @@ fn the_section_says_what_it_shows_and_hides_with_the_battery() {
     assert!(!down.contains("Health"));
 }
 
-fn with_rows() -> crate::app::App {
+fn with_rows() -> crate::app::center::App {
     use alpheus_common::config::power_menu::entry::PowerEntryConfig;
     let row =
         |name: &str, confirm| PowerEntryConfig { name: name.into(), icon: None, run: vec!["example-run".into()], confirm, countdown: None };

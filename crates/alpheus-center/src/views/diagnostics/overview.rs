@@ -1,6 +1,6 @@
 //! The overview drawn: a `Pen` puts each line in the cells and leaves its clickable regions.
 
-use crate::app::App;
+use crate::app::center::App;
 use crate::look::shape::Shape;
 use crate::ui::draw::{put, truncate};
 use crate::ui::hit::Target;

@@ -1,7 +1,7 @@
 //! The Displays tab's dialogs: keep or revert, the panel of one output, the profile to save.
 
-use crate::app::displays::{panel_fields, place_label};
-use crate::app::{App, Keep, Panel, PanelField, PlaceChoice, SaveDialog};
+use crate::app::center::tabs::displays::{panel_fields, place_label};
+use crate::app::center::{App, Keep, Panel, PanelField, PlaceChoice, SaveDialog};
 use crate::displays::active::rotation_label;
 use crate::displays::output::{short_from_description, short_names};
 use crate::ui::draw::{centered, put, truncate};

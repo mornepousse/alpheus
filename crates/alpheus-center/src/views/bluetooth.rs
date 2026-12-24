@@ -10,8 +10,8 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::app::App;
-use crate::app::bluetooth::{busy_word, devices};
+use crate::app::center::App;
+use crate::app::center::tabs::bluetooth::{busy_word, devices};
 use crate::input::keymap::Keymap;
 use crate::look::shape::Shape;
 use crate::state::intent::action::Action;

@@ -24,7 +24,7 @@ fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match parse_cli(&args) {
         Ok(cli) => match choose(has_terminal(), &cli) {
-            Mode::Terminal => alpheus::app::run::run(cli.options),
+            Mode::Terminal => alpheus::app::center::run::run(cli.options),
             Mode::Ask => ask(&cli, &args),
             Mode::Refused => {
                 eprintln!("alpheus: --managed needs a terminal");
