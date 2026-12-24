@@ -1,7 +1,8 @@
 //! The launcher's painted frame: the surface sized as the host sizes it, painted, and the
 //! frame's margins measured to shapes.
 
-use super::render::{PINNED, TOOLS_CFG, every_builtin, launcher, panel_box, render_checked, typed};
+use super::panel::render_checked;
+use super::render::{PINNED, TOOLS_CFG, every_builtin, launcher, panel_box, typed};
 use crate::matching::mode::Mode;
 use crate::state::launcher::Launcher;
 use crate::view::box_layout::{BoxLayout, launcher_layout};

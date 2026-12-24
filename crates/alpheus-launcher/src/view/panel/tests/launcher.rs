@@ -13,8 +13,9 @@ use crate::view::panel::Launcher;
 use crate::view::panel::launcher::*;
 use crate::view::panel::{fit, pane_lines};
 use crate::view::render::render_with;
+use crate::view::tests::panel::draw_in;
 use crate::view::tests::render::{
-    NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
+    NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, kill_box, snapshot_with_shapes, tool_text,
 };
 use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::text_width;

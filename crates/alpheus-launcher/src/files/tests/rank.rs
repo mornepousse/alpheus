@@ -2,9 +2,8 @@ use crate::files::rank::{mix_into_all, word_prefix_match};
 use crate::matching::hit::Hit;
 use crate::matching::ranker::{MAX_RESULTS, Ranker};
 use crate::matching::source::Source;
+use crate::testing::file;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
-
-pub(crate) use crate::testing::file;
 
 fn indices(hits: &[Hit]) -> Vec<usize> {
     hits.iter()

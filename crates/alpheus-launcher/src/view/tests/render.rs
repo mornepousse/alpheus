@@ -467,7 +467,7 @@ pub(in crate::view) fn capsules(b: &Boxed) -> Vec<&Shape> {
         .collect()
 }
 
-pub(in crate::view) use super::panel::{MID, draw_in, render_checked};
+use super::panel::{MID, draw_in};
 
 /// The snapshot, the separators, then the shapes one per line.
 pub(in crate::view) fn snapshot_with_shapes(b: &Boxed) -> String {

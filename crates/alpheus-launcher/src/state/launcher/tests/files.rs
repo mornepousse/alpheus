@@ -1,6 +1,6 @@
 use super::launcher::{catalog, launcher, typed};
-use crate::files::tests::rank::file;
 use crate::state::launcher::*;
+use crate::testing::file;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::path::PathBuf;
 

@@ -1,7 +1,6 @@
 //! What a file row runs: Open in a scope, the copies on stdin, the user's actions as whole arguments,
 //! and never a line in `launcher-history`. Invented paths, a fake executor, stubs on a temporary `$PATH`.
 
-use crate::files::tests::rank::file;
 use crate::run::argv::user_argv;
 use crate::run::done::Done;
 use crate::run::launch::Launch;
@@ -9,6 +8,7 @@ use crate::run::perform::perform;
 use crate::state::activation::Activation;
 use crate::state::file_action::FileAction;
 use crate::state::launcher::Launcher;
+use crate::testing::file;
 use alpheus_bar::launch::run::RunContext;
 use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;

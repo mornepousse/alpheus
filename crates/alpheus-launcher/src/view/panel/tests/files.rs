@@ -1,12 +1,13 @@
 //! The recent files' rows and card, on invented files.
 
-use crate::files::tests::rank::file;
 use crate::matching::mode::Mode;
+use crate::testing::file;
 use crate::view::box_layout::{BoxLayout, launcher_layout};
 use crate::view::panel::Launcher;
 use crate::view::panel::files::*;
 use crate::view::panel::fit;
-use crate::view::tests::render::{NOW, assert_no_raw_hostile_characters, draw_in, snapshot_with_shapes, tool_text};
+use crate::view::tests::panel::draw_in;
+use crate::view::tests::render::{NOW, assert_no_raw_hostile_characters, snapshot_with_shapes, tool_text};
 use alpheus_base::sys::clock::LocalTime;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::files::recent_file::RecentFile;

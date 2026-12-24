@@ -2,6 +2,7 @@
 //! jump), the one list the launcher's box still draws outside the command panel.
 
 use super::frame::painted;
+use super::panel::draw_in;
 use super::render::tools_box;
 use super::render::*;
 use crate::matching::mode::Mode;

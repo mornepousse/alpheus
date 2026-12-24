@@ -1,8 +1,8 @@
 use crate::files::action_row::{key_action, row_actions};
 use crate::files::row_action::RowAction;
-use crate::files::tests::rank::file;
 use crate::matching::source::Source;
 use crate::state::launcher::Launcher;
+use crate::testing::file;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::usage::history::History;
 

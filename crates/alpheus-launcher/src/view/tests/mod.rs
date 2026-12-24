@@ -2,6 +2,6 @@
 
 mod frame;
 mod list;
-mod panel;
+pub(super) mod panel;
 pub(crate) mod render;
 mod review;
