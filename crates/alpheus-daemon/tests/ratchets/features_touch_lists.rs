@@ -26,7 +26,7 @@ pub const TOUCHES_BY_FEATURE: &[(&str, usize, usize)] = &[
     ("shield", 0, 0),
     ("timer", 1, 0),
     // 2026-12-23: 3 at the end of wave F; the two into `timer::shutdown` and the one into quick's `wifi` took the
-    // crates' front doors (`alpheus_timer::model::ShutdownChoice`, `alpheus_quick::details::qr_argv`).
+    // crates' front doors (`alpheus_timer::poweroff::ShutdownChoice`, `alpheus_quick::details::qr_argv`).
     ("tools", 13, 1),
     ("wallpaper", 2, 0),
 ];

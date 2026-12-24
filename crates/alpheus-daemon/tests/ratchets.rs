@@ -506,8 +506,8 @@ fn a_test_item_is_not_measured_and_a_nested_function_counts_twice() {
     assert_eq!(function_lengths(text), [("outer".to_string(), 4), ("inner".to_string(), 2)]);
 }
 
-/// The folder of the module a `use` path names in a workspace crate (`alpheus_timer::model::popup`
-/// is `crates/alpheus-timer/src/model/popup`), and the file that holds it, when it is a module: a
+/// The folder of the module a `use` path names in a workspace crate (`alpheus_timer::poweroff`
+/// is `crates/alpheus-timer/src/poweroff`), and the file that holds it, when it is a module: a
 /// type, a function or a constant has neither `<path>.rs` nor `<path>/mod.rs`.
 fn crate_module(path: &[String]) -> Option<(PathBuf, PathBuf)> {
     let dir = path[1..].iter().fold(daemon().join("..").join(path[0].replace('_', "-")).join("src"), |d, s| d.join(s));
@@ -516,7 +516,7 @@ fn crate_module(path: &[String]) -> Option<(PathBuf, PathBuf)> {
 }
 
 /// The modules a `mod.rs` re-exports from a workspace crate, by the name it gives each: `pub use
-/// model::{popup, steps}` after `use alpheus_timer::model;`, `pub use alpheus_displays::control;`.
+/// poweroff::{lockscreen, shutdown}` after `use alpheus_timer::poweroff;`, `pub use alpheus_displays::control;`.
 /// A glob re-exports every public module of the one it names.
 fn reexported_modules(text: &str) -> Vec<String> {
     let mut out = Vec::new();

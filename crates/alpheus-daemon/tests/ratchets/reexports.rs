@@ -1,8 +1,8 @@
 //! The daemon re-exports nothing of a workspace crate: a caller names the owning crate
-//! (`alpheus_timer::model::Timer`), never an old path kept alive by a `pub use` in the daemon.
+//! (`alpheus_timer::focus::timer::Timer`), never an old path kept alive by a `pub use` in the daemon.
 //! Counted: the `pub use` and `pub(crate) use` statements of the daemon's `src/` whose path begins
-//! with an `alpheus_*` crate, or with a name the same file bound to one (`use alpheus_timer::model;`
-//! then `pub use model::Timer;`). The two that are left are front doors: `App` holds the object of a
+//! with an `alpheus_*` crate, or with a name the same file bound to one (`use alpheus_timer::focus::timer;`
+//! then `pub use timer::Timer;`). The two that are left are front doors: `App` holds the object of a
 //! feature whose whole code is its leaf under `crate::features::<name>::` (`config_errors`, `failed`).
 //! They stay (looked at again on 2026-12-23): a field of `App` is a feature's object only when its
 //! type is written `crate::features::..`, so naming the crate there would turn two objects into two

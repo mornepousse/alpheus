@@ -3,8 +3,8 @@
 //! graph from whoever reads the call site. Counted: the `pub use` and `pub(...) use` statements of
 //! a crate's `src/`, production code only, whose tree names another workspace crate: written in
 //! full (`pub use alpheus_base::log;`, `pub use ::alpheus_base::log as l;`), in a group, or through
-//! a name a private `use` of the same file bound (`use alpheus_timer::model as m;` then
-//! `pub use m::Timer;`). One statement counts once, however many items it names. The rows only fall;
+//! a name a private `use` of the same file bound (`use alpheus_timer::focus::timer as t;` then
+//! `pub use t::Timer;`). One statement counts once, however many items it names. The rows only fall;
 //! a crate without a row re-exports nothing. The daemon's own counter
 //! (`crates/alpheus-daemon/tests/ratchets/reexports.rs`) says why its two stay.
 
