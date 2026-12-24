@@ -1,0 +1,5 @@
+# The VPN detail's second impl block left `mod.rs` for `detail.rs` (2026-12-24): the log guard and the
+# no-panic guard name the new file beside `mod.rs`.
+[crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_quick_panic.rs]
+"alpheus-quick/details/vpn/mod.rs", => "alpheus-quick/details/vpn/mod.rs", "alpheus-quick/details/vpn/detail.rs",
+[]
