@@ -1,15 +1,55 @@
 //! The vocab checks (split-in-place §a.4). `alpheus-vocab` is a hub: every crate above it names it,
 //! so what it offers only changes in a reviewed diff. `vocab_api_is_snapshotted` holds every public
 //! line of its sources (items, fields, the variants of its enums, `impl` heads) in the `insta`
-//! snapshot `vocab.api`; `vocab_is_data` holds it to data: at most 14 files, no `fn` body over five
-//! lines. Changing the snapshot is a judge commit.
+//! snapshot `vocab.api`; `vocab_is_data` holds it to data: exactly the files of `FILES`, no `fn`
+//! body over five lines. Changing the snapshot or the list is a judge commit.
 
 use std::path::Path;
 
 use crate::source::{closing_brace, mask, read, root, rust_files};
 
-/// The crate's files at most.
-const MAX_FILES: usize = 14;
+/// The crate's files, by their path under `src/`: one public type a file, in a folder by subject.
+/// A file comes or goes in a judge commit, as the snapshot changes.
+const FILES: &[&str] = &[
+    "lib.rs",
+    "media/control.rs",
+    "media/media_view.rs",
+    "media/mod.rs",
+    "notify/action.rs",
+    "notify/incoming.rs",
+    "notify/mod.rs",
+    "notify/notify_view.rs",
+    "notify/urgency.rs",
+    "popup/anchor.rs",
+    "popup/mod.rs",
+    "popup/module_popup.rs",
+    "popup/overlay_kind.rs",
+    "popup/placement.rs",
+    "popup/popup_kind.rs",
+    "power/battery.rs",
+    "power/charge.rs",
+    "power/charge_limit.rs",
+    "power/mod.rs",
+    "power/peripheral.rs",
+    "power/peripheral_kind.rs",
+    "power/power_state.rs",
+    "privacy/capture.rs",
+    "privacy/indicator.rs",
+    "privacy/mod.rs",
+    "quick/failed_shown.rs",
+    "quick/focus.rs",
+    "quick/mod.rs",
+    "quick/night_row.rs",
+    "quick/source.rs",
+    "shield/mod.rs",
+    "shield/quick_out.rs",
+    "shield/shield_ask.rs",
+    "shield/shield_view.rs",
+    "shield/usb_device.rs",
+    "timer/chip_look.rs",
+    "timer/mod.rs",
+    "timer/timer_chip.rs",
+];
 /// A `fn` body's lines at most, the lines of its braces left out: an accessor, never a rule.
 const MAX_BODY: usize = 5;
 
@@ -90,8 +130,11 @@ fn long_bodies(src: &str) -> Vec<(String, usize)> {
 /// What `vocab_is_data` refuses in these files: one message each.
 fn not_data(files: &[(String, String)]) -> Vec<String> {
     let mut out = Vec::new();
-    if files.len() > MAX_FILES {
-        out.push(format!("alpheus-vocab has {} files, over {MAX_FILES}: a type that needs more belongs to its reader", files.len()));
+    for (path, _) in files.iter().filter(|(path, _)| !FILES.contains(&path.as_str())) {
+        out.push(format!("alpheus-vocab/src/{path} is not in FILES: a type that needs a new file belongs to its reader"));
+    }
+    for listed in FILES.iter().filter(|listed| !files.iter().any(|(path, _)| path == *listed)) {
+        out.push(format!("alpheus-vocab/src/{listed} is in FILES and gone"));
     }
     for (path, text) in files {
         for (name, lines) in long_bodies(text) {
@@ -121,10 +164,15 @@ fn the_vocab_checks_bite() {
         ["pub struct V", "pub a: u8,", "impl V", "pub fn a(&self) -> u8", "pub enum E", "    One,", "    Two(u8),", "pub trait T"],
         "a private field and a comment are not public lines; a variant is"
     );
-    let file = |text: &str| vec![("vocab/x.rs".to_string(), text.to_string())];
+    let file = |text: &str| -> Vec<(String, String)> {
+        FILES.iter().map(|f| (f.to_string(), if *f == "lib.rs" { text.to_string() } else { String::new() })).collect()
+    };
     assert_eq!(not_data(&file(data)), Vec::<String>::new(), "an accessor and a bodiless declaration are data");
     let rule = "pub fn decide(a: u8) -> u8 {\n    let b = a + 1;\n    let c = b + 1;\n    let d = c + 1;\n    let e = d + 1;\n    let f = e + 1;\n    f\n}\n";
     assert_eq!(not_data(&file(rule)).len(), 1, "a six-line body is logic");
-    let many: Vec<(String, String)> = (0..=MAX_FILES).map(|n| (format!("vocab/f{n}.rs"), String::new())).collect();
-    assert_eq!(not_data(&many).len(), 1, "a fifteenth file");
+    let mut extra = file("");
+    extra.push(("power/extra.rs".to_string(), String::new()));
+    assert_eq!(not_data(&extra).len(), 1, "a file the list does not name");
+    let gone: Vec<(String, String)> = file("").into_iter().filter(|(path, _)| path != "power/charge.rs").collect();
+    assert_eq!(not_data(&gone).len(), 1, "a listed file gone");
 }
