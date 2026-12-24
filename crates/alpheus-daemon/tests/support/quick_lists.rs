@@ -1,6 +1,10 @@
 //! The list of `guardrails.rs`'s read-only guard of the quick panel: data only, kept out of the
 //! suite's file so that it stays under its size ceiling.
 
+/// The files of `features/quick/app/` that held its one `mod.rs` before the cut by subject (`out.rs`,
+/// `center.rs` and `wifi_follow.rs` aside), read as one text by the guards that read its functions.
+pub const QUICK_APP: [&str; 3] = ["features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs"];
+
 /// The quick panel's model and its state reader (`the_quick_model_and_its_state_reader_only_read`):
 /// the files that read and decide, and write nothing. Every entry must name a file that exists.
 pub const QUICK_MODEL_FILES: &[&str] = &[
@@ -11,6 +15,10 @@ pub const QUICK_MODEL_FILES: &[&str] = &[
     "alpheus-quick/details/mod.rs",
     "alpheus-quick/panel/quick/mod.rs",
     "alpheus-quick/panel/quick/pace.rs",
+    "alpheus-quick/panel/quick/commands.rs",
+    "alpheus-quick/panel/quick/due.rs",
+    "alpheus-quick/panel/quick/setters.rs",
+    "alpheus-quick/panel/quick/view.rs",
     "alpheus-quick/layout/row.rs",
     "alpheus-quick/layout/line.rs",
     "alpheus-quick/layout/table.rs",
@@ -37,11 +45,21 @@ pub const QUICK_MODEL_FILES: &[&str] = &[
     "alpheus-quick/details/wifi/outcome.rs",
     "alpheus-quick/details/wifi/pick.rs",
     "alpheus-quick/details/wifi/rows.rs",
+    "alpheus-quick/details/wifi/listing.rs",
+    "alpheus-quick/details/wifi/state.rs",
+    "alpheus-quick/details/wifi/connect/mod.rs",
+    "alpheus-quick/details/wifi/connect/keys.rs",
+    "alpheus-quick/details/wifi/connect/typing.rs",
     "alpheus-quick/details/bt/mod.rs",
     "alpheus-quick/details/bt/action.rs",
     "alpheus-quick/details/bt/code.rs",
     "alpheus-quick/details/bt/order.rs",
     "alpheus-quick/details/bt/step.rs",
+    "alpheus-quick/details/bt/calls.rs",
+    "alpheus-quick/details/bt/detail.rs",
+    "alpheus-quick/details/bt/pairing.rs",
+    "alpheus-quick/details/bt/rows.rs",
+    "alpheus-quick/details/bt/timing.rs",
     "alpheus-quick/details/vpn/mod.rs",
     "alpheus-quick/details/vpn/attempt.rs",
     "alpheus-quick/details/vpn/listed.rs",

@@ -12,6 +12,7 @@ use alpheus_common::polkit_request::request::{Request as PolkitRequest, encode};
 use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths};
 use common::polkit::{build_sibling, coreutils, fake_script};
 use common::skip;
+use std::fmt::Write as _;
 use std::os::unix::process::CommandExt;
 
 const OUTPUT: &str = "HEADLESS-1";
@@ -108,10 +109,11 @@ fn recent_files(sway: &Sway) {
     for (i, (name, mime, text)) in files.iter().enumerate() {
         std::fs::write(docs.join(name), text).unwrap();
         let date = format!("2026-12-14T1{}:00:00Z", 5 - i);
-        xbel.push_str(&format!(
+        let _ = write!(
+            xbel,
             "  <bookmark href=\"file://{}/{name}\" added=\"{date}\" modified=\"{date}\" visited=\"{date}\">\n    <info>\n      <metadata owner=\"http://freedesktop.org\">\n        <mime:mime-type type=\"{mime}\"/>\n      </metadata>\n    </info>\n  </bookmark>\n",
             docs.display()
-        ));
+        );
     }
     xbel.push_str("</xbel>\n");
     std::fs::create_dir_all(sway.runtime.join("data")).unwrap();

@@ -285,6 +285,7 @@ fn the_files_come_second_and_only_with_a_plan() {
 /// on the same mount; it gets an empty list at once.
 #[test]
 fn one_files_read_at_a_time_and_a_reopen_gets_an_empty_list() {
+    static SECOND_READS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let _serial = SPAWNS.lock().unwrap_or_else(|p| p.into_inner());
     let plan = RecentPlan { xbel: "/none".into(), mountinfo: "/none".into(), limit: 10 };
     let gate = FILES_GATE.lock().unwrap_or_else(|p| p.into_inner());
@@ -294,7 +295,6 @@ fn one_files_read_at_a_time_and_a_reopen_gets_an_empty_list() {
         std::thread::spawn(move || read_files_after(&plan, stuck_files, move |f| tx.send(("first", f.len())).unwrap()))
     };
     assert!(rx.recv_timeout(Duration::from_millis(300)).is_err(), "the first read is stuck");
-    static SECOND_READS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let calls = std::sync::atomic::AtomicUsize::new(0);
     read_files_after(
         &plan,

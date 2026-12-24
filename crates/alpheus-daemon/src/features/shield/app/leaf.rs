@@ -256,12 +256,11 @@ impl ShieldApp {
         quick_open: bool,
         now: Instant,
     ) -> Out {
-        match shield {
-            Some(sh) => sh.verb(request, conn, watched, quick_open, now),
-            None => {
-                reply_guarded(conn, &Reply::Error(ERR_NOT_CONFIGURED.into()));
-                Out::default()
-            }
+        if let Some(sh) = shield {
+            sh.verb(request, conn, watched, quick_open, now)
+        } else {
+            reply_guarded(conn, &Reply::Error(ERR_NOT_CONFIGURED.into()));
+            Out::default()
         }
     }
 

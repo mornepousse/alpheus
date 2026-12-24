@@ -177,21 +177,20 @@ fn begin(shell: &mut Shell<Pinentry>, ask: CardAsk) {
     driver.prepare(ask, field);
     let timer = Timer::from_duration(driver.session.deadline());
     let inserted = driver.handle.as_ref().map(|h| {
-        h.insert_source(timer, |_, _, shell: &mut Shell<Pinentry>| {
+        h.insert_source(timer, |_, (), shell: &mut Shell<Pinentry>| {
             on_deadline(shell);
             TimeoutAction::Drop
         })
     });
-    match inserted {
-        Some(Ok(token)) => driver.deadline = Some(token),
+    if let Some(Ok(token)) = inserted {
+        driver.deadline = Some(token);
+    } else {
         // Without its deadline a card could wait forever: it is not shown.
-        _ => {
-            log("no deadline");
-            driver.send(ERR_CANCELLED);
-            let Shell { driver, field, .. } = shell;
-            driver.end_ask(field);
-            return;
-        }
+        log("no deadline");
+        driver.send(ERR_CANCELLED);
+        let Shell { driver, field, .. } = shell;
+        driver.end_ask(field);
+        return;
     }
     if shell.driver.may_show {
         if shell.shown() {
@@ -234,7 +233,7 @@ fn ask_for_turn(shell: &mut Shell<Pinentry>) {
     match runtime_from(|k| std::env::var_os(k)).map(|dir| ask_turn(&dir)) {
         Some(Ok(Ask::Now(turn))) => turn_came(shell, ask, Some(turn)),
         Some(Ok(Ask::Later(channel))) => {
-            let inserted = handle.insert_source(channel, move |event, _, shell: &mut Shell<Pinentry>| match event {
+            let inserted = handle.insert_source(channel, move |event, (), shell: &mut Shell<Pinentry>| match event {
                 channel::Event::Msg(turn) => turn_came(shell, ask, Some(turn)),
                 // The waiter failed without a turn (after a turn, its closing is stale).
                 channel::Event::Closed => {
@@ -244,12 +243,11 @@ fn ask_for_turn(shell: &mut Shell<Pinentry>) {
                     turn_came(shell, ask, None);
                 }
             });
-            match inserted {
-                Ok(token) => shell.driver.waiting = Some(token),
-                Err(_) => {
-                    log("no card turn");
-                    turn_came(shell, ask, None);
-                }
+            if let Ok(token) = inserted {
+                shell.driver.waiting = Some(token);
+            } else {
+                log("no card turn");
+                turn_came(shell, ask, None);
             }
         }
         _ => {

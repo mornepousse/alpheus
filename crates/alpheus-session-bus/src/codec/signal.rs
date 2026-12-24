@@ -84,7 +84,7 @@ pub enum Signal {
 
 /// `m` decoded; `NameOwnerChanged` is believed from the bus driver only.
 // the unicast guards stay explicit before the broadcast rows, though they answer as the fallback does.
-#[allow(clippy::match_same_arms)]
+#[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
 pub fn signal(m: &Message) -> Signal {
     let text = |s: Option<String>| s.unwrap_or_default();
     let sender = text(m.sender().map(|s| s.to_string()));
@@ -116,10 +116,10 @@ pub fn signal(m: &Message) -> Signal {
             None => changed(Prop::Status),
         },
         (WATCHER_INTERFACE, "StatusNotifierItemRegistered") => {
-            service(&mut it).map(|s| Signal::ItemRegistered(s.to_string())).unwrap_or(Signal::Other)
+            service(&mut it).map_or(Signal::Other, |s| Signal::ItemRegistered(s.to_string()))
         }
         (WATCHER_INTERFACE, "StatusNotifierItemUnregistered") => {
-            service(&mut it).map(|s| Signal::ItemUnregistered(s.to_string())).unwrap_or(Signal::Other)
+            service(&mut it).map_or(Signal::Other, |s| Signal::ItemUnregistered(s.to_string()))
         }
         (MENU_INTERFACE, "LayoutUpdated") => match m.read2::<u32, i32>() {
             Ok((revision, parent)) => Signal::LayoutUpdated { sender, path, revision, parent },
@@ -134,9 +134,7 @@ pub fn signal(m: &Message) -> Signal {
             let key = it.get::<&str>();
             it.next();
             match (namespace, key) {
-                (Some(APPEARANCE_NAMESPACE), Some(COLOR_SCHEME_KEY)) => {
-                    color_scheme(&mut it).map(Signal::ColorScheme).unwrap_or(Signal::Other)
-                }
+                (Some(APPEARANCE_NAMESPACE), Some(COLOR_SCHEME_KEY)) => color_scheme(&mut it).map_or(Signal::Other, Signal::ColorScheme),
                 _ => Signal::Other,
             }
         }
@@ -178,7 +176,7 @@ fn service<'a>(it: &mut Iter<'a>) -> Option<&'a str> {
 }
 
 /// `a(ia{sv})a(ias)`, each list at most MAX_MENU_ENTRIES long.
-#[allow(clippy::type_complexity)]
+#[expect(clippy::type_complexity, reason = "a decoder's one-off pair of lists, named nowhere else")]
 fn properties_updated(it: &mut Iter<'_>) -> Option<(Vec<(i32, MenuProps)>, Vec<(i32, Vec<String>)>)> {
     if sig(it).as_deref() != Some("a(ia{sv})") {
         return None;

@@ -21,8 +21,8 @@ pub(super) struct WatchedChild {
 /// The standard output of a watched program: the file (created owner-only when missing, emptied
 /// first, never through a link), else nowhere.
 pub(super) fn watched_stdout(stdout: Option<&std::path::Path>) -> Result<Stdio, ExecError> {
-    let Some(path) = stdout else { return Ok(Stdio::null()) };
     use std::os::unix::fs::OpenOptionsExt;
+    let Some(path) = stdout else { return Ok(Stdio::null()) };
     let file = std::fs::OpenOptions::new()
         .write(true)
         .create(true)

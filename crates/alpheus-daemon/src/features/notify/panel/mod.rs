@@ -168,15 +168,14 @@ impl Panel {
             Some(Chosen::Clear) => items.iter().position(|i| *i == Item::Clear),
             None => None,
         };
-        match found {
-            Some(i) => self.selected = i,
-            None => {
-                self.selected = match self.chosen {
-                    Some(Chosen::Entry(_)) => neighbour(items, self.selected),
-                    _ => self.selected.min(items.len().saturating_sub(1)),
-                };
-                self.remember(center, items);
-            }
+        if let Some(i) = found {
+            self.selected = i;
+        } else {
+            self.selected = match self.chosen {
+                Some(Chosen::Entry(_)) => neighbour(items, self.selected),
+                _ => self.selected.min(items.len().saturating_sub(1)),
+            };
+            self.remember(center, items);
         }
     }
 }

@@ -52,7 +52,7 @@ fn runs_ignored(at: &Located, name: &str, suites: &[(String, String, String)]) -
     let parts: Vec<&str> = at.path.split('/').collect();
     let (Some(krate), Some(kind)) = (parts.get(1), parts.get(2)) else { return false };
     let target = match *kind {
-        "tests" => parts.get(3).map(|t| t.trim_end_matches(".rs")).unwrap_or(""),
+        "tests" => parts.get(3).map_or("", |t| t.trim_end_matches(".rs")),
         _ => "lib",
     };
     suites.iter().any(|(c, t, filter)| c == krate && t == target && (filter == "-" || name.contains(filter.as_str())))

@@ -47,15 +47,12 @@ pub fn unescape(arg: &str) -> String {
     let mut i = 0;
     while i < b.len() {
         let pair = (b[i] == b'%').then(|| Some((hex(*b.get(i + 1)?)?, hex(*b.get(i + 2)?)?))).flatten();
-        match pair {
-            Some((hi, lo)) => {
-                out.push(hi << 4 | lo);
-                i += 3;
-            }
-            None => {
-                out.push(b[i]);
-                i += 1;
-            }
+        if let Some((hi, lo)) = pair {
+            out.push(hi << 4 | lo);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
         }
     }
     String::from_utf8(out).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())

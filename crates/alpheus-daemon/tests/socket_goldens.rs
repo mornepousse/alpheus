@@ -30,6 +30,7 @@ use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
 use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 use common::*;
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
@@ -135,20 +136,21 @@ fn run(scenario: &str, d: &Daemon, sway: &Sway) -> BTreeMap<&'static str, String
         let reply = wire(sway, &request);
         let (ask, answer) = (io::normalise(&encode_request(&request), &sway.runtime, pid), io::normalise(&reply, &sway.runtime, pid));
         let text = out.entry(verb).or_default();
-        text.push_str(&format!("# {scenario}\n> {ask}\n< {}\n", io::sized_len(&answer)));
+        let _ = write!(text, "# {scenario}\n> {ask}\n< {}\n", io::sized_len(&answer));
         std::thread::sleep(GAP);
         if opens(&request) {
             wire(sway, &Request::Close);
             std::thread::sleep(GAP);
         }
     }
-    out.extend(dmenu(scenario, sway, pid));
+    let (name, golden) = dmenu(scenario, sway, pid);
+    out.insert(name, golden);
     out
 }
 
 /// Dmenu waits for a person: the first request is answered `cancelled` by a `close`, the second,
 /// sent while the first is open, `busy`.
-fn dmenu(scenario: &str, sway: &Sway, pid: u32) -> Option<(&'static str, String)> {
+fn dmenu(scenario: &str, sway: &Sway, pid: u32) -> (&'static str, String) {
     let request = Request::Dmenu { prompt: Some("pick".into()), lines: vec!["one".into(), "two".into()], flags: DmenuFlags::default() };
     let (runtime, ask) = (sway.runtime.clone(), request.clone());
     let first = std::thread::spawn(move || {
@@ -156,7 +158,7 @@ fn dmenu(scenario: &str, sway: &Sway, pid: u32) -> Option<(&'static str, String)
         stream.set_read_timeout(Some(DELAY)).unwrap();
         stream.write_all(&encode_request(&ask)).unwrap();
         let mut reply = Vec::new();
-        stream.read_to_end(&mut reply).map(|_| reply).unwrap_or_else(|_| b"<no reply>".to_vec())
+        stream.read_to_end(&mut reply).map_or_else(|_| b"<no reply>".to_vec(), |_| reply)
     });
     std::thread::sleep(Duration::from_secs(1));
     let busy = wire(sway, &request);
@@ -164,7 +166,7 @@ fn dmenu(scenario: &str, sway: &Sway, pid: u32) -> Option<(&'static str, String)
     let cancelled = first.join().unwrap();
     let ask = io::normalise(&encode_request(&request), &sway.runtime, pid);
     let line = |r: &[u8]| io::normalise(r, &sway.runtime, pid);
-    Some(("Dmenu", format!("# {scenario}\n> {ask}\n< {}\n# {scenario}, while one is open\n> {ask}\n< {}\n", line(&cancelled), line(&busy))))
+    ("Dmenu", format!("# {scenario}\n> {ask}\n< {}\n# {scenario}, while one is open\n> {ask}\n< {}\n", line(&cancelled), line(&busy)))
 }
 
 /// The launcher.toml of both scenarios: the kill list reads an empty folder, never the machine's
@@ -260,7 +262,7 @@ fn every_verb_answers_as_its_golden() {
     for entry in std::fs::read_dir(io::golden_dir().join("socket")).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().into_owned();
         let verb = name.trim_end_matches(".txt");
-        let text = got.get(verb).map(String::as_str).unwrap_or("<verb not sent>\n");
+        let text = got.get(verb).map_or("<verb not sent>\n", String::as_str);
         faults.extend(io::record_or_compare(&format!("socket/{name}"), text));
     }
     assert!(faults.is_empty(), "{}", faults.join("\n"));

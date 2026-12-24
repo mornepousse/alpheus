@@ -417,13 +417,12 @@ pub(crate) fn read_profiles(path: &Path) -> (Vec<Profile>, Option<u64>) {
 pub(super) fn read_profiles_with(path: &Path, release: &mut dyn FnMut()) -> (Vec<Profile>, Option<u64>) {
     match read_regular(path) {
         Ok(text) => {
-            let read = match profiles::parse(&text) {
-                Ok(p) => (p, None),
-                Err(_) => {
-                    let mut h = DefaultHasher::new();
-                    text.hash(&mut h);
-                    (Vec::new(), Some(h.finish()))
-                }
+            let read = if let Ok(p) = profiles::parse(&text) {
+                (p, None)
+            } else {
+                let mut h = DefaultHasher::new();
+                text.hash(&mut h);
+                (Vec::new(), Some(h.finish()))
             };
             // The parse peaks at many times the file's size; glibc would keep that high-water.
             if text.len() > RELEASE_AFTER {

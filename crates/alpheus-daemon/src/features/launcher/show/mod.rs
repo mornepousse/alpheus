@@ -34,12 +34,11 @@ pub struct ShowRun {
 pub fn begin(exec: &dyn Executor, items: ShowItems) -> Option<ShowRun> {
     let (prog, args) = items.gdbus.split_first()?;
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    match exec.spawn_watched(prog, &args, None) {
-        Ok(child) => Some(ShowRun { child, watch: None, fallback: items.fallback }),
-        Err(_) => {
-            fall_back(exec, items.fallback.as_deref());
-            None
-        }
+    if let Ok(child) = exec.spawn_watched(prog, &args, None) {
+        Some(ShowRun { child, watch: None, fallback: items.fallback })
+    } else {
+        fall_back(exec, items.fallback.as_deref());
+        None
     }
 }
 

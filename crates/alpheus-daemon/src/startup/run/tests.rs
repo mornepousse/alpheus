@@ -1,8 +1,13 @@
+use super::pass::{MAX_IDLE_SPINS, dispatch_timeout, end_of_session, keeps_running};
+use super::read::{describe, theme};
 use super::*;
-use crate::startup::feed::{DeferredRedraw, dispatch_msg, messages};
-use crate::startup::wanted::{keyboard_wanted_for, wanted};
-use crate::startup::windows_feed::{WindowsFeed, note_compositor_message};
+use crate::startup::feed::{DeferredRedraw, after_dispatch, dispatch_msg, messages};
+use crate::startup::wanted::{camera_wanted, keyboard_wanted, keyboard_wanted_for, sound_scope, wanted, wanted_for};
+use crate::startup::windows_feed::{WindowsFeed, after_dispatch_windows, note_compositor_message};
+use alpheus_bar::state::bar::Bar;
 use alpheus_common::backends::sound::volume::Volume;
+use alpheus_common::theme::mode::Mode as Scheme;
+use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::needs::Needs;
 use alpheus_config::{

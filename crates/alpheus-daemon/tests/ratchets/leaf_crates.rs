@@ -45,9 +45,10 @@ fn feature_for(krate: &str, root: &str) -> String {
     let is_feature = super::is_a_feature;
     let short = krate.trim_start_matches("alpheus-");
     let served = SERVES.iter().find(|(k, _)| *k == krate).map(|(_, f)| *f);
-    [root, short].into_iter().chain(served).find(|name| is_feature(name)).map(str::to_string).unwrap_or_else(|| {
-        panic!("{krate}::{root} belongs to no feature of features/: name the crate in the judge's FOUNDATION, or its feature in SERVES")
-    })
+    [root, short].into_iter().chain(served).find(|name| is_feature(name)).map_or_else(
+        || panic!("{krate}::{root} belongs to no feature of features/: name the crate in the judge's FOUNDATION, or its feature in SERVES"),
+        str::to_string,
+    )
 }
 
 fn read_roots() -> Vec<Root> {

@@ -1,0 +1,286 @@
+# The workspace's readability pass (2026-12-24): single_match_else, map_unwrap_or, default_trait_access,
+# format_push_string, format_collect, ignored_unit_patterns, manual_midpoint, needless_for_each,
+# items_after_statements and unnecessary_wraps fixed in base tests' bodies, allowances made expects;
+# the pairs restore each body's text before the pass. Sorts before a--lints.map: the newest edits.
+[crates/alpheus-bar/src/layout/tests/bar.rs]
+(|i|text[..i].chars().count()asu16).unwrap_or_else(||panic!("{s}:{text}") => _or_else(||panic!("{s}:{text}"),|i|text[..i].chars().count()asu16
+[crates/alpheus-bar/src/layout/tests/battery.rs]
+ => fns2(laptop:Option<Battery>,peripherals:Vec<Peripheral>)->Feed<PowerState>{Feed::Ready(PowerState{laptop,peripherals,..Default::default()})}
+e");fns2(laptop:Option<Battery>,peripherals:Vec<Peripheral>)->Feed<PowerState>{Feed::Ready(PowerState{laptop,peripherals,..Default::default()})}} => e");}
+[crates/alpheus-bar/src/paint/tests/bar_shapes.rs]
+(x0+x1)/2 => u32::midpoint(x0,x1)
+(i32::from(i)+i32::from(f))/2 => i32::midpoint(i32::from(i),i32::from(f))
+[crates/alpheus-bar/src/paint/tests/decorations.rs]
+(s.edge(5)+s.edge(6))/2,(s.edge(10)+s.edge(11))/2 => u32::midpoint(s.edge(5),s.edge(6)),u32::midpoint(s.edge(10),s.edge(11))
+(s.edge(0)+s.edge(1))/2 => u32::midpoint(s.edge(0),s.edge(1))
+(s.edge(col)+s.edge(col+1))/2 => u32::midpoint(s.edge(col),s.edge(col+1))
+[crates/alpheus-bar/src/paint/tests/painter.rs]
+(x0+x1)/2-1,0),opaque(pal.bar_bg),"scale{scale}:thebarbehindit,noblockfill");forxin[x0,(x0+x1)/2 => u32::midpoint(x0,x1)-1,0),opaque(pal.bar_bg),"scale{scale}:thebarbehindit,noblockfill");forxin[x0,u32::midpoint(x0,x1)
+(u0+u1)/2 => u32::midpoint(u0,u1)
+[crates/alpheus-bar/src/paint/tests/shapes.rs]
+(x0+x1)/2,(y0+y1)/2),r.raised,"thecard'scentre");assert_eq!(s.at(x0+1,(y0+y1)/2 => u32::midpoint(x0,x1),u32::midpoint(y0,y1)),r.raised,"thecard'scentre");assert_eq!(s.at(x0+1,u32::midpoint(y0,y1)
+(y0+y1)/2),r.popup_bg,"acellleftofthecard");assert_eq!(s.at((x0+x1)/2,y0-s.rh/2),r.popup_bg,"arowabovethecard");assert_eq!(s.at((x0+x1)/2 => u32::midpoint(y0,y1)),r.popup_bg,"acellleftofthecard");assert_eq!(s.at(u32::midpoint(x0,x1),y0-s.rh/2),r.popup_bg,"arowabovethecard");assert_eq!(s.at(u32::midpoint(x0,x1)
+(x0+x1)/2,(y0+y1)/2),r.pill_bg,"thechip'stint");assert_eq!(s.at((x0+x1)/2,y0),r.popup_bg,"achipisinsetfromitsrow'stop");assert_eq!(s.at((x0+x1)/2 => u32::midpoint(x0,x1),u32::midpoint(y0,y1)),r.pill_bg,"thechip'stint");assert_eq!(s.at(u32::midpoint(x0,x1),y0),r.popup_bg,"achipisinsetfromitsrow'stop");assert_eq!(s.at(u32::midpoint(x0,x1)
+(x0+x1)/2,(y0+y1)/2),r.selection,"theband:theselection'sfill");assert_eq!(s.at((x0+x1)/2 => u32::midpoint(x0,x1),u32::midpoint(y0,y1)),r.selection,"theband:theselection'sfill");assert_eq!(s.at(u32::midpoint(x0,x1)
+");assert_eq!(s.at((x0+x1)/2,(y0+y1)/2),r.raised,"thecar => ");assert_eq!(s.at(u32::midpoint(x0,x1),u32::midpoint(y0,y1)),r.raised,"thecar
+=(x0+x1)/2 => =u32::midpoint(x0,x1)
+=(y0+y1)/2 => =u32::midpoint(y0,y1)
+ert_eq!(s.at((x0+x1)/2,(y0+y1)/2),r.raised,"a => ert_eq!(s.at(u32::midpoint(x0,x1),u32::midpoint(y0,y1)),r.raised,"a
+t((x0+x1)/2,c => t(u32::midpoint(x0,x1),c
+[crates/alpheus-base/src/log.rs]
+assert_eq!(error_word(&Loops),"error");#[derive(Debug)]structWraps(Box<dynstd::error::Error+'static>);implstd::fmt::DisplayforWraps{fnfmt(&self,f:&mutstd::fmt::Formatter<'_>)->std::fmt::Result{f.write_str("wraps")}}implstd::error::ErrorforWraps{fnsource(&self)->Option<&(dynstd::error::Error+'static)>{Some(self.0.as_ref())}} => #[derive(Debug)]structWraps(Box<dynstd::error::Error+'static>);implstd::fmt::DisplayforWraps{fnfmt(&self,f:&mutstd::fmt::Formatter<'_>)->std::fmt::Result{f.write_str("wraps")}}implstd::error::ErrorforWraps{fnsource(&self)->Option<&(dynstd::error::Error+'static)>{Some(self.0.as_ref())}}assert_eq!(error_word(&Loops),"error");
+[crates/alpheus-center/src/app/center/tabs/report_views/tests/report_views.rs]
+s(){letmuta=on_diag(Config::default());a.diag_activate(DiagItem::Report);lettext:String=(0..50).map(|n|format!("line{n}\n")).collect();a.on_update(Update::Diag(DiagRead::Report{compositor:String::new(),restart_loop:3},DiagResult => s(){letmuta=on_diag(Config::default());a.diag_activate(DiagItem::Report);lettext:String=(0..50).fold(String::new(),|mutout,n|{let_=writeln!(out,"line{n}");out});a.on_update(Update::Diag(DiagRead::Report{compositor:String::new(),restart_loop:3},DiagResult
+e(){letmuta=on_diag(Config::default());a.diag_activate(DiagItem::Report);lettext:String=(0..50).map(|n|format!("line{n}\n")).collect();a.on_update(Update::Diag(DiagRead::Report{compositor:String::new(),restart_loop:3},DiagResult => e(){letmuta=on_diag(Config::default());a.diag_activate(DiagItem::Report);lettext:String=(0..50).fold(String::new(),|mutout,n|{let_=writeln!(out,"line{n}");out});a.on_update(Update::Diag(DiagRead::Report{compositor:String::new(),restart_loop:3},DiagResult
+[crates/alpheus-center/src/app/center/tabs/settings/tests/land.rs]
+&Default => &SessionCommands
+[crates/alpheus-center/src/app/center/tests/app.rs]
+&Default => &SessionCommands
+ => usecrate::app::center::testing::ready;
+letmuta=ready_app();usecrate::app::center::testing::ready;a.on_update(Update::Di => letmuta=ready_app();a.on_update(Update::Di
+[crates/alpheus-center/src/views/tests/diagnostics.rs]
+(Default => (ReportView
+[crates/alpheus-common/src/backends/tests/bluetooth.rs]
+:Default: => :std::sync::Mutex:
+map(|i|format!("Device00:11:22:33:44:{i:02x}dev{i:02}\n")).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"Device00:11:22:33:44:{i:02x}dev{i:02}");out}
+[crates/alpheus-common/src/backends/tests/network.rs]
+map(|i|format!("vpn-{i:02}:11111111-2222-4333-8444-5555555555{i:02}:vpn:no\n")).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"vpn-{i:02}:11111111-2222-4333-8444-5555555555{i:02}:vpn:no");out}
+map(|i|format!(":net-{i:02}:{}:WPA2\n",10+i)).collect();letprofiles:String=(0..20).map(|i|format!("11111111-2222-4333-8444-0000000001{i:02}:802-11-wireless\n")).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,":net-{i:02}:{}:WPA2",10+i);out});letprofiles:String=(0..20).fold(String::new(),|mutout,i|{let_=writeln!(out,"11111111-2222-4333-8444-0000000001{i:02}:802-11-wireless");out}
+[crates/alpheus-common/src/diagnostics/tests/journal.rs]
+map(|i|format!("{{\"__CURSOR\":\"c{i}\",\"MESSAGE\":\"m{i}\"}}\n")).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"{{\"__CURSOR\":\"c{i}\",\"MESSAGE\":\"m{i}\"}}");out}
+[crates/alpheus-common/src/diagnostics/tests/show.rs]
+map(|i|format!("Id=u{i}.service\nNRestarts={}\n\n",10+i)).collect( => fold(String::new(),|mutout,i|{let_=write!(out,"Id=u{i}.service\nNRestarts={}\n\n",10+i);out}
+[crates/alpheus-common/src/exec/tests/system.rs]
+map(|i|format!("l{i}\n")).collect::<String>( => fold(String::new(),|mutout,i|{let_=writeln!(out,"l{i}");out}
+allow(clippy::zombie_processes => expect(clippy::zombie_processes,reason="killedwiththisprogram(PDEATHSIG),whichiskilledbyitshandle"
+ => constN:usize=50;
+t();constN:usize=50;for_ => t();for_
+[crates/alpheus-config/src/bar/tests/button_bindings.rs]
+ => typeRow<'a>=(String,Option<Vec<&'astr>>,Vec<&'astr>);
+t();typeRow<'a>=(String,Option<Vec<&'astr>>,Vec<&'astr>);let => t();let
+[crates/alpheus-config/src/bar/tests/hooks_config.rs]
+map(|k|format!("{k}=[\"hook-{k}\"]\n")).collect::<String>( => fold(String::new(),|mutout,k|{let_=writeln!(out,"{k}=[\"hook-{k}\"]");out}
+[crates/alpheus-config/src/bar/tests/tray_config.rs]
+format!("[tray.icons]\n{}",(0..n).map(|i|format!("app{i}=\"x\"\n")).collect::<String>()) => {format!("[tray.icons]\n{}",(0..n).fold(String::new(),|mutout,i|{let_=writeln!(out,"app{i}=\"x\"");out}))}
+[crates/alpheus-config/src/launcher/tests/launcher_config.rs]
+map(|i|format!("[[tools.category]]\nname=\"c{i}\"\n")).collect( => fold(String::new(),|mutout,i|{let_=write!(out,"[[tools.category]]\nname=\"c{i}\"\n");out}
+[crates/alpheus-config/src/tools/tests/validate.rs]
+8{text.push_str(&format!("[[tools.category]]\nname=\"c{i}\"\n")) => 8{let_=write!(text,"[[tools.category]]\nname=\"c{i}\"\n")
+text.push_str(&format!("[[tools.entry]]\nname=\"e{}\"\nrun=[\"x\"]\n{cat}",text.len() => let_=write!(text,"[[tools.entry]]\nname=\"e{}\"\nrun=[\"x\"]\n{cat}",text.len(
+.16{text.push_str(&format!("[[tools.category]]\nname=\"c{i}\"\n"));}t => .16{let_=write!(text,"[[tools.category]]\nname=\"c{i}\"\n");}t
+28{text.push_str(&format!("[[tools.entry]]\nname=\"e{i}\"\nrun=[\"x\"]\n"));} => 28{let_=write!(text,"[[tools.entry]]\nname=\"e{i}\"\nrun=[\"x\"]\n");}
+.17{text.push_str(&format!("[[tools.category]]\nname=\"c{i}\"\n"));}t => .17{let_=write!(text,"[[tools.category]]\nname=\"c{i}\"\n");}t
+.16{text.push_str(&format!("[[tools.category]]\nname=\"c{i}\"\n"));}f => .16{let_=write!(text,"[[tools.category]]\nname=\"c{i}\"\n");}f
+28{text.push_str(&format!("[[tools.entry]]\nname=\"e{i}\"\nrun=[\"x\"]\n"));i => 28{let_=write!(text,"[[tools.entry]]\nname=\"e{i}\"\nrun=[\"x\"]\n");i
+e(){letmuttext=String::new();foriin0..17{text.push_str(&format!("[[tools.category]]\nname=\"c{i}\"\n"));}foriin0..130{ => e(){letmuttext=String::new();foriin0..17{let_=write!(text,"[[tools.category]]\nname=\"c{i}\"\n");}foriin0..130{
+text.push_str(&format!("[[tools.entry]]\nname=\"e{i}\"\n") => let_=write!(text,"[[tools.entry]]\nname=\"e{i}\"\n"
+text.push_str(&format!("run=[\"x\",\"{{choice}}\"]\nchoices=[{}]\n",many.join(",") => let_=write!(text,"run=[\"x\",\"{{choice}}\"]\nchoices=[{}]\n",many.join(","
+map(|i|format!("[[tools.entry]]\nname=\"e{i}\"\nrun=[\"x\"]\n")).collect( => fold(String::new(),|mutout,i|{let_=write!(out,"[[tools.entry]]\nname=\"e{i}\"\nrun=[\"x\"]\n");out}
+::new();foriin0..17{text.push_str(&format!("[[tools.category]]\nname=\"c{i}\"\n"));}foriin0..130{letc => ::new();foriin0..17{let_=write!(text,"[[tools.category]]\nname=\"c{i}\"\n");}foriin0..130{letc
+text.push_str(&format!("[[tools.entry]]\nname=\"e{i}\"\nrun=[\"x\"]\n{cat}") => let_=write!(text,"[[tools.entry]]\nname=\"e{i}\"\nrun=[\"x\"]\n{cat}"
+[crates/alpheus-daemon/src/features/tools/app/tests.rs]
+};letfiles=Counted{real:&real,reads:Default::default()};letb=load_binds(Some(& => };letfiles=Counted{real:&real,reads:RefCell::default()};letb=load_binds(Some(&
+);letfiles=Counted{real:&real,reads:Default::default()};letb=load_binds(Some(& => );letfiles=Counted{real:&real,reads:RefCell::default()};letb=load_binds(Some(&
+real:&real,reads:Default::default()};letn => real:&real,reads:RefCell::default()};letn
+[crates/alpheus-daemon/src/features/tray/hover/mod.rs]
+at(3 => Some(at(3)
+[crates/alpheus-daemon/src/features/wallpaper/tests.rs]
+ => usestd::os::unix::ffi::OsStrExt;
+e);usestd::os::unix::ffi::OsStrExt;le => e);le
+[crates/alpheus-daemon/src/shell/host/tests.rs]
+ => useEv::*;
+h();useEv::*;letq => h();letq
+[crates/alpheus-daemon/src/shell/popup/tests.rs]
+ => usealpheus_sources::network::portal_ask::PortalAsk;
+:Default: => :PortalAsk:
+[crates/alpheus-daemon/src/sources/tests/compositor.rs]
+map(|l|format!("{l}\n") => flat_map(|l|[l,"\n"]
+[crates/alpheus-daemon/tests/cpu/launcher.rs]
+map(|i|format!("entry-{i}\n")).collect::<String>() => fold(String::new(),|mutout,i|{let_=writeln!(out,"entry-{i}");out}),
+[crates/alpheus-daemon/tests/guardrails.rs]
+ => usealpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags{password:true,..Default => DmenuFlags{password:true,..DmenuFlags
+,Default: => ,DmenuFlags:
+toml.push_str(&format!("[bindings.{}]\n",m.name() => let_=writeln!(toml,"[bindings.{}]",m.name(
+toml.push_str(&format!("{key}={argv}\n") => let_=writeln!(toml,"{key}={argv}"
+(|(_,t)|t.clone()).unwrap_or_else(||panic!("{name}" => _or_else(||panic!("{name}"),|(_,t)|t.clone(
+[crates/alpheus-daemon/tests/guardrails_quick.rs]
+ => constUUID_HOME:&str="11111111-2222-4333-8444-555555555555";constUUID_SAVED:&str="33333333-4444-4555-8666-777777777777";constUUID_VPN_1:&str="00000000-0000-4000-8000-000000000001";constUUID_VPN_2:&str="00000000-0000-4000-8000-000000000002";
+;}}}constUUID_HOME:&str="11111111-2222-4333-8444-555555555555";constUUID_SAVED:&str="33333333-4444-4555-8666-777777777777";leta => ;}}}leta
+ => constUUID_NEW:&str="22222222-3333-4444-8555-666666666666";
+);}}constUUID_NEW:&str="22222222-3333-4444-8555-666666666666";letm => );}}letm
+));}constUUID_VPN_1:&str="00000000-0000-4000-8000-000000000001";constUUID_VPN_2:&str="00000000-0000-4000-8000-000000000002";letv => ));}letv
+allow(clippy::match_same_arms => expect(clippy::match_same_arms,reason="eacharmnamesitsowncase,keptaparttoberead"
+[crates/alpheus-daemon/tests/headless_session/displays_hooks.rs]
+();letprofiles:String=(2..=9).map(|n|{format!("[[profile]]\nname=\"Desk{n}\ => ();letprofiles:String=(2..=9).fold(String::new(),|mutout,n|{let_=write!(out,"[[profile]]\nname=\"Desk{n}\
+{{x=1920,y=0}}\n")}).collect();std::fs::write(c => {{x=1920,y=0}}\n");out});std::fs::write(c
+));letprofiles:String=(2..=9).map(|n|{format!("[[profile]]\nname=\"Desk{n}\ => ));letprofiles:String=(2..=9).fold(String::new(),|mutout,n|{let_=write!(out,"[[profile]]\nname=\"Desk{n}\
+{{x=1920,y=0}}\n")}).collect();std::fs::write(s => {{x=1920,y=0}}\n");out});std::fs::write(s
+[crates/alpheus-daemon/tests/headless_session/harness.rs]
+ => usestd::os::unix::fs::OpenOptionsExt;
+n");usestd::os::unix::fs::OpenOptionsExt;let => n");let
+[crates/alpheus-daemon/tests/headless_session/osd.rs]
+(left+right)/2 => u32::midpoint(left,right)
+[crates/alpheus-daemon/tests/headless_session/sources_and_backends.rs]
+toml.push_str(&format!( => let_=write!(toml,
+ng()));let => ng());let
+[crates/alpheus-daemon/tests/launch_memory.rs]
+map(|i|format!("Category{}·Entry{i}\n",i/20)).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"Category{}·Entry{i}",i/20);out}
+[crates/alpheus-daemon/tests/memory.rs]
+ => constREST:Duration=Duration::from_secs(10);
+:{:?}",d.log());constREST:Duration=Duration::from_secs(10);away_from_the_m => :{:?}",d.log());away_from_the_m
+led(){requi => led(){constREST:Duration=Duration::from_secs(5);requi
+,d.log());std::thread::sleep(TRAY_SETTLE);constREST:Duration=Duration::from_secs(5);away_from_the_minute(Duration::from_secs(1 => ,d.log());std::thread::sleep(TRAY_SETTLE);away_from_the_minute(Duration::from_secs(1
+sed(){requi => sed(){constREST:Duration=Duration::from_secs(5);requi
+LE);constREST:Duration=Duration::from_secs(5);letw => LE);letw
+ => constBAR:&str="modules=[\"workspaces\",\"timer\",\"clock\"]\n[quick]\npoweroff=[\"true\"]\n";
+ire_release(cfg!(debug_assertions));constBAR:&str="modules=[\"workspaces\",\"timer\",\"clock\"]\n[quick]\npoweroff=[\"true\"]\n";letbus=PrivateBus::start("shutdown-w => ire_release(cfg!(debug_assertions));letbus=PrivateBus::start("shutdown-w
+[crates/alpheus-daemon/tests/memory/bar_modules.rs]
+ad(){requ => ad(){constREST:Duration=Duration::from_secs(10);requ
+"{:?}",d.log());std::thread::sleep(Duration::from_secs(1));constREST:Duration=Duration::from_secs(10);away_from_the_minute(REST);let(before,main_before,ticks)=( => "{:?}",d.log());std::thread::sleep(Duration::from_secs(1));away_from_the_minute(REST);let(before,main_before,ticks)=(
+sd(){requ => sd(){constREST:Duration=Duration::from_secs(10);requ
+t",2,DELAY),"{:?}",d.log());}std::thread::sleep(TRAY_SETTLE);constREST:Duration=Duration::from_secs(10);away_from_the_minute(REST);let(before,main_before,ticks)=(d. => t",2,DELAY),"{:?}",d.log());}std::thread::sleep(TRAY_SETTLE);away_from_the_minute(REST);let(before,main_before,ticks)=(d.
+ => constREST:Duration=Duration::from_secs(5);
+s");constREST:Duration=Duration::from_secs(5);letm => s");letm
+{l => {constREST:Duration=Duration::from_secs(10);l
+;std::thread::sleep(TRAY_SETTLE);constREST:Duration=Duration::from_secs(10);away_from_the_minute(REST);let(b => ;std::thread::sleep(TRAY_SETTLE);away_from_the_minute(REST);let(b
+{i => {constREST:Duration=Duration::from_secs(10);i
+)",2,DELAY),"{:?}",d.log());}std::thread::sleep(TRAY_SETTLE);constREST:Duration=Duration::from_secs(10);away_from_the_minute(REST);let(before,main_before,ticks)=(d. => )",2,DELAY),"{:?}",d.log());}std::thread::sleep(TRAY_SETTLE);away_from_the_minute(REST);let(before,main_before,ticks)=(d.
+ => constDARK:&str="theme=\"catppuccin\"\nmode=\"dark\"\n";
+y));constDARK:&str="theme=\"catppuccin\"\nmode=\"dark\"\n";let => y));let
+[crates/alpheus-daemon/tests/memory/failed_clip.rs]
+s(){req => s(){constREST:Duration=Duration::from_secs(5);req
+2));constREST:Duration=Duration::from_secs(5);awa => 2));awa
+{l => {constREST:Duration=Duration::from_secs(5);l
+e);constREST:Duration=Duration::from_secs(5);aw => e);aw
+p(){req => p(){constREST:Duration=Duration::from_secs(5);req
+");constREST:Duration=Duration::from_secs(5);aw => ");aw
+[crates/alpheus-daemon/tests/memory/launcher_files.rs]
+ => constREST:Duration=Duration::from_secs(5);
+);constREST:Duration=Duration::from_secs(5);aw => );aw
+[crates/alpheus-daemon/tests/memory/quick.rs]
+ => constREST:Duration=Duration::from_secs(10);
+));constREST:Duration=Duration::from_secs(10);aw => ));aw
+ => constREST:Duration=Duration::from_secs(5);
+");constREST:Duration=Duration::from_secs(5);aw => ");aw
+[crates/alpheus-daemon/tests/memory/res_priv_disp.rs]
+e(){req => e(){constREST:Duration=Duration::from_secs(5);req
+));constREST:Duration=Duration::from_secs(5);aw => ));aw
+p(){req => p(){constREST:Duration=Duration::from_secs(10);req
+(300));constREST:Duration=Duration::from_secs(10);assert => (300));assert
+s(){req => s(){constREST:Duration=Duration::from_secs(10);req
+}}constREST:Duration=Duration::from_secs(10);l => }}l
+ => constREST:Duration=Duration::from_secs(16);
+;}constREST:Duration=Duration::from_secs(16);l => ;}l
+t(){req => t(){constREST:Duration=Duration::from_secs(5);req
+");constREST:Duration=Duration::from_secs(5);aw => ");aw
+[crates/alpheus-daemon/tests/memory/shield_kill.rs]
+{r => {constREST:Duration=Duration::from_secs(5);r
+);constREST:Duration=Duration::from_secs(5);aw => );aw
+[crates/alpheus-daemon/tests/memory/small_features.rs]
+d(){req => d(){constREST:Duration=Duration::from_secs(5);req
+:{:?}",d.log());std::thread::sleep(Duration::from_secs(3));constREST:Duration=Duration::from_secs(5);away_from_the_minute(REST);let(main_before,ticks)=(d.main_ => :{:?}",d.log());std::thread::sleep(Duration::from_secs(3));away_from_the_minute(REST);let(main_before,ticks)=(d.main_
+e(){req => e(){constREST:Duration=Duration::from_secs(5);req
+),"{:?}",d.log());std::thread::sleep(Duration::from_secs(3));constREST:Duration=Duration::from_secs(5);away_from_the_minute(REST);let(main_before,ticks)=(d.main_th => ),"{:?}",d.log());std::thread::sleep(Duration::from_secs(3));away_from_the_minute(REST);let(main_before,ticks)=(d.main_th
+es(){requ => es(){constREST:Duration=Duration::from_secs(5);requ
+100));constREST:Duration=Duration::from_secs(5);away_ => 100));away_
+ => constREST:Duration=Duration::from_secs(10);
+E);constREST:Duration=Duration::from_secs(10);aw => E);aw
+ks(){requ => ks(){constREST:Duration=Duration::from_secs(5);requ
+());constREST:Duration=Duration::from_secs(5);awa => ());awa
+pt(){requ => pt(){constREST:Duration=Duration::from_secs(5);requ
+0,"{:?}",d.log());std::thread::sleep(Duration::from_secs(3));constREST:Duration=Duration::from_secs(5);away_from_the_minute(REST);let(main_before,ticks)=(d.main_th => 0,"{:?}",d.log());std::thread::sleep(Duration::from_secs(3));away_from_the_minute(REST);let(main_before,ticks)=(d.main_th
+st(){requ => st(){constREST:Duration=Duration::from_secs(5);requ
+");constREST:Duration=Duration::from_secs(5);aw => ");aw
+[crates/alpheus-daemon/tests/memory/startup_tray.rs]
+ => constREST:Duration=Duration::from_secs(5);
+));constREST:Duration=Duration::from_secs(5);aw => ));aw
+ => constREST:Duration=Duration::from_secs(10);
+E);constREST:Duration=Duration::from_secs(10);aw => E);aw
+ => constRETURN_MARGIN_KB:u64=2*1024;
+end}KB");constRETURN_MARGIN_KB:u64=2*1024;assert!(e => end}KB");assert!(e
+[crates/alpheus-daemon/tests/memory/tools.rs]
+s(){req => s(){constREST:Duration=Duration::from_secs(5);req
+s();constREST:Duration=Duration::from_secs(5);letr => s();letr
+n(){req => n(){constREST:Duration=Duration::from_secs(5);req
+");constREST:Duration=Duration::from_secs(5);aw => ");aw
+map(|i|format!("{i:04}{}\n","x".repeat(194))).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"{i:04}{}","x".repeat(194));out}
+[crates/alpheus-daemon/tests/pinentry_headless.rs]
+map(|i|format!("line{i:02}%20xx%0A")).collect( => fold(String::new(),|mutout,i|{let_=write!(out,"line{i:02}%20xx%0A");out}
+[crates/alpheus-daemon/tests/ratchets.rs]
+:std::collections::BTreeMap<String,usize>=Default::default => =std::collections::BTreeMap::<String,usize>::new
+[crates/alpheus-daemon/tests/ratchets/type_files.rs]
+).map(|i|format!("f{i}:u8,\n")).collect(); => ).fold(String::new(),|mutout,i|{let_=writeln!(out,"f{i}:u8,");out});
+(0..n).map(|i|format!("f{i}:u8,\n")).collect::<String>() => {(0..n).fold(String::new(),|mutout,i|{let_=writeln!(out,"f{i}:u8,");out})}
+[crates/alpheus-daemon/tests/socket_goldens.rs]
+(String::as_str).unwrap_or("<verbnotsent>\n" => _or("<verbnotsent>\n",String::as_str
+[crates/alpheus-displays/src/control/controller/tests.rs]
+f(){lett0=Instant::now();con => f(){con
+=0,y=0}"#;letsrc=So => =0,y=0}"#;lett0=Instant::now();letsrc=So
+g(){lett0=Instant::now();con => g(){con
+20,y=0}"#;letsrc=So => 20,y=0}"#;lett0=Instant::now();letsrc=So
+[crates/alpheus-launcher-kit/src/desktop/tests/parse.rs]
+map(|i|format!("k{i};")).collect( => fold(String::new(),|mutout,i|{let_=write!(out,"k{i};");out}
+map(|i|format!("a{i};")).collect();letgroups:String=(0..20).map(|i|format!("\n[DesktopActiona{i}]\nName=Action{i}\nExec=many--a{i}\n")).collect( => fold(String::new(),|mutout,i|{let_=write!(out,"a{i};");out});letgroups:String=(0..20).fold(String::new(),|mutout,i|{let_=write!(out,"\n[DesktopActiona{i}]\nName=Action{i}\nExec=many--a{i}\n");out}
+[crates/alpheus-launcher-kit/src/files/tests/xbel.rs]
+x.push_str(&format!("<bookmarkhref=\"file:///d/{path}\"modified=\"2026-12-{:02}T00:00:{:02}Z\"></bookmark>\n",day,i%60) => let_=writeln!(x,"<bookmarkhref=\"file:///d/{path}\"modified=\"2026-12-{:02}T00:00:{:02}Z\"></bookmark>",day,i%60
+[crates/alpheus-launcher-kit/src/scan/tests/spawn.rs]
+ => staticSECOND_READS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+k");staticSECOND_READS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);let => k");let
+[crates/alpheus-launcher/src/matching/tests/symbol_rank.rs]
+map(|i|format!("{}\tmark{i}\t\t\t\n",char::from(b'a'+(i%26)asu8))).collect::<String>().into_boxed_str());letfr:&'staticstr=Box::leak((0..30).map(|i|format!("{}\t\t\t\n",char::from(b'a'+(i%26)asu8))).collect::<String>().into_boxed_str() => fold(String::new(),|mutout,i|{let_=writeln!(out,"{}\tmark{i}\t\t\t",char::from(b'a'+(i%26)asu8));out}).into_boxed_str(),);letfr:&'staticstr=Box::leak((0..30).fold(String::new(),|mutout,i|{let_=writeln!(out,"{}\t\t\t",char::from(b'a'+(i%26)asu8));out}).into_boxed_str(),
+[crates/alpheus-launcher/src/tools/binds/tests.rs]
+map(|i|format!("mode\"m{i}\"{{\n")).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"mode\"m{i}\"{{");out}
+root.push_str(&format!("source=./f{i}.conf\n") => let_=writeln!(root,"source=./f{i}.conf"
+map(|i|format!("bind=SUPER,k{i},spawn,x\n")).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"bind=SUPER,k{i},spawn,x");out}
+map(|i|format!("#──G{i}──\nbind=SUPER,k{i},spawn,x\n")).collect( => fold(String::new(),|mutout,i|{let_=write!(out,"#──G{i}──\nbind=SUPER,k{i},spawn,x\n");out}
+map(|i|format!("set$v{i}zx{i}\n")).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"set$v{i}zx{i}");out}
+map(|i|format!("env=a{i},v{i}\n")).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"env=a{i},v{i}");out}
+map(|i|format!("included{i:02}/*\n")).collect( => fold(String::new(),|mutout,i|{let_=writeln!(out,"included{i:02}/*");out}
+ => usePanelRow::{Section,Tool};
+f");usePanelRow::{Section,Tool};ass => f");ass
+[crates/alpheus-launcher/src/tools/catalog/tests/catalog.rs]
+text.push_str(&format!("[[tools.category]]\nname=\"c{i}\"\n") => let_=write!(text,"[[tools.category]]\nname=\"c{i}\"\n"
+map(|i|format!("[[tools.category]]\nname=\"U{i}\"\n")).collect::<String>( => fold(String::new(),|mutout,i|{let_=write!(out,"[[tools.category]]\nname=\"U{i}\"\n");out}
+ => typeFlip=(fn(&mutContext),&'static[&'staticstr]);
+s");typeFlip=(fn(&mutContext),&'static[&'staticstr]);letf => s");letf
+[crates/alpheus-launcher/src/view/panel/tests/launcher.rs]
+ => fncheck(l:&mutLauncher,columns:u16){letb=launcher_layout(columns,49,l.has_modes());fit(l,&b);letrows=draw_in(l,&b);forrin&rows.rows{assert!(r.cells().iter().all(|c|!c.ch.is_control()||c.ch==alpheus_bar::layout::grid::cell::CONT),"{:?}",r.text());assert!(!r.text().contains(['\u{2028}','\u{2029}']),"{:?}",r.text());}assert_no_raw_hostile_characters(&rows);}
+s);}fncheck(l:&mutLauncher,columns:u16){letb=launcher_layout(columns,49,l.has_modes());fit(l,&b);letrows=draw_in(l,&b);forrin&rows.rows{assert!(r.cells().iter().all(|c|!c.ch.is_control()||c.ch==alpheus_bar::layout::grid::cell::CONT),"{:?}",r.text());assert!(!r.text().contains(['\u{2028}','\u{2029}']),"{:?}",r.text());}assert_no_raw_hostile_characters(&rows);}} => s);}}
+[crates/alpheus-lock/tests/guardrails.rs]
+=n).map(|(_,t)|t.clone()).unwrap_or_else(||panic!("{n}"));letc => =n).map_or_else(||panic!("{n}"),|(_,t)|t.clone());letc
+=n).map(|(_,t)|t.clone()).unwrap_or_else(||panic!("{n}"));leta => =n).map_or_else(||panic!("{n}"),|(_,t)|t.clone());leta
+[crates/alpheus-lock/tests/headless_lock.rs]
+(x0+x1)/2 => u32::midpoint(x0,x1)
+let(sway,mutl)=locked("lock-log",1);type_and_enter(&sway,WRONG_PASSWORD);assert!(l.wait_for("authenticationfailed",DELAY));type_and_enter(&sway,FAKE_PASSWORD);assert_eq!(l.exit(DELAY),Some(0));constKNOWN:[&str;9]=["authentication","sessionlocked","covering","painted","checkingapassword","unlocked","thefieldison","hardening:","lockfile:",]; => constKNOWN:[&str;9]=["authentication","sessionlocked","covering","painted","checkingapassword","unlocked","thefieldison","hardening:","lockfile:",];let(sway,mutl)=locked("lock-log",1);type_and_enter(&sway,WRONG_PASSWORD);assert!(l.wait_for("authenticationfailed",DELAY));type_and_enter(&sway,FAKE_PASSWORD);assert_eq!(l.exit(DELAY),Some(0));
+[crates/alpheus-quick/src/details/tests/vpn.rs]
+ => useLine::*;
+ACTIVATED)]));useLine::*;assert_eq!(v.l => ACTIVATED)]));assert_eq!(v.l
+[crates/alpheus-quick/src/panel/tests/quick.rs]
+0,portal:Default::defaul => 0,portal:PortalAsk::defaul
+[crates/alpheus-shield/src/shield/tests/usb.rs]
+0).map(|i|format!("{i}:blockid1234:5678name\"D{i}\"\n")).collect(); => 0).fold(String::new(),|mutout,i|{let_=writeln!(out,"{i}:blockid1234:5678name\"D{i}\"");out});
+4).map(|i|format!("{i}:blockid1234:5678name\"D{i}\"\n")).collect(); => 4).fold(String::new(),|mutout,i|{let_=writeln!(out,"{i}:blockid1234:5678name\"D{i}\"");out});
+[crates/alpheus-sources-dbus/src/session/tests/connected.rs]
+ => constAC9:&str="/org/freedesktop/NetworkManager/ActiveConnection/9";constDISPLAY:&str="/org/freedesktop/UPower/devices/DisplayDevice";
+::Network));constAC9:&str="/org/freedesktop/NetworkManager/ActiveConnection/9";letchanged_a => ::Network));letchanged_a
+::Network));constDISPLAY:&str="/org/freedesktop/UPower/devices/DisplayDevice";letchanged_u => ::Network));letchanged_u
+[crates/alpheus-sources/src/resources/reader/tests.rs]
+d(){fnl => d(){#[expect(clippy::unnecessary_wraps,reason="a`statfs`stand-in:thereader's`Option`signature")]fnl
+n(){fnl => n(){#[expect(clippy::unnecessary_wraps,reason="a`statfs`stand-in:thereader's`Option`signature")]fnl
+s(){fnl => s(){#[expect(clippy::unnecessary_wraps,reason="a`statfs`stand-in:thereader's`Option`signature")]fnl
+; => ;#[expect(clippy::unnecessary_wraps,reason="a`statfs`stand-in:thereader's`Option`signature")]
+[crates/alpheus-sources/src/sound/pipewire/tests.rs]
+letmuted=r#"[{"id":123,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo"},"params":{"Props":[{"channelVolumes":[1.0,1.0],"mute":true}]}}}]"#;structOpenAtTheEnd<'a>{data:&'a[u8],tap:&'aSoundTap,open:Option<SoundState>,}implReadforOpenAtTheEnd<'_>{fnread(&mutself,buf:&mut[u8])->io::Result<usize>{ifself.data.is_empty()&&self.open.is_none(){self.open=Some(self.tap.open());}self.data.read(buf)}} => structOpenAtTheEnd<'a>{data:&'a[u8],tap:&'aSoundTap,open:Option<SoundState>,}implReadforOpenAtTheEnd<'_>{fnread(&mutself,buf:&mut[u8])->io::Result<usize>{ifself.data.is_empty()&&self.open.is_none(){self.open=Some(self.tap.open());}self.data.read(buf)}}letmuted=r#"[{"id":123,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo"},"params":{"Props":[{"channelVolumes":[1.0,1.0],"mute":true}]}}}]"#;
+nodes.push_str(&format!( => let_=write!(nodes,
++i));}n => +i);}n
+inks.push_str(&format!( => et_=write!(links,
++i));}l => +i);}l
+[crates/alpheus-timer/src/focus/tests/timer.rs]
+ => usePhase::*;
+L);usePhase::*;as => L);as
+# The base text holds `=>`, which a pair's old side cannot: a placeholder carries it over two pairs.
+[crates/alpheus-daemon/tests/guardrails_captures.rs]
+grab.find("Some(pending)=QQARROWQQ").expect( => grab.find("ifletSome(pending)=").expect(
+>").expect( => QQARROWQQ").expect(
+[]

@@ -42,6 +42,7 @@ use alpheus_config::panels::toggle_config::ToggleConfig;
 use alpheus_config::{bar::module_id::ModuleId, panels::quick_config::QuickConfig};
 use alpheus_sources::backlight::Reread;
 use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::portal_ask::PortalAsk;
 use alpheus_sources::network::wifi::access_point::AccessPoint;
 use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
 use alpheus_sources::network::wifi::security::Security;
@@ -61,6 +62,7 @@ use alpheus_vocab::quick::night_row::NightRow;
 use std::time::{Duration, Instant};
 
 /// A volume at `percent`, muted or not.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 pub(super) fn a_volume_of(percent: u8, muted: bool) -> Option<Volume> {
     Some(Volume { percent, muted })
 }
@@ -76,6 +78,7 @@ pub(super) fn two_sinks() -> Vec<Sink> {
 }
 
 /// A backlight at `percent`.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 pub(super) fn a_backlight(percent: u8) -> Option<Backlight> {
     Some(Backlight { device: "intel_backlight".into(), percent })
 }
@@ -131,7 +134,7 @@ impl World {
             night: self.night,
             session_builtins: self.builtins,
             session_countdown: self.countdown,
-            portal: Default::default(),
+            portal: PortalAsk::default(),
         }
     }
 }
@@ -442,7 +445,7 @@ fn with_nothing_to_show_the_panel_is_empty() {
         night: None,
         session_builtins: true,
         session_countdown: 0,
-        portal: Default::default(),
+        portal: PortalAsk::default(),
     };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);
     assert!(q.is_empty(&l), "nothing to open: the wiring logs it and opens nothing");
@@ -1192,6 +1195,7 @@ fn backspace_repeats_in_the_password_field_only() {
     assert_eq!(q.key(&l, Key::Backspace, true, t), QuickAction::Nothing, "no field: no repeat");
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 pub(super) fn casque(active: HeadsetMode) -> Option<Headset> {
     Some(Headset { device: 61, label: "CasqueBT".into(), active, hifi: 1, mic: 3 })
 }
@@ -1240,7 +1244,7 @@ fn the_headset_row_shows_under_the_volume_only_with_a_headset() {
 /// stops this file compiling until it is listed here, and listed, its table row must exist.
 macro_rules! rows {
     ($($variant:ident => $index:expr),* $(,)?) => {
-        #[allow(dead_code)]
+        #[expect(dead_code, reason = "never called: its match makes a new `Row` fail to compile")]
         fn row_of(r: Row) -> usize {
             match r {
                 $(Row::$variant => $index),*

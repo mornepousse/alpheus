@@ -44,9 +44,9 @@ pub(super) fn path_string(p: Path<'_>) -> String {
 /// reads (same mapping as the busctl fixtures' `props::busctl`): only these
 /// types are ever decoded.
 pub fn prop(v: &mut Iter<'_>) -> Prop {
-    let int = |n: Option<i64>| n.map(Prop::Int).unwrap_or(Prop::Other);
+    let int = |n: Option<i64>| n.map_or(Prop::Other, Prop::Int);
     match v.arg_type() {
-        ArgType::Boolean => v.get::<bool>().map(Prop::Bool).unwrap_or(Prop::Other),
+        ArgType::Boolean => v.get::<bool>().map_or(Prop::Other, Prop::Bool),
         ArgType::Byte => int(v.get::<u8>().map(i64::from)),
         ArgType::Int16 => int(v.get::<i16>().map(i64::from)),
         ArgType::UInt16 => int(v.get::<u16>().map(i64::from)),
@@ -54,16 +54,16 @@ pub fn prop(v: &mut Iter<'_>) -> Prop {
         ArgType::UInt32 => int(v.get::<u32>().map(i64::from)),
         ArgType::Int64 => int(v.get::<i64>()),
         ArgType::UInt64 => int(v.get::<u64>().and_then(|n| i64::try_from(n).ok())),
-        ArgType::Double => v.get::<f64>().map(Prop::Float).unwrap_or(Prop::Other),
-        ArgType::String => v.get::<&str>().map(|s| Prop::Str(s.to_string())).unwrap_or(Prop::Other),
-        ArgType::ObjectPath => v.get::<Path>().map(|p| Prop::Path(path_string(p))).unwrap_or(Prop::Other),
+        ArgType::Double => v.get::<f64>().map_or(Prop::Other, Prop::Float),
+        ArgType::String => v.get::<&str>().map_or(Prop::Other, |s| Prop::Str(s.to_string())),
+        ArgType::ObjectPath => v.get::<Path>().map_or(Prop::Other, |p| Prop::Path(path_string(p))),
         ArgType::Array => match sig(v).as_deref() {
-            Some("ao") => v.get::<Vec<Path>>().map(|ps| Prop::Paths(ps.into_iter().map(path_string).collect())).unwrap_or(Prop::Other),
-            Some("ay") => v.get::<&[u8]>().map(|b| Prop::Bytes(b.to_vec())).unwrap_or(Prop::Other),
+            Some("ao") => v.get::<Vec<Path>>().map_or(Prop::Other, |ps| Prop::Paths(ps.into_iter().map(path_string).collect())),
+            Some("ay") => v.get::<&[u8]>().map_or(Prop::Other, |b| Prop::Bytes(b.to_vec())),
             Some("aa{sv}") => dicts(v),
             _ => Prop::Other,
         },
-        ArgType::Variant => v.recurse(ArgType::Variant).map(|mut inner| prop(&mut inner)).unwrap_or(Prop::Other),
+        ArgType::Variant => v.recurse(ArgType::Variant).map_or(Prop::Other, |mut inner| prop(&mut inner)),
         _ => Prop::Other,
     }
 }

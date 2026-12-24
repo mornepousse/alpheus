@@ -357,8 +357,8 @@ fn row(v: &Vpn, line: Line, selected: bool) -> Grid {
 
 #[test]
 fn the_detail_lines_are_the_header_the_profiles_and_more() {
-    let v = opened(three(&[(3, ACTIVATED)]));
     use Line::*;
+    let v = opened(three(&[(3, ACTIVATED)]));
     assert_eq!(
         v.lines(&config()),
         [VpnHeader, Separator, VpnProfile(0), VpnProfile(1), VpnProfile(2), Separator, VpnMore],

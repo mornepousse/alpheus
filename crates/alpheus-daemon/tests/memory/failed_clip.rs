@@ -187,9 +187,9 @@ fn failed_module_shown_pss() {
 fn at_rest_no_wakeups_with_failed_units() {
     require_release(cfg!(debug_assertions));
     for subscribe in [true, false] {
+        const REST: Duration = Duration::from_secs(5);
         let toml = format!("{FAILED_ON}[failed]\nsubscribe = {subscribe}\n");
         let r = failed_rig(&format!("failed-rest-{subscribe}"), &toml, 0, 0, true, true);
-        const REST: Duration = Duration::from_secs(5);
         away_from_the_minute(REST);
         let (all, main, dbus, ticks) =
             (r.d.wakeups(), r.d.main_thread_wakeups(), r.d.thread_wakeups("D-Bus").expect("the D-Bus thread"), r.d.cpu_ticks());
@@ -210,6 +210,7 @@ fn at_rest_no_wakeups_with_failed_units() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop), 61 s wait: run with --exact"]
 fn piggyback_costs_no_wakeup() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let toml = "modules = [\"workspaces\", \"window\", \"battery\", \"failed\", \"clock\"]\n[failed]\nsubscribe = false\n";
     let r = failed_rig("failed-piggyback", toml, 0, 0, true, true);
@@ -223,7 +224,6 @@ fn piggyback_costs_no_wakeup() {
     r.sys.wait_until("the piggybacked read", |s| s.calls("Get") > first);
     std::thread::sleep(Duration::from_secs(1));
     assert_eq!(r.sys.calls("Get"), first + 1, "one piggybacked read, no more");
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (all, main, dbus, ticks) =
         (r.d.wakeups(), r.d.main_thread_wakeups(), r.d.thread_wakeups("D-Bus").expect("the D-Bus thread"), r.d.cpu_ticks());
@@ -367,10 +367,10 @@ fn clipboard_launcher_open_and_closed() {
 #[test]
 #[ignore = "headless sway, wtype and wl-clipboard (nix develop)"]
 fn at_rest_no_wakeups_after_copies() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let (sway, d) = clipboard_mem_daemon("clip-rest");
     std::thread::sleep(Duration::from_secs(2));
-    const REST: Duration = Duration::from_secs(5);
     // Before the copies, over their whole span (5 × ≈ 0.3 s) and the rest window: the minute tick
     // never lands inside it, and a stray one-second read timer always does.
     away_from_the_minute(REST + Duration::from_secs(4));

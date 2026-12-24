@@ -53,7 +53,7 @@ pub fn acquire(path: &Path) -> Result<InstanceLock, String> {
         return Err(flock_message(&err, &pid));
     }
     f.set_len(0)
-        .and_then(|_| f.write_all(format!("{}\n", std::process::id()).as_bytes()))
+        .and_then(|()| f.write_all(format!("{}\n", std::process::id()).as_bytes()))
         .map_err(|e| format!("lock: could not write the pid ({})", alpheus_base::log::kind_word(e.kind())))?;
     Ok(InstanceLock { _file: f })
 }

@@ -12,19 +12,18 @@ impl Center {
     /// A token from `identity`'s bucket. A new identity gets a bucket once the full ones are
     /// forgotten and fewer than MAX_BUCKETS remain; otherwise none.
     pub(super) fn take_token(&mut self, identity: &str, now: Instant) -> bool {
-        let i = match self.buckets.iter().position(|b| b.identity == identity) {
-            Some(i) => i,
-            None => {
-                self.buckets.retain_mut(|b| {
-                    b.refill(now);
-                    b.tokens < BUCKET
-                });
-                if self.buckets.len() >= MAX_BUCKETS {
-                    return false;
-                }
-                self.buckets.push(Bucket { identity: identity.to_string(), tokens: BUCKET, since: now });
-                self.buckets.len() - 1
+        let i = if let Some(i) = self.buckets.iter().position(|b| b.identity == identity) {
+            i
+        } else {
+            self.buckets.retain_mut(|b| {
+                b.refill(now);
+                b.tokens < BUCKET
+            });
+            if self.buckets.len() >= MAX_BUCKETS {
+                return false;
             }
+            self.buckets.push(Bucket { identity: identity.to_string(), tokens: BUCKET, since: now });
+            self.buckets.len() - 1
         };
         self.buckets[i].take(now)
     }

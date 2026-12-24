@@ -46,7 +46,7 @@ impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for Client {
 }
 
 impl Dispatch<wl_output::WlOutput, ()> for Client {
-    fn event(state: &mut Self, _: &wl_output::WlOutput, event: wl_output::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+    fn event(state: &mut Self, _: &wl_output::WlOutput, event: wl_output::Event, (): &(), _: &Connection, _: &QueueHandle<Self>) {
         if let wl_output::Event::Mode { flags: WEnum::Value(f), width, height, .. } = event
             && f.contains(wl_output::Mode::Current)
         {

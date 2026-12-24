@@ -42,10 +42,12 @@ pub(super) fn act(v: &[&str]) -> Option<Action> {
 }
 
 /// The managed window, asked for a tab.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn center(tab: &str) -> Option<Action> {
     Some(Action::Center(CenterAsk { tab: Some(tab.into()), then: None }))
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 pub(super) fn argv(v: &[&str]) -> Option<Vec<String>> {
     Some(v.iter().map(|s| s.to_string()).collect())
 }

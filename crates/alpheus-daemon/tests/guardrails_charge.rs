@@ -114,13 +114,21 @@ fn the_charge_limit_logs_fixed_words() {
         "alpheus-quick/details/battery.rs",
         "features/battery/app.rs",
         "features/quick/app/mod.rs",
+        "features/quick/app/act.rs",
+        "features/quick/app/open.rs",
     ] {
         let prod = production_code_without_comments(&file(name));
         // session.rs and the two app.rs have other domains' lines: only the charge limit's are pinned.
         for line in prod.lines().filter(|l| {
             (l.contains("log(") || l.contains("log::write("))
-                && (!matches!(name, "alpheus-sources-dbus/session/connected.rs" | "features/quick/app/mod.rs" | "features/battery/app.rs")
-                    || l.contains("charge limit"))
+                && (!matches!(
+                    name,
+                    "alpheus-sources-dbus/session/connected.rs"
+                        | "features/quick/app/mod.rs"
+                        | "features/quick/app/act.rs"
+                        | "features/quick/app/open.rs"
+                        | "features/battery/app.rs"
+                ) || l.contains("charge limit"))
         }) {
             lines += 1;
             // The one placeholder allowed: `{word}`, bound to the error's fixed word.

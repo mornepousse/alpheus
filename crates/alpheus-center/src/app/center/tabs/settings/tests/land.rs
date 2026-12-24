@@ -7,13 +7,14 @@ use crate::state::item::Item;
 use crate::state::overlay::Overlay;
 use crate::state::overlay::palette::Palette;
 use crate::state::tab::Tab;
+use alpheus_common::backends::power::session_commands::SessionCommands;
 use alpheus_common::settings::keys::KEYS;
 use alpheus_common::settings::keys::page::Page;
 use std::time::Instant;
 
 #[test]
 fn the_palette_lists_every_setting_by_its_label() {
-    let p = palette_entries(&[], &[], &Default::default());
+    let p = palette_entries(&[], &[], &SessionCommands::default());
     for k in KEYS {
         assert!(p.contains(&(k.label.to_string(), Command::Setting(k.path))), "{} missing", k.path);
     }

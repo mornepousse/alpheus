@@ -32,12 +32,11 @@ impl ShieldConfig {
     /// The command printing the blocked devices; empty: none.
     pub fn blocked_argv(&self) -> &[String] {
         const DEFAULT: &[&str] = &["usbguard", "list-devices", "--blocked"];
-        match &self.blocked {
-            Some(v) => v,
-            None => {
-                static OWNED: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-                OWNED.get_or_init(|| DEFAULT.iter().map(|s| s.to_string()).collect())
-            }
+        if let Some(v) = &self.blocked {
+            v
+        } else {
+            static OWNED: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+            OWNED.get_or_init(|| DEFAULT.iter().map(|s| s.to_string()).collect())
         }
     }
 

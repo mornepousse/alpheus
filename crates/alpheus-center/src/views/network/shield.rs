@@ -71,7 +71,7 @@ pub(crate) fn rows(app: &App, rows: &mut Vec<Row>) {
 /// Draws the line of the blocked device `id` on row `y` (item `i`): `vid:pid  name`, the whole row
 /// clickable (Enter and a click allow it).
 // It takes more arguments than clippy's default limit allows.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub(crate) fn draw_device(
     buf: &mut Buffer,
     body: Rect,

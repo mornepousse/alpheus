@@ -250,7 +250,7 @@ fn the_content_is_centred() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| count(s, rgb(r.fg)) > 200), "no clock: {:?}", l.log());
     let shot = sway.screenshot("HEADLESS-1").unwrap();
     let (x0, y0, x1, y1) = ink_box(&shot).expect("some ink");
-    let cx = (x0 + x1) / 2;
+    let cx = u32::midpoint(x0, x1);
     assert!(cx.abs_diff(shot.width / 2) <= 2, "ink box {x0},{y0}..{x1},{y1} is not centred across");
     // Down: the field's solid popup_bg rectangle sits at the box's top plus the stack's field_y. The box
     // is 438x295 and field_y 187 at the default fonts (hard-coded as the scale-2 test hard-codes its
@@ -393,11 +393,6 @@ fn a_wrong_password_says_so_and_stays_locked() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop, --features fake-auth)"]
 fn the_password_never_reaches_the_log() {
-    let (sway, mut l) = locked("lock-log", 1);
-    type_and_enter(&sway, WRONG_PASSWORD);
-    assert!(l.wait_for("authentication failed", DELAY));
-    type_and_enter(&sway, FAKE_PASSWORD);
-    assert_eq!(l.exit(DELAY), Some(0));
     // Every line is one of the locker's own messages: a line carrying typed text (a key, a
     // character, a length) is none of them.
     const KNOWN: [&str; 9] = [
@@ -411,6 +406,12 @@ fn the_password_never_reaches_the_log() {
         "hardening: ",
         "lock file: ",
     ];
+
+    let (sway, mut l) = locked("lock-log", 1);
+    type_and_enter(&sway, WRONG_PASSWORD);
+    assert!(l.wait_for("authentication failed", DELAY));
+    type_and_enter(&sway, FAKE_PASSWORD);
+    assert_eq!(l.exit(DELAY), Some(0));
     for line in l.log() {
         let message = line.strip_prefix("alpheus-lock: ").unwrap_or(&line);
         assert!(KNOWN.iter().any(|k| message.starts_with(k)), "an unexpected log line: {line:?}");

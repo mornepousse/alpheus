@@ -40,7 +40,7 @@ fn owner_changed(name: &str, old: &str, new: &str) -> Signal {
 
 /// The id of the latest call equal to `call`.
 fn id(out: &FakeOutbox, call: &Call) -> CallId {
-    out.calls.iter().rev().find(|(_, c)| c == call).map(|(id, _)| *id).unwrap_or_else(|| panic!("never asked: {call:?}"))
+    out.calls.iter().rev().find(|(_, c)| c == call).map_or_else(|| panic!("never asked: {call:?}"), |(id, _)| *id)
 }
 
 fn get_all(unique: &str) -> Call {
@@ -85,6 +85,7 @@ fn loaded(m: &mut Mpris, out: &mut FakeOutbox, name: &str, unique: &str, props: 
     m.answer(out, who, Ok(Reply::Text(name.rsplit('.').next().unwrap_or_default().into())));
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn view(playing: bool, title: &str) -> Option<MediaView> {
     Some(MediaView { playing, title: title.into() })
 }

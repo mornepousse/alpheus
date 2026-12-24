@@ -19,6 +19,7 @@ use crate::wire::lines::MAX_LINE;
 use crate::wire::value::yes_no;
 use origin::Origin;
 use row::Row;
+use std::fmt::Write as _;
 
 /// The most apps `settings apps` lists.
 pub const MAX_APPS: usize = 32;
@@ -126,7 +127,7 @@ fn decode_row(line: &str) -> Result<Row, String> {
 /// One app name per line, each once, at most `MAX_APPS`.
 pub fn encode_apps(apps: &[String]) -> Result<String, String> {
     check_apps(apps.iter().map(String::as_str))?;
-    Ok(apps.iter().map(|a| format!("{a}\n")).collect())
+    Ok(apps.iter().flat_map(|a| [a.as_str(), "\n"]).collect())
 }
 
 pub fn decode_apps(body: &str) -> Result<Vec<String>, String> {
@@ -164,7 +165,7 @@ pub fn quote(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\u{c}' => out.push_str("\\f"),
             '\r' => out.push_str("\\r"),
-            c if c.is_control() => out.push_str(&format!("\\u{:04X}", c as u32)),
+            c if c.is_control() => _ = write!(out, "\\u{:04X}", c as u32),
             c => out.push(c),
         }
     }

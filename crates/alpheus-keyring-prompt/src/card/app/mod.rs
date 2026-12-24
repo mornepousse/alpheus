@@ -163,7 +163,7 @@ impl<W: Wire + 'static> App<W> {
     fn arm_grace(&mut self) -> bool {
         self.remove(Token::Grace);
         let Some(handle) = &self.handle else { return false };
-        let inserted = handle.insert_source(Timer::from_duration(GRACE), |_, _, shell: &mut Shell<App<W>>| {
+        let inserted = handle.insert_source(Timer::from_duration(GRACE), |_, (), shell: &mut Shell<App<W>>| {
             shell.driver.grace = None;
             if shell.driver.asking().is_none() {
                 shell.driver.unmap();
@@ -300,15 +300,13 @@ pub fn serve(bus: Bus, limit: Duration) -> i32 {
             before.apply(effect, now);
         }
         if before.card {
-            match shell::connect(App::new(), NAMESPACE) {
-                Ok((event_loop, shell)) => return with_card(event_loop, shell, keyring, before),
-                // No compositor: the prompt is answered "no", as if cancelled, and the bus served on.
-                Err(_) => {
-                    keyring.answer(In::Answered(Answer::Cancelled), None, &mut effects);
-                    before.card = false;
-                    continue;
-                }
+            if let Ok((event_loop, shell)) = shell::connect(App::new(), NAMESPACE) {
+                return with_card(event_loop, shell, keyring, before);
             }
+            // No compositor: the prompt is answered "no", as if cancelled, and the bus served on.
+            keyring.answer(In::Answered(Answer::Cancelled), None, &mut effects);
+            before.card = false;
+            continue;
         }
         if !keyring.wire.connected() {
             log("bus lost");

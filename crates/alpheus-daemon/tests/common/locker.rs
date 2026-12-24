@@ -4,8 +4,6 @@
 //! takes from its own `Sway`. Not a module of `common` (whose `mod.rs` sits at its size ceiling): a
 //! test declares it with `#[path]`.
 
-#![allow(dead_code)]
-
 use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState};
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::reexports::client::globals::registry_queue_init;

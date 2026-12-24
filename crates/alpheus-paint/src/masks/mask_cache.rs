@@ -25,13 +25,12 @@ impl MaskCache {
     /// The mask for `radius` logical px at `scale` (stroke: one logical px), made on first use.
     pub fn get(&mut self, radius: u32, scale: i32) -> &CornerMask {
         let e = scale.max(1);
-        let i = match self.masks.iter().position(|(key, _)| *key == (radius, e)) {
-            Some(i) => i,
-            None => {
-                let phys = radius.saturating_mul(e as u32).min(MAX_MASK_RADIUS);
-                self.masks.push(((radius, e), CornerMask::new(phys, (e as u32).min(phys))));
-                self.masks.len() - 1
-            }
+        let i = if let Some(i) = self.masks.iter().position(|(key, _)| *key == (radius, e)) {
+            i
+        } else {
+            let phys = radius.saturating_mul(e as u32).min(MAX_MASK_RADIUS);
+            self.masks.push(((radius, e), CornerMask::new(phys, (e as u32).min(phys))));
+            self.masks.len() - 1
         };
         &self.masks[i].1
     }

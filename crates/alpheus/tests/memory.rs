@@ -149,7 +149,7 @@ impl Tui {
                 Ok(())
             });
         }
-        #[allow(clippy::zombie_processes)] // reaped by pid: `wait` or the drop (waitpid)
+        #[expect(clippy::zombie_processes, reason = "reaped by pid: `wait` or the drop (waitpid)")]
         let child = command.spawn().expect("the alpheus binary");
         let pid = child.id() as i32;
         drop(command); // the slave's copies close here: only the child holds the pty open

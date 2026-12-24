@@ -1,0 +1,14 @@
+# The three biggest files of `alpheus-quick` cut by subject (2026-12-24): the guards that list the
+# Wi-Fi detail's files name each new file beside `rows.rs`.
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs crates/alpheus-daemon/tests/guardrails_secret.rs]
+"alpheus-quick/details/wifi/rows.rs", => "alpheus-quick/details/wifi/rows.rs", "alpheus-quick/details/wifi/listing.rs", "alpheus-quick/details/wifi/state.rs", "alpheus-quick/details/wifi/connect/mod.rs", "alpheus-quick/details/wifi/connect/keys.rs", "alpheus-quick/details/wifi/connect/typing.rs",
+# The Bluetooth detail's new files after `step.rs`: all of them in the no-panic guard, the two that
+# now hold its log lines (`calls.rs`, `timing.rs`) in the log guard.
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs]
+"alpheus-quick/details/bt/step.rs", => "alpheus-quick/details/bt/step.rs", "alpheus-quick/details/bt/calls.rs", "alpheus-quick/details/bt/detail.rs", "alpheus-quick/details/bt/pairing.rs", "alpheus-quick/details/bt/rows.rs", "alpheus-quick/details/bt/timing.rs",
+# The quick panel's model's new files after `pace.rs`, in the no-panic and the secret guards.
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs crates/alpheus-daemon/tests/guardrails_secret.rs]
+"alpheus-quick/panel/quick/pace.rs", => "alpheus-quick/panel/quick/pace.rs", "alpheus-quick/panel/quick/commands.rs", "alpheus-quick/panel/quick/due.rs", "alpheus-quick/panel/quick/setters.rs", "alpheus-quick/panel/quick/view.rs",
+[crates/alpheus-daemon/tests/guardrails_quick_bt.rs]
+"alpheus-quick/details/bt/step.rs", => "alpheus-quick/details/bt/step.rs", "alpheus-quick/details/bt/calls.rs", "alpheus-quick/details/bt/timing.rs",
+[]

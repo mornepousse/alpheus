@@ -5,7 +5,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Leaves"), docs/decisions.md ("Asks between features travel as an `Out`").
 
-use super::Open;
+use super::open::Open;
 use alpheus_vocab::shield::shield_ask::ShieldAsk;
 use alpheus_vocab::shield::shield_view::ShieldView;
 

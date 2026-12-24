@@ -8,7 +8,6 @@ use crate::pixels::rect::Rect;
 /// How an output shows its buffer: the eight turns and mirrors of `wl_output`, under the protocol's
 /// names. The glue turns the protocol's value into this one (`screencopy::transform_of`), so the
 /// frame's maths name no protocol.
-#[allow(non_camel_case_types)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Transform {
     Normal,

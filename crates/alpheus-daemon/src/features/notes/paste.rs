@@ -119,16 +119,13 @@ impl App {
             let mut pipe: &std::fs::File = file.as_ref();
             app.notes_guarded("paste", |app| app.notes_paste_read(&mut pipe, &mut buffer)).unwrap_or(PostAction::Remove)
         });
-        match inserted {
-            Ok(token) => {
-                if let Some(open) = self.notes.open.as_mut() {
-                    open.paste = Some((handle, token));
-                }
+        if let Ok(token) = inserted {
+            if let Some(open) = self.notes.open.as_mut() {
+                open.paste = Some((handle, token));
             }
-            Err(_) => {
-                log("notes: paste failed (no loop)");
-                self.notes_say("paste failed");
-            }
+        } else {
+            log("notes: paste failed (no loop)");
+            self.notes_say("paste failed");
         }
     }
 

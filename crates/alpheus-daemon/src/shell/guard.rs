@@ -4,6 +4,7 @@
 
 use alpheus_base::log::write as log;
 
+#[expect(clippy::single_match_else, reason = "`Err(_)` shows the panic payload is never bound; a guardrail reads it")]
 fn guarded_with<R>(what: &str, f: impl FnOnce() -> R, log: &mut dyn FnMut(&str)) -> Option<R> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
         Ok(r) => Some(r),

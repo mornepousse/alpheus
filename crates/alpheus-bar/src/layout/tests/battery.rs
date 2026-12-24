@@ -87,6 +87,10 @@ fn a_charging_battery_is_green_under_icons_and_full() {
 
 #[test]
 fn a_coarse_peripheral_is_hidden_unless_low_or_critical() {
+    fn s2(laptop: Option<Battery>, peripherals: Vec<Peripheral>) -> Feed<PowerState> {
+        Feed::Ready(PowerState { laptop, peripherals, ..Default::default() })
+    }
+
     // 2026-10-05: BatteryLevel not None means Percentage is not to
     // be trusted (UPower's own words). Default `[battery] coarse = "low"`:
     // hidden, except Low/Critical (`low`), shown as the bare icon in the
@@ -104,10 +108,6 @@ fn a_coarse_peripheral_is_hidden_unless_low_or_critical() {
         ("\u{f008b} 93% \u{f030c} 80% \u{f037d}".into(), "aaaaa......ww".into()),
         "a coarse Low peripheral keeps its place after a real one"
     );
-
-    fn s2(laptop: Option<Battery>, peripherals: Vec<Peripheral>) -> Feed<PowerState> {
-        Feed::Ready(PowerState { laptop, peripherals, ..Default::default() })
-    }
 }
 
 #[test]

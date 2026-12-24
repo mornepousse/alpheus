@@ -12,15 +12,16 @@ impl Launcher {
         self.proc_marks.clear();
         self.rank();
         match kept {
-            Some(id) => match self.results.iter().position(|h| self.identity(h.source).as_ref() == Some(&id)) {
-                Some(at) => self.selected = at,
-                // The highlighted process is gone from the new read: nothing is selected, rather
-                // than whatever row slid into its place.
-                None => {
+            Some(id) => {
+                if let Some(at) = self.results.iter().position(|h| self.identity(h.source).as_ref() == Some(&id)) {
+                    self.selected = at;
+                } else {
+                    // The highlighted process is gone from the new read: nothing is selected,
+                    // rather than whatever row slid into its place.
                     self.proc_lost = true;
                     self.selected = self.selected.min(self.results.len().saturating_sub(1));
                 }
-            },
+            }
             None if self.proc_lost => self.selected = self.selected.min(self.results.len().saturating_sub(1)),
             None => self.selected = 0,
         }

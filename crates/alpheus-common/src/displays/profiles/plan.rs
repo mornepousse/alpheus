@@ -42,15 +42,14 @@ impl Planner<'_> {
     fn reference_to(&self, r: &str) -> Result<String, String> {
         let outs = self.outs;
         let fits: Vec<usize> = (0..outs.len()).filter(|&i| outs[i].is(r)).collect();
-        match fits.as_slice() {
-            [one] => Ok(format!("#{one}")),
-            _ => {
-                let screens = &self.p.screens;
-                let named: Vec<usize> = (0..screens.len()).filter(|&k| screens[k].description == r).collect();
-                match named.as_slice() {
-                    [k] => self.found[*k].map(|i| format!("#{i}")).ok_or_else(|| "two screens look the same".to_string()),
-                    _ => Err("two screens look the same".to_string()),
-                }
+        if let [one] = fits.as_slice() {
+            Ok(format!("#{one}"))
+        } else {
+            let screens = &self.p.screens;
+            let named: Vec<usize> = (0..screens.len()).filter(|&k| screens[k].description == r).collect();
+            match named.as_slice() {
+                [k] => self.found[*k].map(|i| format!("#{i}")).ok_or_else(|| "two screens look the same".to_string()),
+                _ => Err("two screens look the same".to_string()),
             }
         }
     }

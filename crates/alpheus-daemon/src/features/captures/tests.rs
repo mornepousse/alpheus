@@ -5,7 +5,7 @@
 /// notification server is not reachable from a unit test.
 #[test]
 fn a_refused_capture_sends_the_flows_ignored_notice() {
-    let source = include_str!("app.rs");
+    let source = include_str!("app/flow.rs");
     let start = source.find("    pub(crate) fn capture_begin(").expect("capture_begin");
     let body = &source[start..start + source[start..].find("\n    }\n").expect("its end")];
     let refused = body.find("self.capture.flow.begin(job)").expect("the flow refuses");

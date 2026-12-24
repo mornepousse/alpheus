@@ -41,6 +41,7 @@ fn host(name: &str) -> (Host, FakeOutbox, Proc) {
 }
 
 /// A well-behaved KDE-like item's answers; the bus driver's for the rest.
+#[expect(clippy::unnecessary_wraps, reason = "a fake bus: the `Result` signature `settle` calls")]
 fn nimbus(call: &Call) -> Result<Reply, CallError> {
     Ok(match call {
         Call::Get { property: Property::Item(p), .. } => Reply::Prop(match p {

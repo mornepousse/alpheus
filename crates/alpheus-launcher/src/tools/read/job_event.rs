@@ -71,18 +71,17 @@ pub fn run_job(
         }
         // A folder's names are delivered as a choices read's lines: the level, its token check and
         // its drawing are the same. Never the folder or a name in a note.
-        Job::Folder { entry, dir, token } => match alpheus_base::files::images::list(&dir, alpheus_base::files::images::MAX_FILES) {
-            Ok(listing) => {
+        Job::Folder { entry, dir, token } => {
+            if let Ok(listing) = alpheus_base::files::images::list(&dir, alpheus_base::files::images::MAX_FILES) {
                 if listing.cut {
                     let n = listing.names.len();
                     note(&format!("tools: folder cut, {n} kept"));
                 }
                 JobEvent::Choices { entry, token, lines: listing.names, failed: false }
-            }
-            Err(_) => {
+            } else {
                 note("tools: folder read failed");
                 JobEvent::Choices { entry, token, lines: Vec::new(), failed: true }
             }
-        },
+        }
     }
 }

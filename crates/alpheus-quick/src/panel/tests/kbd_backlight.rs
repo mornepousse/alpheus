@@ -15,6 +15,7 @@ use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// A keyboard backlight at `level` of `max`.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn a_kbd(level: u8, max: u8) -> Option<Kbd> {
     Some(Kbd { device: "tpacpi::kbd_backlight".into(), level, max })
 }

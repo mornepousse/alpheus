@@ -80,6 +80,10 @@ fn whats_of(a: &QuickAction) -> Vec<String> {
 
 #[test]
 fn every_quick_command_stays_on_the_allowlist() {
+    const UUID_HOME: &str = "11111111-2222-4333-8444-555555555555";
+    const UUID_SAVED: &str = "33333333-4444-4555-8666-777777777777";
+    const UUID_VPN_1: &str = "00000000-0000-4000-8000-000000000001";
+    const UUID_VPN_2: &str = "00000000-0000-4000-8000-000000000002";
     let config = QuickConfig {
         keep_awake: ToggleConfig { toggle: vec!["fake-keep-awake".into()], state: String::new() },
         night_light: ToggleConfig { toggle: vec!["fake-night".into(), "--toggle".into()], state: String::new() },
@@ -173,8 +177,6 @@ fn every_quick_command_stays_on_the_allowlist() {
     }
     // The Wi-Fi row and its detail, the radio on and off, a network of every
     // kind; every key on every pick (twice), every press of every cell with every button (twice).
-    const UUID_HOME: &str = "11111111-2222-4333-8444-555555555555";
-    const UUID_SAVED: &str = "33333333-4444-4555-8666-777777777777";
     let ap = |s: &str, strength: u8, security: Security| AccessPoint { ssid: s.as_bytes().to_vec(), strength, security };
     let wifi_state = |enabled: bool| WifiState {
         enabled,
@@ -199,6 +201,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         stale: false,
     };
     for enabled in [true, false] {
+        const UUID_NEW: &str = "22222222-3333-4444-8555-666666666666";
         let fresh_wifi = || {
             let mut q = fresh();
             q.set_wifi(Some(wifi_state(enabled)), t);
@@ -252,7 +255,6 @@ fn every_quick_command_stays_on_the_allowlist() {
             }
         }
         // The password field, then a failure with the profile nmcli made: `--ask`, then the cleanup.
-        const UUID_NEW: &str = "22222222-3333-4444-8555-666666666666";
         let mut q = opened.clone();
         q.wifi.pick = alpheus_quick::details::wifi::pick::Pick::Network(b"Bureau-Test".to_vec());
         record(q.key(&live, Key::Enter, false, t));
@@ -274,8 +276,6 @@ fn every_quick_command_stays_on_the_allowlist() {
     }
     // The VPN row and its detail with one profile of each kind, active or not; every
     // key on every pick (twice), every press of every cell with every button (twice).
-    const UUID_VPN_1: &str = "00000000-0000-4000-8000-000000000001";
-    const UUID_VPN_2: &str = "00000000-0000-4000-8000-000000000002";
     let vpn_state = |active: bool| VpnState {
         profiles: vec![
             VpnProfile { uuid: UUID_VPN_1.into(), name: "VPN-Test-1".into(), kind: VpnKind::Plugin, last_used: 10, asks: false },
@@ -373,7 +373,7 @@ fn every_quick_command_stays_on_the_allowlist() {
     ];
     for c in &calls {
         // one row per allowed command.
-        #[allow(clippy::match_same_arms)]
+        #[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
         let ok = match c.split(' ').collect::<Vec<_>>().as_slice() {
             ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", n] => percent(n, 0),
             ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@" | "@DEFAULT_AUDIO_SOURCE@", "toggle"] => true,

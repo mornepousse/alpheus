@@ -16,7 +16,7 @@ use ratatui::style::{Modifier, Style};
 
 /// The two buttons of a small box on row `y`: `no` (Cancel) then `yes`, the focused one filled.
 /// `yes_enabled` false greys `yes` out (the Keep box's countdown has not started).
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 fn buttons(buf: &mut Buffer, inner: Rect, y: u16, no: &str, yes: &str, yes_focused: bool, yes_enabled: bool, app: &App, hits: &mut HitMap) {
     let th = &app.theme;
     let on = th.filled();

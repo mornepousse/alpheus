@@ -1,6 +1,7 @@
 //! Tests of the journal entries' parser.
 
 use crate::diagnostics::journal::*;
+use std::fmt::Write as _;
 
 const FIXTURE: &[u8] = include_bytes!("../../../tests/fixtures/diag-journal.jsonl");
 
@@ -55,7 +56,10 @@ fn a_partial_last_line_is_ignored() {
 
 #[test]
 fn more_than_max_keeps_the_first_and_says_so() {
-    let lines: String = (0..5).map(|i| format!("{{\"__CURSOR\":\"c{i}\",\"MESSAGE\":\"m{i}\"}}\n")).collect();
+    let lines: String = (0..5).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "{{\"__CURSOR\":\"c{i}\",\"MESSAGE\":\"m{i}\"}}");
+        out
+    });
     let (entries, more) = parse_entries(lines.as_bytes(), 3);
     assert!(more);
     assert_eq!(entries.iter().map(|e| e.cursor.as_str()).collect::<Vec<_>>(), ["c0", "c1", "c2"]);

@@ -52,7 +52,7 @@ pub fn cell_under(x: f64, y: f64, scale: i32, advance_phys: f32, row_height: u32
 /// pointer must be resolved against that same refitted frame, never the raw one (the two drift at
 /// scale 3, where the logical rounding leaves px over). The popups and the launcher box both hit-test
 /// through here. (`cell_and_eighth_under_fitted` also tells where in its row the pointer is.)
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "the pointer, the scale and the frame's measures a hit test needs")]
 pub fn cell_under_fitted(
     x: f64,
     y: f64,
@@ -72,7 +72,7 @@ pub fn cell_under_fitted(
 /// largest `k` such that a row nudged `k` eighths starts at or above the pointer's physical pixel
 /// row, the painter's own rounding (`floor(k * row_height / 8)`), so a click lands on the row drawn
 /// under it.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "the pointer, the scale and the frame's measures a hit test needs")]
 pub fn cell_and_eighth_under_fitted(
     x: f64,
     y: f64,

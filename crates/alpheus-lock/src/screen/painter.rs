@@ -98,7 +98,7 @@ impl Painter {
 
 /// `text` in one row of `fonts`, centred across the surface at `y` (physical px): painted into a
 /// scratch row (`Fonts::paint`, on bar_bg) then copied.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 fn line(fonts: &mut Fonts, roles: &Roles, px: &mut [u8], (w, h): (u32, u32), y: u32, row: u32, scale: i32, text: &str, style: Style) {
     let cells = text_width(text);
     if cells == 0 || row == 0 {
@@ -121,7 +121,7 @@ fn field_size(text: &mut Fonts, text_row: u32, scale: i32) -> (u32, u32) {
 }
 
 /// The field (a pixel-framed box: dots, or a message) and Caps Lock under it, on the active output.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 fn draw_band(text: &mut Fonts, roles: &Roles, px: &mut [u8], size: (u32, u32), st: &Stack, text_row: u32, scale: i32, view: &View) {
     let Some(show) = view.field else { return };
     let mut content = Grid::empty(FIELD_CELLS);
@@ -154,7 +154,7 @@ fn draw_band(text: &mut Fonts, roles: &Roles, px: &mut [u8], size: (u32, u32), s
 }
 
 /// Copies `src` (`sw` × `sh`) into `dst` at (x, y), clipped.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub fn blit(dst: &mut [u8], dw: u32, dh: u32, src: &[u8], sw: u32, sh: u32, x: u32, y: u32) {
     let cols = sw.min(dw.saturating_sub(x)) as usize * 4;
     for row in 0..sh.min(dh.saturating_sub(y)) as usize {
@@ -168,7 +168,7 @@ pub fn blit(dst: &mut [u8], dw: u32, dh: u32, src: &[u8], sw: u32, sh: u32, x: u
 
 /// Like `blit`, premultiplied "over" an opaque surface: the box's transparent corners keep what is
 /// under them.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub fn blit_over(dst: &mut [u8], dw: u32, dh: u32, src: &[u8], sw: u32, sh: u32, x: u32, y: u32) {
     let cols = sw.min(dw.saturating_sub(x)) as usize * 4;
     let over = |s: u8, d: u8, a: u8| (u32::from(s) + u32::from(d) * (255 - u32::from(a)) / 255).min(255) as u8;

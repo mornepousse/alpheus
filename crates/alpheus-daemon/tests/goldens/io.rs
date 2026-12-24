@@ -1,8 +1,9 @@
 //! What the golden tests share (harness §3): where the goldens live, the record switch, the
 //! placeholders and the line diff. A judge file: `crates/alpheus-arch/golden/` is the judge's.
 
-#![allow(dead_code)]
+#![allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 /// `crates/alpheus-arch/golden/`.
@@ -31,7 +32,7 @@ pub fn normalise(bytes: &[u8], runtime: &Path, pid: u32) -> String {
             '\n' => text.push_str("\\n"),
             '\t' => text.push_str("\\t"),
             '\\' => text.push_str("\\\\"),
-            c if c.is_control() => text.push_str(&format!("\\x{:02x}", c as u32)),
+            c if c.is_control() => _ = write!(text, "\\x{:02x}", c as u32),
             c => text.push(c),
         }
     }
@@ -78,7 +79,7 @@ pub fn diff(name: &str, want: &str, got: &str) -> Option<String> {
     for k in 0..w.len().max(g.len()) {
         let (a, b) = (w.get(k).copied().unwrap_or("<none>"), g.get(k).copied().unwrap_or("<none>"));
         if a != b {
-            out.push_str(&format!("  line {}:\n    golden {a}\n    now    {b}\n", k + 1));
+            let _ = write!(out, "  line {}:\n    golden {a}\n    now    {b}\n", k + 1);
         }
     }
     Some(out)

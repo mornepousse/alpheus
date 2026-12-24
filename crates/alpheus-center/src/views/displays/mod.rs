@@ -109,7 +109,7 @@ pub fn draw_profiles(buf: &mut Buffer, body: Rect, y: u16, focused: bool, app: &
 
 /// The night light's row: `Night light  ‹ auto ›`, `‹ on until 07:12 ›`, `in use` (dim), or what the
 /// daemon refused to do, in the error colour.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub fn draw_night(buf: &mut Buffer, body: Rect, y: u16, i: usize, focused: bool, app: &App, hits: &mut HitMap, rail: bool) {
     let th = &app.theme;
     let lx = body.x + 2;

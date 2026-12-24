@@ -25,11 +25,18 @@ use alpheus_vocab::power::charge::Charge;
 use alpheus_vocab::power::power_state::PowerState;
 use alpheus_vocab::privacy::capture::Capture;
 use alpheus_vocab::privacy::indicator::Indicator;
+use std::fmt::Write as _;
 use std::time::{Duration, Instant};
 
 /// The `[hooks]` table with the given keys set, each to a command named after it.
 fn config_with(keys: &[&str]) -> HooksConfig {
-    let text = format!("[hooks]\n{}", keys.iter().map(|k| format!("{k} = [\"hook-{k}\"]\n")).collect::<String>());
+    let text = format!(
+        "[hooks]\n{}",
+        keys.iter().fold(String::new(), |mut out, k| {
+            let _ = writeln!(out, "{k} = [\"hook-{k}\"]");
+            out
+        })
+    );
     alpheus_config::bar::bar_config::BarConfig::from_text(&text).unwrap().hooks
 }
 

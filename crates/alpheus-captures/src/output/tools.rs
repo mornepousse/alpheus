@@ -74,12 +74,11 @@ pub fn start(exec: &dyn Executor, tool: Tool, template: &[String], files: &ToolF
         Tool::Annotate => None,
         Tool::Ocr => Some(output.as_path()),
     };
-    match exec.spawn_watched(program, &args, stdout) {
-        Ok(child) => Some(child),
-        Err(_) => {
-            files.remove();
-            None
-        }
+    if let Ok(child) = exec.spawn_watched(program, &args, stdout) {
+        Some(child)
+    } else {
+        files.remove();
+        None
     }
 }
 

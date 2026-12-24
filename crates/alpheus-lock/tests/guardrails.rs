@@ -158,7 +158,7 @@ fn the_secret_scanners_bite() {
 #[test]
 fn the_secret_types_cannot_be_printed() {
     let files = sources();
-    let file = |n: &str| files.iter().find(|(p, _)| p == n).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{n}"));
+    let file = |n: &str| files.iter().find(|(p, _)| p == n).map_or_else(|| panic!("{n}"), |(_, t)| t.clone());
     // The buffer itself is the common one: its file is scanned as well as the lock's.
     let common =
         |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret").join(n)).unwrap();
@@ -336,7 +336,7 @@ fn a_released_keyboard_is_held_not_dropped() {
 fn the_short_deadline_is_a_test_build_only() {
     let gate = "#[cfg(any(test, feature = \"fake-auth\"))]";
     let files = sources();
-    let file = |n: &str| files.iter().find(|(p, _)| p == n).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{n}"));
+    let file = |n: &str| files.iter().find(|(p, _)| p == n).map_or_else(|| panic!("{n}"), |(_, t)| t.clone());
     let auth = file("auth/child/children.rs");
     let at = code("auth/child/children.rs", &auth).find("pub fn with_deadline(").expect("with_deadline");
     assert!(code("auth/child/children.rs", &auth)[..at].trim_end().ends_with(gate), "with_deadline is gated");
@@ -399,7 +399,7 @@ fn buffers_sized_from_the_output(prod: &str) -> Vec<String> {
     for (at, _) in prod.match_indices("create_buffer(") {
         let args = prod[at + "create_buffer(".len()..].split(", wl_shm").next().unwrap_or("");
         let head = &prod[..at];
-        let fn_name = head.rfind("fn ").map(|f| head[f + 3..].split('(').next().unwrap_or("")).unwrap_or("");
+        let fn_name = head.rfind("fn ").map_or("", |f| head[f + 3..].split('(').next().unwrap_or(""));
         let ok = args.starts_with("1, 1, ")
             || args.starts_with("want.0 as i32, want.1 as i32")
             || (fn_name == "paint_whole_output" && args.starts_with("pw as i32, ph as i32"));

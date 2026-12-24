@@ -17,6 +17,7 @@ use crate::displays::plan::Plan;
 use crate::displays::profiles::placed;
 use crate::displays::scale::Scale;
 use crate::displays::step::Step;
+use std::fmt::Write as _;
 use std::time::Instant;
 
 /// How a placement choice reads in the panel's Placement field.
@@ -60,7 +61,7 @@ pub fn placement_labels(outs: &[Output]) -> Vec<String> {
             (Some(_), Placement::Relative { relation, reference, align }) => {
                 let mut s = format!("{} {}", relation.label(), label_of(outs, &labels, &reference));
                 if align != Align::Start {
-                    s.push_str(&format!(", {}", align.label(relation)));
+                    let _ = write!(s, ", {}", align.label(relation));
                 }
                 s
             }

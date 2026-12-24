@@ -68,7 +68,7 @@ pub(super) fn wanted(domains: &[Domain]) -> bool {
 /// `charge_limit`: `[battery] charge_limit`; with it (and the battery domain) the thread keeps
 /// UPower's limit through one acting connection, polled beside the bus while a call is in flight,
 /// and `charge_tap` is the panel's word to it. Unset: no connection, no source of wake-up, nothing.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "each domain's tap and callback, each optional on its own")]
 pub fn start(
     domains: Vec<Domain>,
     wifi: Option<Arc<WifiTap>>,

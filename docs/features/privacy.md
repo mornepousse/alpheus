@@ -86,7 +86,7 @@ Five files in `crates/alpheus-daemon/src/features/privacy/`, and the graph in
 - `mod.rs`: the model, pure. `GraphNode` and `GraphLink` are the graph, `capture` turns it into a
   `Capture` (`Indicator`s for the microphone, camera and screen), and `Privacy` merges it with the
   video devices, the compositor and alpheus's own recording (`set_recording`, fed by
-  `features/captures/app.rs`), applies the ignore list, the 0.5 s off-delay and the hold of a
+  `features/captures/app/record.rs`), applies the ignore list, the 0.5 s off-delay and the hold of a
   compositor's release, and draws the popup (`render`). Time is passed in, never read.
 - `app.rs`: the wiring on `App`. `privacy_feed` reads each sound or compositor message before the bar
   keeps it; `privacy_changed` redraws the bar, follows the popup and syncs the timer;

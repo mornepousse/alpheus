@@ -9,6 +9,7 @@ use crate::exec::executor::{Executor, MAX_INPUT};
 use crate::exec::fake;
 use crate::exec::system::{SystemExecutor, env_ok, exited, group_target, signal_group_and_pid, spawn_detached};
 use crate::exec::watched::Watched;
+use std::fmt::Write as _;
 use std::io::Read;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
@@ -308,7 +309,7 @@ fn run_with_stdin_file_waits_on_the_pidfd_without_polling() {
 /// `spawn` shows up as a jump of (about) N, held for as long as the N
 /// children run.
 fn thread_count() -> usize {
-    std::fs::read_dir("/proc/self/task").map(|d| d.count()).unwrap_or(0)
+    std::fs::read_dir("/proc/self/task").map_or(0, |d| d.count())
 }
 
 /// The old implementation (`std::thread::spawn` + `child.wait()`) kept
@@ -320,9 +321,9 @@ fn thread_count() -> usize {
 /// would add N persistent threads, far past this margin.
 #[test]
 fn spawn_leaves_no_thread_for_the_lifetime_of_the_children() {
+    const N: usize = 50;
     let e = exec();
     let before = thread_count();
-    const N: usize = 50;
     for _ in 0..N {
         e.spawn("sleep", &["2"]).unwrap();
     }
@@ -636,7 +637,13 @@ fn capture_survives_a_poisoned_lock() {
 fn capture_stops_at_the_caps() {
     let lines = exec().capture("sh", &["-c", "i=0; while :; do i=$((i+1)); echo \"l$i\"; done"], limits(5000)).unwrap();
     assert_eq!(lines.end, CaptureEnd::Capped);
-    assert_eq!(String::from_utf8(lines.stdout).unwrap(), (1..=10).map(|i| format!("l{i}\n")).collect::<String>());
+    assert_eq!(
+        String::from_utf8(lines.stdout).unwrap(),
+        (1..=10).fold(String::new(), |mut out, i| {
+            let _ = writeln!(out, "l{i}");
+            out
+        })
+    );
     let bytes = exec().capture("sh", &["-c", "while :; do printf xxxxxxxx; done"], limits(5000)).unwrap();
     assert_eq!((bytes.stdout.len(), bytes.end), (1024, CaptureEnd::Capped));
 }
@@ -1069,7 +1076,7 @@ const LEFT_GROUP_FILE: &str = "ALPHEUS_TEST_LEFT_GROUP_FILE";
 /// It starts a helper in its group and a sleeper in a group of its own, joins that group, writes its
 /// pid and waits to be killed (ten seconds at most, should nobody).
 #[test]
-#[allow(clippy::zombie_processes)] // killed with this program (PDEATHSIG), which is killed by its handle
+#[expect(clippy::zombie_processes, reason = "killed with this program (PDEATHSIG), which is killed by its handle")]
 fn left_group_program_entry() {
     let Some(file) = std::env::var_os(LEFT_GROUP_FILE).map(std::path::PathBuf::from) else { return };
     let sleeper = |own_group: bool| {

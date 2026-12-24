@@ -167,7 +167,7 @@ fn the_unicode_tables_keep_their_licence_notice() {
 }
 
 fn row_of(symbol: &str) -> (Line<'static>, Line<'static>) {
-    rows(Set::Unicode).find(|(_, e, _)| e.symbol == symbol).map(|(_, e, f)| (e, f)).unwrap_or_else(|| panic!("{symbol:?} is not a row"))
+    rows(Set::Unicode).find(|(_, e, _)| e.symbol == symbol).map_or_else(|| panic!("{symbol:?} is not a row"), |(_, e, f)| (e, f))
 }
 
 #[test]

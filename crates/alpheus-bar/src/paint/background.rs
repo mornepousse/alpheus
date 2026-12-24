@@ -56,7 +56,7 @@ pub fn underline_blocks(px: &mut [u8], width: u32, height: u32, roles: &Roles) {
 /// - two logical px of line, just above the bar's bottom border; `accent` instead under the
 ///   active workspace (the `Style::ACTIVE` cells);
 /// - the one logical px bottom line in the border colour across the bar.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub fn underline_lines(
     px: &mut [u8],
     width: u32,

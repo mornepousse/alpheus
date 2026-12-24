@@ -1,6 +1,7 @@
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
 use crate::state::launcher::Launcher;
+use crate::tools::binds::cut::Cut;
 use crate::tools::nav::row_id::RowId;
 use crate::view::box_layout::{BOX_COLUMNS, BoxLayout, blank, launcher_layout, panel_room, tools_layout};
 use crate::view::click::{Click, hit};
@@ -13,6 +14,7 @@ use alpheus_bar::layout::grid::tint::Tint;
 use alpheus_bar::widgets::boxed::{Boxed, Shape, ShapeKind};
 use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_paint::border::frame_ink::FrameInk;
+use std::fmt::Write as _;
 
 use alpheus_surface::keys::key::Key;
 
@@ -680,8 +682,8 @@ fn the_band_covers_both_lines_of_a_row() {
 pub(in crate::view) fn many_categories() -> String {
     let mut text = String::from("[tools]\nbuiltins = false\n");
     for k in 0..16 {
-        text.push_str(&format!("[[tools.category]]\nname = \"Category {k:02}\"\n"));
-        text.push_str(&format!("[[tools.entry]]\nname = \"Entry {k:02}\"\ncategory = \"Category {k:02}\"\nrun = [\"x\"]\n"));
+        let _ = write!(text, "[[tools.category]]\nname = \"Category {k:02}\"\n");
+        let _ = write!(text, "[[tools.entry]]\nname = \"Entry {k:02}\"\ncategory = \"Category {k:02}\"\nrun = [\"x\"]\n");
     }
     text
 }
@@ -1283,7 +1285,7 @@ pub(in crate::view) fn three_groups() -> Binds {
         files: vec!["config.conf".into(), "keys.conf".into()],
         not_understood: 0,
         found: true,
-        cut: Default::default(),
+        cut: Cut::default(),
     }
 }
 

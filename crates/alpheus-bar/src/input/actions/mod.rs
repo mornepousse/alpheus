@@ -108,12 +108,12 @@ fn open_tab(bar: &Bar, m: ModuleId) -> Option<Action> {
 
 /// The control center with no tab, the managed window as it opens: the `quick` button's right click.
 /// `[actions] open_tab` as given when set, its `{tab}` the home tab.
-fn open_center(bar: &Bar) -> Option<Action> {
+fn open_center(bar: &Bar) -> Action {
     let set = &bar.config.actions.open_tab;
     if set.is_empty() {
-        return Some(Action::Center(CenterAsk { tab: None, then: None }));
+        return Action::Center(CenterAsk { tab: None, then: None });
     }
-    Some(Action::Run(set.iter().map(|a| substitute(a, &[("{tab}", "home")])).collect()))
+    Action::Run(set.iter().map(|a| substitute(a, &[("{tab}", "home")])).collect())
 }
 
 /// The popup a press of `b` on `target` toggles: a left press on its module's zone. `quick`:
@@ -139,7 +139,7 @@ pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action>
         // One rule (docs/features/bar.md): the left click is the module's popup when it applies (no
         // command), else its tab; the right click is its tab, never a mute.
         (_, Button::Left) if popup_applies(bar, m) => None,
-        (ModuleId::Quick, Button::Right) => open_center(bar),
+        (ModuleId::Quick, Button::Right) => Some(open_center(bar)),
         (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
         (m, Button::Left | Button::Right) => open_tab(bar, m),
         // The sink's mute, with or without the quick panel.

@@ -25,13 +25,14 @@ impl Resident {
                         p.stop();
                     }
                 }
-                Effect::Start(request) => match Prompt::start(&self.prompt_bin, &request) {
-                    Ok(p) => self.prompt = Some(p),
-                    Err(_) => {
+                Effect::Start(request) => {
+                    if let Ok(p) = Prompt::start(&self.prompt_bin, &request) {
+                        self.prompt = Some(p);
+                    } else {
                         log("prompt failed");
                         todo.extend(self.agent.on_prompt_exit(PromptOutcome::Failed));
                     }
-                },
+                }
             }
         }
         self.channel.flush();

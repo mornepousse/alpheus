@@ -483,6 +483,7 @@ impl BubbleSurface {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alpheus_config::notify::notifications_config::NotificationsConfig;
 
     /// A close, then the batch over: Some(reopen).
     fn close(c: &mut Closes, keys: &[(u32, u32)]) -> Option<bool> {
@@ -528,7 +529,7 @@ mod tests {
         use alpheus_session_bus::wire::messages::testing::FakeOutbox;
         use alpheus_vocab::notify::{incoming::Incoming, urgency::Urgency};
         let mut out = FakeOutbox::default();
-        let mut n = Notifications::start(&mut out, alpheus_notify::notify::center::Center::new(&Default::default(), false));
+        let mut n = Notifications::start(&mut out, alpheus_notify::notify::center::Center::new(&NotificationsConfig::default(), false));
         if held {
             n.answer(out.calls[0].0, Ok(Reply::RequestName(1)));
         }

@@ -35,46 +35,32 @@
 //! See: docs/ARCHITECTURE.md ("Entry points", "Threads"), docs/tour.md, docs/cli.md (the exit
 //! codes and the lock), docs/measurements.md (the per-source figures).
 
-use super::feed::{after_dispatch, messages, on_message};
+use super::feed::on_message;
 use super::mail::Mail;
 use super::shield::resolve_shield;
-use super::wanted::{Wanted, camera_wanted, keyboard_wanted, resources_period, sound_scope, wanted_for};
-use super::windows_feed::after_dispatch_windows;
-use crate::features::captures::SelectOut;
+use super::wanted::{Wanted, resources_period};
 use crate::features::launcher::launcher_scan_mail;
 use crate::lock;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::glue::{launcher_socket_outcome, watch_launcher_socket};
 use crate::shell::socket::server::Server;
-use crate::sources;
 use crate::wayland::App;
-use alpheus_bar::state::modules::needs::needs_of;
-use alpheus_bar::state::{bar::Bar, msg::Msg};
+use alpheus_bar::state::msg::Msg;
 use alpheus_base::sys::clock::{self, LocalTime};
 use alpheus_base::sys::nonblocking::NonBlocking;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::system::SystemExecutor;
 use alpheus_common::launcher_ipc;
-use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::settings::mode_setting::{ModeSetting, effective_mode};
-use alpheus_common::theme::settings::resolved::resolve_dir;
-use alpheus_common::theme::settings::source::ThemeSource;
+use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
+use alpheus_common::{paths, process::shutdown};
 use alpheus_config::wallpaper::WallpaperConfig;
 use alpheus_config::{bar::bar_config::BarConfig, modules::resources::ResourcesConfig};
-use alpheus_paint::fonts::Fonts;
 use alpheus_sources::resources::reader;
 use alpheus_sources::resources::reader::roots::Roots;
 use alpheus_sources::sound::pipewire::scope::Scope;
-use alpheus_sources_dbus::wire::domain::Domain;
-// `Scheme`: calloop's `Mode` is already in scope.
-use alpheus_common::theme::mode::Mode as Scheme;
-use alpheus_common::theme::roles::Roles;
-use alpheus_common::{paths, process::shutdown};
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken, channel};
-use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
-use smithay_client_toolkit::reexports::client::globals::registry_queue_init;
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -82,10 +68,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
-
-/// The idle rounds in a row that skip the wait, so a callback that keeps queueing itself cannot
-/// spin the loop.
-const MAX_IDLE_SPINS: u8 = 8;
 
 static STOP: AtomicBool = AtomicBool::new(false);
 static FINISHED: AtomicBool = AtomicBool::new(false);
@@ -155,71 +137,7 @@ pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig, O
     (config, warnings, launcher.wallpaper, warning)
 }
 
-/// The `[wallpaper]` the start uses: launcher.toml's, with the saved launcher values over it when
-/// there are any (the file's own warning was said by `settings`; a saved value that does not pass is
-/// named by its key).
-fn wallpaper_over_saved(directory: &Path, settings: &crate::features::settings::SettingsApp, plain: WallpaperConfig) -> WallpaperConfig {
-    if settings.saved.launcher.is_empty() {
-        return plain;
-    }
-    let path = alpheus_config::launcher::launcher_config::config_path(directory);
-    let (launcher, _, stale) = alpheus_config::launcher::launcher_config::LauncherConfig::load_over(&path, &settings.saved.launcher);
-    for s in &stale {
-        log(&format!("settings: a saved setting was not applied: {}", s.key));
-    }
-    launcher.wallpaper
-}
-
-/// The theme: theme.toml, the mode in effect (`portal`: the portal's word in mode
-/// auto, None before it answers or without one) and the colour files, through the shared resolver.
-/// Startup and every reload (`App::theme_changed`) go through `resolve_dir`. Warnings: one line each.
-pub fn theme(directory: &Path, saved: &ThemeSaved, portal: Option<Scheme>) -> (ThemeSettings, Roles, Vec<String>) {
-    let (settings, resolved) = resolve_dir(directory, saved, || portal);
-    let lines = resolved.lines();
-    (settings, resolved.roles, lines)
-}
-
-/// "catppuccin, dark", "wallpaper, light (auto)": the theme in effect, for the log.
-pub fn describe(settings: &ThemeSettings, mode: Scheme) -> String {
-    let source = match &settings.source {
-        ThemeSource::Preset(name) => *name,
-        ThemeSource::Wallpaper => "wallpaper",
-    };
-    let mode = match mode {
-        Scheme::Dark => "dark",
-        Scheme::Light => "light",
-    };
-    let auto = if settings.mode == ModeSetting::Auto { " (auto)" } else { "" };
-    format!("{source}, {mode}{auto}")
-}
-
 use alpheus_base::log::write as log;
-
-/// The Wayland connection closed gently (EPIPE on write, ECONNRESET on read
-/// — the socket closing), rather than with a real protocol error. That is
-/// what BOTH a clean end of session (log out, compositor restart — the
-/// Hyprland signature changes) AND a crashing compositor
-/// produce: nothing, on the client side, tells the two apart. The daemon
-/// never reconnects on its own in either case (it's the session, through
-/// the compositor's startup file, that relaunches it): treating them the same
-/// way, as an ordinary end of session, keeps an external supervisor from
-/// reading an ordinary restart or logout as a sign of failure.
-///
-/// `calloop` sometimes nests a source's error inside another (seen in practice: an `OtherError`
-/// wrapping the original `IoError`), so the real system error is not always first in the chain. It
-/// is looked for by following `source()` all the way down, not only at the top.
-fn end_of_session(e: &(dyn std::error::Error + 'static)) -> bool {
-    let mut current = Some(e);
-    while let Some(error) = current {
-        if let Some(io) = error.downcast_ref::<io::Error>()
-            && matches!(io.kind(), io::ErrorKind::BrokenPipe | io::ErrorKind::ConnectionReset)
-        {
-            return true;
-        }
-        current = error.source();
-    }
-    false
-}
 
 pub fn run() -> Ending {
     // First: a panic anywhere, any thread, logs its place, never its message (private text).
@@ -310,112 +228,13 @@ fn limit_malloc_arenas() {
     }
 }
 
-/// Reads bar.toml, the saved settings over it, and the theme (warnings logged, the theme line too).
-fn load_settings() -> Loaded {
-    let config_dir = paths::config_dir();
-    let (config, warnings, wallpaper, bar_warning) = settings(&config_dir);
-    for a in &warnings {
-        log(a);
-    }
-    let (settings, config) = crate::features::settings::SettingsApp::at_start(config, &paths::state_dir());
-    let wallpaper = wallpaper_over_saved(&config_dir, &settings, wallpaper);
-    // No portal yet (the portal is followed once the loop runs): mode auto starts dark.
-    let (theme_settings, roles, theme_warnings) = theme(&config_dir, &settings.saved.theme, None);
-    for a in &theme_warnings {
-        log(a);
-    }
-    log(&format!("theme: {}", describe(&theme_settings, effective_mode(theme_settings.mode, None))));
-    Loaded { config, theme_settings, roles, theme_warnings, wallpaper, settings, bar_warning }
-}
-
-impl Plan {
-    fn of(config: &BarConfig) -> Plan {
-        Plan {
-            seconds: clock::has_seconds(&config.clock.format) || clock::has_seconds(&config.clock.date),
-            want: wanted_for(needs_of(&config.modules, &config.osd).or(config.auto.needs())),
-            scope: sound_scope(&config.modules, &config.osd),
-            privacy: camera_wanted(&config.modules),
-            keyboard: keyboard_wanted(&config.modules, &config.osd),
-            camera_roots: (config.privacy.dev_dir.clone(), config.privacy.proc_dir.clone()),
-            resources_config: config.resources.clone(),
-        }
-    }
-}
-
-/// Fonts, the Wayland connection, the app and its event loop, with the mail channel's two ends
-/// (the receiver is returned to be inserted by `insert_core_sources`). None: the reason is logged
-/// and `run` returns 1.
-fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel::Channel<Mail>)> {
-    let Loaded { config, theme_settings, roles, theme_warnings, wallpaper: _, settings, bar_warning } = loaded;
-    // cosmic-text parses fonts with rayon: one thread is enough for a bar,
-    // instead of one thread per core kept around for the whole session.
-    // SAFETY: no other thread exists yet (sources and the guard start after).
-    unsafe { std::env::set_var("RAYON_NUM_THREADS", "1") };
-    let fonts = load_fonts(&config)?;
-    let conn = match Connection::connect_to_env() {
-        Ok(c) => c,
-        Err(e) => {
-            log(&format!("no Wayland session: {word}", word = alpheus_base::log::error_word(&e)));
-            return None;
-        }
-    };
-    let (globals, file) = match registry_queue_init::<App>(&conn) {
-        Ok(x) => x,
-        Err(e) => {
-            log(&format!("Wayland registry: {word}", word = alpheus_base::log::error_word(&e)));
-            return None;
-        }
-    };
-    let qh = file.handle();
-    // The bar's tints and shape follow `module_colors` and `style` from its first paint (`Bar::new`
-    // starts at none and flat).
-    let mut bar = Bar::new(config);
-    bar.module_colors = theme_settings.module_colors;
-    bar.style = theme_settings.style;
-    let mut state = match App::new(&globals, &qh, bar, theme_settings, roles, fonts, exec.clone()) {
-        Ok(e) => e,
-        Err(m) => {
-            log(&m);
-            return None;
-        }
-    };
-    (state.theme.warnings, state.settings) = (theme_warnings, settings);
-    state.config_errors = alpheus_notify::config_errors::ConfigErrorsApp::new(bar_warning);
-    let event_loop: EventLoop<'static, App> = match EventLoop::try_new() {
-        Ok(b) => b,
-        Err(e) => {
-            log(&format!("event loop: {word}", word = alpheus_base::log::error_word(&e)));
-            return None;
-        }
-    };
-    let handle = event_loop.handle();
-    state.loop_handle = Some(handle.clone());
-    state.map_displays(crate::features::displays::Out::Nothing);
-    crate::features::clipboard::start_line(state.clipboard.as_ref(), state.bar.config.clipboard.enabled);
-    state.clipboard_attach_at_start();
-    if WaylandSource::new(conn.clone(), file).insert(handle.clone()).is_err() {
-        log("Wayland source: could not insert");
-        return None;
-    }
-    let (tx, rx) = channel::channel::<Mail>();
-    state.mail = Some(tx.clone());
-    Some((Core { handle, event_loop, qh, conn, tx, state }, rx))
-}
-
-/// The bar's fonts, a warning logged; None (logged) when none can be loaded.
-fn load_fonts(config: &BarConfig) -> Option<Fonts> {
-    let (fonts, warning) = Fonts::load(&config.font, config.height).inspect_err(|m| log(m)).ok()?;
-    warning.inspect(|a| log(a));
-    Some(fonts)
-}
-
 /// The clock's source: one wakeup per display change (a minute, or a second if the format shows
 /// one), never more. It fires at once; `SettingsApp::clock` holds it and arms it again when a
 /// format changes the period.
 pub(crate) fn clock_source(handle: &LoopHandle<'static, App>, seconds: bool) -> Option<RegistrationToken> {
     let timer = Timer::immediate();
     handle
-        .insert_source(timer, move |_, _, state: &mut App| {
+        .insert_source(timer, move |_, (), state: &mut App| {
             let (h, nanos) = LocalTime::now();
             on_message(state, Msg::Clock(h), || h); // never consulted: Msg::Clock is not "from the compositor"
             // A timed do-not-disturb's end, by the wall clock (suspend).
@@ -432,11 +251,12 @@ pub(crate) fn clock_source(handle: &LoopHandle<'static, App>, seconds: bool) -> 
 /// The loop's own sources: the mail channel and the resources timer when shown (the clock is armed
 /// by `run`, in `SettingsApp::clock`). False: one was refused (logged).
 fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<Mail>, plan: &Plan) -> bool {
+    use crate::shell::guard::guarded;
     // Each callback (channel, clock) only raises the `dirty` flag (see `DeferredRedraw`): neither one draws. A burst of several
     // messages (e.g. niri, which sends several at once) handled in the same `dispatch()` pass thus redraws only once, after the
     // `while` loop, instead of once per message. A `Msg::Compositor` among them also raises `WindowsFeed`'s flag, fed to an open
     // launcher at most once the same way (`after_dispatch_windows`, below the loop).
-    let mail = handle.insert_source(rx, |ev, _, state: &mut App| match ev {
+    let mail = handle.insert_source(rx, |ev, (), state: &mut App| match ev {
         channel::Event::Msg(Mail::Bar(m)) => state.on_bar_message(m),
         channel::Event::Msg(m @ (Mail::Catalog { .. } | Mail::Files(..) | Mail::Entries { .. } | Mail::Preview(..))) => {
             launcher_scan_mail(state, m);
@@ -449,13 +269,13 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         }
         channel::Event::Msg(Mail::Shield(m)) => {
             let (watched, quick) = (state.theme.watch.as_ref().is_some_and(|w| w.shield_armed()), state.popup.quick().is_some());
-            let out = state.shield.as_mut().map(|s| s.mail(m, watched, quick, std::time::Instant::now()));
-            out.into_iter().for_each(|out| state.map_shield(out));
+            let Some(out) = state.shield.as_mut().map(|s| s.mail(m, watched, quick, std::time::Instant::now())) else { return };
+            state.map_shield(out);
         }
         channel::Event::Msg(Mail::Capture(m)) => state.capture_mail(m),
         channel::Event::Msg(Mail::Wallpaper(m)) => {
-            let out = crate::shell::guard::guarded("mail", || state.wallpaper.mail(m, &state.shm, state.exec.as_ref()));
-            out.into_iter().for_each(|out| state.map_wallpaper(out));
+            let Some(out) = guarded("mail", || state.wallpaper.mail(m, &state.shm, state.exec.as_ref())) else { return };
+            state.map_wallpaper(out);
         }
         channel::Event::Msg(Mail::Stop) | channel::Event::Closed => state.stop = true,
     });
@@ -475,7 +295,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
             &plan.resources_config,
         );
         let period = resources_period(&plan.resources_config);
-        let r = handle.insert_source(Timer::immediate(), move |_, _, state: &mut App| {
+        let r = handle.insert_source(Timer::immediate(), move |_, (), state: &mut App| {
             // A change of `show` or `disk_mounts` from the control center: the reader is rebuilt on this timer.
             if let Some(config) = state.settings.reader.take() {
                 reader.reconfigure(&config);
@@ -489,114 +309,6 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         }
     }
     true
-}
-
-/// The modules that live on the loop: the theme watch, the camera watch, the tray, media,
-/// notifications, the mode file and the portal; the theme is resolved once more last. The order
-/// matters (see the comments, and the guardrail on the startup theme).
-fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan) {
-    let want = &plan.want;
-    // Hot reload of the theme: one inotify fd, no thread, no timer.
-    crate::watch::app::start(state, handle);
-    // The camera devices: an inotify fd and one scan, only with `privacy`.
-    if plan.privacy {
-        crate::features::privacy::camera_app::start(state, handle, &plan.camera_roots.0, &plan.camera_roots.1);
-    }
-    // The tray, the first client of the one session bus; the others join it.
-    state.start_tray(want.tray);
-    // The media module, on the session bus, which the portal joins next.
-    state.start_media(want.media);
-    // The user manager's failed-units count, on the same connection.
-    if want.failed && state.bar.config.failed.user_units {
-        state.start_failed(true);
-    } else {
-        state.failed_user_never();
-    }
-    // The notifications server: do-not-disturb as it was left, then the name requested on
-    // the session bus (shared with the media module and the portal).
-    if want.notifications {
-        let out = state.dnd.load(alpheus_common::local_time::unix_secs());
-        state.map_dnd(out);
-    }
-    // The focus timer as it was left (nothing without `timer` in `modules`): its chip, even idle,
-    // and its deadline; with the loop handle made, whatever `notifications` is.
-    state.timer_load(crate::features::timer::app::unix_ms());
-    state.start_notifications(want.notifications);
-    // A capture's private file left by a daemon that was killed mid-copy.
-    alpheus_captures::output::remove_stale(&paths::runtime_dir().join("alpheus"));
-    // The mode file for the TUI: $XDG_RUNTIME_DIR/alpheus/mode, nothing when unset.
-    state.theme.mode_runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
-    // mode = "auto": the portal on the session bus (shared with the media
-    // module) when the tray is off. Never a second connection, never a retry.
-    state.follow_portal_if_auto();
-    // Written now, once the mode is known: dark until the portal answers (then rewritten).
-    state.publish_mode();
-    // One more resolve, last: a file matugen wrote between the first read and the watch being
-    // armed (or half-written at the first read) is picked up now, and from here on the watch sees
-    // everything. After `start_tray` and `follow_portal_if_auto`, never before: earlier, the
-    // portal start would see no bus and give up for the whole session. Idempotent: no repaint when
-    // the roles are equal, warnings deduplicated.
-    state.theme_changed();
-}
-
-/// The threads that feed the loop: compositor, sound and D-Bus, each only when wanted.
-fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec: &Arc<dyn Executor>) {
-    let want = &plan.want;
-    let tx_compositor = tx.clone();
-    sources::compositor::start(alpheus_common::process::compositor::detect(|k| std::env::var_os(k)), plan.keyboard, move |e| {
-        tx_compositor.send(Mail::Bar(Msg::Compositor(e))).is_ok()
-    });
-    if want.sound {
-        let tx = tx.clone();
-        // Shared with the quick panel: the loop keeps a clone (`App::quick.sound_tap`).
-        let tap = Arc::new(alpheus_sources::sound::pipewire::tap::SoundTap::new(plan.privacy));
-        state.quick.sound_tap = Some(tap.clone());
-        alpheus_sources::sound::session::start(exec.clone(), plan.scope, tap, move |s| tx.send(Mail::Bar(Msg::Sound(s))).is_ok());
-    }
-    if !want.dbus.is_empty() {
-        let tx = tx.clone();
-        // The quick panel's Wi-Fi: the loop asks the D-Bus thread through this tap, two fds at rest, no thread, no timer (the panel and the network domain only).
-        if state.quick_enabled() && want.dbus.contains(&Domain::Network) {
-            match alpheus_sources_dbus::nm::wifi::wifi_tap::WifiTap::new() {
-                Ok(t) => state.quick.wifi_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no Wi-Fi tap ({word})", word = alpheus_base::log::error_word(&e))),
-            }
-            // The VPN row and detail: read on the network domain, with the Wi-Fi's.
-            match alpheus_sources_dbus::nm::vpn::vpn_tap::VpnTap::new() {
-                Ok(t) => state.quick.vpn_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no VPN tap ({word})", word = alpheus_base::log::error_word(&e))),
-            }
-        }
-        // The Bluetooth row and detail, the same way as the Wi-Fi tap above.
-        if state.quick_enabled() && want.dbus.contains(&Domain::Bluetooth) {
-            match alpheus_sources_dbus::bluetooth::bt_tap::BtTap::new() {
-                Ok(t) => state.quick.bt_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no Bluetooth tap ({word})", word = alpheus_base::log::error_word(&e))),
-            }
-        }
-        // The battery detail's button: the keeper's tap, only with `charge_limit = true` and the panel.
-        state.battery.make_tap(state.bar.config.battery.charge_limit, state.quick_enabled());
-        // The failed-units count's word (`failed-refresh`), only with its domain.
-        if want.dbus.contains(&Domain::Units) {
-            match alpheus_sources_dbus::session::taps::units_tap::UnitsTap::new() {
-                Ok(t) => state.units_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("failed: no units tap ({word})", word = alpheus_base::log::error_word(&e))),
-            }
-        }
-        let tx_read = tx.clone();
-        alpheus_sources_dbus::session::start::start(
-            want.dbus.clone(),
-            state.quick.wifi_tap.clone(),
-            state.quick.bt_tap.clone(),
-            state.quick.vpn_tap.clone(),
-            state.units_tap.clone(),
-            alpheus_sources_dbus::session::session_options::SessionOptions::of(&state.bar.config),
-            state.bar.config.battery.charge_limit,
-            state.battery.tap(),
-            move |s| messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),
-            move || tx_read.send(Mail::Bar(Msg::UnitsRead)).is_ok(),
-        );
-    }
 }
 
 /// Guard thread: waits for a signal without running, asks the loop to
@@ -617,80 +329,15 @@ fn start_guard(signals: libc::sigset_t, tx: channel::Sender<Mail>) -> bool {
     true
 }
 
-/// Whether the loop goes on: no stop was asked and no change asked the daemon to start again.
-fn keeps_running(stop: bool, settings: &crate::features::settings::SettingsApp) -> bool {
-    !stop && !settings.restart
-}
-
-/// How `run` ends: a failed loop is an exit code for the supervisor, a requested restart is the
-/// daemon starting itself again, unless a stop was asked or the session ended meanwhile.
-fn ending(dispatch_failure: bool, restart: bool, stopped: bool) -> Ending {
-    if restart && !dispatch_failure && !stopped { Ending::Restart } else { Ending::Exit(exit_code(dispatch_failure)) }
-}
-
-/// How long the next dispatch may wait: not at all while an idle callback is queued (calloop runs
-/// only the idles queued before its `dispatch_idles`, and a blocking `dispatch(None)` would leave
-/// one queued by the last pass until the next event), at most `MAX_IDLE_SPINS` times in a row.
-fn dispatch_timeout(idle_queued: bool, spins: &mut u8) -> Option<Duration> {
-    if idle_queued && *spins < MAX_IDLE_SPINS {
-        *spins += 1;
-        Some(Duration::ZERO)
-    } else {
-        *spins = 0;
-        None
-    }
-}
-
-/// Dispatches until a stop or a restart is asked, or the loop fails: whether it failed, and whether
-/// the session ended.
-fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &QueueHandle<App>) -> (bool, bool) {
-    let mut dispatch_failure = false;
-    let mut session_ended = false;
-    let mut spins = 0;
-    while keeps_running(state.stop, &state.settings) {
-        if let Err(e) = event_loop.dispatch(dispatch_timeout(state.bus.idle_queued(), &mut spins), state) {
-            if end_of_session(&e) {
-                log(&format!("end of session: {word}", word = alpheus_base::log::error_word(&e)));
-                session_ended = true;
-            } else {
-                log(&format!("loop: {word}", word = alpheus_base::log::error_word(&e)));
-                dispatch_failure = true;
-            }
-            break;
-        }
-        after_dispatch(state);
-        after_dispatch_windows(state);
-        // The deferred draws first: a draw that panics has its fail path seen by this pass's keyboard request.
-        // A launcher draw that found both buffers busy, done now if one was released.
-        state.launcher_guarded("deferred draw", |app| {
-            if app.launcher.as_ref().is_some_and(|o| o.redraw_due()) {
-                app.launcher_redraw();
-            }
-        });
-        state.notes_guarded("deferred draw", |app| app.notes.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
-        state.select_guarded("deferred draw", |app| {
-            app.select.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height);
-            SelectOut::Nothing
-        });
-        state.pick_guarded("deferred draw", |app| app.pick.after_dispatch(&mut app.fonts, &app.roles, app.bar.config.height));
-        state.notify_pass();
-        // The asks of the pass, the keyboard's request, the paint; then the answers owners read themselves.
-        drop(crate::shell::host::settle(state, App::route_answers));
-        // What the settle itself changed (a panel it opened, a bubble it acted on): one more pass,
-        // not the next event's.
-        state.notify_pass();
-        // Outside the dispatch: a released keyboard's last reference (`retired`).
-        state.popup.drain_retired();
-        // After the whole batch (so any `output_destroyed` paired with a
-        // `closed` of this same batch has already run): places the bar
-        // back on outputs `closed` marked for restoration and that are
-        // still known now (see `App::restore_pending`'s doc).
-        state.restore_pending(qh);
-    }
-    (dispatch_failure, session_ended)
-}
-
+mod build;
+mod pass;
+pub mod read;
+mod start;
 pub mod stop;
+use build::build_app;
+use pass::{ending, main_loop};
+use read::load_settings;
+use start::{start_modules, start_sources};
 use stop::{exit_code, shut_down, shutdown_grace};
 
 #[cfg(test)]

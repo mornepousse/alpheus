@@ -7,6 +7,7 @@ use crate::tools::tools_config::ToolsConfig;
 use crate::wallpaper::WallpaperConfig;
 use alpheus_base::files::testing::TempDir;
 use alpheus_common::temp_path::TempPath;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 /// The configuration reference's `launcher.toml` block (the one holding the Tools menu's keys)
@@ -404,7 +405,10 @@ fn read_config_logs_the_notes() {
     let dir = std::env::temp_dir().join(format!("alpheus-host-notes-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let text: String = (0..17).map(|i| format!("[[tools.category]]\nname = \"c{i}\"\n")).collect();
+    let text: String = (0..17).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "[[tools.category]]\nname = \"c{i}\"\n");
+        out
+    });
     std::fs::write(dir.join("launcher.toml"), text).unwrap();
     for _ in 0..2 {
         let mut lines = Vec::new();

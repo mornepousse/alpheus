@@ -76,7 +76,7 @@ impl Painted {
     }
 
     pub(super) fn mid(&self, col: u16) -> u32 {
-        (self.edge(col) + self.edge(col + 1)) / 2
+        u32::midpoint(self.edge(col), self.edge(col + 1))
     }
 }
 
@@ -116,7 +116,7 @@ fn islands_corners_are_rounded_and_blocks_bordered() {
         let bg = background(BarStyle::Islands, 0.8, ModuleColors::Icons, &groups);
         let s = Painted::new(&mut p, &Grid::empty(COLUMNS), &roles, &bg, scale, DEFAULT_HEIGHT);
         let (x0, x1) = (s.edge(1), s.edge(4));
-        let (xc, side) = ((x0 + x1) / 2, 8 * s.e);
+        let (xc, side) = (u32::midpoint(x0, x1), 8 * s.e);
         let (top, bottom) = (blocks::ISLAND_INSET * s.e, s.h - blocks::ISLAND_INSET * s.e);
         for y in (0..top).chain(bottom..s.h) {
             assert_eq!(s.at(xc, y), CLEAR, "scale {scale}: row {y}, the inset band above or below the block");
@@ -590,7 +590,7 @@ fn muted_cells_in_pills_are_the_ink_halfway_to_the_fill() {
             let y = DEFAULT_HEIGHT * s.e / 2;
             let muted = rgb(s.at(s.mid(6), y));
             for (k, (m, (i, f))) in muted.into_iter().zip(rgb(opaque(ink)).into_iter().zip(rgb(opaque(fill)))).enumerate() {
-                let half = (i32::from(i) + i32::from(f)) / 2;
+                let half = i32::midpoint(i32::from(i), i32::from(f));
                 assert!((i32::from(m) - half).abs() <= 1, "{style:?} scale {scale}: channel {k} = {m}, halfway {half}");
                 assert!(m >= i.min(f) && m <= i.max(f), "{style:?} scale {scale}: channel {k} between ink and fill");
             }

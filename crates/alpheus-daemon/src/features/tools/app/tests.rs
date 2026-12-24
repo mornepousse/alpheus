@@ -28,6 +28,7 @@ use alpheus_launcher::tools::diag::subnet::Subnet;
 use alpheus_launcher::tools::nav::counts::Counts;
 use alpheus_launcher::tools::nav::state_job::StateJob;
 use alpheus_launcher::tools::read::job_event::{JobEvent, run_job};
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
@@ -616,7 +617,7 @@ fn the_wallpaper_folder_is_the_configured_directory() {
 /// `RealFiles` behind a count of the reads, per path.
 struct Counted<'a> {
     real: &'a RealFiles,
-    reads: std::cell::RefCell<Vec<PathBuf>>,
+    reads: RefCell<Vec<PathBuf>>,
 }
 
 impl Files for Counted<'_> {
@@ -647,7 +648,7 @@ fn a_glue_load_reads_through_real_files_only_once() {
     let home_s = home.to_string_lossy().into_owned();
     let var = |k: &str| (k == "HOME").then(|| std::ffi::OsString::from(&home_s));
     let real = RealFiles { home: Some(home.to_path_buf()) };
-    let files = Counted { real: &real, reads: Default::default() };
+    let files = Counted { real: &real, reads: RefCell::default() };
     let b = load_binds(Some(&mango()), var, &[], &files);
     assert!(b.found);
     let combos: Vec<&str> = b.binds.iter().map(|x| x.combo.as_str()).collect();
@@ -656,12 +657,12 @@ fn a_glue_load_reads_through_real_files_only_once() {
     assert_eq!(reads.len(), 3, "each file once, the cycle back to the root not followed: {reads:?}");
 
     // `binds_files` instead of the default place, `~/` expanded.
-    let files = Counted { real: &real, reads: Default::default() };
+    let files = Counted { real: &real, reads: RefCell::default() };
     let b = load_binds(Some(&mango()), var, &["~/extra.conf".to_string()], &files);
     assert_eq!((b.binds.len(), files.reads.borrow().len()), (1, 1));
 
     // Another compositor reads nothing.
-    let files = Counted { real: &real, reads: Default::default() };
+    let files = Counted { real: &real, reads: RefCell::default() };
     let niri = Compositor::Niri { socket: PathBuf::from("/run/niri.sock") };
     let b = load_binds(Some(&niri), var, &[], &files);
     assert!(!b.found && files.reads.borrow().is_empty());

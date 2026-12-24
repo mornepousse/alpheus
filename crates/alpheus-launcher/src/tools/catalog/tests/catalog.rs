@@ -11,6 +11,7 @@ use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::tools::limits::BUILTIN_CATEGORIES;
 use alpheus_config::tools::tools_config::ToolsConfig;
+use std::fmt::Write as _;
 
 pub(super) fn tools(text: &str) -> ToolsConfig {
     LauncherConfig::from_text(text).unwrap().tools
@@ -285,6 +286,7 @@ fn the_binds_builtin_shows_only_with_a_known_dialect() {
 
 #[test]
 fn shown_follows_the_context() {
+    type Flip = (fn(&mut Context), &'static [&'static str]);
     let none = Context::default();
     assert_eq!(
         ids_shown(&none),
@@ -302,7 +304,6 @@ fn shown_follows_the_context() {
         ],
         "the five tabs (not diagnostics), notes, emoji, the kill list, Reload and the USB events"
     );
-    type Flip = (fn(&mut Context), &'static [&'static str]);
     let flips: [Flip; 17] = [
         (|c| c.quick = true, &["quick", "quick.sound", "quick.wifi", "quick.bluetooth", "quick.vpn"]),
         (|c| c.notifications = true, &["dnd", "notifications"]),
@@ -554,7 +555,7 @@ fn an_empty_category_is_not_listed() {
 fn an_entry_naming_a_cut_category_is_dropped() {
     let mut text = String::new();
     for i in 0..17 {
-        text.push_str(&format!("[[tools.category]]\nname = \"c{i}\"\n"));
+        let _ = write!(text, "[[tools.category]]\nname = \"c{i}\"\n");
     }
     text.push_str("[[tools.entry]]\nname = \"Lost\"\ncategory = \"c16\"\nrun = [\"x\"]\n");
     let (cat, _) = build(&text, &all());
@@ -886,8 +887,10 @@ fn hidden_tools_free_their_letters() {
 #[test]
 fn builtin_categories_have_their_hues() {
     use alpheus_bar::layout::grid::hue::Hue;
-    let text = (0..9).map(|i| format!("[[tools.category]]\nname = \"U{i}\"\n")).collect::<String>()
-        + "[[tools.category]]\nname = \"System\"\norder = 5\n";
+    let text = (0..9).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "[[tools.category]]\nname = \"U{i}\"\n");
+        out
+    }) + "[[tools.category]]\nname = \"System\"\norder = 5\n";
     let (cat, _) = build(&text, &all());
     let hue = |name: &str| cat.categories.iter().find(|k| k.name == name).unwrap().hue;
     for (name, h) in [

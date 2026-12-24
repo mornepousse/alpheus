@@ -5,19 +5,23 @@
 use super::*;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_notify::notify::CloseReason;
 use alpheus_timer::focus::phase::Phase;
 use alpheus_timer::focus::run::Run;
 use alpheus_timer::focus::saved::saved_pair;
 use alpheus_timer::focus::timer::{MAX_MS, MINUTE_MS};
-use alpheus_timer::poweroff::shutdown::WARN_MS;
-use alpheus_timer::poweroff::shutdown_step::LOCK_SAMPLE_MS;
+use alpheus_timer::popup::timer_action::TimerAction;
+use alpheus_timer::poweroff::shutdown::{self, WARN_MS};
+use alpheus_timer::poweroff::shutdown_step::{LOCK_SAMPLE_MS, ShutdownStep};
 use alpheus_timer::steps::deadline::{same_deadline, shutdown_at, wait_for};
+use alpheus_timer::steps::dropped::Dropped;
 use alpheus_timer::steps::due::seen_at_close;
 use alpheus_timer::steps::effects::Effects;
-use alpheus_timer::steps::hold::Hold;
+use alpheus_timer::steps::hold::{Hold, hold_after};
 use alpheus_timer::steps::load_ctx::parse_btime;
 use alpheus_timer::steps::loaded::Loaded;
-use alpheus_timer::steps::power_off::SERVER_GRACE;
+use alpheus_timer::steps::power_off::{SERVER_GRACE, deferral_after, poweroff_end, shutdown_step, spawn_poweroff, warning_waits};
+use std::time::Duration;
 
 /// The same lengths as the model's tests: 25 minutes of work, 5 and 15 of break, 4 rounds.
 const L: Lengths = Lengths { work: 25 * MINUTE_MS, short: 5 * MINUTE_MS, long: 15 * MINUTE_MS, rounds: 4 };

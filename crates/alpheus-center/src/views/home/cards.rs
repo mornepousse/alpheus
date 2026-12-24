@@ -49,7 +49,7 @@ fn failed(buf: &mut Buffer, inner: Rect, y: u16, e: &str, th: &Theme) {
 
 /// A volume or brightness card: the value in big digits, the `muted` tag, a two-row gauge and, as
 /// the height allows, its ticks and (focused) the keys that adjust it.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub(super) fn slider_card(buf: &mut Buffer, r: Rect, app: &App, i: usize, id: SliderId, title: &str, hue: Color, hits: &mut HitMap) {
     let th = &app.theme;
     let focused = app.focus == i;
@@ -195,7 +195,7 @@ pub(super) fn profile_card(buf: &mut Buffer, r: Rect, app: &App, item: usize, hi
 
 /// One list row: the glyph, the name, and the tag right-aligned when the whole name still fits
 /// beside it (else the name alone, cut only when even that does not fit).
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 fn list_row(buf: &mut Buffer, inner: Rect, y: u16, glyph: &str, hue: Color, name: &str, tag: &str, tag_style: Style, th: &Theme) {
     put(buf, inner, inner.x + 1, y, glyph, Style::default().fg(th.ink(hue, th.bg, 3.0)));
     let nx = inner.x + 3;

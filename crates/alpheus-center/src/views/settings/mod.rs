@@ -125,7 +125,7 @@ fn view<'a>(app: &'a App, path: &str) -> Option<&'a RowView> {
 }
 
 /// One item on row `y`.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 fn item_row(buf: &mut Buffer, area: Rect, y: u16, i: usize, item: &SettingItem, app: &App, hits: &mut HitMap, chrome: Chrome) {
     let th = &app.theme;
     let focused = i == app.focus;

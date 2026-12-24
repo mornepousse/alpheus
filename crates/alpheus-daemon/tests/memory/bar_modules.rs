@@ -5,6 +5,7 @@ use super::*;
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_a_theme_reload() {
+    const REST: Duration = Duration::from_secs(10);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("theme-rest");
     let toml = "modules = [\"workspaces\", \"window\", \"clock\"]\n";
@@ -13,7 +14,6 @@ fn at_rest_no_wakeups_after_a_theme_reload() {
     write_atomically(&config, "theme.toml", "theme = \"gruvbox\"\nmode = \"dark\"\n");
     assert!(d.wait_for("theme reloaded: gruvbox, dark", DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_secs(1));
-    const REST: Duration = Duration::from_secs(10);
     away_from_the_minute(REST);
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -73,12 +73,12 @@ fn styles_flat_last() -> Vec<&'static str> {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_under_each_style() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("style-rest");
     let toml = "modules = [\"workspaces\", \"window\", \"clock\"]\n";
     let (sway, _hypr, d) = start("style-rest", 3, &bus, None, Some(toml), PwDump::Silent);
     let config = sway.runtime.join("config/alpheus");
-    const REST: Duration = Duration::from_secs(5);
     let mut report = Vec::new();
     for style in styles_flat_last() {
         write_atomically(&config, "theme.toml", &format!("theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"{style}\"\n"));
@@ -193,6 +193,7 @@ fn fake_players(session: &PrivateBus, names: &[&str]) -> Vec<FakePlayer> {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn media_module_pss_without_and_with_players() {
+    const DARK: &str = "theme = \"catppuccin\"\nmode = \"dark\"\n";
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("media-cost");
     let measure = |name: &str, toml: &str, players: &[&str], theme: Option<&str>| {
@@ -227,7 +228,6 @@ fn media_module_pss_without_and_with_players() {
     let empty = measure("media-cost-b", MEDIA_BAR, &[], None);
     let three = measure("media-cost-c", MEDIA_BAR, &["alpha", "beta", "gamma"], None);
     let (module_cost, players_cost) = (empty.saturating_sub(base), three.saturating_sub(empty));
-    const DARK: &str = "theme = \"catppuccin\"\nmode = \"dark\"\n";
     let dark_base = measure("media-cost-d", NO_MEDIA_BAR, &[], Some(DARK));
     let dark_empty = measure("media-cost-e", MEDIA_BAR, &[], Some(DARK));
     let own_link = dark_empty.saturating_sub(dark_base);
@@ -283,11 +283,11 @@ fn at_rest_no_wakeups_with_a_playing_player() {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("media-rest");
     for (tray, toml) in [("off", MEDIA_BAR), ("on", "modules = [\"workspaces\", \"window\", \"media\", \"tray\", \"clock\"]\n")] {
+        const REST: Duration = Duration::from_secs(10);
         let session = PrivateBus::start(&format!("media-rest-{tray}-session"));
         let (_sway, _hypr, d) = start(&format!("media-rest-{tray}"), 1, &bus, Some(&session), Some(toml), PwDump::Silent);
         let _players = fake_players(&session, &["lumen"]);
         std::thread::sleep(TRAY_SETTLE);
-        const REST: Duration = Duration::from_secs(10);
         away_from_the_minute(REST);
         let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
         std::thread::sleep(REST);
@@ -392,12 +392,12 @@ fn at_rest_no_wakeups_with_notifications() {
     let mut sticky = 0;
     shown_after(&d, 1, || sticky = notify(&client, "Monitor", "Disk almost full", 2, -1));
     for what in ["a sticky bubble shown", "every bubble gone"] {
+        const REST: Duration = Duration::from_secs(10);
         if what == "every bubble gone" {
             close_notification(&client, sticky);
             assert!(d.wait_for_count("bubbles surface dropped (empty)", 2, DELAY), "{:?}", d.log());
         }
         std::thread::sleep(TRAY_SETTLE);
-        const REST: Duration = Duration::from_secs(10);
         away_from_the_minute(REST);
         let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
         std::thread::sleep(REST);
@@ -452,6 +452,7 @@ fn osd_pss_idle_shown_and_gone() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_the_osd() {
+    const REST: Duration = Duration::from_secs(10);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("osd-rest");
     let bluez = FakeBluez::serve(&bus);
@@ -469,7 +470,6 @@ fn at_rest_no_wakeups_after_the_osd() {
         assert!(d.wait_for_count("osd surface dropped (timeout", 2, DELAY), "{:?}", d.log());
     }
     std::thread::sleep(TRAY_SETTLE);
-    const REST: Duration = Duration::from_secs(10);
     away_from_the_minute(REST);
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);

@@ -319,6 +319,7 @@ fn mounts_reader(root: &Path, mounts: &[&str], statfs: StatFs) -> Reader {
 
 #[test]
 fn disk_mounts_statfs_only_the_listed_paths() {
+    #[expect(clippy::unnecessary_wraps, reason = "a `statfs` stand-in: the reader's `Option` signature")]
     fn listed(p: &Path) -> Option<FsBlocks> {
         match p.to_str() {
             Some("/fictional/a") => Some(FsBlocks { blocks: 1000, free: 380, avail: 380 }),
@@ -378,6 +379,7 @@ fn a_network_mount_is_found_by_its_longest_mount_point() {
 
 #[test]
 fn a_disk_mount_on_a_network_filesystem_is_never_statvfs_ed() {
+    #[expect(clippy::unnecessary_wraps, reason = "a `statfs` stand-in: the reader's `Option` signature")]
     fn local_only(p: &Path) -> Option<FsBlocks> {
         match p.to_str() {
             Some("/fictional/data") => Some(FsBlocks { blocks: 1000, free: 380, avail: 380 }),
@@ -395,6 +397,7 @@ fn a_disk_mount_on_a_network_filesystem_is_never_statvfs_ed() {
 #[test]
 fn disks_are_read_once_per_disk_interval() {
     static CALLS: AtomicUsize = AtomicUsize::new(0);
+    #[expect(clippy::unnecessary_wraps, reason = "a `statfs` stand-in: the reader's `Option` signature")]
     fn counting(_: &Path) -> Option<FsBlocks> {
         CALLS.fetch_add(1, Ordering::SeqCst);
         Some(FsBlocks { blocks: 1000, free: 380, avail: 380 })
@@ -802,6 +805,7 @@ fn throttled_tree(name: &str) -> Tree {
     t
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn busy(percent: u8) -> Option<GpuBusy> {
     Some(GpuBusy { percent, idle_based: false })
 }
@@ -1016,6 +1020,7 @@ fn xe_idle_residency_is_read_from_the_tile_tree() {
 
 #[test]
 fn a_reconfigured_reader_reads_the_new_items_and_mounts_again() {
+    #[expect(clippy::unnecessary_wraps, reason = "a `statfs` stand-in: the reader's `Option` signature")]
     fn local_only(p: &Path) -> Option<FsBlocks> {
         match p.to_str() {
             Some("/fictional/data") => Some(FsBlocks { blocks: 1000, free: 380, avail: 380 }),

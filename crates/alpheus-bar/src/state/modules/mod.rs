@@ -32,10 +32,8 @@ use alpheus_vocab::popup::module_popup::ModulePopup;
 /// One module's facts.
 pub struct ModuleSpec {
     /// The module itself; equals the row's index. Read by the tests that pin the row to `ModuleId`.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub id: ModuleId,
     /// Name in bar.toml; `ModuleId::name` is what the code reads, a test pins the two.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub name: &'static str,
     /// The block the module belongs to. Media is a block of its own; the bell joins the status block.
     pub group: GroupKind,

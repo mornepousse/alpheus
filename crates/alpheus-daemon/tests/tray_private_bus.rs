@@ -42,7 +42,7 @@ fn answers(incoming: Vec<Incoming>) -> Vec<(CallId, Call, String)> {
         .filter_map(|i| match i {
             Incoming::Answer { id, call, result } => {
                 let text = match result {
-                    Ok(m) => m.read1::<Variant<String>>().map(|v| v.0).unwrap_or_else(|_| "error".into()),
+                    Ok(m) => m.read1::<Variant<String>>().map_or_else(|_| "error".into(), |v| v.0),
                     Err(e) => format!("{e:?}"),
                 };
                 Some((id, call, text))
@@ -685,7 +685,7 @@ impl Pump {
         let thread = thread::spawn(move || {
             while !s.load(Ordering::Relaxed) {
                 let wait = t.lock().unwrap().next_deadline().map(|d| d.saturating_duration_since(Instant::now()));
-                let ms = wait.map(|w| w.as_millis().min(20) as i32).unwrap_or(20);
+                let ms = wait.map_or(20, |w| w.as_millis().min(20) as i32);
                 let mut p = libc::pollfd { fd: fd.as_raw_fd(), events: libc::POLLIN, revents: 0 };
                 // SAFETY: poll(2) on one pollfd this thread owns.
                 unsafe { libc::poll(&mut p, 1, ms) };

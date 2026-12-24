@@ -176,7 +176,7 @@ fn brackets_hug_each_group() {
     for scale in [1, 2] {
         let s = bar(&mut p, BarStyle::Brackets, ModuleColors::Icons, &roles, scale);
         let (top, bottom) = rows(14, s.e);
-        let (open, close) = ((s.edge(5) + s.edge(6)) / 2, (s.edge(10) + s.edge(11)) / 2);
+        let (open, close) = (u32::midpoint(s.edge(5), s.edge(6)), u32::midpoint(s.edge(10), s.edge(11)));
         let (mid, bg) = (s.h / 2, opaque_px(roles.bar_bg));
         for dx in 0..s.e {
             assert_eq!(s.at(open + dx, mid), opaque_px(hue(&roles)), "scale {scale}: the `(` stroke");
@@ -192,7 +192,7 @@ fn brackets_hug_each_group() {
         assert_eq!(s.at(open + hook, top - 1), bg, "scale {scale}: nothing above");
         assert_eq!(s.at(open, bottom), bg, "scale {scale}: nor below");
         // The group without a hue: `fg_dim`, around the workspaces (cells 1..4).
-        assert_eq!(s.at((s.edge(0) + s.edge(1)) / 2, mid), opaque_px(roles.fg_dim), "scale {scale}: no hue");
+        assert_eq!(s.at(u32::midpoint(s.edge(0), s.edge(1)), mid), opaque_px(roles.fg_dim), "scale {scale}: no hue");
         assert_eq!(s.at(s.mid(7), mid), bg, "scale {scale}: nothing inside a group");
     }
 }
@@ -211,7 +211,7 @@ fn every_stroke_reads_on_light_presets() {
     let mut p = fonts();
     for preset in alpheus_common::theme::presets::PRESETS {
         let Some(r) = preset.light else { continue };
-        let mid = |s: &Painted, col: u16| (s.edge(col) + s.edge(col + 1)) / 2;
+        let mid = |s: &Painted, col: u16| u32::midpoint(s.edge(col), s.edge(col + 1));
         for style in [BarStyle::Rails, BarStyle::Brackets] {
             let bg = background(style, 0.8, ModuleColors::Icons, &groups);
             let rows = Placement::for_style(style, DEFAULT_HEIGHT).surface_height;

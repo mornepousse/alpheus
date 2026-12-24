@@ -9,6 +9,7 @@ mod paint;
 
 use super::*;
 use crate::features::calendar::Out as CalendarOut;
+use crate::shell::host::Host;
 use crate::shell::host::ask::OpenAsk;
 use crate::wayland::app::surface::Surface;
 use alpheus_bar::layout::grid::Grid;
@@ -36,7 +37,7 @@ pub(crate) struct Popups {
     /// What the host's `Prepare` made for the popup it is about to open (`popup_prepare`).
     prepared: Option<open::Prepared>,
     /// The asks of the loop pass (`shell/host`): what is shown stays with its owners.
-    host: crate::shell::host::Host,
+    host: Host,
 }
 
 impl Popups {
@@ -50,7 +51,7 @@ impl Popups {
             press_time: 0,
             recently_closed: None,
             prepared: None,
-            host: Default::default(),
+            host: Host::default(),
         }
     }
 
@@ -70,11 +71,11 @@ impl Popups {
     }
 
     /// The asks of the loop pass.
-    pub(crate) fn host(&self) -> &crate::shell::host::Host {
+    pub(crate) fn host(&self) -> &Host {
         &self.host
     }
 
-    pub(crate) fn host_mut(&mut self) -> &mut crate::shell::host::Host {
+    pub(crate) fn host_mut(&mut self) -> &mut Host {
         &mut self.host
     }
 

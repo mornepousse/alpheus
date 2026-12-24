@@ -134,7 +134,7 @@ On a compositor that fades layer surfaces, see
 
 - `alpheus-captures/request/` and `alpheus-captures/steps/`: the pure flow. `plan` says what a verb asks for, `Flow`
   is one capture at a time with a generation number, `Finish` and `notice` say how it ended.
-- `features/captures/app.rs`: the wiring. The steps of the flow are carried out here: open the selector,
+- `features/captures/app/`: the wiring. The steps of the flow are carried out here: open the selector,
   wait for the compositor (a `wl_display.sync`), ask one frame, hand it to the worker, show the
   notice; start the external tool or the recorder and watch their pidfds (`capture_child_ready`), stop
   the recorder, light the privacy glyph. The frame and the worker's ending come back through the

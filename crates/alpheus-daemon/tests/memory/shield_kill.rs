@@ -243,6 +243,7 @@ fn kill_cycle(sway: &Sway, d: &Daemon, n: usize) -> (u64, u64) {
 #[test]
 #[ignore = "headless sway, wtype and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_a_kill_list() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("kill-rest");
     let (sway, _hypr, d) = start_launcher("kill-rest", &bus, Some(AT_REST), &[], None);
@@ -266,7 +267,6 @@ fn at_rest_no_wakeups_after_a_kill_list() {
     assert!(d.wait_for_count("launcher closed (", 3, DELAY), "{:?}", d.log());
     assert_eq!(d.count("kill list: signal"), 0, "nothing was ever signalled: {:?}", d.log());
     std::thread::sleep(Duration::from_secs(3));
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);

@@ -73,7 +73,7 @@ pub fn row_y(top: u32, slot: usize, nudge: i16, row_height: u32) -> u32 {
 /// `b`'s shapes, in order, cut to the cells' area (a shape past the last row or column never
 /// reaches the frame's margin): each filled (`shape_fill`), then its corners rounded with the
 /// bar's masks onto what was under it.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(super) fn paint_shapes<T>(
     fonts: &mut Fonts,
     b: &Boxed<T>,

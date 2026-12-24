@@ -261,7 +261,6 @@ fn no_profile_logs_once() {
 
 #[test]
 fn ambiguous_screens_apply_nothing() {
-    let t0 = Instant::now();
     const TWINS: &str = r#"
 [[profile]]
 name = "Twins"
@@ -274,6 +273,8 @@ description = "Same P24"
 mode = "1920x1080@60"
 placement = { x = 1920, y = 0 }
 "#;
+
+    let t0 = Instant::now();
     let src = Source::new(TWINS);
     let mut c = Controller::new(true);
     // Identical screens with no serial, swapped from the profile's layout.
@@ -286,7 +287,6 @@ placement = { x = 1920, y = 0 }
 
 #[test]
 fn a_profile_that_does_not_resolve_names_itself() {
-    let t0 = Instant::now();
     const NO_SUCH_MODE: &str = r#"
 [[profile]]
 name = "Desk"
@@ -295,6 +295,8 @@ description = "Alpha P24 A1"
 mode = "640x480@60"
 placement = { x = 0, y = 0 }
 "#;
+
+    let t0 = Instant::now();
     let src = Source::new(NO_SUCH_MODE);
     let mut c = Controller::new(true);
     c.on_event(Event::Done(vec![alpha(0)]), t0);

@@ -20,6 +20,7 @@
 //! See: docs/features/themes.md, docs/features/control-center.md (Theme).
 
 use alpheus_common::theme::settings::THEME_FILE;
+use std::fmt::Write as _;
 use std::io;
 use std::path::Path;
 
@@ -59,26 +60,25 @@ fn set_one(text: &str, key: &str, value: &str) -> String {
             ""
         };
         let mut out = lines[..i].concat();
-        out.push_str(&format!("{indent}{key} = \"{value}\"{ending}"));
+        let _ = write!(out, "{indent}{key} = \"{value}\"{ending}");
         out.push_str(&lines[i + 1..].concat());
         return out;
     }
     let after_key = lines[..header].iter().rposition(|l| is_key(l)).map(|i| i + 1);
-    let (pos, before_header) = match after_key {
-        Some(p) => (p, false),
-        None => {
-            let mut p = header;
-            while p > 0 && header < lines.len() && lines[p - 1].trim_start().starts_with('#') {
-                p -= 1;
-            }
-            (p, header < lines.len())
+    let (pos, before_header) = if let Some(p) = after_key {
+        (p, false)
+    } else {
+        let mut p = header;
+        while p > 0 && header < lines.len() && lines[p - 1].trim_start().starts_with('#') {
+            p -= 1;
         }
+        (p, header < lines.len())
     };
     let mut out = lines[..pos].concat();
     if !out.is_empty() && !out.ends_with('\n') {
         out.push('\n');
     }
-    out.push_str(&format!("{key} = \"{value}\"\n"));
+    let _ = writeln!(out, "{key} = \"{value}\"");
     // A table (or its comment) right after: keep a blank line between.
     let next_has_text = match lines.get(pos) {
         Some(l) => !l.trim().is_empty(),

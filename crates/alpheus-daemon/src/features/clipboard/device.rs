@@ -67,15 +67,12 @@ impl DataDevice {
     /// The tracked seat appeared (the device follows it) or went (the device is destroyed: true).
     pub(crate) fn follow(&mut self, seat: Option<&WlSeat>, qh: &QueueHandle<App>) -> bool {
         self.refinished = false;
-        match seat {
-            Some(seat) => {
-                self.control.attach(seat, qh);
-                false
-            }
-            None => {
-                self.control.detach();
-                true
-            }
+        if let Some(seat) = seat {
+            self.control.attach(seat, qh);
+            false
+        } else {
+            self.control.detach();
+            true
         }
     }
 

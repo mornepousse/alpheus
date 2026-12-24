@@ -4,6 +4,7 @@ use crate::sound::pipewire::frame::Arrays;
 use crate::sound::pipewire::sound::{LABEL_MAX, MAX_SINKS, to_volume};
 use crate::sound::pipewire::wire::params::Params;
 use crate::sound::pipewire::*;
+use std::fmt::Write as _;
 use std::time::Instant;
 
 const INITIAL: &str = include_str!("../../../../tests/fixtures/pw-dump-initial.json");
@@ -26,10 +27,12 @@ fn published_for(text: &str, scope: Scope) -> (Vec<SoundState>, io::ErrorKind) {
 const AG06_OUT: &str = "alsa_output.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo";
 const AG06_IN: &str = "alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo";
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn vol(percent: u8, muted: bool) -> Option<Volume> {
     Some(Volume { percent, muted })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn name(node: &str, label: &str) -> Option<DeviceName> {
     Some(DeviceName { node: node.into(), label: label.into() })
 }
@@ -512,13 +515,13 @@ fn the_tap_reads_the_sinks_at_open_and_the_stream_carries_them_while_open() {
 /// the sinks and both defaults with their mute — read from the thread's model at once.
 #[test]
 fn opening_reads_the_whole_panel_state_even_what_the_base_scope_never_published() {
-    let muted = r#"[{"id":123,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo"},"params":{"Props":[{"channelVolumes":[1.0,1.0],"mute":true}]}}}]"#;
     /// pw-dump silent after its last batch, still running: the panel opens then.
     struct OpenAtTheEnd<'a> {
         data: &'a [u8],
         tap: &'a SoundTap,
         open: Option<SoundState>,
     }
+
     impl Read for OpenAtTheEnd<'_> {
         fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
             if self.data.is_empty() && self.open.is_none() {
@@ -527,6 +530,8 @@ fn opening_reads_the_whole_panel_state_even_what_the_base_scope_never_published(
             self.data.read(buf)
         }
     }
+
+    let muted = r#"[{"id":123,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo"},"params":{"Props":[{"channelVolumes":[1.0,1.0],"mute":true}]}}}]"#;
     let tap = SoundTap::default();
     let text = format!("{INITIAL}{muted}\n");
     let mut reader = OpenAtTheEnd { data: text.as_bytes(), tap: &tap, open: None };
@@ -791,10 +796,11 @@ fn the_graph_is_bounded() {
         if i > 0 {
             nodes.push(',');
         }
-        nodes.push_str(&format!(
+        let _ = write!(
+            nodes,
             r#"{{"id":{},"type":"PipeWire:Interface:Node","info":{{"props":{{"media.class":"Stream/Input/Audio"}}}}}}"#,
             1000 + i
-        ));
+        );
     }
     nodes.push(']');
     let mut m = Model::new(true);
@@ -806,10 +812,11 @@ fn the_graph_is_bounded() {
         if i > 0 {
             links.push(',');
         }
-        links.push_str(&format!(
+        let _ = write!(
+            links,
             r#"{{"id":{},"type":"PipeWire:Interface:Link","info":{{"output-node-id":1,"input-node-id":2,"state":"idle"}}}}"#,
             10_000 + i
-        ));
+        );
     }
     links.push(']');
     m.apply_privacy(serde_json::from_str(&links).unwrap());
@@ -905,6 +912,7 @@ fn headset_model() -> Model {
     m
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn casque(active: HeadsetMode, hifi: u32, mic: u32) -> Option<Headset> {
     Some(Headset { device: 61, label: "CasqueBT".into(), active, hifi, mic })
 }

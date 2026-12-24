@@ -55,7 +55,7 @@ struct Sample {
 
 fn sample(d: &Daemon) -> Sample {
     let pid = d.pid();
-    let fds = std::fs::read_dir(format!("/proc/{pid}/fd")).map(|r| r.count()).unwrap_or(0);
+    let fds = std::fs::read_dir(format!("/proc/{pid}/fd")).map_or(0, |r| r.count());
     let tasks = std::fs::read_dir(format!("/proc/{pid}/task")).unwrap();
     let children = tasks
         .filter_map(Result::ok)

@@ -71,12 +71,11 @@ pub fn spawn_job(
     std::thread::Builder::new().name("alpheus-shield".into()).spawn(move || {
         // `catch_unwind` needs a closure that is unwind safe; `AssertUnwindSafe` says this one is (it
         // only reads `exec` and `argv`).
-        let mail = match catch_unwind(AssertUnwindSafe(|| run_job(exec.as_ref(), job, generation, &argv))) {
-            Ok(mail) => mail,
-            Err(_) => {
-                alpheus_base::log::write("shield: worker failed");
-                ShieldMail::worker_failed(job, generation)
-            }
+        let mail = if let Ok(mail) = catch_unwind(AssertUnwindSafe(|| run_job(exec.as_ref(), job, generation, &argv))) {
+            mail
+        } else {
+            alpheus_base::log::write("shield: worker failed");
+            ShieldMail::worker_failed(job, generation)
         };
         deliver(mail);
     })

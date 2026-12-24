@@ -86,6 +86,10 @@ impl Bindings {
 }
 
 impl App {
+    #[expect(
+        clippy::default_trait_access,
+        reason = "the select, pick and menu surfaces lie inside their features: their types' paths are deep paths"
+    )]
     pub fn new(
         globals: &GlobalList,
         qh: &QueueHandle<Self>,
@@ -109,7 +113,7 @@ impl App {
             wheel: Wheel::default(),
             battery: crate::features::battery::BatteryApp::new(&bar.config),
             auto: crate::features::auto::AutoApp::bound(&bar.config, globals, qh),
-            settings: Default::default(),
+            settings: crate::features::settings::SettingsApp::default(),
             portal: crate::features::portal::PortalApp::new(&bar.config),
             config_errors: crate::features::config_errors::ConfigErrorsApp::default(),
             privacy: crate::features::privacy::PrivacyApp::new().ignoring(bar.config.privacy.ignore.clone()),

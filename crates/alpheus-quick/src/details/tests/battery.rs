@@ -12,6 +12,7 @@ use alpheus_bar::layout::grid::Grid;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::battery::info::BatteryInfo;
 use alpheus_config::panels::quick_config::QuickConfig;
+use alpheus_sources::network::portal_ask::PortalAsk;
 use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_surface::keys::key::Key;
 use alpheus_vocab::power::battery::Battery;
@@ -42,7 +43,7 @@ fn live<'a>(power: Option<&'a PowerState>, profile: &'a ProfileState, config: &'
         night: None,
         session_builtins: true,
         session_countdown: 0,
-        portal: Default::default(),
+        portal: PortalAsk::default(),
     }
 }
 

@@ -8,6 +8,7 @@ use crate::desktop::parse::{Group, escaped, is_true, parse};
 use crate::desktop::parse_env::ParseEnv;
 use crate::desktop::verdict::Verdict;
 use std::cell::RefCell;
+use std::fmt::Write as _;
 use std::path::Path;
 
 fn no_program(_: &str) -> bool {
@@ -81,15 +82,24 @@ fn actions_follow_the_actions_key_order() {
 /// capped, so one file cannot bloat the catalog kept in memory.
 #[test]
 fn keywords_and_actions_are_capped() {
-    let keywords: String = (0..50).map(|i| format!("k{i};")).collect();
+    let keywords: String = (0..50).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "k{i};");
+        out
+    });
     let text = format!("[Desktop Entry]\nType=Application\nName=Many\nExec=many\nKeywords={keywords}\n");
     let Ok(Verdict::Show(e)) = inline(&text, &plain_env()) else { panic!("expected Show") };
     assert_eq!(e.keywords.len(), 32, "50 declared, capped to 32");
     assert_eq!(e.keywords[0], "k0", "the first ones are kept, not the last ones");
     assert_eq!(e.keywords[31], "k31");
 
-    let actions_list: String = (0..20).map(|i| format!("a{i};")).collect();
-    let groups: String = (0..20).map(|i| format!("\n[Desktop Action a{i}]\nName=Action {i}\nExec=many --a{i}\n")).collect();
+    let actions_list: String = (0..20).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "a{i};");
+        out
+    });
+    let groups: String = (0..20).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "\n[Desktop Action a{i}]\nName=Action {i}\nExec=many --a{i}\n");
+        out
+    });
     let text = format!("[Desktop Entry]\nType=Application\nName=Many\nExec=many\nActions={actions_list}\n{groups}");
     let Ok(Verdict::Show(e)) = inline(&text, &plain_env()) else { panic!("expected Show") };
     assert_eq!(e.actions.len(), 16, "20 valid actions declared, capped to 16");

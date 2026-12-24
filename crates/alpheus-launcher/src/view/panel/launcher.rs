@@ -82,6 +82,7 @@ fn tint(source: Source) -> Tint {
     }
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "every caller fills a card's `Option<Tile>` field with it")]
 pub(in crate::view) fn tile(glyph: char, source: Source) -> Option<Tile> {
     Some(Tile { glyph, fallback: FALLBACK, tint: tint(source) })
 }
@@ -134,8 +135,8 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
     if let Source::File(file) = source {
         return files::file_item(l, index, file);
     }
-    let apps = l.catalog.as_ref().map(|c| &c.apps[..]).unwrap_or(&[]);
-    let commands = l.catalog.as_ref().map(|c| &c.commands[..]).unwrap_or(&[]);
+    let apps = l.catalog.as_ref().map_or(&[][..], |c| &c.apps[..]);
+    let commands = l.catalog.as_ref().map_or(&[][..], |c| &c.commands[..]);
     let mut note = None;
     let mut name_style = Style::NORMAL;
     let (tile, name, description): (_, Cow<str>, Option<Cow<str>>) = match source {
@@ -235,7 +236,7 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.lines.extend(e.path.as_deref().map(|p| muted(p.into())));
             c.actions.push(act("Run", &["⏎"]));
         }
-        Source::Calc => calc_card(l, source, &mut c)?,
+        Source::Calc => calc_card(l, source, &mut c),
         Source::Search => {
             let text = typed(l);
             c.tile = tile(SEARCH_ICON, source);

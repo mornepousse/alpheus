@@ -85,15 +85,12 @@ pub fn buffer_area(
     transform: Transform,
 ) -> Rect {
     let quarter = turned_a_quarter(transform);
-    match logical_size.filter(|(w, h)| *w > 0 && *h > 0) {
-        Some(size) => {
-            let across = if quarter { frame.1 } else { frame.0 };
-            map_area(logical_area, f64::from(across) / f64::from(size.0), transform, size)
-        }
-        None => {
-            let scale = scale_factor.max(1) as u32;
-            let (w, h) = if quarter { (frame.1, frame.0) } else { frame };
-            map_area(logical_area, f64::from(scale), transform, (w / scale, h / scale))
-        }
+    if let Some(size) = logical_size.filter(|(w, h)| *w > 0 && *h > 0) {
+        let across = if quarter { frame.1 } else { frame.0 };
+        map_area(logical_area, f64::from(across) / f64::from(size.0), transform, size)
+    } else {
+        let scale = scale_factor.max(1) as u32;
+        let (w, h) = if quarter { (frame.1, frame.0) } else { frame };
+        map_area(logical_area, f64::from(scale), transform, (w / scale, h / scale))
     }
 }

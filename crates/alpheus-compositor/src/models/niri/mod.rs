@@ -69,7 +69,7 @@ pub struct Model {
 
 impl Model {
     // a malformed event and an unknown one both change nothing, each said where it is.
-    #[allow(clippy::match_same_arms)]
+    #[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
     pub fn apply_line(&mut self, line: &str) -> Result<bool, String> {
         let v: Value = serde_json::from_str(line).map_err(|e| format!("unreadable niri line: {e}"))?;
         let Some((name, body)) = v.as_object().and_then(|o| o.iter().next()) else { return Ok(false) };
@@ -97,7 +97,7 @@ impl Model {
                 self.recent.retain(|r| *r != id);
                 Ok(true)
             }
-            "WindowFocusChanged" => self.window_focus_changed(body),
+            "WindowFocusChanged" => Ok(self.window_focus_changed(body)),
             "WindowUrgencyChanged" => {
                 let (id, urgent) = (field_u64(body, "id")?, field_bool(body, "urgent")?);
                 if let Some(w) = self.windows.get_mut(&id) {
@@ -105,9 +105,9 @@ impl Model {
                 }
                 Ok(true)
             }
-            "CastsChanged" => self.casts_changed(body),
-            "CastStartedOrChanged" => self.cast_started(body),
-            "CastStopped" => self.cast_stopped(body),
+            "CastsChanged" => Ok(self.casts_changed(body)),
+            "CastStartedOrChanged" => Ok(self.cast_started(body)),
+            "CastStopped" => Ok(self.cast_stopped(body)),
             _ => Ok(false),
         }
     }
@@ -151,7 +151,7 @@ impl Model {
         Ok(true)
     }
 
-    fn window_focus_changed(&mut self, body: &Value) -> Result<bool, String> {
+    fn window_focus_changed(&mut self, body: &Value) -> bool {
         let id = body.get("id").and_then(Value::as_u64); // null: no more focus
         for w in self.windows.values_mut() {
             w.is_focused = Some(w.id) == id;
@@ -159,11 +159,11 @@ impl Model {
         if let Some(id) = id {
             self.focus(id);
         }
-        Ok(true)
+        true
     }
 
-    fn casts_changed(&mut self, body: &Value) -> Result<bool, String> {
-        let Some(list) = body.get("casts").and_then(Value::as_array) else { return Ok(false) };
+    fn casts_changed(&mut self, body: &Value) -> bool {
+        let Some(list) = body.get("casts").and_then(Value::as_array) else { return false };
         let before = self.casting();
         self.casts.clear();
         for c in list {
@@ -172,12 +172,12 @@ impl Model {
                 self.casts.insert(id, c.get("is_active").and_then(Value::as_bool).unwrap_or(false));
             }
         }
-        Ok(self.casting() != before)
+        self.casting() != before
     }
 
-    fn cast_started(&mut self, body: &Value) -> Result<bool, String> {
-        let Some(cast) = body.get("cast") else { return Ok(false) };
-        let Some(id) = cast.get("stream_id").and_then(Value::as_u64) else { return Ok(false) };
+    fn cast_started(&mut self, body: &Value) -> bool {
+        let Some(cast) = body.get("cast") else { return false };
+        let Some(id) = cast.get("stream_id").and_then(Value::as_u64) else { return false };
         let active = cast.get("is_active").and_then(Value::as_bool).unwrap_or(false);
         let before = self.casting();
         if let Some(a) = self.casts.get_mut(&id) {
@@ -185,14 +185,14 @@ impl Model {
         } else if self.casts.len() < MAX_CASTS {
             self.casts.insert(id, active);
         }
-        Ok(self.casting() != before)
+        self.casting() != before
     }
 
-    fn cast_stopped(&mut self, body: &Value) -> Result<bool, String> {
-        let Some(id) = body.get("stream_id").and_then(Value::as_u64) else { return Ok(false) };
+    fn cast_stopped(&mut self, body: &Value) -> bool {
+        let Some(id) = body.get("stream_id").and_then(Value::as_u64) else { return false };
         let before = self.casting();
         self.casts.remove(&id);
-        Ok(self.casting() != before)
+        self.casting() != before
     }
 
     fn casting(&self) -> bool {

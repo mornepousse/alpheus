@@ -8,6 +8,7 @@ use super::verbs::center::then::CenterThen;
 use super::verbs::dnd_end::DndEnd;
 use super::verbs::settings::SettingsVerb;
 use super::verbs::timer::TimerVerb;
+use std::fmt::Write as _;
 
 /// `center[ <tab>][ preset=<word>| tool=<word>]\n`.
 fn encode_center(ask: &CenterAsk) -> Vec<u8> {
@@ -17,8 +18,8 @@ fn encode_center(ask: &CenterAsk) -> Vec<u8> {
         line.push_str(tab);
     }
     match &ask.then {
-        Some(CenterThen::Preset(w)) => line.push_str(&format!(" preset={w}")),
-        Some(CenterThen::Tool(w)) => line.push_str(&format!(" tool={w}")),
+        Some(CenterThen::Preset(w)) => _ = write!(line, " preset={w}"),
+        Some(CenterThen::Tool(w)) => _ = write!(line, " tool={w}"),
         None => {}
     }
     line.push('\n');

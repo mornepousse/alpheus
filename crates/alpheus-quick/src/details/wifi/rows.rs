@@ -91,3 +91,44 @@ pub(super) fn password_row(g: &mut Grid, f: &Field, selected: bool) {
         g.write(PASSWORD_AT, end.saturating_sub(1), &dots, pick(Style::NORMAL));
     }
 }
+
+impl Wifi {
+    /// The tag after a network's marks: `…` during its attempt, `failed` (warn) for `FAILED_SHOWN`
+    /// after, `share` on the connected network when the QR program is there, else `saved` (dimmed) or nothing. See docs/decisions.md, "A row under connection reads
+    /// `…`".
+    pub(in crate::details) fn tag(&self, n: &Network) -> (&'static str, Style) {
+        if self.attempt.as_ref().is_some_and(|a| a.ssid == n.ssid) {
+            (RUNNING_TAG, Style::MUTED)
+        } else if self.failed.as_ref().is_some_and(|(s, _)| *s == n.ssid) {
+            (FAILED_TAG, Style::WARN)
+        } else if self.share_of(n).is_some() {
+            (SHARE_TAG, Style::MUTED)
+        } else if n.saved.is_some() {
+            (SAVED_TAG, Style::MUTED)
+        } else {
+            ("", Style::NORMAL)
+        }
+    }
+
+    /// One detail line into `g` (`WIDTH + 2` wide, a pad cell each side).
+    pub fn draw(&self, g: &mut Grid, line: Line, nets: &[Network], selected: bool) {
+        match line {
+            Line::WifiHeader => text_row(g, None, "‹ Wi-Fi", "", Style::NORMAL, false),
+            Line::WifiNote(note) => note_row(g, note),
+            Line::PortalLogin => text_row(g, Some(' '), "Log in…", "", Style::NORMAL, selected),
+            Line::WifiMore => text_row(g, Some(' '), "More…", "", Style::NORMAL, selected),
+            Line::Network(i) => {
+                if let Some(n) = nets.get(i) {
+                    let (tag, style) = self.tag(n);
+                    network_row(g, n, tag, style, selected);
+                }
+            }
+            Line::Password => {
+                if let Some(f) = &self.field {
+                    password_row(g, f, selected);
+                }
+            }
+            _ => {}
+        }
+    }
+}

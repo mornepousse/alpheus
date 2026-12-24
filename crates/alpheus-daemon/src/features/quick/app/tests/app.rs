@@ -187,6 +187,7 @@ fn a_sink(id: u32, label: &str, default: bool) -> Sink {
 }
 
 /// A volume of this level, as the sound state carries it.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn a_volume(percent: u8, muted: bool) -> Option<Volume> {
     Some(Volume { percent, muted })
 }
@@ -371,6 +372,7 @@ fn an_nmcli_never_started_ends_the_attempt_at_once() {
 }
 
 /// A Bluetooth headset on its Hi-Fi profile.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn a_bluetooth_headset() -> Option<Headset> {
     Some(Headset { device: 61, label: "CasqueBT".into(), active: alpheus_sources::sound::headset_mode::HeadsetMode::HiFi, hifi: 1, mic: 3 })
 }

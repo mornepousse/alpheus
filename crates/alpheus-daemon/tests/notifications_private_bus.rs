@@ -62,7 +62,7 @@ impl<T: Pumped> Pump<T> {
         let thread = thread::spawn(move || {
             while !s.load(Ordering::Relaxed) {
                 let wait = i.lock().unwrap().deadline().map(|d| d.saturating_duration_since(Instant::now()));
-                let ms = wait.map(|w| w.as_millis().min(20) as i32).unwrap_or(20);
+                let ms = wait.map_or(20, |w| w.as_millis().min(20) as i32);
                 let mut p = libc::pollfd { fd: fd.as_raw_fd(), events: libc::POLLIN, revents: 0 };
                 // SAFETY: poll(2) on one pollfd this thread owns.
                 unsafe { libc::poll(&mut p, 1, ms) };

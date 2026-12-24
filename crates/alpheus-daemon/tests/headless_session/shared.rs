@@ -1,6 +1,7 @@
 //! Helpers shared by the modules of this suite.
 
 use super::*;
+use std::fmt::Write as _;
 
 /// An executable `<runtime>/bin/<name>` with `body` (after the shebang); returns its path.
 pub(crate) fn tools_script(sway: &Sway, name: &str, body: &str) -> PathBuf {
@@ -170,7 +171,7 @@ pub(crate) fn wallpaper(bg: &str) -> String {
     ];
     let mut text = format!("bar_bg = \"{bg}\"\n");
     for (name, colour) in roles {
-        text.push_str(&format!("{name} = \"{colour}\"\n"));
+        let _ = writeln!(text, "{name} = \"{colour}\"");
     }
     text
 }
@@ -661,7 +662,7 @@ pub(crate) fn wait_for_the_glyph(sway: &Sway, d: &Daemon, colour: [u8; 3]) -> u3
     });
     assert!(shown, "the glyph {colour:?} never drawn: {:?}", d.log());
     let (x0, x1) = at.get().unwrap();
-    (x0 + x1) / 2
+    u32::midpoint(x0, x1)
 }
 /// Screenshots until no glyph in `colour` is on the bar (10 s at most); how long that took from
 /// `since`, or None if it never went.
@@ -689,7 +690,7 @@ pub(crate) fn wait_for_the_privacy_popup_in(sway: &Sway, d: &Daemon, heading_hue
             return false;
         };
         // The name's row: 22 px under the heading's, on the popup's background.
-        let middle = (top + bottom) / 2 + 22;
+        let middle = u32::midpoint(top, bottom) + 22;
         let ink: Vec<u32> = (middle - 8..middle + 8)
             .flat_map(|y| (left..left + 100).map(move |x| (x, y)))
             .filter(|&(x, y)| s.at(x, y).is_some_and(|c| c != bg))

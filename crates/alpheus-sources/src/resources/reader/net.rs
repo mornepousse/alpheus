@@ -80,15 +80,12 @@ pub(super) fn unescape(field: &str) -> PathBuf {
     let mut i = 0;
     while i < b.len() {
         let octal = b.get(i + 1..i + 4).filter(|d| b[i] == b'\\' && d.iter().all(|c| (b'0'..=b'7').contains(c)));
-        match octal {
-            Some(d) => {
-                out.push(d.iter().fold(0u8, |n, c| n.wrapping_mul(8).wrapping_add(c - b'0')));
-                i += 4;
-            }
-            None => {
-                out.push(b[i]);
-                i += 1;
-            }
+        if let Some(d) = octal {
+            out.push(d.iter().fold(0u8, |n, c| n.wrapping_mul(8).wrapping_add(c - b'0')));
+            i += 4;
+        } else {
+            out.push(b[i]);
+            i += 1;
         }
     }
     PathBuf::from(std::ffi::OsString::from_vec(out))

@@ -191,15 +191,12 @@ pub fn file_href_to_path(href: &str) -> Option<String> {
     let mut i = 0;
     while let Some(&c) = bytes.get(i) {
         let hex = |k: usize| bytes.get(k).and_then(|h| char::from(*h).to_digit(16));
-        match (c, hex(i + 1), hex(i + 2)) {
-            (b'%', Some(hi), Some(lo)) => {
-                out.push((hi * 16 + lo) as u8);
-                i += 3;
-            }
-            _ => {
-                out.push(c);
-                i += 1;
-            }
+        if let (b'%', Some(hi), Some(lo)) = (c, hex(i + 1), hex(i + 2)) {
+            out.push((hi * 16 + lo) as u8);
+            i += 3;
+        } else {
+            out.push(c);
+            i += 1;
         }
     }
     if out.len() > MAX_PATH || out.contains(&0) {

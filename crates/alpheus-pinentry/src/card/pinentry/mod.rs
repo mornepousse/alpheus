@@ -170,7 +170,7 @@ impl Pinentry {
     fn arm_grace(&mut self) -> bool {
         self.drop_grace();
         let Some(handle) = &self.handle else { return false };
-        let inserted = handle.insert_source(Timer::from_duration(GRACE), |_, _, shell: &mut Shell<Pinentry>| {
+        let inserted = handle.insert_source(Timer::from_duration(GRACE), |_, (), shell: &mut Shell<Pinentry>| {
             on_grace(shell);
             TimeoutAction::Drop
         });

@@ -166,12 +166,11 @@ pub fn deliver(exec: &dyn Executor, png: &[u8], d: &Delivery) -> Finish {
 /// The PNG written, owner only, where the external tool will open it: `Prepared`, the tool runs next.
 fn prepare(png: &[u8], d: &Delivery) -> Finish {
     let Some(input) = d.tool_input else { return Finish::CaptureFailed };
-    match write_private(d.temp_dir, input, png) {
-        Ok(()) => Finish::Prepared,
-        Err(_) => {
-            let _ = remove_private(d.temp_dir, input);
-            Finish::CaptureFailed
-        }
+    if write_private(d.temp_dir, input, png).is_ok() {
+        Finish::Prepared
+    } else {
+        let _ = remove_private(d.temp_dir, input);
+        Finish::CaptureFailed
     }
 }
 
@@ -219,12 +218,11 @@ fn save(png: &[u8], d: &Delivery) -> Finish {
         let name = numbered(&d.file_name, n);
         match OpenOptions::new().write(true).create_new(true).open(save_dir.join(&name)) {
             Ok(mut file) => {
-                return match file.write_all(png) {
-                    Ok(()) => Finish::Saved(name),
-                    Err(_) => {
-                        let _ = std::fs::remove_file(save_dir.join(&name));
-                        Finish::SaveFailed
-                    }
+                return if file.write_all(png).is_ok() {
+                    Finish::Saved(name)
+                } else {
+                    let _ = std::fs::remove_file(save_dir.join(&name));
+                    Finish::SaveFailed
                 };
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,

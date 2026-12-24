@@ -29,7 +29,8 @@ fn src(name: &str) -> String {
 /// The acting connection goes with the panel and is let go without a call when BlueZ goes.
 #[test]
 fn the_bluetooth_connection_goes_with_the_panel() {
-    let (quick_app, bt_app) = (src("features/quick/app/mod.rs"), src("features/quick/bt_app.rs"));
+    let (quick_app, bt_app) =
+        (["features/quick/app/mod.rs", "features/quick/app/act.rs"].map(src).concat(), src("features/quick/bt_app.rs"));
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("BtScope::Closed") && closed.contains("self.quick.bt_close("), "{closed}");
     let flush = function_body(&quick_app, "pub(crate) fn quick_flush(");
@@ -109,6 +110,8 @@ fn the_bluetooth_logs_name_no_device() {
         "alpheus-quick/details/bt/code.rs",
         "alpheus-quick/details/bt/order.rs",
         "alpheus-quick/details/bt/step.rs",
+        "alpheus-quick/details/bt/calls.rs",
+        "alpheus-quick/details/bt/timing.rs",
         "features/quick/bt_app.rs",
         "alpheus-sources-dbus/bluetooth/bt_act/mod.rs",
         "alpheus-sources-dbus/bluetooth/bt.rs",

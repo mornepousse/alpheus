@@ -2,7 +2,6 @@
 //! outputs, its virtual keyboard and pointer, screenshots, and the small owners (`GroupChild`,
 //! `TempDir`) that keep a test from leaving anything behind. It uses nothing of the daemon, so
 //! another test crate can include this file by `#[path]`.
-#![allow(dead_code)]
 
 use smithay_client_toolkit::reexports::client::globals::{GlobalListContents, registry_queue_init};
 use smithay_client_toolkit::reexports::client::protocol::{wl_pointer, wl_registry, wl_seat};
@@ -244,6 +243,7 @@ impl Sway {
 
     /// A new `VirtualKeyboard` on this sway, once sway has its keymap (a round trip).
     pub fn keyboard(&self) -> VirtualKeyboard {
+        static KEYMAPS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let stream = UnixStream::connect(self.runtime.join(&self.wayland)).unwrap();
         let connection = Connection::from_socket(stream).unwrap();
         let (globals, mut queue) = registry_queue_init::<NoEvents>(&connection).unwrap();
@@ -253,7 +253,6 @@ impl Sway {
         let keyboard = manager.create_virtual_keyboard(&seat, &qh, ());
         // The keymap travels as a file descriptor, NUL-terminated; the file lives in this sway's
         // own runtime directory.
-        static KEYMAPS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let n = KEYMAPS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let path = self.runtime.join(format!("keymap-{n}"));
         fs::write(&path, [TWO_LAYOUTS.as_bytes(), b"\0"].concat()).unwrap();
@@ -297,7 +296,7 @@ impl Sway {
         thread::sleep(Duration::from_millis(60));
         pointer.button(0x110, true);
         thread::sleep(Duration::from_millis(60));
-        pointer.motion((from.0 + to.0) / 2, (from.1 + to.1) / 2);
+        pointer.motion(u32::midpoint(from.0, to.0), u32::midpoint(from.1, to.1));
         thread::sleep(Duration::from_millis(60));
         pointer.motion(to.0, to.1);
         thread::sleep(Duration::from_millis(60));

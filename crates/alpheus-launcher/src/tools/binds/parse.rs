@@ -72,25 +72,24 @@ impl Parse {
             self.out.cut.binds += 1;
             return;
         }
-        let group = match self.group {
-            Some(g) => g,
-            None => {
-                let g = match self.out.groups.iter().position(|n| *n == self.group_name) {
-                    Some(g) => Some(g),
-                    None if self.out.groups.len() < MAX_GROUPS => {
-                        self.out.groups.push(self.group_name.clone());
-                        Some(self.out.groups.len() - 1)
-                    }
-                    None => {
-                        self.out.cut.groups += 1;
-                        // Past the bound the binds stay in the group before, or the last one.
-                        self.out.groups.len().checked_sub(1)
-                    }
-                };
-                let g = g.unwrap_or(0);
-                self.group = Some(g);
-                g
-            }
+        let group = if let Some(g) = self.group {
+            g
+        } else {
+            let g = match self.out.groups.iter().position(|n| *n == self.group_name) {
+                Some(g) => Some(g),
+                None if self.out.groups.len() < MAX_GROUPS => {
+                    self.out.groups.push(self.group_name.clone());
+                    Some(self.out.groups.len() - 1)
+                }
+                None => {
+                    self.out.cut.groups += 1;
+                    // Past the bound the binds stay in the group before, or the last one.
+                    self.out.groups.len().checked_sub(1)
+                }
+            };
+            let g = g.unwrap_or(0);
+            self.group = Some(g);
+            g
         };
         self.out.binds.push(Bind {
             combo: clean(&combo),
@@ -137,24 +136,24 @@ impl Parse {
                 },
                 // Sway tries the defined names longest first (`$ws-1`, and `$modx` is `$mod` then
                 // `x`); Mango's names are a run of letters, digits and `_`.
-                None if self.dialect == Dialect::Sway => match self.longest_var_at(after) {
-                    Some(n) => (n, n.len()),
-                    None => {
+                None if self.dialect == Dialect::Sway => {
+                    if let Some(n) = self.longest_var_at(after) {
+                        (n, n.len())
+                    } else {
                         let len = word_len(after);
                         (after.get(..len).unwrap_or_default(), len)
                     }
-                },
+                }
                 None => {
                     let len = word_len(after);
                     (after.get(..len).unwrap_or_default(), len)
                 }
             };
-            match self.vars.iter().find(|(n, _)| !name.is_empty() && n == name) {
-                Some((_, value)) => out.push_str(value),
-                None => {
-                    out.push('$');
-                    out.push_str(after.get(..len).unwrap_or_default());
-                }
+            if let Some((_, value)) = self.vars.iter().find(|(n, _)| !name.is_empty() && n == name) {
+                out.push_str(value);
+            } else {
+                out.push('$');
+                out.push_str(after.get(..len).unwrap_or_default());
             }
             rest = after.get(len..).unwrap_or_default();
             if out.len() > MAX_LINE {

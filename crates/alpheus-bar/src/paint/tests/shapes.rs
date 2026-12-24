@@ -54,15 +54,15 @@ fn a_card_fills_its_cells_with_raised_and_rounds_its_corners() {
     b.shapes.push(shape(1, 5, 10, 4, ShapeKind::Card));
     let s = Painted::new(&mut p, &b, 1);
     let ((x0, x1), (y0, y1)) = s.cells(&p, 1, 5, 10, 4);
-    assert_eq!(s.at((x0 + x1) / 2, (y0 + y1) / 2), r.raised, "the card's centre");
-    assert_eq!(s.at(x0 + 1, (y0 + y1) / 2), r.raised, "its left edge, mid-height");
+    assert_eq!(s.at(u32::midpoint(x0, x1), u32::midpoint(y0, y1)), r.raised, "the card's centre");
+    assert_eq!(s.at(x0 + 1, u32::midpoint(y0, y1)), r.raised, "its left edge, mid-height");
     for (x, y) in [(x0, y0), (x1 - 1, y0), (x0, y1 - 1), (x1 - 1, y1 - 1)] {
         assert_eq!(s.at(x, y), r.popup_bg, "the corner ({x}, {y}) is rounded off");
     }
     let ((cx0, _), _) = s.cells(&p, 1, 4, 1, 1);
-    assert_eq!(s.at(cx0 + 1, (y0 + y1) / 2), r.popup_bg, "a cell left of the card");
-    assert_eq!(s.at((x0 + x1) / 2, y0 - s.rh / 2), r.popup_bg, "a row above the card");
-    assert_eq!(s.at((x0 + x1) / 2, y1 + s.rh / 2), r.popup_bg, "a row below the card");
+    assert_eq!(s.at(cx0 + 1, u32::midpoint(y0, y1)), r.popup_bg, "a cell left of the card");
+    assert_eq!(s.at(u32::midpoint(x0, x1), y0 - s.rh / 2), r.popup_bg, "a row above the card");
+    assert_eq!(s.at(u32::midpoint(x0, x1), y1 + s.rh / 2), r.popup_bg, "a row below the card");
 }
 
 #[test]
@@ -75,7 +75,7 @@ fn text_on_a_card_keeps_the_card_behind_it() {
     b.shapes.push(shape(1, 5, 10, 4, ShapeKind::Card));
     let s = Painted::new(&mut p, &b, 1);
     let ((x0, x1), (y0, y1)) = s.cells(&p, 3, 10, 1, 1);
-    assert_eq!(s.at((x0 + x1) / 2, (y0 + y1) / 2), r.raised, "a blank cell over the card");
+    assert_eq!(s.at(u32::midpoint(x0, x1), u32::midpoint(y0, y1)), r.raised, "a blank cell over the card");
     let ((x0, x1), (y0, y1)) = s.cells(&p, 3, 8, 1, 1);
     for y in y0..y1 {
         for x in x0..x1 {
@@ -92,12 +92,12 @@ fn a_chip_takes_its_tint_and_the_band_the_selection() {
     b.shapes.push(shape(3, 2, 12, 1, ShapeKind::Band));
     let s = Painted::new(&mut p, &b, 1);
     let ((x0, x1), (y0, y1)) = s.cells(&p, 1, 2, 6, 1);
-    assert_eq!(s.at((x0 + x1) / 2, (y0 + y1) / 2), r.pill_bg, "the chip's tint");
-    assert_eq!(s.at((x0 + x1) / 2, y0), r.popup_bg, "a chip is inset from its row's top");
-    assert_eq!(s.at((x0 + x1) / 2, y1 - 1), r.popup_bg, "and from its bottom");
+    assert_eq!(s.at(u32::midpoint(x0, x1), u32::midpoint(y0, y1)), r.pill_bg, "the chip's tint");
+    assert_eq!(s.at(u32::midpoint(x0, x1), y0), r.popup_bg, "a chip is inset from its row's top");
+    assert_eq!(s.at(u32::midpoint(x0, x1), y1 - 1), r.popup_bg, "and from its bottom");
     let ((x0, x1), (y0, y1)) = s.cells(&p, 3, 2, 12, 1);
-    assert_eq!(s.at((x0 + x1) / 2, (y0 + y1) / 2), r.selection, "the band: the selection's fill");
-    assert_eq!(s.at((x0 + x1) / 2, y0), r.selection, "the band fills its row");
+    assert_eq!(s.at(u32::midpoint(x0, x1), u32::midpoint(y0, y1)), r.selection, "the band: the selection's fill");
+    assert_eq!(s.at(u32::midpoint(x0, x1), y0), r.selection, "the band fills its row");
     assert_eq!(s.at(x0, y0), r.popup_bg, "its corner is rounded off");
 }
 
@@ -254,7 +254,7 @@ fn a_shape_narrower_than_twice_its_radius_is_still_rounded() {
     let s = Painted::new(&mut p, &b, 2);
     let ((x0, x1), (y0, y1)) = s.cells(&p, 0, 2, 1, 3);
     assert!(x1 - x0 < 2 * CARD_RADIUS * 2, "the card is narrower than twice its radius");
-    assert_eq!(s.at((x0 + x1) / 2, (y0 + y1) / 2), r.raised, "the card is drawn");
+    assert_eq!(s.at(u32::midpoint(x0, x1), u32::midpoint(y0, y1)), r.raised, "the card is drawn");
     assert_eq!(s.at(x0, y0), r.popup_bg, "its corner is rounded off, with a smaller radius");
 }
 
@@ -292,10 +292,10 @@ fn a_switch_draws_its_knob_on_the_side_of_its_state() {
         b.shapes.push(shape(1, 8, 2, 1, ShapeKind::Switch(on)));
         let s = Painted::new(&mut p, &b, 1);
         let ((x0, x1), (y0, y1)) = s.cells(&p, 1, 8, 2, 1);
-        let mid = (x0 + x1) / 2;
+        let mid = u32::midpoint(x0, x1);
         // On, the knob is `fg`; off, the dark surface colour, so it reads on the light track.
         let ink = if on { r.fg } else { r.popup_bg };
-        let cy = (y0 + y1) / 2;
+        let cy = u32::midpoint(y0, y1);
         let (left, right) = (s.at(x0 + 4, cy) == ink, s.at(x1 - 5, cy) == ink);
         assert_eq!((left, right), (!on, on), "on {on}: the knob on its side");
         let far = if on { x0 + 3 } else { x1 - 4 };
@@ -343,7 +343,7 @@ fn the_off_track_and_a_tile_stand_out_of_the_surface_under_them() {
                     let x1 = frame.side + p.edge(8 + usize::from(width));
                     if is_tile {
                         let cy = frame.top + 2 * rh;
-                        let (tile, ring, around) = (at((x0 + x1) / 2, cy), at(x0, cy), at(x0 - 2, cy));
+                        let (tile, ring, around) = (at(u32::midpoint(x0, x1), cy), at(x0, cy), at(x0 - 2, cy));
                         let what = format!("{theme}, on {under:?}, scale {scale}: ring {ring:?} on {around:?}");
                         assert!(ratio(ring, around) >= 1.5, "{what}: {:.2}", ratio(ring, around));
                         for hue in [r.hues.red, r.hues.orange, r.hues.yellow, r.hues.green, r.hues.cyan, r.hues.blue, r.hues.purple] {

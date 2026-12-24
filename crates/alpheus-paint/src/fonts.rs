@@ -151,15 +151,14 @@ impl Fonts {
         self.shapes.clear();
         let (t, h) = (self.size * e as f32, (self.height * e as u32) as f32);
         self.buffer.set_metrics_and_size(Metrics::new(t, h), None, Some(h));
-        self.advance = match self.advances.iter().find(|(scale, _)| *scale == e) {
-            Some((_, advance)) => *advance,
-            None => {
-                self.buffer.set_text("M", &attrs(&self.family, false), Shaping::Advanced, None);
-                self.buffer.shape_until_scroll(&mut self.fs, false);
-                let advance = self.buffer.layout_runs().flat_map(|r| r.glyphs.iter()).map(|g| g.w).next().unwrap_or(t * 0.6);
-                self.advances.push((e, advance));
-                advance
-            }
+        self.advance = if let Some((_, advance)) = self.advances.iter().find(|(scale, _)| *scale == e) {
+            *advance
+        } else {
+            self.buffer.set_text("M", &attrs(&self.family, false), Shaping::Advanced, None);
+            self.buffer.shape_until_scroll(&mut self.fs, false);
+            let advance = self.buffer.layout_runs().flat_map(|r| r.glyphs.iter()).map(|g| g.w).next().unwrap_or(t * 0.6);
+            self.advances.push((e, advance));
+            advance
         };
     }
 
@@ -272,7 +271,7 @@ impl Fonts {
     }
 
     /// `ch` in `ink` from `x0`, its pixels kept to the buffer's rows [rows.0, rows.1).
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     pub fn glyph(&mut self, ch: char, bold: bool, x0: f32, ink: Rgb, px: &mut [u8], width: u32, rows: (u32, u32)) {
         // Bounded memory: past the ceiling, only the half drawn most recently is kept, so the
         // glyphs in use (the bar's icons) are not rasterized again after every trim.

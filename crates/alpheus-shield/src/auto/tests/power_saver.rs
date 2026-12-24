@@ -7,6 +7,7 @@ use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_vocab::power::battery::Battery;
 use alpheus_vocab::power::charge::Charge;
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn at(percent: u8, charge: Charge) -> Option<Battery> {
     Some(Battery { percent, charge })
 }
@@ -15,6 +16,7 @@ fn profiles(active: Option<Profile>) -> ProfileState {
     ProfileState { active, offered: Profile::ALL.to_vec() }
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn level(n: u8) -> Option<(String, u8)> {
     Some(("intel_backlight".to_string(), n))
 }

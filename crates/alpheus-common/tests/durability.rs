@@ -8,7 +8,6 @@
 //! under `durability/`.
 
 #[path = "../../alpheus-daemon/tests/support/code.rs"]
-#[allow(dead_code)]
 mod code;
 #[path = "durability/comments.rs"]
 mod comment_rules;

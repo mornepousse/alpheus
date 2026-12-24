@@ -33,6 +33,7 @@ use alpheus_sources::sound::sound_state::SoundState;
 pub(crate) const JOIN: &str = " · ";
 
 /// `Some("<module> unavailable")` for a feed that is down.
+#[expect(clippy::unnecessary_wraps, reason = "each module's tooltip returns it as its `Option` answer")]
 pub(crate) fn unavailable(module: &str) -> Option<String> {
     Some(format!("{module} unavailable"))
 }
@@ -238,6 +239,7 @@ fn tab_word(m: ModuleId) -> Option<String> {
 }
 
 /// The launcher button: its name; the clicks follow (`clicks`).
+#[expect(clippy::unnecessary_wraps, reason = "a module table's tooltip: the table's `fn(&Bar) -> Option<String>`")]
 pub(crate) fn launcher(_: &Bar) -> Option<String> {
     Some("Launcher".to_string())
 }

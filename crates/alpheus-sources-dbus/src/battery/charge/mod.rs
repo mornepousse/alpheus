@@ -139,6 +139,7 @@ impl Keeper {
         self.send(v)
     }
 
+    #[expect(clippy::unnecessary_wraps, reason = "the answer `reading` and `send_asked` return")]
     fn send(&mut self, v: bool) -> Option<bool> {
         self.in_flight = Some(v);
         Some(v)

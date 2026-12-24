@@ -10,6 +10,7 @@ use alpheus_common::theme::settings::resolved::resolve_dir;
 use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_common::theme::settings::{DARK_FILE, THEME_FILE};
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
 #[test]
@@ -120,7 +121,7 @@ fn colours(bg: &str) -> String {
     ];
     let mut text = format!("bar_bg = \"{bg}\"\n");
     for (name, colour) in rest {
-        text.push_str(&format!("{name} = \"{colour}\"\n"));
+        let _ = writeln!(text, "{name} = \"{colour}\"");
     }
     text
 }

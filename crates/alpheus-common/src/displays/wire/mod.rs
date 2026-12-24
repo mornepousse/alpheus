@@ -22,6 +22,7 @@ use super::output::Output;
 use super::scale::Scale;
 use super::step::Step;
 use status::Status;
+use std::fmt::Write as _;
 use trial_end::TrialEnd;
 use trial_state::TrialState;
 
@@ -66,12 +67,12 @@ fn active_field(a: &Option<Active>) -> String {
 /// names alone are still too long do the last outputs go.
 pub fn encode_snapshot(s: &Snapshot) -> String {
     let mut head = format!("status {}\n", s.status.word());
-    head.push_str(&match s.trial {
-        TrialState::None => "trial none\n".to_string(),
-        TrialState::Busy => "trial busy\n".to_string(),
-        TrialState::Open { seconds_left } => format!("trial open {seconds_left}\n"),
-        TrialState::Ended(e) => format!("trial ended {}\n", e.word()),
-    });
+    match s.trial {
+        TrialState::None => head.push_str("trial none\n"),
+        TrialState::Busy => head.push_str("trial busy\n"),
+        TrialState::Open { seconds_left } => _ = writeln!(head, "trial open {seconds_left}"),
+        TrialState::Ended(e) => _ = writeln!(head, "trial ended {}", e.word()),
+    }
     // Per output: the line without its modes, and the modes' text.
     let mut rows: Vec<(String, Vec<String>)> = s
         .outputs
@@ -206,7 +207,7 @@ pub fn decode_snapshot(body: &str) -> Result<Snapshot, String> {
 pub fn encode_desired(steps: &[Step]) -> String {
     let mut out = String::new();
     for s in steps.iter().take(MAX_OUTPUTS) {
-        out.push_str(&format!("step\t{}\t{}\n", clean(&s.output), active_field(&s.active)));
+        let _ = writeln!(out, "step\t{}\t{}", clean(&s.output), active_field(&s.active));
     }
     out
 }

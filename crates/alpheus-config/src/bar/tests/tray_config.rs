@@ -5,6 +5,7 @@ use crate::bar::bar_config::BarConfig;
 use crate::modules::passive::Passive;
 use crate::modules::tray_config::{TRAY_ICONS_MAX, TrayConfig};
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 
 #[test]
 fn tray_and_clock_keys_parse_with_defaults() {
@@ -41,7 +42,15 @@ fn invalid_passive_mode_is_an_error() {
 
 #[test]
 fn tray_icons_are_checked() {
-    let icons = |n: usize| format!("[tray.icons]\n{}", (0..n).map(|i| format!("app{i} = \"x\"\n")).collect::<String>());
+    let icons = |n: usize| {
+        format!(
+            "[tray.icons]\n{}",
+            (0..n).fold(String::new(), |mut out, i| {
+                let _ = writeln!(out, "app{i} = \"x\"");
+                out
+            })
+        )
+    };
     let foo = "tray.icons.\"foo\""; // the key is escaped ({key:?}, not {key}), never tray.icons.foo
     // A literal quote stands in for a TOML-escaped control character (ESC, a newline…): `{key:?}`
     // must escape it, `{key}` would print it raw and could inject the character into the log line.

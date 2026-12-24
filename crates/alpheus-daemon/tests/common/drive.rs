@@ -8,6 +8,7 @@ use super::{
     binary_knows, daemon_binary, start_daemon_with, wait_until_executable,
 };
 use alpheus_common::displays::wire::trial_state::TrialState;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -205,7 +206,7 @@ pub fn tools_mem_start(name: &str, bus: &PrivateBus) -> (Sway, Daemon) {
         for i in 0..20 {
             std::fs::write(walls.join(format!("{i:02}.png")), b"").unwrap();
         }
-        launcher_toml.push_str(&format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string()));
+        let _ = write!(launcher_toml, "[wallpaper]\ndir = {:?}\n", walls.display().to_string());
     }
     let d = start_daemon_with(
         &sway,
@@ -235,7 +236,7 @@ pub fn tools_mem_config(on: &Path, run: &Path) -> (String, String) {
     );
     let mut launcher = String::from("[tools]\n");
     for c in 0..6 {
-        launcher.push_str(&format!("[[tools.category]]\nname = \"Category {c}\"\n"));
+        let _ = write!(launcher, "[[tools.category]]\nname = \"Category {c}\"\n");
     }
     // A state excludes choices (validation): the first 16 entries carry a state, the other 24 five choices.
     for i in 0..40 {
@@ -244,9 +245,9 @@ pub fn tools_mem_config(on: &Path, run: &Path) -> (String, String) {
         } else {
             format!("[{:?}, \"{{choice}}\"]", run.display().to_string())
         };
-        launcher.push_str(&format!("[[tools.entry]]\nname = \"Entry {i}\"\ncategory = \"Category {}\"\nrun = {run_line}\n", i % 6));
+        let _ = write!(launcher, "[[tools.entry]]\nname = \"Entry {i}\"\ncategory = \"Category {}\"\nrun = {run_line}\n", i % 6);
         if i < 16 {
-            launcher.push_str(&format!("state = [{:?}]\n", on.display().to_string()));
+            let _ = writeln!(launcher, "state = [{:?}]", on.display().to_string());
         } else {
             launcher.push_str("choices = [\"one\", \"two\", \"three\", \"four\", \"five\"]\n");
         }

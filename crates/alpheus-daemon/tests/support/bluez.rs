@@ -279,7 +279,7 @@ fn args(m: &Message) -> String {
         match a.arg_type() {
             ArgType::Variant => a.as_iter().and_then(|mut i| i.next().map(word)).unwrap_or_default(),
             ArgType::Boolean => (a.as_u64() == Some(1)).to_string(),
-            _ => a.as_str().map(String::from).unwrap_or_else(|| format!("{a:?}")),
+            _ => a.as_str().map_or_else(|| format!("{a:?}"), String::from),
         }
     }
     let mut it = m.iter_init();

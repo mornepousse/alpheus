@@ -17,9 +17,8 @@ use crate::details::wifi::Wifi;
 use crate::layout::draw::{dnd_switch, session_cells};
 use crate::layout::line::{Line, lines};
 use crate::layout::row::{Row, shown};
-use crate::layout::table::{ROWS, present};
+use crate::layout::table::present;
 use crate::panel::backlight::Backlight;
-use crate::panel::due::Due;
 use crate::panel::focus::Focus;
 use crate::panel::live::Live;
 use crate::panel::more;
@@ -27,7 +26,6 @@ use crate::panel::question::Question;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm::{self, Activation};
-use alpheus_bar::launch::session;
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::widgets::level::PERCENT_CELLS;
 use alpheus_bar::widgets::list;
@@ -38,11 +36,9 @@ pub use alpheus_bar::{
     },
     layout::icons::POWER,
 };
-use alpheus_common::radios::kbd_backlight::{self, Kbd, reread::KbdReread};
-use alpheus_common::radios::quick_argv;
+use alpheus_common::radios::kbd_backlight::{self, Kbd};
 use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_config::panels::toggle::Toggle;
-use alpheus_sources::backlight::Reread;
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::act_error::ActError;
 use alpheus_sources::bluetooth::act::agent_id::AgentId;
@@ -53,7 +49,6 @@ use alpheus_sources::network::vpn::vpn_state::VpnState;
 use alpheus_sources::network::wifi::wifi_scope::WifiScope;
 use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_sources::sound::headset::Headset;
-use alpheus_sources::sound::headset_mode::HeadsetMode;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_surface::keys::key::Key;
 use alpheus_vocab::quick::night_row::NightRow;
@@ -86,7 +81,8 @@ pub const MIXER: char = '\u{f066a}'; // md-tune_vertical
 pub const KBD_BACKLIGHT: char = '\u{f030c}'; // md-keyboard
 pub const AIRPLANE: char = '\u{f001d}'; // md-airplane
 use alpheus_sources::backlight::BRIGHTNESS_MIN;
-use follow::{SETTLE, TOGGLE_REREAD};
+use commands::{airplane_command, bar_value, brightness_command, cycle, default_sink, kbd_command, switches_a_radio, volume_command};
+use follow::TOGGLE_REREAD;
 use pace::Pace;
 /// The tag a list's entry shows while what was asked of it runs.
 pub(crate) const RUNNING_TAG: &str = "…";
@@ -202,80 +198,8 @@ pub fn run(parts: &[&str], what: &str) -> QuickAction {
     QuickAction::Run { argv: argv(parts), what: what.to_string() }
 }
 
-/// `wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ N%`: never beyond 100 % from the panel.
-fn volume_command(n: u8) -> QuickAction {
-    QuickAction::Run { argv: argv(&["wpctl", "set-volume", "-l", "1.0", SINK, &format!("{n}%")]), what: format!("volume {n}%") }
-}
-
-/// `brightnessctl --class=backlight --device=<name> set N%`.
-fn brightness_command(b: &Backlight) -> QuickAction {
-    let argv = vec![
-        "brightnessctl".to_string(),
-        "--class=backlight".to_string(),
-        format!("--device={}", b.device),
-        "set".to_string(),
-        format!("{}%", b.percent),
-    ];
-    QuickAction::Run { argv, what: format!("brightness {}%", b.percent) }
-}
-
-/// `brightnessctl set N` on the keyboard's LED (`quick_argv::kbd_argv`).
-fn kbd_command(k: &Kbd) -> QuickAction {
-    QuickAction::Run { argv: quick_argv::kbd_argv(&k.device, k.level), what: format!("keyboard backlight {}", k.level) }
-}
-
-/// `rfkill block|unblock wlan bluetooth wwan` (`quick_argv::airplane_argv`).
-fn airplane_command(block: bool) -> QuickAction {
-    QuickAction::Run { argv: quick_argv::airplane_argv(block), what: if block { "airplane on" } else { "airplane off" }.to_string() }
-}
-
-/// A command that switches a radio (the Wi-Fi row's `nmcli radio`, the Bluetooth row's or
-/// airplane mode's `rfkill`): the airplane mode row reads the radios again after it.
-fn switches_a_radio(a: &QuickAction) -> bool {
-    let QuickAction::Run { argv, .. } = a else { return false };
-    match argv.first().map(String::as_str) {
-        Some("rfkill") => true,
-        Some("nmcli") => argv.get(1).is_some_and(|w| w == "radio"),
-        _ => false,
-    }
-}
-
-/// The percent a press on a slider's bar sets; None off the bar. See docs/decisions.md, "A click
-/// on a slider's bar sets the level of the cell".
-fn bar_value(col: u16) -> Option<u8> {
-    if !(BAR_START..BAR_START + BAR).contains(&col) {
-        return None;
-    }
-    // Cell 0 of the bar is 1/22 of the way: 4 %, the last cell 100 %.
-    Some(((u32::from(col - BAR_START) + 1) * 100 / u32::from(BAR)) as u8)
-}
-
-/// Enter, Space, → or a click on the profile (`by` 1): the next one the daemon offers; ← (`by` -1):
-/// the previous one. Both wrap.
-fn cycle(live: &Live, by: isize) -> QuickAction {
-    let Some(p) = live.profile else { return QuickAction::Nothing };
-    let Some(active) = p.active else { return QuickAction::Nothing };
-    let n = p.offered.len() as isize;
-    let next = match p.offered.iter().position(|o| *o == active) {
-        Some(i) => p.offered.get((i as isize + by).rem_euclid(n) as usize).copied(),
-        None => p.offered.first().copied(),
-    };
-    match next {
-        Some(n) if n != active => run(&["powerprofilesctl", "set", n.name()], &format!("profile {}", n.name())),
-        _ => QuickAction::Nothing,
-    }
-}
-
 pub fn argv(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|s| s.to_string()).collect()
-}
-
-/// The sink the outputs detail chooses when it has none of its own: the default, else the first.
-fn default_sink(sinks: &[Sink]) -> Option<u32> {
-    match sinks.iter().find(|s| s.default) {
-        Some(s) => Some(s.id),
-        None => sinks.first().map(|s| s.id),
-    }
 }
 
 impl Quick {
@@ -325,42 +249,6 @@ impl Quick {
         q.focus_on(focus, live);
         q.fit(live);
         q
-    }
-
-    /// The section `focus` asks for: its row selected and its detail open at once, never a first row
-    /// by chance. A section without its row opens on the first one. The reads a detail wants
-    /// (discovery, the blocked devices) are taken by the wiring right after the open.
-    fn focus_on(&mut self, focus: Focus, live: &Live) {
-        let rows = shown(live, self);
-        self.selected = match focus {
-            Focus::Sound if rows.contains(&Row::Volume) => Row::Volume,
-            Focus::Bluetooth if rows.contains(&Row::Bluetooth) => Row::Bluetooth,
-            Focus::Shield if rows.contains(&Row::Shield) => Row::Shield,
-            Focus::Dnd if rows.contains(&Row::Dnd) => Row::Dnd,
-            Focus::Battery if rows.contains(&Row::Battery) => Row::Battery,
-            // No state read yet, so no row to look for: the detail opens at once and waits for it.
-            Focus::Wifi => Row::Wifi,
-            Focus::Vpn => Row::Vpn,
-            _ => rows.first().copied().unwrap_or(Row::Volume),
-        };
-        match (focus, self.selected) {
-            (Focus::Wifi, _) => (self.wifi.open, self.wifi.awaiting) = (true, true),
-            (Focus::Vpn, _) => (self.vpn.open, self.vpn.awaiting) = (true, true),
-            (Focus::Bluetooth, Row::Bluetooth) => _ = self.open_bt(live),
-            (Focus::Shield, Row::Shield) => _ = self.open_shield(live),
-            (Focus::Dnd, Row::Dnd) => _ = self.open_dnd(live),
-            _ => {}
-        }
-    }
-
-    /// Nothing to show at all: the wiring opens nothing, or closes the panel.
-    pub fn is_empty(&self, live: &Live) -> bool {
-        shown(live, self).is_empty()
-    }
-
-    /// The session buttons drawn, left to right.
-    pub(crate) fn buttons(&self, live: &Live) -> Vec<Session> {
-        session::panel_buttons(live.config, live.session_builtins)
     }
 
     /// Before each use: the detail closed when fewer than two sinks are left, its sink found again
@@ -419,92 +307,6 @@ impl Quick {
         self.fit_selection(live);
     }
 
-    /// A level sent and not yet read back is forgotten once the default sink switched, or once
-    /// pw-dump reports it.
-    fn fit_volume(&mut self, live: &Live) {
-        if self.volume_level.is_some() {
-            let sound = live.sound;
-            let sink = sound.and_then(|s| s.sink_name.as_ref()).map(|d| d.node.as_str());
-            if sink != self.volume_sink.as_deref() {
-                // The default sink switched: the level was the old one's, never sent to the new.
-                self.volume_level = None;
-                self.volume.waiting = false;
-                self.volume_settle = None;
-            } else if self.volume.until.is_none() && sound.and_then(|s| s.sink).map(|v| v.percent) == self.volume_level {
-                // pw-dump reports the level sent: its own from now on.
-                self.volume_level = None;
-                self.volume_settle = None;
-            }
-        }
-    }
-
-    /// The selection back on a shown row, the session button on a drawn one.
-    fn fit_selection(&mut self, live: &Live) {
-        let rows = shown(live, self);
-        // A detail waiting for its first state holds the selection on its row, shown or not.
-        let held = (self.selected == Row::Wifi && self.wifi.awaiting) || (self.selected == Row::Vpn && self.vpn.awaiting);
-        if !held && !rows.contains(&self.selected) {
-            // The selected row went. `self.selected as usize` is its index in `ROWS` (the variant's
-            // number); the slices are the table from that row down, and up to it.
-            let at = self.selected as usize;
-            let below = ROWS[at..].iter().find(|s| rows.contains(&s.row));
-            let above = ROWS[..at].iter().rev().find(|s| rows.contains(&s.row));
-            if let Some(s) = below.or(above) {
-                self.selected = s.row;
-            }
-        }
-        let drawn = self.buttons(live);
-        if !drawn.contains(&self.button)
-            && let Some(b) = drawn.first()
-        {
-            self.button = *b;
-        }
-    }
-
-    /// A list's detail closed: back on its row, from the top.
-    fn back_on(&mut self, row: Row) {
-        self.selected = row;
-        self.top = 0;
-    }
-
-    /// How many lines the window shows: the room the popup has under the bar, at least 3.
-    pub(crate) fn visible(&self) -> usize {
-        usize::from(self.room).max(3)
-    }
-
-    /// The selected line's index among `all` (the lines shown), if any.
-    pub(in crate::panel) fn selected_line(&self, all: &[Line]) -> Option<usize> {
-        let nets = if self.wifi.open { self.wifi.networks() } else { Vec::new() };
-        let devices = if self.bt.open { self.bt.devices() } else { Vec::new() };
-        let profiles = if self.vpn.open { self.vpn.listed() } else { Vec::new() };
-        all.iter().position(|l| match *l {
-            Line::Row(r) => r == self.selected,
-            Line::Sink(i) => self.sinks.get(i).is_some_and(|s| Some(s.id) == self.sink),
-            l @ (Line::Network(_) | Line::PortalLogin | Line::WifiMore | Line::Password) => self.wifi.is_selected(l, &nets),
-            l @ (Line::BtHeader | Line::BtDevice(_)) => self.bt.is_selected(l, &devices),
-            l @ (Line::VpnProfile(_) | Line::VpnMore) => self.vpn.is_selected(l, &profiles),
-            Line::DndChoice(i) => i == self.dnd.selected,
-            Line::BatteryButton => true,
-            l @ Line::ShieldDevice(_) => self.shield.is_selected(l, self.shield.can_allow),
-            _ => false,
-        })
-    }
-
-    /// After a key: the window over the lines keeps the selection in view.
-    fn keep_in_view(&mut self, live: &Live) {
-        let all = lines(live, self);
-        let at = self.selected_line(&all);
-        self.keep_visible(at, all.len());
-    }
-
-    /// The window over `len` lines keeps the selected line `at` in view; `at` noted (`kept_at`).
-    fn keep_visible(&mut self, at: Option<usize>, len: usize) {
-        if let Some(at) = at {
-            self.top = list::keep_visible(at, self.top, self.visible(), len);
-        }
-        self.kept_at = at;
-    }
-
     /// The earliest slider window's end, pending re-read or the question's end; None: nothing to
     /// wait for (no timer).
     pub fn deadline(&self) -> Option<Instant> {
@@ -530,198 +332,6 @@ impl Quick {
         .flatten()
         .min()
     }
-
-    /// At `now`: what is due, cleared (the levels that waited, the re-reads to do, the question gone).
-    pub fn due(&mut self, now: Instant) -> Due {
-        let mut d = Due::default();
-        // `extend` on an `Option` adds its one command, or nothing when it is `None`.
-        match self.volume.due(now) {
-            Some(true) => d.run.extend(self.volume_level.map(volume_command)),
-            // Quiet: the level sent stands until pw-dump reports it (`fit`), SETTLE at most.
-            Some(false) if self.volume_level.is_some() => self.volume_settle = Some(now + SETTLE),
-            _ => {}
-        }
-        if self.volume_settle.is_some_and(|at| at <= now) {
-            self.volume_settle = None;
-            self.volume_level = None;
-            d.redraw = true;
-        }
-        match self.brightness.due(now) {
-            Some(true) => d.run.extend(self.backlight.as_ref().map(brightness_command)),
-            // Quiet: re-read; a reading that differs is kept back until SETTLE (`set_backlight`).
-            Some(false) => {
-                d.backlight = true;
-                self.brightness_settle = Some(now + SETTLE);
-            }
-            None => {}
-        }
-        if self.brightness_settle.is_some_and(|at| at <= now) {
-            // One last re-read, taken whatever it says.
-            self.brightness_settle = None;
-            d.backlight = true;
-        }
-        match self.kbd_pace.due(now) {
-            Some(true) => d.run.extend(self.kbd.as_ref().map(kbd_command)),
-            // Quiet: re-read; a reading that differs is kept back until SETTLE (`set_kbd_reread`).
-            Some(false) => {
-                d.kbd = true;
-                self.kbd_settle = Some(now + SETTLE);
-            }
-            None => {}
-        }
-        if self.kbd_settle.is_some_and(|at| at <= now) {
-            // One last re-read, taken whatever it says.
-            self.kbd_settle = None;
-            d.kbd = true;
-        }
-        if self.reread_airplane.is_some_and(|at| at <= now) {
-            self.reread_airplane = None;
-            d.airplane = true;
-        }
-        for t in Toggle::ALL {
-            let i = t.index();
-            if self.reread_toggles[i].is_some_and(|at| at <= now) {
-                self.reread_toggles[i] = None;
-                d.toggles[i] = true;
-            }
-        }
-        let (run, redraw) = self.step_session(now);
-        d.run.extend(run);
-        d.redraw |= redraw;
-        let (run, failed, redraw) = self.wifi.due(now);
-        d.run.extend(run);
-        d.wifi_failed = failed;
-        d.redraw |= redraw;
-        let (orders, log, redraw) = self.bt.due(now);
-        d.bt_orders = orders;
-        d.bt_logs.extend(log);
-        d.redraw |= redraw;
-        let (failed, redraw) = self.vpn.due(now);
-        d.vpn_failed = failed;
-        d.redraw |= redraw;
-        d.redraw |= self.shield.due(now);
-        d.shield_failed = std::mem::take(&mut self.shield.row_failed_due);
-        d
-    }
-
-    /// The panel closes: the levels still waiting for their window, sent now (never lost).
-    pub fn flush(&mut self) -> Vec<QuickAction> {
-        let mut v = Vec::new();
-        if std::mem::take(&mut self.volume.waiting) {
-            v.extend(self.volume_level.map(volume_command));
-        }
-        if std::mem::take(&mut self.brightness.waiting) {
-            v.extend(self.backlight.as_ref().map(brightness_command));
-        }
-        if std::mem::take(&mut self.kbd_pace.waiting) {
-            v.extend(self.kbd.as_ref().map(kbd_command));
-        }
-        v
-    }
-
-    /// `program` failed to start: true the first time this open (log it), false after, so a program
-    /// that is missing is logged once.
-    pub fn note_failure(&mut self, program: &str) -> bool {
-        if self.failed.iter().any(|p| p == program) {
-            return false;
-        }
-        self.failed.push(program.to_string());
-        true
-    }
-
-    /// Keys in the outputs detail: ↑ ↓ Home End move, Enter makes the sink the default, Esc or ←
-    /// go back to the rows (the volume still selected).
-    fn detail_key(&mut self, k: Key) -> QuickAction {
-        let at = self.sinks.iter().position(|s| Some(s.id) == self.sink).unwrap_or(0);
-        match k {
-            Key::Escape | Key::Left => {
-                self.detail = false;
-                self.top = 0;
-                return QuickAction::Redraw;
-            }
-            Key::Enter => return self.choose_sink(at),
-            _ => {}
-        }
-        let Some(to) = nav(k, Some(at), self.sinks.len()) else { return QuickAction::Nothing };
-        let to = self.sinks.get(to).map(|s| s.id);
-        moved(&mut self.sink, to)
-    }
-
-    /// `wpctl set-default <id>` for the i-th sink.
-    fn choose_sink(&self, i: usize) -> QuickAction {
-        match self.sinks.get(i) {
-            Some(s) => {
-                QuickAction::Run { argv: argv(&["wpctl", "set-default", &s.id.to_string()]), what: format!("default sink {}", s.id) }
-            }
-            None => QuickAction::Nothing,
-        }
-    }
-
-    /// The other mode of the headset: `wpctl set-profile` with that mode's profile index.
-    fn switch_headset(&self) -> QuickAction {
-        let Some(h) = &self.headset else { return QuickAction::Nothing };
-        let (index, what) = match h.active {
-            HeadsetMode::HiFi => (h.mic, "headset mode mic"),
-            HeadsetMode::Mic => (h.hifi, "headset mode hi-fi"),
-        };
-        run(&["wpctl", "set-profile", &h.device.to_string(), &index.to_string()], what)
-    }
-
-    /// The sound thread's headset, while open (`app.rs`, `quick_take`).
-    pub fn set_headset(&mut self, h: Option<Headset>) {
-        self.headset = h;
-    }
-
-    /// The sound thread's list, while open (`app.rs`, `quick_take`).
-    pub fn set_sinks(&mut self, sinks: Vec<Sink>) {
-        self.sinks = sinks;
-    }
-
-    /// A re-read of the backlight: its level now; Gone: the device went, and its row with it;
-    /// Unreadable (a transient sysfs error): the last level stands. Within
-    /// SETTLE of a quiet window, a level that differs from the one sent is not taken yet
-    /// (brightnessctl may not have written it): the last re-read, at SETTLE, is.
-    pub fn set_backlight(&mut self, read: Reread) {
-        match (read, self.backlight.as_mut()) {
-            (Reread::Level(p), Some(b)) if self.brightness_settle.is_some() && p != b.percent => {}
-            (Reread::Level(p), Some(b)) => {
-                b.percent = p;
-                self.brightness_settle = None;
-            }
-            (Reread::Gone, _) => self.backlight = None,
-            (Reread::Level(_), None) | (Reread::Unreadable, _) => {}
-        }
-    }
-
-    /// The keyboard backlight read at open (`app.rs`, `quick_toggle`); None hides its row.
-    pub fn set_kbd(&mut self, k: Option<Kbd>) {
-        self.kbd = k;
-    }
-
-    /// A re-read of the keyboard backlight, as `set_backlight`'s: Gone drops the row, Unreadable
-    /// keeps the last level, a level that differs from the one sent waits for SETTLE.
-    pub fn set_kbd_reread(&mut self, read: KbdReread) {
-        match (read, self.kbd.as_mut()) {
-            (KbdReread::Level(l), Some(k)) if self.kbd_settle.is_some() && l != k.level => {}
-            (KbdReread::Level(l), Some(k)) => {
-                k.level = l.min(k.max);
-                self.kbd_settle = None;
-            }
-            (KbdReread::Gone, _) => self.kbd = None,
-            (KbdReread::Level(_), None) | (KbdReread::Unreadable, _) => {}
-        }
-    }
-
-    /// Airplane mode, read at open and TOGGLE_REREAD after a radio command (`app.rs`); None hides
-    /// its row (no radio left, or `[quick] airplane = false`).
-    pub fn set_airplane(&mut self, a: Option<Airplane>) {
-        self.airplane = a;
-    }
-
-    /// A re-read of a toggle's state.
-    pub fn set_toggle(&mut self, t: Toggle, on: Option<bool>) {
-        self.toggles[t.index()] = on;
-    }
 }
 
 /// For the log line "quick shown (…)": the rows by name, and the sinks counted.
@@ -730,6 +340,10 @@ pub fn describe(live: &Live, q: &Quick) -> String {
     format!("rows: {}; sinks: {}", names.join(" "), q.sinks.len())
 }
 
+mod commands;
+mod due;
 pub mod follow;
 pub(crate) mod keys;
 pub mod pace;
+mod setters;
+mod view;

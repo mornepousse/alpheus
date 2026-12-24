@@ -15,7 +15,9 @@ pub(crate) struct KeysDown {
 impl KeysDown {
     pub(crate) fn entered(&mut self, held: &[u32]) {
         self.codes.clear();
-        held.iter().for_each(|&c| self.pressed(c));
+        for &c in held {
+            self.pressed(c);
+        }
     }
 
     /// Full, the oldest code goes: the key just pressed is the one whose release matters.

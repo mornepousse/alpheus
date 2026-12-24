@@ -10,6 +10,7 @@ use crate::look::writable::{Where, writable};
 use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::mode_setting::ModeSetting;
+use std::fmt::Write as _;
 use std::time::Instant;
 
 impl App {
@@ -95,10 +96,10 @@ impl Dirty {
     pub(super) fn message(&self, entry: Entry, mode: ModeSetting) -> String {
         let mut msg = format!("Theme: {}, {}", entry.label, mode_label(mode).to_lowercase());
         if let Some(c) = self.colors {
-            msg.push_str(&format!(", module colours {c}"));
+            let _ = write!(msg, ", module colours {c}");
         }
         if let Some(s) = self.style {
-            msg.push_str(&format!(", style {s}"));
+            let _ = write!(msg, ", style {s}");
         }
         msg
     }

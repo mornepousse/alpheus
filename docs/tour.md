@@ -86,7 +86,7 @@ crate: the crate knows a `SystemState`, not the bar's messages.
 
 ## 5. The whole state, as eight messages, through the channel
 
-That closure is built in `startup/run/mod.rs`, in `start_sources` (the call to
+That closure is built in `startup/run/start.rs`, in `start_sources` (the call to
 `alpheus_sources_dbus::session::start::start`). It calls `messages` (`startup/feed.rs`), which always expands a
 `SystemState` into all eight `Msg` values (network, Bluetooth, battery, power profile, Wi-Fi,
 Bluetooth detail, VPN, failed units), `Msg::Battery(s.battery)` among them, plus the uplink's when
@@ -164,7 +164,7 @@ it will be drawn. When `apply` returns true, `on_message` sets `*target.dirty_mu
 ## 8. Back to the end of the pass
 
 The loop callback returns. If other messages arrived in the same pass they are handled the same
-way, each only updating state. `main_loop` (`startup/run/mod.rs`) then reaches the code after
+way, each only updating state. `main_loop` (`startup/run/pass.rs`) then reaches the code after
 `event_loop.dispatch`: `after_dispatch` (`startup/feed.rs`) takes the `dirty` flag and, if it was set,
 calls `DeferredRedraw::redraw_now`, which for `App` (`wayland/app/loop_hooks.rs`) is `redraw_all`: `draw(i)` for
 each bar surface (one per output).

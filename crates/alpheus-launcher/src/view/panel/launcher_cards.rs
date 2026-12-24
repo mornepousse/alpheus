@@ -25,20 +25,17 @@ pub(super) fn act(label: &'static str, keys: &[&'static str]) -> CardAction<'sta
 
 /// The card of a clipboard history row, or of its Clear row.
 pub(super) fn clip_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()> {
-    match source {
-        Source::Clip(i) => {
-            let clip = l.clips.get(i)?;
-            c.title = Cow::Borrowed("Clipboard");
-            c.description = Some(&clip.preview);
-            c.actions.push(act("Copy", &["⏎"]));
-            c.actions.push(act("Pin", &["Ctrl", "⏎"]));
-            c.actions.push(act("Forget", &["Del"]));
-        }
-        _ => {
-            c.title = Cow::Borrowed("Forget every copy");
-            c.lines.push(muted("pinned ones stay".into()));
-            c.actions.push(act("Clear", &["⏎"]));
-        }
+    if let Source::Clip(i) = source {
+        let clip = l.clips.get(i)?;
+        c.title = Cow::Borrowed("Clipboard");
+        c.description = Some(&clip.preview);
+        c.actions.push(act("Copy", &["⏎"]));
+        c.actions.push(act("Pin", &["Ctrl", "⏎"]));
+        c.actions.push(act("Forget", &["Del"]));
+    } else {
+        c.title = Cow::Borrowed("Forget every copy");
+        c.lines.push(muted("pinned ones stay".into()));
+        c.actions.push(act("Clear", &["⏎"]));
     }
     Some(())
 }
@@ -77,7 +74,7 @@ pub(super) fn command_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>
     let name = l.catalog.as_ref()?.commands.get(i)?;
     c.tile = tile(COMMAND_ICON, source);
     c.title = Cow::Borrowed(name);
-    let path = command_path(&l.path_dirs, name).map(|p| p.display().to_string()).unwrap_or_else(|| "command on $PATH".into());
+    let path = command_path(&l.path_dirs, name).map_or_else(|| "command on $PATH".into(), |p| p.display().to_string());
     c.lines.push(muted(path.into()));
     c.actions.push(act("Run in terminal", &["⏎"]));
     c.actions.push(act("Run in background", &["Ctrl", "⏎"]));
@@ -85,7 +82,7 @@ pub(super) fn command_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>
 }
 
 /// The card of a selected `Calc` source.
-pub(super) fn calc_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()> {
+pub(super) fn calc_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) {
     c.tile = tile(CALC_ICON, source);
     c.title = Cow::Borrowed(l.query.trim());
     if l.calc.is_some() {
@@ -95,7 +92,6 @@ pub(super) fn calc_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -
         c.actions.push(act("Copy", &["⏎"]));
         c.actions.push(act("Copy expression", &["Ctrl", "⏎"]));
     }
-    Some(())
 }
 
 /// The card of a selected `Tool` source.

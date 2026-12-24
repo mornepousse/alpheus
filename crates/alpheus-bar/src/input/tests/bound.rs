@@ -15,6 +15,7 @@ fn bound_bar(bindings: &str) -> Bar {
     b
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn run_argv(v: &[&str]) -> Option<Bound> {
     Some(Bound::Run(v.iter().map(|s| s.to_string()).collect()))
 }

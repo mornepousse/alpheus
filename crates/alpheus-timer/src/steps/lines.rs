@@ -19,7 +19,7 @@ fn total_of(t: &Model) -> Option<u64> {
 /// words and numbers only"). None when the change was not worth a line: `Seen`, or a change with
 /// nothing to act on.
 // a Toggle is logged as the pause or resume it stands for.
-#[allow(clippy::match_same_arms)]
+#[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
 pub fn change_line(before: &Model, after: &Model, c: Change, _l: &Lengths) -> Option<String> {
     if before == after {
         return None;

@@ -8,7 +8,7 @@ use alpheus_base::sys::clock::days_from_civil;
 const ZENITH_DEGREES: f64 = 90.833;
 
 /// What the sun does on one date at one place.
-#[allow(clippy::enum_variant_names)] // the names are the astronomers'
+#[expect(clippy::enum_variant_names, reason = "the names are the astronomers'")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sun {
     /// Minutes from 00:00 UTC of that date; either may be negative or 1440 and over.

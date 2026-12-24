@@ -86,7 +86,7 @@ fn type_pick(l: &Launcher, ctx: &Launch, text: String, record: &str) -> Result<D
 /// back for the glue to replay; a user entry is launched through the scope, recorded under its
 /// key (a fixed choice under its own; a `choices_cmd` line never), and logged by position only.
 // one row per kind of choices: each case reads on its own.
-#[allow(clippy::match_same_arms)]
+#[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
 fn perform_tool(l: &mut Launcher, action: ToolAction, ctx: &Launch) -> Result<Done, String> {
     let gone = || "the list changed: try again".to_string();
     match action {

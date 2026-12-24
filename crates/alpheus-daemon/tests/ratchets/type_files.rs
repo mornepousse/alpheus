@@ -9,6 +9,7 @@
 use super::functions::{close_of, is_ident};
 use super::listed::{Found, compare};
 use super::{all_production_files, production_view};
+use std::fmt::Write as _;
 
 #[path = "type_files_lists.rs"]
 mod lists;
@@ -120,14 +121,22 @@ fn an_unindented_type_inside_a_module_is_not_at_the_top_level() {
 
 #[test]
 fn sixteen_lines_make_a_type_important_and_fifteen_do_not() {
-    let body = |n: usize| (0..n).map(|i| format!("    f{i}: u8,\n")).collect::<String>();
+    let body = |n: usize| {
+        (0..n).fold(String::new(), |mut out, i| {
+            let _ = writeln!(out, "    f{i}: u8,");
+            out
+        })
+    };
     assert_eq!(important_types(&format!("struct S {{\n{}}}\n", body(14))), ["S"]);
     assert!(important_types(&format!("struct S {{\n{}}}\n", body(13))).is_empty());
 }
 
 #[test]
 fn a_long_data_type_is_important_alone() {
-    let fields: String = (0..16).map(|i| format!("    f{i}: u8,\n")).collect();
+    let fields: String = (0..16).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "    f{i}: u8,");
+        out
+    });
     assert_eq!(important_types(&format!("struct Big {{\n{fields}}}\nstruct Small {{\n    a: u8,\n}}\n")), ["Big"]);
 }
 

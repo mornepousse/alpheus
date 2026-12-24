@@ -92,6 +92,7 @@ use common::fake_mango::FakeMango;
 use common::mpris::{FakePlayer, Spec as PlayerSpec, text};
 use common::notify::{FakeClient, FakeMako, Heard, Hint, NAME as NOTIFICATIONS, Note};
 use common::portal::FakePortal;
+use common::shield::{shield_record, shield_stub};
 use common::sni::{Entry, FakeItem, FakeMenu, Spec, Value};
 use common::sway_client::{TestWindow, con_id};
 use common::{
@@ -102,7 +103,7 @@ use common::{
     recorded_argv, recorded_stdin, start_daemon, start_daemon_with, volume_delta, wait_for_pid_file, wait_until_executable, wl_copy,
     wl_paste, write_atomically, wtype, wtype_spawn,
 };
-use common::{FakePowerProfiles, FakeSystemd, FakeVpn, OUTPUT_SIZE, shield_record, shield_stub, vpn_uuid};
+use common::{FakePowerProfiles, FakeSystemd, FakeVpn, OUTPUT_SIZE, vpn_uuid};
 use dbus::arg::{PropMap, RefArg, Variant};
 use std::cell::Cell;
 use std::ffi::OsString;

@@ -47,7 +47,7 @@ pub fn card_size(fonts: &mut Fonts, rows: usize, picture: Option<u16>, scale: i3
 /// the frame's inner edge, one column per unit of display width, then the frame. A `picture` and
 /// the row it goes under is drawn black on white (a camera reads it, whatever the theme), centred,
 /// and the rows below it move down by its height.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub fn paint(
     fonts: &mut Fonts,
     roles: &Roles,

@@ -49,6 +49,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
 
     use alpheus_notify::notify::center::Center;
     use alpheus_quick::panel::live::Live;
+    use alpheus_sources::network::portal_ask::PortalAsk;
     let config = QuickConfig::default();
     let live = Live {
         sound: None,
@@ -63,7 +64,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         session_builtins: true,
         session_countdown: 0,
         charge_limit: None,
-        portal: Default::default(),
+        portal: PortalAsk::default(),
     };
     let center = Center::new(&NotificationsConfig::default(), false);
     let bodies = [

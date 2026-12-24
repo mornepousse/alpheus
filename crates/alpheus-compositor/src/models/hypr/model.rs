@@ -29,15 +29,12 @@ impl Model {
     /// the stream, we keep it for windows that still exist.
     pub fn set_snapshot(&mut self, s: Snapshot) {
         self.urgent.retain(|a| s.windows.contains_key(a));
-        match &s.active {
-            Some((a, w)) => {
-                self.active = Some(a.clone());
-                self.window = Some(w.clone());
-            }
-            None => {
-                self.active = None;
-                self.window = None;
-            }
+        if let Some((a, w)) = &s.active {
+            self.active = Some(a.clone());
+            self.window = Some(w.clone());
+        } else {
+            self.active = None;
+            self.window = None;
         }
         self.snapshot = s;
     }

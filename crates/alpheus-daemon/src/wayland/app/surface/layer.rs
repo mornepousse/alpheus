@@ -44,7 +44,9 @@ impl CompositorHandler for App {
             }
             SurfaceId::Wallpaper => {
                 let out = guarded("scale", || self.wallpaper.scale_changed(surface, f, &self.shm));
-                out.into_iter().for_each(|out| self.map_wallpaper(out));
+                if let Some(out) = out {
+                    self.map_wallpaper(out);
+                }
             }
             SurfaceId::Bubbles => {
                 let (bubbles, mut ctx) = crate::features::notify::BubbleCtx::split(self);

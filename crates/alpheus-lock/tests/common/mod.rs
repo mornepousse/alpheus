@@ -2,7 +2,7 @@
 //! started against it with a cleared environment. Never Mae's session: the locker gets this test's
 //! sway socket by absolute path and a runtime directory under the test's temporary directory,
 //! nothing else of the environment. Never the real PAM: only the fake binary is ever started.
-#![allow(dead_code)]
+#![allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 
 #[path = "../../../alpheus-daemon/tests/common/sway.rs"]
 mod sway;
@@ -39,8 +39,7 @@ pub struct LockerOptions<'a> {
 /// This build's fake locker, or `ALPHEUS_LOCK_UNDER_TEST` (another build's fake, to measure it on
 /// the same harness). Always a fake: asserted.
 pub fn locker_binary() -> PathBuf {
-    let p =
-        env::var_os("ALPHEUS_LOCK_UNDER_TEST").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_alpheus-lock-fake")));
+    let p = env::var_os("ALPHEUS_LOCK_UNDER_TEST").map_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_alpheus-lock-fake")), PathBuf::from);
     assert_eq!(p.file_name().and_then(|n| n.to_str()), Some("alpheus-lock-fake"), "only the fake locker is ever started by a test");
     p
 }
@@ -214,28 +213,24 @@ pub fn pss_kb(pid: i32) -> u64 {
 }
 
 fn runtime_ns_of(pid: i32) -> u64 {
-    fs::read_dir(format!("/proc/{pid}/task"))
-        .map(|d| {
-            d.flatten()
-                .filter_map(|t| fs::read_to_string(t.path().join("schedstat")).ok()?.split_whitespace().next()?.parse::<u64>().ok())
-                .sum()
-        })
-        .unwrap_or(0)
+    fs::read_dir(format!("/proc/{pid}/task")).map_or(0, |d| {
+        d.flatten()
+            .filter_map(|t| fs::read_to_string(t.path().join("schedstat")).ok()?.split_whitespace().next()?.parse::<u64>().ok())
+            .sum()
+    })
 }
 
 fn thread_sum(pid: i32, f: impl Fn(&str, &str) -> u64) -> u64 {
-    fs::read_dir(format!("/proc/{pid}/task"))
-        .map(|d| {
-            d.flatten()
-                .map(|t| {
-                    f(
-                        &fs::read_to_string(t.path().join("status")).unwrap_or_default(),
-                        &fs::read_to_string(t.path().join("stat")).unwrap_or_default(),
-                    )
-                })
-                .sum()
-        })
-        .unwrap_or(0)
+    fs::read_dir(format!("/proc/{pid}/task")).map_or(0, |d| {
+        d.flatten()
+            .map(|t| {
+                f(
+                    &fs::read_to_string(t.path().join("status")).unwrap_or_default(),
+                    &fs::read_to_string(t.path().join("stat")).unwrap_or_default(),
+                )
+            })
+            .sum()
+    })
 }
 
 pub fn rgb(Rgb(r, g, b): Rgb) -> [u8; 3] {

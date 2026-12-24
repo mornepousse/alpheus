@@ -75,7 +75,9 @@ fn a_superseded_quick_ask_closes_unless_a_panel_took_its_place() {
 /// no ask an answer left waits for the next event.
 #[test]
 fn the_loop_settles_the_host_with_its_answers() {
-    let startup = src("startup/run/mod.rs");
+    let startup = ["startup/run/mod.rs", "startup/run/build.rs", "startup/run/pass.rs", "startup/run/read.rs", "startup/run/start.rs"]
+        .map(src)
+        .concat();
     let body = function_body(&startup, "fn main_loop(");
     assert!(body.contains("host::settle(state, App::route_answers)") && !body.contains("host::refresh("), "{body}");
     let applier = src("shell/popup/applier.rs");
@@ -133,7 +135,7 @@ fn the_module_popups_ask_the_host_and_the_table_is_gone() {
         ("features/power/app.rs", "pub(crate) fn power_toggle("),
         ("features/privacy/app.rs", "pub(crate) fn privacy_toggle("),
         ("features/resources/app.rs", "pub(crate) fn resources_toggle("),
-        ("features/timer/app/mod.rs", "pub(crate) fn timer_toggle("),
+        ("features/timer/app/controls.rs", "pub(crate) fn timer_toggle("),
     ] {
         let code = src(file);
         let body = function_body(&code, toggle);
@@ -169,7 +171,7 @@ fn the_panel_marks_read_only_after_it_opened() {
 /// itself, whatever refresh happens to follow.
 #[test]
 fn the_quick_panels_timer_follows_the_view_from_the_open() {
-    let (quick_app, applier) = (src("features/quick/app/mod.rs"), src("shell/popup/applier.rs"));
+    let (quick_app, applier) = (src("features/quick/app/act.rs"), src("shell/popup/applier.rs"));
     assert!(
         function_body(&applier, "pub(crate) fn route_answers(").contains("self.quick.timer_sync("),
         "the answer Opened syncs the timer"

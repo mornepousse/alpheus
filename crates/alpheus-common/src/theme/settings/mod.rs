@@ -138,13 +138,14 @@ fn set_source(s: &mut ThemeSettings, w: &mut Vec<String>, value: &toml::Value) {
     let fallback = DEFAULT_PRESET.name;
     match value.as_str() {
         Some("wallpaper") => s.source = ThemeSource::Wallpaper,
-        Some(name) => match presets::preset(name) {
-            Some(p) => s.source = ThemeSource::Preset(p.name),
-            None => {
+        Some(name) => {
+            if let Some(p) = presets::preset(name) {
+                s.source = ThemeSource::Preset(p.name);
+            } else {
                 s.source = ThemeSource::Preset(fallback);
                 w.push(format!("{THEME_FILE}: unknown theme {name:?}, using {fallback:?} (known: {}, wallpaper)", known()));
             }
-        },
+        }
         None => {
             s.source = ThemeSource::Preset(fallback);
             w.push(format!("{THEME_FILE}: theme must be a string, using {fallback:?}"));

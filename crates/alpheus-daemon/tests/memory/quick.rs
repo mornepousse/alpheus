@@ -166,6 +166,7 @@ fn quick_pss_with_the_radio_rows() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn at_rest_no_wakeups_after_the_quick_panel() {
+    const REST: Duration = Duration::from_secs(10);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("quick-rest");
     let _workstation = Workstation::serve(&bus);
@@ -181,7 +182,6 @@ fn at_rest_no_wakeups_after_the_quick_panel() {
     }
     // Not the 3 s settle: a stray one-second timer armed by the last close must fall inside the window.
     std::thread::sleep(Duration::from_millis(300));
-    const REST: Duration = Duration::from_secs(10);
     away_from_the_minute(REST);
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
@@ -726,6 +726,7 @@ fn bluetooth_detail_pss_with_20_devices_and_after() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn bluetooth_acting_connection_cost() {
+    const REST: Duration = Duration::from_secs(5);
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("bt-act");
     let bluez = FakeBluez::serve(&bus);
@@ -764,7 +765,6 @@ fn bluetooth_acting_connection_cost() {
     // Measured +54…+116 KB (release, 5 runs): the connection, its agent object and the detail's
     // one device, against the rows. Report, never raise.
     assert!(delta <= 512, "the detail with its acting connection costs {delta} KB over the rows: report, never raise");
-    const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(Duration::from_secs(6));
     let (main_before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);

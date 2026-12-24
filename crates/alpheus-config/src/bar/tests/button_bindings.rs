@@ -28,6 +28,7 @@ fn a_binding_parses_as_argv_or_verb() {
 
 #[test]
 fn the_binding_table() {
+    type Row<'a> = (String, Option<Vec<&'a str>>, Vec<&'a str>);
     let argv = |items: &[&str]| format!("[{}]", items.iter().map(|a| format!("{a:?}")).collect::<Vec<_>>().join(", "));
     let on = |module: &str, items: &[&str]| format!("[bindings.{module}]\nright = {}", argv(items));
     let with = |modules: &str, module: &str, verb: &str| format!("modules = [{modules}]\n[bindings.{module}]\nmiddle = \"{verb}\"");
@@ -38,7 +39,6 @@ fn the_binding_table() {
     // text, then the words its error holds (None: the file is accepted), then the words it must not echo.
     let unbindable = ["tray", "workspaces", "osd", "quick", "displays"];
     let keys: Vec<String> = unbindable.iter().map(|m| format!("bindings.{m}")).collect();
-    type Row<'a> = (String, Option<Vec<&'a str>>, Vec<&'a str>);
     let mut rows: Vec<Row> = vec![
         ("[bindings.volume]\nright = []".into(), Some(vec!["bindings.volume.right", "none"]), vec![]), // [] points to the verb "none"
         ("[bindings.volume]\nright = [\" \"]".into(), Some(vec!["bindings.volume.right"]), vec![]),

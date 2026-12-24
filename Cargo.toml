@@ -111,5 +111,18 @@ or_fun_call = "warn"
 needless_pass_by_ref_mut = "warn"
 unchecked_time_subtraction = "warn"
 float_cmp = "warn"
+# Readability, out of pedantic and nursery: the plain form of a match, a map, a default, a string
+# built, a unit pattern, a midpoint, a loop, an item's place, a return; every allowance says why.
+single_match_else = "warn"
+map_unwrap_or = "warn"
+default_trait_access = "warn"
+format_push_string = "warn"
+format_collect = "warn"
+ignored_unit_patterns = "warn"
+manual_midpoint = "warn"
+needless_for_each = "warn"
+items_after_statements = "warn"
+unnecessary_wraps = "warn"
+allow_attributes_without_reason = "warn"
 # A module with children is a folder with a mod.rs, never x.rs beside x/ (docs/STYLE.md, rule 8).
 self_named_module_files = "deny"

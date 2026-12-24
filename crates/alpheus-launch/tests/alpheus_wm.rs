@@ -35,9 +35,9 @@ impl Rig {
         let dir = std::env::temp_dir().join(format!("alpheus-wm-test-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir_all(dir.join("bin")).unwrap();
         for tool in ["swaymsg", "hyprctl", "niri", "mmsg"] {
+            use std::os::unix::fs::PermissionsExt;
             let p = dir.join("bin").join(tool);
             std::fs::write(&p, FAKE).unwrap();
-            use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
         Rig { dir }

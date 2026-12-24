@@ -2,6 +2,7 @@
 
 use crate::bar::bar_config::BarConfig;
 use crate::commands::hooks_config::HooksConfig;
+use std::fmt::Write as _;
 
 #[test]
 fn hooks_default_to_none() {
@@ -28,7 +29,13 @@ fn hooks_are_read_in_order() {
         "shield",
         "failed_units",
     ];
-    let text = format!("[hooks]\n{}", keys.iter().map(|k| format!("{k} = [\"hook-{k}\"]\n")).collect::<String>());
+    let text = format!(
+        "[hooks]\n{}",
+        keys.iter().fold(String::new(), |mut out, k| {
+            let _ = writeln!(out, "{k} = [\"hook-{k}\"]");
+            out
+        })
+    );
     let c = BarConfig::from_text(&text).unwrap();
     assert!(!c.hooks.is_empty());
     let got: Vec<(&str, Vec<String>)> = c.hooks.commands().iter().map(|(k, v)| (*k, v.to_vec())).collect();

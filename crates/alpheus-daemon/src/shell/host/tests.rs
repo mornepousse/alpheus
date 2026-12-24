@@ -353,12 +353,12 @@ fn every_sequence_keeps_the_invariants() {
 
 #[test]
 fn quick_over_quick_prepares_closes_the_old_then_opens() {
+    use Ev::*;
     let mut f = Fake::new();
     f.popup_ask(QUICK);
     f.refresh();
     f.popup_ask(QUICK);
     f.refresh();
-    use Ev::*;
     let quick = Asked::Popup(QUICK);
     assert_eq!(
         f.log,

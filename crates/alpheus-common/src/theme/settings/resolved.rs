@@ -114,13 +114,14 @@ pub fn resolve_detailed(settings: &ThemeSettings, mode: Mode, dir: &Path) -> Res
     let mut bad_file = false;
     let mut roles = match &settings.source {
         ThemeSource::Wallpaper => wallpaper(mode, dir, &mut w, &mut bad_file),
-        ThemeSource::Preset(name) => match presets::preset(name) {
-            Some(p) => half(p, mode, &mut w),
-            None => {
+        ThemeSource::Preset(name) => {
+            if let Some(p) = presets::preset(name) {
+                half(p, mode, &mut w)
+            } else {
                 w.warnings.push(format!("unknown theme {name:?}, using {:?}", DEFAULT_PRESET.name));
                 half(DEFAULT_PRESET, mode, &mut w)
             }
-        },
+        }
     };
     settings.overrides.apply(&mut roles);
     Resolved { roles, warnings: w.warnings, notes: w.notes, bad_file }

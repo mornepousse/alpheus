@@ -33,7 +33,8 @@ use code::{
 use dbus_lists::DBUS_FILES;
 use launcher_kit_lists::{CLIPBOARD_NO_PANIC_NO_LOG, KILL_LIST_GLUE, KILL_LIST_PURE};
 use osd_lists::OSD_FILES;
-use quick_lists::QUICK_MODEL_FILES;
+use quick_lists::{QUICK_APP, QUICK_MODEL_FILES};
+use std::fmt::Write as _;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 use wallpaper_lists::WALLPAPER_PURE;
 use word_lists::{ERROR_PLACEHOLDERS, OSD_LOG_PLACEHOLDERS, OTHER_WRITES};
@@ -206,9 +207,9 @@ fn every_user_binding_runs_as_written() {
     let bindable: Vec<ModuleId> = ModuleId::ALL.into_iter().filter(|m| m.bindable()).collect();
     for &m in &bindable {
         let argv = if tab(m).is_some() { r#"["recorder", "{output}", "{tab}"]"# } else { r#"["recorder", "{output}"]"# };
-        toml.push_str(&format!("[bindings.{}]\n", m.name()));
+        let _ = writeln!(toml, "[bindings.{}]", m.name());
         for key in ["left", "middle", "right", "wheel_up", "wheel_down"] {
-            toml.push_str(&format!("{key} = {argv}\n"));
+            let _ = writeln!(toml, "{key} = {argv}");
         }
         let with_tab = format!("[bindings.{}]\nleft = [\"recorder\", \"{{tab}}\"]", m.name());
         assert_eq!(BarConfig::from_text(&with_tab).is_ok(), tab(m).is_some(), "{m:?}: the tabs listed here are the config's");
@@ -496,7 +497,7 @@ fn the_daemon_only_reads_from_the_compositor() {
 /// roundtrip at startup) would leave its debounce unarmed until the next hotplug.
 #[test]
 fn the_displays_timer_is_synced_once_the_loop_exists() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/run/mod.rs")).unwrap();
+    let text = files::STARTUP_RUN.map(text_of).concat();
     let prod = production_code(&text);
     let set = "state.loop_handle = Some(handle.clone());";
     let at = prod.find(set).unwrap_or_else(|| panic!("{set} not found in startup.rs"));
@@ -869,7 +870,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, startup) = (src("shell/popup/keyboard.rs"), src("startup/run/mod.rs"));
+    let (popup, startup) = (src("shell/popup/keyboard.rs"), files::STARTUP_RUN.map(src).concat());
     for f in ["pub(crate) fn release(", "pub(crate) fn lost("] {
         let body = function_body(&popup, f);
         assert!(body.contains("self.retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
@@ -1245,15 +1246,15 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/shield/app/mod.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
         // started when the frame arrives and ending with its report (one capture at a time).
-        ("features/captures/app.rs", "thread::Builder", 1),
+        ("features/captures/app/deliver.rs", "thread::Builder", 1),
         // The awaited frame's deadline (5 s), built in `CaptureApp::new`: armed only while a frame is
         // awaited, disarmed by every way a capture ends; a compositor that never answers cannot hold
         // the one capture slot for ever.
-        ("features/captures/app.rs", "Timer::", 1),
+        ("features/captures/app/mod.rs", "Timer::", 1),
         // A watched child's pidfd: the external tool of a capture (annotation, text recognition) while
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
-        ("features/captures/app.rs", "Generic::new", 1),
+        ("features/captures/app/children.rs", "Generic::new", 1),
         // The managed control-center window's terminal: its pidfd is on the loop from its start to its
         // end, readable only then (`center/app.rs`).
         ("features/center/app.rs", "Generic::new", 1),
@@ -1809,6 +1810,7 @@ fn launcher_app(id: &str, name: &str, exec: &str, terminal: bool, actions: &[(&s
 /// from All only. And each shape is reached.
 #[test]
 fn every_launcher_activation_stays_on_the_allowlist() {
+    use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
     let catalog = Catalog {
         apps: vec![
             launcher_app("org.mozilla.firefox.desktop", "Firefox", "firefox %u", false, &[("New Window", "firefox --new-window %u")]),
@@ -1984,9 +1986,9 @@ fn every_launcher_activation_stays_on_the_allowlist() {
     assert!(!seen.contains(&("focus", true)), "focus never in a scope");
     // The prefix is the All mode's alone: a dmenu/script box (a password prompt too), the
     // calculator and the window switcher never run it.
-    let password = alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags { password: true, ..Default::default() };
+    let password = DmenuFlags { password: true, ..DmenuFlags::default() };
     for mut l in [
-        Launcher::for_dmenu(LauncherConfig::default(), None, vec!["a".into(), "ls -la".into()], Default::default()),
+        Launcher::for_dmenu(LauncherConfig::default(), None, vec!["a".into(), "ls -la".into()], DmenuFlags::default()),
         Launcher::for_dmenu(LauncherConfig::default(), None, vec!["ls -la".into()], password),
         Launcher::for_calc(LauncherConfig::default()),
         Launcher::for_windows(LauncherConfig::default(), windows.clone()),
@@ -2231,7 +2233,7 @@ fn the_theme_and_camera_watches_only_read() {
 /// sees no bus and gives up for good).
 #[test]
 fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/run/mod.rs")).unwrap();
+    let text = files::STARTUP_RUN.map(text_of).concat();
     let prod = production_code_without_comments(&text);
     let at = |needle: &str| prod.find(needle).unwrap_or_else(|| panic!("{needle} not found in startup.rs"));
     let last = at("state.theme_changed();");
@@ -2298,8 +2300,7 @@ fn every_dnd_change_goes_through_dnd_apply() {
 fn the_notification_server_has_no_panicking_path() {
     let panics = |text: &str| [".expect(", ".unwrap()", "panic!("].iter().any(|p| text.contains(p));
     let files = source_files();
-    let text =
-        |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
+    let text = |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map_or_else(|| panic!("{name}"), |(_, t)| t.clone());
     for name in listed("features/notify", &[], files::NOTIFY_NO_PANIC) {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
@@ -2511,6 +2512,8 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "features/quick",
         &[
             ("features/quick/app/mod.rs", w),
+            ("features/quick/app/act.rs", w),
+            ("features/quick/app/open.rs", w),
             ("features/quick/app/out.rs", "the asks the wiring hands the root: plain data, nothing is read or run"),
             ("features/quick/bt_app.rs", w),
             ("features/quick/spawn.rs", w),
@@ -2594,7 +2597,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, dnd_app) = (src("shell/popup/mod.rs"), src("features/quick/app/mod.rs"), src("startup/route/outs.rs"));
+    let (popup, quick_app, dnd_app) = (src("shell/popup/mod.rs"), QUICK_APP.map(src).concat(), src("startup/route/outs.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the arm's flush runs before the take, its `closed` once the body is dropped.
@@ -2921,7 +2924,7 @@ fn the_timer_is_wired_through_one_path() {
     let tick = function_body(&app, "fn timer_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("timer_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
-    let startup = src("startup/run/mod.rs");
+    let startup = files::STARTUP_RUN.map(src).concat();
     let at = startup.find("Msg::Clock(h)").expect("the clock closure");
     let end = at + startup[at..].find("TimeoutAction::ToDuration").expect("the clock closure's end");
     assert!(startup[at..end].contains("timer_check_clock()"), "the clock tick must re-check the timer");
@@ -2967,8 +2970,7 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let read = |f: &str| text_of(&format!("features/timer/{f}"));
-    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &files::TIMER_STEPS.map(text_of).concat()));
+    let app = production_code_without_comments(&(files::TIMER_APP.map(text_of).concat() + &files::TIMER_STEPS.map(text_of).concat()));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3994,7 +3996,7 @@ fn a_selector_that_cannot_open_fails_its_capture() {
 /// the capture (docs/decisions.md, "A capture waits for the selector's removal").
 #[test]
 fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert_eq!(app.matches("capture_output(").count(), 1, "one place asks for a frame");
     assert!(function_body(&app, "fn capture_grab(").contains("capture_output("));
     let selected = function_body(&app, "pub(crate) fn capture_selected(");
@@ -4024,7 +4026,7 @@ fn the_tools_menu_hides_the_captures_without_screencopy() {
 /// caught there), and the closure sends it after `run`, unconditionally.
 #[test]
 fn the_capture_worker_always_mails_its_ending() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let run = deliver_fn.find("let finish = run(").expect("the worker runs the job");
     let after_run = run + deliver_fn[run..].find(';').expect("the job is one statement") + 1;
@@ -4047,7 +4049,7 @@ fn the_capture_worker_always_mails_its_ending() {
 /// too (`a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file`).
 #[test]
 fn an_annotated_image_the_worker_never_runs_is_removed() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let named = deliver_fn.find("let owned = work.private_file().map(str::to_owned);").expect("the work's file is named first");
     let remove = "remove_unrun(&temp_dir, owned.as_deref());";
@@ -4072,7 +4074,7 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
             assert!(!code.contains("encode_png("), "{name} encodes a PNG");
         }
     }
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(app.contains(".name(\"alpheus-capture\".into())"), "the worker is named");
     assert!(app.contains("run(exec.as_ref(), work"), "the frame is encoded in the worker's closure");
     assert_eq!(app.matches("Work::Image {").count(), 1, "the frame becomes the worker's work in one place");
@@ -4501,11 +4503,11 @@ fn the_vpn_logs_name_no_profile() {
         "alpheus-quick/details/vpn/pick.rs",
         "alpheus-sources-dbus/nm/vpn/mod.rs",
         "features/quick/app/mod.rs",
+        "features/quick/app/act.rs",
+        "features/quick/app/open.rs",
     ] {
-        let prod = src(name);
-        let own = name != "features/quick/app/mod.rs";
-        for statement in vpn_log_statements(&prod) {
-            if !own && !statement.to_ascii_lowercase().contains("vpn") {
+        for statement in vpn_log_statements(&src(name)) {
+            if name.starts_with("features/quick/app/") && !statement.to_ascii_lowercase().contains("vpn") {
                 continue;
             }
             statements += 1;
@@ -4541,7 +4543,7 @@ fn vpn_log_statements(text: &str) -> Vec<&str> {
 fn the_vpn_tap_follows_the_panel() {
     let files = source_files();
     let quick_app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app/mod.rs").expect("app/mod.rs").1,
+        &QUICK_APP.map(|n| files.iter().find(|(p, _)| relative_path(p) == n).expect("app/mod.rs").1.as_str()).concat(),
     );
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("VpnScope::Closed"), "{closed}");
@@ -5014,7 +5016,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
         assert!(captures < shut.find(later).expect(later), "the recording ends before {later}");
     }
     assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(alpheus_captures::output::record::LIVE.load("));
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(
         function_body(&app, "pub(crate) fn capture_shutdown(").contains("capture_guarded(\"shutdown\""),
         "a panic never turns a stop into a crash"
@@ -5033,7 +5035,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
 /// recording ends, however it ends. A child's pidfd is watched only while the child runs.
 #[test]
 fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let record = function_body(&app, "fn capture_record(");
     let stored = record.find("self.capture.recording = Some(").expect("the recording is kept");
     assert!(record[stored..].contains("LIVE.store(true") && record[stored..].contains("self.capture_privacy(true)"));
@@ -5063,7 +5065,7 @@ fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it
 /// off and judged failed, instead of staying lit with a Stop that reaches nobody.
 #[test]
 fn a_panic_reading_the_recorders_end_ends_the_recording() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let ready = function_body(&app, "fn capture_child_ready(");
     let guarded = ready.find("self.capture_guarded(\"child\"").expect("the read is guarded");
     let lost = ready.find("if ended.is_none() && child == Child::Recorder {").expect("a panic for the recorder is handled");

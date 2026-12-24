@@ -63,7 +63,7 @@ fn the_bubbles_are_synced_from_the_root_pass() {
     }
     assert_eq!(bus.matches("bubbles_sync()").count(), 1, "the fan-out does not sync, only the pass does");
     assert_eq!(bus.matches("panel_refresh()").count(), 1, "the fan-out does not refresh the panel, only the pass does");
-    let root = code("startup/run/mod.rs");
+    let root = files::STARTUP_RUN.map(code).concat();
     let main_loop = function_body(&root, "fn main_loop(");
     let first = main_loop.find("state.notify_pass()").expect("the loop runs the pass");
     let settle = main_loop.find("settle(").expect("the loop settles");

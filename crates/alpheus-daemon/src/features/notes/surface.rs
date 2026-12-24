@@ -122,13 +122,12 @@ fn notes_resized_layout(
     scale: i32,
     frame: &Frame,
 ) -> (NotesLayout, (u32, u32)) {
-    match imposed {
-        Some(size) => (notes_layout_within(size, advance, row_height, scale, frame), size),
-        None => {
-            let (columns, rows) = output_cells(output_size.0, output_size.1, advance, row_height, scale);
-            let layout = view::layout(columns, rows);
-            (layout, notes_layout_size(&layout, advance, row_height, scale, frame))
-        }
+    if let Some(size) = imposed {
+        (notes_layout_within(size, advance, row_height, scale, frame), size)
+    } else {
+        let (columns, rows) = output_cells(output_size.0, output_size.1, advance, row_height, scale);
+        let layout = view::layout(columns, rows);
+        (layout, notes_layout_size(&layout, advance, row_height, scale, frame))
     }
 }
 

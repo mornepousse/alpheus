@@ -25,7 +25,7 @@ impl Strip {
         if total <= inner {
             return (0, total, false, false);
         }
-        let mut start = ((from + to) / 2).saturating_sub(inner / 2).min(total - inner);
+        let mut start = usize::midpoint(from, to).saturating_sub(inner / 2).min(total - inner);
         if start > 0 && from < start + 1 {
             start = from - 1;
         }
