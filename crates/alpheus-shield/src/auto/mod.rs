@@ -11,7 +11,6 @@ pub mod power_acts;
 pub mod power_saver;
 
 // The front door: what the daemon names from outside the automatic behaviours' own glue (the root's routes, the tools' test).
-pub use night::NightRow;
 pub use order::Order;
 
 #[cfg(test)]

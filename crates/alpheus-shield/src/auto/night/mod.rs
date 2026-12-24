@@ -13,11 +13,11 @@ use alpheus_common::launcher_ipc::NightSet;
 use alpheus_config::commands::night_light_config::NightLightConfig;
 pub use alpheus_vocab::vocab::NightRow;
 use local_minute::LocalMinute;
-pub use ramp::{DAY_KELVIN, ramp_entry, whitepoint};
+use ramp::DAY_KELVIN;
 use window::{DAY, RAMP_MINUTES, Window, kelvin_at, window};
 
 pub mod local_minute;
-pub(super) mod ramp;
+pub mod ramp;
 pub(super) mod sun;
 pub mod window;
 
