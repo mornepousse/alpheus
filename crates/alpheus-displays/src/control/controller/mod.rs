@@ -1,9 +1,18 @@
-//! The output controller: one configuration in flight, the hotplug debounce, the automatic profiles,
-//! the DisplayLink 120 Hz rule and the 15 s trial. Pure: no Wayland, no clock (every call takes `now`).
+//! `Controller`, the state machine of the outputs: the one configuration in flight and its answer, the debounce and the
+//! deadlines. Its trial is `trial.rs`, what it does by itself `auto.rs`.
 
-use super::model::{Head, HeadMode, KEEP, NO_SCREEN, Target, is_noop, over_cap, targets, to_output};
+mod auto;
+mod place;
+mod trial;
+
+use self::place::{assign, now_target, place};
+use super::action::Action;
+use super::event::Event;
+use super::reply_to::ReplyTo;
+use crate::model::head::Head;
+use crate::model::target::{NO_SCREEN, Target, is_noop, targets};
 use alpheus_common::displays::Step;
-use alpheus_common::displays::profiles::{Profile, ProfileMatch, match_profile, plan_profile};
+use alpheus_common::displays::profiles::Profile;
 use alpheus_common::displays::wire::{TrialEnd, TrialState};
 use std::time::{Duration, Instant};
 
@@ -13,38 +22,6 @@ pub const DEBOUNCE: Duration = Duration::from_millis(500);
 pub const WATCHDOG: Duration = Duration::from_secs(5);
 /// How long a trial waits for Keep before reverting.
 pub const TRIAL: Duration = Duration::from_secs(15);
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum Event {
-    /// The manager's `done`: every head as it now is.
-    Done(Vec<Head>),
-    /// The answers to the configuration sent with that generation.
-    Succeeded(u64),
-    Failed(u64),
-    Cancelled(u64),
-    /// That configuration could not be built (the compositor would raise a
-    /// protocol error): never sent, answered as a refusal of its own.
-    Invalid(u64),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReplyTo {
-    Try,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum Action {
-    /// Build and apply one configuration: every head, enabled or not. Its
-    /// answer comes back with the same generation.
-    Send(u64, Vec<Target>),
-    Log(&'static str),
-    /// `displays: profile "<name>" does not resolve`.
-    LogProfile(String),
-    Reply(ReplyTo, Result<(), &'static str>),
-    /// The compositor accepted the configuration of this profile (applied on hotplug); never for a
-    /// profile already shown, a try, a revert or the cap.
-    ProfileApplied(String),
-}
 
 const LOG_REFUSED: &str = "displays: configuration refused by the compositor";
 const LOG_NO_ANSWER: &str = "displays: no answer from the compositor";
@@ -526,78 +503,6 @@ impl Controller {
         out
     }
 
-    fn open_trial(&mut self, before: Vec<Kept>, applied: Vec<Kept>, confirmed: bool, done_since: bool, now: Instant) -> Vec<Action> {
-        self.trial = Some(Trial { before, applied, deadline: now + TRIAL, confirmed, adopted: false });
-        if !done_since {
-            return Vec::new();
-        }
-        // A screen may have gone while it waited. A `done` that no longer
-        // shows the state from before carried our result: adopted now, so
-        // the next `done` is judged. One still showing it may predate our
-        // change: the next `done` is adopted instead.
-        let out = self.check_trial(false, now);
-        if self.trial.as_ref().is_some_and(|t| !self.shows(&t.before)) {
-            self.adopt();
-        }
-        out
-    }
-
-    /// A keep or a revert asked while the try flew, on the trial it opened (unless a lost screen
-    /// already ended it).
-    fn run_asked(&mut self, asked: Option<TrialEnd>, now: Instant) -> Vec<Action> {
-        let Some(how) = asked else { return Vec::new() };
-        let Some(t) = self.trial.take() else { return Vec::new() };
-        self.end(how);
-        if how == TrialEnd::Reverted { self.restore(&t, now) } else { Vec::new() }
-    }
-
-    /// The trial's own screens, as the heads now report them, become what
-    /// was applied (a screen plugged meanwhile is not part of it).
-    fn adopt(&mut self) {
-        let Some(t) = &self.trial else { return };
-        let on = assign(&self.heads, &t.applied);
-        let ours = self.heads.iter().zip(on).filter(|(_, k)| k.is_some()).map(|(h, _)| now_target(h)).collect();
-        let applied = self.remember(ours);
-        if let Some(t) = self.trial.as_mut() {
-            t.applied = applied;
-            t.adopted = true;
-        }
-    }
-
-    /// A trial against the heads: a lost screen reverts the rest. With
-    /// `judge`, the first `done` after the answer is adopted as what was
-    /// applied (unconfirmed, unless it still shows the state from before:
-    /// the change may land later); a later state other than that one ends
-    /// it as changed elsewhere.
-    fn check_trial(&mut self, judge: bool, now: Instant) -> Vec<Action> {
-        let Some(t) = &self.trial else { return Vec::new() };
-        if self.lost(&t.applied) {
-            let Some(t) = self.trial.take() else { return Vec::new() };
-            self.end(TrialEnd::ScreenLost);
-            return self.restore(&t, now);
-        }
-        if !judge {
-            return Vec::new();
-        }
-        if !t.adopted {
-            if t.confirmed || !self.shows(&t.before) {
-                self.adopt();
-            }
-        } else if !self.shows(&t.applied) {
-            self.trial = None;
-            self.end(TrialEnd::ChangedElsewhere);
-        }
-        Vec::new()
-    }
-
-    /// The trial's state from before on the heads still there; the others stay as they are.
-    /// Sent even when the heads already show it while they may predate the trial's change (not
-    /// adopted yet): that change can still land.
-    fn restore(&mut self, t: &Trial, now: Instant) -> Vec<Action> {
-        let targets = self.placed(&t.before);
-        self.send_as(targets, Purpose::Revert, !t.adopted, 0, now + WATCHDOG, now)
-    }
-
     /// Once nothing is in flight and no trial is open: a changed identity
     /// set (re)arms the debounce (only a `done` pushes it back), an
     /// unchanged one runs the cap (when `cap`: the heads are current).
@@ -616,144 +521,6 @@ impl Controller {
         self.debounce = None;
         if cap { self.cap(now) } else { Vec::new() }
     }
-
-    /// The debounce ended: the matching profile (when `auto`), then the cap.
-    fn evaluate(&mut self, profiles: &dyn Fn() -> Vec<Profile>, now: Instant) -> Vec<Action> {
-        self.evaluated = Some(self.identities());
-        self.changed = false;
-        self.lowered.clear();
-        self.auto_retry = None;
-        let mut out = Vec::new();
-        if self.auto {
-            let profiles = profiles();
-            let outs: Vec<_> = self.heads.iter().map(to_output).collect();
-            match match_profile(&profiles, &outs) {
-                ProfileMatch::Matches(p) => {
-                    match plan_profile(p, &outs).ok().and_then(|pp| targets(&self.heads, &pp.plan.steps).ok()) {
-                        // Already shown: nothing sent, nothing counted.
-                        Some(t) if is_noop(&self.heads, &t) => {
-                            return self.send(t, Purpose::Auto { profile: p.name.clone() }, 0, now + WATCHDOG, now);
-                        }
-                        Some(_) if self.too_many_applies(now) => {
-                            if self.skip_line_due(now) {
-                                out.push(Action::Log(LOG_TOO_MANY));
-                            }
-                            self.auto_retry = self.oldest_apply().map(|at| at + AUTO_WINDOW);
-                        }
-                        // A refusal is remembered: `evaluated` holds this set.
-                        Some(t) => {
-                            self.note_auto(true, now);
-                            return self.send(t, Purpose::Auto { profile: p.name.clone() }, 0, now + WATCHDOG, now);
-                        }
-                        None => out.push(Action::LogProfile(p.name.clone())),
-                    }
-                }
-                ProfileMatch::Ambiguous => out.push(Action::Log(LOG_TWINS)),
-                // Silent without a profile at all (no displays.toml, or an empty one).
-                ProfileMatch::NoMatch if !profiles.is_empty() => out.push(Action::Log(LOG_NO_PROFILE)),
-                ProfileMatch::NoMatch => {}
-            }
-        }
-        out.extend(self.cap(now));
-        out
-    }
-
-    /// This set of screens already had `MAX_AUTO_APPLIES` automatic applies in the last
-    /// `AUTO_WINDOW` (older ones forgotten).
-    fn too_many_applies(&mut self, now: Instant) -> bool {
-        let fresh = |e: &(Vec<String>, Instant)| now.saturating_duration_since(e.1) < AUTO_WINDOW;
-        self.auto_applies.retain(fresh);
-        self.auto_skips.retain(fresh);
-        let ids = self.evaluated.as_ref();
-        self.auto_applies.iter().filter(|(s, _)| Some(s) == ids).count() >= MAX_AUTO_APPLIES
-    }
-
-    /// When the evaluated set's oldest remembered apply was sent.
-    fn oldest_apply(&self) -> Option<Instant> {
-        let ids = self.evaluated.as_ref();
-        self.auto_applies.iter().filter(|(s, _)| Some(s) == ids).map(|(_, at)| *at).min()
-    }
-
-    /// The skip line, once per window for this set.
-    fn skip_line_due(&mut self, now: Instant) -> bool {
-        let ids = self.evaluated.as_ref();
-        if self.auto_skips.iter().any(|(s, _)| Some(s) == ids) {
-            return false;
-        }
-        self.note_auto(false, now);
-        true
-    }
-
-    /// Remembers an apply (or a skip line) for the evaluated set, the oldest dropped past the cap.
-    fn note_auto(&mut self, apply: bool, now: Instant) {
-        let list = if apply { &mut self.auto_applies } else { &mut self.auto_skips };
-        if list.len() >= MAX_AUTO_HISTORY {
-            list.remove(0);
-        }
-        list.push((self.evaluated.clone().unwrap_or_default(), now));
-    }
-
-    /// DisplayLink heads above 120 Hz lowered, once per head per identity set.
-    fn cap(&mut self, now: Instant) -> Vec<Action> {
-        let mut targets = self.current();
-        let mut out = Vec::new();
-        for (h, t) in self.heads.iter().zip(&mut targets) {
-            if self.lowered.contains(&h.name) {
-                continue;
-            }
-            if let (Some(i), Some(state)) = (over_cap(h), &mut t.state) {
-                state.0 = i;
-                self.lowered.push(h.name.clone());
-                out.push(Action::Log(LOG_LOWERED));
-            }
-        }
-        if !out.is_empty() {
-            out.extend(self.send(targets, Purpose::Cap, 0, now + WATCHDOG, now));
-        }
-        out
-    }
-}
-
-/// The head as it is now, by the model's own rule (`KEEP` for an unknown
-/// mode, sanitised scale and transform).
-fn now_target(h: &Head) -> Target {
-    targets(std::slice::from_ref(h), &[]).ok().and_then(|mut t| t.pop()).unwrap_or_else(|| Target { name: h.name.clone(), state: None })
-}
-
-/// Which kept screen each head is, by identity; among twins, the one that
-/// was on the same connector first (as profiles match them).
-fn assign<'k>(heads: &[Head], kept: &'k [Kept]) -> Vec<Option<&'k Kept>> {
-    let ids: Vec<String> = heads.iter().map(Head::identity).collect();
-    let mut on = vec![None; heads.len()];
-    let mut used = vec![false; kept.len()];
-    for same_connector in [true, false] {
-        for (i, h) in heads.iter().enumerate() {
-            if on[i].is_some() {
-                continue;
-            }
-            let pick = (0..kept.len()).find(|&j| !used[j] && kept[j].identity == ids[i] && (!same_connector || kept[j].name == h.name));
-            if let Some(j) = pick {
-                used[j] = true;
-                on[i] = Some(&kept[j]);
-            }
-        }
-    }
-    on
-}
-
-/// `k` on head `h`: its mode index found again by size and rate (the
-/// current one first); `None` when `h` no longer has that mode.
-fn place(h: &Head, k: &Kept) -> Option<Target> {
-    let state = match (k.state, k.mode) {
-        (None, _) => None,
-        (Some(s), None) => Some((KEEP, s.1, s.2, s.3, s.4)),
-        (Some(s), Some(mode)) => {
-            let same = |m: &HeadMode| (m.width, m.height, m.mhz) == mode;
-            let i = h.current.filter(|&c| h.modes.get(c).is_some_and(same)).or_else(|| h.modes.iter().position(same))?;
-            Some((i, s.1, s.2, s.3, s.4))
-        }
-    };
-    Some(Target { name: h.name.clone(), state })
 }
 
 #[cfg(test)]

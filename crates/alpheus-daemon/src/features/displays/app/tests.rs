@@ -135,8 +135,8 @@ fn displaylink_is_read_once_per_new_head_name() {
 use alpheus_common::displays::wire::{TrialEnd, TrialState, decode_snapshot, encode_desired};
 use alpheus_common::displays::{Active, Mode, Scale, Step};
 use alpheus_common::launcher_ipc::decode_reply;
-use alpheus_displays::control::WATCHDOG;
-use alpheus_displays::model::HeadMode;
+use alpheus_displays::control::controller::WATCHDOG;
+use alpheus_displays::model::head_mode::HeadMode;
 use std::time::Duration;
 
 /// An enabled 1920x1080 60 Hz head at `x`.

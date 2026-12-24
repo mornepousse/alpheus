@@ -7,7 +7,9 @@
 
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_displays::model::{Head, HeadMode, KEEP, MAX_MODES, Target};
+use alpheus_displays::model::head::{Head, MAX_MODES};
+use alpheus_displays::model::head_mode::HeadMode;
+use alpheus_displays::model::target::{KEEP, Target};
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::Transform;
 use smithay_client_toolkit::reexports::client::{Connection, Dispatch, Proxy, QueueHandle, WEnum, event_created_child};
@@ -346,7 +348,7 @@ impl Dispatch<ZwlrOutputConfigurationV1, u64> for App {
         _: &Connection,
         _: &QueueHandle<App>,
     ) {
-        use alpheus_displays::control::Event as C;
+        use alpheus_displays::control::event::Event as C;
         use zwlr_output_configuration_v1::Event as E;
         let answer = match event {
             E::Succeeded => C::Succeeded(*generation),
