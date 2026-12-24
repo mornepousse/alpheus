@@ -110,6 +110,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-quick/details/bt/rows.rs",
     "alpheus-quick/details/bt/timing.rs",
     "alpheus-quick/details/vpn/mod.rs",
+    "alpheus-quick/details/vpn/detail.rs",
     "alpheus-quick/details/vpn/attempt.rs",
     "alpheus-quick/details/vpn/listed.rs",
     "alpheus-quick/details/vpn/outcome.rs",

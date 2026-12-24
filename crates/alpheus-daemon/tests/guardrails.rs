@@ -4497,6 +4497,7 @@ fn the_vpn_logs_name_no_profile() {
     let mut statements = 0;
     for name in [
         "alpheus-quick/details/vpn/mod.rs",
+        "alpheus-quick/details/vpn/detail.rs",
         "alpheus-quick/details/vpn/attempt.rs",
         "alpheus-quick/details/vpn/listed.rs",
         "alpheus-quick/details/vpn/outcome.rs",
