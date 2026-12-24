@@ -1,6 +1,6 @@
 //! `Order`, what a machine asks the daemon to do.
 
-use alpheus_vocab::vocab::Control;
+use alpheus_vocab::media::control::Control;
 
 /// What a machine asks the daemon to do. The machines only order: the glue runs.
 #[derive(Debug, Clone, PartialEq)]

@@ -11,7 +11,7 @@ use alpheus_base::width::truncate_title;
 use alpheus_sources::session::players::Players;
 use alpheus_sources::session::players::track::Track;
 use alpheus_sources::session::value::Value;
-use alpheus_vocab::vocab::MediaView;
+use alpheus_vocab::media::media_view::MediaView;
 
 // ---- what the bar shows ----
 

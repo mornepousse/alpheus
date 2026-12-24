@@ -7,7 +7,8 @@ use crate::features::hooks::vars::{address_like, clean_value};
 use alpheus_common::theme::mode::Mode;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::power::profile::Profile;
-use alpheus_vocab::vocab::{Battery, Charge};
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
 
 /// One change that may fire a hook, with the data its variables are made of.
 #[derive(Debug, Clone, PartialEq, Eq)]

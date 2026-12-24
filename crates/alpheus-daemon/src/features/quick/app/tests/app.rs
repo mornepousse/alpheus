@@ -661,7 +661,7 @@ fn the_opened_answer_takes_the_ask_in_flight_once() {
 /// repainted by Shield's own `Publish`, so a second repaint would only draw twice).
 #[test]
 fn a_shield_ask_repaints_only_when_the_view_did_not_move() {
-    use alpheus_vocab::vocab::ShieldView;
+    use alpheus_vocab::shield::shield_view::ShieldView;
     let view = |state| Some(ShieldView { state, switching: false, failed_until: None, can_list: true, can_allow: true });
     let check = |name: &str, before, now, expected: Out| assert_eq!(Out::after_shield(before, now), expected, "{name}");
     check("same view", view(Some(true)), view(Some(true)), Out::Refresh);

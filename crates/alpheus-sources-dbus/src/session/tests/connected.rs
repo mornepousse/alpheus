@@ -62,7 +62,7 @@ use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_sources::network::{link::Link, reach::Reach};
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::power::power_state::PowerState;
 use std::io;
 use std::sync::Arc;
 use std::time::Instant;

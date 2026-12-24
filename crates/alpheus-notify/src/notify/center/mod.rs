@@ -19,7 +19,8 @@ use crate::notify::{effect::Effect, entry::Entry, timeouts::Timeouts};
 use alpheus_config::notify::{
     notifications_config::NotificationsConfig, notify_rule::NotifyRule, rule_action::RuleAction, rule_urgency::RuleUrgency,
 };
-use alpheus_vocab::vocab::{NotifyView, Urgency};
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::{
     collections::VecDeque,
     time::{Duration, Instant},

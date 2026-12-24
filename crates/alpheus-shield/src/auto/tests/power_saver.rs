@@ -4,8 +4,8 @@ use crate::auto::power_acts::PowerActs;
 use crate::auto::power_saver::PowerSaver;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_vocab::vocab::Battery;
-use alpheus_vocab::vocab::Charge;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
 
 fn at(percent: u8, charge: Charge) -> Option<Battery> {
     Some(Battery { percent, charge })

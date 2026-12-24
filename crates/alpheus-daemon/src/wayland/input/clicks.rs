@@ -10,7 +10,7 @@ use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::input::wheel::Wheel;
 use alpheus_sources::session::tray::item_key::ItemKey;
-use alpheus_vocab::vocab::ModulePopup;
+use alpheus_vocab::popup::module_popup::ModulePopup;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;
 use std::time::{Duration, Instant};
 

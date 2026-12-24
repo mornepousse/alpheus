@@ -16,7 +16,7 @@ use crate::wire::names::{
 use crate::wire::outbox::Outbox;
 use crate::wire::session_bus::*;
 use alpheus_sources::session::tray::orientation::Orientation;
-use alpheus_vocab::vocab::Control;
+use alpheus_vocab::media::control::Control;
 use dbus::arg::ArgType;
 use dbus::arg::Variant;
 use dbus::message::MessageType;

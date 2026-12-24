@@ -26,7 +26,7 @@ use alpheus_sources::session::players::position_sync::PositionSync;
 use alpheus_sources::session::players::status::Status;
 use alpheus_sources::session::value::Value;
 use alpheus_surface::keys::Key;
-use alpheus_vocab::vocab::Control;
+use alpheus_vocab::media::control::Control;
 use std::time::Duration;
 use std::time::Instant;
 

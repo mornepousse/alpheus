@@ -2,7 +2,8 @@
 
 use crate::notify::{center::Center, effect::Effect};
 use alpheus_sources::session::{centre::Centre, wire::Wire};
-use alpheus_vocab::vocab::{Incoming, NotifyView};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Instant;
 
 /// The centre is what the server on the bus is given to decide with (`alpheus_session_bus::notify::notifications`).

@@ -21,8 +21,9 @@ use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::paths;
 use alpheus_launcher_kit::scan::ScanEnv;
 use alpheus_popups::power::{menu::Power, power_action::PowerAction, power_entry::PowerEntry, refusals::power_open_refusal};
-use alpheus_vocab::vocab::PopupKind;
-use alpheus_vocab::vocab::{Anchor as PopupAnchor, ModulePopup};
+use alpheus_vocab::popup::anchor::Anchor as PopupAnchor;
+use alpheus_vocab::popup::module_popup::ModulePopup;
+use alpheus_vocab::popup::popup_kind::PopupKind;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 

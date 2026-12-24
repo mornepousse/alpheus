@@ -1,7 +1,7 @@
 //! `ViewFn`, how the players become the bar's view: the media feature's function, given at wiring.
 
 use alpheus_sources::session::players::Players;
-use alpheus_vocab::vocab::MediaView;
+use alpheus_vocab::media::media_view::MediaView;
 
 /// Builds the bar's view of the players (`title_max` columns at most): the media feature's, given
 /// by whoever starts the consumer, so the bus decides nothing about what is shown.

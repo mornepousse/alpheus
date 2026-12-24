@@ -3,8 +3,8 @@
 use alpheus_sources::sound::pipewire::capture::capture;
 use alpheus_sources::sound::pipewire::graph_link::GraphLink;
 use alpheus_sources::sound::pipewire::graph_node::GraphNode;
-use alpheus_vocab::vocab::Capture;
-use alpheus_vocab::vocab::Indicator;
+use alpheus_vocab::privacy::capture::Capture;
+use alpheus_vocab::privacy::indicator::Indicator;
 use std::time::Duration;
 
 /// A node of this class that is running.

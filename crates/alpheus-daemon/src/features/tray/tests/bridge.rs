@@ -3,7 +3,7 @@
 use crate::features::tray::bridge::take_icon_for;
 use alpheus_bar::input::button::Button;
 use alpheus_sources::session::tray::item_key::ItemKey;
-use alpheus_vocab::vocab::Anchor as PopupAnchor;
+use alpheus_vocab::popup::anchor::Anchor as PopupAnchor;
 
 /// The press remembered for an Activate answer is used up by the first answer that uses it. A
 /// second, late answer, or one for another icon, finds nothing.

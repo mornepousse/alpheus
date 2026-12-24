@@ -16,7 +16,7 @@ use alpheus_shield::auto::headset::HeadsetPause;
 use alpheus_sources::session::players::Players;
 use alpheus_sources::sound::device_name::DeviceName;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::Control;
+use alpheus_vocab::media::control::Control;
 use std::time::Duration;
 use std::time::Instant;
 

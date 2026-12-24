@@ -7,7 +7,7 @@ use crate::portal::{
 };
 use alpheus_config::{bar::bar_config::BarConfig, modules::network_config::NetworkConfig};
 use alpheus_sources::network::{link::Link, net_state::NetState, reach::Reach};
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::urgency::Urgency;
 
 const URL: &str = "http://check.example/test";
 

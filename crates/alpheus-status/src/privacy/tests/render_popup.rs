@@ -6,8 +6,8 @@ use crate::privacy::render_popup::RenderPopup as _;
 use crate::privacy::tests::support::mic_held_by;
 use alpheus_bar::layout::grid::text_width;
 use alpheus_compositor::models::hypr::model::CAST_HOLD;
-use alpheus_vocab::vocab::MIC;
-use alpheus_vocab::vocab::SCREEN;
+use alpheus_vocab::privacy::capture::MIC;
+use alpheus_vocab::privacy::capture::SCREEN;
 use std::time::Instant;
 
 /// One heading per active indicator in the module's order, its glyph in its

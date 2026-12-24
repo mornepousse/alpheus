@@ -17,7 +17,7 @@ use alpheus_sources::resources::gpu_busy::GpuBusy;
 use alpheus_sources::resources::net_rate::NetRate;
 use alpheus_sources::resources::sample::Sample;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::NotifyView;
+use alpheus_vocab::notify::notify_view::NotifyView;
 
 fn bar() -> Bar {
     Bar::new(BarConfig::default())
@@ -296,9 +296,9 @@ fn the_legend_follows_the_dispatch() {
 
 #[test]
 fn media_privacy_shield_and_the_timer_say_what_they_are_and_their_clicks() {
-    use alpheus_vocab::vocab::MediaView;
-    use alpheus_vocab::vocab::ShieldView;
-    use alpheus_vocab::vocab::{ChipLook, TimerChip};
+    use alpheus_vocab::media::media_view::MediaView;
+    use alpheus_vocab::shield::shield_view::ShieldView;
+    use alpheus_vocab::timer::{chip_look::ChipLook, timer_chip::TimerChip};
     let mut b = bar();
     assert_eq!(module(&b, ModuleId::Media), None, "nothing plays: no module, no tooltip");
     b.media = Some(MediaView { playing: true, title: "A Track".into() });
@@ -327,8 +327,9 @@ fn media_privacy_shield_and_the_timer_say_what_they_are_and_their_clicks() {
 #[test]
 fn a_capture_reads_in_progress_and_names_no_app() {
     let mut b = bar();
-    let screen = alpheus_vocab::vocab::Indicator { names: Vec::new(), unnamed: true };
-    b.privacy = crate::state::capture_view::CaptureView::new(alpheus_vocab::vocab::Capture { screen, ..Default::default() }, false);
+    let screen = alpheus_vocab::privacy::indicator::Indicator { names: Vec::new(), unnamed: true };
+    b.privacy =
+        crate::state::capture_view::CaptureView::new(alpheus_vocab::privacy::capture::Capture { screen, ..Default::default() }, false);
     let text = module(&b, ModuleId::Privacy).expect("a capture shows");
     assert!(text.starts_with("Capture in progress"), "{text}");
     assert!(text.ends_with("middle: mute microphone"), "{text}");

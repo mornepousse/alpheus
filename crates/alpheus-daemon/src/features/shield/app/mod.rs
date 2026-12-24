@@ -15,7 +15,7 @@ use alpheus_shield::shield::verbs::refusals::ERR_SAME;
 use alpheus_shield::shield::verbs::refusals::ERR_UNKNOWN;
 use alpheus_shield::shield::verbs::verb_ctx::VerbCtx;
 use alpheus_surface::deadline::DeadlineTimer;
-use alpheus_vocab::vocab::ERR_BUSY;
+use alpheus_vocab::shield::shield_ask::ERR_BUSY;
 use std::path::Path;
 use std::time::Instant;
 

@@ -10,7 +10,12 @@ use crate::wire::bus::Bus;
 use crate::wire::names::UPOWER;
 use crate::wire::outage::optional;
 use crate::wire::props::Props;
-use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::charge_limit::ChargeLimit;
+use alpheus_vocab::power::peripheral::Peripheral;
+use alpheus_vocab::power::peripheral_kind::PeripheralKind;
+use alpheus_vocab::power::power_state::PowerState;
 use std::io;
 
 pub const PATH: &str = "/org/freedesktop/UPower";

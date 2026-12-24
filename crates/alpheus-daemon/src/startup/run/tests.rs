@@ -14,7 +14,7 @@ use alpheus_sources::resources::sample::Sample;
 use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_sources_dbus::session::system_state::SystemState;
 use alpheus_sources_dbus::wire::domain::Domain;
-use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::power::power_state::PowerState;
 
 const BEFORE: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 const AFTER: LocalTime = LocalTime { minute: 47, ..BEFORE };

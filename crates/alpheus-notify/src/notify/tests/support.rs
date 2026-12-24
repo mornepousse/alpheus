@@ -2,7 +2,7 @@
 
 use crate::notify::{entry::Entry, shown::Shown};
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Duration;
 
 /// A live notification as `Center` keeps it (fictional apps and texts), at 14:02.

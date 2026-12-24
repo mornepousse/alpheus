@@ -23,7 +23,7 @@ use alpheus_common::backends::sound::volume::Volume;
 use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_sources::sound::headset_mode::HeadsetMode;
-use alpheus_vocab::vocab::NightRow;
+use alpheus_vocab::quick::night_row::NightRow;
 
 /// How the buttons are labelled, the same for every cell of the row: the richest form that fits all of
 /// them (a mix of "󰌾 Lock", "Log out" and "󰐥 Off" reads as a mistake).

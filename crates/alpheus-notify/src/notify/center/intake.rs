@@ -9,7 +9,8 @@ use crate::notify::{
     timeouts::timeout,
 };
 use alpheus_config::notify::rule_action::RuleAction;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Instant;
 
 impl Center {

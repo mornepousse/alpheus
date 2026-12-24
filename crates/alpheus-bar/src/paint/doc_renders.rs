@@ -17,7 +17,10 @@ use alpheus_config::bar::{
     module_id::ModuleId,
 };
 use alpheus_sources::resources::sample::Sample;
-use alpheus_vocab::vocab::{Battery, Charge, NotifyView, PowerState};
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::power_state::PowerState;
 
 /// Logical px: the images are 2048 px wide at ×2, enough for the whole sample bar.
 const OUTPUT_WIDTH: u32 = 1024;

@@ -31,7 +31,7 @@ use alpheus_paint::overlay::cells::{box_size, cell_under_fitted};
 use alpheus_paint::overlay::redraw::{Redraw, plan_configure, plan_redraw, pool_size};
 use alpheus_paint::overlay::scrim::{Scrim, adds_scrim};
 use alpheus_surface::paint::GridPaint;
-use alpheus_vocab::vocab::OverlayKind;
+use alpheus_vocab::popup::overlay_kind::OverlayKind;
 use smithay_client_toolkit::data_device_manager::data_device::DataDevice;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};

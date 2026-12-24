@@ -9,7 +9,7 @@ use crate::shell::socket::pending::Pending;
 use alpheus_shield::shield::notice_kind::NoticeKind;
 use alpheus_shield::shield::run::job::Job;
 use alpheus_shield::shield::state::edge::Edge;
-use alpheus_vocab::vocab::QuickOut;
+use alpheus_vocab::shield::quick_out::QuickOut;
 
 type Spawn = (Job, u64, Vec<String>);
 type Picker = (Vec<String>, Vec<(u32, String)>, Pending);

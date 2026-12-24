@@ -1,7 +1,7 @@
 //! One line of USBGuard's listing, read token by token into a device.
 
 use super::NAME_CHARS;
-use alpheus_vocab::vocab::UsbDevice;
+use alpheus_vocab::shield::usb_device::UsbDevice;
 
 /// One token of the attribute text: a bare word or a quoted string (escapes decoded).
 struct Token {

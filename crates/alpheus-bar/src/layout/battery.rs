@@ -14,7 +14,10 @@ use crate::state::bar::Bar;
 use crate::state::feed::Feed;
 use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_config::{bar::module_id::ModuleId, modules::battery_config::BatteryConfig, modules::battery_visibility::BatteryVisibility};
-use alpheus_vocab::vocab::{BATTERY_FULL, Battery, Charge, PeripheralKind, PowerState};
+use alpheus_vocab::power::battery::{BATTERY_FULL, Battery};
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::peripheral_kind::PeripheralKind;
+use alpheus_vocab::power::power_state::PowerState;
 
 /// Below this, a battery is low (warn tint).
 const LOW: u8 = 20;

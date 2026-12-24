@@ -10,9 +10,10 @@ use alpheus_shield::shield::run::job::Job;
 use alpheus_shield::shield::state::edge::Edge;
 use alpheus_shield::shield::verbs::refusals::ERR_SAME;
 use alpheus_shield::shield::verbs::refusals::ERR_UNKNOWN;
-use alpheus_vocab::vocab::QuickOut;
-use alpheus_vocab::vocab::ShieldAsk;
-use alpheus_vocab::vocab::{ERR_BUSY, ShieldView};
+use alpheus_vocab::shield::quick_out::QuickOut;
+use alpheus_vocab::shield::shield_ask::ERR_BUSY;
+use alpheus_vocab::shield::shield_ask::ShieldAsk;
+use alpheus_vocab::shield::shield_view::ShieldView;
 
 #[test]
 fn an_unconfigured_shield_adds_no_watch() {
@@ -30,7 +31,7 @@ fn an_unconfigured_shield_adds_no_watch() {
 
 #[test]
 fn a_shield_notice_comes_from_alpheus_at_normal_urgency() {
-    use alpheus_vocab::vocab::Urgency;
+    use alpheus_vocab::notify::urgency::Urgency;
     let c = ShieldConfig { on_text: Some("Up".into()), ..Default::default() };
     let n = incoming(&NoticeKind::On, &c);
     assert_eq!((n.app_name.as_str(), n.summary.as_str(), n.body.as_str()), ("alpheus", "Shield on", "Up"));

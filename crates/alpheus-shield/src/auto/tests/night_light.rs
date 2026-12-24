@@ -5,7 +5,7 @@ use crate::auto::night::local_minute::LocalMinute;
 use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
 use alpheus_config::commands::night_light_config::NightLightConfig;
 use alpheus_config::commands::place::Place;
-use alpheus_vocab::vocab::NightRow;
+use alpheus_vocab::quick::night_row::NightRow;
 
 fn light() -> NightLight {
     NightLight::new(NightLightConfig { place: Place::Hours { from: 1260, to: 420 }, temperature: 4000 })

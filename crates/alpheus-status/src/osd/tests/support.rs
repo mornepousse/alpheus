@@ -13,8 +13,8 @@ use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources::sound::device_name::DeviceName;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::MediaView;
-use alpheus_vocab::vocab::NotifyView;
+use alpheus_vocab::media::media_view::MediaView;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Duration;
 use std::time::Instant;
 

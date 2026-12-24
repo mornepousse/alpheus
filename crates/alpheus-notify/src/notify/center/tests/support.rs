@@ -4,7 +4,9 @@ use crate::notify::center::Center;
 use alpheus_config::notify::{
     notifications_config::NotificationsConfig, notify_rule::NotifyRule, rule_action::RuleAction, rule_urgency::RuleUrgency,
 };
-use alpheus_vocab::vocab::{Action, Incoming, Urgency};
+use alpheus_vocab::notify::action::Action;
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 
 pub(super) fn center() -> Center {
     Center::new(&NotificationsConfig::default(), false)

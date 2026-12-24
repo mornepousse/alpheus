@@ -861,7 +861,11 @@ fn a_new_stream_starts_a_new_graph_and_forgets_it_at_the_end() {
     let tap = SoundTap::new(true);
     let text = format!("{SOURCE}{}{}", stream(200, "running"), link(300, 123, 200, "active"));
     let _ = run_tapped(&text, Scope::Bar, &tap);
-    assert_eq!(tap.open().capture, Some(alpheus_vocab::vocab::Capture::default()), "the dead stream's graph went; privacy stays on");
+    assert_eq!(
+        tap.open().capture,
+        Some(alpheus_vocab::privacy::capture::Capture::default()),
+        "the dead stream's graph went; privacy stays on"
+    );
     tap.close();
     let seen = run_tapped(&text, Scope::Bar, &tap);
     assert_eq!(mic(seen.last().unwrap()), Some((vec!["firefox"], false)), "and a second stream builds it again");

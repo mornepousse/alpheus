@@ -39,9 +39,10 @@ use alpheus_shield::shield::verbs::refusals::ERR_UNKNOWN;
 use alpheus_shield::shield::verbs::status::status_text;
 use alpheus_shield::shield::verbs::verb_plan::VerbPlan;
 use alpheus_shield::shield::verbs::verb_plan::plan_verb;
-use alpheus_vocab::vocab::QuickOut;
-use alpheus_vocab::vocab::ShieldAsk;
-use alpheus_vocab::vocab::{ERR_BUSY, ShieldView};
+use alpheus_vocab::shield::quick_out::QuickOut;
+use alpheus_vocab::shield::shield_ask::ERR_BUSY;
+use alpheus_vocab::shield::shield_ask::ShieldAsk;
+use alpheus_vocab::shield::shield_view::ShieldView;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
 

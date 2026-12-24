@@ -7,7 +7,7 @@ use crate::shield::verbs::status::status_text;
 use crate::shield::verbs::verb_ctx::VerbCtx;
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
-use alpheus_vocab::vocab::ERR_BUSY;
+use alpheus_vocab::shield::shield_ask::ERR_BUSY;
 
 /// What the daemon does for a verb, decided without side effects.
 #[derive(Debug, Clone, PartialEq, Eq)]

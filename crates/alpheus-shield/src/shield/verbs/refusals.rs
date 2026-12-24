@@ -1,7 +1,7 @@
 //! The words of a refusal, one per condition.
 
 #[cfg(test)]
-use alpheus_vocab::vocab::ERR_BUSY;
+use alpheus_vocab::shield::shield_ask::ERR_BUSY;
 
 /// The words of a refusal (`shield: not started (<why>)` in the log, the client's error line): one
 /// wording per condition, whoever asked (a verb, the panel, the picker).

@@ -13,7 +13,7 @@ use crate::shell::host::OpenAsk;
 use crate::wayland::app::surface::Surface;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_vocab::vocab::PopupKind;
+use alpheus_vocab::popup::popup_kind::PopupKind;
 use smithay_client_toolkit::output::OutputState;
 
 /// The popup host: nothing resident at rest (`open` is None, the keyboard unbound).

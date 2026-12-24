@@ -21,7 +21,7 @@ use alpheus_sources::session::players::track::MAX_ARTISTS;
 use alpheus_sources::session::players::track::MAX_RATE;
 use alpheus_sources::session::players::track::Track;
 use alpheus_sources::session::value::Value;
-use alpheus_vocab::vocab::Control;
+use alpheus_vocab::media::control::Control;
 use std::time::Instant;
 
 // ---- status and metadata ----

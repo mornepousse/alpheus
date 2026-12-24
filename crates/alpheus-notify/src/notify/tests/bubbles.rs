@@ -13,7 +13,8 @@ use crate::notify::{
 use alpheus_bar::layout::grid::text_width;
 use alpheus_base::sys::clock::DAY_MINUTES;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Instant;
 
 fn incoming(summary: &str, urgency: Urgency) -> Incoming {

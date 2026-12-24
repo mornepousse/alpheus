@@ -5,7 +5,7 @@
 
 use alpheus_bar::layout::target::Target;
 use alpheus_config::bar::module_id::ModuleId;
-pub use alpheus_vocab::vocab::Focus;
+pub use alpheus_vocab::quick::focus::Focus;
 
 /// The section a left click on `target` opens.
 pub fn focus_of(target: &Target) -> Focus {

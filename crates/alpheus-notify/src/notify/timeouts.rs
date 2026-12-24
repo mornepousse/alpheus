@@ -1,7 +1,7 @@
 //! `Timeouts`, how long a bubble stays: by its urgency and the app's own choice.
 
 use alpheus_config::notify::notifications_config::NotificationsConfig;
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

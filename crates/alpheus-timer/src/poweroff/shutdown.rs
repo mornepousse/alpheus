@@ -14,7 +14,8 @@ use crate::focus::timer::MINUTE_MS;
 use crate::poweroff::shutdown_choice::ShutdownChoice;
 use alpheus_bar::launch::shutdown::minutes_text;
 use alpheus_sources::session::clamp::action;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Duration;
 
 /// The warning comes this long before the end, and the power off is never sooner than this after

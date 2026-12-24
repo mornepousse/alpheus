@@ -548,7 +548,7 @@ fn uncovered_character_is_masked_with_a_consistent_width() {
 fn the_glyphs_the_modules_draw_are_in_the_font() {
     use crate::layout::icons::{BREAK, STOPWATCH, WORK};
     use crate::layout::icons::{PLUS, STOP};
-    use alpheus_vocab::vocab::{DONE, TIMER};
+    use alpheus_vocab::timer::timer_chip::{DONE, TIMER};
     let sets: [(&str, &[char]); 3] = [
         ("osd", &[crate::layout::icons::MIC_ON, crate::layout::icons::MIC_OFF, crate::layout::icons::BRIGHTNESS]),
         (

@@ -7,8 +7,8 @@
 
 use crate::privacy::holders::Holders as _;
 use crate::privacy::ignoring::Ignoring as _;
-use alpheus_vocab::vocab::Capture;
-use alpheus_vocab::vocab::Indicator;
+use alpheus_vocab::privacy::capture::Capture;
+use alpheus_vocab::privacy::indicator::Indicator;
 use std::borrow::Cow;
 use std::time::Duration;
 use std::time::Instant;

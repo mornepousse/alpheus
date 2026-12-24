@@ -1,8 +1,8 @@
 //! What the tests of the battery alerts share: readings and the alert expected.
 
 use crate::battery::alert::Alert;
-use alpheus_vocab::vocab::Battery;
-use alpheus_vocab::vocab::Charge;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
 
 pub(super) fn at(p: u8, charge: Charge) -> Option<Battery> {
     Some(Battery { percent: p, charge })

@@ -25,15 +25,21 @@ fn the_notch_takes_its_whole_top_and_popups_hang_below_its_band() {
     assert!(notch(600.0, 0.0) && notch(600.0, 27.9) && notch(0.0, 10.0), "the tab, the band");
     assert!(!notch(600.0, 28.0), "below the band");
     assert_eq!(band_x(BarStyle::Notch, 10.0), 10.0);
-    let p = alpheus_vocab::vocab::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
-    assert_eq!(p.inside(crate::layout::placement::band_offset(BarStyle::Notch)), alpheus_vocab::vocab::Placement { bar_height: 28, ..p });
+    let p = alpheus_vocab::popup::placement::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
+    assert_eq!(
+        p.inside(crate::layout::placement::band_offset(BarStyle::Notch)),
+        alpheus_vocab::popup::placement::Placement { bar_height: 28, ..p }
+    );
 }
 
 /// A popup hangs under the band's cells: the anchor moves with the band, in x and down to the band's bottom.
 #[test]
 fn a_popup_anchor_follows_the_band() {
-    let p = alpheus_vocab::vocab::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
-    assert_eq!((p.inside((0, 0)), p.inside((4, 4))), (p, alpheus_vocab::vocab::Placement { anchor_x: 104, bar_height: 26, ..p }));
+    let p = alpheus_vocab::popup::placement::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
+    assert_eq!(
+        (p.inside((0, 0)), p.inside((4, 4))),
+        (p, alpheus_vocab::popup::placement::Placement { anchor_x: 104, bar_height: 26, ..p })
+    );
 }
 
 /// Halo's cells start 4 px into the surface; every other style's start at its edge.

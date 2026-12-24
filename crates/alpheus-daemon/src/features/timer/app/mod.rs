@@ -55,7 +55,7 @@ use alpheus_timer::steps::lines::{change_line, end_line};
 use alpheus_timer::steps::load_ctx::{LoadCtx, boot_time_secs};
 use alpheus_timer::steps::loaded::load;
 use alpheus_timer::steps::power_off::{deferral_after, poweroff_end, shutdown_refusal, shutdown_step, spawn_poweroff, warning_waits};
-use alpheus_vocab::vocab::Anchor as PopupAnchor;
+use alpheus_vocab::popup::anchor::Anchor as PopupAnchor;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use std::time::{Duration, Instant};
 

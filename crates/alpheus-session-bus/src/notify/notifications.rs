@@ -40,7 +40,7 @@ use alpheus_base::log::write as log;
 use alpheus_base::sys::clock::{LocalTime, local_minutes};
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::wire::Wire;
-use alpheus_vocab::vocab::NotifyView;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Instant;
 
 pub struct Notifications<C: Centre> {

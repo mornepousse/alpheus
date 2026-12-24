@@ -13,7 +13,8 @@ use crate::shell::host::{Answer, Applier, Asked, Facts, Host, OpenAsk, Refusal, 
 use crate::shell::overlay::CloseReason;
 use alpheus_base::log::write as log;
 use alpheus_timer::focus::Change;
-use alpheus_vocab::vocab::{OverlayKind, PopupKind};
+use alpheus_vocab::popup::overlay_kind::OverlayKind;
+use alpheus_vocab::popup::popup_kind::PopupKind;
 
 /// A popup's close reason, whoever asked.
 fn popup_why(why: Why) -> PopupClose {

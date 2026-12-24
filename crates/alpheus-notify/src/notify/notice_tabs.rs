@@ -3,7 +3,7 @@
 use crate::notify::{activation::activation, center::Center};
 use alpheus_bar::input::actions::{Action, substitute};
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
-use alpheus_vocab::vocab::{BATTERY_TAG, FAILED_TAG};
+use alpheus_vocab::notify::incoming::{BATTERY_TAG, FAILED_TAG};
 
 /// Each tag and the tab its notice opens.
 const TAB_OF_TAG: [(&str, &str); 2] = [(FAILED_TAG, "diagnostics"), (BATTERY_TAG, "power")];

@@ -2,7 +2,8 @@
 //! trait: the server on the bus is generic over it, and the centre that implements it links no bus.
 
 use crate::session::wire::Wire;
-use alpheus_vocab::vocab::{Incoming, NotifyView};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Instant;
 
 /// The consumer of the server: what decides about a notification, and what the wire asks of it. The

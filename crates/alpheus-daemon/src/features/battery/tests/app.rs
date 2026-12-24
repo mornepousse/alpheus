@@ -4,7 +4,8 @@ use crate::features::battery::app::*;
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
-use alpheus_vocab::vocab::{Battery, Charge};
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
 
 fn config_with(modules: &[ModuleId]) -> BarConfig {
     BarConfig { modules: modules.to_vec(), ..BarConfig::default() }
@@ -49,7 +50,7 @@ fn the_charge_limit_helper_passes_the_ask_to_the_tap_once_and_does_nothing_witho
 mod center {
     use super::*;
     use alpheus_common::wire::battery::{BatteryBody, decode};
-    use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, PowerState};
+    use alpheus_vocab::power::{battery::Battery, charge::Charge, charge_limit::ChargeLimit, power_state::PowerState};
 
     fn power(on_mains: bool, one_shot: bool) -> PowerState {
         let limit = ChargeLimit { limited: !one_shot, start: Some(75), end: Some(80), health: Some(87), cycles: Some(277), one_shot };

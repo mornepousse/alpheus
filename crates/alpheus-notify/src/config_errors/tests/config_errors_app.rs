@@ -3,7 +3,7 @@
 use crate::config_errors::{config_errors_app::ConfigErrorsApp, out::Out};
 use alpheus_bar::input::button::Button;
 use alpheus_config::bar::module_id::ModuleId;
-use alpheus_vocab::vocab::Incoming;
+use alpheus_vocab::notify::incoming::Incoming;
 
 /// The bubble an answer says, None for nothing.
 fn check(out: Out) -> Option<Incoming> {

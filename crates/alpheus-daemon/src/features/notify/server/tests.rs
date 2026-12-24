@@ -9,7 +9,10 @@ use alpheus_session_bus::codec::signal::Signal;
 use alpheus_session_bus::wire::messages::testing::FakeOutbox;
 use alpheus_session_bus::wire::names::{NOTIFICATIONS_INTERFACE, NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
 use alpheus_session_bus::wire::{Message, messages};
-use alpheus_vocab::vocab::{Action, Incoming, NotifyView, Urgency};
+use alpheus_vocab::notify::action::Action;
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Instant;
 
 fn note(summary: &str) -> Incoming {

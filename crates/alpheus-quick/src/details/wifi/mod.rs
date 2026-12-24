@@ -38,7 +38,7 @@ use alpheus_sources::network::wifi::wifi_device::WifiDevice;
 use alpheus_sources::network::wifi::wifi_scope::WifiScope;
 use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_surface::keys::Key;
-use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::quick::failed_shown::FAILED_SHOWN;
 use std::cmp::Reverse;
 use std::ops::RangeInclusive;
 use std::path::PathBuf;

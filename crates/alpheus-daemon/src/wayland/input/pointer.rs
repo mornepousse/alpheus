@@ -12,7 +12,7 @@ use alpheus_bar::input::button::{self};
 use alpheus_bar::input::wheel::{self};
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::paint::{self};
-use alpheus_vocab::vocab::Anchor as PopupAnchor;
+use alpheus_vocab::popup::anchor::Anchor as PopupAnchor;
 use smithay_client_toolkit::reexports::client::protocol::wl_pointer;
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
 use smithay_client_toolkit::seat::pointer::{AxisScroll, CursorIcon, PointerEvent, PointerEventKind, PointerHandler};
@@ -26,7 +26,7 @@ use crate::wayland::find::{bar_index, position_by};
 use crate::wayland::input::clicks::{closed_recently, closes_own_menu, popup_pointer_kind};
 use crate::wayland::surface_id::SurfaceId;
 use alpheus_base::log::write as log;
-use alpheus_vocab::vocab::PopupKind;
+use alpheus_vocab::popup::popup_kind::PopupKind;
 
 impl PointerHandler for App {
     fn pointer_frame(&mut self, conn: &Connection, qh: &QueueHandle<Self>, _: &wl_pointer::WlPointer, events: &[PointerEvent]) {

@@ -13,8 +13,10 @@ use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::resources::sample::Sample;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::ModulePopup;
-use alpheus_vocab::vocab::{Battery, Charge, PowerState};
+use alpheus_vocab::popup::module_popup::ModulePopup;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::power_state::PowerState;
 
 #[test]
 fn no_media_click_is_a_command() {
@@ -249,7 +251,7 @@ const BUTTONS: [Button; 5] = [Button::Left, Button::Right, Button::Middle, Butto
 fn drawn(config: BarConfig) -> Bar {
     let mut b = full();
     b.config = config;
-    b.apply(Msg::Notifications(alpheus_vocab::vocab::NotifyView { unread: 2, dnd: false, serving: true }));
+    b.apply(Msg::Notifications(alpheus_vocab::notify::notify_view::NotifyView { unread: 2, dnd: false, serving: true }));
     b
 }
 

@@ -1,6 +1,6 @@
 //! `MediaAction`, what a key or a press on the media popup asks the daemon to do.
 
-use alpheus_vocab::vocab::Control;
+use alpheus_vocab::media::control::Control;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 /// What a key or a press asks `app.rs` to do.

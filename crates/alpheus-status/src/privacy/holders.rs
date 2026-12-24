@@ -1,10 +1,10 @@
 //! `Holders`, what the model does to one indicator: hold an app, merge two, drop the ignored names.
 
 use alpheus_sources::sound::pipewire::capture::hold;
-use alpheus_vocab::vocab::Indicator;
+use alpheus_vocab::privacy::indicator::Indicator;
 
 /// What the model does to one indicator: hold an app, merge two, drop the ignored names. The data
-/// is the vocabulary's (`vocab::Indicator`); the rules are here.
+/// is the vocabulary's (`privacy::indicator::Indicator`); the rules are here.
 pub(crate) trait Holders {
     /// Adds one holder: its name in its sorted place (once), or the unnamed flag.
     fn hold(&mut self, app: Option<&str>);

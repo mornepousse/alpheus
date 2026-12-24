@@ -5,7 +5,7 @@ use crate::notify::{
     timeouts::{Timeouts, timeout},
 };
 use alpheus_config::notify::notifications_config::NotificationsConfig;
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Duration;
 
 // ---- timeouts (docs/decisions.md, "A bubble's timeout follows its urgency") ----

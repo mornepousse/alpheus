@@ -3,7 +3,8 @@
 use crate::failed::out::Out;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_sources::session::clamp::action;
-use alpheus_vocab::vocab::{FAILED_TAG, Incoming, Urgency};
+use alpheus_vocab::notify::incoming::{FAILED_TAG, Incoming};
+use alpheus_vocab::notify::urgency::Urgency;
 
 /// When to send `[failed] notify`'s notice: once when the total rises above the last total
 /// notified; a total of 0 re-arms it. Like the battery alerts, a notice counts as given only while

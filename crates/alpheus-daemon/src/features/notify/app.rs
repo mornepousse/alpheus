@@ -23,7 +23,7 @@ use alpheus_notify::notify::center::Center;
 use alpheus_session_bus::conn::bus_output::BusOutput;
 use alpheus_session_bus::conn::bus_user::BusUser;
 use alpheus_session_bus::conn::hosting::Host;
-use alpheus_vocab::vocab::NotifyView;
+use alpheus_vocab::notify::notify_view::NotifyView;
 
 /// What the notifications module asks of the root (`map_notify`, startup/route/outs.rs): the answer
 /// of a verb (the socket, the tools menu, the quick panel's detail) and the panel's own row.

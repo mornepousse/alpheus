@@ -12,7 +12,7 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::target::Target;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_surface::keys::Key;
-use alpheus_vocab::vocab::ShieldAsk;
+use alpheus_vocab::shield::shield_ask::ShieldAsk;
 use std::time::{Duration, Instant};
 
 #[test]
@@ -29,11 +29,11 @@ fn on_the_row(w: &World) -> Quick {
     q
 }
 
-fn shield_view(state: Option<bool>, can_list: bool, can_allow: bool) -> alpheus_vocab::vocab::ShieldView {
-    alpheus_vocab::vocab::ShieldView { state, switching: false, failed_until: None, can_list, can_allow }
+fn shield_view(state: Option<bool>, can_list: bool, can_allow: bool) -> alpheus_vocab::shield::shield_view::ShieldView {
+    alpheus_vocab::shield::shield_view::ShieldView { state, switching: false, failed_until: None, can_list, can_allow }
 }
 
-fn shield_world(view: alpheus_vocab::vocab::ShieldView) -> World {
+fn shield_world(view: alpheus_vocab::shield::shield_view::ShieldView) -> World {
     let mut w = World::full();
     w.shield = Some(view);
     w
@@ -56,7 +56,7 @@ fn the_shield_row_sits_under_vpn_and_needs_shield() {
 
 #[test]
 fn the_shield_row_draws_its_switch() {
-    let text = |v: alpheus_vocab::vocab::ShieldView| {
+    let text = |v: alpheus_vocab::shield::shield_view::ShieldView| {
         let w = shield_world(v);
         let (l, q) = (w.live(), on_the_row(&w));
         let at = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Shield)).unwrap();
@@ -137,7 +137,7 @@ fn a_device_row_is_reached_through_the_panels_keys() {
     q.key(&l, Key::Enter, false, t);
     q.shield.set_listing(
         &l.shield.unwrap(),
-        Ok(vec![alpheus_vocab::vocab::UsbDevice { id: 7, vid_pid: "1234:5678".into(), name: "Test Stick".into() }]),
+        Ok(vec![alpheus_vocab::shield::usb_device::UsbDevice { id: 7, vid_pid: "1234:5678".into(), name: "Test Stick".into() }]),
     );
     assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Shield(ShieldAsk::Allow(7)));
     // A repeat of Enter allows nothing.

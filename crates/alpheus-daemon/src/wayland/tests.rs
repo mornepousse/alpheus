@@ -8,7 +8,7 @@ use alpheus_bar::paint::Rect;
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_sources::session::tray::item_key::ItemKey;
-use alpheus_vocab::vocab::ModulePopup;
+use alpheus_vocab::popup::module_popup::ModulePopup;
 use std::time::{Duration, Instant};
 
 use crate::wayland::buffers::{
@@ -117,7 +117,7 @@ fn a_press_right_after_a_race_closed_popup_only_closes_too() {
 
 #[test]
 fn a_press_on_a_module_right_after_its_popup_was_done_does_not_reopen_it() {
-    use alpheus_vocab::vocab::ModulePopup::Calendar;
+    use alpheus_vocab::popup::module_popup::ModulePopup::Calendar;
     let t0 = Instant::now();
     let mut rec = Some((Calendar, t0));
     assert!(closed_by_done(&mut rec, Some(Calendar), t0 + Duration::from_millis(50)), "within the window: only closes");

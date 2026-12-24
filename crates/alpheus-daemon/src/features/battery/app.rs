@@ -17,8 +17,9 @@ use alpheus_sources_dbus::battery::charge::tap_for;
 use alpheus_sources_dbus::session::taps::charge_tap::ChargeTap;
 use alpheus_status::battery::alert::Alert;
 use alpheus_status::battery::battery_alerts::{BatteryAlerts, alert_notification, alerts_wanted};
-use alpheus_vocab::vocab::Incoming;
-use alpheus_vocab::vocab::{Battery, PowerState};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::power_state::PowerState;
 use std::sync::Arc;
 
 /// What a reading asks of the root.

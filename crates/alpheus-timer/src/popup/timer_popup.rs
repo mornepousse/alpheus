@@ -23,7 +23,7 @@ use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_bar::widgets::list;
 use alpheus_bar::widgets::row::{self, Row};
 use alpheus_surface::keys::Key;
-use alpheus_vocab::vocab::{DONE, TIMER};
+use alpheus_vocab::timer::timer_chip::{DONE, TIMER};
 
 /// A row's width in terminal-style cells, the pad cell at each end included.
 pub const WIDTH: u16 = 26;

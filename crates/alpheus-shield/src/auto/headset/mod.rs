@@ -14,7 +14,7 @@ use address::{default_address, gone};
 use alpheus_sources::session::players::Players;
 use alpheus_sources::session::players::status::Status;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::Control;
+use alpheus_vocab::media::control::Control;
 use std::time::Duration;
 use std::time::Instant;
 

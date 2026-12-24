@@ -21,8 +21,9 @@ use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_vocab::vocab::Capture;
-use alpheus_vocab::vocab::{Charge, PowerState};
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::privacy::capture::Capture;
 use std::time::{Duration, Instant};
 
 mod bt_change;

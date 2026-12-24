@@ -4,7 +4,7 @@
 //!
 //! See: docs/features/privacy.md
 
-use alpheus_vocab::vocab::Capture;
+use alpheus_vocab::privacy::capture::Capture;
 
 /// What the bar paints of the privacy indicators: what is shown and whether the default source is
 /// muted. The machine that merges, holds and delays lives in the daemon; the bar holds only this.

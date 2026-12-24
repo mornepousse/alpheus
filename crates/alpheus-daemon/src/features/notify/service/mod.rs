@@ -17,7 +17,7 @@
 
 use crate::features::notify::{Notifications, SessionConn};
 use alpheus_session_bus::notify::notifications::minute_now;
-use alpheus_vocab::vocab::Incoming;
+use alpheus_vocab::notify::incoming::Incoming;
 use std::time::Instant;
 
 mod changed;

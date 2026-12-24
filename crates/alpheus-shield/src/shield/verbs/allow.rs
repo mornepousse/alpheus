@@ -10,7 +10,7 @@ use crate::shield::verbs::refusals::ERR_OFF;
 use crate::shield::verbs::refusals::ERR_UNKNOWN;
 use crate::shield::verbs::verb_ctx::VerbCtx;
 use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_vocab::vocab::ERR_BUSY;
+use alpheus_vocab::shield::shield_ask::ERR_BUSY;
 
 /// The picker's prompt.
 pub const PICKER_PROMPT: &str = "Allow a blocked USB device";

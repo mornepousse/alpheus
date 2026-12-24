@@ -2,7 +2,8 @@
 
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::wire::Wire;
-use alpheus_vocab::vocab::{Incoming, NotifyView};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Instant;
 
 /// The centre of a connection that serves no notifications: it has no value, so such a connection

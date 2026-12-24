@@ -10,9 +10,9 @@ use crate::battery::tests::support::at;
 use crate::battery::tests::support::c;
 use crate::battery::tests::support::d;
 use alpheus_config::bar::module_id::ModuleId;
-use alpheus_vocab::vocab::BATTERY_TAG;
-use alpheus_vocab::vocab::Charge;
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::incoming::BATTERY_TAG;
+use alpheus_vocab::notify::urgency::Urgency;
+use alpheus_vocab::power::charge::Charge;
 
 #[test]
 fn crossing_each_threshold_alerts_once() {

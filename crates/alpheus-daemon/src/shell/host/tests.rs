@@ -4,7 +4,8 @@
 use super::*;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;
-use alpheus_vocab::vocab::{Anchor, ModulePopup};
+use alpheus_vocab::popup::anchor::Anchor;
+use alpheus_vocab::popup::module_popup::ModulePopup;
 
 const QUICK: PopupKind = PopupKind::Module(ModulePopup::Quick);
 const CALENDAR: PopupKind = PopupKind::Module(ModulePopup::Calendar);

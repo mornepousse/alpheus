@@ -53,8 +53,8 @@ use alpheus_sources::sound::headset::Headset;
 use alpheus_sources::sound::headset_mode::HeadsetMode;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_surface::keys::Key;
-use alpheus_vocab::vocab::NightRow;
-use alpheus_vocab::vocab::ShieldAsk;
+use alpheus_vocab::quick::night_row::NightRow;
+use alpheus_vocab::shield::shield_ask::ShieldAsk;
 use std::time::{Duration, Instant};
 
 /// Content width in cells; a row is two more (a blank pad cell each side, as the other popups').
@@ -74,7 +74,7 @@ const _: () = assert!(PERCENT_AT + PERCENT_CELLS - GLYPH_AT - 3 - PERCENT_CELLS 
 pub const MORE_AT: u16 = 32;
 /// wpctl's targets: the default output, as the bar's own clicks name it, and the default input.
 pub const SINK: &str = alpheus_bar::input::actions::SINK;
-use alpheus_vocab::vocab::SOURCE;
+use alpheus_vocab::quick::source::SOURCE;
 // The row glyphs: Nerd Font Material Design icons; the session row's are
 // session.rs's (shared with the power menu).
 pub const KEEP_AWAKE: char = '\u{f0176}';

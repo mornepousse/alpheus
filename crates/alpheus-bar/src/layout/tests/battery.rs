@@ -10,12 +10,12 @@ use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::modules::{battery_config::BatteryConfig, battery_visibility::BatteryVisibility};
 use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_state::BtState;
-use alpheus_vocab::vocab::BATTERY_FULL;
-use alpheus_vocab::vocab::Battery;
-use alpheus_vocab::vocab::Charge;
-use alpheus_vocab::vocab::Peripheral;
-use alpheus_vocab::vocab::PeripheralKind;
-use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::power::battery::BATTERY_FULL;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::peripheral::Peripheral;
+use alpheus_vocab::power::peripheral_kind::PeripheralKind;
+use alpheus_vocab::power::power_state::PowerState;
 
 // The chip under `module_colors = "none"` (no module takes its hue), shadowing the real one.
 fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {

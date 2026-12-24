@@ -16,7 +16,7 @@ use alpheus_base::log::write as log;
 use alpheus_session_bus::tray::icons;
 use alpheus_sources::session::tray::gesture::Gesture;
 use alpheus_sources::session::tray::item_key::ItemKey;
-use alpheus_vocab::vocab::Anchor as PopupAnchor;
+use alpheus_vocab::popup::anchor::Anchor as PopupAnchor;
 
 use smithay_client_toolkit::compositor::FrameCallbackData;
 use smithay_client_toolkit::shell::WaylandSurface;

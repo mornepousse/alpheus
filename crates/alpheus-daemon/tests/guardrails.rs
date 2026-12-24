@@ -74,7 +74,9 @@ use alpheus_sources_dbus::wire::dbusrs_bus::rules::LOGIN1_RULE;
 use alpheus_sources_dbus::wire::dbusrs_bus::rules::MATCH_RULES;
 use alpheus_sources_dbus::wire::dbusrs_bus::rules::WIFI_RULES;
 use alpheus_surface::keys::Key;
-use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, PowerState};
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::power::{battery::Battery, charge::Charge, power_state::PowerState};
+use alpheus_vocab::privacy::{capture::Capture, indicator::Indicator};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 

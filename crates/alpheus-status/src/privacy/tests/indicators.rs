@@ -7,8 +7,8 @@ use crate::privacy::tests::support::indicator;
 use crate::privacy::tests::support::mic_held_by;
 use crate::privacy::tests::support::millis;
 use alpheus_compositor::models::hypr::model::CAST_HOLD;
-use alpheus_vocab::vocab::Capture;
-use alpheus_vocab::vocab::Indicator;
+use alpheus_vocab::privacy::capture::Capture;
+use alpheus_vocab::privacy::indicator::Indicator;
 use std::time::Duration;
 use std::time::Instant;
 

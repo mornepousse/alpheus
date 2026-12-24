@@ -39,7 +39,7 @@ use alpheus_paint::overlay::redraw::{Redraw, plan_configure, plan_redraw, pool_s
 use alpheus_paint::overlay::scrim::{Scrim, adds_scrim};
 use alpheus_surface::keys;
 use alpheus_surface::paint::GridPaint;
-use alpheus_vocab::vocab::OverlayKind;
+use alpheus_vocab::popup::overlay_kind::OverlayKind;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};

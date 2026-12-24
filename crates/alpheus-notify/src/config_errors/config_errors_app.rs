@@ -3,7 +3,8 @@
 use crate::config_errors::out::Out;
 use alpheus_bar::input::button::Button;
 use alpheus_config::bar::module_id::ModuleId;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 
 /// The bar.toml notice's last line: how a fixed file is applied (the Tools menu's Reload).
 const FIXED: &str = "Fix it, then Reload the bar (Tools)";

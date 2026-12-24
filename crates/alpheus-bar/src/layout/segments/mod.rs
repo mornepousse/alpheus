@@ -48,7 +48,11 @@ use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::{CAMERA, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
+use alpheus_vocab::media::media_view::MediaView;
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::privacy::capture::{CAMERA, MIC, SCREEN};
+use alpheus_vocab::timer::chip_look::ChipLook;
+use alpheus_vocab::timer::timer_chip::TimerChip;
 
 /// The most unread notifications the bell counts; beyond, "99+".
 pub const UNREAD_MAX: u16 = 99;

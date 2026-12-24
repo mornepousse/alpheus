@@ -19,8 +19,8 @@ use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::follow::mpris::Mpris;
 use alpheus_status::media::popup::media_action::MediaAction;
-use alpheus_vocab::vocab::Anchor as PopupAnchor;
-use alpheus_vocab::vocab::MediaView;
+use alpheus_vocab::media::media_view::MediaView;
+use alpheus_vocab::popup::anchor::Anchor as PopupAnchor;
 use std::time::Instant;
 
 impl App {

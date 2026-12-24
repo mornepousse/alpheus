@@ -30,7 +30,7 @@ use alpheus_session_bus::follow::mpris::Mpris;
 use alpheus_sources::session::players::Players;
 use alpheus_status::media::MediaAction;
 use alpheus_surface::keys::Key;
-use alpheus_vocab::vocab::Anchor as PopupAnchor;
+use alpheus_vocab::popup::anchor::Anchor as PopupAnchor;
 use std::time::Instant;
 
 /// The panel is open (answered `Opened`): the log says its entries and whether the card heads it.

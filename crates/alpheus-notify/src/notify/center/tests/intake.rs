@@ -13,7 +13,8 @@ use crate::notify::{
 };
 use alpheus_config::notify::{notifications_config::NotificationsConfig, rule_urgency::RuleUrgency};
 use alpheus_sources::session::clamp::body_text;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::{Duration, Instant};
 
 /// A body of only markup strips to empty; the notification still shows.

@@ -3,7 +3,7 @@
 use crate::features::notify::Panel;
 use crate::shell::popup::menu_body::MenuBody;
 use alpheus_quick::panel::Quick;
-use alpheus_vocab::vocab::ModulePopup;
+use alpheus_vocab::popup::module_popup::ModulePopup;
 
 /// What a popup shows: a tray item's menu, its hover tooltip, or one of the module popups
 /// (`ModulePopup`); dropped whole on close.

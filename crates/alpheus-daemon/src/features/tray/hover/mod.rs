@@ -22,7 +22,7 @@ use alpheus_bar::state::modules::row::ModuleRow as _;
 use alpheus_base::text::clean;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_sources::session::tray::item_key::ItemKey;
-use alpheus_vocab::vocab::Anchor;
+use alpheus_vocab::popup::anchor::Anchor;
 use std::time::{Duration, Instant};
 
 pub(crate) const TOOLTIP_DELAY: Duration = Duration::from_millis(500);

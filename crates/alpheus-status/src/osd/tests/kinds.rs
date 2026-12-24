@@ -15,7 +15,7 @@ use crate::osd::tests::support::track;
 use alpheus_bar::layout::segments::glyphs::KEYBOARD;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::power::profile::Profile;
-use alpheus_vocab::vocab::NotifyView;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Duration;
 use std::time::Instant;
 

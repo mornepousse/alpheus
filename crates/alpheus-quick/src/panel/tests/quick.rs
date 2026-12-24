@@ -55,9 +55,9 @@ use alpheus_sources::sound::headset_mode::HeadsetMode;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_surface::keys::Key;
-use alpheus_vocab::vocab::FAILED_SHOWN;
-use alpheus_vocab::vocab::NightRow;
-use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::quick::failed_shown::FAILED_SHOWN;
+use alpheus_vocab::quick::night_row::NightRow;
 use std::time::{Duration, Instant};
 
 /// A volume at `percent`, muted or not.
@@ -88,7 +88,7 @@ pub(super) struct World {
     pub(super) profile: ProfileState,
     pub(super) config: QuickConfig,
     pub(super) bluetooth: Option<BtState>,
-    pub(super) shield: Option<alpheus_vocab::vocab::ShieldView>,
+    pub(super) shield: Option<alpheus_vocab::shield::shield_view::ShieldView>,
     pub(super) battery: Option<PowerState>,
     pub(super) charge_limit: Option<bool>,
     pub(super) night: Option<NightRow>,

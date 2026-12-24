@@ -19,7 +19,7 @@ use alpheus_session_bus::codec::menu::layout::Layout;
 use alpheus_session_bus::conn::session_conn::SessionConn;
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::tray::item_key::ItemKey;
-use alpheus_vocab::vocab::Anchor as PopupAnchor;
+use alpheus_vocab::popup::anchor::Anchor as PopupAnchor;
 use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;
 

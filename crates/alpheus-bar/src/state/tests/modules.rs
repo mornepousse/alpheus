@@ -4,7 +4,7 @@ use super::super::modules::table::MODULES;
 use crate::layout::grid::GroupKind;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_config::bar::needs::Needs;
-use alpheus_vocab::vocab::ModulePopup;
+use alpheus_vocab::popup::module_popup::ModulePopup;
 
 /// Every variant with the row it must have. The `match` is exhaustive: a variant added to
 /// `ModuleId` stops this file compiling until it is listed here, and listed, its row must exist.

@@ -526,7 +526,7 @@ mod tests {
     fn served(held: bool) -> Notifications {
         use alpheus_session_bus::codec::reply::Reply;
         use alpheus_session_bus::wire::messages::testing::FakeOutbox;
-        use alpheus_vocab::vocab::{Incoming, Urgency};
+        use alpheus_vocab::notify::{incoming::Incoming, urgency::Urgency};
         let mut out = FakeOutbox::default();
         let mut n = Notifications::start(&mut out, alpheus_notify::notify::center::Center::new(&Default::default(), false));
         if held {

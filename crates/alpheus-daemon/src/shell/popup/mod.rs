@@ -70,7 +70,9 @@ use smithay_client_toolkit::shell::xdg::{XdgPositioner, XdgShell};
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use std::time::Instant;
 
-use alpheus_vocab::vocab::{Anchor, ModulePopup, Placement};
+use alpheus_vocab::popup::anchor::Anchor;
+use alpheus_vocab::popup::module_popup::ModulePopup;
+use alpheus_vocab::popup::placement::Placement;
 
 /// `xdg_popup.reposition` exists from `xdg_wm_base` version 3.
 const REPOSITION_VERSION: u32 = 3;

@@ -32,7 +32,7 @@ use alpheus_paint::overlay::cells::FALLBACK_OUTPUT_SIZE;
 use alpheus_paint::overlay::cells::box_size;
 use alpheus_paint::overlay::redraw::pool_size;
 use alpheus_surface::paint::GridPaint;
-use alpheus_vocab::vocab::OverlayKind;
+use alpheus_vocab::popup::overlay_kind::OverlayKind;
 use smithay_client_toolkit::reexports::client::protocol::wl_buffer;
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::seat::keyboard::Keysym;
