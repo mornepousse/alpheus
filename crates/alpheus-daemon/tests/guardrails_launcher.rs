@@ -5,11 +5,13 @@ use alpheus_bar::launch::run::RunContext;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_launcher::model::{Activation, Launcher, Outcome};
 use alpheus_launcher::run::done::Done;
 use alpheus_launcher::run::launch::Launch;
 use alpheus_launcher::run::perform::perform;
 use alpheus_launcher::run::typing::type_text;
+use alpheus_launcher::state::activation::Activation;
+use alpheus_launcher::state::launcher::Launcher;
+use alpheus_launcher::state::outcome::Outcome;
 use alpheus_launcher_kit::usage::history::History;
 use alpheus_surface::keys::Key;
 use std::path::{Path, PathBuf};
@@ -191,7 +193,7 @@ fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
         "alpheus-launcher-kit/files/mounts.rs",
         "alpheus-launcher-kit/files/md5.rs",
         "alpheus-launcher/files/preview/loader.rs",
-        "alpheus-launcher/queries/mod.rs",
+        "alpheus-launcher/state/queries/mod.rs",
     ];
     for name in list.into_iter().chain(PREVIEW_PURE.iter().copied()) {
         let production = production_code(&file(name));
@@ -397,7 +399,7 @@ fn every_file_of_the_launcher_crates_logs_fixed_words() {
 #[test]
 fn a_file_row_stays_on_its_allowlist() {
     use alpheus_common::scope::SYSTEMD_RUN;
-    use alpheus_launcher::model::FileAction;
+    use alpheus_launcher::state::file_action::FileAction;
     use alpheus_launcher_kit::files::{file_kind::FileKind, recent_file::RecentFile};
     use std::os::unix::fs::PermissionsExt;
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-files-{}-bin", std::process::id()));
@@ -466,7 +468,7 @@ fn a_file_row_stays_on_its_allowlist() {
 fn open_folder_stays_on_its_allowlist() {
     use alpheus_common::scope::SYSTEMD_RUN;
     use alpheus_daemon::features::launcher::show::begin;
-    use alpheus_launcher::model::FileAction;
+    use alpheus_launcher::state::file_action::FileAction;
     use alpheus_launcher_kit::files::{file_kind::FileKind, recent_file::RecentFile};
     use std::os::unix::fs::PermissionsExt;
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-folder-{}-bin", std::process::id()));
@@ -582,7 +584,7 @@ fn the_query_history_is_written_only_by_queries_rs() {
     {
         let name = files::daemon_path(&p);
         let prod = production_code(&t);
-        if name != "alpheus-launcher/queries/mod.rs" {
+        if name != "alpheus-launcher/state/queries/mod.rs" {
             assert!(!prod.contains("launcher-queries") && !prod.contains("queries::FILE_NAME"), "the file's name in {name}");
             if prod.contains("Queries") {
                 for w in ["write_private(", "fs::write(", "File::create(", "OpenOptions", "rename("] {
@@ -594,7 +596,7 @@ fn the_query_history_is_written_only_by_queries_rs() {
     }
     users.sort();
     assert_eq!(users, ["alpheus-launcher/run/perform.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
-    let q = production_code_without_comments(&file("alpheus-launcher/queries/mod.rs"));
+    let q = production_code_without_comments(&file("alpheus-launcher/state/queries/mod.rs"));
     assert_eq!(q.matches("write_private(").count(), 1, "one write, through state_file");
     // Both loads go through `read`, the one place the file is opened.
     for f in ["pub fn load(", "pub fn load_for_update("] {
@@ -622,7 +624,7 @@ fn the_query_history_logs_a_fixed_word() {
             assert_eq!(l, "log(\"launcher queries: unwritable\")", "{name}");
         }
     }
-    let q = production_code(&file("alpheus-launcher/queries/mod.rs"));
+    let q = production_code(&file("alpheus-launcher/state/queries/mod.rs"));
     assert!(!q.contains("log(") && !q.contains("alpheus_base::log"), "queries.rs logs nothing");
     // Nothing in the record and forget paths formats, prints or logs anything but the fixed word:
     // the query is a local there, and a `{}` or `{q}` would carry it out.
