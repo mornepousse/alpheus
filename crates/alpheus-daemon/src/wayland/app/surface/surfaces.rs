@@ -3,6 +3,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core").
 
+use super::damage::{Damage, damage};
 use super::placing::{self, still_placing};
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::placement::band_inset;
@@ -15,10 +16,11 @@ use alpheus_bar::state::bar::Bar;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use smithay_client_toolkit::compositor::Region;
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
+use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use smithay_client_toolkit::reexports::client::{Proxy, QueueHandle};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
-use smithay_client_toolkit::shm::slot::SlotPool;
+use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 
 use crate::wayland::app::App;
 use crate::wayland::app::surface::Surface;
@@ -139,7 +141,7 @@ impl App {
         if s.last.as_ref() == Some(&grid) {
             return; // nothing changed on this screen
         }
-        let Some(used) = pick_buffer(&mut s.buffers, pool, w, h) else { return };
+        let Some((used, same_size)) = pick_buffer_sized(&mut s.buffers, pool, w, h) else { return };
         // Expected to succeed (`plan_buffer` already checked free-ness for
         // `Reuse`, and a buffer fresh out of `new_buffer` is always
         // inactive): `None` here is defensive, never seen in practice.
@@ -179,12 +181,33 @@ impl App {
             log(&format!("opaque region: {word}", word = alpheus_base::log::error_word(&e)));
         }
         surface.set_buffer_scale(e);
-        surface.damage_buffer(0, 0, w as i32, h as i32);
+        send_damage(surface, damage(bar.style, s.last.as_ref(), &grid, fonts.advance(e), (w, h), same_size), (w, h));
         if s.buffers[used].0.attach_to(surface).is_err() {
             return;
         }
         s.layer.commit();
         s.last = Some(grid);
+    }
+}
+
+/// `pick_buffer`, and whether the buffers held were all of this size already: a frame into a
+/// buffer of another size (a resize, a rescale, a pool recreated) is shown whole, since what the
+/// compositor holds is not that size.
+fn pick_buffer_sized(buffers: &mut Vec<(Buffer, u32, u32)>, pool: &mut SlotPool, w: u32, h: u32) -> Option<(usize, bool)> {
+    let same_size = !buffers.is_empty() && buffers.iter().all(|(_, bw, bh)| (*bw, *bh) == (w, h));
+    pick_buffer(buffers, pool, w, h).map(|used| (used, same_size))
+}
+
+/// Tells the compositor what `damage` says changed in the `w` × `h` buffer just attached.
+fn send_damage(surface: &WlSurface, damage: Damage, (w, h): (u32, u32)) {
+    match damage {
+        Damage::Nothing => {}
+        Damage::Full => surface.damage_buffer(0, 0, w as i32, h as i32),
+        Damage::Spans(spans) => {
+            for (x, width) in spans {
+                surface.damage_buffer(x as i32, 0, width as i32, h as i32);
+            }
+        }
     }
 }
 

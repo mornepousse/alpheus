@@ -54,8 +54,11 @@ impl Surface {
     }
 }
 
+pub(in crate::wayland) mod damage;
 mod layer;
 mod outputs;
 pub(crate) mod placing;
 pub(crate) mod restore;
 pub(crate) mod surfaces;
+#[cfg(test)]
+mod tests;
