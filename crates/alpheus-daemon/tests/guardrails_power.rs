@@ -33,7 +33,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (power_mod, power_app, wayland) = (src("alpheus-popups/power/menu.rs"), src("features/power/app.rs"), src("wayland/mod.rs"));
+    let (power_mod, power_app, wayland) = (src("alpheus-popups/power/menu.rs"), src("features/power/app.rs"), src("wayland/app/mod.rs"));
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");
     assert!(closed.contains("self.power.closed(self.loop_handle.as_ref(), App::power_tick)"), "{closed}");
     let power_object = src("features/power/power_app.rs");
@@ -76,7 +76,7 @@ fn the_panels_countdown_lives_in_the_quick_files_only() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let wayland = src("wayland/mod.rs");
+    let wayland = src("wayland/app/mod.rs");
     let app = function_body(&wayland, "pub struct App {");
     for word in ["Counting", "ticking"] {
         assert!(!app.contains(word), "a field of App holds {word}: the panel's countdown belongs to the panel");

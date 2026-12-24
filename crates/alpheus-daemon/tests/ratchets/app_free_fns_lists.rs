@@ -37,5 +37,5 @@ pub const APP_FREE_FNS_BY_FILE: &[(&str, usize)] = &[
     ("src/shell/socket/glue/mod.rs", 4),
     ("src/startup/run/mod.rs", 3),
     ("src/watch/app.rs", 1),
-    ("src/wayland/pointer.rs", 5),
+    ("src/wayland/input/pointer.rs", 5),
 ];

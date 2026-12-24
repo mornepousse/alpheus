@@ -154,7 +154,7 @@ thread, wait for the sound, log a command). The pieces:
 - `TimerApp` holds the model, the lengths, two `DeadlineTimer`s (`deadline`, the countdown's, and
   `shutdown_deadline`, the scheduled shutdown's) and the popup's countdown row.
   It is a field of `App` (`pub(crate) timer: crate::features::timer::app::TimerApp` in
-  `crates/alpheus-daemon/src/wayland/mod.rs`), built there with `TimerApp::new(&bar.config)`.
+  `crates/alpheus-daemon/src/wayland/app/mod.rs`), built there with `TimerApp::new(&bar.config)`.
 - `App::timer_do(Change)`: the one place a change is made. It applies an end already due, then the
   change, saves the file (`TimerApp::save`), logs one fixed line, sends the chip (`timer_chip`, which
   does `self.bar.apply(Msg::Timer(chip))` and raises the `dirty` flag) and re-arms the deadline
@@ -344,7 +344,7 @@ anything.
 | `REMOVAL` | `crates/alpheus-bar/src/layout/bar.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | segment | `crates/alpheus-bar/src/layout/segments/mod.rs` (`timer`) | `crates/alpheus-bar/src/layout/tests/segments.rs` |
 | config keys | `crates/alpheus-config/src/panels/timer_config.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
-| glue, its `App` field | `crates/alpheus-daemon/src/features/timer/app/mod.rs`, `crates/alpheus-daemon/src/wayland/mod.rs` | `crates/alpheus-daemon/src/features/timer/app/tests.rs` |
+| glue, its `App` field | `crates/alpheus-daemon/src/features/timer/app/mod.rs`, `crates/alpheus-daemon/src/wayland/app/mod.rs` | `crates/alpheus-daemon/src/features/timer/app/tests.rs` |
 | clock tick, start | `crates/alpheus-daemon/src/features/timer/app/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `crates/alpheus-bar/src/input/actions/direct.rs` (`timer_middle`) | `crates/alpheus-bar/src/input/tests/direct.rs` |
 | popup | `crates/alpheus-vocab/src/vocab/popup/module_popup.rs`, `crates/alpheus-timer/src/popup/timer_popup.rs`, `crates/alpheus-daemon/src/shell/popup/popup_body.rs`, `crates/alpheus-daemon/src/shell/popup/kinds.rs` | the compiler (exhaustive matches over `ModulePopup` and `PopupBody`), `the_module_popups_ask_the_host_and_the_table_is_gone` |

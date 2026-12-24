@@ -8,7 +8,10 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The surface lookup").
 
-use super::*;
+use smithay_client_toolkit::reexports::client::protocol::wl_surface;
+
+use crate::wayland::app::App;
+use crate::wayland::find::bar_index;
 
 /// The owner of a surface: the open overlays and small surfaces, the popup, or bar `i`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

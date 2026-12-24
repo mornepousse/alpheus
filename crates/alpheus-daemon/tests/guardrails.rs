@@ -426,7 +426,7 @@ fn connection_allowed_anywhere_in_sources_not_just_hypr_and_niri() {
     assert!(compositor_connection_allowed("sources/niri.rs"));
     assert!(compositor_connection_allowed("sources/compositor.rs"), "not only the two named files");
     assert!(compositor_connection_allowed("sources/future/submodule.rs"), "even nested deeper");
-    assert!(!compositor_connection_allowed("wayland/mod.rs"));
+    assert!(!compositor_connection_allowed("wayland/app/mod.rs"));
     assert!(!compositor_connection_allowed("painter/mod.rs"));
 }
 
@@ -722,7 +722,7 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 /// there must close the launcher, never take the bar down with it.
 ///
 /// The keyboard moved out of `OpenLauncher` into `App`, shared with a grabbing popup: `new_capability`/`remove_capability`/
-/// `remove_seat` (wayland/seat.rs) now call the shared `keyboard_acquire`/`Keyboard::lost` (popup/keyboard.rs), which only touch
+/// `remove_seat` (wayland/input/seat.rs) now call the shared `keyboard_acquire`/`Keyboard::lost` (popup/keyboard.rs), which only touch
 /// Wayland/seat state, not the launcher's model — nothing there to guard anymore. The guard moved with the actual launcher
 /// calls: `popup/keyboard.rs`'s `key_event` (every keypress, including `update_modifiers`'s own `self.keyboard.mods` write,
 /// touches no launcher state and needs none either) dispatches to the launcher only for its `KeyTo::Launcher` branch, guarded
@@ -733,7 +733,7 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
 #[test]
 fn seat_and_keyboard_handlers_guard_their_launcher_calls() {
     let files = source_files();
-    let wayland_prod = production_code_without_comments(&files.iter().find(|f| relative_path(&f.0) == "wayland/seat.rs").unwrap().1);
+    let wayland_prod = production_code_without_comments(&files.iter().find(|f| relative_path(&f.0) == "wayland/input/seat.rs").unwrap().1);
     for (func, call) in
         [("fn new_capability(", "keyboard_acquire"), ("fn remove_capability(", ".lose_keyboard"), ("fn remove_seat(", ".lose_keyboard")]
     {
@@ -786,7 +786,7 @@ fn keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call() {
 /// briefly shared by two bars — or the wrong bar (or none) gets reset, left stuck holding the user's
 /// keyboard. No fake Wayland surface exists to build two same-named bars in a unit test (the
 /// identity-vs-name LOGIC itself is unit-tested generically, `position_by_goes_by_the_projected_
-/// identity_never_a_shared_name` in `wayland/mod.rs`), so this checks the one thing that would
+/// identity_never_a_shared_name` in `wayland/tests.rs`), so this checks the one thing that would
 /// actually regress production code: a `.name ==` comparison reappearing in the parent lookup.
 #[test]
 fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
@@ -804,7 +804,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     );
 }
 
-/// `hover_fire` (wayland/pointer.rs) must not re-locate its bar
+/// `hover_fire` (wayland/input/pointer.rs) must not re-locate its bar
 /// by `s.name == anchor.output` — the same stale-name problem as above, reached from the tooltip's
 /// own deferred timer (up to ½ s after `hover_moved` armed it) instead of an output going away.
 /// It carries the surface's identity from `hover_moved`, which knows the exact surface,
@@ -814,7 +814,7 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
 #[test]
 fn hover_fire_finds_its_bar_by_surface_identity_never_by_name() {
     let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/pointer.rs").expect("wayland/pointer.rs").1;
+    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland/input/pointer.rs").expect("wayland/input/pointer.rs").1;
     let prod = production_code_without_comments(wayland);
     let hover_fire = function_body(&prod, "pub(crate) fn hover_fire(");
     assert!(!hover_fire.contains(".name =="), "hover_fire must not look up its bar by name: {hover_fire}");
@@ -952,7 +952,7 @@ fn an_output_removal_and_a_launcher_open_also_cancel_a_stale_hover() {
     assert!(launcher_open.contains("hover.cancel()"), "launcher_open must also cancel a stale hover: {launcher_open}");
 }
 
-/// `tooltip_item_gone` (wayland/mod.rs) relies on a Tooltip popup
+/// `tooltip_item_gone` (wayland/app/mod.rs) relies on a Tooltip popup
 /// always being paired with `menu.tooltip_owner` (a tray item or a module) — set together in `hover_fire`, so it must be cleared
 /// together too, in `popup_close`, whatever the closing reason (hover ended, a press, a replaced
 /// popup…), or a later redraw's check would read a stale key left behind by an earlier tooltip.
@@ -1156,7 +1156,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/media/media_app.rs", "Timer::", 1),
         ("features/power/power_app.rs", "Timer::", 1),
         ("features/privacy/privacy_app.rs", "Timer::", 1),
-        ("wayland/hover_app/mod.rs", "Timer::", 1),
+        ("wayland/input/hover_app.rs", "Timer::", 1),
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for 300 ms after a device open, close, creation or removal.
         ("features/privacy/camera_app.rs", "Timer::", 1),
@@ -4574,7 +4574,7 @@ fn data_control_only_in_control_rs() {
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
     let src = |name: &str| production_code_without_comments(&captures_file(name));
-    let wayland = src("wayland/mod.rs");
+    let wayland = src("wayland/app/build.rs");
     let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
     let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
     let (gate, bind) = (stmt.find("bar.config.clipboard.enabled.then("), stmt.find("ClipboardApp::bind("));
@@ -4954,10 +4954,10 @@ fn the_wallpaper_hooks_are_guarded() {
     }
     // The events the leaf answers by `Out` reach it from their host, each under its own guard.
     for (file, call) in [
-        ("wayland/outputs.rs", "guarded(\"output gone\", || self.wallpaper.output_gone("),
-        ("wayland/layer.rs", "guarded(\"configure\", || self.wallpaper.configured("),
-        ("wayland/layer.rs", "guarded(\"scale\", || self.wallpaper.scale_changed("),
-        ("wayland/layer.rs", "guarded(\"closed\", || self.wallpaper.closed("),
+        ("wayland/app/surface/outputs.rs", "guarded(\"output gone\", || self.wallpaper.output_gone("),
+        ("wayland/app/surface/layer.rs", "guarded(\"configure\", || self.wallpaper.configured("),
+        ("wayland/app/surface/layer.rs", "guarded(\"scale\", || self.wallpaper.scale_changed("),
+        ("wayland/app/surface/layer.rs", "guarded(\"closed\", || self.wallpaper.closed("),
         ("startup/run/mod.rs", "guarded(\"mail\", || state.wallpaper.mail("),
     ] {
         assert!(production_code_without_comments(&captures_file(file)).contains(call), "{file}: {call} runs guarded");

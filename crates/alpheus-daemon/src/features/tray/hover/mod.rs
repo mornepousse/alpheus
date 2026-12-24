@@ -119,7 +119,7 @@ impl Hover {
     }
 
     /// The icon or module currently tracked (armed, or already shown as a tooltip) and its last
-    /// known anchor; None at rest. Lets the wiring (`hover_target_moved`, wayland/mod.rs) tell an
+    /// known anchor; None at rest. Lets the wiring (`hover_target_moved`, wayland/app/mod.rs) tell an
     /// unrelated zone changing from the tracked one actually moving or disappearing under a
     /// redrawn grid: only the latter should ever cancel.
     pub(crate) fn target(&self) -> Option<(HoverRef<'_>, &Anchor)> {

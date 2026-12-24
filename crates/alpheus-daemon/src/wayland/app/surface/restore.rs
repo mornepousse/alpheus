@@ -11,7 +11,7 @@
 /// over `wl_output::WlOutput` directly: a `wl_output::WlOutput` cannot be
 /// instantiated outside a real connection, so this form stays testable
 /// without Wayland.
-pub(super) fn should_restore<T: PartialEq>(output: &T, known: impl Iterator<Item = T>) -> bool {
+pub(in crate::wayland) fn should_restore<T: PartialEq>(output: &T, known: impl Iterator<Item = T>) -> bool {
     known.into_iter().any(|s| s == *output)
 }
 
@@ -21,7 +21,7 @@ pub(super) fn should_restore<T: PartialEq>(output: &T, known: impl Iterator<Item
 /// that closed the surface in a loop (a bug, a protocol violation) would
 /// restore it endlessly — `place`/`remove` on every `closed`, never a
 /// `configure` in between to settle things down.
-pub(super) fn should_restore_once<T: PartialEq>(output: &T, pending: &[T], known: impl Iterator<Item = T>) -> bool {
+pub(in crate::wayland) fn should_restore_once<T: PartialEq>(output: &T, pending: &[T], known: impl Iterator<Item = T>) -> bool {
     !pending.iter().any(|s| s == output) && should_restore(output, known)
 }
 
@@ -40,7 +40,7 @@ pub(super) fn should_restore_once<T: PartialEq>(output: &T, pending: &[T], known
 /// decision to here, after the whole batch (hence any paired
 /// `output_destroyed`) has been processed, sees the true end state: `known`
 /// no longer lists it, so it is correctly left alone.
-pub(super) fn pending_restores<T: PartialEq + Clone>(pending: &[T], known: impl Iterator<Item = T>) -> Vec<T> {
+pub(in crate::wayland) fn pending_restores<T: PartialEq + Clone>(pending: &[T], known: impl Iterator<Item = T>) -> Vec<T> {
     let known: Vec<T> = known.collect();
     pending.iter().filter(|o| known.contains(o)).cloned().collect()
 }

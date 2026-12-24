@@ -1,5 +1,5 @@
 //! `alpheus-launch --popup <module>`: a bar module's left click from a key. The module's cell on
-//! the focused output's bar is found, then the click's own rule applies (`wayland/mod.rs` `click`): the
+//! the focused output's bar is found, then the click's own rule applies (`wayland/app/mod.rs` `click`): the
 //! user's left binding first, else the module's popup, else its tab. A module not on that bar is
 //! refused, never opened anchored nowhere.
 //!

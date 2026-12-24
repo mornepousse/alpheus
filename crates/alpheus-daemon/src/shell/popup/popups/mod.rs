@@ -10,7 +10,7 @@ mod paint;
 use super::*;
 use crate::features::calendar::Out as CalendarOut;
 use crate::shell::host::OpenAsk;
-use crate::wayland::Surface;
+use crate::wayland::app::surface::Surface;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_vocab::vocab::PopupKind;
@@ -272,7 +272,7 @@ impl Popups {
     /// Whether a press on `pressed` only closes: the compositor's `done` just closed that same module
     /// popup (`closed_by_done`). Any press consumes the record.
     pub(crate) fn only_closes(&mut self, pressed: Option<ModulePopup>, now: Instant) -> bool {
-        crate::wayland::closed_by_done(&mut self.recently_closed, pressed, now)
+        crate::wayland::input::clicks::closed_by_done(&mut self.recently_closed, pressed, now)
     }
 
     /// The open popup's own wheel accumulator, never the bar's.

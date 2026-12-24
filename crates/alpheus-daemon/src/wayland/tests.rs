@@ -1,8 +1,21 @@
-use super::placing::still_placing;
-use super::restore::should_restore;
-use super::seat::tracks_seat;
-use super::surfaces::{bar_background, drawable, first_failure, log_text, send_opaque};
-use super::*;
+use crate::wayland::app::surface::placing::still_placing;
+use crate::wayland::app::surface::restore::{pending_restores, should_restore, should_restore_once};
+use crate::wayland::app::surface::surfaces::{bar_background, drawable, first_failure, log_text, send_opaque};
+use crate::wayland::input::seat::tracks_seat;
+use alpheus_bar::input::button::Button;
+use alpheus_bar::layout::placement::Placement;
+use alpheus_bar::paint::Rect;
+use alpheus_bar::state::bar::Bar;
+use alpheus_common::theme::settings::ThemeSettings;
+use alpheus_sources::session::tray::item_key::ItemKey;
+use alpheus_vocab::vocab::ModulePopup;
+use std::time::{Duration, Instant};
+
+use crate::wayland::buffers::{
+    BufferPlan, POOL_FLOOR, POOL_OVERSIZE_FACTOR, buffer_size, eligible_for_frame, plan_buffer, target_pool, waits_for_release,
+};
+use crate::wayland::find::position_by;
+use crate::wayland::input::clicks::{ClickDecision, RECENT_CLOSE_WINDOW, closed_by_done, closed_recently, closes_own_menu, decide_click};
 use alpheus_bar::state::msg::Msg;
 
 /// The opaque region is sent only when it changes; a region that cannot be made

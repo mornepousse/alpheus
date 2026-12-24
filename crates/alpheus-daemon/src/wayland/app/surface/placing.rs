@@ -7,12 +7,20 @@
 //!
 //! See: `placement.rs` (the placements), docs/features/themes.md ("Bar styles").
 
-use super::*;
+use crate::shell::popup::popup_close::PopupClose;
+use alpheus_bar::layout::placement::Placement;
+use smithay_client_toolkit::compositor::{CompositorState, Region};
+use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
+use smithay_client_toolkit::shell::WaylandSurface;
+use smithay_client_toolkit::shell::wlr_layer::LayerSurface;
+
+use crate::wayland::app::App;
 use alpheus_bar::layout::placement::input_rect;
+use alpheus_base::log::write as log;
 
 /// Applies `p` to `layer`, uncommitted: margin, size, exclusive zone, and the input region (the
 /// bar only under floating; the default whole surface otherwise).
-pub(super) fn apply_placement(compositor: &CompositorState, layer: &LayerSurface, p: &Placement) {
+pub(in crate::wayland) fn apply_placement(compositor: &CompositorState, layer: &LayerSurface, p: &Placement) {
     let (top, right, bottom, left) = p.margin;
     layer.set_margin(top, right, bottom, left);
     layer.set_size(0, p.surface_height);
@@ -42,7 +50,7 @@ impl App {
     /// The placement of `output`'s bar: its style's, with the output's logical width (only `tab`
     /// reads it: no inset on an output too narrow for it). An output whose size the compositor has
     /// not told yet counts as wide; `update_output` re-places the bar when the size arrives.
-    pub(super) fn bar_placement(&self, output: &wl_output::WlOutput) -> Placement {
+    pub(in crate::wayland) fn bar_placement(&self, output: &wl_output::WlOutput) -> Placement {
         let width = self.outputs.info(output).and_then(|o| o.logical_size).map(|(w, _)| w.max(0) as u32);
         Placement::for_output(self.bar.style, self.bar.config.height, width)
     }
@@ -105,7 +113,7 @@ impl App {
 /// rounded. A bar must never freeze waiting for an exact echo: only the FIRST configure after a
 /// placement (`answered`, those already received since it, is 0) can keep it; the second ends it
 /// whatever its height, so a compositor that refuses the resize cannot hold the bar.
-pub(super) fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> bool {
+pub(in crate::wayland) fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> bool {
     placing && answered == 0 && height == previous
 }
 

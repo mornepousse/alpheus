@@ -234,7 +234,7 @@ fn a_feeder_sees_the_previous_value() {
     }
 }
 
-const POINTER: &str = "crates/alpheus-daemon/src/wayland/pointer.rs";
+const POINTER: &str = "crates/alpheus-daemon/src/wayland/input/pointer.rs";
 
 /// What lets a wheel's carry cross between the bar and a popup, in the pointer glue's code.
 pub fn wheel_faults(pointer: &str) -> Vec<&'static str> {

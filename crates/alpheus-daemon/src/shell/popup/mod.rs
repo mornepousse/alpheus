@@ -41,7 +41,7 @@
 
 use crate::features::notify::Panel;
 use crate::features::tray::{Menu, MenuAction};
-use crate::wayland::{App, position_by};
+use crate::wayland::{App, find::position_by};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::input::wheel::Wheel;
 use alpheus_bar::layout::target::Target;
@@ -255,7 +255,7 @@ impl App {
         // The compositor may deliver `xdg_popup.
         // done` (routed here as Dismissed) before the press that follows it reaches the bar — a
         // record of what just closed, by whom it was opened, and when, lets that next press still
-        // count as only-closing (`closed_recently`, wayland/mod.rs) even though this popup is already
+        // count as only-closing (`closed_recently`, wayland/input/clicks.rs) even though this popup is already
         // gone by the time it arrives.
         if menu
             && why == PopupClose::Dismissed
@@ -264,7 +264,7 @@ impl App {
             self.menu.recently_closed = Some((key, button, Instant::now()));
         }
         // The same race for a module's popup (the calendar; the media popup): a left press on
-        // its module right after a compositor `done` only closes (wayland/mod.rs `closed_by_done`).
+        // its module right after a compositor `done` only closes (wayland/input/clicks.rs `closed_by_done`).
         if why == PopupClose::Dismissed
             && let Some(p) = kind
         {
@@ -280,7 +280,7 @@ impl App {
         let Some(open) = self.popup.take() else { return };
         let (grab, keyed, parent) = (open.grab, open.keyed, open.parent.clone());
         // Whatever the reason: a closed tooltip is never left pairing `menu.tooltip_owner` with a popup
-        // that no longer exists — `tooltip_item_gone` (wayland/mod.rs)
+        // that no longer exists — `tooltip_item_gone` (wayland/app/mod.rs)
         // relies on the two always being set and cleared together.
         if matches!(open.body, PopupBody::Tooltip(_)) {
             self.menu.tooltip_owner = None;

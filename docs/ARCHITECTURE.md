@@ -258,7 +258,7 @@ fonts, connects to Wayland and builds `wayland::App` and the calloop `EventLoop`
 `insert_core_sources` adds the [mail](GLOSSARY.md#mail) channel, the clock and the
 resources timer; `start_modules` and `start_sources` start what the configured modules
 [need](GLOSSARY.md#needs); `start_guard` starts the signal thread; `main_loop` dispatches until
-`App::stop` is set, then `shut_down`. The loop lives in `startup/run/mod.rs`; `wayland/mod.rs` holds `App` and
+`App::stop` is set, then `shut_down`. The loop lives in `startup/run/mod.rs`; `wayland/app/mod.rs` holds `App` and
 the Wayland handlers.
 
 **The control center.** `crates/alpheus/src/main.rs` calls `app::run::run` (in `crates/alpheus-center/src`), which builds the `App`,
@@ -414,11 +414,11 @@ an answer joins the tail.
 #### The surface lookup
 
 `App::surface_id(&WlSurface) -> Option<SurfaceId>` (`wayland/surface_id.rs`) asks each owner's
-existing `owns*` in turn (the bars last: the only scan). The handlers of `wayland/layer.rs`
-(scale, closed, configure), `wayland/pointer.rs` and the keyboard's `leave` translate their
+existing `owns*` in turn (the bars last: the only scan). The handlers of `wayland/app/surface/layer.rs`
+(scale, closed, configure), `wayland/input/pointer.rs` and the keyboard's `leave` translate their
 callback, look the surface up before any guard and run one exhaustive `match SurfaceId`. A new
 surface kind that forgets a handler fails to compile. There is no stored registry: it would be a
-second copy of what each owner knows. `wayland/outputs.rs` and `seat.rs` are not surface
+second copy of what each owner knows. `wayland/app/surface/outputs.rs` and `seat.rs` are not surface
 callbacks (an output, a capability): they have no chain to replace.
 
 #### One session bus owner, one notification service
@@ -681,10 +681,10 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
     (`startup/bus/order.rs`). The connection is `SessionConn`
     (`crates/alpheus-session-bus/src/conn/session_conn.rs`), the one owner ("One session bus owner,
     one notification service").
-- **`wayland/`** is `App` and the Wayland handlers (`wayland/mod.rs`). `wayland/surfaces.rs` places,
+- **`wayland/`** is `App` and the Wayland handlers (`wayland/app/mod.rs`). `wayland/app/surface/surfaces.rs` places,
   drops and draws one bar surface per output; `wayland/surface_id.rs` is the one lookup that says
-  whose surface an event is for ("The surface lookup"); `wayland/restore.rs` and
-  `wayland/clicks.rs` are pure decisions, tested without a connection.
+  whose surface an event is for ("The surface lookup"); `wayland/app/surface/restore.rs` and
+  `wayland/input/clicks.rs` are pure decisions, tested without a connection.
 - **`shell/`** is what every feature shares and none owns.
   - `shell/host/` is the popup and overlay host: a Wayland-free state machine and its applier
     (`refresh` and `settle` in `shell/host/apply.rs`). `main_loop` calls `settle` once after each
@@ -719,7 +719,7 @@ The order is state, then grid, then painter, and only the last one knows pixels.
 2. **One redraw per pass.** `on_message` (`startup/feed.rs`) applies a message and only raises the
    `dirty` flag. `main_loop` calls `after_dispatch` once after each dispatch; it redraws if the
    flag was raised, so a burst of messages paints once (`a_burst_of_messages_redraws_only_once`).
-3. **Grid.** `App::draw` (`wayland/surfaces.rs`) asks `Bar::grid`
+3. **Grid.** `App::draw` (`wayland/app/surface/surfaces.rs`) asks `Bar::grid`
    (`crates/alpheus-bar/src/layout/bar.rs`): each module's row of `MODULES` produces a
    [segment](GLOSSARY.md#segment), and the layout writes a `Grid` of cells, click zones and
    [blocks](GLOSSARY.md#block). The grid is the tested object. A grid equal to the last one drawn

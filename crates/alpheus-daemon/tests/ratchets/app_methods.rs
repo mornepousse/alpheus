@@ -51,11 +51,12 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/startup/route/outs.rs", 22),
     ("src/startup/route/shield.rs", 1),
     ("src/watch/app.rs", 3),
-    ("src/wayland/mod.rs", 9),
-    ("src/wayland/placing.rs", 3),
-    ("src/wayland/pointer.rs", 6),
+    ("src/wayland/app/build.rs", 1),
+    ("src/wayland/app/mod.rs", 8),
+    ("src/wayland/app/surface/placing.rs", 3),
+    ("src/wayland/app/surface/surfaces.rs", 4),
+    ("src/wayland/input/pointer.rs", 6),
     ("src/wayland/surface_id.rs", 1),
-    ("src/wayland/surfaces.rs", 4),
 ];
 
 /// The methods of each file's `impl App` blocks, files with none left out, sorted by path.

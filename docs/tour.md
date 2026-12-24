@@ -166,12 +166,12 @@ it will be drawn. When `apply` returns true, `on_message` sets `*target.dirty_mu
 The loop callback returns. If other messages arrived in the same pass they are handled the same
 way, each only updating state. `main_loop` (`startup/run/mod.rs`) then reaches the code after
 `event_loop.dispatch`: `after_dispatch` (`startup/feed.rs`) takes the `dirty` flag and, if it was set,
-calls `DeferredRedraw::redraw_now`, which for `App` (`wayland/mod.rs`) is `redraw_all`: `draw(i)` for
+calls `DeferredRedraw::redraw_now`, which for `App` (`wayland/app/loop_hooks.rs`) is `redraw_all`: `draw(i)` for
 each bar surface (one per output).
 
 ## 9. From state to a grid
 
-`App::draw` (`wayland/surfaces.rs`) asks the pure side for what to show: `Bar::grid`
+`App::draw` (`wayland/app/surface/surfaces.rs`) asks the pure side for what to show: `Bar::grid`
 (`crates/alpheus-bar/src/layout/bar.rs`).
 
 1. For each module in `config.modules`, `segment` calls the module's row of `MODULES`
@@ -200,7 +200,7 @@ Back in `App::draw`:
 2. `pick_buffer` finds a free buffer of the surface's shared-memory pool (or makes one).
 3. `Fonts::paint_bar` (`crates/alpheus-bar/src/paint/painter.rs`) draws the grid into it: the per-style background pass, then
    each cell's glyph with cosmic-text. The painter reads the theme's 16 roles and nothing else.
-4. `opaque_rects` (`crates/alpheus-bar/src/paint/bar_geometry.rs`) and `send_opaque` (`wayland/surfaces.rs`) tell
+4. `opaque_rects` (`crates/alpheus-bar/src/paint/bar_geometry.rs`) and `send_opaque` (`wayland/app/surface/surfaces.rs`) tell
    the compositor which part is opaque.
 5. `surface.set_buffer_scale`, `damage_buffer`, `attach_to` (the buffer onto the surface) and
    `s.layer.commit()`: the Wayland requests that make the new pixels visible. `s.last` is updated
@@ -222,9 +222,9 @@ woke, and `0` is the number of wake-ups until the next event.
 | hooks | `features/hooks/app.rs`: `HooksApp::on_message`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
 | alerts | `features/battery/app.rs`: `BatteryApp::on_reading`; `crates/alpheus-status/src/battery/battery_alerts.rs`: `BatteryAlerts::feed` | one per threshold, an `Out::Notice` the root posts |
 | state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `crates/alpheus-bar/src/state/bar.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
-| redraw | `startup/feed.rs`: `after_dispatch`; `wayland/mod.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
+| redraw | `startup/feed.rs`: `after_dispatch`; `wayland/app/mod.rs`: `redraw_all`; `wayland/app/surface/surfaces.rs`: `draw` | once per loop pass |
 | segment, grid | `crates/alpheus-bar/src/state/modules/table.rs` row; `crates/alpheus-bar/src/layout/battery.rs`: `chip`; `crates/alpheus-bar/src/layout/bar.rs`: `Bar::grid` | cells and zones |
-| paint, commit | `crates/alpheus-bar/src/paint/painter.rs`: `Fonts::paint_bar`; `wayland/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
+| paint, commit | `crates/alpheus-bar/src/paint/painter.rs`: `Fonts::paint_bar`; `wayland/app/surface/surfaces.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested
 

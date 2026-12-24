@@ -3,14 +3,30 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core").
 
-use super::placing::still_placing;
-use super::*;
+use super::placing::{self, still_placing};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::placement::band_inset;
+use alpheus_bar::paint::painter::BarPaint;
+use alpheus_bar::paint::{self, Background, BarGeometry, Rect};
+use alpheus_bar::state::bar::Bar;
+use alpheus_common::theme::settings::ThemeSettings;
+use smithay_client_toolkit::compositor::Region;
+use smithay_client_toolkit::reexports::client::protocol::wl_output;
+use smithay_client_toolkit::reexports::client::{Proxy, QueueHandle};
+use smithay_client_toolkit::shell::WaylandSurface;
+use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
+use smithay_client_toolkit::shm::slot::SlotPool;
+
+use crate::wayland::app::App;
+use crate::wayland::app::surface::Surface;
+use crate::wayland::buffers::{buffer_size, pick_buffer, target_pool};
+use alpheus_base::log::write as log;
 use alpheus_paint::overlay;
 
 impl Surface {
     /// The compositor's configure, noted: the size, the end of a style switch's hold, the first one
     /// seen. True when it was this surface's first.
-    pub(super) fn apply_configure(&mut self, size: (u32, u32)) -> bool {
+    pub(in crate::wayland) fn apply_configure(&mut self, size: (u32, u32)) -> bool {
         let first = !self.configured;
         // Any configure but the answer to an earlier placement ends a style switch's hold: paint
         // again, at the new size.
@@ -27,7 +43,7 @@ impl Surface {
 }
 
 impl App {
-    pub(super) fn place(&mut self, qh: &QueueHandle<Self>, output: wl_output::WlOutput) {
+    pub(in crate::wayland) fn place(&mut self, qh: &QueueHandle<Self>, output: wl_output::WlOutput) {
         let info = self.outputs.info(&output);
         let name = info.as_ref().and_then(|i| i.name.clone()).unwrap_or_default();
         let scale = info.map(|i| i.scale_factor).unwrap_or(1);
@@ -60,7 +76,7 @@ impl App {
 
     /// Returns the removed surface's output, so the caller can decide to
     /// restore the bar onto it (see `closed`) if it still exists.
-    pub(super) fn remove(&mut self, i: usize) -> wl_output::WlOutput {
+    pub(in crate::wayland) fn remove(&mut self, i: usize) -> wl_output::WlOutput {
         // A popup hanging from this bar goes first (its parent must outlive it): by this surface's
         // IDENTITY, never its `name` — `update_output` can rename it,
         // or another bar could share the name for a moment, and the wrong popup (or none) would
@@ -87,7 +103,7 @@ impl App {
     /// clearly oversized (see `target_pool`): without this, the peak
     /// footprint of a large unplugged screen stays in memory forever
     /// ("running on a potato").
-    pub(super) fn shrink_pool_if_needed(&mut self) {
+    pub(in crate::wayland) fn shrink_pool_if_needed(&mut self) {
         let needs: Vec<usize> = self.surfaces.iter().map(|s| buffer_size(s.width, s.placement.surface_height, s.scale)).collect();
         if let Some(size) = target_pool(self.pool.len(), &needs) {
             match SlotPool::new(size, &self.shm) {
@@ -107,7 +123,7 @@ impl App {
         }
     }
 
-    pub(super) fn draw(&mut self, i: usize) {
+    pub(in crate::wayland) fn draw(&mut self, i: usize) {
         let App { surfaces, fonts, bar, roles, pool, theme, compositor, opaque_scratch, .. } = self;
         let s = &mut surfaces[i];
         if !drawable(s.configured, s.width, s.placing) {
@@ -175,7 +191,7 @@ impl App {
 /// says nothing to whoever reads the log. Pure function (the rest,
 /// `log_name`, derives the id from the real `wl_output`): testable with no
 /// Wayland connection.
-pub(super) fn log_text(name: &str, id: u32) -> String {
+pub(in crate::wayland) fn log_text(name: &str, id: u32) -> String {
     if name.is_empty() { format!("an output with no name (id {id})") } else { name.to_string() }
 }
 
@@ -185,7 +201,7 @@ fn log_name(name: &str, output: &wl_output::WlOutput) -> String {
 
 /// Whether bar `draw` may paint: configured, with a width, and not waiting for the configure of a
 /// new placement.
-pub(super) fn drawable(configured: bool, width: u32, placing: bool) -> bool {
+pub(in crate::wayland) fn drawable(configured: bool, width: u32, placing: bool) -> bool {
     configured && width != 0 && !placing
 }
 
@@ -193,7 +209,7 @@ pub(super) fn drawable(configured: bool, width: u32, placing: bool) -> bool {
 /// records it: `set` makes and sets the region. When that fails, `clear` withdraws the surface's
 /// claim, so a stale region never covers what is now transparent, and nothing is recorded as sent:
 /// the next frame tries again.
-pub(super) fn send_opaque<E>(
+pub(in crate::wayland) fn send_opaque<E>(
     sent: &mut Vec<Rect>,
     wanted: &mut Vec<Rect>,
     set: impl FnOnce(&[Rect]) -> Result<(), E>,
@@ -217,7 +233,7 @@ pub(super) fn send_opaque<E>(
 
 /// Records whether the last attempt `failed` in `failing`; true only for the first failure after a
 /// success (or ever): what is logged, so a region that keeps failing never floods the log.
-pub(super) fn first_failure(failing: &mut bool, failed: bool) -> bool {
+pub(in crate::wayland) fn first_failure(failing: &mut bool, failed: bool) -> bool {
     let first = failed && !*failing;
     *failing = failed;
     first

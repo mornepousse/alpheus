@@ -250,7 +250,7 @@ channel; the state is applied, then the grid is derived, then the painter draws.
 modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) and
 [`docs/tour.md`](../tour.md); the files that carry the bar itself are:
 
-- `wayland/mod.rs`: one layer-shell surface per screen (the `Top` layer, anchored at the top, with an
+- `wayland/app/mod.rs`: one layer-shell surface per screen (the `Top` layer, anchored at the top, with an
   exclusive zone), tracked live, and a pointer for the clicks and the wheel. Nothing else is asked of
   the compositor, and a screen is redrawn only when its grid changes.
 - `state.rs`: the bar's pure state — what the sources have said, and nothing else.
@@ -265,7 +265,7 @@ modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHIT
   `tooltips` is on (`wants_zone`).
 - `input/actions/`: a click or a wheel turn turned into what it does (`button.rs` and `wheel.rs` beside it name
   the buttons and count the notches). `bound` (`bound.rs`) reads the button's
-  binding first; `wayland/mod.rs`'s `click` runs its argv through the executor, toggles its popup under
+  binding first; `wayland/app/mod.rs`'s `click` runs its argv through the executor, toggles its popup under
   the zone, toggles the launcher (the launcher button's press rule) or do-not-disturb, or does
   nothing, and only an unbound button goes on to the defaults (`command`, `ModulePopup::of`). The clicks the
   daemon answers itself, with no command, are `direct.rs`; what a click at a position reaches is `click.rs`, and

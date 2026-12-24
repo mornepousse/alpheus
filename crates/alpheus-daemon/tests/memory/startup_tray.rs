@@ -35,7 +35,7 @@ fn launcher_open_close_cycles_no_growth() {
     // wtype's own virtual keyboard, gone the moment its process exits — a
     // second, separate wtype call would find the launcher already closed
     // (the first process exiting looks exactly like the keyboard being
-    // unplugged, `new_capability`/`remove_capability` in wayland/mod.rs). One
+    // unplugged, `new_capability`/`remove_capability` in wayland/input/seat.rs). One
     // process, two `-s` delays, keeps that one virtual keyboard alive from
     // the typing through to the Escape that closes the launcher.
     let typing = wtype_spawn(&sway, &["-s", "300", "synth", "-s", "3000", "-k", "Escape"]);

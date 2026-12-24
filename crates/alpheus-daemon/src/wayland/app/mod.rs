@@ -1,128 +1,39 @@
-//! The Wayland side of the bar: one layer-shell surface per screen, and the pointer.
-//!
-//! A surface on the `Top` layer, anchored at the top with an exclusive zone, is created for each
-//! output the compositor announces and dropped when it goes, so screens plugged and unplugged are
-//! tracked live. Nothing else is asked of the compositor. A screen is repainted only when its grid
-//! changes; the pointer's presses and the wheel become a click on a module's zone, which
-//! `actions` turns into a command or a popup. The tray's own session-bus callbacks live in
-//! `tray/bridge.rs`, and the popups in `shell/popup/mod.rs`.
-//!
-//! Never:
-//! - write to the compositor: the only writes in the daemon are the workspace command, an output
-//!   configuration and the clipboard's own selection (`the_daemon_only_reads_from_the_compositor`);
-//!   a screen is never turned off from here, and the words for that are forbidden in every source,
-//!   by a guardrail whose own name cannot be written here either;
-//! - run anything but an allowed command on a click
-//!   (`every_click_on_a_full_bar_stays_on_the_allowlist`,
-//!   `every_click_only_runs_the_workspace_command`);
-//! - reach the launcher or a popup outside its guard: every seat and keyboard entry point goes
-//!   through it (`seat_and_keyboard_handlers_guard_their_launcher_calls`,
-//!   `keyboard_entry_points_go_through_key_event_and_bind_no_launcher_call`,
-//!   `a_bar_press_swallows_only_a_launcher_it_closed`);
-//! - find a surface by an output's name: a hover and a popup find their bar by the surface's
-//!   identity (`hover_fire_finds_its_bar_by_surface_identity_never_by_name`);
-//! - bind a protocol a configuration did not ask for (`the_manager_is_bound_only_when_enabled`
-//!   for the clipboard's data control), or keep a timer or a keyboard at rest
-//!   (`nothing_resident_while_the_launcher_is_closed`).
-//!
-//! See: docs/ARCHITECTURE.md ("The core"), docs/tour.md (a click from the pointer to the command),
-//! docs/features/bar.md, docs/compositors.md (what each compositor gives).
+//! `App`: the one object the loop dispatches on, with the state of the bar, of the seat and of every feature. Its
+//! private fields are read only below this folder: where it is built, the loop's hooks, the bound globals and the
+//! bars' surfaces.
 
-use crate::features::clipboard::app as clip;
 use crate::features::launcher::OpenLauncher;
-use crate::features::tray::{HoverChange, HoverKey, HoverRef};
-use crate::shell::overlay::CloseReason;
-use crate::shell::popup::input::Input;
-use crate::shell::popup::popup_body::PopupBody;
-use crate::shell::popup::popup_close::PopupClose;
 use crate::startup::mail::Mail;
 use alpheus_bar::input::actions::bound::Bound;
 use alpheus_bar::input::actions::{self, Action};
-use alpheus_bar::input::button::{self, Button};
-use alpheus_bar::input::popup_pointer::PopupPointer;
-use alpheus_bar::input::wheel::{self, Wheel};
-use alpheus_bar::layout::grid::Grid;
-use alpheus_bar::layout::placement::{Placement, band_inset};
+use alpheus_bar::input::button::Button;
+use alpheus_bar::input::wheel::Wheel;
 use alpheus_bar::layout::target::Target;
-use alpheus_bar::paint::painter::BarPaint;
-use alpheus_bar::paint::{self, Background, BarGeometry, Rect};
+use alpheus_bar::paint::{self, Rect};
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::exec::Executor;
-use alpheus_common::theme::{Roles, settings::ThemeSettings};
+use alpheus_common::theme::Roles;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_paint::fonts::Fonts;
-use alpheus_sources::session::tray::item_key::ItemKey;
 use alpheus_vocab::vocab::{Anchor as PopupAnchor, ModulePopup};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, channel};
-use smithay_client_toolkit::reexports::client::delegate_noop;
-use smithay_client_toolkit::reexports::client::globals::GlobalList;
-use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_pointer, wl_seat, wl_shm, wl_surface};
-use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
-use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
-use smithay_client_toolkit::seat::pointer::{
-    AxisScroll, CursorIcon, PointerEvent, PointerEventKind, PointerHandler, ThemeSpec, ThemedPointer,
-};
-use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
-use smithay_client_toolkit::shell::WaylandSurface;
-use smithay_client_toolkit::shell::wlr_layer::{
-    Anchor, KeyboardInteractivity, Layer, LayerShell, LayerShellHandler, LayerSurface, LayerSurfaceConfigure,
-};
-use smithay_client_toolkit::shell::xdg::XdgShell;
-use smithay_client_toolkit::shm::{
-    Shm, ShmHandler,
-    slot::{Buffer, SlotPool},
-};
+use smithay_client_toolkit::reexports::client::QueueHandle;
+use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_seat};
+use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
+use smithay_client_toolkit::seat::SeatState;
+use smithay_client_toolkit::seat::pointer::ThemedPointer;
+use smithay_client_toolkit::shell::wlr_layer::LayerShell;
+use smithay_client_toolkit::shm::{Shm, slot::SlotPool};
 use smithay_client_toolkit::{
-    compositor::{CompositorHandler, CompositorState, Region},
-    data_device_manager::DataDeviceManagerState,
-    delegate_dispatch2, delegate_registry,
-    output::{OutputHandler, OutputState},
-    registry::{ProvidesRegistryState, RegistryState},
-    registry_handlers,
+    compositor::CompositorState, data_device_manager::DataDeviceManagerState, output::OutputState, registry::RegistryState,
 };
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use alpheus_base::log::write as log;
-
-pub(crate) struct Surface {
-    output: wl_output::WlOutput,
-    pub(crate) name: String,
-    pub(crate) layer: LayerSurface,
-    /// Logical width given by the compositor (0 before the first configure).
-    pub(crate) width: u32,
-    pub(crate) scale: i32,
-    pub(crate) configured: bool,
-    /// Where this bar's layer surface is placed (margin, size, exclusive zone, input region): the
-    /// style's `Placement` it was last given.
-    pub(crate) placement: Placement,
-    /// A new placement was asked and its configure has not come yet: nothing is painted meanwhile,
-    /// since a buffer of the old size would not match.
-    pub(crate) placing: bool,
-    /// The surface height of the placement before the latest one: a configure of that height
-    /// answers an earlier request, and keeps the hold (`still_placing`).
-    placed_from: u32,
-    /// Configures received since the latest placement (saturating): only the first can keep the
-    /// hold (`still_placing`).
-    answered: u8,
-    /// Last grid drawn: no redraw if nothing changed.
-    pub(crate) last: Option<Grid>,
-    /// SHM buffers reused across redraws, each with the physical size it
-    /// was created at — `plan_buffer` needs it to decide whether a buffer
-    /// still fits. At most two in steady state: the compositor keeps the
-    /// currently displayed one locked until a newer one is committed (see
-    /// `BufferPlan`'s doc), so one persisted buffer is never enough to
-    /// avoid reallocating on every redraw. Empty before the first draw,
-    /// after a resize whose old buffers no longer match, or once
-    /// invalidated by a pool recreation (`shrink_pool_if_needed`: a buffer
-    /// only belongs to the pool that created it).
-    pub(crate) buffers: Vec<(Buffer, u32, u32)>,
-    /// The opaque region last sent (logical px, `paint::opaque_rects`): sent again only when it
-    /// changes. Empty before the first draw.
-    opaque: Vec<Rect>,
-    /// The last attempt to send the opaque region failed: retried on every frame, logged once (`first_failure`).
-    opaque_failing: bool,
-}
+use crate::wayland::app::surface::Surface;
+use crate::wayland::app::surface::restore::pending_restores;
+use crate::wayland::input::clicks::{ClickDecision, decide_click};
+use crate::wayland::input::hover_app;
 
 pub struct App {
     registry: RegistryState,
@@ -214,7 +125,7 @@ pub struct App {
     /// (shell/popup/popups/mod.rs).
     pub(crate) popup: crate::shell::popup::Popups,
     /// The tray icon or module the pointer rests on (tooltips), its timer (armed only while it rests
-    /// on one) and the bar surface it was seen on (wayland/hover_app/mod.rs).
+    /// on one) and the bar surface it was seen on (wayland/input/hover_app.rs).
     pub(crate) hover: hover_app::HoverApp,
     /// The media popup's redraw tick: armed only while that popup is open and its player
     /// plays, up to the track's end; never at rest (features/media/media_app.rs).
@@ -285,172 +196,7 @@ pub struct App {
     opaque_scratch: Vec<Rect>,
 }
 
-/// The globals the bar needs and the ones that are optional, and the feature objects that follow
-/// the configuration, bound together before the `App` literal (the order of the binds is the order
-/// they have always had: the core first).
-struct Bindings {
-    compositor: CompositorState,
-    layers: LayerShell,
-    shm: Shm,
-    pool: SlotPool,
-    viewporter: Option<WpViewporter>,
-    screencopy: Option<crate::features::captures::screencopy::Screencopy>,
-    displays: Option<crate::features::displays::app::OutputsApp>,
-    clipboard: Option<clip::ClipboardApp>,
-    timer: crate::features::timer::app::TimerApp,
-    failed_notice: Option<crate::features::failed::Notice>,
-    hooks: Option<crate::features::hooks::app::HooksApp>,
-    shield: Option<crate::features::shield::app::ShieldApp>,
-    xdg: Option<XdgShell>,
-}
-
-/// Position of the first of `items` whose `key` projection equals `target` — generic over any
-/// `PartialEq` identity so every lookup that must go by surface IDENTITY (never a bar's `name`,
-/// which `update_output` can change after the fact, or which two bars could briefly share) is
-/// unit-testable without a live Wayland connection: a `wl_surface::WlSurface`, like
-/// `wl_output::WlOutput`, cannot be built outside one (see `should_restore`'s own comment) — tests
-/// stand in with plain integers instead, same idiom. Shared by `bar_index`, `popup_close`'s and
-/// `hover_fire`'s own parent lookups (shell/popup/mod.rs).
-pub(crate) fn position_by<T, U: PartialEq>(items: &[T], key: impl Fn(&T) -> &U, target: &U) -> Option<usize> {
-    items.iter().position(|i| key(i) == target)
-}
-
-/// The bar among `surfaces` that holds `surface`, by identity.
-pub(crate) fn bar_index(surfaces: &[Surface], surface: &wl_surface::WlSurface) -> Option<usize> {
-    position_by(surfaces, |s| s.layer.wl_surface(), surface)
-}
-
-impl Surface {
-    /// The logical height of the output this bar is on, 720 when it reports no size.
-    pub(crate) fn output_height(&self, outputs: &OutputState) -> u32 {
-        outputs.info(&self.output).and_then(|o| o.logical_size).map_or(720, |(_, h)| h.max(1) as u32)
-    }
-}
-
-impl Bindings {
-    fn bind(globals: &GlobalList, qh: &QueueHandle<App>, bar: &Bar) -> Result<Bindings, String> {
-        let (compositor, layers, shm, pool) = bind_core(globals, qh)?;
-        // Optional: without it, the launcher has no click-outside scrim (logged at open).
-        let viewporter = globals.bind::<WpViewporter, _, _>(qh, 1..=1, ()).ok();
-        // Bound only as a global: nothing is allocated until a capture is asked for.
-        let screencopy = crate::features::captures::screencopy::Screencopy::bind(globals, qh);
-        // Only with the module: otherwise the global is not bound at all.
-        let displays = bar
-            .config
-            .modules
-            .contains(&ModuleId::Displays)
-            .then(|| crate::features::displays::app::OutputsApp::bind(globals, qh, &bar.config.displays))
-            .flatten();
-        let clipboard = bar.config.clipboard.enabled.then(|| clip::ClipboardApp::bind(globals, qh)).flatten();
-        let timer = crate::features::timer::app::TimerApp::new(&bar.config);
-        let failed_notice = alpheus_notify::failed::notice_wanted(&bar.config).then(crate::features::failed::Notice::default);
-        let hooks = crate::features::hooks::app::HooksApp::new(&bar.config.hooks);
-        let shield = crate::features::shield::app::ShieldApp::new(&bar.config.shield);
-        // Optional: without it, no popup (menus, tooltips, calendar); the bar is unaffected.
-        let xdg = XdgShell::bind(globals, qh)
-            .map_err(|e| log(&format!("popups unavailable: {word}", word = alpheus_base::log::error_word(&e))))
-            .ok();
-        Ok(Bindings {
-            compositor,
-            layers,
-            shm,
-            pool,
-            viewporter,
-            screencopy,
-            displays,
-            clipboard,
-            timer,
-            failed_notice,
-            hooks,
-            shield,
-            xdg,
-        })
-    }
-}
-
 impl App {
-    pub fn new(
-        globals: &GlobalList,
-        qh: &QueueHandle<Self>,
-        bar: Bar,
-        theme_settings: ThemeSettings,
-        roles: Roles,
-        fonts: Fonts,
-        exec: Arc<dyn Executor>,
-    ) -> Result<App, String> {
-        let o = Bindings::bind(globals, qh, &bar)?;
-        Ok(App {
-            registry: RegistryState::new(globals),
-            outputs: OutputState::new(globals, qh),
-            seats: SeatState::new(globals, qh),
-            shm: o.shm,
-            compositor: o.compositor,
-            layers: o.layers,
-            pool: o.pool,
-            surfaces: Vec::new(),
-            pointer: None,
-            wheel: Wheel::default(),
-            battery: crate::features::battery::BatteryApp::new(&bar.config),
-            auto: crate::features::auto::AutoApp::bound(&bar.config, globals, qh),
-            settings: Default::default(),
-            portal: crate::features::portal::PortalApp::new(&bar.config),
-            config_errors: crate::features::config_errors::ConfigErrorsApp::default(),
-            privacy: crate::features::privacy::PrivacyApp::new().ignoring(bar.config.privacy.ignore.clone()),
-            bar,
-            theme: crate::appearance::portal::ThemeState::new(theme_settings),
-            roles,
-            fonts,
-            exec,
-            stop: false,
-            dirty: false,
-            awaiting_configure: Vec::new(),
-            pending_restore: Vec::new(),
-            seat: None,
-            data_devices: DataDeviceManagerState::bind(globals, qh).ok(),
-            viewporter: o.viewporter,
-            screencopy: o.screencopy,
-            displays: o.displays,
-            clipboard: o.clipboard,
-            loop_handle: None,
-            qh: qh.clone(),
-            tray: crate::features::tray::TrayApp::new(),
-            bus: crate::startup::bus::BusApp::new(),
-            dnd: crate::features::dnd::DndApp::new(),
-            hwheel: Wheel::default(),
-            last_press: None,
-            launcher: None,
-            launcher_generation: 0,
-            notes: crate::features::notes::NotesApp::new(),
-            select: Default::default(),
-            pick: Default::default(),
-            capture: crate::features::captures::app::CaptureApp::new(),
-            wallpaper: crate::features::wallpaper::app::Wallpaper::default(),
-            center: crate::features::center::Center::new(),
-            mail: None,
-            popup: crate::shell::popup::Popups::new(o.xdg, exclusive_during_grab(globals)),
-            hover: hover_app::HoverApp::new(),
-            media: crate::features::media::MediaApp::new(),
-            bubbles: crate::features::notify::bubbles_surface::BubbleSurface::new(),
-            failed_notice: o.failed_notice,
-            hooks: o.hooks,
-            shield: o.shield,
-            osd: crate::features::osd::OsdApp::new(),
-            quick: crate::features::quick::app::QuickApp::new(),
-            units_tap: None,
-            power: crate::features::power::PowerApp::new(),
-            calendar: crate::features::calendar::CalendarApp::default(),
-            resources: crate::features::resources::ResourcesApp::default(),
-            tools: crate::features::tools::ToolsApp::new(),
-            processes: crate::features::processes::ProcessesApp::new(),
-            timer: o.timer,
-            camera: crate::features::privacy::camera_app::Camera::new(),
-            menu: Default::default(),
-            windows_dirty: false,
-            scan_started: None,
-            opaque_scratch: Vec::new(),
-        })
-    }
-
     pub fn redraw_all(&mut self) {
         for i in 0..self.surfaces.len() {
             self.draw(i);
@@ -492,7 +238,7 @@ impl App {
     /// and the zone's target (the quick panel's section). A bound button toggles its binding's
     /// popup or none (`actions::bound::bound`), so the press race (`closed_by_done`) and a second press
     /// closing its own popup follow the binding too.
-    fn module_popup_at(&mut self, i: usize, x: f64, b: Button) -> Option<(ModulePopup, PopupAnchor, Target)> {
+    pub(in crate::wayland) fn module_popup_at(&mut self, i: usize, x: f64, b: Button) -> Option<(ModulePopup, PopupAnchor, Target)> {
         let quick = self.bar.config.modules.contains(&ModuleId::Quick);
         let (anchor, target) = self.zone_anchor(i, x)?;
         let popup = match actions::bound::bound(&self.bar, &anchor.output, &target, b) {
@@ -538,7 +284,7 @@ impl App {
     /// `launcher_was_open`: whether the launcher was open right before this
     /// press (`pointer_frame` already closed it, as a click outside, before
     /// calling here): the same press must not reopen it (`toggles_launcher`).
-    fn click(&mut self, qh: &QueueHandle<Self>, i: usize, x: f64, b: Button, launcher_was_open: bool) {
+    pub(in crate::wayland) fn click(&mut self, qh: &QueueHandle<Self>, i: usize, x: f64, b: Button, launcher_was_open: bool) {
         if self.bound_click(qh, i, x, b, launcher_was_open) {
             return;
         }
@@ -608,49 +354,7 @@ impl App {
     }
 }
 
-impl crate::startup::DeferredRedraw for App {
-    fn bar_mut(&mut self) -> &mut Bar {
-        &mut self.bar
-    }
-    fn dirty_mut(&mut self) -> &mut bool {
-        &mut self.dirty
-    }
-    fn redraw_now(&mut self) {
-        self.redraw_all();
-    }
-    fn flush_osd(&mut self) {
-        self.osd.draw(&mut self.fonts, &self.roles, self.bar.config.height);
-    }
-}
-
-impl crate::startup::windows_feed::WindowsFeed for App {
-    fn windows_dirty_mut(&mut self) -> &mut bool {
-        &mut self.windows_dirty
-    }
-    fn feed_windows_now(&mut self) {
-        crate::features::launcher::launcher_windows_changed(self);
-    }
-}
-
-mod binder;
-mod buffers;
-mod clicks;
+mod build;
 mod globals;
-mod hover_app;
-mod layer;
-mod outputs;
-mod placing;
-mod pointer;
-mod restore;
-mod seat;
-mod surface_id;
-mod surfaces;
-pub(crate) use binder::Binder;
-pub(crate) use buffers::*;
-pub(crate) use clicks::closed_by_done;
-use clicks::*;
-use globals::{bind_core, exclusive_during_grab};
-use restore::{pending_restores, should_restore_once};
-pub(crate) use surface_id::SurfaceId;
-#[cfg(test)]
-mod tests;
+mod loop_hooks;
+pub(crate) mod surface;

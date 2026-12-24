@@ -144,7 +144,7 @@ fn check(name: &str, found: usize, constant: usize, what: &str) {
 
 #[test]
 fn app_gets_no_new_field() {
-    let text = std::fs::read_to_string(daemon().join("src/wayland/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(daemon().join("src/wayland/app/mod.rs")).unwrap();
     check("App's fields", app_fields(&production_code_without_comments(&text)), APP_FIELDS, "put it on the feature's object");
 }
 
