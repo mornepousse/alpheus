@@ -1247,7 +1247,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // Quick Look's loader (owner's decision, 2026-12-16; "Quick Look loads off the loop" in `docs/decisions.md`): one short-lived thread, behind its running flag.
         ("alpheus-launcher/files/preview/loader.rs", "thread::Builder", 1),
         // The Tools menu's reader: one short-lived thread per read of states or of a `choices_cmd`, while the menu is open.
-        ("alpheus-launcher/tools/read/mod.rs", "thread::Builder", 1),
+        ("alpheus-launcher/tools/read/spawn.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
         // while one of them is open, released once neither is, except after a launcher close, which
         // keeps it (no wake-up; see "The launcher keeps its keyboard after a close" in

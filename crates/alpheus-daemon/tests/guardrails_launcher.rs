@@ -319,7 +319,7 @@ const LAUNCHER_FORMATTED_LOGS: [(&str, &str, &[&str]); 5] = [
         &["log(&format!(\"launcher history not saved ({})\", alpheus_base::log::error_word(&e)))"],
     ),
     (
-        "alpheus-launcher/tools/read/mod.rs",
+        "alpheus-launcher/tools/read/job_event.rs",
         "indices, counts and `Why`'s fixed words; the_tools_logs_are_fixed_words pins the placeholders",
         &[
             "note(&format!(\"tools: entry {i}: state {why}\"))",

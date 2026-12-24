@@ -140,7 +140,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 20] = [
+const TOOLS_PURE: [&str; 34] = [
     "features/tools/mod.rs",
     "alpheus-launcher/tools/mod.rs",
     "features/tools/app/binds_disk.rs",
@@ -156,8 +156,22 @@ const TOOLS_PURE: [&str; 20] = [
     "alpheus-launcher/tools/nav/mod.rs",
     "alpheus-launcher/tools/nav/steps.rs",
     "alpheus-launcher/tools/diag/mod.rs",
+    "alpheus-launcher/tools/diag/argv.rs",
+    "alpheus-launcher/tools/diag/proc_subnet.rs",
+    "alpheus-launcher/tools/diag/scan.rs",
+    "alpheus-launcher/tools/diag/subnet.rs",
+    "alpheus-launcher/tools/read/mod.rs",
+    "alpheus-launcher/tools/read/why.rs",
     "alpheus-launcher/tools/panel/mod.rs",
     "alpheus-launcher/tools/binds/mod.rs",
+    "alpheus-launcher/tools/binds/bind.rs",
+    "alpheus-launcher/tools/binds/cut.rs",
+    "alpheus-launcher/tools/binds/dialect.rs",
+    "alpheus-launcher/tools/binds/files.rs",
+    "alpheus-launcher/tools/binds/limits.rs",
+    "alpheus-launcher/tools/binds/load.rs",
+    "alpheus-launcher/tools/binds/parse.rs",
+    "alpheus-launcher/tools/binds/roots.rs",
     "alpheus-launcher/tools/binds/mango.rs",
     "alpheus-launcher/tools/binds/sway.rs",
     "alpheus-launcher/tools/binds/describe.rs",
@@ -170,7 +184,12 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         &TOOLS_PURE,
         "features/tools",
-        &[("alpheus-launcher/tools/read/mod.rs", logs), ("features/tools/app/mod.rs", logs), ("features/tools/join.rs", join)],
+        &[
+            ("alpheus-launcher/tools/read/job_event.rs", logs),
+            ("alpheus-launcher/tools/read/spawn.rs", logs),
+            ("features/tools/app/mod.rs", logs),
+            ("features/tools/join.rs", join),
+        ],
     );
     let files = source_files();
     for name in TOOLS_PURE.iter().copied() {
@@ -245,7 +264,12 @@ fn the_tools_logs_are_fixed_words() {
     for name in listed(
         "features/tools",
         &TOOLS_PURE.map(|f| (f, "a pure file: it logs nothing, TOOLS_PURE reads it")),
-        ["alpheus-launcher/tools/read/mod.rs", "features/tools/app/mod.rs", "features/tools/join.rs"],
+        [
+            "alpheus-launcher/tools/read/job_event.rs",
+            "alpheus-launcher/tools/read/spawn.rs",
+            "features/tools/app/mod.rs",
+            "features/tools/join.rs",
+        ],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         // The code alone: a commented example of a line that would leak is not read as a log call,
