@@ -2,6 +2,32 @@
 # This file's name sorts before `a-k-launcher-kit-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-i-…`).
 #
+# `view/`: `mod.rs` is a list over `box_layout.rs` (`BoxLayout` and how the box is sized), `click.rs` (`Click`, `hit`,
+# `hit_cell`), `glyph_check.rs`, `hints.rs`, `icons.rs` and `render.rs`; the sheet is the folder `view/sheet/`, one type per
+# file; the files' and the launcher's panels are files of `view/panel/`. The tests are `view/tests/` (the old `tests.rs` is
+# `tests/render.rs`, then `frame.rs`, `list.rs`, `panel.rs`, `review.rs`) and `view/panel/tests/`.
+[crates/alpheus-launcher/src/view/panel/tests/launcher.rs]
+use crate::features::launcher::view::tests::TOOLS_CFG; use crate::features::launcher::tools::{Catalog, Context}; => use crate::tools::{Catalog, Context}; use crate::view::tests::render::TOOLS_CFG;
+[crates/alpheus-launcher/src/view/tests/]
+use crate::view::{box_frame, hit_cell, layout_size}; => use crate::view::box_layout::layout_size; use crate::view::click::hit_cell; use crate::view::render::box_frame;
+use crate::view::box_frame; => use crate::view::render::box_frame;
+use super::tests::{binds_panel, three_groups}; => use super::render::{binds_panel, three_groups};
+include_str!("panel/mod.rs") => include_str!("../panel/mod.rs")
+include_str!("panel/launcher/mod.rs") => include_str!("../panel/launcher.rs")
+super::tools_box(BOX_COLUMNS => crate::view::box_layout::tools_box(BOX_COLUMNS
+# The pairs of `close-out.map` that read the view's test files where they were, restored to the base text (`wave-b.map`).
+crate::painter::GridPaint => alpheus_surface::paint::GridPaint
+crate::painter::row_y => alpheus_surface::paint::row_y
+crate::painter::Fonts => alpheus_paint::fonts::Fonts
+crate::painter::Frame => alpheus_paint::frame::Frame
+# The launcher's surface names the view's functions in the files that hold them.
+[crates/alpheus-daemon/src/features/launcher/surface/tests.rs]
+view::panel_room => view::box_layout::panel_room
+view::tools_layout => view::box_layout::tools_layout
+view::launcher_layout => view::box_layout::launcher_layout
+view::PANEL_COLUMNS => view::box_layout::PANEL_COLUMNS
+view::hit => view::click::hit
+#
 # `state/`: the model's folder is the role `state/` and the query history a folder of it. `Launcher`, its private
 # `Identity` and the six files of `impl Launcher` that read its private fields are `state/launcher/` (their tests its
 # `tests/` folder); `Activation`, `FileAction`, `ClipEdit`, `Outcome`, `Origin` and `ActionList` each have a file of the
