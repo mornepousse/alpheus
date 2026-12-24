@@ -1,28 +1,11 @@
-//! Tests of the settings file's model: the round trip of a print and a parse, the whole write, the
-//! pruning of an emptied table, a place for every key, and the write cap. No daemon, no clock.
+//! Tests of the settings file: the round trip of a print and a parse, the whole write, a place for every key, the write cap.
 
-use super::file::{ReadFile, Saved, parse, print, read, write};
-use alpheus_common::settings::keys::{self, Key, key};
-use alpheus_common::temp_path::TempPath;
-
-fn k(path: &str) -> &'static Key {
-    key(path).unwrap_or_else(|| panic!("{path} is in the table"))
-}
-
-fn saved(pairs: &[(&str, &str)]) -> Saved {
-    let mut s = Saved::default();
-    for (path, text) in pairs {
-        s.set(k(path), format!("v = {text}").parse::<toml::Table>().unwrap().remove("v").unwrap());
-    }
-    s
-}
-
-/// A state directory holding a settings file with `text`.
-fn state_with(name: &str, text: &str) -> TempPath {
-    let dir = TempPath::new(name);
-    alpheus_base::state_file::write_private(&dir, "settings.toml", text.as_bytes()).unwrap();
-    dir
-}
+use crate::settings::{
+    file::{ReadFile, parse, print, read, write},
+    saved::Saved,
+    tests::support::{k, saved, state_with},
+};
+use alpheus_common::{settings::keys, temp_path::TempPath};
 
 #[test]
 fn parse_print_round_trip() {
@@ -62,16 +45,6 @@ fn the_file_is_written_whole_and_removed_when_empty() {
     write(&dir, &Saved::default()).unwrap();
     assert!(!dir.join("settings.toml").exists(), "the last reset removes the file");
     write(&dir, &Saved::default()).unwrap();
-}
-
-#[test]
-fn removing_a_key_prunes_its_tables() {
-    let mut s = saved(&[("launcher.wallpaper.dir", r#""/walls""#), ("launcher.rows", "9"), ("auto.shield.trusted_wifi", r#"["home-5g"]"#)]);
-    assert!(s.remove(k("launcher.wallpaper.dir")));
-    assert!(!s.remove(k("launcher.wallpaper.dir")));
-    assert_eq!(s.launcher.len(), 1, "the wallpaper table went with its last key");
-    assert!(s.remove(k("auto.shield.trusted_wifi")) && s.bar.is_empty());
-    assert_eq!(s.len(), 1);
 }
 
 #[test]

@@ -1,4 +1,5 @@
-use super::*;
+use crate::settings::class::restarts;
+use alpheus_config::bar::bar_config::BarConfig;
 
 fn config(text: &str) -> BarConfig {
     BarConfig::from_text(text).unwrap_or_else(|e| panic!("fixture: {e}"))

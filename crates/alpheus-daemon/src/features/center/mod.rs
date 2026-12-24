@@ -10,7 +10,12 @@ mod run;
 
 pub(crate) use run::{Center, Setup};
 
-use alpheus_settings::center::{GRACE, Seen, Step, managed_argv, press};
+use alpheus_settings::center::{
+    argv::managed_argv,
+    press::press,
+    seen::{GRACE, Seen},
+    step::Step,
+};
 
 #[cfg(test)]
 mod tests;

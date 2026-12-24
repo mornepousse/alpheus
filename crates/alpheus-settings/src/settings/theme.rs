@@ -3,7 +3,7 @@
 //! asked for, as the launcher's file is, never on a period; the saved values lie over it as the
 //! resolver lays them (`ThemeSaved::lay_over`).
 
-use super::file::{Saved, inline};
+use super::{file::inline, saved::Saved};
 use alpheus_common::settings::keys::{File, KEYS, Key};
 use alpheus_common::theme::settings::{ThemeSettings, ThemeSource, apply_key, load_settings, load_settings_over};
 use alpheus_common::wire::settings::{Origin, Row};

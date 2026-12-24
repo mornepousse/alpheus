@@ -6,6 +6,7 @@ pub mod class;
 pub mod file;
 pub mod launcher;
 pub mod overlay;
+pub mod saved;
 pub mod theme;
 
 #[cfg(test)]

@@ -79,6 +79,3 @@ fn kept_by_a_thread(before: &BarConfig, after: &BarConfig, is: Needs) -> Option<
     // A charge limit needs the `battery` module (a check of the file), so the reader is there.
     (before.battery.charge_limit != after.battery.charge_limit).then_some("to ask UPower for the charge limit again")
 }
-
-#[cfg(test)]
-mod tests;

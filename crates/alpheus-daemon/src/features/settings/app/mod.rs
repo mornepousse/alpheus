@@ -14,7 +14,7 @@
 
 use super::apply::apply;
 use super::class::restarts;
-use super::file::{Saved, inline, print, write};
+use super::file::{inline, print, write};
 use super::{SettingsApp, overlay};
 use super::{launcher, theme};
 use crate::wayland::App;
@@ -26,6 +26,7 @@ use alpheus_config::bar::{
     keys::{get_key, set_key},
     raw::{Raw, finish},
 };
+use alpheus_settings::settings::saved::Saved;
 
 /// The reply, and the keys whose running value has to follow.
 type Answer = (Reply, Vec<&'static Key>);

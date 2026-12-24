@@ -1,28 +1,11 @@
-//! Tests of the managed window's press: what each press does, from what is seen.
+//! Tests of what each press does, from what is seen.
 
-use super::*;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
-use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel};
-
-fn top(selector: &str, class: &str, focused: bool) -> Toplevel {
-    Toplevel { selector: selector.into(), class: class.into(), title: "t".into(), workspace: "1".into(), focused, pid: None }
-}
-
-fn state(tops: Vec<Toplevel>) -> CompositorState {
-    CompositorState { toplevels: tops, ..Default::default() }
-}
-
-fn ask(tab: Option<&str>) -> CenterAsk {
-    CenterAsk { tab: tab.map(String::from), then: None }
-}
-
-fn seen(ours_alive: bool, compositor: Option<&CompositorState>, busy: bool) -> Seen<'_> {
-    Seen { ours_alive, ours_pid: None, compositor, busy, young: false }
-}
-
-fn top_pid(selector: &str, focused: bool, pid: u32) -> Toplevel {
-    Toplevel { pid: Some(pid), ..top(selector, "alpheus", focused) }
-}
+use crate::center::{
+    press::press,
+    seen::Seen,
+    step::Step,
+    tests::support::{ask, seen, state, top, top_pid},
+};
 
 #[test]
 fn no_child_no_window_is_ours() {
@@ -73,17 +56,6 @@ fn a_door_asking_for_a_tab_switches_it() {
     assert_eq!(step, Step::FocusAndShow { selector: "id:7".into() });
     let c = state(vec![top("id:7", "alpheus", false)]);
     assert_eq!(press(&ask(Some("network")), &seen(true, Some(&c), true)), Step::FocusAndShow { selector: "id:7".into() });
-}
-
-#[test]
-fn managed_argv_carries_the_ask() {
-    let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    assert_eq!(managed_argv(&ask(None), "42-1"), v(&["alpheus", "--managed", "42-1"]));
-    assert_eq!(managed_argv(&ask(Some("network")), "42-1"), v(&["alpheus", "--managed", "42-1", "--tab", "network"]));
-    let preset = CenterAsk { tab: Some("diagnostics".into()), then: Some(CenterThen::Preset("usb".into())) };
-    assert_eq!(managed_argv(&preset, "42-1"), v(&["alpheus", "--managed", "42-1", "--tab", "diagnostics", "--preset", "usb"]));
-    let tool = CenterAsk { tab: Some("network".into()), then: Some(CenterThen::Tool("nmtui".into())) };
-    assert_eq!(managed_argv(&tool, "42-1"), v(&["alpheus", "--managed", "42-1", "--tab", "network", "--tool", "nmtui"]));
 }
 
 #[test]

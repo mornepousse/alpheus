@@ -28,8 +28,9 @@ pub mod clock_tick;
 mod tests;
 
 use alpheus_config::bar::stale::Stale;
-use alpheus_settings::settings::file::{ReadFile, Saved, read};
+use alpheus_settings::settings::file::{ReadFile, read};
 use alpheus_settings::settings::overlay::overlay;
+use alpheus_settings::settings::saved::Saved;
 use alpheus_settings::settings::{class, file, launcher, theme};
 pub(crate) use app::request as settings_request;
 
