@@ -156,7 +156,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         // control-center window's; this crate's executor wrapper only forwards it.
         if code.contains("spawn_watched_free(") {
             assert!(
-                ["alpheus-timer/model/steps.rs", "features/center/run.rs", "alpheus-base/nonblocking.rs"].contains(&name.as_str()),
+                ["alpheus-timer/model/steps.rs", "features/center/run.rs", "alpheus-base/sys/nonblocking.rs"].contains(&name.as_str()),
                 "a free watched child in {name}"
             );
         }
@@ -167,7 +167,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
                 [
                     "alpheus-captures/model/tools/mod.rs",
                     "alpheus-captures/model/record/mod.rs",
-                    "alpheus-base/nonblocking.rs",
+                    "alpheus-base/sys/nonblocking.rs",
                     "features/launcher/show/mod.rs"
                 ]
                 .contains(&name.as_str()),
@@ -179,7 +179,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         if name.starts_with("features/captures/")
             || name.starts_with("features/wallpaper/")
             || name == "alpheus-config/wallpaper.rs"
-            || name == "alpheus-base/images.rs"
+            || name == "alpheus-base/files/images.rs"
         {
             for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
                 assert!(!code.contains(p), "{p} in {name}");

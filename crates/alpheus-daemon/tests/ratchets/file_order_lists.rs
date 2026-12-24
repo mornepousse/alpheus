@@ -3,7 +3,6 @@
 
 /// Production files whose items are out of order (workspace path, breaks).
 pub const OUT_OF_ORDER: &[(&str, usize)] = &[
-    ("crates/alpheus-base/src/state_file.rs", 2),
     ("crates/alpheus-card/src/shell/mod.rs", 1),
     ("crates/alpheus-center/src/app/appearance/mod.rs", 1),
     ("crates/alpheus-center/src/app/displays/mod.rs", 2),

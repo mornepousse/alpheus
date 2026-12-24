@@ -10,8 +10,8 @@ pub const FACE_PUB: &[(&str, usize)] = &[
 
 /// Files with bare `pub` struct fields (workspace path, count).
 pub const PUB_FIELDS: &[(&str, usize)] = &[
-    ("crates/alpheus-base/src/sys.rs", 3),
-    ("crates/alpheus-base/src/inotify.rs", 3),
+    ("crates/alpheus-base/src/sys/calls.rs", 3),
+    ("crates/alpheus-base/src/sys/inotify/event.rs", 3),
     ("crates/alpheus-card/src/card/mod.rs", 11),
     ("crates/alpheus-card/src/field/mod.rs", 2),
     ("crates/alpheus-card/src/shell/mod.rs", 2),
@@ -278,7 +278,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/wallpaper/decode/mod.rs", 3),
     ("crates/alpheus-daemon/src/features/wallpaper/job/mod.rs", 4),
     ("crates/alpheus-config/src/wallpaper.rs", 4),
-    ("crates/alpheus-base/src/images.rs", 2),
+    ("crates/alpheus-base/src/files/images.rs", 2),
     ("crates/alpheus-daemon/src/features/wallpaper/surface.rs", 5),
     ("crates/alpheus-quick/src/details/wifi/attempt.rs", 7),
     ("crates/alpheus-quick/src/details/wifi/field.rs", 4),

@@ -1006,7 +1006,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
             assert!(
                 matches!(
                     name.as_str(),
-                    "alpheus-launcher-kit/sources/capture.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"
+                    "alpheus-launcher-kit/sources/capture.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/sys/nonblocking.rs"
                 ),
                 ".capture( in {name}: it blocks"
             );
@@ -1014,7 +1014,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
         // `run_silent` waits with no bound of its own: the Shield worker's thread alone (and the delegate).
         if prod.contains(".run_silent(") {
             assert!(
-                matches!(name.as_str(), "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"),
+                matches!(name.as_str(), "alpheus-shield/shield/run/mod.rs" | "alpheus-base/sys/nonblocking.rs"),
                 ".run_silent( in {name}: it blocks"
             );
         }
@@ -1150,7 +1150,7 @@ fn the_only_stream_is_pw_dump_monitor() {
         let name = relative_path(&p);
         if production_code(&t).contains(".stream(") {
             assert!(
-                ["alpheus-sources/sound/session.rs", "alpheus-base/nonblocking.rs"].contains(&name.as_str()),
+                ["alpheus-sources/sound/session.rs", "alpheus-base/sys/nonblocking.rs"].contains(&name.as_str()),
                 "a stream started in {name}"
             );
         }
@@ -2218,7 +2218,7 @@ fn the_daemon_paints_with_roles_never_the_legacy_palette() {
 }
 
 /// The config directory and the video devices are only watched,
-/// never written by the daemon; inotify lives in alpheus-base/inotify.rs (the wrapper), watch/mod.rs (the theme) and
+/// never written by the daemon; inotify lives in alpheus-base/sys/inotify/ (the wrapper), watch/mod.rs (the theme) and
 /// privacy/camera.rs (the cameras) alone.
 #[test]
 fn the_theme_and_camera_watches_only_read() {
@@ -2227,7 +2227,7 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch/mod.rs" || name == "alpheus-status/privacy/camera.rs" || name == "alpheus-base/inotify.rs" {
+        if name == "watch/mod.rs" || name == "alpheus-status/privacy/camera.rs" || name.starts_with("alpheus-base/sys/inotify/") {
             found |= name == "watch/mod.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
@@ -2236,7 +2236,7 @@ fn the_theme_and_camera_watches_only_read() {
             }
         } else {
             for raw in ["inotify_", "Inotify::new", "inotify::"] {
-                assert!(!prod.contains(raw), "inotify ({raw}) outside alpheus-base/inotify.rs, watch.rs and privacy/camera.rs: {name}");
+                assert!(!prod.contains(raw), "inotify ({raw}) outside alpheus-base/sys/inotify/, watch.rs and privacy/camera.rs: {name}");
             }
         }
     }
@@ -3887,8 +3887,8 @@ fn spawn_with_env_only_runs_hooks() {
         }
     }
     seen.sort();
-    // alpheus-base/nonblocking.rs declares and delegates it (twice); features/hooks/app/mod.rs calls it once.
-    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["alpheus-base/nonblocking.rs", "features/hooks/app/mod.rs"]);
+    // alpheus-base/sys/nonblocking.rs declares and delegates it (twice); features/hooks/app/mod.rs calls it once.
+    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["alpheus-base/sys/nonblocking.rs", "features/hooks/app/mod.rs"]);
     assert_eq!(seen[1].1, 1, "features/hooks/app.rs starts a hook in one place");
 }
 
