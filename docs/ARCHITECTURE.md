@@ -705,7 +705,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
   preference on the one session connection.
 
 The daemon's only system executor is built inside `NonBlocking`
-(`crates/alpheus-base/src/nonblocking.rs`), which refuses the blocking `run`
+(`crates/alpheus-base/src/sys/nonblocking.rs`), which refuses the blocking `run`
 (`the_only_system_executor_is_wrapped_in_non_blocking`). A feature that needs a time owns a
 [deadline timer](GLOSSARY.md#deadline-timer) (`crates/alpheus-surface/src/deadline.rs`): one
 calloop timer at the earliest deadline while there is one, none otherwise.

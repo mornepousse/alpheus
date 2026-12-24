@@ -74,7 +74,7 @@ autostart; for any other session, its own autostart.
 
 - `features/wallpaper/mod.rs`, pure: `fill` (the element `{file}` of `then` replaced whole), `next_after`.
   It names what lives below it: the configuration and its checks (`alpheus-config/wallpaper.rs`), the folder's
-  listing and the name guard (`alpheus-base/images.rs`: `list`, `resolve_dir`, `is_image_name`; `is_plain_name`).
+  listing and the name guard (`alpheus-base/files/images.rs`: `list`, `resolve_dir`, `is_image_name`; `is_plain_name`).
 - `features/wallpaper/decode/mod.rs`, pure: `decode(path, sizes, under, deliver)` opens the file, refuses
   anything that is not a regular file (`fstat` of the opened file: a FIFO swapped in after the
   listing would block the thread), decodes through `png` or `jpeg-decoder` under the limits above,
