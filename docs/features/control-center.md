@@ -128,7 +128,7 @@ are in `docs/measurements.md`.
 `displays`, `appearance`, `diagnostics`, `settings`; `theme` is accepted for `appearance`, `diag` for
 `diagnostics`, `prefs` and `preferences` for `settings`; see [../cli.md](../cli.md)). `alpheus --tab diagnostics --preset <slug>` opens the Diagnostics
 tab on one journal preset, as Enter on its row would: the slugs are `errors`, `usb`, `suspend`, `oom`,
-`thermal`, `network`, `live` and `service` (`Preset::slug` in `alpheus-common/src/diagnostics/query.rs`;
+`thermal`, `network`, `live` and `service` (`Preset::slug` in `alpheus-common/src/diagnostics/query/preset.rs`;
 the Tools menu's Diagnostics entries use them). A preset without `--tab diagnostics`, or an unknown
 one, is refused (exit 2).
 
