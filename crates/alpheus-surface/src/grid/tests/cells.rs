@@ -1,9 +1,16 @@
 //! Tests of the grid: `write`, widths and truncation, blocks, zones and the style codes.
 
-use crate::grid::*;
+use crate::grid::cell::CONT;
+use crate::grid::group::Group;
+use crate::grid::group_kind::GroupKind;
+use crate::grid::hue::Hue;
+use crate::grid::style::Style;
+use crate::grid::text_width;
+use crate::grid::tint::Tint;
+use crate::grid::truncate::{truncate, truncate_middle};
 
 /// The tests need no target of their own.
-type Grid = crate::grid::Grid<()>;
+type Grid = crate::grid::cells::Grid<()>;
 
 /// The ring's removal keeps the row's nudge.
 #[test]

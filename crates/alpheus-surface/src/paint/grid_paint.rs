@@ -1,11 +1,13 @@
 //! `Fonts` painting a flat grid and a boxed surface: the lock's two drawings and the bar's `flat`.
 
 use super::boxes::BoxPieces;
-use super::color;
+use super::color::color;
 use super::plot::plot;
 use super::shapes::{paint_shapes, row_y};
-use crate::boxed::{Boxed, Edge};
-use crate::grid::{Grid, Tint};
+use crate::boxed::content::Boxed;
+use crate::boxed::edge::Edge;
+use crate::grid::cells::Grid;
+use crate::grid::tint::Tint;
 use alpheus_common::theme::Roles;
 use alpheus_paint::border::frame::{Frame, draw_frame};
 use alpheus_paint::border::frame_ink::FrameInk;

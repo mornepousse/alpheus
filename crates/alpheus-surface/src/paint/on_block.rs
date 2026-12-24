@@ -1,6 +1,7 @@
 //! The pills' text colours over a block's cells, and the cells whose own colours win.
 
-use crate::grid::{Style, Tint};
+use crate::grid::style::Style;
+use crate::grid::tint::Tint;
 use alpheus_common::theme::Rgb;
 
 /// The pills text colours over the cells [start, end) of one block: `ink` for normal text, `muted`
@@ -24,7 +25,7 @@ pub fn in_state(s: Style) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::grid::Hue;
+    use crate::grid::hue::Hue;
 
     /// Warn, error, urgent and attention (rendered as ERROR) win over the pill's ink, and
     /// so does any cell carrying its own background (the active workspace).

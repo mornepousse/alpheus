@@ -1,7 +1,7 @@
 //! A rounded shape under a rectangle of cells, drawn in pixels before the cells.
 
-use super::ShapeKind;
-use crate::grid::Tint;
+use super::shape_kind::ShapeKind;
+use crate::grid::tint::Tint;
 
 /// A rounded shape under a rectangle of cells of a `Boxed` (in its own coordinates, after `boxed`
 /// drops the ring: set it after calling `boxed`, as a `Graph`), drawn in pixels by the painter

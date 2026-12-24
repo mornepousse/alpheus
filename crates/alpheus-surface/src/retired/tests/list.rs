@@ -1,6 +1,7 @@
 //! Tests of the retired list, on a real loop: the hazard and the drain.
 
-use crate::retired::*;
+use crate::retired::list::Retired;
+use crate::retired::shared::Shared;
 use smithay_client_toolkit::reexports::calloop::ping::{PingSource, make_ping};
 use smithay_client_toolkit::reexports::calloop::{
     EventLoop, EventSource, LoopHandle, Poll, PostAction, Readiness, RegistrationToken, Token, TokenFactory,

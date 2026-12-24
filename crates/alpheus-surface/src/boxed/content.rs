@@ -3,7 +3,8 @@
 use crate::boxed::edge::Edge;
 use crate::boxed::graph::Graph;
 use crate::boxed::shape::Shape;
-use crate::grid::{CONT, Grid};
+use crate::grid::cell::CONT;
+use crate::grid::cells::Grid;
 
 /// A boxed surface's content: rows of cells, with the lines the painter draws in pixels between them
 /// (`Painter::paint_boxed`). The frame itself (a 1 px stroke at the surface edge, rounded corners) and
@@ -96,10 +97,10 @@ pub fn padded<T>(content: &[Grid<T>]) -> Boxed<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::grid::Style;
+    use crate::grid::style::Style;
 
     /// The tests need no target of their own.
-    type Grid = crate::grid::Grid<()>;
+    type Grid = crate::grid::cells::Grid<()>;
 
     fn row_of(text: &str, columns: u16) -> Grid {
         let mut g = Grid::empty(columns);

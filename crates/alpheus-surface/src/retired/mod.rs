@@ -8,11 +8,8 @@
 //!
 //! See: docs/decisions.md ("A released keyboard is retired, then dropped after the dispatch").
 
-mod list;
+pub mod list;
 mod shared;
-
-pub use list::Retired;
-pub use shared::Shared;
 
 #[cfg(test)]
 mod tests;

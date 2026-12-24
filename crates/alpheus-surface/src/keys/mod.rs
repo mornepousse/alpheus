@@ -10,15 +10,10 @@
 //!
 //! See: docs/features/launcher.md, docs/features/notes.md and docs/features/quick-settings.md.
 
-mod composing;
-mod key;
-mod mods;
-mod translate;
-
-pub use composing::Composing;
-pub use key::{KEY_1, KEY_9, Key};
-pub use mods::Mods;
-pub use translate::translate;
+pub mod composing;
+pub mod key;
+pub mod mods;
+pub mod translate;
 
 #[cfg(test)]
 mod tests;

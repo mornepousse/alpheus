@@ -1,6 +1,6 @@
 //! A graph over a rectangle of cells, drawn in pixels.
 
-use super::Series;
+use super::series::Series;
 
 /// A graph over a rectangle of cells of a `Boxed` (in its own coordinates, after `boxed` drops
 /// the ring: set it after calling `boxed`), drawn in pixels by the painter.

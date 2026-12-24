@@ -1,10 +1,16 @@
 //! What a flat grid and a boxed surface add to the cell loops: the flat backgrounds, a shape's
 //! corners and glyph, and a box's own glyph rows.
 
+use super::color::color;
+use super::on_block::OnBlock;
+use super::pieces::Pieces;
+use super::round::{fitted_radius, round_block};
 use super::shapes::{covers, shape_fill};
-use super::{OnBlock, Pieces, color, fitted_radius, round_block};
-use crate::boxed::{Boxed, ShapeKind};
-use crate::grid::{CONT, Grid, Tint};
+use crate::boxed::content::Boxed;
+use crate::boxed::shape_kind::ShapeKind;
+use crate::grid::cell::CONT;
+use crate::grid::cells::Grid;
+use crate::grid::tint::Tint;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::border::frame::CHIP_INSET;
 use alpheus_paint::fonts::{Fonts, MAX_CACHE};
@@ -87,8 +93,8 @@ impl BoxPieces for Fonts {
 
     fn flat_backgrounds<T>(&self, grid: &Grid<T>, roles: &Roles, base: Rgb, px: &mut [u8], width: u32, height: u32, x0: u32) {
         self.fill_cells(grid, px, width, height, x0, |_, c| match c.style.bg {
-            Tint::Bg => super::Fill::None,
-            bg => super::Fill::Whole(color(roles, base, bg)),
+            Tint::Bg => super::fill::Fill::None,
+            bg => super::fill::Fill::Whole(color(roles, base, bg)),
         });
     }
 

@@ -1,6 +1,7 @@
 //! A tint resolved to its colour in the theme's roles.
 
-use crate::grid::{Hue, Tint};
+use crate::grid::hue::Hue;
+use crate::grid::tint::Tint;
 use alpheus_common::theme::{Rgb, Roles};
 
 /// A tint's colour on a surface whose own background is `base` (`Tint::Bg`). The painter picks the

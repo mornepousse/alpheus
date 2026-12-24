@@ -1,7 +1,7 @@
 //! A graph's series in pixels: whole-pixel columns that tile the width exactly at any scale.
 
-use super::color;
-use crate::boxed::Graph;
+use super::color::color;
+use crate::boxed::graph::Graph;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::pixels::{mix, rect};
 

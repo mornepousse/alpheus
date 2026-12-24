@@ -2,9 +2,12 @@
 //! painter and the hit test share to place a row, a shape edge or a separator.
 
 use super::boxes::BoxPieces;
-use super::color;
-use crate::boxed::{Boxed, Shape, ShapeKind};
-use crate::grid::{Hue, Tint};
+use super::color::color;
+use crate::boxed::content::Boxed;
+use crate::boxed::shape::Shape;
+use crate::boxed::shape_kind::ShapeKind;
+use crate::grid::hue::Hue;
+use crate::grid::tint::Tint;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::border::frame::{CHIP_INSET, Frame};
 use alpheus_paint::fonts::Fonts;

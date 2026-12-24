@@ -1,6 +1,6 @@
 //! What a `Shape` is, which sets its fill and its corners.
 
-use crate::grid::Tint;
+use crate::grid::tint::Tint;
 
 /// What a `Shape` is, which sets its fill and its corners (`Fonts::paint_boxed`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

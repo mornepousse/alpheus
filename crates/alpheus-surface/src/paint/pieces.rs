@@ -3,7 +3,10 @@
 //! The one loop under every look: the bar's blocks, the flat bar, a box's rows. What a cell's
 //! background is, is the caller's closure; this file only walks the cells and places them.
 
-use crate::grid::{CONT, Cell, Grid, Style, Tint};
+use crate::grid::cell::{CONT, Cell};
+use crate::grid::cells::Grid;
+use crate::grid::style::Style;
+use crate::grid::tint::Tint;
 use crate::paint::color::color;
 use crate::paint::fill::Fill;
 use crate::paint::on_block::{OnBlock, in_state};

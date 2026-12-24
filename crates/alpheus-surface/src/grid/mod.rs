@@ -17,26 +17,17 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/bar.md, docs/features/themes.md (the
 //! roles, the hues and the blocks).
 
-mod cell;
-mod cells;
-mod group;
-mod group_kind;
-mod hue;
-mod style;
-mod tint;
-mod truncate;
-mod zone;
+pub mod cell;
+pub mod cells;
+pub mod group;
+pub mod group_kind;
+pub mod hue;
+pub mod style;
+pub mod tint;
+pub mod truncate;
+pub mod zone;
 
 pub use alpheus_base::width::{char_width, text_width};
-pub use cell::{CONT, Cell};
-pub use cells::Grid;
-pub use group::Group;
-pub use group_kind::GroupKind;
-pub use hue::Hue;
-pub use style::Style;
-pub use tint::Tint;
-pub use truncate::{truncate, truncate_middle};
-pub use zone::Zone;
 
 #[cfg(test)]
 mod tests;

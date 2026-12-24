@@ -1,6 +1,7 @@
 //! Tests of the keys: keysyms in, `Key` out.
 
-use crate::keys::*;
+use crate::keys::key::Key;
+use crate::keys::mods::Mods;
 use xkeysym::{Keysym, key};
 
 const NONE: Mods = Mods { ctrl: false, shift: false, alt: false, logo: false };
@@ -13,7 +14,7 @@ fn sym(raw: u32) -> Keysym {
 
 /// `translate` for a key whose position does not matter.
 fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<Key> {
-    crate::keys::translate(sym, utf8, mods, 0)
+    crate::keys::translate::translate(sym, utf8, mods, 0)
 }
 
 #[test]
@@ -41,7 +42,7 @@ fn the_new_ctrl_keys() {
 fn alt_digits_follow_the_key_position() {
     // SCTK's `raw_code` is the evdev code (KEY_1 = 2 ... KEY_9 = 10), as the notepad's tests pin.
     let alt = Mods { alt: true, ..NONE };
-    let at = |s, code, m| crate::keys::translate(s, None, m, code);
+    let at = |s, code, m| crate::keys::translate::translate(s, None, m, code);
     assert_eq!(at(sym(key::ampersand), 2, alt), Some(Key::Alt(1)), "AZERTY's & is the 1 key");
     assert_eq!(at(sym(key::_9), 10, alt), Some(Key::Alt(9)));
     assert_eq!(at(sym(key::_0), 11, alt), None, "0 is not a row");

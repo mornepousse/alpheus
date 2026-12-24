@@ -6,16 +6,9 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core").
 
-mod content;
-mod edge;
-mod graph;
-mod series;
-mod shape;
-mod shape_kind;
-
-pub use content::{Boxed, boxed, padded};
-pub use edge::Edge;
-pub use graph::Graph;
-pub use series::Series;
-pub use shape::Shape;
-pub use shape_kind::ShapeKind;
+pub mod content;
+pub mod edge;
+pub mod graph;
+pub mod series;
+pub mod shape;
+pub mod shape_kind;

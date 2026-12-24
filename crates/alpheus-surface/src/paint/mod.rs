@@ -12,23 +12,14 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/themes.md (the roles and the hues).
 
 mod boxes;
-mod color;
-mod fill;
-mod grid_paint;
-mod on_block;
-mod pieces;
-mod plot;
-mod round;
-mod shapes;
-
-pub use color::color;
-pub use fill::Fill;
-pub use grid_paint::GridPaint;
-pub use on_block::{OnBlock, in_state};
-pub use pieces::{Pieces, underlined};
-pub use plot::{BODY_ALPHA, plot};
-pub use round::{CLEAR, Px, fitted_radius, over, round_block, round_corners};
-pub use shapes::{CARD_RADIUS, OFF_TRACK_ALPHA, row_y};
+pub mod color;
+pub mod fill;
+pub mod grid_paint;
+pub mod on_block;
+pub mod pieces;
+pub mod plot;
+pub mod round;
+pub mod shapes;
 
 #[cfg(test)]
 mod tests;
