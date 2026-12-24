@@ -45,7 +45,7 @@ use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::SourceConfig};
 use alpheus_config::panels::quick_config::{PowerEntryConfig, QuickConfig};
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
-use alpheus_launcher::{matching::mode::Mode, run::Launch, run::perform};
+use alpheus_launcher::{matching::mode::Mode, run::launch::Launch, run::perform::perform};
 use alpheus_launcher_kit::desktop::{desktop_action::DesktopAction, desktop_entry::DesktopEntry};
 use alpheus_launcher_kit::sources::{entries::Entries, source_entry::SourceEntry};
 use alpheus_launcher_kit::{scan::catalog::Catalog, usage::history::History};
@@ -2087,7 +2087,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 let fake = FakeExecutor::new();
                 fake.ok("wl-copy", "");
                 let ctx = Launch::new(RunContext { exec: &fake, spawner, path_dirs: &copy_dirs }, None);
-                assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::Done::Close));
+                assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::done::Done::Close));
                 assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
                 assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
                 let spy = ArgvSpy::default();
@@ -2120,7 +2120,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
             let fake = FakeExecutor::new();
             fake.ok("wl-copy", "");
             let ctx = Launch::new(RunContext { exec: &fake, spawner, path_dirs: &copy_dirs }, None);
-            assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::Done::Close));
+            assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_launcher::run::done::Done::Close));
             assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
             assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
             let spy = ArgvSpy::default();

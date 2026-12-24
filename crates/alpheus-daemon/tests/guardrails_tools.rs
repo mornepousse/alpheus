@@ -256,7 +256,7 @@ fn the_tools_logs_are_fixed_words() {
         all += &code;
     }
     assert_placeholders_reached(&TOOLS_LOG_PLACEHOLDERS, &all, &["log(", "note("]);
-    let run = &files.iter().find(|(p, _)| relative_path(p) == "alpheus-launcher/run/mod.rs").expect("run.rs").1;
+    let run = &files.iter().find(|(p, _)| relative_path(p) == "alpheus-launcher/run/perform.rs").expect("run.rs").1;
     // `perform_tool`'s body in the code view: a comment can neither end it early nor pass for a log
     // call.
     let mut found = false;

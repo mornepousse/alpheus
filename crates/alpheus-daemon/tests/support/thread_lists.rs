@@ -150,7 +150,10 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-launcher/matching/",
     "alpheus-launcher/model/",
     "alpheus-launcher/queries/",
+    "alpheus-launcher/run/argv.rs",
+    "alpheus-launcher/run/done.rs",
     "alpheus-launcher/run/launch.rs",
+    "alpheus-launcher/run/mod.rs",
     "alpheus-launcher/view/",
     "alpheus-launcher-kit/symbols/mod.rs",
     "alpheus-launcher-kit/symbols/",
@@ -276,9 +279,10 @@ pub const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("alpheus-launcher/tools/read/mod.rs", "reads a tool's output on its own thread (spawn_job)"),
     ("alpheus-launcher/files/preview/loader.rs", "decodes one preview at a time on its own thread (the loader, `LOADER_THREAD`)"),
     (
-        "alpheus-launcher/run/mod.rs",
-        "runs the choice through the executor it is handed: the entry's launch, the type tool, a window's focus command (`spawn`)",
+        "alpheus-launcher/run/perform.rs",
+        "runs the choice through the executor it is handed: the entry's launch, the copy program, a window's focus command (`spawn`)",
     ),
+    ("alpheus-launcher/run/typing.rs", "runs the type tool through the executor it is handed (`spawn_with_input`)"),
     (
         "alpheus-launcher-kit/sources/capture.rs",
         "runs a source's list command through the executor it is handed (`capture`), on the scan thread",

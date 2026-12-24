@@ -6,7 +6,10 @@ use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
-use alpheus_launcher::run::{Done, Launch, perform, type_text};
+use alpheus_launcher::run::done::Done;
+use alpheus_launcher::run::launch::Launch;
+use alpheus_launcher::run::perform::perform;
+use alpheus_launcher::run::typing::type_text;
 use alpheus_launcher_kit::usage::history::History;
 use alpheus_surface::keys::Key;
 use std::path::{Path, PathBuf};
@@ -299,14 +302,19 @@ fn unfixed_logs(code: &str) -> Vec<String> {
 
 /// The log lines of the two launcher crates that format something, whole, each file with what its
 /// lines carry and why that is no private text. Any other line of the crates is one plain literal.
-const LAUNCHER_FORMATTED_LOGS: [(&str, &str, &[&str]); 4] = [
+const LAUNCHER_FORMATTED_LOGS: [(&str, &str, &[&str]); 5] = [
     (
-        "alpheus-launcher/run/mod.rs",
+        "alpheus-launcher/run/perform.rs",
         "an error's fixed word (`error_word`) and a Tools entry's index",
         &[
             "log(&format!(\"launcher history not saved ({})\", alpheus_base::log::error_word(&e)))",
             "log(&format!(\"tools: entry {i} run\"))",
         ],
+    ),
+    (
+        "alpheus-launcher/run/typing.rs",
+        "an error's fixed word (`error_word`)",
+        &["log(&format!(\"launcher history not saved ({})\", alpheus_base::log::error_word(&e)))"],
     ),
     (
         "alpheus-launcher/tools/read/mod.rs",
@@ -585,7 +593,7 @@ fn the_query_history_is_written_only_by_queries_rs() {
         }
     }
     users.sort();
-    assert_eq!(users, ["alpheus-launcher/run/mod.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
+    assert_eq!(users, ["alpheus-launcher/run/perform.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
     let q = production_code_without_comments(&file("alpheus-launcher/queries/mod.rs"));
     assert_eq!(q.matches("write_private(").count(), 1, "one write, through state_file");
     // Both loads go through `read`, the one place the file is opened.
@@ -608,7 +616,7 @@ fn the_query_history_is_written_only_by_queries_rs() {
 /// A query is never in a log line: the history logs one fixed word, and nothing formatted.
 #[test]
 fn the_query_history_logs_a_fixed_word() {
-    for name in ["alpheus-launcher/run/mod.rs", "features/launcher/surface/outcome.rs"] {
+    for name in ["alpheus-launcher/run/perform.rs", "features/launcher/surface/outcome.rs"] {
         let code = production_code_without_comments(&file(name));
         for l in log_statements(&code).into_iter().filter(|l| l.contains("queries")) {
             assert_eq!(l, "log(\"launcher queries: unwritable\")", "{name}");
@@ -618,7 +626,7 @@ fn the_query_history_logs_a_fixed_word() {
     assert!(!q.contains("log(") && !q.contains("alpheus_base::log"), "queries.rs logs nothing");
     // Nothing in the record and forget paths formats, prints or logs anything but the fixed word:
     // the query is a local there, and a `{}` or `{q}` would carry it out.
-    let run = production_code_without_comments(&file("alpheus-launcher/run/mod.rs"));
+    let run = production_code_without_comments(&file("alpheus-launcher/run/perform.rs"));
     let outcome = production_code_without_comments(&file("features/launcher/surface/outcome.rs"));
     let paths = [
         ("queries.rs", q.clone()),
