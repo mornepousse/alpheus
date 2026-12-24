@@ -251,7 +251,7 @@ id = "R-29"
 text = "Confirmation delay 0.4 to 3 s; a held key never acts twice (ovl 0.2-0.3)"
 pins = [
     "test:crates/alpheus-launcher/src/tools/nav/tests/mod.rs::a_held_enter_does_nothing_in_tools",
-    "test:crates/alpheus-launcher/src/model/tools/tests.rs::a_held_letter_space_or_slash_runs_and_types_nothing",
+    "test:crates/alpheus-launcher/src/state/launcher/tests/tools.rs::a_held_letter_space_or_slash_runs_and_types_nothing",
 ]
 
 [[rule]]

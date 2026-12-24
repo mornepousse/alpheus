@@ -2,6 +2,22 @@
 # This file's name sorts before `a-k-launcher-kit-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-i-…`).
 #
+# `state/`: the model's folder is the role `state/` and the query history a folder of it. `Launcher`, its private
+# `Identity` and the six files of `impl Launcher` that read its private fields are `state/launcher/` (their tests its
+# `tests/` folder); `Activation`, `FileAction`, `ClipEdit`, `Outcome`, `Origin` and `ActionList` each have a file of the
+# role; `state/queries/mod.rs` holds `Queries` (its tests read its private fields and stay its child) and `keeps.rs` the
+# rule on what is kept. The daemon's other features name `Launcher`, `Outcome` and `ClipEdit` through the role.
+[crates/alpheus-launcher/src/ crates/alpheus-daemon/]
+model::Launcher => state::launcher::Launcher
+model::Activation => state::activation::Activation
+model::FileAction => state::file_action::FileAction
+model::Outcome => state::outcome::Outcome
+model::Origin => state::origin::Origin
+queries:: => state::queries::
+"alpheus-launcher/queries/mod.rs" => "alpheus-launcher/state/queries/mod.rs"
+[crates/alpheus-daemon/tests/ratchets/leaf_crates.rs]
+feature("alpheus_launcher", "model") => feature("alpheus_launcher", "state")
+#
 # `run/`: `mod.rs` is a list over `argv.rs` (the four command lines), `done.rs` (`Done`), `launch.rs` (`Launch`),
 # `perform.rs` (`perform` and what it calls) and `typing.rs` (`type_text`, `type_recorded`, `HistoryAt`); the tests are
 # `run/tests/perform.rs` and `run/tests/files.rs`.
