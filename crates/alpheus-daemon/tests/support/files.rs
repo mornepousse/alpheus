@@ -314,6 +314,81 @@ pub const TIMER_STEPS: [&str; 9] = [
     "alpheus-timer/steps/power_off.rs",
 ];
 
+/// The captures' production files that log fixed words only and hold no panicking call
+/// (`the_capture_logs_fixed_words_only`): the pure half in `alpheus-captures`, the glue in the daemon.
+#[allow(dead_code)]
+pub const CAPTURES_FIXED_WORDS: [&str; 19] = [
+    "features/captures/app.rs",
+    "alpheus-captures/model/deliver/mod.rs",
+    "alpheus-captures/lib.rs",
+    "alpheus-captures/model/mod.rs",
+    "features/captures/mod.rs",
+    "alpheus-captures/model/paths/mod.rs",
+    "alpheus-captures/model/tools/mod.rs",
+    "alpheus-captures/model/record/mod.rs",
+    "alpheus-captures/model/encode.rs",
+    "alpheus-captures/model/frame/mod.rs",
+    "features/captures/lost.rs",
+    "alpheus-captures/model/pick/mod.rs",
+    "features/captures/pick_app/mod.rs",
+    "features/captures/screencopy.rs",
+    "alpheus-captures/model/select/mod.rs",
+    "features/captures/select_app/mod.rs",
+    "features/captures/select_app/open_select.rs",
+    "features/captures/select_app/select_surface.rs",
+    "features/captures/pick_app/pick_surface.rs",
+];
+
+/// The captures' production files that never log at all (`the_capture_logs_fixed_words_only`): the worker, the
+/// protocol, the encoder and the pure files.
+#[allow(dead_code)]
+pub const CAPTURES_SILENT: [&str; 15] = [
+    "alpheus-captures/model/deliver/mod.rs",
+    "alpheus-captures/lib.rs",
+    "alpheus-captures/model/mod.rs",
+    "features/captures/mod.rs",
+    "alpheus-captures/model/paths/mod.rs",
+    "features/captures/screencopy.rs",
+    "alpheus-captures/model/encode.rs",
+    "alpheus-captures/model/frame/mod.rs",
+    "features/captures/lost.rs",
+    "alpheus-captures/model/pick/mod.rs",
+    "alpheus-captures/model/tools/mod.rs",
+    "alpheus-captures/model/record/mod.rs",
+    "alpheus-captures/model/select/mod.rs",
+    "features/captures/select_app/select_surface.rs",
+    "features/captures/pick_app/pick_surface.rs",
+];
+
+/// The captures' production files that read no clock, no environment and no file, and start no thread
+/// (`the_capture_flow_and_paths_are_pure`).
+#[allow(dead_code)]
+pub const CAPTURES_PURE: [&str; 15] = [
+    "alpheus-captures/lib.rs",
+    "alpheus-captures/model/mod.rs",
+    "features/captures/mod.rs",
+    "alpheus-captures/model/paths/mod.rs",
+    "alpheus-captures/model/encode.rs",
+    "alpheus-captures/model/frame/mod.rs",
+    "features/captures/lost.rs",
+    "alpheus-captures/model/pick/mod.rs",
+    "features/captures/pick_app/mod.rs",
+    "features/captures/screencopy.rs",
+    "alpheus-captures/model/select/mod.rs",
+    "features/captures/select_app/mod.rs",
+    "features/captures/select_app/open_select.rs",
+    "features/captures/select_app/select_surface.rs",
+    "features/captures/pick_app/pick_surface.rs",
+];
+
+/// The area selector's model, which `the_selector_model_is_pure_and_cannot_panic` reads.
+#[allow(dead_code)]
+pub const CAPTURES_SELECT: [&str; 1] = ["alpheus-captures/model/select/mod.rs"];
+
+/// The colour picker's model, which `the_picker_model_is_pure_and_cannot_panic` reads.
+#[allow(dead_code)]
+pub const CAPTURES_PICK: [&str; 1] = ["alpheus-captures/model/pick/mod.rs"];
+
 /// The notification server's production files that hold no panicking call
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
 /// daemon, the server and its codec on the session bus.

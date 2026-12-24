@@ -4011,8 +4011,7 @@ fn the_hooks_are_fed_where_state_changes() {
 /// selection is arithmetic on coordinates the pointer hands in). Production code only.
 #[test]
 fn the_selector_model_is_pure_and_cannot_panic() {
-    let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "alpheus-captures/model/select/mod.rs").expect("select/mod.rs").1;
+    let t = &files::CAPTURES_SELECT.map(captures_file).concat();
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime"] {
         assert!(!production.contains(p), "{p} in alpheus-captures/model/select.rs's production code");
@@ -4922,7 +4921,7 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
 /// frame is read through `screencopy::pixel`, which answers None past its end). Production code only.
 #[test]
 fn the_picker_model_is_pure_and_cannot_panic() {
-    let t = captures_file("alpheus-captures/model/pick/mod.rs");
+    let t = files::CAPTURES_PICK.map(captures_file).concat();
     let production = production_code(&t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime", "std::fs", "std::env"]
     {

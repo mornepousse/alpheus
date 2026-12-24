@@ -242,31 +242,7 @@ fn the_selector_log_guardrail_helper_bites() {
 /// (the notice carries the file's name, the log never does).
 #[test]
 fn the_capture_logs_fixed_words_only() {
-    for name in listed(
-        "features/captures",
-        &[],
-        [
-            "features/captures/app.rs",
-            "alpheus-captures/model/deliver/mod.rs",
-            "alpheus-captures/lib.rs",
-            "alpheus-captures/model/mod.rs",
-            "features/captures/mod.rs",
-            "alpheus-captures/model/paths/mod.rs",
-            "alpheus-captures/model/tools/mod.rs",
-            "alpheus-captures/model/record/mod.rs",
-            "alpheus-captures/model/encode.rs",
-            "alpheus-captures/model/frame/mod.rs",
-            "features/captures/lost.rs",
-            "alpheus-captures/model/pick/mod.rs",
-            "features/captures/pick_app/mod.rs",
-            "features/captures/screencopy.rs",
-            "alpheus-captures/model/select/mod.rs",
-            "features/captures/select_app/mod.rs",
-            "features/captures/select_app/open_select.rs",
-            "features/captures/select_app/select_surface.rs",
-            "features/captures/pick_app/pick_surface.rs",
-        ],
-    ) {
+    for name in listed("features/captures", &[], files::CAPTURES_FIXED_WORDS) {
         let t = captures_file(name);
         let code = production_code_without_comments(&t);
         assert_eq!(selector_unfixed_log(&code), None, "{name}");
@@ -287,23 +263,7 @@ fn the_capture_logs_fixed_words_only() {
             ("features/captures/select_app/mod.rs", logs),
             ("features/captures/select_app/open_select.rs", logs),
         ],
-        [
-            "alpheus-captures/model/deliver/mod.rs",
-            "alpheus-captures/lib.rs",
-            "alpheus-captures/model/mod.rs",
-            "features/captures/mod.rs",
-            "alpheus-captures/model/paths/mod.rs",
-            "features/captures/screencopy.rs",
-            "alpheus-captures/model/encode.rs",
-            "alpheus-captures/model/frame/mod.rs",
-            "features/captures/lost.rs",
-            "alpheus-captures/model/pick/mod.rs",
-            "alpheus-captures/model/tools/mod.rs",
-            "alpheus-captures/model/record/mod.rs",
-            "alpheus-captures/model/select/mod.rs",
-            "features/captures/select_app/select_surface.rs",
-            "features/captures/pick_app/pick_surface.rs",
-        ],
+        files::CAPTURES_SILENT,
     ) {
         let code = production_code_without_comments(&captures_file(name));
         for p in ["log(", "log::", "eprintln!", "println!", "eprint!", "dbg!("] {
@@ -323,23 +283,7 @@ fn the_capture_flow_and_paths_are_pure() {
             ("alpheus-captures/model/record/mod.rs", "the recorder: it reads the file the recording leaves"),
             ("alpheus-captures/model/tools/mod.rs", "the external tools: they are judged by the files they leave"),
         ],
-        [
-            "alpheus-captures/lib.rs",
-            "alpheus-captures/model/mod.rs",
-            "features/captures/mod.rs",
-            "alpheus-captures/model/paths/mod.rs",
-            "alpheus-captures/model/encode.rs",
-            "alpheus-captures/model/frame/mod.rs",
-            "features/captures/lost.rs",
-            "alpheus-captures/model/pick/mod.rs",
-            "features/captures/pick_app/mod.rs",
-            "features/captures/screencopy.rs",
-            "alpheus-captures/model/select/mod.rs",
-            "features/captures/select_app/mod.rs",
-            "features/captures/select_app/open_select.rs",
-            "features/captures/select_app/select_surface.rs",
-            "features/captures/pick_app/pick_surface.rs",
-        ],
+        files::CAPTURES_PURE,
     ) {
         let code = production_code_without_comments(&captures_file(name));
         for p in ["Instant", "SystemTime", "std::env", "std::fs", "File::", "thread::", "Command"] {
