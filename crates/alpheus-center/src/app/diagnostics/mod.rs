@@ -22,7 +22,9 @@
 //! See: docs/features/control-center.md.
 
 use super::{App, TOAST_TTL};
-use crate::backends::{BResult, BackendError, CheckResult, PokeAnswer, UnitAction};
+use crate::backends::error::BackendError;
+use crate::backends::result::BResult;
+use crate::backends::{CheckResult, PokeAnswer, UnitAction};
 use crate::config::center::check::Check;
 use crate::diagnostics::crashes::Crash;
 use crate::diagnostics::names::valid_unit;
@@ -257,7 +259,7 @@ fn wayland_health(var: &dyn Fn(&str) -> Option<OsString>) -> WaylandHealth {
 }
 
 /// The cheap checks, read from the environment `var` gives (the process's own, in the worker).
-pub fn health(b: &crate::backends::Backends, var: &dyn Fn(&str) -> Option<OsString>) -> HealthRead {
+pub fn health(b: &crate::backends::set::Backends, var: &dyn Fn(&str) -> Option<OsString>) -> HealthRead {
     let detected = compositor::detect(var);
     let comp = detected.as_ref().map(|c| {
         let (name, v) = c.name();

@@ -2,7 +2,7 @@
 
 use crate::app::App;
 use crate::app::testing::ready_app;
-use crate::backends::BackendError;
+use crate::backends::error::BackendError;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;

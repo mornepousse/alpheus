@@ -4,7 +4,7 @@
 use crate::app::App;
 use crate::app::diagnostics::DiagItem;
 use crate::app::testing::diag_app;
-use crate::backends::BackendError;
+use crate::backends::error::BackendError;
 use crate::diagnostics::analyze::Blame;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;

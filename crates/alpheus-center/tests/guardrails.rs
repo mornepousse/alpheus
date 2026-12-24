@@ -3,7 +3,8 @@
 //! nothing touches turning displays off.
 
 use alpheus_center::app::settings::SettingsOp;
-use alpheus_center::backends::{Backends, NodeRef, PowerAction, WifiEnterOwned};
+use alpheus_center::backends::set::Backends;
+use alpheus_center::backends::{NodeRef, PowerAction, WifiEnterOwned};
 use alpheus_center::displays::plan::Plan;
 use alpheus_center::displays::step::Step;
 use alpheus_center::exec::fake::FakeExecutor;

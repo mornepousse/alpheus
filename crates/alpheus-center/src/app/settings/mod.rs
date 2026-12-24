@@ -31,7 +31,8 @@ pub use rows::{RowView, chooser_next, row_view, step};
 pub use rules::{HINT as RULES_HINT, KEY as RULES_KEY, MAX as RULES_MAX, count as rule_count};
 
 use super::App;
-use crate::backends::{BResult, SettingsControl, Verdict, daemon::NOT_RUNNING};
+use crate::backends::result::BResult;
+use crate::backends::{SettingsControl, Verdict, daemon::NOT_RUNNING};
 use crate::run::worker::op::Op;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;

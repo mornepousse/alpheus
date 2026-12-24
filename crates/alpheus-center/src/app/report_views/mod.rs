@@ -15,7 +15,7 @@
 
 use super::App;
 use super::diagnostics::View;
-use crate::backends::BResult;
+use crate::backends::result::BResult;
 use crate::diagnostics::analyze::Blame;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;

@@ -1,7 +1,7 @@
 //! The Bluetooth backend's power and connect: the exact `rfkill` and `bluetoothctl` lines.
 
-use super::super::BackendError;
 use super::*;
+use crate::backends::error::BackendError;
 use crate::exec::fake::FakeExecutor;
 use crate::exec::{Executor, Output};
 

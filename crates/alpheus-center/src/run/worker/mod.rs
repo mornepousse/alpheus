@@ -34,7 +34,7 @@ pub mod request;
 pub mod update;
 
 use crate::app::settings::{self};
-use crate::backends::Backends;
+use crate::backends::set::Backends;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::env::{Env, empty_env};

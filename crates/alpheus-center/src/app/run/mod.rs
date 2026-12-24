@@ -19,7 +19,8 @@
 
 use super::App;
 use super::diagnostics::DiagItem;
-use crate::backends::{Backends, Displays, SessionCommands};
+use crate::backends::set::Backends;
+use crate::backends::{Displays, SessionCommands};
 use crate::config::center::Config;
 use crate::diagnostics::query::preset::Preset;
 use crate::displays::profiles;
@@ -540,7 +541,7 @@ mod tests {
         let bin = alpheus_common::temp_path::TempPath::dir("run-backends-session-bin");
         std::fs::write(bin.join("session-logout"), "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(bin.join("session-logout"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-        let path: alpheus_common::backends::Env = Arc::new({
+        let path: alpheus_common::backends::env::Env = Arc::new({
             let p = bin.as_os_str().to_owned();
             move |k| (k == "PATH").then(|| p.clone())
         });

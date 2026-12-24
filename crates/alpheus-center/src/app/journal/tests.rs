@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::app::diagnostics::DiagItem;
-use crate::backends::BackendError;
+use crate::backends::error::BackendError;
 use crate::config::center::Config;
 use crate::diagnostics::query::priority::Priority;
 use crate::input::keymap::Keymap;

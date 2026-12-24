@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::app::testing::ready_app;
-use crate::backends::BackendError;
 use crate::backends::battery::testing::FakeBattery;
+use crate::backends::error::BackendError;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::fetch::fetch;
 use crate::run::worker::op::Op;
@@ -93,7 +93,7 @@ fn a_refused_press_shows_the_daemons_words_and_reads_again() {
 #[test]
 fn the_worker_reads_and_asks_through_the_daemon_client() {
     let f = Arc::new(crate::exec::fake::FakeExecutor::new());
-    let mut b = crate::backends::Backends::system_isolated(f, std::env::temp_dir().join("alpheus-power-no-flag"));
+    let mut b = crate::backends::set::Backends::system_isolated(f, std::env::temp_dir().join("alpheus-power-no-flag"));
     let fake = Arc::new(FakeBattery::new(Ok(info(true, false))));
     b.battery = fake.clone();
     assert_eq!(fetch(&b, Domain::Battery), Update::Battery(Ok(info(true, false))));
@@ -147,7 +147,7 @@ mod rows {
         let f = Arc::new(crate::exec::fake::FakeExecutor::new());
         f.ok("example-wipe", "");
         f.ok("example-backup --now", "");
-        let mut b = crate::backends::Backends::system_isolated(f.clone(), std::env::temp_dir().join("alpheus-power-no-flag"));
+        let mut b = crate::backends::set::Backends::system_isolated(f.clone(), std::env::temp_dir().join("alpheus-power-no-flag"));
         // The row's program is looked up before it starts: an executable of that name on a $PATH.
         let bin = alpheus_common::temp_path::TempPath::dir("center-power-bin");
         for program in ["example-wipe", "example-backup"] {

@@ -4,7 +4,8 @@
 
 use super::*;
 use crate::app::testing::ready_app;
-use crate::backends::{Backends, DaemonPoke};
+use crate::backends::DaemonPoke;
+use crate::backends::set::Backends;
 use crate::config::center::Config;
 use crate::diagnostics::query::preset::Preset;
 use crate::diagnostics::query::scope::Scope;

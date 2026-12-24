@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::app::testing::ready_app;
-use crate::backends::Backends;
+use crate::backends::set::Backends;
 use crate::exec::fake::FakeExecutor;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::fetch::fetch;

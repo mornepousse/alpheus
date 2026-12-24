@@ -1,5 +1,6 @@
 //! Tests of the client of the daemon's `battery` verbs.
 
+use crate::backends::battery::client::DaemonBattery;
 use crate::backends::battery::*;
 use crate::backends::daemon::{NOT_RUNNING, OLDER, UNEXPECTED, serve};
 use crate::launcher_ipc::{Reply, Request};

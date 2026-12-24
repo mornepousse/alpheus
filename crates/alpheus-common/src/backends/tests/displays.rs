@@ -1,6 +1,7 @@
 //! Tests of the client of the daemon's `outputs` verbs.
 
 use crate::backends::daemon::UNEXPECTED;
+use crate::backends::displays::client::DaemonDisplays;
 use crate::backends::displays::*;
 use crate::displays::step::Step;
 use crate::displays::testing::*;

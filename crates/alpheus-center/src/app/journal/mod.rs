@@ -16,7 +16,8 @@
 
 use super::App;
 use super::diagnostics::View;
-use crate::backends::{BResult, JournalRead};
+use crate::backends::JournalRead;
+use crate::backends::result::BResult;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::JournalQuery;
 use crate::diagnostics::query::preset::Preset;

@@ -4,7 +4,7 @@
 
 use super::testing::*;
 use super::*;
-use crate::backends::BackendError;
+use crate::backends::error::BackendError;
 use crate::state::intent::command::palette_entries;
 use crate::state::overlay::palette::Palette;
 use crate::ui::hit_map::HitMap;

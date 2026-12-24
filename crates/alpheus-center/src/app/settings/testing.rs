@@ -4,7 +4,7 @@
 use super::SettingsTab;
 use crate::app::App;
 use crate::app::testing::ready_app;
-use crate::backends::Backends;
+use crate::backends::set::Backends;
 use crate::backends::settings::FakeSettings;
 use crate::run::worker;
 use crate::run::worker::request::Request;

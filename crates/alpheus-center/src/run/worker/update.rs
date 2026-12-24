@@ -2,9 +2,8 @@
 
 use crate::app::diagnostics::HealthRead;
 use crate::app::settings::{SettingsAnswer, SettingsOp};
-use crate::backends::{
-    AudioStatus, BResult, BtDevice, BtStatus, DndState, NetStatus, PokeAnswer, Profiles, Volume, VpnProfile, WifiNetwork,
-};
+use crate::backends::result::BResult;
+use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, PokeAnswer, Profiles, Volume, VpnProfile, WifiNetwork};
 use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::units::FailedUnit;
 use crate::displays::wire::Snapshot;

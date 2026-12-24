@@ -1,6 +1,7 @@
 //! Tests of the client of the daemon's `night-light` verbs.
 
 use crate::backends::daemon::{NOT_RUNNING, OLDER, serve};
+use crate::backends::night::client::DaemonNightLight;
 use crate::backends::night::*;
 use crate::launcher_ipc::{NightSet, Reply, Request};
 use crate::temp_path::TempPath;

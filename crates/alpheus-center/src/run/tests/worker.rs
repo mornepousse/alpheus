@@ -1,7 +1,9 @@
 //! Tests of the worker (`run/worker/`): what each domain reads, what each action runs, how a burst
 //! is merged, and that the spawned thread answers every request. Fake backends, no real tool.
 
-use crate::backends::{BackendError, Backends, DndState, NodeRef, PokeAnswer, PowerAction, UnitAction};
+use crate::backends::error::BackendError;
+use crate::backends::set::Backends;
+use crate::backends::{DndState, NodeRef, PokeAnswer, PowerAction, UnitAction};
 use crate::diagnostics::query::scope::Scope;
 use crate::displays::plan::Plan;
 use crate::displays::wire::Snapshot;

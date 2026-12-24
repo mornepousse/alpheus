@@ -1,7 +1,9 @@
 //! Tests of the client of the daemon's `settings` verbs.
 
-use crate::backends::BackendError;
 use crate::backends::daemon::{NOT_RUNNING, OLDER, UNEXPECTED, serve};
+use crate::backends::error::BackendError;
+use crate::backends::settings::client::DaemonSettings;
+use crate::backends::settings::verdict::Verdict;
 use crate::backends::settings::*;
 use crate::launcher_ipc::{Reply, Request, SettingsVerb};
 use crate::settings::keys;

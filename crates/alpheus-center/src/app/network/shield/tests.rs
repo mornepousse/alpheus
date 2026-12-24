@@ -89,7 +89,7 @@ fn a_read_of_shield_fills_the_data_and_a_pending_action_holds_it_back() {
     let mut a = ready_app();
     a.on_update(Update::Shield(Ok(ShieldBody::Off)), Instant::now());
     assert_eq!(a.data.shield, Loadable::Ready(ShieldBody::Off));
-    a.on_update(Update::Shield(Err(crate::backends::BackendError::Daemon(NOT_CONFIGURED.into()))), Instant::now());
+    a.on_update(Update::Shield(Err(crate::backends::error::BackendError::Daemon(NOT_CONFIGURED.into()))), Instant::now());
     assert_eq!(a.data.shield, Loadable::Failed(NOT_CONFIGURED.into()));
     // An action in flight: a read that arrives meanwhile is stale and dropped.
     a.go_tab(Tab::Network, Instant::now());

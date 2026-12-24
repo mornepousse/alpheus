@@ -22,7 +22,7 @@
 //! docs/features/control-center.md.
 
 use super::App;
-use crate::backends::{BResult, BackendError};
+use crate::backends::result::BResult;
 use crate::displays::geometry::{Align, GeoError, Placement, Relation, Screen, deduce, logical_size, resolve};
 use crate::displays::mode::Mode;
 use crate::displays::output::{Output, active_count, short_names};
@@ -304,7 +304,7 @@ impl App {
             }
             (Op::KeepDisplays, Ok(())) => self.inform("Displays: settings kept", now),
             // The daemon restarted: the trial it held is gone, nothing to keep or roll back.
-            (Op::KeepDisplays | Op::RevertDisplays, Err(BackendError::Daemon(e))) if e == NO_TRIAL => {
+            (Op::KeepDisplays | Op::RevertDisplays, Err(crate::backends::error::BackendError::Daemon(e))) if e == NO_TRIAL => {
                 self.inform("Displays: the daemon restarted; its trial ended", now);
             }
             (op, Err(e)) => {
