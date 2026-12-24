@@ -1,6 +1,7 @@
 //! Tests of the Tools menu's wiring (`app.rs`): the catalog's context, the argv of a tab and of a
 //! built-in, the spawn scope, and the reader's schedule. Every program is a fake; no `App`.
 
+use super::commands::tab_argv;
 use super::*;
 use alpheus_bar::launch::run::{self, RunContext, launch};
 use alpheus_common::compositor::Compositor;
@@ -10,6 +11,8 @@ use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
 use alpheus_common::scope::Spawner;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
+use alpheus_config::panels::quick_config::QuickConfig;
+use alpheus_config::panels::toggle::Toggle;
 use alpheus_launcher::tools::binds::dialect::Dialect;
 use alpheus_launcher::tools::binds::files::Files;
 use alpheus_launcher::tools::catalog::Catalog;

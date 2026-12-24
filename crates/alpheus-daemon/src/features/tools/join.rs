@@ -17,6 +17,10 @@ use alpheus_launcher::tools::catalog::clip::Clip;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
 
+/// The control center tab of the diagnostics page, if this build has one: the slug `alpheus --tab`
+/// accepts. `None` would hide the row.
+pub const DIAGNOSTICS_TAB: Option<&str> = Some("diagnostics");
+
 /// Whether the clipboard history can be opened: `[clipboard] enabled` and a data-control
 /// protocol bound.
 pub fn clipboard_available(app: &App) -> bool {
@@ -44,7 +48,3 @@ pub fn open_clipboard(app: &mut App, qh: &QueueHandle<App>) {
 pub fn shield_available(app: &App) -> bool {
     app.shield.is_some() && app.quick_enabled()
 }
-
-/// The control center tab of the diagnostics page, if this build has one: the slug `alpheus --tab`
-/// accepts. `None` would hide the row.
-pub const DIAGNOSTICS_TAB: Option<&str> = Some("diagnostics");

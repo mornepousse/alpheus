@@ -4821,8 +4821,8 @@ fn the_tools_timer_is_disarmed_by_close_and_by_a_panic() {
 #[test]
 fn the_tools_glue_spawns_only_through_launch() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/tools/app/mod.rs").expect("app/mod.rs").1;
-    let code = production_code(t);
+    let glue = files.iter().filter(|(p, _)| relative_path(p).starts_with("features/tools/app/"));
+    let code: String = glue.map(|(_, t)| production_code(t)).collect();
     for forbidden in [".spawn(", ".run(", ".capture(", "Command::new", "\"sh\"", "-c\""] {
         assert!(!code.contains(forbidden), "{forbidden} in features/tools/app.rs");
     }

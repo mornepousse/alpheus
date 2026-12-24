@@ -8,6 +8,16 @@ use alpheus_launcher::tools::binds::files::Files;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+/// At most this many entries of a folder `list` gives (an include glob's): the walk reads
+/// `binds::limits::MAX_FILES` of them at most anyway.
+const MAX_LISTED: usize = 256;
+
+/// The disk, for `binds::load::load`: the Keybindings level's one read, synchronous, when it opens. A
+/// path starting with `~` (Mango's `source=~/…`) is under `home`.
+pub(crate) struct RealFiles {
+    pub(crate) home: Option<PathBuf>,
+}
+
 /// The dialect of `binds/` that reads the session's compositor: Mango and Sway; none for another
 /// (the Keybindings built-in then hides).
 pub(crate) fn binds_dialect(c: Option<&Compositor>) -> Option<Dialect> {
@@ -22,16 +32,6 @@ pub(crate) fn binds_dialect(c: Option<&Compositor>) -> Option<Dialect> {
 /// any other (or none detected).
 pub(crate) fn binds_refusal(c: Option<&Compositor>) -> Option<&'static str> {
     binds_dialect(c).is_none().then_some("no key bindings source for this compositor")
-}
-
-/// At most this many entries of a folder `list` gives (an include glob's): the walk reads
-/// `binds::limits::MAX_FILES` of them at most anyway.
-const MAX_LISTED: usize = 256;
-
-/// The disk, for `binds::load::load`: the Keybindings level's one read, synchronous, when it opens. A
-/// path starting with `~` (Mango's `source=~/…`) is under `home`.
-pub(crate) struct RealFiles {
-    pub(crate) home: Option<PathBuf>,
 }
 
 impl RealFiles {

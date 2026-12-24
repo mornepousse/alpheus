@@ -21,30 +21,20 @@ use crate::features::notify::verb as notify_verb;
 use crate::features::tools;
 use crate::startup::Mail;
 use crate::wayland::App;
-use alpheus_bar::input::actions::substitute;
 use alpheus_bar::launch::run::{self, RunContext};
-use alpheus_base::files::images::resolve_dir;
 use alpheus_base::log::write as log;
-use alpheus_common::exec::ExecError;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
 use alpheus_common::local_time::unix_secs;
 use alpheus_common::paths;
 use alpheus_common::scope::has_program;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::wallpaper::WallpaperConfig;
-use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, panels::quick_config::QuickConfig};
 use alpheus_launcher::state::Launcher;
 use alpheus_launcher::tools::catalog::Catalog;
-use alpheus_launcher::tools::catalog::builtin::Builtin;
 use alpheus_launcher::tools::catalog::builtin::builtin_action::BuiltinAction;
 use alpheus_launcher::tools::catalog::builtin::states::{drives_native_night, known_builtin_states, night_reply};
 use alpheus_launcher::tools::catalog::builtin::table::BUILTINS;
-use alpheus_launcher::tools::catalog::clip::Clip;
 use alpheus_launcher::tools::catalog::context::Context;
-use alpheus_launcher::tools::catalog::program::Program;
-use alpheus_launcher::tools::diag::scan::Scan;
-use alpheus_launcher::tools::diag::subnet::Subnet;
 use alpheus_launcher::tools::nav::counts::Counts;
 use alpheus_launcher::tools::nav::job::Job;
 use alpheus_launcher::tools::nav::state_job::StateJob;
@@ -53,201 +43,30 @@ use alpheus_launcher::tools::{binds, diag, read};
 use alpheus_launcher_kit::scan::ScanEnv;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_timer::poweroff::ShutdownChoice;
+use commands::{Commands, builtin_argv, program_state};
+use context::{Join, context, wallpaper_folder};
+use scheduler::Scheduler;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 mod binds_disk;
+pub(super) mod commands;
+mod context;
+mod scheduler;
 pub(crate) use binds_disk::{RealFiles, binds_dialect, binds_refusal, load_binds};
 
-/// The three answers of `join.rs` (the clipboard, the shield, the diagnostics tab), and whether
-/// `nmap` is on the `$PATH`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Join {
-    pub shield: bool,
-    pub clipboard: Clip,
-    pub diagnostics: bool,
-    pub nmap: bool,
-    /// The native night light is there (`[auto] night_light`, and the compositor's gamma global bound).
-    pub night: bool,
-}
-
-/// What decides which built-ins show, from the configs and what the app knows.
-pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Join) -> Context<'static> {
-    Context {
-        quick: bar.modules.contains(&ModuleId::Quick),
-        notifications: bar.modules.contains(&ModuleId::Notifications),
-        timer,
-        keep_awake: !Toggle::KeepAwake.config(&bar.quick).toggle.is_empty(),
-        night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
-        wifi_qr: false,
-        lock: !bar.quick.lock.is_empty(),
-        session: alpheus_bar::layout::segments::any_power_rows(bar),
-        shield: join.shield,
-        clipboard: join.clipboard,
-        diagnostics: join.diagnostics,
-        nmap: join.nmap,
-        usb_reset: !launcher.tools.builtin.usb_reset.is_empty(),
-        shutdown: timer && !bar.quick.poweroff.is_empty(),
-        shutdown_left: None,
-        // The captures' own answers are the daemon's, added by `tools_context`.
-        captures: false,
-        recording: false,
-        annotate: Program::Unset,
-        ocr: Program::Unset,
-        record: Program::Unset,
-        // Set by `tools_catalog` from `[wallpaper]` alone (no syscall), which sets it.
-        wallpaper: false,
-        // The session's compositor is the daemon's, added by `tools_context`.
-        binds: false,
-    }
-}
-
-/// The folder the Wallpaper built-in lists: `[wallpaper] dir`, resolved. Never a
-/// syscall on the event loop (a network folder that hangs would freeze the bar): a missing or
-/// unreadable folder is found by the `Job::Folder` on the reader thread, whose fixed note says so
-/// and whose level shows empty. None, with nothing read, while `[wallpaper]` is off.
-pub fn wallpaper_folder(w: &WallpaperConfig, home: Option<&Path>) -> Option<PathBuf> {
-    if !w.enabled() {
-        return None;
-    }
-    resolve_dir(&w.dir, home)
-}
-
-/// What the open finds of `argv`'s program (its first element): none, on `path_dirs`, or missing.
-fn program_state<'a>(argv: &'a [String], path_dirs: &[PathBuf]) -> Program<'a> {
-    match argv.first() {
-        None => Program::Unset,
-        Some(program) if has_program(path_dirs, program) => Program::Ready,
-        Some(program) => Program::Missing(program),
-    }
-}
-
-/// Whether the program of `argv` is on `path_dirs`; false for an empty argv.
-fn program_is_present(argv: &[String], path_dirs: &[PathBuf]) -> bool {
-    program_state(argv, path_dirs) == Program::Ready
-}
-
-/// The argv that opens the control center tab `slug` when `[actions] open_tab` is set: that
-/// command with `{tab}` substituted, run as given, when its program is on the open's `$PATH`; None
-/// otherwise. An empty `open_tab` is the managed window (`Builtin::center_ask`). See
-/// docs/decisions.md, "A tab opens in the managed window unless `[actions] open_tab` is set".
-pub fn tab_argv(open_tab: &[String], slug: &str, path_dirs: &[PathBuf]) -> Option<Vec<String>> {
-    if program_is_present(open_tab, path_dirs) {
-        return Some(open_tab.iter().map(|a| substitute(a, &[("{tab}", slug)])).collect());
-    }
-    None
+/// The glue's state on `App`: the question's timer and the reader's schedule.
+pub struct ToolsApp {
+    pub(crate) timer: DeadlineTimer,
+    pub(crate) scheduler: Scheduler,
+    /// Open folder's `gdbus` call while it runs (`launcher::show`): the glue that outlives the box.
+    pub(crate) show: Option<crate::features::launcher::ShowRun>,
 }
 
 /// A replayed verb's answer that says it did nothing.
 pub fn is_refusal(reply: &Reply) -> bool {
     matches!(reply, Reply::Error(_) | Reply::Busy)
-}
-
-/// What a built-in that spawns runs.
-pub struct Commands<'a> {
-    pub quick: &'a QuickConfig,
-    /// `[tools] reload`.
-    pub reload: &'a [String],
-    /// `[actions] open_tab`: empty, a tab or a preset opens the managed window.
-    pub open_tab: &'a [String],
-    /// launcher.toml's `terminal_hold`: where the diagnostics run, so `sudo` can ask there.
-    pub terminal_hold: &'a [String],
-    /// `[tools.builtin] usb_reset`.
-    pub usb_reset: &'a [String],
-    /// Where the host discovery's subnet is read.
-    pub subnet: &'a dyn Subnet,
-    /// The built-in's fixed choice, when it has one (the scan).
-    pub choice: Option<&'a str>,
-    /// What was typed for it. Never logged.
-    pub text: Option<&'a str>,
-    /// The open's `$PATH`.
-    pub path_dirs: &'a [PathBuf],
-}
-
-/// `rest` behind `terminal` (its first element's program must be on the `$PATH`); `name` is what
-/// the box says when the setting is empty.
-fn in_terminal(terminal: &[String], name: &str, rest: Vec<String>, path_dirs: &[PathBuf]) -> Result<Option<Vec<String>>, String> {
-    let Some(program) = terminal.first() else { return Err(run::failure(name, ExecError::NotFound)) };
-    if !has_program(path_dirs, program) {
-        return Err(run::failure(program, ExecError::NotFound));
-    }
-    Ok(Some(terminal.iter().cloned().chain(rest).collect()))
-}
-
-/// The scan the choice names, with the box's answers: the argv in the held terminal. Err says, in
-/// the box, what is missing: nothing is started.
-fn scan_in_terminal(c: &Commands) -> Result<Option<Vec<String>>, String> {
-    let Some(scan) = c.choice.and_then(Scan::from_label) else { return Err("the list changed: try again".to_string()) };
-    let (target, ports) = match (scan, c.text) {
-        (Scan::Ports, Some(text)) => match diag::argv::split_ports(text) {
-            Some((_, ports)) if !diag::argv::valid_ports(ports) => return Err("ports: digits, commas, dashes".to_string()),
-            Some((target, ports)) => (Some(target), Some(ports)),
-            None => return Err("type the target, then the ports".to_string()),
-        },
-        (_, text) => (text, None),
-    };
-    let subnet = if scan == Scan::HostDiscovery { c.subnet.default_v4() } else { None };
-    match diag::argv::scan_argv(scan, target, ports, subnet.as_deref()) {
-        Some(argv) => in_terminal(c.terminal_hold, "terminal_hold", argv, c.path_dirs),
-        None if scan == Scan::HostDiscovery => Err("no network".to_string()),
-        None => Err("no target".to_string()),
-    }
-}
-
-/// The command a built-in spawns (never a shell, always the configured argv or the `alpheus --tab`
-/// fallback): None for one that replays a verb instead; Err (said in the box, which stays open)
-/// when its program is not on the `$PATH`.
-pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, String> {
-    let argv: Vec<String> = match b.action {
-        BuiltinAction::Toggle(t) => t.config(c.quick).toggle.clone(),
-        BuiltinAction::Lock => c.quick.lock.clone(),
-        // Unset: the daemon starts itself again, in place (`run_builtin`).
-        BuiltinAction::Reload if c.reload.is_empty() => return Ok(None),
-        BuiltinAction::Reload => c.reload.to_vec(),
-        // A tab with `open_tab` empty (and a preset, below, always: `open_tab` takes a tab and
-        // nothing else) asks the managed window, by `run_builtin`; set: run as given.
-        BuiltinAction::Tab if c.open_tab.is_empty() => return Ok(None),
-        BuiltinAction::Tab => {
-            let slug = b.tab_slug().unwrap_or_default();
-            return match tab_argv(c.open_tab, slug, c.path_dirs) {
-                Some(argv) => Ok(Some(argv)),
-                None => Err(run::failure(c.open_tab.first().map(String::as_str).unwrap_or_default(), ExecError::NotFound)),
-            };
-        }
-        BuiltinAction::Scan => return scan_in_terminal(c),
-        BuiltinAction::WifiQr => {
-            return alpheus_quick::details::qr_argv(alpheus_common::quick_argv::qr_path(std::env::current_exe()).as_deref());
-        }
-        BuiltinAction::UsbEvents => return in_terminal(c.terminal_hold, "terminal_hold", diag::argv::usb_events_argv(), c.path_dirs),
-        BuiltinAction::UsbReset => {
-            if c.usb_reset.is_empty() {
-                return Err("nothing to run".to_string());
-            }
-            return in_terminal(c.terminal_hold, "terminal_hold", c.usb_reset.to_vec(), c.path_dirs);
-        }
-        BuiltinAction::Quick(_)
-        | BuiltinAction::Dnd
-        | BuiltinAction::Notes
-        | BuiltinAction::Timer
-        | BuiltinAction::Shutdown
-        | BuiltinAction::Clipboard
-        | BuiltinAction::Emoji
-        | BuiltinAction::Power
-        | BuiltinAction::Kill
-        | BuiltinAction::Capture(_)
-        | BuiltinAction::Wallpaper
-        | BuiltinAction::Binds
-        | BuiltinAction::Popup(_)
-        | BuiltinAction::Preset(_) => return Ok(None),
-    };
-    let Some(program) = argv.first() else { return Err("nothing to run".to_string()) };
-    if !has_program(c.path_dirs, program) {
-        return Err(run::failure(program, ExecError::NotFound));
-    }
-    Ok(Some(argv))
 }
 
 /// Starts `argv` for a built-in in its own scope when `runtime_dir` has systemd's private socket,
@@ -261,98 +80,6 @@ pub fn spawn_builtin(
 ) -> Result<(), String> {
     let ctx = RunContext { exec, spawner: run::spawner(runtime_dir), path_dirs };
     run::launch(&ctx, argv)
-}
-
-/// The reader's schedule: one job at a time, a waiting choices read first (it is what the person
-/// is looking at), the unread states behind it. A job belongs to an open (`generation`); one whose
-/// open is gone is never started (a state command is the user's), and any last delivery, stale
-/// ones too, frees the slot.
-pub struct Scheduler {
-    running: bool,
-    choices: Option<(u64, Job)>,
-    states: Option<(u64, Job)>,
-    /// Raised while a choices read waits behind a running job: the states read stops after its
-    /// current entry. Lowered each time a job starts.
-    pub preempt: Arc<AtomicBool>,
-}
-
-impl Scheduler {
-    pub fn new() -> Scheduler {
-        Scheduler { running: false, choices: None, states: None, preempt: Arc::new(AtomicBool::new(false)) }
-    }
-
-    /// Queues `job` for open `generation`; the job to start now, if the reader is free.
-    pub fn offer(&mut self, generation: u64, job: Job, current: Option<u64>) -> Option<(u64, Job)> {
-        match job {
-            Job::Choices { .. } | Job::Folder { .. } => {
-                if self.running {
-                    self.preempt.store(true, Ordering::Release);
-                }
-                self.choices = Some((generation, job));
-            }
-            Job::States(..) => self.states = Some((generation, job)),
-        }
-        self.next(current)
-    }
-
-    /// The open is gone (closed or failed): a running states read stops after its current entry,
-    /// so a dead menu's user `state` commands do not go on.
-    pub fn stop(&self) {
-        self.preempt.store(true, Ordering::Release);
-    }
-
-    /// The states a preempted read left, behind whatever waits (nothing when the open is gone).
-    pub fn resume(&mut self, generation: u64, unread: Vec<StateJob>, counts: Counts, current: Option<u64>) {
-        if !unread.is_empty() && current == Some(generation) {
-            self.states = Some((generation, Job::States(unread, counts)));
-        }
-    }
-
-    /// A last delivery arrived (or a start failed): the slot is free; the job to start next.
-    pub fn finished(&mut self, current: Option<u64>) -> Option<(u64, Job)> {
-        self.running = false;
-        self.next(current)
-    }
-
-    fn next(&mut self, current: Option<u64>) -> Option<(u64, Job)> {
-        if self.running {
-            return None;
-        }
-        // What belongs to another open is dropped here, not kept for a later one.
-        let (choices, states) = (of_open(self.choices.take(), current), of_open(self.states.take(), current));
-        let (job, rest) = match choices {
-            Some(c) => (Some(c), states),
-            None => (states, None),
-        };
-        self.states = rest;
-        if job.is_some() {
-            self.preempt.store(false, Ordering::Release);
-            self.running = true;
-        }
-        job
-    }
-}
-
-/// `job` if it belongs to the open `current`, else None.
-fn of_open(job: Option<(u64, Job)>, current: Option<u64>) -> Option<(u64, Job)> {
-    match job {
-        Some((generation, job)) if Some(generation) == current => Some((generation, job)),
-        _ => None,
-    }
-}
-
-impl Default for Scheduler {
-    fn default() -> Self {
-        Scheduler::new()
-    }
-}
-
-/// The glue's state on `App`: the question's timer and the reader's schedule.
-pub struct ToolsApp {
-    pub(crate) timer: DeadlineTimer,
-    pub(crate) scheduler: Scheduler,
-    /// Open folder's `gdbus` call while it runs (`launcher::show`): the glue that outlives the box.
-    pub(crate) show: Option<crate::features::launcher::ShowRun>,
 }
 
 impl ToolsApp {
