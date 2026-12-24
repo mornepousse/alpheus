@@ -3,6 +3,7 @@
 //! `Frame` is what a boxed surface (popup, launcher, bubble, the control center) keeps between its
 //! edge and its rows; `draw_frame` strokes it with anti-aliased rounded corners.
 
+use crate::border::ink::Ink;
 use crate::pixels::rect;
 use alpheus_common::theme::Rgb;
 
@@ -13,27 +14,6 @@ const FRAME_SIDE: u32 = 4;
 const FRAME_RADIUS: u32 = 6;
 /// Logical px between a chip or a switch's track and the top and bottom of its rows.
 pub const CHIP_INSET: u32 = 2;
-
-/// Pixels between a row's edges and the ink of a capital letter in it: what `Frame::new`
-/// measures the visible margin from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Ink {
-    /// Left of the cell to the first inked column.
-    pub left: u32,
-    /// Top of the row to the first inked line.
-    pub top: u32,
-    /// Last inked line to the bottom of the row.
-    pub bottom: u32,
-}
-
-/// The colour of a boxed surface's frame: the border (popups, the launcher, a bubble), or `urgent`
-/// for a critical notification's bubble. Separators and the divider always
-/// keep the border.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FrameInk {
-    Border,
-    Urgent,
-}
 
 /// The pixel frame of a boxed surface (popups, the launcher), physical px: a `stroke` thick line
 /// along the surface's edge with `radius` rounded corners, and the room between it and the
