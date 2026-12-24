@@ -31,7 +31,7 @@ use alpheus_sources::sound::headset::Headset;
 use alpheus_sources::sound::headset_mode::HeadsetMode;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// Every command the panel can build — every key on every row (twice: the

@@ -22,7 +22,8 @@ pub mod needs;
 pub mod row;
 pub mod table;
 
-use crate::layout::grid::{GroupKind, Hue};
+use crate::layout::grid::group_kind::GroupKind;
+use crate::layout::grid::hue::Hue;
 use crate::layout::segment::Segment;
 use crate::state::bar::Bar;
 use alpheus_config::bar::{module_id::ModuleId, needs::Needs};

@@ -7,7 +7,7 @@ use crate::panel::focus::Focus;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_common::dnd::choices::DndChoice;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::Instant;
 
 #[test]

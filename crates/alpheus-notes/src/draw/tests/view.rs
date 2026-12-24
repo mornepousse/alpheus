@@ -6,11 +6,13 @@ use crate::edit::motion::Motion;
 use crate::edit::notes::Notes;
 use crate::edit::refusal::Refusal;
 use crate::tabs::list::Tabs;
-use alpheus_bar::layout::grid::{Grid, Hue, Style};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::hue::Hue;
+use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::widgets::boxed::Boxed;
 
 fn text_of(g: &Grid) -> String {
-    g.cells().iter().filter(|c| c.ch != alpheus_bar::layout::grid::CONT).map(|c| c.ch).collect()
+    g.cells().iter().filter(|c| c.ch != alpheus_bar::layout::grid::cell::CONT).map(|c| c.ch).collect()
 }
 
 fn notes(text: &str) -> (Notes, NotesLayout) {

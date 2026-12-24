@@ -4,8 +4,8 @@
 //! See: docs/features/notes.md
 
 use crate::edit::motion::Motion;
-use alpheus_surface::keys::Mods;
-use alpheus_surface::keys::{KEY_1, KEY_9};
+use alpheus_surface::keys::key::{KEY_1, KEY_9};
+use alpheus_surface::keys::mods::Mods;
 use xkeysym::{Keysym, key};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

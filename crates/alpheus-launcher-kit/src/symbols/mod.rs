@@ -12,4 +12,3 @@ mod tables;
 #[cfg(test)]
 mod tests;
 pub mod tone;
-

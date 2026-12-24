@@ -12,13 +12,15 @@ use crate::panel::quick::{FAILED_TAG, RUNNING_TAG, moved, nav};
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm;
-use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::truncate::truncate;
+use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::network::vpn::vpn_kind::VpnKind;
 use alpheus_sources::network::vpn::vpn_profile::VpnProfile;
 use alpheus_sources::network::vpn::vpn_scope::VpnScope;
 use alpheus_sources::network::vpn::vpn_state::VpnState;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::time::Instant;
 

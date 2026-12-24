@@ -16,7 +16,9 @@
 //!
 //! See: docs/features/tray.md ("Tooltips"), docs/features/bar.md.
 
-use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::truncate::truncate;
+use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::modules::row::ModuleRow as _;
 use alpheus_base::text::clean;

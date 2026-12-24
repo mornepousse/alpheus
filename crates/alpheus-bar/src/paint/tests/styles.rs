@@ -3,7 +3,7 @@
 
 use super::super::*;
 use super::bar_shapes::{Painted, background, fonts, powerline_groups, split_grid, two_blocks};
-use crate::layout::grid::Hue;
+use crate::layout::grid::hue::Hue;
 use crate::layout::placement::Placement;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};

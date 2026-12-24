@@ -13,7 +13,7 @@ use alpheus_launcher::state::activation::Activation;
 use alpheus_launcher::state::launcher::Launcher;
 use alpheus_launcher::state::outcome::Outcome;
 use alpheus_launcher_kit::usage::history::History;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::path::{Path, PathBuf};
 
 #[path = "support/code.rs"]

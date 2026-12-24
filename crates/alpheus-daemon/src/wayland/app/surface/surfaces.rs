@@ -6,8 +6,11 @@
 use super::placing::{self, still_placing};
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::placement::band_inset;
+use alpheus_bar::paint;
+use alpheus_bar::paint::background::Background;
+use alpheus_bar::paint::bar_geometry::BarGeometry;
 use alpheus_bar::paint::painter::BarPaint;
-use alpheus_bar::paint::{self, Background, BarGeometry, Rect};
+use alpheus_bar::paint::rect::Rect;
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::theme::settings::ThemeSettings;
 use smithay_client_toolkit::compositor::Region;
@@ -156,7 +159,7 @@ impl App {
             split: grid.split(),
             centred: grid.centred(),
         };
-        paint::opaque_rects(bar.style, grid.groups(), &geometry, opaque_scratch);
+        paint::bar_geometry::opaque_rects(bar.style, grid.groups(), &geometry, opaque_scratch);
         let sent = send_opaque(
             &mut s.opaque,
             opaque_scratch,

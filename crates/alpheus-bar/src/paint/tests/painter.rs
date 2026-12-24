@@ -3,7 +3,7 @@
 
 use super::super::*;
 use super::support::*;
-use crate::layout::grid::Style;
+use crate::layout::grid::style::Style;
 use crate::paint::background::Background;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
@@ -964,7 +964,8 @@ fn opaque(c: Rgb) -> [u8; 4] {
 /// A 20-cell grid: an active workspace on cells 1..4, blanks elsewhere; one status block on
 /// cells 6..12 (hue blue) and one clock block on 14..19 (no hue).
 fn underline_fixture() -> (Grid, Vec<Group>) {
-    use crate::layout::grid::{Group, GroupKind};
+    use crate::layout::grid::group::Group;
+    use crate::layout::grid::group_kind::GroupKind;
     let mut g = Grid::empty(20);
     g.write(1, 20, "   ", Style::ACTIVE);
     let groups = vec![
@@ -1025,7 +1026,8 @@ fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
 /// An urgent workspace keeps its colour.
 #[test]
 fn underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill() {
-    use crate::layout::grid::{Group, GroupKind};
+    use crate::layout::grid::group::Group;
+    use crate::layout::grid::group_kind::GroupKind;
     let pal = distinct();
     let mut p = fonts();
     let mut grid = Grid::empty(20);

@@ -5,7 +5,7 @@ use alpheus_session_bus::codec::menu::layout::Layout;
 use alpheus_session_bus::codec::menu::menu_node::MenuNode;
 use alpheus_session_bus::codec::menu::menu_props::MenuProps;
 use alpheus_session_bus::codec::menu::toggle::Toggle;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 
 fn node(id: i32, label: &str) -> MenuNode {
     MenuNode { id, props: MenuProps { label: Some(label.into()), ..MenuProps::default() }, children: Vec::new() }

@@ -11,10 +11,11 @@ use crate::panel::live::Live;
 use crate::panel::quick::Quick;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
-use alpheus_bar::layout::grid::{Grid, Style};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::style::Style;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::battery::info::BatteryInfo;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::{BATTERY_FULL, ChargeLimit, PowerState};
 
 /// The open detail's own state: the only line that can be selected is the button.

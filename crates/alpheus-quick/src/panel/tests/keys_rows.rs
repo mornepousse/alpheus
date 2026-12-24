@@ -9,7 +9,7 @@ use crate::panel::quick_action::QuickAction;
 use alpheus_bar::launch::session::Session;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// The panel open on the Power profile row, the daemon offering all three profiles with `active` on.

@@ -1,6 +1,6 @@
 //! `Piece`, one run of a segment's text, in one style, with its own zone if it has one.
 
-use crate::layout::grid::Style;
+use crate::layout::grid::style::Style;
 use crate::layout::target::Target;
 
 pub struct Piece {

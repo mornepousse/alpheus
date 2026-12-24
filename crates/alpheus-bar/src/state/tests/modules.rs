@@ -1,7 +1,7 @@
 use super::super::modules::needs::NeedsOf as _;
 use super::super::modules::row::ModuleRow as _;
 use super::super::modules::table::MODULES;
-use crate::layout::grid::GroupKind;
+use crate::layout::grid::group_kind::GroupKind;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_config::bar::needs::Needs;
 use alpheus_vocab::vocab::ModulePopup;

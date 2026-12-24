@@ -4,7 +4,7 @@ use super::row_action::RowAction;
 use crate::matching::source::Source;
 use crate::state::launcher::Launcher;
 use alpheus_launcher_kit::files::file_kind::FileKind;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::borrow::Cow;
 
 const ALT: [&[&str]; 9] =

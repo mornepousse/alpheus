@@ -2,7 +2,7 @@
 //! box to read pixels from, and the layout tests' bar with its buffer.
 
 use super::super::*;
-use crate::layout::grid::Style;
+use crate::layout::grid::style::Style;
 use alpheus_common::theme::Hues;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;

@@ -7,16 +7,13 @@ use crate::power::{
     power_row::USER_GLYPH,
     tests::support::{all_four_commands_set, digit, row_texts, user, with_rows},
 };
-use alpheus_bar::{
-    launch::{
-        confirm::{CONFIRM, CONFIRM_AFTER},
-        session::{POWER, REBOOT, Session},
-    },
-    layout::grid::Tint,
-    widgets::boxed::ShapeKind,
-};
+use alpheus_bar::launch::confirm::{CONFIRM, CONFIRM_AFTER};
+use alpheus_bar::launch::session::{REBOOT, Session};
+use alpheus_bar::layout::grid::tint::Tint;
+use alpheus_bar::layout::icons::POWER;
+use alpheus_bar::widgets::boxed::ShapeKind;
 use alpheus_config::bar::bar_config::BarConfig;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// A user row with `confirm` asks, ignores a second activation inside 0.4 s, and runs on one

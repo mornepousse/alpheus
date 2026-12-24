@@ -15,7 +15,7 @@ use alpheus_base::files::state_file;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Watched;
 use alpheus_common::paths;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_timer::focus::change::Change;
 use alpheus_timer::focus::saved::saved_pair;
 use alpheus_timer::focus::timer::Timer as Model;

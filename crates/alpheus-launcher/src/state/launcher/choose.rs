@@ -83,7 +83,7 @@ impl Launcher {
     /// a French line carries no flags). The history keeps the neutral symbol.
     fn toned(&self, row: Row, symbol: &str) -> String {
         let capable = symbols::lookup::line(row).is_some_and(|l| l.tone);
-        symbols::with_tone(symbol, capable, self.config.skin_tone).into_owned()
+        symbols::tone::with_tone(symbol, capable, self.config.skin_tone).into_owned()
     }
 
     /// Shift+Enter on a symbol row: typed when `type` is set (even with `copy` empty), else as Enter.

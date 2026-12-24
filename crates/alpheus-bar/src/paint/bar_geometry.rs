@@ -1,7 +1,7 @@
 //! `BarGeometry`, a bar's cells in logical px, and the opaque region each style claims. That region
 //! (`opaque_rects`) is what lets a compositor skip what is behind an opaque bar.
 
-use crate::layout::grid::Group;
+use crate::layout::grid::group::Group;
 use crate::paint::rect::Rect;
 use alpheus_common::theme::settings::{BarStyle, Shape, Surface};
 use alpheus_paint::pixels::cell_edge;
@@ -63,7 +63,7 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
 /// the block's physical size), so the claim never covers a corner pixel.
 fn island_rects(groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
     use crate::paint::styles::blocks::{island_radius, island_y};
-    use alpheus_surface::paint::fitted_radius;
+    use alpheus_surface::paint::round::fitted_radius;
     let e = geometry.scale.max(1) as u32;
     // The painter's physical rows, shrunk to whole logical px (a tiny bar's odd inset).
     let (y0, y1) = island_y(geometry.height.saturating_mul(e), geometry.scale);
@@ -90,7 +90,7 @@ fn island_rects(groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
 fn split_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
     let shape = style.parts().shape;
     use crate::paint::styles::floating::FLOAT_RADIUS;
-    use alpheus_surface::paint::fitted_radius;
+    use alpheus_surface::paint::round::fitted_radius;
     let e = geometry.scale.max(1) as u32;
     let top = crate::layout::placement::band_top(style) as i32;
     for b in crate::paint::styles::split::bands(shape, groups, geometry.split, geometry.centred).iter().flatten() {
@@ -112,7 +112,7 @@ fn split_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, out: &
 /// claim is offset by it and as wide as the band.
 fn band_rects(style: BarStyle, geometry: &BarGeometry, out: &mut Vec<Rect>) {
     use crate::paint::styles::floating::FLOAT_RADIUS;
-    use alpheus_surface::paint::fitted_radius;
+    use alpheus_surface::paint::round::fitted_radius;
     let e = geometry.scale.max(1) as u32;
     let inset = crate::layout::placement::band_inset(style);
     let bw = geometry.width.saturating_sub(2 * inset);

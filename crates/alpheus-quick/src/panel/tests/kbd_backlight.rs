@@ -11,7 +11,7 @@ use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_common::radios::kbd_backlight::{Kbd, reread::KbdReread};
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// A keyboard backlight at `level` of `max`.

@@ -28,13 +28,17 @@ use super::background::{self, Background};
 use super::look::Look;
 use super::styles::{blocks, floating, halo, powerline, roundcaps, split};
 use super::{decorations, surfaces};
-use crate::layout::grid::{Grid, Group, Tint};
+use crate::layout::grid::Grid;
+use crate::layout::grid::group::Group;
+use crate::layout::grid::tint::Tint;
 use crate::layout::placement::{band_inset, band_top, shadow_rows, shadowed};
 use alpheus_common::theme::settings::{BarStyle, Decoration};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::pixels::fill;
-use alpheus_surface::paint::{Fill, Pieces, color, underlined};
+use alpheus_surface::paint::color::color;
+use alpheus_surface::paint::fill::Fill;
+use alpheus_surface::paint::pieces::{Pieces, underlined};
 
 /// Which cell backgrounds `cell_backgrounds` keeps inside a block.
 #[derive(Debug, Clone, Copy)]

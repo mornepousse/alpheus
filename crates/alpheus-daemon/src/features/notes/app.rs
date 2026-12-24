@@ -17,7 +17,7 @@ use alpheus_notes::disk::switch;
 use alpheus_notes::edit::keys::{self, NoteKey};
 use alpheus_notes::edit::notes_outcome::NotesOutcome;
 use alpheus_surface::deadline::DeadlineTimer;
-use alpheus_surface::keys::Mods;
+use alpheus_surface::keys::mods::Mods;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::seat::keyboard::KeyEvent;

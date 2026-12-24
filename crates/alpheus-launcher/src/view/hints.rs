@@ -3,7 +3,9 @@
 use crate::state::launcher::Launcher;
 use crate::state::origin::Origin;
 use crate::view::render::ring_shape;
-use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width};
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::tint::Tint;
+use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_bar::widgets::boxed::{Shape, ShapeKind};
 
 /// A footer's offer: keys, each in its capsule, then what they do.

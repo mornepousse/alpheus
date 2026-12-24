@@ -13,7 +13,7 @@ use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::battery::info::BatteryInfo;
 use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, PowerState};
 
 fn limit(limited: bool, end: Option<u8>, one_shot: bool) -> ChargeLimit {

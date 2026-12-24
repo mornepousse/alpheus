@@ -7,7 +7,8 @@
 //! is premultiplied ARGB8888 (wl_shm: B, G, R, A).
 
 use super::super::background::Background;
-use crate::layout::grid::{Group, Tint};
+use crate::layout::grid::group::Group;
+use crate::layout::grid::tint::Tint;
 use crate::paint::background::cell_edge;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
@@ -15,8 +16,11 @@ use alpheus_common::theme::{Rgb, Roles};
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_paint::masks::mask_cache::MaskCache;
 use alpheus_paint::pixels::premultiplied;
-use alpheus_surface::paint::color;
-pub(crate) use alpheus_surface::paint::{CLEAR, OnBlock, Px, fitted_radius, in_state, over, round_block, round_corners};
+use alpheus_surface::paint::color::color;
+pub(crate) use alpheus_surface::paint::{
+    on_block::{OnBlock, in_state},
+    round::{CLEAR, Px, fitted_radius, over, round_block, round_corners},
+};
 
 /// The inks `pill_inks` keeps, on the stack: one per block. A block holds at least one module and
 /// bar.toml rejects a duplicate module, so a bar never has more blocks than modules.
@@ -176,7 +180,7 @@ mod tests {
     /// bar can have: bar.toml rejects duplicates): none is left in `fg` on its hue.
     #[test]
     fn every_hued_block_gets_its_pills_ink() {
-        use crate::layout::grid::GroupKind;
+        use crate::layout::grid::group_kind::GroupKind;
         let roles = Roles::default();
         let groups: Vec<Group> = (0u16..)
             .zip(ModuleId::ALL.iter().filter_map(|&m| m.spec().hue))

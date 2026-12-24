@@ -884,7 +884,7 @@ fn hidden_tools_free_their_letters() {
 
 #[test]
 fn builtin_categories_have_their_hues() {
-    use alpheus_bar::layout::grid::Hue;
+    use alpheus_bar::layout::grid::hue::Hue;
     let text = (0..9).map(|i| format!("[[tools.category]]\nname = \"U{i}\"\n")).collect::<String>()
         + "[[tools.category]]\nname = \"System\"\norder = 5\n";
     let (cat, _) = build(&text, &all());

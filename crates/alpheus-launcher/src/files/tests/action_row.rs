@@ -53,7 +53,7 @@ fn only_files_and_symbols_have_a_list() {
 
 #[test]
 fn a_key_runs_what_the_list_says() {
-    use alpheus_surface::keys::Key;
+    use alpheus_surface::keys::key::Key;
     let l = launcher(TWO_ACTIONS);
     let f = Source::File(0);
     assert_eq!(key_action(Key::Enter, f, &l), Some(RowAction::Open));

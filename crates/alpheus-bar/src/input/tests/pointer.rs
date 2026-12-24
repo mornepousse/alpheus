@@ -1,5 +1,5 @@
 use super::super::pointer::*;
-use crate::layout::grid::Group;
+use crate::layout::grid::group::Group;
 use alpheus_common::theme::settings::BarStyle;
 
 /// The glow around halo's band is not clickable, nor hoverable: left, right and top of it.
@@ -45,7 +45,7 @@ fn only_halo_shifts_the_pointer() {
     }
 }
 
-use crate::layout::grid::GroupKind;
+use crate::layout::grid::group_kind::GroupKind;
 
 fn groups() -> Vec<Group> {
     let g = |kind, start, end| Group { kind, start, end, hue: None };

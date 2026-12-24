@@ -10,7 +10,8 @@
 
 use super::super::background::Background;
 use super::blocks::{Px, block_fill, block_x, fill_px, opaque, over};
-use crate::layout::grid::{Group, GroupKind};
+use crate::layout::grid::group::Group;
+use crate::layout::grid::group_kind::GroupKind;
 use crate::paint::background::cell_edge;
 use alpheus_common::theme::{Rgb, Roles};
 

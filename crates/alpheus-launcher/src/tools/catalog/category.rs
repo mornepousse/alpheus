@@ -1,6 +1,6 @@
 //! `Category`, a group of tools and its look.
 
-use alpheus_bar::layout::grid::Hue;
+use alpheus_bar::layout::grid::hue::Hue;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Category {

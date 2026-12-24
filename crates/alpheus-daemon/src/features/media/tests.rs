@@ -7,7 +7,7 @@ use alpheus_sources::session::players::Players;
 use alpheus_sources::session::players::position_sync::PositionSync;
 use alpheus_sources::session::value::Value;
 use alpheus_status::media::popup::media_action::MediaAction;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::Instant;
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";

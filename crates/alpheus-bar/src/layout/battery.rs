@@ -6,7 +6,8 @@
 //! See: docs/features/bar.md, docs/decisions.md ("A tooltip spells out only what the bar draws")
 
 use crate::input::tooltips::{JOIN, unavailable};
-use crate::layout::grid::{Hue, Style};
+use crate::layout::grid::hue::Hue;
+use crate::layout::grid::style::Style;
 use crate::layout::piece::piece;
 use crate::layout::segment::Segment;
 use crate::layout::segments::{down, glyphs::KEYBOARD, icon_style, module_segment, text_style};

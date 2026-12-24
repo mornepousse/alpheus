@@ -26,7 +26,9 @@ pub mod tray;
 pub mod workspaces;
 
 use crate::layout::battery;
-use crate::layout::grid::{Hue, Style, truncate};
+use crate::layout::grid::hue::Hue;
+use crate::layout::grid::style::Style;
+use crate::layout::grid::truncate::truncate;
 use crate::layout::icons::{self, POWER};
 use crate::layout::piece::{Piece, piece};
 use crate::layout::segment::Segment;

@@ -15,7 +15,7 @@ use crate::layout::target::Target;
 pub use alpheus_surface::grid::*;
 
 /// The bar's grid: its zones target a module, a workspace or a tray icon.
-pub type Grid = alpheus_surface::grid::Grid<Target>;
+pub type Grid = cells::Grid<Target>;
 
 #[cfg(test)]
 mod tests {
@@ -23,6 +23,7 @@ mod tests {
     use crate::layout::zone::Zone;
     use alpheus_config::bar::module_id::ModuleId;
     use alpheus_sources::session::tray::item_key::ItemKey;
+    use alpheus_surface::grid::style::Style;
 
     #[test]
     fn zone_at_finds_the_icon_cells() {

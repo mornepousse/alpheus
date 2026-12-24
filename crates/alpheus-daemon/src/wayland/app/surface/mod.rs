@@ -2,7 +2,7 @@
 
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::placement::Placement;
-use alpheus_bar::paint::Rect;
+use alpheus_bar::paint::rect::Rect;
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::shell::wlr_layer::LayerSurface;

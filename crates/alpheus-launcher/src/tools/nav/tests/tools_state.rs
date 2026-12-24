@@ -12,7 +12,7 @@ use crate::tools::nav::*;
 use alpheus_bar::launch::confirm;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::usage::history::History;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 const MS: Duration = Duration::from_millis(1);

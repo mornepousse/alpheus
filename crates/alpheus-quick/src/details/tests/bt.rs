@@ -24,7 +24,7 @@ use alpheus_sources::bluetooth::bt_kind::BtKind;
 use alpheus_sources::bluetooth::bt_scope::BtScope;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::bluetooth::bt_view::BtView;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::time::{Duration, Instant};
 

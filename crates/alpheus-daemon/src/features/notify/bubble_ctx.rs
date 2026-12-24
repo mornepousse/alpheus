@@ -14,7 +14,7 @@ use alpheus_common::theme::Roles;
 use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::cells::box_size;
-use alpheus_surface::paint::GridPaint;
+use alpheus_surface::paint::grid_paint::GridPaint;
 use smithay_client_toolkit::compositor::{CompositorState, Region};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::LayerSurface;

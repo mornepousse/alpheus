@@ -1,7 +1,7 @@
 //! `SheetRow`, one row of the list pane.
 
 use crate::view::sheet::item::Item;
-use alpheus_bar::layout::grid::Tint;
+use alpheus_bar::layout::grid::tint::Tint;
 use std::borrow::Cow;
 
 /// A row of the list: a section label (one line) or an item (two).

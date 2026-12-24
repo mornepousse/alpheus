@@ -15,7 +15,7 @@ use alpheus_sources::session::players::Players;
 use alpheus_status::media::popup::media_action::MediaAction;
 use alpheus_status::media::popup::{self, MediaPopup, next_deadline};
 use alpheus_surface::deadline::DeadlineTimer;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::{Duration, Instant};
 

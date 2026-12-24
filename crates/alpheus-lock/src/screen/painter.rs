@@ -13,12 +13,14 @@ use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::cells::box_size;
-use alpheus_surface::boxed::padded;
-use alpheus_surface::grid::{Style, text_width, truncate};
-use alpheus_surface::paint::GridPaint;
+use alpheus_surface::boxed::content::padded;
+use alpheus_surface::grid::style::Style;
+use alpheus_surface::grid::text_width;
+use alpheus_surface::grid::truncate::truncate;
+use alpheus_surface::paint::grid_paint::GridPaint;
 
 /// The lock's grid: no click lands on it, so its zones target nothing.
-type Grid = alpheus_surface::grid::Grid<()>;
+type Grid = alpheus_surface::grid::cells::Grid<()>;
 
 pub struct Painter {
     roles: Roles,

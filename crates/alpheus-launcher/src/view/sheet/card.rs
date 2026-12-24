@@ -2,7 +2,7 @@
 
 use crate::view::sheet::card_action::CardAction;
 use crate::view::sheet::tile::Tile;
-use alpheus_bar::layout::grid::Style;
+use alpheus_bar::layout::grid::style::Style;
 use std::borrow::Cow;
 
 /// The selected item's detail card.

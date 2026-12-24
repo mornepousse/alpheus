@@ -11,7 +11,7 @@ use alpheus_base::sys::clock::LocalTime;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use alpheus_launcher_kit::usage::history::History;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 
 fn files_box(files: Vec<RecentFile>) -> (Launcher, BoxLayout) {
     let mut l = Launcher::for_apps(LauncherConfig::default(), vec![], History::empty(200), NOW);

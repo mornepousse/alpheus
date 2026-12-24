@@ -20,7 +20,7 @@ use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_scope::BtScope;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::bluetooth::bt_view::BtView;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// A click on the Bluetooth module, or `--quick bluetooth`, opens its

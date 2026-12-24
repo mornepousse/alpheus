@@ -3,8 +3,8 @@
 use crate::focus::phase::Phase;
 use crate::focus::timer::{MINUTE_MS, Timer};
 use crate::poweroff::shutdown::Shutdown;
-use alpheus_bar::launch::session::POWER;
 use alpheus_bar::launch::shutdown::minutes_text;
+use alpheus_bar::layout::icons::POWER;
 // The rest of the chip's glyphs are the bar's (`icons.rs`).
 use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
 use alpheus_bar::layout::segments::glyphs::PAUSE;

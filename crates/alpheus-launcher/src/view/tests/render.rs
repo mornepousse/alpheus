@@ -7,12 +7,14 @@ use crate::view::click::{Click, hit};
 use crate::view::panel::{fit, model_rows, pane_lines};
 use crate::view::render::{frame_ink, render, snapshot};
 use crate::view::{binds, panel};
-use alpheus_bar::layout::grid::{Grid, Style, Tint};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::tint::Tint;
 use alpheus_bar::widgets::boxed::{Boxed, Shape, ShapeKind};
 use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_paint::border::frame_ink::FrameInk;
 
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 

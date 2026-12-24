@@ -3,4 +3,4 @@
 use crate::layout::target::Target;
 
 /// A zone of the bar's grid.
-pub type Zone = alpheus_surface::grid::Zone<Target>;
+pub type Zone = alpheus_surface::grid::zone::Zone<Target>;

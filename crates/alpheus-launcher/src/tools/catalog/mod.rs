@@ -27,7 +27,7 @@ use crate::tools::catalog::entry_kind::EntryKind;
 use crate::tools::catalog::flat::Flat;
 use crate::tools::catalog::item::Item;
 use crate::tools::diag::scan::{PORTS_PROMPT, Scan, TARGET_PROMPT};
-use alpheus_bar::layout::grid::Hue;
+use alpheus_bar::layout::grid::hue::Hue;
 use alpheus_config::tools::{
     entry_config::EntryConfig,
     limits::{BUILTIN_CATEGORIES, DEFAULT_ORDER},

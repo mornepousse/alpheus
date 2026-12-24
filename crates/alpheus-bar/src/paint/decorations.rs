@@ -31,7 +31,10 @@ use super::styles::blocks::{
     round_block,
 };
 use super::surfaces::tint;
-use crate::layout::grid::{Cell, Group, Hue, Tint};
+use crate::layout::grid::cell::Cell;
+use crate::layout::grid::group::Group;
+use crate::layout::grid::hue::Hue;
+use crate::layout::grid::tint::Tint;
 use crate::paint::background::cell_edge;
 use alpheus_common::theme::settings::Decoration;
 use alpheus_common::theme::{Rgb, Roles};
@@ -75,7 +78,7 @@ fn fill(roles: &Roles, bg: &Background, g: &Group) -> Rgb {
     if bg.style.parts().decoration == Decoration::Chips {
         return roles.pill_bg;
     }
-    let tinted = g.hue.map(|h| tint(alpheus_surface::paint::color(roles, roles.bar_bg, Tint::Hue(h)), roles.bar_bg, CAPSULE_TINT));
+    let tinted = g.hue.map(|h| tint(alpheus_surface::paint::color::color(roles, roles.bar_bg, Tint::Hue(h)), roles.bar_bg, CAPSULE_TINT));
     block_fill(roles, bg, g, tinted.unwrap_or(roles.pill_bg))
 }
 
@@ -135,12 +138,12 @@ fn dot_ink(roles: &Roles, c: Cell, group_hue: Hue) -> Rgb {
         t if in_state(c.style) => t,
         _ => Tint::Hue(group_hue),
     };
-    alpheus_surface::paint::color(roles, roles.bar_bg, tint)
+    alpheus_surface::paint::color::color(roles, roles.bar_bg, tint)
 }
 
 /// A chip's square: the group's hue, `accent` without one.
 fn square(roles: &Roles, g: &Group) -> Rgb {
-    g.hue.map_or(roles.accent, |h| alpheus_surface::paint::color(roles, roles.bar_bg, Tint::Hue(h)))
+    g.hue.map_or(roles.accent, |h| alpheus_surface::paint::color::color(roles, roles.bar_bg, Tint::Hue(h)))
 }
 
 /// What the text pass changes in the icon cells: under chips, the glyph on its square (its
@@ -205,7 +208,7 @@ pub(crate) fn edges(
 
 /// The ink of the strokes beside `g`: its hue, `fg_dim` without one.
 fn stroke_ink(roles: &Roles, g: &Group) -> Px {
-    opaque(g.hue.map_or(roles.fg_dim, |h| alpheus_surface::paint::color(roles, roles.bar_bg, Tint::Hue(h))))
+    opaque(g.hue.map_or(roles.fg_dim, |h| alpheus_surface::paint::color::color(roles, roles.bar_bg, Tint::Hue(h))))
 }
 
 /// The rows [top, bottom) of a stroke `pct` % of a `band` px tall band at `scale`, in whole logical

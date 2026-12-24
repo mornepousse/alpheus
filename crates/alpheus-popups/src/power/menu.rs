@@ -6,17 +6,16 @@ use crate::power::{
     power_entry::PowerEntry,
     power_row::{PowerRow, rows},
 };
-use alpheus_bar::{
-    launch::confirm::{self, Activation},
-    layout::grid::{Grid, Style, Tint},
-    widgets::{
-        boxed::{self, Boxed, Shape, ShapeKind},
-        list,
-        row::{self, Row},
-    },
-};
+use alpheus_bar::launch::confirm;
+use alpheus_bar::launch::confirm::Activation;
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::tint::Tint;
+use alpheus_bar::widgets::boxed::{Boxed, Shape, ShapeKind};
+use alpheus_bar::widgets::row::Row;
+use alpheus_bar::widgets::{boxed, list, row};
 use alpheus_config::bar::bar_config::BarConfig;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// The rows that carry a digit capsule: 1 to 9, the keys that pick them.

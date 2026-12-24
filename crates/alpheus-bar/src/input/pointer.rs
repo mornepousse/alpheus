@@ -8,7 +8,7 @@
 //! `decorations`): a repaint is asked only when that block changes, never for a motion inside it
 //! and never under another style. The pointer's own events are the only trigger: no timer.
 
-use crate::layout::grid::Group;
+use crate::layout::grid::group::Group;
 use crate::layout::placement::{band_inset, band_top};
 use alpheus_common::theme::settings::{BarStyle, Decoration, Shape};
 

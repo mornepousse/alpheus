@@ -3,7 +3,12 @@
 //! Also what a narrow bar drops and in which order, and the pass that writes the segments, their blocks and
 //! the notch's tab.
 
-use crate::layout::grid::{Grid, Group, GroupKind, Hue, Style, truncate};
+use crate::layout::grid::Grid;
+use crate::layout::grid::group::Group;
+use crate::layout::grid::group_kind::GroupKind;
+use crate::layout::grid::hue::Hue;
+use crate::layout::grid::style::Style;
+use crate::layout::grid::truncate::truncate;
 use crate::layout::segment::{Segment, segment};
 use crate::layout::spacing::{
     GAP, INNER, MARGIN, NOTCH_GAP, NOTCH_PAD, PAD, SEPARATOR, Spacing, opens_group, space_before, spacing, spacing_width,

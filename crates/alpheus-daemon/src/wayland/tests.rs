@@ -4,7 +4,7 @@ use crate::wayland::app::surface::surfaces::{bar_background, drawable, first_fai
 use crate::wayland::input::seat::tracks_seat;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::placement::Placement;
-use alpheus_bar::paint::Rect;
+use alpheus_bar::paint::rect::Rect;
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::theme::settings::ThemeSettings;
 use alpheus_sources::session::tray::item_key::ItemKey;

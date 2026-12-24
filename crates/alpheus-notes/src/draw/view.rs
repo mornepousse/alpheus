@@ -12,7 +12,10 @@ use crate::tabs::list::Tabs;
 use crate::tabs::name::{READ_ONLY_NAME, name_of};
 use crate::text::lines::{lines, locate};
 use crate::text::marks::{Mark, line_around, mark_of};
-use alpheus_bar::layout::grid::{Grid, Hue, Style, truncate};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::hue::Hue;
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::truncate::truncate;
 use alpheus_bar::widgets::boxed::{self, Boxed};
 
 pub const COLUMNS: u16 = 60;

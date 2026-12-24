@@ -747,7 +747,7 @@ fn the_tools_entry_follows_the_native_light() {
 /// "in use", as the quick row does; otherwise the toggle answers nothing.
 #[test]
 fn the_night_entry_says_in_use_while_every_gamma_control_is_dead() {
-    use alpheus_shield::auto::NightRow;
+    use alpheus_shield::auto::night::NightRow;
     assert_eq!(night_reply(Some(NightRow::InUse)), Some(Reply::Error("in use".into())));
     assert!(is_refusal(&night_reply(Some(NightRow::InUse)).unwrap()), "logged as refused");
     for row in [None, Some(NightRow::Auto), Some(NightRow::OnUntil(0)), Some(NightRow::OffUntil(0))] {

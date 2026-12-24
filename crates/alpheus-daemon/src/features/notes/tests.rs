@@ -3,7 +3,7 @@
 
 use super::app::NotesApp;
 use alpheus_notes::edit::notes_outcome::NotesOutcome;
-use alpheus_surface::keys::Mods;
+use alpheus_surface::keys::mods::Mods;
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, Keysym};
 
 /// A key event of the compositor: `utf8` the text it types.

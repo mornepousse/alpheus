@@ -2,7 +2,7 @@
 
 use crate::edit::keys::{NoteKey, translate};
 use crate::edit::motion::Motion;
-use alpheus_surface::keys::Mods;
+use alpheus_surface::keys::mods::Mods;
 use xkeysym::{Keysym, key};
 
 const NONE: Mods = Mods { ctrl: false, shift: false, alt: false, logo: false };

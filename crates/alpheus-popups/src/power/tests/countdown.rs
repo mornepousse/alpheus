@@ -7,11 +7,10 @@ use crate::power::{
     power_entry::PowerEntry,
     tests::support::{SECOND, confirm_power_off, counting, digit, row_texts, user, with_rows},
 };
-use alpheus_bar::launch::{
-    confirm::CONFIRM_AFTER,
-    session::{POWER, Session},
-};
-use alpheus_surface::keys::Key;
+use alpheus_bar::launch::confirm::CONFIRM_AFTER;
+use alpheus_bar::launch::session::Session;
+use alpheus_bar::layout::icons::POWER;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// With `countdown = 5`, Power off's confirming activation starts the countdown instead of

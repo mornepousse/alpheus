@@ -1,6 +1,7 @@
 //! The workspaces' segment: one piece and one click zone per workspace of the output.
 
-use crate::layout::grid::{Style, truncate};
+use crate::layout::grid::style::Style;
+use crate::layout::grid::truncate::truncate;
 use crate::layout::piece::{Piece, piece};
 use crate::layout::segment::Segment;
 use crate::layout::target::Target;

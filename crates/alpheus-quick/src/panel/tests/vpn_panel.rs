@@ -16,7 +16,7 @@ use alpheus_sources::network::vpn::vpn_kind::VpnKind;
 use alpheus_sources::network::vpn::vpn_profile::VpnProfile;
 use alpheus_sources::network::vpn::vpn_scope::VpnScope;
 use alpheus_sources::network::vpn::vpn_state::VpnState;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::time::{Duration, Instant};
 

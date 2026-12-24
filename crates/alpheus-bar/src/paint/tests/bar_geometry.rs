@@ -1,5 +1,6 @@
 use super::super::bar_geometry::*;
-use crate::layout::grid::{Group, GroupKind};
+use crate::layout::grid::group::Group;
+use crate::layout::grid::group_kind::GroupKind;
 use crate::paint::rect::Rect;
 use alpheus_common::theme::settings::BarStyle;
 

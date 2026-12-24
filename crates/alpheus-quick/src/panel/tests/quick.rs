@@ -20,13 +20,13 @@ use crate::panel::quick::follow::{BRIGHTNESS_REREAD, COALESCE, SETTLE, TOGGLE_RE
 use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
+use alpheus_bar::launch::confirm::{CONFIRM, CONFIRM_AFTER};
 use alpheus_bar::launch::session;
-use alpheus_bar::launch::{
-    confirm::{CONFIRM, CONFIRM_AFTER},
-    session::{LOCK, POWER, REBOOT, Session},
-};
+use alpheus_bar::launch::session::{LOCK, REBOOT, Session};
+use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::grid::text_width;
-use alpheus_bar::layout::grid::{Grid, Tint};
+use alpheus_bar::layout::grid::tint::Tint;
+use alpheus_bar::layout::icons::POWER;
 use alpheus_bar::layout::icons::PROFILE;
 use alpheus_bar::layout::icons::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use alpheus_bar::layout::segments::glyphs::BELL;
@@ -54,7 +54,7 @@ use alpheus_sources::sound::headset::Headset;
 use alpheus_sources::sound::headset_mode::HeadsetMode;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::FAILED_SHOWN;
 use alpheus_vocab::vocab::NightRow;
 use alpheus_vocab::vocab::PowerState;
@@ -1371,7 +1371,7 @@ fn the_in_use_word_is_drawn_dim_like_hard_blocked() {
     q.selected = Row::Dnd;
     let b = rows(&w.live(), &q);
     let night = b.rows.iter().find(|g| g.text().contains("Night light")).unwrap();
-    let dim = alpheus_bar::layout::grid::Style::MUTED.code();
+    let dim = alpheus_bar::layout::grid::style::Style::MUTED.code();
     assert_eq!(night.styles().chars().rev().nth(1), Some(dim), "{:?}", night.styles());
     let w = native_night(NightRow::Auto);
     let b = rows(&w.live(), &q);

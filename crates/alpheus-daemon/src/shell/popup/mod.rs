@@ -55,8 +55,10 @@ use alpheus_paint::overlay::cells::{box_size, cell_under_fitted};
 use alpheus_quick::panel::Quick;
 use alpheus_session_bus::codec::menu::layout::Layout;
 use alpheus_session_bus::tray::menu_session::MenuSession;
-use alpheus_surface::keys::{self, Key, Mods};
-use alpheus_surface::paint::GridPaint;
+use alpheus_surface::keys;
+use alpheus_surface::keys::key::Key;
+use alpheus_surface::keys::mods::Mods;
+use alpheus_surface::paint::grid_paint::GridPaint;
 use held::{KeysDown, Release, release_decision};
 use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
@@ -132,13 +134,13 @@ pub(crate) struct Keyboard {
     /// Keys down on `device` (`KeysDown`): it is never released while one is down on a
     /// live focus (`release_decision`).
     keys_down: KeysDown,
-    composing: keys::Composing,
+    composing: keys::composing::Composing,
     /// The surface `device` entered, until its leave: alive or not decides whether a release waits.
     focus: Option<wl_surface::WlSurface>,
     /// `keyboard_release` was asked while a key was down: done at its release or a leave.
     release_deferred: bool,
     /// Released keyboards still held elsewhere (`retired`): dropped after a `dispatch`, never in one.
-    retired: alpheus_surface::retired::Retired<wl_keyboard::WlKeyboard>,
+    retired: alpheus_surface::retired::list::Retired<wl_keyboard::WlKeyboard>,
     /// The key being handled is SCTK's repeat, not a press (the panel repeats the arrows only).
     repeat: bool,
     /// The last key's time (dbusmenu Event's timestamp).
@@ -212,7 +214,7 @@ pub(crate) fn key_to(launcher_open: bool, notes_open: bool, grabbing_popup: bool
     }
 }
 
-/// The key a grabbing popup gets for `event`: the typed one (`keys::translate`), except that in the
+/// The key a grabbing popup gets for `event`: the typed one (`keys::translate::translate`), except that in the
 /// power menu (`power`) a top-row key that types no character, or one that is not an ASCII letter or
 /// digit, is read by its position (`power::position_digit`), so AZERTY's `&` is 1 without Shift. A
 /// named key (an arrow, Enter, Escape) keeps its meaning and a typed ASCII letter or digit is that
@@ -220,7 +222,7 @@ pub(crate) fn key_to(launcher_open: bool, notes_open: bool, grabbing_popup: bool
 /// it likes, and a letter read as a row could run Log out at once. Top rows type punctuation or
 /// accented letters (AZERTY, Bépo, Czech, programmer Dvorak), so "A digit picks a power row" (docs/decisions.md) holds.
 pub(crate) fn popup_key_of(event: &KeyEvent, mods: Mods, power: bool) -> Option<Key> {
-    let typed = keys::translate(event.keysym, event.utf8.as_deref(), mods, event.raw_code).and_then(Key::for_popup);
+    let typed = keys::translate::translate(event.keysym, event.utf8.as_deref(), mods, event.raw_code).and_then(Key::for_popup);
     let by_position = power
         && match typed {
             None => true,

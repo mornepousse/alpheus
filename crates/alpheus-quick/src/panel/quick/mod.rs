@@ -28,13 +28,16 @@ use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::confirm::{self, Activation};
 use alpheus_bar::launch::session;
-pub use alpheus_bar::launch::{
-    confirm::{CONFIRM, CONFIRM_AFTER},
-    session::{LOCK, LOGOUT, POWER, REBOOT, Session},
-};
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::widgets::level::PERCENT_CELLS;
 use alpheus_bar::widgets::list;
+pub use alpheus_bar::{
+    launch::{
+        confirm::{CONFIRM, CONFIRM_AFTER},
+        session::{LOCK, LOGOUT, REBOOT, Session},
+    },
+    layout::icons::POWER,
+};
 use alpheus_common::radios::kbd_backlight::{self, Kbd, reread::KbdReread};
 use alpheus_common::radios::quick_argv;
 use alpheus_common::radios::rfkill::airplane::Airplane;
@@ -52,7 +55,7 @@ use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_sources::sound::headset::Headset;
 use alpheus_sources::sound::headset_mode::HeadsetMode;
 use alpheus_sources::sound::sink::Sink;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::NightRow;
 use alpheus_vocab::vocab::ShieldAsk;
 use std::time::{Duration, Instant};

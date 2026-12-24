@@ -1,6 +1,6 @@
 use super::*;
 use alpheus_bar::layout::grid::Grid;
-use alpheus_bar::layout::grid::Style;
+use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::launcher_ipc::CenterAsk;
 use alpheus_config::bar::module_id::ModuleId;

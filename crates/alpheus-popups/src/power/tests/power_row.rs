@@ -6,10 +6,10 @@ use crate::power::{
     power_row::{USER_GLYPH, rows},
     tests::support::{all_four_commands_set, entries, row_texts, user, with_rows},
 };
-use alpheus_bar::{
-    launch::session::{self, LOCK, LOGOUT, POWER, REBOOT, Session},
-    layout::segments::any_power_rows as any_rows,
-};
+use alpheus_bar::launch::session;
+use alpheus_bar::launch::session::{LOCK, LOGOUT, REBOOT, Session};
+use alpheus_bar::layout::icons::POWER;
+use alpheus_bar::layout::segments::any_power_rows as any_rows;
 use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::QuickConfig};
 
 /// No `[power]`: the same rows as without the section, built from `session::configured`.

@@ -1,6 +1,6 @@
 //! The tray's segment: one piece and one click zone per icon.
 
-use crate::layout::grid::Style;
+use crate::layout::grid::style::Style;
 use crate::layout::piece::{Piece, piece};
 use crate::layout::segment::Segment;
 use crate::layout::target::Target;

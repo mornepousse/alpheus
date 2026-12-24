@@ -2,7 +2,10 @@
 //! `float-islands`' layout.
 
 use super::super::bar::*;
-use crate::layout::grid::{Grid, Group, GroupKind, Style};
+use crate::layout::grid::Grid;
+use crate::layout::grid::group::Group;
+use crate::layout::grid::group_kind::GroupKind;
+use crate::layout::grid::style::Style;
 use crate::layout::piece::piece;
 use crate::layout::segment::Segment;
 use crate::layout::segments::bar_clock;

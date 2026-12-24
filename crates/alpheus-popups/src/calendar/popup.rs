@@ -5,7 +5,8 @@ use crate::calendar::{
     locale::MONDAY,
     month::Month,
 };
-use alpheus_bar::layout::grid::{Grid, Style, text_width};
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_base::sys::clock::{LocalTime, MONTHS, SHORT_DAYS};
 
 /// Cells of a day number ("dd", right-aligned).

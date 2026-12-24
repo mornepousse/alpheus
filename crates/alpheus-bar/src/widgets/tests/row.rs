@@ -2,7 +2,7 @@
 
 use super::super::row::*;
 use crate::layout::grid::Grid;
-use crate::layout::grid::Style;
+use crate::layout::grid::style::Style;
 
 /// The launcher's result row, rebuilt through `list::row`: the same text and styles as its
 /// snapshots (icon ACCENT, name NORMAL, kind MUTED one cell from the end; selected: SELECTED

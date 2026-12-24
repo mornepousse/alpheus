@@ -3,7 +3,7 @@
 use crate::power::{menu::Power, power_action::PowerAction, power_entry::PowerEntry};
 use alpheus_bar::{launch::confirm::CONFIRM_AFTER, widgets::boxed::Boxed};
 use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::PowerEntryConfig};
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// All four commands set (Log out is empty by default).

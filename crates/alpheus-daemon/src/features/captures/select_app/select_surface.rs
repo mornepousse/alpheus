@@ -12,7 +12,7 @@ use alpheus_captures::select::sel_state::SelState;
 use alpheus_captures::steps::selector_answer::SelectorAnswer;
 use alpheus_common::theme::Roles;
 use alpheus_paint::fonts::Fonts;
-use alpheus_surface::keys::Mods;
+use alpheus_surface::keys::mods::Mods;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::seat::keyboard::Keysym;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;

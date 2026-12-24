@@ -49,7 +49,7 @@ impl OpenLauncher {
         // frame the rows were laid in; the frame's rounded edge is drawn before, so it is never covered.
         if let Some(PreviewContent::Thumb(t)) = self.model.preview() {
             let frame = fonts.boxed_frame(e, rows.edge).fitted(rows.cells(), fonts.advance(e), row_height, (w, h));
-            let area = view::preview_area(&self.model, &self.layout, (frame.side, frame.top), row_height, |c| fonts.edge(c));
+            let area = view::panel::files::preview_area(&self.model, &self.layout, (frame.side, frame.top), row_height, |c| fonts.edge(c));
             if let Some(area) = area {
                 pixels::blit_scaled(px, w, h, area, (t.width, t.height, &t.rgba));
             }

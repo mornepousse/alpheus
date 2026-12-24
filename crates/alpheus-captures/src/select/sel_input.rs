@@ -4,7 +4,7 @@
 //! See: docs/features/captures.md
 
 use crate::select::sel_key::SelKey;
-use alpheus_surface::keys::Mods;
+use alpheus_surface::keys::mods::Mods;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelInput {

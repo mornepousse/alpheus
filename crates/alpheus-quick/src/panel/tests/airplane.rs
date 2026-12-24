@@ -12,7 +12,7 @@ use alpheus_bar::input::button::Button;
 use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::bluetooth::bt_view::BtView;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::Instant;
 
 fn airplane_command_of(block: bool) -> QuickAction {

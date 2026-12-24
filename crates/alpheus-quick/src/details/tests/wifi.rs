@@ -21,7 +21,7 @@ use alpheus_sources::network::wifi::security::Security;
 use alpheus_sources::network::wifi::wifi_device::WifiDevice;
 use alpheus_sources::network::wifi::wifi_scope::WifiScope;
 use alpheus_sources::network::wifi::wifi_state::WifiState;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::FAILED_SHOWN;
 use std::path::Path;
 use std::time::{Duration, Instant};

@@ -1,6 +1,6 @@
 //! The gamma table of a colour temperature, written to an anonymous file for the compositor to read.
 
-use crate::features::auto::night::{ramp_entry, whitepoint};
+use crate::features::auto::night::ramp::{ramp_entry, whitepoint};
 use std::fs::File;
 use std::io::{Seek, Write};
 use std::os::fd::FromRawFd;

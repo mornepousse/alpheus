@@ -16,9 +16,9 @@ mod surfaces;
 pub mod testing;
 
 #[cfg(test)]
-use crate::layout::grid::{CONT, Hue};
+use crate::layout::grid::{Grid, group::Group, tint::Tint};
 #[cfg(test)]
-use crate::layout::grid::{Grid, Group, Tint};
+use crate::layout::grid::{cell::CONT, hue::Hue};
 #[cfg(test)]
 use crate::layout::placement::{band_inset, band_top};
 #[cfg(test)]
@@ -56,11 +56,14 @@ use alpheus_paint::pixels::fill;
 #[cfg(test)]
 use alpheus_paint::pixels::{mix, pixel, rect};
 #[cfg(test)]
-use alpheus_surface::paint::color;
+use alpheus_surface::paint::color::color;
 #[cfg(test)]
-use alpheus_surface::paint::{BODY_ALPHA, GridPaint, plot};
+use alpheus_surface::paint::shapes::{CARD_RADIUS, OFF_TRACK_ALPHA};
 #[cfg(test)]
-use alpheus_surface::paint::{CARD_RADIUS, OFF_TRACK_ALPHA};
+use alpheus_surface::paint::{
+    grid_paint::GridPaint,
+    plot::{BODY_ALPHA, plot},
+};
 #[cfg(test)]
 use cosmic_text::{Color, Shaping, Weight, fontdb};
 #[cfg(test)]

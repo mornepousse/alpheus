@@ -2,8 +2,8 @@
 
 use crate::privacy::indicators::Privacy;
 use alpheus_bar::layout::grid::Grid;
-use alpheus_bar::layout::grid::Hue;
-use alpheus_bar::layout::grid::Style;
+use alpheus_bar::layout::grid::hue::Hue;
+use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::widgets::boxed;
 use alpheus_bar::widgets::boxed::Boxed;

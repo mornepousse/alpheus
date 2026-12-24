@@ -6,7 +6,7 @@ use crate::password::action::Action;
 use crate::password::secret::{Secret, new_secret};
 use crate::password::show::Show;
 use crate::password::tone::Tone;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 /// Cells of the field's content: the dots stop growing there.

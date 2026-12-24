@@ -37,7 +37,7 @@ use alpheus_paint::overlay::cells::{FALLBACK_OUTPUT_SIZE, output_cells};
 use alpheus_paint::overlay::redraw::{Redraw, plan_configure, plan_redraw, pool_size};
 use alpheus_paint::overlay::scrim::{Scrim, adds_scrim};
 use alpheus_surface::keys;
-use alpheus_surface::paint::GridPaint;
+use alpheus_surface::paint::grid_paint::GridPaint;
 use alpheus_vocab::vocab::OverlayKind;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
@@ -253,7 +253,7 @@ impl OpenLauncher {
         let row_height = height * e as u32;
         let frame = box_frame(fonts, e, &self.model);
         let (layout, wanted) = resized_layout(self.imposed_size, self.output_size, &self.model, advance, row_height, e, &frame);
-        view::fit(&mut self.model, &layout);
+        view::panel::fit(&mut self.model, &layout);
         self.layout = layout;
         match plan_redraw(self.size, wanted, self.configured) {
             Redraw::Wait => false,
@@ -294,7 +294,7 @@ impl OpenLauncher {
                 let e = self.scale.max(1);
                 let frame = box_frame(fonts, e, &self.model);
                 let layout = layout_within(imposed, &self.model, fonts.advance(e), height * e as u32, e, &frame);
-                view::fit(&mut self.model, &layout);
+                view::panel::fit(&mut self.model, &layout);
                 self.layout = layout;
                 self.size = imposed;
                 self.imposed_size = Some(imposed);
@@ -550,7 +550,8 @@ impl App {
     /// without a keyboard yet is retried when the capability appears.
     pub(crate) fn launcher_key(&mut self, event: KeyEvent) -> Out {
         let Some(open) = self.launcher.as_mut() else { return Out::Nothing };
-        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.popup.keyboard().mods(), event.raw_code) else {
+        let Some(key) = keys::translate::translate(event.keysym, event.utf8.as_deref(), self.popup.keyboard().mods(), event.raw_code)
+        else {
             return Out::Nothing;
         };
         // The Clear question's clock: read once, by this key only (the model resets it).

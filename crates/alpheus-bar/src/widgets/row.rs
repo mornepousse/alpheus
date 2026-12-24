@@ -1,6 +1,8 @@
 //! `Row`, one row of a list, and how it is written into a grid.
 
-use crate::layout::grid::{Grid, Style, text_width, truncate};
+use crate::layout::grid::style::Style;
+use crate::layout::grid::truncate::truncate;
+use crate::layout::grid::{Grid, text_width};
 
 /// Most cells a right-aligned kind takes (the launcher's KIND_MAX).
 pub const RIGHT_MAX: u16 = 20;

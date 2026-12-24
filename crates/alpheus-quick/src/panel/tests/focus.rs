@@ -24,7 +24,7 @@ use alpheus_sources::network::wifi::wifi_scope::WifiScope;
 use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_sources::resources::sample::Sample;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::ModulePopup;
 use alpheus_vocab::vocab::PowerState;
 use alpheus_vocab::vocab::ShieldView;

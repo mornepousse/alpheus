@@ -3,7 +3,11 @@
 
 use super::super::*;
 use super::bar_shapes::{COLUMNS, Painted, background, fonts, group, opaque, split_grid, two_blocks};
-use crate::layout::grid::{Grid, Group, GroupKind, Hue, Style};
+use crate::layout::grid::Grid;
+use crate::layout::grid::group::Group;
+use crate::layout::grid::group_kind::GroupKind;
+use crate::layout::grid::hue::Hue;
+use crate::layout::grid::style::Style;
 use crate::layout::placement::FLOAT_SHADOW;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};

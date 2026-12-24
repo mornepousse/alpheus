@@ -18,7 +18,7 @@ use alpheus_common::theme::Rgb;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_paint::overlay::cells::FALLBACK_OUTPUT_SIZE;
 use alpheus_paint::overlay::redraw::pool_size;
-use alpheus_surface::keys::Mods;
+use alpheus_surface::keys::mods::Mods;
 use alpheus_vocab::vocab::OverlayKind;
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::client::protocol::wl_output;

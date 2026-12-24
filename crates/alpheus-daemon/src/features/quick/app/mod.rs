@@ -56,7 +56,7 @@ use alpheus_sources::sound::headset::Headset;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_sources_dbus::nm::wifi::wifi_tap::WifiTap;
 use alpheus_surface::deadline::DeadlineTimer;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::PopupKind;
 use alpheus_vocab::vocab::{Anchor as PopupAnchor, ModulePopup};
 use smithay_client_toolkit::reexports::calloop::LoopHandle;

@@ -1,5 +1,6 @@
 use super::super::background::*;
-use crate::layout::grid::{Cell, Style};
+use crate::layout::grid::cell::Cell;
+use crate::layout::grid::style::Style;
 
 #[test]
 fn active_runs_are_the_active_workspace_cells() {

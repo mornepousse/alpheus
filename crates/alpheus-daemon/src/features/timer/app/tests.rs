@@ -574,7 +574,7 @@ mod popup_leaf {
     use super::*;
     use alpheus_bar::input::button::Button;
     use alpheus_bar::input::popup_pointer::PopupPointer;
-    use alpheus_surface::keys::Key;
+    use alpheus_surface::keys::key::Key;
 
     fn app() -> TimerApp {
         TimerApp::new(&alpheus_config::bar::bar_config::BarConfig::default())

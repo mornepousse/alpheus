@@ -11,10 +11,10 @@
 //! docs/decisions.md ("The bubbles move to the focused output only when the stack changes").
 
 use crate::notify::shown::Shown;
-use alpheus_bar::{
-    layout::grid::{Grid, Style, text_width},
-    widgets::boxed::{self, Boxed},
-};
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::{Grid, text_width};
+use alpheus_bar::widgets::boxed;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::{
     sys::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days},
     width::truncate_title,

@@ -1,6 +1,7 @@
 //! The digit a top-row key stands for by its position.
 
-use alpheus_surface::keys::{KEY_1, KEY_9, Key, Mods};
+use alpheus_surface::keys::key::{KEY_1, KEY_9, Key};
+use alpheus_surface::keys::mods::Mods;
 
 /// The digit a top-row key stands for by its position (evdev `KEY_1` to `KEY_9`, the event's
 /// `raw_code`), whatever character the layout types there, so AZERTY's `&` key is 1 without Shift.

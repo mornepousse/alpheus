@@ -20,7 +20,7 @@ use alpheus_config::modules::resources::ResourcesConfig;
 use alpheus_popups::resources::{popup::ResourcesPopup, resources_action::ResourcesAction};
 use alpheus_sources::resources::readings::Resources;
 use alpheus_sources::resources::sample::Sample;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
 
 /// The resources popup as a leaf: it holds the popup's selection, answers a key or a press with a

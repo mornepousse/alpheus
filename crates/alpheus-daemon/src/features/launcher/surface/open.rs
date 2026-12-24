@@ -68,7 +68,7 @@ pub(super) fn open_geometry(
 ) -> (BoxLayout, (u32, u32)) {
     open_panel_for_open(cells.0, cells.1, model);
     let layout = open_layout(cells.0, cells.1, model);
-    view::fit(model, &layout);
+    view::panel::fit(model, &layout);
     let size = layout_size(&layout, advance, row_height, scale, &box_frame(fonts, scale, model));
     (layout, size)
 }

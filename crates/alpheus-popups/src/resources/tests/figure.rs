@@ -6,10 +6,10 @@ use crate::resources::{
     series::series,
     tests::support::{newest_point_of, resources_with_history, row_texts},
 };
-use alpheus_bar::{
-    layout::grid::{Hue, Style, text_width},
-    widgets::boxed::Boxed,
-};
+use alpheus_bar::layout::grid::hue::Hue;
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::text_width;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_config::modules::resources::{
     ResourcesConfig,
     resource_item::ResourceItem::{Gpu, Net, Temperature},

@@ -4,7 +4,11 @@
 //! premultiplied as stored.
 
 use super::super::*;
-use crate::layout::grid::{Grid, Group, GroupKind, Hue, Style};
+use crate::layout::grid::Grid;
+use crate::layout::grid::group::Group;
+use crate::layout::grid::group_kind::GroupKind;
+use crate::layout::grid::hue::Hue;
+use crate::layout::grid::style::Style;
 use crate::paint::background::Background;
 use crate::paint::bar_geometry::{BarGeometry, opaque_rects};
 use alpheus_common::theme::contrast::ratio;

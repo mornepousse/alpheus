@@ -8,7 +8,7 @@ use crate::pixels::rect::Rect;
 use crate::select::sel_input::SelInput;
 use crate::select::sel_key::SelKey;
 use crate::select::sel_state::SelState;
-use alpheus_surface::keys::Mods;
+use alpheus_surface::keys::mods::Mods;
 
 /// Pixels an arrow key moves the selection, and with Shift.
 const NUDGE: i32 = 1;

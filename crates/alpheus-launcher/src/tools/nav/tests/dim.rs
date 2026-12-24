@@ -11,7 +11,7 @@ use crate::tools::nav::tool_action::ToolAction;
 use crate::tools::nav::*;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::usage::history::History;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 
 /// The Tools mode over the built-ins, under `c`.
 fn tools_under(c: &Context<'static>) -> Launcher {

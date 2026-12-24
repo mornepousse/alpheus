@@ -1,6 +1,8 @@
 //! The level row of the OSD's pill and the quick panel's sliders: glyph, bar, percentage.
 
-use crate::layout::grid::{Grid, Style, Tint};
+use crate::layout::grid::Grid;
+use crate::layout::grid::style::Style;
+use crate::layout::grid::tint::Tint;
 use crate::layout::segments::glyphs::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
 use alpheus_common::backends::Volume;
 

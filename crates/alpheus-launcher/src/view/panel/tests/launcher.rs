@@ -16,7 +16,8 @@ use crate::view::render::render_with;
 use crate::view::tests::render::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
-use alpheus_bar::layout::grid::{Style, text_width};
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::widgets::boxed::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_compositor::state::toplevel::Toplevel;
@@ -26,7 +27,7 @@ use alpheus_launcher_kit::desktop::desktop_action::DesktopAction;
 use alpheus_launcher_kit::processes::proc_row::ProcRow;
 use alpheus_launcher_kit::scan::catalog::Catalog;
 use alpheus_launcher_kit::usage::history::History;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 
 fn catalog() -> Catalog {
     let mut browser = app("browser.desktop", "Browser", Some("Web Browser"), "browser %u");
@@ -409,7 +410,7 @@ fn hostile_names_never_misalign_the_panel() {
         fit(l, &b);
         let rows = draw_in(l, &b);
         for r in &rows.rows {
-            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == alpheus_bar::layout::grid::CONT), "{:?}", r.text());
+            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == alpheus_bar::layout::grid::cell::CONT), "{:?}", r.text());
             assert!(!r.text().contains(['\u{2028}', '\u{2029}']), "{:?}", r.text());
         }
         assert_no_raw_hostile_characters(&rows);

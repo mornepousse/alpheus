@@ -5,7 +5,7 @@
 use crate::matching::hit::Hit;
 use crate::matching::ranker::SCORE_BUCKET;
 use crate::matching::source::Source;
-use alpheus_launcher_kit::symbols::fold;
+use alpheus_launcher_kit::symbols::fold::fold;
 use alpheus_launcher_kit::symbols::line::{self, Line};
 use alpheus_launcher_kit::symbols::row::Row;
 use alpheus_launcher_kit::symbols::set::Set;

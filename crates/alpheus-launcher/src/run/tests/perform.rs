@@ -480,7 +480,7 @@ fn a_picked_symbol_is_recorded_by_its_symbol_only() {
         crate::state::outcome::Outcome::Activate(a) => a,
         other => panic!("{other:?}"),
     };
-    let enter = pick(&mut l, alpheus_surface::keys::Key::Enter);
+    let enter = pick(&mut l, alpheus_surface::keys::key::Key::Enter);
     assert_eq!(enter, Activation::Copy { text: "\u{1f600}".into(), record: Some("sym:\u{1f600}".into()) });
     assert_eq!(perform(&mut l, enter, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
     assert_eq!(fake.inputs(), [("wl-copy".to_string(), "\u{1f600}".as_bytes().to_vec())]);
@@ -488,7 +488,7 @@ fn a_picked_symbol_is_recorded_by_its_symbol_only() {
     assert_eq!(text, format!("{NOW}\t1\tsym:\u{1f600}\n"), "the symbol alone");
     assert!(!text.contains("grinning") && !text.contains("face"), "never the query or the name");
     // Ctrl+Enter copies the name and records the same id.
-    let name = pick(&mut l, alpheus_surface::keys::Key::CtrlEnter);
+    let name = pick(&mut l, alpheus_surface::keys::key::Key::CtrlEnter);
     assert_eq!(perform(&mut l, name, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
     assert_eq!(fake.inputs()[1].1, b"grinning face");
     assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t2\tsym:\u{1f600}\n"));
@@ -511,12 +511,12 @@ fn the_calculator_answer_is_never_recorded() {
 fn symbols_launcher(config: LauncherConfig, query: &str) -> Launcher {
     let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), NOW);
     for c in format!(":{query}").chars() {
-        l.key(alpheus_surface::keys::Key::Char(c));
+        l.key(alpheus_surface::keys::key::Key::Char(c));
     }
     l
 }
 
-fn activation(l: &mut Launcher, key: alpheus_surface::keys::Key) -> Activation {
+fn activation(l: &mut Launcher, key: alpheus_surface::keys::key::Key) -> Activation {
     match l.key(key) {
         crate::state::outcome::Outcome::Activate(a) => a,
         other => panic!("{other:?}"),
@@ -535,7 +535,7 @@ fn shift_enter_types_with_type_set() {
     fake.ok("wtype -", "");
     let h = TempDir::new("run-type-history").join("history");
     let mut l = symbols_launcher(typing(), "euro sign");
-    let a = activation(&mut l, alpheus_surface::keys::Key::ShiftEnter);
+    let a = activation(&mut l, alpheus_surface::keys::key::Key::ShiftEnter);
     assert_eq!(a, Activation::Type { text: "\u{20ac}".into(), record: "sym:\u{20ac}".into() });
     let done = perform(&mut l, a, &ctx(&fake, Spawner::Detached, Some(&h), &dirs));
     let record = "sym:\u{20ac}".to_string();
@@ -562,26 +562,26 @@ fn a_failed_type_leaves_no_history_entry() {
 #[test]
 fn shift_enter_without_type_copies() {
     let mut l = symbols_launcher(LauncherConfig::default(), "euro sign");
-    let enter = activation(&mut l, alpheus_surface::keys::Key::Enter);
-    assert_eq!(activation(&mut l, alpheus_surface::keys::Key::ShiftEnter), enter);
+    let enter = activation(&mut l, alpheus_surface::keys::key::Key::Enter);
+    assert_eq!(activation(&mut l, alpheus_surface::keys::key::Key::ShiftEnter), enter);
     assert!(matches!(enter, Activation::Copy { .. }));
 }
 
 #[test]
 fn ctrl_c_on_a_symbol_row_copies_as_enter_does() {
     let mut l = symbols_launcher(typing(), "euro sign");
-    let enter = activation(&mut l, alpheus_surface::keys::Key::Enter);
-    assert_eq!(activation(&mut l, alpheus_surface::keys::Key::CtrlC), enter);
+    let enter = activation(&mut l, alpheus_surface::keys::key::Key::Enter);
+    assert_eq!(activation(&mut l, alpheus_surface::keys::key::Key::CtrlC), enter);
 }
 
 #[test]
 fn copy_empty_copies_nothing_from_a_symbol_row() {
     let mut l = symbols_launcher(LauncherConfig { copy: vec![], ..LauncherConfig::default() }, "euro sign");
     for k in [
-        alpheus_surface::keys::Key::Enter,
-        alpheus_surface::keys::Key::CtrlC,
-        alpheus_surface::keys::Key::CtrlEnter,
-        alpheus_surface::keys::Key::ShiftEnter,
+        alpheus_surface::keys::key::Key::Enter,
+        alpheus_surface::keys::key::Key::CtrlC,
+        alpheus_surface::keys::key::Key::CtrlEnter,
+        alpheus_surface::keys::key::Key::ShiftEnter,
     ] {
         assert_eq!(l.key(k), crate::state::outcome::Outcome::Nothing, "{k:?}");
     }
@@ -594,7 +594,7 @@ fn type_with_a_missing_program_says_so_and_stays_open() {
     let fake = FakeExecutor::new();
     let h = TempDir::new("run-type-missing-history").join("history");
     let mut l = symbols_launcher(typing(), "euro sign");
-    let a = activation(&mut l, alpheus_surface::keys::Key::ShiftEnter);
+    let a = activation(&mut l, alpheus_surface::keys::key::Key::ShiftEnter);
     assert_eq!(perform(&mut l, a, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Err("wtype: program not found".to_string()));
     assert!(fake.calls().is_empty());
     assert!(!h.exists(), "nothing recorded");
@@ -609,13 +609,13 @@ fn the_history_keeps_the_neutral_form() {
     fake.ok("wl-copy", "");
     let h = TempDir::new("run-tone-state").join("history");
     let mut l = symbols_launcher(LauncherConfig { skin_tone: SkinTone::Medium, ..LauncherConfig::default() }, "thumbs up");
-    let a = activation(&mut l, alpheus_surface::keys::Key::Enter);
+    let a = activation(&mut l, alpheus_surface::keys::key::Key::Enter);
     assert_eq!(a, Activation::Copy { text: "\u{1f44d}\u{1f3fd}".into(), record: Some("sym:\u{1f44d}".into()) });
     assert_eq!(perform(&mut l, a, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
     assert_eq!(fake.inputs(), [("wl-copy".to_string(), "\u{1f44d}\u{1f3fd}".as_bytes().to_vec())]);
     assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t1\tsym:\u{1f44d}\n"), "the neutral symbol");
     // The shown name never takes a tone.
-    let name = activation(&mut l, alpheus_surface::keys::Key::CtrlEnter);
+    let name = activation(&mut l, alpheus_surface::keys::key::Key::CtrlEnter);
     assert_eq!(name, Activation::Copy { text: "thumbs up".into(), record: Some("sym:\u{1f44d}".into()) });
 }
 
@@ -623,13 +623,13 @@ fn the_history_keeps_the_neutral_form() {
 fn a_french_match_takes_the_tone_too() {
     use alpheus_config::launcher::skin_tone::SkinTone;
     let mut l = symbols_launcher(LauncherConfig { skin_tone: SkinTone::Dark, ..LauncherConfig::default() }, "pouce leve");
-    let a = activation(&mut l, alpheus_surface::keys::Key::Enter);
+    let a = activation(&mut l, alpheus_surface::keys::key::Key::Enter);
     assert_eq!(a, Activation::Copy { text: "\u{1f44d}\u{1f3ff}".into(), record: Some("sym:\u{1f44d}".into()) });
 }
 
 fn typed_emoji(l: &mut Launcher) {
     for c in ":grinning face".chars() {
-        l.key(alpheus_surface::keys::Key::Char(c));
+        l.key(alpheus_surface::keys::key::Key::Char(c));
     }
 }
 
@@ -866,7 +866,7 @@ fn text_is_never_recorded_in_history_nor_shown_by_debug() {
 #[test]
 fn typed_text_still_never_reaches_history_or_debug() {
     use crate::state::outcome::Outcome;
-    use alpheus_surface::keys::Key;
+    use alpheus_surface::keys::key::Key;
     let d = TempDir::new("run-chip-history");
     let h = d.join("launcher-history");
     let bin = stubs("chip-history", &["atool", "foot"]);

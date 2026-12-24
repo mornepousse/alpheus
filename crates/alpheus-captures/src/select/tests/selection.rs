@@ -6,7 +6,7 @@ use crate::select::sel_input::SelInput;
 use crate::select::sel_key::SelKey;
 use crate::select::sel_state::SelState;
 use crate::select::selection::Selection;
-use alpheus_surface::keys::Mods;
+use alpheus_surface::keys::mods::Mods;
 
 #[test]
 fn drag_selects_and_release_confirms() {

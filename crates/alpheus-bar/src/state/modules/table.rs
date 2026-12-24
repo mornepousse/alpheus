@@ -3,7 +3,8 @@
 
 use crate::input::tooltips;
 use crate::layout::battery;
-use crate::layout::grid::{GroupKind, Hue};
+use crate::layout::grid::group_kind::GroupKind;
+use crate::layout::grid::hue::Hue;
 use crate::layout::segments::workspaces::workspaces;
 use crate::layout::segments::{self, bar_clock, window};
 use crate::state::modules::{ModuleSpec, row};

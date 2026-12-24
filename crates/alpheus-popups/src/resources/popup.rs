@@ -6,21 +6,18 @@ use crate::resources::{
     resources_action::ResourcesAction,
     series::graph_series,
 };
-use alpheus_bar::{
-    input::{button::Button, popup_pointer::PopupPointer},
-    layout::{
-        grid::{Grid, Style, text_width},
-        segments::icon_style,
-    },
-    widgets::{
-        boxed::{self, Boxed, Graph},
-        row::{self, Row},
-    },
-};
+use alpheus_bar::input::button::Button;
+use alpheus_bar::input::popup_pointer::PopupPointer;
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::{Grid, text_width};
+use alpheus_bar::layout::segments::icon_style;
+use alpheus_bar::widgets::boxed::{Boxed, Graph};
+use alpheus_bar::widgets::row::Row;
+use alpheus_bar::widgets::{boxed, row};
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::modules::resources::{ResourcesConfig, resource_item::ResourceItem};
 use alpheus_sources::resources::readings::Resources;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 
 /// The open popup's own state: whether `Monitor…` is selected, and whether it is there at all
 /// (`[actions] resources` empty: no row, no separator, nothing to select or run).

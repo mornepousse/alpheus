@@ -5,7 +5,7 @@
 use super::*;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, text_width};
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
 fn view(state: Option<bool>, can_list: bool, can_allow: bool) -> ShieldView {

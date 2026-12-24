@@ -16,13 +16,14 @@ use crate::focus::timer::{MINUTE_MS, Timer as Model};
 use crate::popup::item::{Item, item_face, items, items_with};
 use crate::popup::minutes::{MINUTES_MAX, step_minutes};
 use crate::popup::timer_action::TimerAction;
-use alpheus_bar::layout::grid::{Grid, Style};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
 use alpheus_bar::layout::segments::glyphs::PAUSE;
 use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_bar::widgets::list;
 use alpheus_bar::widgets::row::{self, Row};
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::{DONE, TIMER};
 
 /// A row's width in terminal-style cells, the pad cell at each end included.

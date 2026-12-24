@@ -39,7 +39,7 @@ pub(in crate::view) fn painted_with(
 
     use crate::view::box_layout::layout_size;
     use crate::view::render::box_frame;
-    use alpheus_surface::paint::GridPaint;
+    use alpheus_surface::paint::grid_paint::GridPaint;
     let mut rows = render_checked(l, b);
     if !text {
         let blank = |r: &Grid| {

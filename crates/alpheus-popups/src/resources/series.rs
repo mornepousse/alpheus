@@ -1,7 +1,8 @@
 //! The graphs' series: each item's points in permille, and the network's scale.
 
 use crate::resources::figure::look;
-use alpheus_bar::{layout::grid::Tint, widgets::boxed::Series};
+use alpheus_bar::layout::grid::tint::Tint;
+use alpheus_bar::widgets::boxed::Series;
 use alpheus_config::modules::resources::resource_item::ResourceItem;
 use alpheus_sources::resources::{
     history::{HISTORY, History},

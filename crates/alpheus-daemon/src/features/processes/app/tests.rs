@@ -8,7 +8,7 @@ use alpheus_launcher::matching::mode::Mode;
 use alpheus_launcher::state::outcome::Outcome;
 use alpheus_launcher_kit::processes::proc_row::ProcRow;
 use alpheus_launcher_kit::processes::signal_error::SignalError;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::cell::RefCell;
 
 /// A `Signaller` that records each signal and answers as told.

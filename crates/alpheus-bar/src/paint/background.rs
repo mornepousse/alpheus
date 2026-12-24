@@ -16,7 +16,8 @@
 //! See: docs/features/themes.md ("Bar styles"), docs/measurements.md (the per-style figures and
 //! the 48 switches).
 
-use crate::layout::grid::{Group, Style};
+use crate::layout::grid::group::Group;
+use crate::layout::grid::style::Style;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 pub use alpheus_paint::pixels::cell_edge;
@@ -72,7 +73,7 @@ pub fn underline_lines(
     let reach = height as f32 * GLOW_REACH;
     for g in bg.groups {
         let hue = match g.hue {
-            Some(h) => alpheus_surface::paint::color(roles, roles.bar_bg, crate::layout::grid::Tint::Hue(h)),
+            Some(h) => alpheus_surface::paint::color::color(roles, roles.bar_bg, crate::layout::grid::tint::Tint::Hue(h)),
             None => roles.accent,
         };
         let x = (edge(g.start).min(width), edge(g.end).min(width));
@@ -100,7 +101,7 @@ pub fn underline_lines(
 }
 
 /// The runs of `Style::ACTIVE` cells in `cells`, as [start, end) columns: the active workspace.
-pub fn active_runs(cells: &[crate::layout::grid::Cell]) -> impl Iterator<Item = (u16, u16)> + '_ {
+pub fn active_runs(cells: &[crate::layout::grid::cell::Cell]) -> impl Iterator<Item = (u16, u16)> + '_ {
     let mut col = 0usize;
     std::iter::from_fn(move || {
         while col < cells.len() && cells[col].style != Style::ACTIVE {

@@ -47,7 +47,7 @@ use alpheus_launcher_kit::symbols::row::Row;
 use alpheus_launcher_kit::symbols::set::Set;
 use alpheus_launcher_kit::usage::history::History;
 use alpheus_launcher_kit::usage::keys::{source_key, symbol_key};
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::path::PathBuf;
 use std::time::Instant;
 

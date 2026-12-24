@@ -31,7 +31,9 @@ use crate::view::sheet::look::Look;
 use crate::view::sheet::sheet_row::SheetRow;
 use crate::view::sheet::tile::Tile;
 use crate::view::sheet::trail::Trail;
-use alpheus_bar::layout::grid::{Grid, Style, Tint};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::tint::Tint;
 use alpheus_bar::widgets::boxed::Shape;
 use std::borrow::Cow;
 

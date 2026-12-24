@@ -2,7 +2,8 @@
 //!
 //! A byte rate takes five cells; a hot sensor takes the error tint.
 
-use crate::layout::grid::{Hue, Style};
+use crate::layout::grid::hue::Hue;
+use crate::layout::grid::style::Style;
 use crate::layout::piece::{Piece, piece};
 use crate::layout::segment::Segment;
 use crate::layout::segments::glyphs::{CPU, DOWNLOAD, GPU, HARDDISK, MEMORY, THERMOMETER, UPLOAD};

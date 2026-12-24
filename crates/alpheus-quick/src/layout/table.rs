@@ -12,7 +12,8 @@ use crate::layout::row::Row;
 use crate::panel::live::Live;
 use crate::panel::quick::{KEEP_AWAKE, MIXER, Quick};
 use alpheus_bar::launch::session;
-use alpheus_bar::layout::grid::{Grid, Style};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::segments::glyphs::BELL;
 use alpheus_config::panels::toggle::Toggle;
 

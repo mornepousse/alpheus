@@ -6,16 +6,17 @@ use crate::resources::{
     resources_action::ResourcesAction,
     tests::support::{resources_with_history, row_texts},
 };
-use alpheus_bar::{
-    input::{button::Button, popup_pointer::PopupPointer},
-    layout::grid::{Hue, Style, Tint},
-};
+use alpheus_bar::input::button::Button;
+use alpheus_bar::input::popup_pointer::PopupPointer;
+use alpheus_bar::layout::grid::hue::Hue;
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::tint::Tint;
 use alpheus_config::modules::resources::{
     ResourcesConfig,
     resource_item::ResourceItem::{Disk, Gpu, Net},
 };
 use alpheus_sources::resources::{history::HISTORY, net_rate::NetRate, readings::Resources, sample::Sample};
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 
 #[test]
 fn the_default_items_give_a_header_three_blocks_and_the_monitor_row() {

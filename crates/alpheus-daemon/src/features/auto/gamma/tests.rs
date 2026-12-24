@@ -1,4 +1,4 @@
-use super::super::night::{ramp_entry, whitepoint};
+use super::super::night::ramp::{ramp_entry, whitepoint};
 use super::*;
 use std::io::Read;
 

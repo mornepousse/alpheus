@@ -8,7 +8,7 @@ use alpheus_bar::widgets::level::{PERCENT_CELLS, glyph_style, level, percent, vo
 
 use crate::osd::pill::Pill;
 use alpheus_bar::layout::grid::Grid;
-use alpheus_bar::layout::grid::Style;
+use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::layout::icons::PROFILE;
 use alpheus_bar::layout::segments::glyphs::BELL;

@@ -16,14 +16,15 @@ use crate::features::notify::panel::chosen::Chosen;
 use crate::features::notify::panel::item::Item;
 use crate::features::notify::panel::panel_action::PanelAction;
 use alpheus_bar::input::button::Button;
-use alpheus_bar::layout::grid::{Grid, Style};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_bar::widgets::list;
 use alpheus_bar::widgets::row::{self, Row};
 use alpheus_notify::notify::{activation::DEFAULT_ACTION, center::Center, entry::Entry};
 use alpheus_sources::session::players::Players;
 use alpheus_status::media::{MediaAction, MediaPopup};
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::time::Instant;
 
 /// Content width in cells: the media card's, since `alpheus_status::media::popup::press` hit-tests its buttons at it.

@@ -1,7 +1,8 @@
 //! Tests of the top row read by position.
 
 use crate::power::keys::position_digit;
-use alpheus_surface::keys::{Key, Mods};
+use alpheus_surface::keys::key::Key;
+use alpheus_surface::keys::mods::Mods;
 
 /// The top row by position: evdev 2 to 10 are 1 to 9 whatever the layout types (AZERTY's `&`,
 /// Shift or not); 11 (`0`), 1 (Escape), the keypad's codes and a held Ctrl, Alt or Super are not.

@@ -2,7 +2,7 @@
 //!
 //! Never: draw anything but these three fixed texts.
 
-use crate::layout::grid::Style;
+use crate::layout::grid::style::Style;
 
 /// A toggle's state, 7 cells: ` ON  ● ` filled in the accent, ` ○ off ` on a pill, `·` dim when
 /// unknown.

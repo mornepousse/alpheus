@@ -3,7 +3,10 @@
 
 use super::super::*;
 use super::bar_shapes::{COLUMNS, Painted, background, fonts, two_blocks};
-use crate::layout::grid::{Grid, Hue, Style, Tint};
+use crate::layout::grid::Grid;
+use crate::layout::grid::hue::Hue;
+use crate::layout::grid::style::Style;
+use crate::layout::grid::tint::Tint;
 use crate::layout::placement::Placement;
 use crate::paint::background::Background;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
@@ -197,7 +200,7 @@ fn brackets_hug_each_group() {
 #[test]
 fn every_stroke_reads_on_light_presets() {
     use super::bar_shapes::group;
-    use crate::layout::grid::GroupKind;
+    use crate::layout::grid::group_kind::GroupKind;
     use alpheus_common::theme::contrast::ratio;
     let hues = [Hue::Red, Hue::Orange, Hue::Yellow, Hue::Green, Hue::Cyan, Hue::Blue, Hue::Purple];
     // Eight groups, each with a free cell before and after it; the last has no hue.
@@ -445,7 +448,7 @@ fn dots_allocate_nothing_per_paint() {
 
 fn neighbours() -> Vec<Group> {
     use super::bar_shapes::group;
-    use crate::layout::grid::GroupKind;
+    use crate::layout::grid::group_kind::GroupKind;
     vec![group(GroupKind::Workspaces, 1, 4, None), group(GroupKind::Clock, 5, 9, Some(Hue::Blue)), group(GroupKind::Status, 11, 13, None)]
 }
 

@@ -1,7 +1,7 @@
 use super::*;
 use alpheus_common::launcher_ipc::{Reply, decode_reply};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_surface::paint::row_y;
+use alpheus_surface::paint::shapes::row_y;
 use std::ffi::OsString;
 use std::io::Read;
 
@@ -31,13 +31,13 @@ fn a_small_output_still_fits() {
     for mode in [apps(), script()] {
         let b = open_layout(80, 24, &mode);
         assert!(b.columns <= 80 && b.rows <= 24 && b.rows >= 7, "{b:?}");
-        assert!(view::pane_lines(&b) >= 1, "a line for the list: {b:?}");
+        assert!(view::panel::pane_lines(&b) >= 1, "a line for the list: {b:?}");
     }
     // Tiny outputs: the box may pass them, never the pane's one line; huge ones saturate.
     for (columns, rows) in [(200, 12), (200, 3), (1, 1), (0, 0), (u16::MAX, u16::MAX)] {
         for mode in [apps(), script()] {
             let b = open_layout(columns, rows, &mode);
-            assert!(view::pane_lines(&b) >= 1, "{columns} x {rows}: a line for the list: {b:?}");
+            assert!(view::panel::pane_lines(&b) >= 1, "{columns} x {rows}: a line for the list: {b:?}");
             assert!(b.list_rows >= 1, "{columns} x {rows}: {b:?}");
         }
     }
@@ -202,7 +202,7 @@ fn open_path_dirs_uses_the_scan_s_path_for_the_app_launcher_only() {
 
 use alpheus_launcher::tools::catalog::Catalog;
 use alpheus_launcher::tools::catalog::context::Context;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 
 /// Every built-in a default launcher.toml shows with these answers.
 fn builtins() -> Context<'static> {

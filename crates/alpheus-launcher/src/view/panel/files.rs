@@ -19,7 +19,7 @@ use crate::view::sheet::item::Item;
 use crate::view::sheet::look::Look;
 use crate::view::sheet::sheet_row::SheetRow;
 use crate::view::sheet::trail::Trail;
-use alpheus_bar::layout::grid::Style;
+use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::icons::{FILE_ICON, FOLDER_ICON};
 use alpheus_base::sys::clock::LocalTime;
 use alpheus_launcher_kit::files::file_kind::FileKind;

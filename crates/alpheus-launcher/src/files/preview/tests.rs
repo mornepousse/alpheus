@@ -15,7 +15,7 @@ use alpheus_launcher_kit::files::file_facts::FileFacts;
 use alpheus_launcher_kit::files::file_kind::FileKind;
 use alpheus_launcher_kit::files::md5;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::ffi::OsString;
 use std::path::Path;
 use std::path::PathBuf;

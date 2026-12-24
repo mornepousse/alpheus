@@ -3,7 +3,7 @@
 use crate::pixels::rect::Rect;
 use crate::select::sel_input::SelInput;
 use crate::select::selection::Selection;
-use alpheus_surface::keys::Mods;
+use alpheus_surface::keys::mods::Mods;
 
 pub(super) const NONE: Mods = Mods { ctrl: false, shift: false, alt: false, logo: false };
 pub(super) const SHIFT: Mods = Mods { ctrl: false, shift: true, alt: false, logo: false };

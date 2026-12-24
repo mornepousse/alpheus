@@ -13,7 +13,7 @@ use crate::popup::timer_popup::{FIRST_ITEM_ROW, TimerPopup, WIDTH};
 use alpheus_bar::layout::icons::{BREAK, STOP, STOPWATCH};
 use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY};
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::{DONE, TIMER};
 
 /// The popup's rows as plain text, trailing spaces removed.

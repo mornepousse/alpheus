@@ -29,7 +29,7 @@ use alpheus_notify::notify::center::Center;
 use alpheus_session_bus::follow::mpris::Mpris;
 use alpheus_sources::session::players::Players;
 use alpheus_status::media::MediaAction;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
 use std::time::Instant;
 

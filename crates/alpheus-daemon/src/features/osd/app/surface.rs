@@ -23,7 +23,7 @@ use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::cells::box_size;
 use alpheus_paint::overlay::redraw::{Redraw, plan_configure, plan_redraw};
-use alpheus_surface::paint::GridPaint;
+use alpheus_surface::paint::grid_paint::GridPaint;
 use smithay_client_toolkit::compositor::Region;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};

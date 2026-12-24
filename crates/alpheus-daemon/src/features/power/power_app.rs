@@ -13,7 +13,7 @@ use alpheus_base::log::write as log;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_popups::power::{countdown::countdown_log, menu::Power, power_action::PowerAction};
 use alpheus_surface::deadline::DeadlineTimer;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
 

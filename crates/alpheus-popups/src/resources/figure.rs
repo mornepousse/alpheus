@@ -1,13 +1,10 @@
 //! Each item's look and its current figure, as styled pieces.
 
 use crate::resources::series::{disk_of, net_top};
-use alpheus_bar::layout::{
-    grid::{Hue, Style},
-    segments::{
-        glyphs::{CPU, DOWNLOAD, GPU, HARDDISK, MEMORY, THERMOMETER, UPLOAD},
-        resources::{HOT, rate},
-    },
-};
+use alpheus_bar::layout::grid::hue::Hue;
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::segments::glyphs::{CPU, DOWNLOAD, GPU, HARDDISK, MEMORY, THERMOMETER, UPLOAD};
+use alpheus_bar::layout::segments::resources::{HOT, rate};
 use alpheus_config::modules::resources::resource_item::ResourceItem;
 use alpheus_sources::resources::readings::Resources;
 

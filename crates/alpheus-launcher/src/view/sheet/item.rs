@@ -2,7 +2,7 @@
 
 use crate::view::sheet::tile::Tile;
 use crate::view::sheet::trail::Trail;
-use alpheus_bar::layout::grid::Style;
+use alpheus_bar::layout::grid::style::Style;
 use std::borrow::Cow;
 
 #[derive(Debug, Clone)]

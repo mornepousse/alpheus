@@ -16,7 +16,8 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/features/launcher.md, docs/features/tray.md
 //! (the menus), docs/features/quick-settings.md (the rows and their details).
 
-use crate::layout::grid::{text_width, truncate};
+use crate::layout::grid::text_width;
+use crate::layout::grid::truncate::truncate;
 
 pub use alpheus_paint::overlay::cells::EIGHTHS;
 

@@ -197,13 +197,13 @@ fn recording(path: &Path, limit: usize) -> Launcher {
 
 fn type_and_enter(l: &mut Launcher, text: &str, fake: &FakeExecutor) -> Result<Done, String> {
     for c in text.chars() {
-        l.key(alpheus_surface::keys::Key::Char(c));
+        l.key(alpheus_surface::keys::key::Key::Char(c));
     }
     static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let bin = stubs(&format!("queries-{}", CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)), &["fox"]);
     let dirs = [bin.to_path_buf()];
     let ctx = Launch::new(RunContext { exec: fake, spawner: Spawner::Detached, path_dirs: &dirs }, None);
-    match l.key(alpheus_surface::keys::Key::Enter) {
+    match l.key(alpheus_surface::keys::key::Key::Enter) {
         crate::state::outcome::Outcome::Activate(a) => perform(l, a, &ctx),
         o => panic!("not an activation: {o:?}"),
     }
@@ -228,17 +228,17 @@ fn an_acted_query_is_recorded_and_an_esc_closed_one_is_not() {
     // A new open: a query ended by Esc never reaches `perform`, so the file is as it was.
     let mut l = recording(&path, 50);
     for c in "secret".chars() {
-        l.key(alpheus_surface::keys::Key::Char(c));
+        l.key(alpheus_surface::keys::key::Key::Char(c));
     }
-    assert_eq!(l.key(alpheus_surface::keys::Key::Escape), crate::state::outcome::Outcome::Close);
+    assert_eq!(l.key(alpheus_surface::keys::key::Key::Escape), crate::state::outcome::Outcome::Close);
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "fo\n");
     // A launch that failed leaves nothing either.
     let mut l = recording(&path, 50);
     let none = FakeExecutor::new();
     for c in "fox".chars() {
-        l.key(alpheus_surface::keys::Key::Char(c));
+        l.key(alpheus_surface::keys::key::Key::Char(c));
     }
-    let a = match l.key(alpheus_surface::keys::Key::Enter) {
+    let a = match l.key(alpheus_surface::keys::key::Key::Enter) {
         crate::state::outcome::Outcome::Activate(a) => a,
         o => panic!("{o:?}"),
     };
@@ -296,7 +296,7 @@ fn dmenu_and_password_queries_never_reach_disk() {
     let mut menu = Launcher::for_script(config.clone(), None, vec!["alpha".into()]);
     menu.queries_path = Some(path.clone());
     for c in "alp".chars() {
-        menu.key(alpheus_surface::keys::Key::Char(c));
+        menu.key(alpheus_surface::keys::key::Key::Char(c));
     }
     let a = Activation::Choose { text: "alpha".into(), line: Some(0) };
     assert!(perform(&mut menu, a, &ctx).is_ok());
@@ -304,7 +304,7 @@ fn dmenu_and_password_queries_never_reach_disk() {
     let mut pw = Launcher::for_dmenu(config, None, vec![], flags);
     pw.queries_path = Some(path.clone());
     for c in "hunter".chars() {
-        pw.key(alpheus_surface::keys::Key::Char(c));
+        pw.key(alpheus_surface::keys::key::Key::Char(c));
     }
     assert!(perform(&mut pw, Activation::Choose { text: "hunter".into(), line: None }, &ctx).is_ok());
     assert!(!path.exists());
@@ -323,9 +323,9 @@ fn launcher_history_still_holds_ids_only() {
     let dirs = [bin.to_path_buf()];
     let ctx = Launch::new(RunContext { exec: &fake, spawner: Spawner::Detached, path_dirs: &dirs }, Some(&history));
     for c in "fo".chars() {
-        l.key(alpheus_surface::keys::Key::Char(c));
+        l.key(alpheus_surface::keys::key::Key::Char(c));
     }
-    let a = match l.key(alpheus_surface::keys::Key::Enter) {
+    let a = match l.key(alpheus_surface::keys::key::Key::Enter) {
         crate::state::outcome::Outcome::Activate(a) => a,
         o => panic!("{o:?}"),
     };

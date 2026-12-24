@@ -20,12 +20,14 @@ use crate::view::sheet::look::Look;
 use crate::view::sheet::sheet_row::SheetRow;
 use crate::view::sheet::tile::Tile;
 use crate::view::sheet::trail::Trail;
-use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width};
+use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::tint::Tint;
+use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_bar::widgets::boxed::{Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list::EIGHTHS;
 use alpheus_common::theme::Roles;
 use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::borrow::Cow;
 
 /// Renders `l` in `b`, every row as wide as the box less its ring.
@@ -44,7 +46,7 @@ pub(in crate::view) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
     for (slot, line) in std::mem::take(&mut rows.overlay) {
         for (x, c) in line.cells().iter().enumerate().filter(|(_, c)| c.ch != ' ' || c.style != Style::NORMAL) {
             let x = u16::try_from(x).unwrap();
-            if c.ch == alpheus_bar::layout::grid::CONT {
+            if c.ch == alpheus_bar::layout::grid::cell::CONT {
                 continue;
             }
             rows.rows[slot].write(x, x + 2, &c.ch.to_string(), c.style);
@@ -370,7 +372,7 @@ fn every_drawn_tool_is_hit_where_it_is_painted() {
     use crate::view::box_layout::layout_size;
     use crate::view::click::hit_cell;
     use crate::view::render::box_frame;
-    use alpheus_surface::paint::row_y;
+    use alpheus_surface::paint::shapes::row_y;
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for scale in [1_i32, 2] {
         for end in [false, true] {

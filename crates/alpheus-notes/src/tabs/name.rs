@@ -47,5 +47,5 @@ pub fn name_of(start: &str) -> String {
         .lines()
         .map(|line| without_mark(line).trim())
         .find(|line| !line.is_empty())
-        .map_or_else(|| NEW_NAME.to_string(), |line| grid::truncate(line, NAME_CELLS))
+        .map_or_else(|| NEW_NAME.to_string(), |line| grid::truncate::truncate(line, NAME_CELLS))
 }

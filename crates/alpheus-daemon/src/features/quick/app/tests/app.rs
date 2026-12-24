@@ -41,7 +41,7 @@ use alpheus_sources::sound::headset::Headset;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_sources_dbus::nm::wifi::wifi_tap::WifiTap;
-use alpheus_surface::keys::Key;
+use alpheus_surface::keys::key::Key;
 use std::sync::Arc;
 use std::time::Instant;
 

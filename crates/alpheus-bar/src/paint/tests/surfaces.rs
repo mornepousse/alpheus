@@ -224,7 +224,7 @@ fn raised_shadow_is_deeper_and_unreserved() {
 /// flat, on top of the outline, the stripe and the highlight.
 #[test]
 fn no_glyph_pixel_is_erased_by_the_band_surfaces() {
-    use crate::layout::grid::Style;
+    use crate::layout::grid::style::Style;
     let roles = Roles { fg: Rgb(0xff, 0x00, 0xff), ..Roles::default() }; // unlike every role the surfaces use
     let groups = two_blocks(None);
     let mut grid = Grid::empty(COLUMNS);
