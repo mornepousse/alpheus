@@ -40,12 +40,13 @@ use common::drive::{
 };
 use common::fake_mango::FakeMango;
 use common::mpris::{FakePlayer, Spec as PlayerSpec};
+use common::shield::{shield_record, shield_stub};
 use common::sni::{FakeItem, Spec};
 use common::{
     AG06_SINK, Backend, Daemon, DaemonOptions, FakeHyprland, FakeNetworkManager, FakeSystemd, FakeVpn, NmChange, Peer, PrivateBus, PwDump,
     SIGNATURE, Sway, TempDir, UUID_HOME, VirtualKeyboard, Workstation, assert_no_spin, binary_knows, capture_delta, capture_gone,
-    daemon_binary, fake_env_recorder, fake_recorder, fake_source, fake_stdin_recorder, launcher, pw_dump_send, shield_record, shield_stub,
-    start_daemon_with, volume_delta, wait_until_executable, write_atomically, wtype, wtype_spawn,
+    daemon_binary, fake_env_recorder, fake_recorder, fake_source, fake_stdin_recorder, launcher, pw_dump_send, start_daemon_with,
+    volume_delta, wait_until_executable, write_atomically, wtype, wtype_spawn,
 };
 use std::io::Write;
 use std::os::unix::net::UnixStream;

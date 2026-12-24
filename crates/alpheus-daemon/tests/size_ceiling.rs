@@ -18,7 +18,7 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[];
 
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] =
-    &[("crates/alpheus-daemon/tests/guardrails.rs", 5078), ("crates/alpheus-daemon/tests/common/mod.rs", 1791)];
+    &[("crates/alpheus-daemon/tests/guardrails.rs", 5078), ("crates/alpheus-daemon/tests/common/mod.rs", 1738)];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Class {
