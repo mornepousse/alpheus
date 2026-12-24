@@ -4,7 +4,12 @@
 //! `UnixStream::connect` anywhere in src/ outside src/sources/ (test modules
 //! included), and these tests need a connecting client.
 
-use alpheus_common::launcher_ipc::{DmenuFlags, MAX_DMENU_BYTES, Reply, Request, decode_reply, encode_request};
+use alpheus_common::launcher_ipc::decode::decode_reply;
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::encode::encode_request;
+use alpheus_common::launcher_ipc::limits::MAX_DMENU_BYTES;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
 use alpheus_daemon::shell::socket::conn::Conn;
 use alpheus_daemon::shell::socket::limits::REPLY_TIMEOUT;
 use alpheus_daemon::shell::socket::limits::REQUEST_DEADLINE;

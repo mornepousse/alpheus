@@ -9,7 +9,7 @@ use crate::layout::segments::workspaces::workspaces;
 use crate::layout::segments::{self, bar_clock, window};
 use crate::state::modules::{ModuleSpec, row};
 use alpheus_config::bar::{module_id::ModuleId, needs::Needs};
-use alpheus_vocab::vocab::ModulePopup;
+use alpheus_vocab::popup::module_popup::ModulePopup;
 
 pub(crate) const COUNT: usize = ModuleId::ALL.len();
 

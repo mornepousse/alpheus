@@ -1,6 +1,6 @@
 //! `ClipRow`, a row of the clipboard history for the launcher: a preview, never the whole text.
 
-use alpheus_common::launcher_ipc::wipe;
+use alpheus_common::launcher_ipc::scrub::wipe;
 use std::fmt;
 
 /// A row for the launcher: a clean one-line preview, never the whole text.

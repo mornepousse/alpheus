@@ -14,7 +14,9 @@ use alpheus::start::cli::{Cli, parse_cli, tab_given};
 use alpheus::start::mode::{Mode, choose};
 use alpheus::start::outcome::{Outcome, alone_argv, outcome};
 use alpheus_common::config::terminals::launcher_terminals;
-use alpheus_common::launcher_ipc::{Request, exchange, socket_path};
+use alpheus_common::launcher_ipc::client::exchange;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::socket::socket_path;
 use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::process::terminal::has_terminal;
 use std::os::unix::process::CommandExt;
@@ -27,7 +29,7 @@ fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match parse_cli(&args) {
         Ok(cli) => match choose(has_terminal(), &cli) {
-            Mode::Terminal => alpheus::app::run::run(cli.options),
+            Mode::Terminal => alpheus::app::center::run::run(cli.options),
             Mode::Ask => ask(&cli, &args),
             Mode::Refused => {
                 eprintln!("alpheus: --managed needs a terminal");

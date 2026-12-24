@@ -20,7 +20,7 @@ use super::hit_map::HitMap;
 use super::ink::{self, Ink};
 use super::rail::tab_hue;
 use super::render::Chrome;
-use crate::app::App;
+use crate::app::center::App;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::intent::command::profile_label;

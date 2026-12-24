@@ -19,7 +19,7 @@ use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_vocab::vocab::Anchor;
+use alpheus_vocab::popup::anchor::Anchor;
 
 pub(crate) mod apply;
 pub(crate) mod ask;
@@ -33,7 +33,8 @@ mod tests;
 pub(crate) mod types;
 mod wanted;
 
-use alpheus_vocab::vocab::{OverlayKind, PopupKind};
+use alpheus_vocab::popup::overlay_kind::OverlayKind;
+use alpheus_vocab::popup::popup_kind::PopupKind;
 pub(crate) use apply::settle;
 use ask::OpenAsk;
 use facts::Facts;

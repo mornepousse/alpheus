@@ -6,7 +6,8 @@ pub mod table;
 
 use crate::tools::catalog::builtin::builtin_action::BuiltinAction;
 use crate::tools::catalog::builtin::table::BUILTINS;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Builtin {

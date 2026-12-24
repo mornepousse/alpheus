@@ -1,7 +1,7 @@
 //! `Ignoring`, a capture without the ignored names.
 
 use crate::privacy::holders::Holders as _;
-use alpheus_vocab::vocab::Capture;
+use alpheus_vocab::privacy::capture::Capture;
 
 /// A capture without the ignored apps.
 pub(crate) trait Ignoring {

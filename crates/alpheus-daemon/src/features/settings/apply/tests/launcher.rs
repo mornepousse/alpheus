@@ -1,7 +1,8 @@
 use crate::features::settings::SettingsApp;
 use crate::features::settings::app::answer;
 use crate::features::settings::apply::launcher::{Reach, reach};
-use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
 use alpheus_common::settings::keys::key;
 use alpheus_common::temp_path::TempPath;
 use alpheus_config::bar::bar_config::BarConfig;

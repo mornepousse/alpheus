@@ -8,7 +8,7 @@ use crate::backends::power::session_commands::SessionCommands;
 use crate::backends::power::*;
 use crate::config::power_menu::PowerConfig;
 use crate::exec::fake::FakeExecutor;
-use crate::scope;
+use crate::exec::scope;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -99,7 +99,7 @@ fn configured_commands_run_as_given() {
 fn configured_session_commands_are_started_detached_not_run_with_a_limit() {
     let f = Arc::new(FakeExecutor::new());
     // `run` would turn this exit status into a failure; a detached start never sees it.
-    f.respond("session-logout --now", Ok(crate::exec::Output::fail(1, "late")));
+    f.respond("session-logout --now", Ok(crate::exec::output::Output::fail(1, "late")));
     f.ok("my-reboot", "");
     f.ok("my-off", "");
     let c = SessionCommands {

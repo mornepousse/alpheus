@@ -5,7 +5,7 @@ use alpheus_bar::layout::{grid::text_width, icons};
 use alpheus_sources::session::clamp::{
     MAX_APP, MAX_BODY, MAX_HINT, MAX_KEY, MAX_LABEL, action, app_text, body_text, cap_bytes, hint_text, strip_markup, summary_text,
 };
-use alpheus_vocab::vocab::Action;
+use alpheus_vocab::notify::action::Action;
 
 // ---- cleaning ----
 

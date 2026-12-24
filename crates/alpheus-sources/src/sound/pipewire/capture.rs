@@ -1,7 +1,8 @@
 //! Who holds the microphone, the camera and the screen, read from the capture graph.
 
 use super::{GraphLink, GraphNode};
-use alpheus_vocab::vocab::{Capture, Indicator, MAX_NAMES};
+use alpheus_vocab::privacy::capture::Capture;
+use alpheus_vocab::privacy::indicator::{Indicator, MAX_NAMES};
 use std::collections::HashMap;
 
 /// The model keeps no more nodes and links than this.

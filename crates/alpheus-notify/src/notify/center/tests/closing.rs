@@ -10,7 +10,8 @@ use crate::notify::{
     tests::support::secs,
 };
 use alpheus_config::notify::notifications_config::NotificationsConfig;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::{Duration, Instant};
 
 /// NameLost and a dead bus: every bubble goes, silently, the history stays.

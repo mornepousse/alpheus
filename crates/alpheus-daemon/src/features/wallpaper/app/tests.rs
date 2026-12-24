@@ -9,7 +9,7 @@ use alpheus_bar::launch::run::RunContext;
 use alpheus_base::files::state_file::{read_wallpaper, save_wallpaper};
 use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::scope::Spawner;
+use alpheus_common::exec::scope::Spawner;
 use std::os::unix::fs::PermissionsExt;
 use std::sync::mpsc::Receiver;
 

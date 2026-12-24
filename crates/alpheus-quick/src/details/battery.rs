@@ -16,7 +16,9 @@ use alpheus_bar::layout::grid::style::Style;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::battery::info::BatteryInfo;
 use alpheus_surface::keys::key::Key;
-use alpheus_vocab::vocab::{BATTERY_FULL, ChargeLimit, PowerState};
+use alpheus_vocab::power::battery::BATTERY_FULL;
+use alpheus_vocab::power::charge_limit::ChargeLimit;
+use alpheus_vocab::power::power_state::PowerState;
 
 /// The open detail's own state: the only line that can be selected is the button.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

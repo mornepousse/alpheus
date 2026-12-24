@@ -1,7 +1,7 @@
 //! Tests of the rail's controls (`controls.rs`): gauge, switch, button and glyphs, drawn into a
 //! plain buffer.
 
-use crate::backends::PowerAction;
+use crate::backends::power::action::PowerAction;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::intent::command::Command;

@@ -21,7 +21,7 @@ use alpheus_sources::session::players::Players;
 use alpheus_sources::session::players::status::Status;
 use alpheus_sources::session::players::track::Track;
 use alpheus_sources::session::players::track::clean_text;
-use alpheus_vocab::vocab::MediaView;
+use alpheus_vocab::media::media_view::MediaView;
 
 /// The bar's view of the active player; None when there is none (the module takes no cell).
 pub fn view(players: &Players, title_max: u16) -> Option<MediaView> {

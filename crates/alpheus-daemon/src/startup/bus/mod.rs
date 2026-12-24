@@ -26,7 +26,7 @@ use alpheus_session_bus::conn::hosting::{Host, host};
 use alpheus_session_bus::follow::mpris::Mpris;
 use alpheus_session_bus::wire::session_bus::SessionBus;
 use alpheus_surface::deadline::DeadlineTimer;
-use alpheus_vocab::vocab::Incoming;
+use alpheus_vocab::notify::incoming::Incoming;
 use order::{BUS_ORDER, BusStep};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, PostAction};

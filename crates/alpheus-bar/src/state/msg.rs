@@ -11,7 +11,10 @@ use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources::resources::sample::Sample;
 use alpheus_sources::session::tray::tray_icon::TrayIcon;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, TimerChip};
+use alpheus_vocab::media::media_view::MediaView;
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::timer::timer_chip::TimerChip;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Msg {

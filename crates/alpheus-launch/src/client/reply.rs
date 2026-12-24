@@ -3,7 +3,10 @@
 use super::run::fail;
 use super::too_old::too_old_for;
 use crate::{EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE};
-use alpheus_common::launcher_ipc::{Reply, Request, ShieldVerb, wipe};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::scrub::wipe;
+use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
 use std::io::Write;
 
 /// The requests a plain `Done` answers (all but `--dmenu`, which waits for a choice, and the

@@ -5,7 +5,7 @@
 
 use crate::border::ink::Ink;
 use crate::pixels::rect;
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 /// Logical px between a boxed surface's edge and its rows' cells, on each side, before the
 /// pad cell every row carries.

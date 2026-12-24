@@ -3,6 +3,10 @@
 use crate::backends::network::connection::Connection;
 use crate::backends::network::nm_cli::*;
 use crate::backends::network::vpn_profile::VpnProfile;
+use crate::backends::network::wifi::enter::Enter;
+use crate::backends::network::wifi::enter_owned::WifiEnterOwned;
+use crate::backends::network::wifi::security::WifiSecurity;
+use crate::backends::network::wifi::{SAVED_MAX, WIFI_MAX, WifiNetwork};
 use crate::backends::network::*;
 use crate::exec::fake::FakeExecutor;
 use std::sync::Arc;

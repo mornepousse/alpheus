@@ -51,7 +51,7 @@ impl PrivacyApp {
     }
 
     /// The cameras a scan found held, at `now`. True when what is shown changed.
-    pub(crate) fn set_devices(&mut self, camera: alpheus_vocab::vocab::Indicator, now: Instant) -> bool {
+    pub(crate) fn set_devices(&mut self, camera: alpheus_vocab::privacy::indicator::Indicator, now: Instant) -> bool {
         self.machine.set_devices(camera, now)
     }
 
@@ -100,7 +100,7 @@ mod tests {
     //! only with the module, and what it shows is what the bar's view says.
     use super::*;
     use alpheus_base::sys::clock::LocalTime;
-    use alpheus_common::backends::Volume;
+    use alpheus_common::backends::sound::volume::Volume;
     use alpheus_compositor::state::example::example;
     use alpheus_sources::sound::sound_state::SoundState;
 
@@ -112,8 +112,8 @@ mod tests {
     }
 
     fn holding_the_mic() -> SoundState {
-        let mic = alpheus_vocab::vocab::Indicator { names: vec!["firefox".into()], unnamed: false };
-        SoundState { capture: Some(alpheus_vocab::vocab::Capture { mic, ..Default::default() }), ..SoundState::default() }
+        let mic = alpheus_vocab::privacy::indicator::Indicator { names: vec!["firefox".into()], unnamed: false };
+        SoundState { capture: Some(alpheus_vocab::privacy::capture::Capture { mic, ..Default::default() }), ..SoundState::default() }
     }
 
     #[test]

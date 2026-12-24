@@ -3,7 +3,7 @@
 use crate::focus::timer::Timer as Model;
 use alpheus_bar::layout::icons::{PLUS, STOP, STOPWATCH, WORK};
 use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT};
-use alpheus_vocab::vocab::TIMER;
+use alpheus_vocab::timer::timer_chip::TIMER;
 
 /// One action the popup can offer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

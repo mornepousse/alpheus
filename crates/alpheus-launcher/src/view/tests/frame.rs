@@ -9,7 +9,8 @@ use crate::view::box_layout::{BoxLayout, launcher_layout};
 use crate::view::render::render;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::widgets::boxed::Edge;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_paint::border::frame_ink::FrameInk;
 

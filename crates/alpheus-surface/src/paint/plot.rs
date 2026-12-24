@@ -2,7 +2,8 @@
 
 use super::color::color;
 use crate::boxed::graph::Graph;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::pixels::{mix, rect};
 
 /// Share of a graph's ink (percent) in the body under its line.

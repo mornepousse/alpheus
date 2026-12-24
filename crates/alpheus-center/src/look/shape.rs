@@ -1,6 +1,7 @@
 //! `Shape`, how the controls are cut: the bar's `style` of theme.toml, read for the control center.
 
-use alpheus_common::theme::settings::{BarStyle, Family};
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::family::Family;
 
 /// How controls are cut, from theme.toml's `style`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

@@ -6,7 +6,7 @@ use crate::shell::socket::pending::Pending;
 use alpheus_shield::shield::notice_kind::NoticeKind;
 use alpheus_shield::shield::run::job::Job;
 use alpheus_shield::shield::state::edge::Edge;
-use alpheus_vocab::vocab::QuickOut;
+use alpheus_vocab::shield::quick_out::QuickOut;
 
 /// One thing the root carries out.
 pub(crate) enum Step {

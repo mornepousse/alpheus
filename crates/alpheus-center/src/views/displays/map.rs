@@ -1,6 +1,6 @@
 //! The map of the enabled screens, scaled into a grid of cells.
 
-use crate::app::App;
+use crate::app::center::App;
 use crate::displays::geometry::logical_size;
 use crate::displays::output::{Output, short_names};
 use crate::ui::draw::{put, truncate};

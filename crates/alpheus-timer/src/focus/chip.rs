@@ -9,7 +9,8 @@ use alpheus_bar::layout::icons::POWER;
 use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
 use alpheus_bar::layout::segments::glyphs::PAUSE;
 use alpheus_config::panels::timer_idle::TimerIdle;
-use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
+use alpheus_vocab::timer::chip_look::ChipLook;
+use alpheus_vocab::timer::timer_chip::{DONE, TIMER, TimerChip};
 
 impl Timer {
     /// What the bar draws, at `now`; None when the chip is hidden.

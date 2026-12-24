@@ -22,7 +22,7 @@
 //! See: docs/decisions.md ("Logs carry fixed words and numbers only"), docs/cli.md ("Logs"),
 //! AGENTS.md ("No private data in fixtures or logs").
 
-use alpheus_common::exec::ExecError;
+use alpheus_common::exec::error::ExecError;
 use std::io::{self, Write};
 
 /// Testable part, separate from `io::stderr()`: a test can hand it a pipe

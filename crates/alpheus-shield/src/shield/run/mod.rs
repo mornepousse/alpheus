@@ -7,7 +7,10 @@
 //!   thread")
 
 use crate::shield::usb::parse_blocked;
-use alpheus_common::exec::{CaptureEnd, CaptureLimits, ExecError, Executor};
+use alpheus_common::exec::captured::end::CaptureEnd;
+use alpheus_common::exec::captured::limits::CaptureLimits;
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::executor::Executor;
 use job::Job;
 use run_outcome::RunOutcome;
 use shield_mail::ShieldMail;

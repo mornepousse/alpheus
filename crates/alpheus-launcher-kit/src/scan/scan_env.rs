@@ -2,7 +2,7 @@
 
 use crate::desktop::locale::Locale;
 use crate::files::recent_plan::RecentPlan;
-use alpheus_common::path_dirs::path_dirs;
+use alpheus_common::exec::path_dirs::path_dirs;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

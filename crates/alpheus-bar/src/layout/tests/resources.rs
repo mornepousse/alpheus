@@ -2,7 +2,7 @@
 
 use super::super::segments::resources::*;
 use super::segments::{ICONS, draw, resources, resources_with};
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_config::modules::resources::resource_item::ResourceItem;
 use alpheus_sources::resources::net_rate::NetRate;
 use alpheus_sources::resources::readings::Resources;

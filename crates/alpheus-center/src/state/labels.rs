@@ -5,7 +5,7 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::backends::UnitAction;
+use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::op::Op;
 use crate::run::worker::update::Update;

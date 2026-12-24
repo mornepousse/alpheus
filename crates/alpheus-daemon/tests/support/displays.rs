@@ -4,7 +4,10 @@
 use super::{Daemon, Sway};
 use alpheus_common::displays::output::Output;
 use alpheus_common::displays::wire::{self, Snapshot};
-use alpheus_common::launcher_ipc::{self, Reply, Request, socket_path};
+use alpheus_common::launcher_ipc;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::socket::socket_path;
 use std::ops::RangeInclusive;
 use std::time::{Duration, Instant};
 
@@ -12,7 +15,7 @@ const DELAY: Duration = Duration::from_secs(10);
 
 /// One displays verb on this test's daemon, with the wait the TUI uses (`reply_timeout`).
 pub fn displays(sway: &Sway, request: &Request) -> Reply {
-    launcher_ipc::exchange_waiting(&socket_path(&sway.runtime), request, request.reply_timeout())
+    launcher_ipc::client::exchange_waiting(&socket_path(&sway.runtime), request, request.reply_timeout())
         .unwrap_or_else(|e| panic!("{request:?}: {e:?}"))
 }
 

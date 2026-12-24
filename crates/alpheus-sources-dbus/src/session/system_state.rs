@@ -10,7 +10,7 @@ use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::vpn::vpn_state::VpnState;
 use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::power::power_state::PowerState;
 
 /// What the domains say. Per domain, None: "–" — its read failed, or it
 /// isn't read (its module isn't shown, nothing draws it).

@@ -4,7 +4,7 @@ use crate::layout::grid::Grid;
 use crate::layout::grid::style::Style;
 use crate::layout::grid::tint::Tint;
 use crate::layout::segments::glyphs::{VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 
 /// Cells the percentage takes: "100%", " 64%", "255%".
 pub const PERCENT_CELLS: u16 = 4;

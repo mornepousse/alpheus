@@ -1,7 +1,8 @@
 //! Tests of the terminal's command line.
 
 use crate::center::{argv::managed_argv, tests::support::ask};
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 
 #[test]
 fn managed_argv_carries_the_ask() {

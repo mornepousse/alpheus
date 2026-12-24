@@ -1,7 +1,7 @@
 //! The words after `--timer`: a duration as typed, or one of the timer's verbs.
 
 use super::options::utf8;
-use alpheus_common::launcher_ipc::{TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
+use alpheus_common::launcher_ipc::verbs::timer::{TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use std::ffi::OsString;
 
 /// A `--timer` duration as typed, in seconds: `90s`, `25m`, `1h30m` (hours, then minutes, then

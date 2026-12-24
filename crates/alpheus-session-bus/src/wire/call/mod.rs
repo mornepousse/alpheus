@@ -10,7 +10,7 @@ use crate::wire::call::property::Property;
 use crate::wire::names::{MPRIS_PATH, PORTAL_NAME, PORTAL_PATH, PROPERTIES_INTERFACE, SYSTEMD_PATH, WATCHER_PATH};
 use alpheus_sources::session::tray::orientation::Orientation;
 use alpheus_sources_dbus::wire::names::BUS_DRIVER;
-use alpheus_vocab::vocab::Control;
+use alpheus_vocab::media::control::Control;
 
 pub(in crate::wire) const DBUS: &str = BUS_DRIVER;
 pub(in crate::wire) const DBUS_PATH: &str = "/org/freedesktop/DBus";

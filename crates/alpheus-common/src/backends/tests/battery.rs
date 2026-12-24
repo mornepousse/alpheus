@@ -3,7 +3,8 @@
 use crate::backends::battery::client::DaemonBattery;
 use crate::backends::battery::*;
 use crate::backends::daemon::{NOT_RUNNING, OLDER, UNEXPECTED, serve};
-use crate::launcher_ipc::{Reply, Request};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
 use crate::temp_path::TempPath;
 use crate::wire::battery::info::BatteryInfo;
 use crate::wire::battery::{BatteryBody, encode};

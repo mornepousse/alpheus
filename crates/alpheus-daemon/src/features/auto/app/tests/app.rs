@@ -10,9 +10,11 @@ use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources::resources::sample::Sample;
 use alpheus_sources_dbus::nm::uplink::Uplink;
 use alpheus_sources_dbus::session::system_state::SystemState;
-use alpheus_vocab::vocab::Incoming;
-use alpheus_vocab::vocab::NotifyView;
-use alpheus_vocab::vocab::{Battery, Charge, PowerState};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::power_state::PowerState;
 
 /// One message of every variant. The match is exhaustive: a new variant breaks this build until
 /// the list covers it.

@@ -1,6 +1,6 @@
 //! Tests of the card's tones.
 
-use alpheus_common::theme::settings::resolve_dir;
+use alpheus_common::theme::settings::resolved::resolve_dir;
 
 use super::super::style::*;
 use crate::card::tone::Tone;

@@ -5,7 +5,9 @@
 
 mod common;
 
-use alpheus_common::launcher_ipc::{Reply, Request, SettingsVerb};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
 use alpheus_common::wire::settings::decode;
 use alpheus_common::wire::settings::origin::Origin;
 use common::{Backend, DaemonOptions, Sway, launcher, start_daemon_with};

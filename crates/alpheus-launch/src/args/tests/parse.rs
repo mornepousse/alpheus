@@ -5,7 +5,14 @@ use crate::args::end_arg::EndArg;
 use crate::args::invocation::{Invocation, request_of};
 use crate::args::parse::parse_args;
 use crate::args::usage::USAGE;
-use alpheus_common::launcher_ipc::{DmenuFlags, DndVerb, MAX_PROMPT, OsdVerb, PopupVerb, QuickVerb, Request, ShieldVerb};
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::limits::MAX_PROMPT;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
+use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStringExt;
 

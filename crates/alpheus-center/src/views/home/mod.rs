@@ -5,7 +5,7 @@
 //! are Wi-Fi, Bluetooth, do not disturb and, when bar.toml configures it, keep awake, filled with
 //! their hue when on. Each domain keeps its hue (sound blue, brightness yellow, energy green, Wi-Fi
 //! cyan, Bluetooth purple, do-not-disturb red, keep-awake orange). The six or seven items and their
-//! order are `App::items()`'s (`app/home/mod.rs`), so keys, the palette and the mouse work as on the
+//! order are `App::items()`'s (`app/center/tabs/home.rs`), so keys, the palette and the mouse work as on the
 //! rows.
 //!
 //! The dashboard is laid out for an 87 by 26 window (the size it is tested at) first (a 67 by 20
@@ -28,7 +28,7 @@ pub(super) mod clock;
 pub mod local_time;
 mod tile;
 
-use crate::app::App;
+use crate::app::center::App;
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::intent::command::profile_label;
@@ -216,7 +216,7 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: O
 
 /// `until HH:MM` while a timed do-not-disturb is on: the tile's subtitle.
 fn dnd_until(app: &App) -> Option<String> {
-    let (h, m) = crate::app::home::dnd_end_hm(app.data.dnd.ready()?)?;
+    let (h, m) = crate::app::center::tabs::home::dnd_end_hm(app.data.dnd.ready()?)?;
     Some(format!("until {h:02}:{m:02}"))
 }
 

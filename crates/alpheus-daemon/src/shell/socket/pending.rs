@@ -2,7 +2,9 @@
 
 use super::limits::REPLY_TIMEOUT;
 use alpheus_base::log::write as log;
-use alpheus_common::launcher_ipc::{Reply, encode_reply, zero};
+use alpheus_common::launcher_ipc::encode::encode_reply;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::scrub::zero;
 use std::io::{self, Write};
 use std::net::Shutdown;
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd};
@@ -89,7 +91,7 @@ impl Pending {
 #[cfg(test)]
 mod tests {
     use super::Pending;
-    use alpheus_common::launcher_ipc::Reply;
+    use alpheus_common::launcher_ipc::reply::Reply;
     use std::io::Read;
     use std::time::Duration;
 
@@ -99,7 +101,7 @@ mod tests {
         pending.reply(&Reply::Cancelled);
         let mut bytes = Vec::new();
         peer.read_to_end(&mut bytes).unwrap();
-        assert_eq!(alpheus_common::launcher_ipc::decode_reply(&bytes).unwrap(), Reply::Cancelled);
+        assert_eq!(alpheus_common::launcher_ipc::decode::decode_reply(&bytes).unwrap(), Reply::Cancelled);
     }
 
     /// The contract callers rely on: a reply closes the
@@ -116,6 +118,6 @@ mod tests {
         peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
         let mut bytes = Vec::new();
         peer.read_to_end(&mut bytes).expect("the client must see EOF (and so the full reply) despite the open duplicate");
-        assert_eq!(alpheus_common::launcher_ipc::decode_reply(&bytes).unwrap(), Reply::Done);
+        assert_eq!(alpheus_common::launcher_ipc::decode::decode_reply(&bytes).unwrap(), Reply::Done);
     }
 }

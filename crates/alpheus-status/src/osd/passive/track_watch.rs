@@ -1,7 +1,7 @@
 //! `TrackWatch`, the trigger memory of the track that plays.
 
 use crate::osd::watch::GRACE;
-use alpheus_vocab::vocab::MediaView;
+use alpheus_vocab::media::media_view::MediaView;
 use std::time::Instant;
 
 /// The track's trigger memory. Unlike `Passive`, the title is learnt whatever the player says,

@@ -14,15 +14,16 @@
 
 use alpheus_bar::state::failed::Failed;
 use alpheus_bar::state::msg::Msg;
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_config::commands::hooks_config::HooksConfig;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_vocab::vocab::Capture;
-use alpheus_vocab::vocab::{Charge, PowerState};
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::privacy::capture::Capture;
 use std::time::{Duration, Instant};
 
 mod bt_change;

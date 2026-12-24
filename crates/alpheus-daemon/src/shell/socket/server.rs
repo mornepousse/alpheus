@@ -2,7 +2,7 @@
 
 use super::conn::Conn;
 use alpheus_base::log::write as log;
-use alpheus_common::launcher_ipc::RequestDecoder;
+use alpheus_common::launcher_ipc::decode::RequestDecoder;
 use std::io;
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd};
 use std::os::unix::fs::PermissionsExt;

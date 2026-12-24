@@ -1,6 +1,6 @@
 //! The Bluetooth tab's whole screen at 80 by 24, as a snapshot.
 
-use crate::app::testing::ready_app;
+use crate::app::center::testing::ready_app;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use std::time::Instant;

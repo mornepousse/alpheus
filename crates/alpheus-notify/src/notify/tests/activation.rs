@@ -4,7 +4,7 @@ use crate::notify::{
     activation::{Activation, DEFAULT_ACTION, activation},
     tests::support::entry,
 };
-use alpheus_vocab::vocab::Action;
+use alpheus_vocab::notify::action::Action;
 
 #[test]
 fn a_left_click_invokes_the_default_action_dismisses_or_is_stale() {

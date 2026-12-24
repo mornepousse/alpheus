@@ -10,7 +10,8 @@ use crate::grid::tint::Tint;
 use crate::paint::color::color;
 use crate::paint::fill::Fill;
 use crate::paint::on_block::{OnBlock, in_state};
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::pixels::rect;
 

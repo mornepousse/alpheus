@@ -1,7 +1,7 @@
 //! Tests of the corner rounding: coverage, translucent bars and blocks too small for their corners.
 
 use crate::paint::round::*;
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 use alpheus_paint::masks::mask_cache::MaskCache;
 use alpheus_paint::pixels::fill_rect as fill_px;
 use alpheus_paint::pixels::premultiplied;

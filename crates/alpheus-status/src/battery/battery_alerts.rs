@@ -8,11 +8,11 @@
 use crate::battery::alert::Alert;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_sources::session::clamp::action;
-use alpheus_vocab::vocab::BATTERY_TAG;
-use alpheus_vocab::vocab::Battery;
-use alpheus_vocab::vocab::Charge;
-use alpheus_vocab::vocab::Incoming;
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::incoming::BATTERY_TAG;
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
 
 /// The thresholds and what has been alerted since the last charge.
 pub struct BatteryAlerts {

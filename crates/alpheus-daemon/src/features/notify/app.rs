@@ -15,13 +15,15 @@ use crate::features::notify::{Notifications, Posting};
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
-use alpheus_common::launcher_ipc::{DndVerb, Reply, Request};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_notify::notify::center::Center;
 use alpheus_session_bus::conn::bus_output::BusOutput;
 use alpheus_session_bus::conn::bus_user::BusUser;
 use alpheus_session_bus::conn::hosting::Host;
-use alpheus_vocab::vocab::NotifyView;
+use alpheus_vocab::notify::notify_view::NotifyView;
 
 /// What the notifications module asks of the root (`map_notify`, startup/route/outs.rs): the answer
 /// of a verb (the socket, the tools menu, the quick panel's detail) and the panel's own row.
@@ -209,7 +211,7 @@ mod tests {
 
     #[test]
     fn a_verb_names_what_the_root_does() {
-        use alpheus_common::launcher_ipc::DndEnd;
+        use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
         assert_eq!(verb(&Request::Dnd(DndVerb::Toggle), &listed(true), 1000), Out::Dnd(DndVerb::Toggle, None));
         assert_eq!(verb(&Request::DndOn(DndEnd::For(60)), &listed(true), 1000), Out::Dnd(DndVerb::On, Some(1060)));
         assert!(matches!(verb(&Request::DndOn(DndEnd::For(0)), &listed(true), 1000), Out::Reply(Reply::Error(_))), "a bad end is refused");

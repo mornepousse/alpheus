@@ -6,7 +6,13 @@ use crate::args::parse::parse_args;
 use crate::args::usage::USAGE;
 use crate::client::reply::reply_to_exit;
 use crate::{EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE};
-use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, Reply, Request, ShieldVerb, WallpaperVerb};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
+use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
+use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 
 /// A daemon from before `--failed-refresh` refuses the word as an unknown request: exit 3.
 #[test]

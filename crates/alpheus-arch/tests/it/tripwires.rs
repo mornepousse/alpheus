@@ -139,7 +139,7 @@ fn check(derived: &BTreeSet<String>, table: &str, allowed: &[&str], what: &str) 
     assert_eq!(faults, Vec::<String>::new());
 }
 
-/// The variants of `alpheus_common::launcher_ipc::Request` (other crates have their own `Request`).
+/// The variants of `alpheus_common::launcher_ipc::request::Request` (other crates have their own `Request`).
 pub fn requests() -> BTreeSet<String> {
     let mut files = production_files();
     files.retain(|path, _| path.starts_with("crates/alpheus-common/"));

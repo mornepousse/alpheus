@@ -12,7 +12,7 @@
 use super::draw::{centered, clear, put, truncate};
 use super::hit::Target;
 use super::hit_map::HitMap;
-use crate::app::App;
+use crate::app::center::App;
 use crate::state::intent::action::Action;
 use crate::state::overlay::Overlay;
 use crate::state::overlay::asked::Asked;
@@ -188,7 +188,7 @@ fn confirm(buf: &mut Buffer, area: Rect, app: &App, c: &Confirm, hits: &mut HitM
 /// Home's do-not-disturb durations: the panel's six entries, the state's own marked with `●`, the
 /// cursor's filled.
 fn dnd_durations(buf: &mut Buffer, area: Rect, app: &App, at: usize, hits: &mut HitMap) {
-    use crate::app::home::dnd_end_hm;
+    use crate::app::center::tabs::home::dnd_end_hm;
     use alpheus_common::dnd::choices::{CHOICES, label, marked};
     let th = &app.theme;
     let state = app.data.dnd.ready().copied();

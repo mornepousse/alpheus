@@ -4,7 +4,7 @@
 //! then means is the notify feature's.
 
 use alpheus_base::text::invisible;
-use alpheus_vocab::vocab::Action;
+use alpheus_vocab::notify::action::Action;
 
 /// Bytes kept of each field, cut on a character boundary.
 pub const MAX_APP: usize = 64;

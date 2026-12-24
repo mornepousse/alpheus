@@ -3,7 +3,9 @@
 
 use crate::layout::grid::group::Group;
 use crate::paint::rect::Rect;
-use alpheus_common::theme::settings::{BarStyle, Shape, Surface};
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::shape::Shape;
+use alpheus_common::theme::settings::style::surface::Surface;
 use alpheus_paint::pixels::cell_edge;
 
 /// A bar surface's geometry: what turns its cells into logical px.

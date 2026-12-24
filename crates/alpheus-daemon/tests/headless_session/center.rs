@@ -6,7 +6,7 @@
 //! user's session: the environment is the harness's, the kill list's `proc_dir` is the test's own.
 
 use super::*;
-use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 
 /// The first program called `name` on the test's own PATH (the dev shell's), as an absolute path.
 fn on_path(name: &str) -> PathBuf {

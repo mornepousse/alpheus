@@ -7,7 +7,7 @@ use crate::backends::sound::node::AudioNode;
 use crate::backends::sound::node_ref::NodeRef;
 use crate::backends::sound::status::AudioStatus;
 use crate::backends::sound::volume::Volume;
-use crate::exec::Executor;
+use crate::exec::executor::Executor;
 use std::sync::Arc;
 
 const TOOL: &str = "wpctl";

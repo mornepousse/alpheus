@@ -1,7 +1,9 @@
 //! The refusals of a daemon older than this program: told apart from its other errors, and said naming the option.
 
 use alpheus_common::backends::daemon::is_older_refusal;
-use alpheus_common::launcher_ipc::{DmenuFlags, DndEnd, Request};
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
 
 /// A daemon older than `--index`/`--password`/`--visible` (an upgrade not followed by a restart) decodes
 /// only `dmenu <prompt> <len>`: the trailing flag words make the whole header an unknown request,

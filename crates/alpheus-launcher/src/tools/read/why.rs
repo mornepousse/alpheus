@@ -1,6 +1,7 @@
 //! `Why`, why a tool's state or choices could not be read.
 
-use alpheus_common::exec::{CaptureEnd, ExecError};
+use alpheus_common::exec::captured::end::CaptureEnd;
+use alpheus_common::exec::error::ExecError;
 use alpheus_launcher_kit::sources::limits::{LIST_DEADLINE, MAX_SOURCE_BYTES, MAX_SOURCE_LINES};
 use std::fmt;
 

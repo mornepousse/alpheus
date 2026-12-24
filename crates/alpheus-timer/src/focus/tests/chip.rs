@@ -8,7 +8,8 @@ use crate::focus::timer::{MINUTE_MS, Timer};
 use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
 use alpheus_bar::layout::segments::glyphs::PAUSE;
 use alpheus_config::panels::timer_idle::TimerIdle;
-use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
+use alpheus_vocab::timer::chip_look::ChipLook;
+use alpheus_vocab::timer::timer_chip::{DONE, TIMER, TimerChip};
 
 /// What the chip shows at `now` (idle chip as a glyph): its glyph, text and look.
 fn chip_parts(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLook)> {

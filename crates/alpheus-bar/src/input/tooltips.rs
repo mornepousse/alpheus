@@ -183,7 +183,7 @@ pub(crate) fn shield(bar: &Bar) -> Option<String> {
 /// The focus timer and its state, never its time: the tooltip is taken once and not refreshed, so
 /// a time would freeze beside the chip that counts.
 pub(crate) fn timer(bar: &Bar) -> Option<String> {
-    use alpheus_vocab::vocab::ChipLook;
+    use alpheus_vocab::timer::chip_look::ChipLook;
     let chip = bar.timer.as_ref()?;
     let state = match chip.look {
         ChipLook::Idle => return Some("Focus timer".to_string()),

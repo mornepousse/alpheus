@@ -17,15 +17,19 @@
 
 pub(super) mod preview;
 
-use crate::app::App;
-use crate::app::appearance::{Focus, STYLES, colors_label, mode_label, style_label};
+use crate::app::center::App;
+use crate::app::center::tabs::appearance::focus::Focus;
+use crate::app::center::tabs::appearance::{STYLES, colors_label, mode_label, style_label};
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::ui::draw::{put, truncate};
 use crate::ui::hit::Target;
 use crate::ui::hit_map::HitMap;
-use alpheus_common::theme::Mode;
-use alpheus_common::theme::settings::{BarStyle, Family, ModeSetting, ModuleColors};
+use alpheus_common::theme::mode::Mode;
+use alpheus_common::theme::settings::mode_setting::ModeSetting;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::family::Family;
 use preview::mini::mini_blocks;
 use preview::{mini_bar, mini_menu};
 use ratatui::buffer::Buffer;
@@ -220,7 +224,7 @@ fn extra_rows(buf: &mut Buffer, body: Rect, app: &App, y: u16) {
     if app.appearance_saved() {
         let style = if ap.focus == Focus::Toml { th.filled() } else { Style::default().fg(th.accent) };
         let w = put(buf, body, body.x, y, "[ Show as TOML ]", style);
-        let focused = crate::app::appearance::focused_path(ap.focus).and_then(|p| app.appearance_view(p));
+        let focused = crate::app::center::tabs::appearance::focused_path(ap.focus).and_then(|p| app.appearance_view(p));
         if let Some(v) = focused.filter(|v| !v.hint.is_empty()) {
             put(
                 buf,

@@ -1,7 +1,7 @@
 //! Which styles space their modules with separators.
 
 use super::super::spacing::*;
-use alpheus_common::theme::settings::BarStyle;
+use alpheus_common::theme::settings::style::BarStyle;
 
 #[test]
 fn only_flat_uses_separators() {

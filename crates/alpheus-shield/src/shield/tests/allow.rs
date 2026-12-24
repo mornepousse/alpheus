@@ -13,8 +13,8 @@ use crate::shield::verbs::refusals::ERR_NO_SUCH;
 use crate::shield::verbs::refusals::ERR_OFF;
 use crate::shield::verbs::refusals::ERR_UNKNOWN;
 use crate::shield::verbs::verb_ctx::VerbCtx;
-use alpheus_common::launcher_ipc::Reply;
-use alpheus_vocab::vocab::ERR_BUSY;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_vocab::shield::shield_ask::ERR_BUSY;
 
 #[test]
 fn the_picker_lines_ids_and_names_go_together() {

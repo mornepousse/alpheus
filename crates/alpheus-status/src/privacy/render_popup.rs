@@ -7,9 +7,9 @@ use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::widgets::boxed;
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_vocab::vocab::CAMERA;
-use alpheus_vocab::vocab::MIC;
-use alpheus_vocab::vocab::SCREEN;
+use alpheus_vocab::privacy::capture::CAMERA;
+use alpheus_vocab::privacy::capture::MIC;
+use alpheus_vocab::privacy::capture::SCREEN;
 
 /// The popup is at most this many cells wide, a longer name being cut.
 pub const POPUP_WIDTH: u16 = 32;

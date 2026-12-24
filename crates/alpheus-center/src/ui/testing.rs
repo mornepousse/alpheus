@@ -2,7 +2,7 @@
 
 use super::hit_map::HitMap;
 use super::render::render_at;
-use crate::app::App;
+use crate::app::center::App;
 use crate::views::home::local_time::LocalTime;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

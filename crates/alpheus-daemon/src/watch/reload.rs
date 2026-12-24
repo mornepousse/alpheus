@@ -1,12 +1,15 @@
 //! What a reload of the theme resolves and what it changes in the bar's shape.
 
 use alpheus_bar::layout::placement::Placement;
+use alpheus_common::theme::mode::Mode;
+use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::settings::{
-    ModeSetting, ModuleColors, Resolved, Surface, THEME_FILE, ThemeSettings, effective_mode, load_settings_over, resolve_detailed,
-    resolve_dir,
-};
-use alpheus_common::theme::{Mode, Roles};
+use alpheus_common::theme::settings::mode_setting::{ModeSetting, effective_mode};
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::resolved::{Resolved, resolve_detailed, resolve_dir};
+use alpheus_common::theme::settings::style::surface::Surface;
+use alpheus_common::theme::settings::theme_settings::ThemeSettings;
+use alpheus_common::theme::settings::{THEME_FILE, load_settings_over};
 use std::path::Path;
 
 /// What a reload changes in the bar's shape.

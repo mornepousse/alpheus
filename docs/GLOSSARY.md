@@ -65,7 +65,7 @@ domain.
 
 ### Executor
 
-The `Executor` trait in `alpheus-common/src/exec/mod.rs`, the only way alpheus starts an external
+The `Executor` trait in `alpheus-common/src/exec/executor.rs`, the only way alpheus starts an external
 program: `SystemExecutor` (`exec/system.rs`) in production, `FakeExecutor` in tests, and `NonBlocking` in the daemon,
 which refuses the call that would block the event loop.
 
@@ -195,7 +195,7 @@ only moves a hook's seed and fires nothing.
 ### Role and hue
 
 The 16 colour *roles* (`bar_bg`, `fg`, `accent`, ...) and 7 *hues* (red to purple) of a theme, in
-`alpheus-common/src/theme/mod.rs`; everything alpheus paints takes its colours from them.
+`alpheus-common/src/theme/roles.rs` and `alpheus-common/src/theme/hues.rs`; everything alpheus paints takes its colours from them.
 
 ### Scope and tap
 
@@ -228,7 +228,7 @@ TUI in the code.
 ### Verb
 
 One request that `alpheus-launch` sends the daemon over its socket (`--toggle`, `--quick`,
-`--osd`, `--dnd`, ...); the wire format is `alpheus-common/src/launcher_ipc/mod.rs`, the list is in
+`--osd`, `--dnd`, ...); the wire format is `alpheus-common/src/launcher_ipc/request.rs`, the list is in
 [`cli.md`](cli.md).
 
 ### Wake-up

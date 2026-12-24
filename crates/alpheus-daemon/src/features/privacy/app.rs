@@ -10,7 +10,7 @@ use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;
 use crate::wayland::App;
 use alpheus_status::privacy::indicators::Privacy;
-use alpheus_vocab::vocab::Anchor as PopupAnchor;
+use alpheus_vocab::popup::anchor::Anchor as PopupAnchor;
 use std::time::Instant;
 
 /// What the popup does after a change of what is shown.

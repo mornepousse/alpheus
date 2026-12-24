@@ -12,7 +12,7 @@ use crate::sound::sink::Sink;
 use crate::sound::sound_state::SoundState;
 use alpheus_base::log::write as log;
 use alpheus_base::text::clean;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use std::collections::HashMap;
 use std::io::{self, Read};
 use std::sync::{Mutex, MutexGuard, PoisonError};

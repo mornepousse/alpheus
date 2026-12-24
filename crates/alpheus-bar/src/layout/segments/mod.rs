@@ -42,7 +42,7 @@ use crate::state::capture_view::CaptureView;
 use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use alpheus_base::sys::clock;
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::keyboard_config::KeyboardConfig};
 use alpheus_sources::bluetooth::bt_state::BtState;
@@ -50,7 +50,11 @@ use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::{CAMERA, ChipLook, MIC, MediaView, NotifyView, SCREEN, TimerChip};
+use alpheus_vocab::media::media_view::MediaView;
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::privacy::capture::{CAMERA, MIC, SCREEN};
+use alpheus_vocab::timer::chip_look::ChipLook;
+use alpheus_vocab::timer::timer_chip::TimerChip;
 
 /// The most unread notifications the bell counts; beyond, "99+".
 pub const UNREAD_MAX: u16 = 99;

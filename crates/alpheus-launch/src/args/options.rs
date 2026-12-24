@@ -1,7 +1,11 @@
 //! The options that take a value: each checked as it is read, the words of a closed list among them.
 
 use super::invocation::Invocation;
-use alpheus_common::launcher_ipc::{CaptureVerb, DmenuFlags, MAX_PROMPT, ShieldVerb, WallpaperVerb};
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::limits::MAX_PROMPT;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
+use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 use std::ffi::OsString;
 
 /// fuzzel's options that `--dmenu` accepts and ignores.

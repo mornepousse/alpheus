@@ -5,7 +5,7 @@
 
 mod common;
 
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_config::{modules::media_config::MediaConfig, notify::notifications_config::NotificationsConfig};
 use alpheus_notify::notify::{center::Center, close_reason::CloseReason, effect::Effect};
 use alpheus_session_bus::codec;
@@ -18,7 +18,8 @@ use alpheus_session_bus::wire::incoming::Incoming;
 use alpheus_session_bus::wire::messages::refusal;
 use alpheus_session_bus::wire::names::{WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
 use alpheus_session_bus::wire::session_bus::SessionBus;
-use alpheus_vocab::vocab::{NotifyView, Urgency};
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::notify::urgency::Urgency;
 use common::PrivateBus;
 use common::mpris::{FakePlayer, Spec as PlayerSpec};
 use common::notify::{FakeClient, FakeMako, Heard, Hint, INTERFACE, MAKO_FIRST_ID, NAME, Note, PATH};

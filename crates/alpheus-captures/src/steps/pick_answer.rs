@@ -3,7 +3,7 @@
 //! Never: log, or panic.
 //! See: docs/features/captures.md
 
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 /// What the colour picker answered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

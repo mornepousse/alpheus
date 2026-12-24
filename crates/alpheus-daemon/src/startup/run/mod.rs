@@ -52,10 +52,14 @@ use alpheus_bar::state::modules::needs::needs_of;
 use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_base::sys::clock::{self, LocalTime};
 use alpheus_base::sys::nonblocking::NonBlocking;
-use alpheus_common::exec::{Executor, SystemExecutor};
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::system::SystemExecutor;
 use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
+use alpheus_common::theme::settings::mode_setting::{ModeSetting, effective_mode};
+use alpheus_common::theme::settings::resolved::resolve_dir;
+use alpheus_common::theme::settings::source::ThemeSource;
+use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_config::wallpaper::WallpaperConfig;
 use alpheus_config::{bar::bar_config::BarConfig, modules::resources::ResourcesConfig};
 use alpheus_paint::fonts::Fonts;
@@ -64,7 +68,8 @@ use alpheus_sources::resources::reader::roots::Roots;
 use alpheus_sources::sound::pipewire::scope::Scope;
 use alpheus_sources_dbus::wire::domain::Domain;
 // `Scheme`: calloop's `Mode` is already in scope.
-use alpheus_common::theme::{Mode as Scheme, Roles};
+use alpheus_common::theme::mode::Mode as Scheme;
+use alpheus_common::theme::roles::Roles;
 use alpheus_common::{paths, process::shutdown};
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken, channel};
@@ -241,7 +246,7 @@ pub fn run() -> Ending {
     // real $XDG_RUNTIME_DIR, never a /tmp fallback (`paths::runtime_dir`).
     // Owned here (the loop only holds a Weak): dropped when `run` returns,
     // which unlinks the socket file whatever the loop's sources keep alive.
-    let (launcher_server, warning) = launcher_socket_outcome(Server::bind(&launcher_ipc::socket_path(&paths::runtime_dir())));
+    let (launcher_server, warning) = launcher_socket_outcome(Server::bind(&launcher_ipc::socket::socket_path(&paths::runtime_dir())));
     if let Some(w) = &warning {
         log(w);
     }

@@ -1,7 +1,7 @@
 //! A picked symbol typed into the focused window once the box has closed, and recorded if it started.
 
 use alpheus_base::log::write as log;
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use alpheus_launcher_kit::usage::history::History;
 use std::path::Path;
 

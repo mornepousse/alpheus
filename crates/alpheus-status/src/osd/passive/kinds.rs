@@ -7,8 +7,8 @@ use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_vocab::vocab::MediaView;
-use alpheus_vocab::vocab::NotifyView;
+use alpheus_vocab::media::media_view::MediaView;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Instant;
 
 /// The passive kinds' trigger memories, one per kind, and what each source's message means.

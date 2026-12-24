@@ -25,7 +25,7 @@ use alpheus_sources::bluetooth::bt_scope::BtScope;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::bluetooth::bt_view::BtView;
 use alpheus_surface::keys::key::Key;
-use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::quick::failed_shown::FAILED_SHOWN;
 use std::time::{Duration, Instant};
 
 const ADAPTER: &str = "/org/bluez/hci0";

@@ -1,6 +1,6 @@
 //! The scan of `$PATH`: the executable files, sorted and unique, bounded per folder.
 
-use alpheus_common::scope::is_executable_file;
+use alpheus_common::exec::scope::is_executable_file;
 use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;

@@ -11,7 +11,7 @@
 
 use crate::features::tray::{Hover, HoverChange, HoverKey, HoverRef};
 use alpheus_surface::deadline::DeadlineTimer;
-use alpheus_vocab::vocab::Anchor;
+use alpheus_vocab::popup::anchor::Anchor;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use std::time::Instant;

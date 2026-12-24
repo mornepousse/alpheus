@@ -13,7 +13,7 @@
 pub mod origin;
 pub mod row;
 
-use crate::launcher_ipc::MAX_SETTINGS_BODY;
+use crate::launcher_ipc::limits::MAX_SETTINGS_BODY;
 use crate::settings::keys;
 use crate::wire::lines::MAX_LINE;
 use crate::wire::value::yes_no;

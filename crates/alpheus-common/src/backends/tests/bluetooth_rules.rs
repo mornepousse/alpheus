@@ -1,6 +1,7 @@
 //! Tests of the rules both sides apply to Bluetooth: the power plan, the unblock wait, the keys.
 
-use crate::backends::bluetooth::*;
+use crate::backends::bluetooth::rules::*;
+use crate::backends::bluetooth::unblock::*;
 
 #[test]
 fn connected_first_then_by_name_in_any_case() {

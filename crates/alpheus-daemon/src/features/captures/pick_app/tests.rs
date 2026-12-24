@@ -5,7 +5,7 @@
 use super::pick_surface::PickSurface;
 use super::*;
 use alpheus_captures::pick::pick_state::PickState;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;
 
 const ACCENT: Rgb = Rgb(10, 20, 30);

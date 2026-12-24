@@ -2,7 +2,7 @@
 //! the entries, newest at the bottom, or the unit picker over them.
 //!
 //! `diagnostics::render` calls `render` while the journal view is open, and `hints` gives the keys of the
-//! shortcut bar (the keycaps row in the rail). The state it draws is `app/journal/mod.rs`'s.
+//! shortcut bar (the keycaps row in the rail). The state it draws is `app/center/tabs/journal/mod.rs`'s.
 //!
 //! Never:
 //! - change the state, run a tool or read a clock: the entries are the `App`'s, and the local time is
@@ -13,9 +13,13 @@
 //! See: docs/features/control-center.md.
 
 use super::home::local_time::LocalTime;
-use crate::app::App;
-use crate::app::diagnostics::{View, middle_cut};
-use crate::app::journal::{JournalView, Load, Picker, Scroll};
+use crate::app::center::App;
+use crate::app::center::tabs::diagnostics::middle_cut;
+use crate::app::center::tabs::diagnostics::view::View;
+use crate::app::center::tabs::journal::JournalView;
+use crate::app::center::tabs::journal::load::Load;
+use crate::app::center::tabs::journal::picker::Picker;
+use crate::app::center::tabs::journal::scroll::Scroll;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::priority::Priority;
 use crate::diagnostics::query::scope::Scope;

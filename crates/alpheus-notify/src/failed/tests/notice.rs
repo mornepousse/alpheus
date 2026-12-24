@@ -6,7 +6,8 @@ use crate::failed::{
     out::Out,
 };
 use alpheus_bar::state::failed::{Failed, failed_total as total};
-use alpheus_vocab::vocab::{FAILED_TAG, Urgency};
+use alpheus_vocab::notify::incoming::FAILED_TAG;
+use alpheus_vocab::notify::urgency::Urgency;
 
 /// The two managers' counts, each possibly unknown.
 fn counts(system: Option<u32>, user: Option<u32>) -> Failed {

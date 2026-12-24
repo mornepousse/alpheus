@@ -9,8 +9,10 @@ use crate::layout::grid::style::Style;
 use crate::layout::grid::tint::Tint;
 use crate::layout::placement::Placement;
 use crate::paint::background::Background;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 /// `style`'s empty bar, the clock block in blue, painted at `scale`.
@@ -504,8 +506,9 @@ fn the_hovered_group_is_a_pill_block() {
     }
     // Any other style ignores it.
     let groups = neighbours();
-    for style in
-        BarStyle::ALL.into_iter().filter(|s| *s != BarStyle::Dividers && s.parts().shape == alpheus_common::theme::settings::Shape::Band)
+    for style in BarStyle::ALL
+        .into_iter()
+        .filter(|s| *s != BarStyle::Dividers && s.parts().shape == alpheus_common::theme::settings::style::shape::Shape::Band)
     {
         let (bg, still) = (
             background(style, 0.8, ModuleColors::Icons, &groups),

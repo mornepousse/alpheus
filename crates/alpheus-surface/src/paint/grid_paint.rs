@@ -8,7 +8,7 @@ use crate::boxed::content::Boxed;
 use crate::boxed::edge::Edge;
 use crate::grid::cells::Grid;
 use crate::grid::tint::Tint;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::border::frame::{Frame, draw_frame};
 use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;

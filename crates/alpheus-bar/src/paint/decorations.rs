@@ -36,8 +36,9 @@ use crate::layout::grid::group::Group;
 use crate::layout::grid::hue::Hue;
 use crate::layout::grid::tint::Tint;
 use crate::paint::background::cell_edge;
-use alpheus_common::theme::settings::Decoration;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::style::decoration::Decoration;
 use alpheus_paint::masks::corner_mask::CornerMask;
 use alpheus_paint::masks::mask_cache::MaskCache;
 

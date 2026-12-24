@@ -1,7 +1,7 @@
 //! The usage text.
 
 use crate::args::usage::USAGE;
-use alpheus_common::launcher_ipc::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
 
 #[test]
 fn usage_lists_popup() {

@@ -1,7 +1,7 @@
 //! What a request asks of the launcher.
 
 use crate::shell::overlay::CloseReason;
-use alpheus_common::launcher_ipc::DmenuFlags;
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
 
 /// What the daemon does with a request, decided purely (tested without Wayland).
 #[derive(Debug, Clone, PartialEq, Eq)]

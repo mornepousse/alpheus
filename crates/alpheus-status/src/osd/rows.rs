@@ -19,7 +19,7 @@ use alpheus_bar::layout::segments::glyphs::PLAY;
 use alpheus_bar::widgets::boxed;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::width::truncate_title;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 
 /// A text pill's row in `g`: the glyph in `style`, a space, the label, and the `right` word
 /// right-aligned at the end, where the percentage sits on a level pill. The label gives way (cut

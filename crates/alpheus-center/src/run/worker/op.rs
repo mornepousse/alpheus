@@ -1,11 +1,14 @@
 //! `Op`, one action the worker runs, and the domains it touches.
 
-use crate::app::settings::SettingsOp;
-use crate::backends::{NodeRef, PowerAction, UnitAction, WifiEnterOwned};
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
+use crate::backends::diagnostics::unit_action::UnitAction;
+use crate::backends::network::wifi::enter_owned::WifiEnterOwned;
+use crate::backends::power::action::PowerAction;
+use crate::backends::sound::node_ref::NodeRef;
 use crate::displays::plan::Plan;
 use crate::run::worker::domain::Domain;
-use alpheus_common::launcher_ipc::DndEnd;
-use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
 
 /// An action that changes something outside alpheus. The worker runs it; `Op::domains` says which
 /// reads it makes stale.

@@ -2,8 +2,10 @@
 
 use std::time::Duration;
 
+use alpheus_common::exec::captured::Captured;
+use alpheus_common::exec::captured::end::CaptureEnd;
+use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::{CaptureEnd, Captured, Executor};
 
 use crate::network::nm::{PROFILE_FIELDS, PROFILE_LIMITS, Read, SECRET_LIMITS, read};
 use crate::network::refusal::Refusal;
@@ -220,7 +222,7 @@ fn the_profile_limits_hold_a_line_per_field_asked() {
 /// The fake executor ignores limits: a real capture of a WEP profile's seven lines shows the cut.
 #[test]
 fn a_seven_line_profile_is_read_whole_under_the_profile_limits() {
-    let exec = alpheus_common::exec::SystemExecutor::new(Duration::from_secs(5));
+    let exec = alpheus_common::exec::system::SystemExecutor::new(Duration::from_secs(5));
     let script = "printf 'Maison-Test\\nno\\nnone\\n0 (none)\\n0 (none)\\n0\\n1 (key)\\n'";
     let c = exec.capture("sh", &["-c", script], PROFILE_LIMITS).unwrap();
     assert_eq!(c.end, CaptureEnd::Exited(Some(0)));

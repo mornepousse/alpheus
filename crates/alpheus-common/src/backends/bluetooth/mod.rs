@@ -9,20 +9,19 @@
 
 pub mod adapter;
 pub mod device;
-mod rules;
+pub mod rules;
 pub mod status;
-mod unblock;
+pub mod unblock;
 
 use crate::backends::error::unparsable;
 use crate::backends::result::{BResult, run_ok};
-use crate::exec::Executor;
+use crate::exec::executor::Executor;
 use adapter::Bluetooth;
 use device::BtDevice;
+use rules::{PowerPlan, adapter_blocked, connect_already_done, name_key, power_plan};
 use status::BtStatus;
 use std::sync::Arc;
-
-pub use rules::{PowerPlan, adapter_blocked, connect_after_pairing, connect_already_done, name_key, paired_key, power_plan};
-pub use unblock::{UNBLOCK_READS, UNBLOCK_STEP, UnblockWait, unblock_wait};
+use unblock::{UNBLOCK_STEP, UnblockWait, unblock_wait};
 
 const TOOL: &str = "bluetoothctl";
 

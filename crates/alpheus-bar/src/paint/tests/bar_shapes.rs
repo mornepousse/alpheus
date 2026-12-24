@@ -12,8 +12,10 @@ use crate::layout::grid::style::Style;
 use crate::paint::background::Background;
 use crate::paint::bar_geometry::{BarGeometry, opaque_rects};
 use alpheus_common::theme::contrast::ratio;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 pub(super) const COLUMNS: u16 = 12;

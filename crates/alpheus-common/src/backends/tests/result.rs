@@ -2,9 +2,9 @@
 
 use crate::backends::error::BackendError;
 use crate::backends::result::{run_ok, spawn_ok};
-use crate::exec::ExecError;
-use crate::exec::Output;
+use crate::exec::error::ExecError;
 use crate::exec::fake::FakeExecutor;
+use crate::exec::output::Output;
 
 #[test]
 fn run_ok_converts_failures() {

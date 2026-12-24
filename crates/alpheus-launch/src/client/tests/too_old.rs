@@ -2,9 +2,16 @@
 
 use crate::client::reply::reply_to_exit;
 use crate::{EXIT_ERROR, EXIT_UNREACHABLE};
-use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, DndEnd, PopupVerb, QuickVerb, Reply, Request, ShieldVerb, TimerVerb, WallpaperVerb,
-};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
+use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
+use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
+use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 
 /// What a request's refusal by a daemon too old looks like on the wire (`socket::describe`).
 fn old_daemon_answer(request: &Request, error: &str) -> (i32, String) {

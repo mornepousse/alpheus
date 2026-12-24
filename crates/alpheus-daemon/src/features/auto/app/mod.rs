@@ -7,7 +7,7 @@
 
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_shield::auto::auto_shield::AutoShield;
 use alpheus_shield::auto::headset::HeadsetPause;
@@ -18,9 +18,10 @@ use alpheus_sources::backlight::named_reading;
 use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources::session::players::Players;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::Battery;
-use alpheus_vocab::vocab::Control;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::media::control::Control;
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
+use alpheus_vocab::power::battery::Battery;
 use std::time::Instant;
 
 pub(super) mod night;
@@ -219,7 +220,7 @@ impl AutoApp {
     pub(crate) fn shield_started(&mut self, started: Result<(), &'static str>) {
         match started {
             Ok(()) => {}
-            Err(e) if e == alpheus_vocab::vocab::ERR_BUSY => self.shield_busy(),
+            Err(e) if e == alpheus_vocab::shield::shield_ask::ERR_BUSY => self.shield_busy(),
             Err(_) => self.shield_refused(),
         }
     }

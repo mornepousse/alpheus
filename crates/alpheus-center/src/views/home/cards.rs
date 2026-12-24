@@ -1,6 +1,6 @@
 //! The dashboard's cards: a slider, the keyboard backlight, the energy profiles, the connections and the devices.
 
-use crate::app::App;
+use crate::app::center::App;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::intent::action::Action;

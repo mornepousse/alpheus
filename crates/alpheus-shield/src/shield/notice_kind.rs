@@ -1,8 +1,8 @@
 //! `NoticeKind`, the notices Shield gives, and each one's summary and body.
 
 use alpheus_config::commands::shield_config::ShieldConfig;
-use alpheus_vocab::vocab::Incoming;
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 
 /// The notices' kinds.
 #[derive(Debug, Clone, PartialEq, Eq)]

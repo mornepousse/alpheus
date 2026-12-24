@@ -25,7 +25,7 @@ use alpheus_bar::layout::grid::truncate::{truncate, truncate_middle};
 use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list::{EIGHTHS, tail, wrap};
-use alpheus_common::launcher_ipc::wipe;
+use alpheus_common::launcher_ipc::scrub::wipe;
 use std::borrow::Cow;
 pub mod files;
 pub(super) mod launcher;

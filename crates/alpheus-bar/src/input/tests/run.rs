@@ -1,5 +1,5 @@
 use super::super::actions::run::*;
-use alpheus_common::exec::ExecError;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 
 #[test]

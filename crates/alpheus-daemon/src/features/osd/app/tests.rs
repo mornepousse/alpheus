@@ -2,9 +2,9 @@
 //! Wayland and no clock: each test passes the time it wants.
 
 use super::*;
-use alpheus_common::launcher_ipc::OsdVerb;
+use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
 use alpheus_status::osd::watch::GRACE;
-use alpheus_vocab::vocab::NotifyView;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Duration;
 
 fn config(kinds: &[OsdKind]) -> BarConfig {

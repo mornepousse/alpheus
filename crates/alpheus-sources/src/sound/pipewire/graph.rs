@@ -2,7 +2,7 @@
 
 use super::capture::{MAX_LINKS, MAX_NODES};
 use super::*;
-use alpheus_vocab::vocab::Capture;
+use alpheus_vocab::privacy::capture::Capture;
 
 /// A boolean property as pw-dump prints it: `true` or `"true"`.
 pub(super) fn flag(v: &Option<String>) -> bool {

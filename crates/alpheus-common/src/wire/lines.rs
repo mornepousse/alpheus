@@ -1,6 +1,6 @@
 //! `Lines`, a body read line by line, each line within its cap.
 
-use crate::launcher_ipc::MAX_FEATURE_BODY;
+use crate::launcher_ipc::limits::MAX_FEATURE_BODY;
 
 /// The longest line of a body, in bytes.
 pub const MAX_LINE: usize = 4096;

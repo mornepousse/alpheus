@@ -1,6 +1,15 @@
 //! The client's side of the socket: one request, one reply, under a deadline.
 
-use super::*;
+use super::decode::decode_reply;
+use super::encode::encode_request;
+use super::limits::{MAX_DMENU_BYTES, MAX_HEADER};
+use super::reply::Reply;
+use super::request::Request;
+use super::scrub::zero;
+use std::io::{self, ErrorKind, Read, Write};
+use std::os::unix::net::UnixStream;
+use std::path::Path;
+use std::time::{Duration, Instant};
 
 /// Connects, sends `request`, waits for the reply: one total deadline of `timeout`. A missing
 /// socket or a refused connection keeps its kind (`NotFound`, `ConnectionRefused`: the daemon is

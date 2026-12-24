@@ -14,7 +14,7 @@ use alpheus_bar::layout::segments::icon_style;
 use alpheus_bar::widgets::boxed::{Boxed, Graph};
 use alpheus_bar::widgets::row::Row;
 use alpheus_bar::widgets::{boxed, row};
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_config::modules::resources::{ResourcesConfig, resource_item::ResourceItem};
 use alpheus_sources::resources::readings::Resources;
 use alpheus_surface::keys::key::Key;

@@ -9,7 +9,9 @@
 //! See: docs/features/quick-settings.md, docs/features/control-center.md,
 //! docs/decisions.md ("The do-not-disturb detail marks and opens by the current state").
 
-use crate::launcher_ipc::{DndEnd, DndVerb, Request};
+use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::verbs::dnd::DndVerb;
+use crate::launcher_ipc::verbs::dnd_end::DndEnd;
 use crate::local_time::wall_clock::next_local;
 
 /// One entry of the detail.
@@ -65,7 +67,7 @@ pub fn marked(on: Option<bool>, end: Option<(u8, u8)>, until: (u32, u32)) -> Opt
     }
 }
 
-/// The request the CLI sends for `c` (`alpheus-launch --dnd …`, `launcher_ipc::Request`). None: the
+/// The request the CLI sends for `c` (`alpheus-launch --dnd …`, `launcher_ipc::request::Request`). None: the
 /// `Until` time cannot be placed.
 pub fn dnd_request(c: DndChoice, until: (u32, u32), now: i64) -> Option<Request> {
     Some(match c {

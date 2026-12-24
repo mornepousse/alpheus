@@ -19,7 +19,7 @@
 //!
 //! See: docs/cli.md (every verb, option and exit code), docs/features/launcher.md.
 
-use alpheus_common::launcher_ipc::REPLY_TIMEOUT;
+use alpheus_common::launcher_ipc::limits::REPLY_TIMEOUT;
 use std::time::Duration;
 
 pub const EXIT_OK: i32 = 0;

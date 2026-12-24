@@ -3,7 +3,9 @@
 use super::pending::{Pending, finish};
 use crate::shell::socket::limits::REQUEST_DEADLINE;
 use crate::shell::socket::progress::Progress;
-use alpheus_common::launcher_ipc::{IpcError, Reply, RequestDecoder};
+use alpheus_common::launcher_ipc::decode::RequestDecoder;
+use alpheus_common::launcher_ipc::error::IpcError;
+use alpheus_common::launcher_ipc::reply::Reply;
 use std::io::{self, Read};
 use std::os::fd::{AsFd, BorrowedFd};
 use std::os::unix::net::UnixStream;

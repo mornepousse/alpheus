@@ -1,7 +1,7 @@
 //! The box's draw: the frame the model renders, painted into the box's buffer and committed.
 
 use super::*;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_launcher::files::preview::preview_content::PreviewContent;
 use alpheus_paint::pixels;
 

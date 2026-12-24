@@ -1,6 +1,7 @@
 //! `Entry`, one notification as the bubbles and the panel show it.
 
-use alpheus_vocab::vocab::{Action, Urgency};
+use alpheus_vocab::notify::action::Action;
+use alpheus_vocab::notify::urgency::Urgency;
 
 /// One notification, as the bubbles and the panel show it.
 #[derive(Debug, Clone, PartialEq, Eq)]

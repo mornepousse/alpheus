@@ -1,0 +1,55 @@
+# alpheus-vocab by subject (2026-12-24): the crate's files leave `vocab/` for one folder per subject (`media/`, `notify/`,
+# `popup/`, `power/`, `privacy/`, `quick/`, `shield/`, `timer/`), one public type a file, and no `pub use` keeps the old
+# `alpheus_vocab::vocab::X` path: a caller names the file (`alpheus_vocab::power::battery::Battery`). A test's body changed
+# only where it names such a path; an import inside a body whose names now live in several files is one nested statement,
+# and those pairs come first, the longest first.
+# This file's name sorts before `a-03-daemon-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps (a-03, close-out, judge-edits, wave-*) read the `alpheus_vocab::vocab::` paths these put back.
+use alpheus_vocab::vocab::{Battery, Charge, Peripheral, PeripheralKind}; => use alpheus_vocab::power::{battery::Battery, charge::Charge, peripheral::Peripheral, peripheral_kind::PeripheralKind};
+use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, PowerState}; => use alpheus_vocab::power::{battery::Battery, charge::Charge, charge_limit::ChargeLimit, power_state::PowerState};
+use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip}; => use alpheus_vocab::timer::{chip_look::ChipLook, timer_chip::DONE, timer_chip::TIMER, timer_chip::TimerChip};
+use alpheus_vocab::vocab::{Battery, Charge, PowerState}; => use alpheus_vocab::power::{battery::Battery, charge::Charge, power_state::PowerState};
+use alpheus_vocab::vocab::{ChipLook, DONE, TIMER}; => use alpheus_vocab::timer::{chip_look::ChipLook, timer_chip::DONE, timer_chip::TIMER};
+use alpheus_vocab::vocab::{ChipLook, TimerChip}; => use alpheus_vocab::timer::{chip_look::ChipLook, timer_chip::TimerChip};
+use alpheus_vocab::vocab::{Capture, Indicator}; => use alpheus_vocab::privacy::{capture::Capture, indicator::Indicator};
+use alpheus_vocab::vocab::{Incoming, Urgency}; => use alpheus_vocab::notify::{incoming::Incoming, urgency::Urgency};
+use alpheus_vocab::vocab::{DONE, TIMER}; => use alpheus_vocab::timer::timer_chip::{DONE, TIMER};
+alpheus_vocab::vocab::PeripheralKind => alpheus_vocab::power::peripheral_kind::PeripheralKind
+alpheus_vocab::vocab::BATTERY_FULL => alpheus_vocab::power::battery::BATTERY_FULL
+alpheus_vocab::vocab::FAILED_SHOWN => alpheus_vocab::quick::failed_shown::FAILED_SHOWN
+alpheus_vocab::vocab::BATTERY_TAG => alpheus_vocab::notify::incoming::BATTERY_TAG
+alpheus_vocab::vocab::ChargeLimit => alpheus_vocab::power::charge_limit::ChargeLimit
+alpheus_vocab::vocab::ModulePopup => alpheus_vocab::popup::module_popup::ModulePopup
+alpheus_vocab::vocab::OverlayKind => alpheus_vocab::popup::overlay_kind::OverlayKind
+alpheus_vocab::vocab::FAILED_TAG => alpheus_vocab::notify::incoming::FAILED_TAG
+alpheus_vocab::vocab::NotifyView => alpheus_vocab::notify::notify_view::NotifyView
+alpheus_vocab::vocab::Peripheral => alpheus_vocab::power::peripheral::Peripheral
+alpheus_vocab::vocab::PowerState => alpheus_vocab::power::power_state::PowerState
+alpheus_vocab::vocab::ShieldView => alpheus_vocab::shield::shield_view::ShieldView
+alpheus_vocab::vocab::Indicator => alpheus_vocab::privacy::indicator::Indicator
+alpheus_vocab::vocab::MAX_NAMES => alpheus_vocab::privacy::indicator::MAX_NAMES
+alpheus_vocab::vocab::MediaView => alpheus_vocab::media::media_view::MediaView
+alpheus_vocab::vocab::Placement => alpheus_vocab::popup::placement::Placement
+alpheus_vocab::vocab::PopupKind => alpheus_vocab::popup::popup_kind::PopupKind
+alpheus_vocab::vocab::ShieldAsk => alpheus_vocab::shield::shield_ask::ShieldAsk
+alpheus_vocab::vocab::TimerChip => alpheus_vocab::timer::timer_chip::TimerChip
+alpheus_vocab::vocab::UsbDevice => alpheus_vocab::shield::usb_device::UsbDevice
+alpheus_vocab::vocab::ChipLook => alpheus_vocab::timer::chip_look::ChipLook
+alpheus_vocab::vocab::ERR_BUSY => alpheus_vocab::shield::shield_ask::ERR_BUSY
+alpheus_vocab::vocab::Incoming => alpheus_vocab::notify::incoming::Incoming
+alpheus_vocab::vocab::NightRow => alpheus_vocab::quick::night_row::NightRow
+alpheus_vocab::vocab::QuickOut => alpheus_vocab::shield::quick_out::QuickOut
+alpheus_vocab::vocab::Battery => alpheus_vocab::power::battery::Battery
+alpheus_vocab::vocab::Capture => alpheus_vocab::privacy::capture::Capture
+alpheus_vocab::vocab::Control => alpheus_vocab::media::control::Control
+alpheus_vocab::vocab::Urgency => alpheus_vocab::notify::urgency::Urgency
+alpheus_vocab::vocab::Action => alpheus_vocab::notify::action::Action
+alpheus_vocab::vocab::Anchor => alpheus_vocab::popup::anchor::Anchor
+alpheus_vocab::vocab::CAMERA => alpheus_vocab::privacy::capture::CAMERA
+alpheus_vocab::vocab::Charge => alpheus_vocab::power::charge::Charge
+alpheus_vocab::vocab::SCREEN => alpheus_vocab::privacy::capture::SCREEN
+alpheus_vocab::vocab::SOURCE => alpheus_vocab::quick::source::SOURCE
+alpheus_vocab::vocab::Focus => alpheus_vocab::quick::focus::Focus
+alpheus_vocab::vocab::TIMER => alpheus_vocab::timer::timer_chip::TIMER
+alpheus_vocab::vocab::DONE => alpheus_vocab::timer::timer_chip::DONE
+alpheus_vocab::vocab::MIC => alpheus_vocab::privacy::capture::MIC

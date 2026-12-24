@@ -1,6 +1,6 @@
 //! `Tab`, one of the nine tabs.
 
-use crate::backends::SessionCommands;
+use crate::backends::power::session_commands::SessionCommands;
 use crate::run::worker::domain::Domain;
 use crate::state::tab_spec::TABS;
 use crate::state::tab_spec::TabSpec;

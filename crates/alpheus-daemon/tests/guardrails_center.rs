@@ -3,7 +3,7 @@
 //! daemon started, through its handle. Separate from `guardrails.rs`, which sits at its ceiling.
 
 use alpheus_bar::input::button::Button;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use std::path::Path;
 
 #[path = "support/files.rs"]
@@ -130,8 +130,8 @@ fn full_bar() -> alpheus_bar::state::bar::Bar {
     use alpheus_sources::network::reach::Reach;
     use alpheus_sources::resources::sample::Sample;
     use alpheus_sources::sound::sound_state::SoundState;
-    use alpheus_vocab::vocab::{Battery, Charge, PowerState};
-    use alpheus_vocab::vocab::{Capture, Indicator};
+    use alpheus_vocab::power::{battery::Battery, charge::Charge, power_state::PowerState};
+    use alpheus_vocab::privacy::{capture::Capture, indicator::Indicator};
     let ws = |name: &str, output: &str, windows: u16, visible: bool| Workspace {
         name: name.into(),
         reference: name.into(),

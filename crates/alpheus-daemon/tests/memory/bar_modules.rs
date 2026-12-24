@@ -58,7 +58,7 @@ fn theme_reloads_no_growth() {
 
 /// Every style, in the Theme tab's order (`flat` first), straight from the crate's list.
 fn styles() -> Vec<&'static str> {
-    alpheus_common::theme::settings::BarStyle::ALL.into_iter().map(|s| s.name()).collect()
+    alpheus_common::theme::settings::style::BarStyle::ALL.into_iter().map(|s| s.name()).collect()
 }
 
 /// `styles()` with `flat` last: the daemon starts on `flat`, so writing it first would reload nothing.

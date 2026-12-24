@@ -1,7 +1,12 @@
 //! The recorded workstation: the fake services' unique names, its devices and what its battery reads as.
 
 use crate::battery::limitable::Limitable;
-use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::charge_limit::ChargeLimit;
+use alpheus_vocab::power::peripheral::Peripheral;
+use alpheus_vocab::power::peripheral_kind::PeripheralKind;
+use alpheus_vocab::power::power_state::PowerState;
 
 /// Unique names of the recorded services: what `owner` (GetNameOwner) answers.
 pub const NM_OWNER: &str = ":1.10";

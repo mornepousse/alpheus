@@ -18,7 +18,7 @@ const SLACK: usize = 0;
 
 /// Functions, files, folders and types with an empty word in their name (`path::name` for a
 /// function or a type, the path for a file or a folder; 1 each).
-const EMPTY_NAMES: &[(&str, usize)] = &[("crates/alpheus-center/src/app/input/mod.rs::do_action", 1)];
+const EMPTY_NAMES: &[(&str, usize)] = &[("crates/alpheus-center/src/app/center/input/keys.rs::do_action", 1)];
 
 /// Names that stay, with the reason (key, 1, why). `helper` here is the polkit domain term, the
 /// `polkit-agent-helper-1` program the prompt talks to.

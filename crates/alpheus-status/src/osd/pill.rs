@@ -1,6 +1,6 @@
 //! `Pill`, what the on-screen display says, and its fixed words for the log.
 
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_sources::power::profile::Profile;
 
 /// What the pill says. One at a time: a newer one replaces it.

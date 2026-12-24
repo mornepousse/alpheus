@@ -17,7 +17,8 @@ use super::blocks::{Px, block_fill, block_x, fill_px, opaque, over};
 use super::powerline::{Point, base, joints};
 use crate::layout::grid::group::Group;
 use crate::paint::background::cell_edge;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 
 /// Coverage (0.0..=1.0) at (x, y) of the half-ellipse whose flat side is x = 0, bulging toward
 /// +x with half-axes `rx` (along x) and `h / 2` (the band). The signed distance to the ellipse,

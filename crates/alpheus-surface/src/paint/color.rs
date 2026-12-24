@@ -2,7 +2,8 @@
 
 use crate::grid::hue::Hue;
 use crate::grid::tint::Tint;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 
 /// A tint's colour on a surface whose own background is `base` (`Tint::Bg`). The painter picks the
 /// base from its entry point: `paint` (bars) passes `bar_bg`, `paint_boxed` (popups, the launcher)

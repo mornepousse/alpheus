@@ -3,8 +3,8 @@
 //! snapshots of the whole screens. Nothing here runs a tool; the data is the hand-written values
 //! `ready_app` holds (plus a parsed profiles constant), not a recording.
 
-use crate::app::App;
-use crate::app::testing::{app, node, ready_app};
+use crate::app::center::App;
+use crate::app::center::testing::{app, node, ready_app};
 use crate::input::keymap::Keymap;
 use crate::run::worker::op::Op;
 use crate::run::worker::update::Update;
@@ -31,7 +31,7 @@ fn the_selected_tab_sits_on_selection_and_the_title_stays_accent() {
     assert_eq!((cell.fg, cell.bg), (a.theme.fg, a.theme.selection), "a selected tab is on selection");
     assert_ne!(a.theme.selection, a.theme.accent, "the test bites only if the two differ");
 }
-use crate::backends::PowerAction;
+use crate::backends::power::action::PowerAction;
 use crate::config::center::keys::KeysConfig;
 use crate::state::item::slider_id::SliderId;
 use crate::state::loadable::Loadable;
@@ -201,7 +201,7 @@ fn scrolling_keeps_the_focus_visible() {
 
 // ── Displays tab ─────────────────────────────────────────────────
 
-use crate::app::SaveDialog;
+use crate::app::center::SaveDialog;
 
 fn displays_tab() -> App {
     let mut a = ready_app();
@@ -271,7 +271,7 @@ fn last_screen_greyed_out() {
 /// too old, its status; the profiles stay visible.
 #[test]
 fn daemon_absent_shows_its_message() {
-    use crate::app::testing::FakeDisplays;
+    use crate::app::center::testing::FakeDisplays;
     use crate::displays::wire::Snapshot;
     use crate::displays::wire::status::Status;
     use crate::displays::wire::trial_state::TrialState;
@@ -380,10 +380,10 @@ fn settings_panel() {
     ] {
         assert!(all.contains(expected), "{expected} missing:\n{all}");
     }
-    assert!(hits.find(Target::PanelStep { field: crate::app::PanelField::Align, dir: -1 }).is_some());
+    assert!(hits.find(Target::PanelStep { field: crate::app::center::PanelField::Align, dir: -1 }).is_some());
     // Origin: no more reference or alignment.
     if let Overlay::Panel(p) = &mut a.overlay {
-        p.place = crate::app::PlaceChoice::Origin;
+        p.place = crate::app::center::PlaceChoice::Origin;
     }
     let all = draw(&a, 80, 24).0.join("\n");
     assert!(!all.contains("Reference") && all.contains("origin"), "{all}");

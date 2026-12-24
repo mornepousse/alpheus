@@ -7,8 +7,8 @@ use crate::privacy::tests::support::capture_of;
 use crate::privacy::tests::support::graph_link;
 use crate::privacy::tests::support::indicator;
 use crate::privacy::tests::support::running_node;
-use alpheus_vocab::vocab::Capture;
-use alpheus_vocab::vocab::MAX_NAMES;
+use alpheus_vocab::privacy::capture::Capture;
+use alpheus_vocab::privacy::indicator::MAX_NAMES;
 
 #[test]
 fn names_are_deduplicated_sorted_and_capped() {

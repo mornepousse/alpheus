@@ -5,7 +5,7 @@
 
 use crate::pixels::rect::Rect;
 use crate::steps::finish::Finish;
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 /// What the glue does next.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -6,7 +6,7 @@ use crate::notify::center::{
     tests::support::{center, history, note, shown},
 };
 use alpheus_config::notify::{notifications_config::NotificationsConfig, notify_rule::NotifyRule, rule_action::RuleAction};
-use alpheus_vocab::vocab::Incoming;
+use alpheus_vocab::notify::incoming::Incoming;
 use std::time::{Duration, Instant};
 
 fn expiry(c: &Center, id: u32) -> Option<Instant> {

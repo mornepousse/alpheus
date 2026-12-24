@@ -3,7 +3,7 @@
 use crate::backends::brightness::{Brightness, MIN_PERCENT};
 use crate::backends::error::unparsable;
 use crate::backends::result::{BResult, run_ok};
-use crate::exec::Executor;
+use crate::exec::executor::Executor;
 use std::sync::Arc;
 
 const TOOL: &str = "brightnessctl";

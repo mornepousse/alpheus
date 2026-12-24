@@ -12,7 +12,7 @@ use crate::features::quick::wifi::attempt::Attempt;
 use crate::features::quick::wifi::outcome::Outcome;
 use crate::features::quick::wifi::{NM_GONE, Wifi};
 use crate::wayland::App;
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use alpheus_quick::panel::quick::Quick;
 use alpheus_quick::panel::quick_action::QuickAction;
 use alpheus_sources::network::wifi::wifi_scope::WifiScope;

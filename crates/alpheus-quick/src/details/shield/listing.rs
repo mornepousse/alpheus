@@ -3,7 +3,7 @@
 //! Never: run a command, read a clock or a file, put a device's name or id in a log line, or panic.
 //! See: docs/features/shield.md
 
-use alpheus_vocab::vocab::UsbDevice;
+use alpheus_vocab::shield::usb_device::UsbDevice;
 
 /// What the detail knows of the blocked devices.
 #[derive(Debug, Clone, PartialEq, Eq)]

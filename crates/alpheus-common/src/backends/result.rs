@@ -1,7 +1,8 @@
 //! `BResult`, what a backend answers, and the commands run for one through the executor.
 
 use crate::backends::error::BackendError;
-use crate::exec::{ExecError, Executor};
+use crate::exec::error::ExecError;
+use crate::exec::executor::Executor;
 
 pub type BResult<T> = Result<T, BackendError>;
 
@@ -19,7 +20,7 @@ pub(crate) fn run_ok(exec: &dyn Executor, prog: &str, args: &[&str]) -> BResult<
 }
 
 /// What `run_ok` makes of an answer.
-pub(crate) fn checked(prog: &str, answer: Result<crate::exec::Output, ExecError>) -> BResult<String> {
+pub(crate) fn checked(prog: &str, answer: Result<crate::exec::output::Output, ExecError>) -> BResult<String> {
     match answer {
         Ok(out) if out.success() => Ok(out.stdout),
         Ok(out) => Err(BackendError::Failed { tool: prog.to_string(), code: out.code, stderr: out.stderr }),

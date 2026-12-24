@@ -1,8 +1,9 @@
 //! The request the daemon is sent for the options: the tab, then the preset or the tool.
 
-use alpheus_center::app::run::Options;
+use alpheus_center::app::center::run::options::Options;
 use alpheus_center::state::tab::Tab;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 
 /// The request for the options: the tab when it was given, then the preset or the tool. The wire
 /// has no `then` without a tab, so a tool brings its own and a preset the Diagnostics one.

@@ -1,7 +1,7 @@
 //! Tests of the request's wire form.
 
 use crate::center_control::show::*;
-use crate::launcher_ipc::CenterThen;
+use crate::launcher_ipc::verbs::center::then::CenterThen;
 
 pub(super) fn show(tab: &str, then: Option<CenterThen>) -> Show {
     Show { tab: tab.into(), then }

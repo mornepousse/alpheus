@@ -1,6 +1,6 @@
 //! The managed window's command line: the terminal given an app id and, where it takes them, the theme's colours.
 
-use crate::theme::Rgb;
+use crate::theme::rgb::Rgb;
 use std::path::Path;
 
 /// The app id of the managed control-center window: a fixed word (`docs/decisions.md`).

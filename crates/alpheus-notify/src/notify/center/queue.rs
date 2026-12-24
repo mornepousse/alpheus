@@ -6,7 +6,7 @@ use crate::notify::{
     effect::Effect,
     shown::Shown,
 };
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Instant;
 
 impl Center {

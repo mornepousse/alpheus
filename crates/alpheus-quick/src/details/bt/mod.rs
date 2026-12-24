@@ -19,7 +19,7 @@ use alpheus_bar::layout::grid::truncate::truncate;
 use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_bar::layout::segments::glyphs::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use alpheus_base::text;
-use alpheus_common::backends::bluetooth::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
+use alpheus_common::backends::bluetooth::rules::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::act_error::ActError;
 use alpheus_sources::bluetooth::act::agent_id::AgentId;
@@ -32,7 +32,7 @@ use alpheus_sources::bluetooth::bt_scope::BtScope;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::bluetooth::bt_view::BtView;
 use alpheus_surface::keys::key::Key;
-use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::quick::failed_shown::FAILED_SHOWN;
 use std::time::{Duration, Instant};
 
 use action::Action;

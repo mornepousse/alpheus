@@ -1,10 +1,15 @@
 //! The tests of `reload.rs`.
 
 use crate::watch::reload::{colours_name, fresh, reload_settings, repaint_needed, shape_change};
+use alpheus_common::theme::mode::Mode;
+use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::settings::BarStyle;
-use alpheus_common::theme::settings::{DARK_FILE, ModeSetting, ModuleColors, THEME_FILE, ThemeSettings, resolve_dir};
-use alpheus_common::theme::{Mode, Roles};
+use alpheus_common::theme::settings::mode_setting::ModeSetting;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::resolved::resolve_dir;
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::theme_settings::ThemeSettings;
+use alpheus_common::theme::settings::{DARK_FILE, THEME_FILE};
 use std::path::PathBuf;
 
 #[test]
@@ -12,7 +17,7 @@ fn a_reload_repaints_when_only_the_module_colours_changed() {
     let r = Roles::default();
     assert!(!repaint_needed(&r, &r, false), "nothing changed: no repaint");
     assert!(repaint_needed(&r, &r, true), "equal roles, other module colours: repaint");
-    let other = Roles { fg: alpheus_common::theme::Rgb(1, 2, 3), ..Roles::default() };
+    let other = Roles { fg: alpheus_common::theme::rgb::Rgb(1, 2, 3), ..Roles::default() };
     assert!(repaint_needed(&other, &r, false), "other roles: repaint");
     assert_eq!(
         [ModuleColors::None, ModuleColors::Icons, ModuleColors::Full, ModuleColors::Pills].map(colours_name),
@@ -132,11 +137,11 @@ fn an_empty_theme_toml_still_reads_the_colour_files() {
     // What startup resolved: an empty file with a colors.toml is the wallpaper.
     let (startup, _) = resolve_dir(&dir, &ThemeSaved::default(), || None);
     let r = reload_settings(&dir, &ThemeSaved::default(), &startup, || None);
-    assert_eq!(r.resolved.roles.bar_bg, alpheus_common::theme::Rgb(0x10, 0x20, 0x30));
+    assert_eq!(r.resolved.roles.bar_bg, alpheus_common::theme::rgb::Rgb(0x10, 0x20, 0x30));
     assert!(!r.kept, "the settings in effect are the empty file's: nothing to say");
     std::fs::write(dir.join(DARK_FILE), colours("#405060")).unwrap();
     let r = reload_settings(&dir, &ThemeSaved::default(), &startup, || None);
-    assert_eq!(r.resolved.roles.bar_bg, alpheus_common::theme::Rgb(0x40, 0x50, 0x60), "the new wallpaper");
+    assert_eq!(r.resolved.roles.bar_bg, alpheus_common::theme::rgb::Rgb(0x40, 0x50, 0x60), "the new wallpaper");
     assert_eq!(r.settings, startup);
     let _ = std::fs::remove_dir_all(&dir);
 }

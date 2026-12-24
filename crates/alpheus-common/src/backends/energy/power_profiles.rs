@@ -6,7 +6,7 @@ use crate::backends::env::Env;
 use crate::backends::error::{BackendError, unparsable};
 use crate::backends::power::keep_awake::KeepAwake;
 use crate::backends::result::{BResult, run_ok};
-use crate::exec::Executor;
+use crate::exec::executor::Executor;
 use std::path::PathBuf;
 use std::sync::Arc;
 

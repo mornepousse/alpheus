@@ -27,7 +27,8 @@ use alpheus_sources_dbus::wire::domain::DOMAINS;
 use alpheus_sources_dbus::wire::domain::Domain;
 use alpheus_sources_dbus::wire::domain_log::DomainLog;
 use alpheus_sources_dbus::wire::names::NM;
-use alpheus_vocab::vocab::{ChargeLimit, PowerState};
+use alpheus_vocab::power::charge_limit::ChargeLimit;
+use alpheus_vocab::power::power_state::PowerState;
 use common::{
     FakeAp, FakeNetworkManager, FakePowerProfiles, FakeSystemd, FakeVpn, NmChange, Peer, PrivateBus, UUID_HOME, UUID_NEW, Workstation,
     process_alive, vpn_uuid,
@@ -287,7 +288,7 @@ fn upower_absent_is_asked_for_once_and_the_battery_comes_in_when_it_appears() {
 #[test]
 #[ignore = "dbus-daemon (nix develop)"]
 fn the_recorded_workstation_reads_the_same_over_the_wire() {
-    use alpheus_vocab::vocab::{Battery, Charge, Peripheral, PeripheralKind};
+    use alpheus_vocab::power::{battery::Battery, charge::Charge, peripheral::Peripheral, peripheral_kind::PeripheralKind};
 
     use alpheus_sources::network::link::Link;
     let b = PrivateBus::start("workstation");

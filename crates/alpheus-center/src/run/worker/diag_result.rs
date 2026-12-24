@@ -1,7 +1,8 @@
 //! `DiagResult`, what a Diag read gave.
 
+use crate::backends::diagnostics::check_result::CheckResult;
+use crate::backends::diagnostics::journal_read::JournalRead;
 use crate::backends::result::BResult;
-use crate::backends::{CheckResult, JournalRead};
 use crate::diagnostics::analyze::Blame;
 use crate::diagnostics::crashes::Crash;
 use crate::diagnostics::query::scope::Scope;

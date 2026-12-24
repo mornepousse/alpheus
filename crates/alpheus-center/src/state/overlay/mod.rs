@@ -4,11 +4,11 @@ pub mod asked;
 pub mod confirm;
 pub mod palette;
 
-use crate::app::Keep;
-use crate::app::Panel;
-use crate::app::SaveDialog;
-use crate::app::settings;
-use crate::backends::UnitAction;
+use crate::app::center::Keep;
+use crate::app::center::Panel;
+use crate::app::center::SaveDialog;
+use crate::app::center::tabs::settings;
+use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::diagnostics::query::scope::Scope;
 use crate::state::overlay::confirm::Confirm;
 use crate::state::overlay::palette::Palette;

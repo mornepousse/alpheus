@@ -12,7 +12,7 @@ use crate::testing::file;
 use alpheus_bar::launch::run::RunContext;
 use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::scope::Spawner;
+use alpheus_common::exec::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::desktop::desktop_entry::DesktopEntry;
 use alpheus_launcher_kit::usage::history::History;
@@ -300,7 +300,7 @@ fn dmenu_and_password_queries_never_reach_disk() {
     }
     let a = Activation::Choose { text: "alpha".into(), line: Some(0) };
     assert!(perform(&mut menu, a, &ctx).is_ok());
-    let flags = alpheus_common::launcher_ipc::DmenuFlags { password: true, ..Default::default() };
+    let flags = alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags { password: true, ..Default::default() };
     let mut pw = Launcher::for_dmenu(config, None, vec![], flags);
     pw.queries_path = Some(path.clone());
     for c in "hunter".chars() {

@@ -11,7 +11,7 @@ use crate::features::hooks::vars::{VALUE_MAX, VARS, clean_value, unset_for};
 use crate::features::hooks::verdict::Verdict;
 use crate::features::hooks::{BURST, Hooks, QUIET, REFILL};
 use alpheus_bar::state::msg::Msg;
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_config::{commands::hooks_config::HooksConfig, notify::osd_config::OsdConfig};
 use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_state::BtState;
@@ -20,9 +20,11 @@ use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_vocab::vocab::Capture;
-use alpheus_vocab::vocab::Indicator;
-use alpheus_vocab::vocab::{Battery, Charge, PowerState};
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::privacy::capture::Capture;
+use alpheus_vocab::privacy::indicator::Indicator;
 use std::time::{Duration, Instant};
 
 /// The `[hooks]` table with the given keys set, each to a command named after it.

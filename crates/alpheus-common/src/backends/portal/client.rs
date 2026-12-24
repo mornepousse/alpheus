@@ -2,7 +2,7 @@
 
 use crate::backends::daemon;
 use crate::backends::portal::Portal;
-use crate::launcher_ipc::Request;
+use crate::launcher_ipc::request::Request;
 use std::path::PathBuf;
 
 /// The client of the daemon's `portal login` verb.

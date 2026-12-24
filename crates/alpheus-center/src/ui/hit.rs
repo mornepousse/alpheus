@@ -1,7 +1,7 @@
 //! The clickable regions: what the drawing records and what the mouse looks up.
 //!
 //! While drawing, each component pushes a rectangle with a `Target` (a tab, an item, a slider's
-//! bar, a dialog button...) into a `HitMap`; `app/mouse.rs` asks which one is under the pointer.
+//! bar, a dialog button...) into a `HitMap`; `app/center/input/mouse.rs` asks which one is under the pointer.
 //! The last rectangle pushed wins where several overlap, which is why the overlays are drawn last.
 //!
 //! Never:
@@ -10,10 +10,12 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::app::PanelField;
+use crate::app::center::PanelField;
 use crate::state::tab::Tab;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::theme::settings::{BarStyle, ModeSetting, ModuleColors};
+use alpheus_common::theme::settings::mode_setting::ModeSetting;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use ratatui::layout::Rect;
 
 /// What a click on a region means. The Appearance tab's targets are named `Appearance...`, its code name.

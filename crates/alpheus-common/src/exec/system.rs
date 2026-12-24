@@ -10,8 +10,15 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::capture::{ChildStream, Stop, read_until, readable};
-use super::watched::{WatchedChild, pidfd_open, watched_stdout};
-use super::{CaptureEnd, CaptureLimits, Captured, ExecError, Executor, MAX_INPUT, Output, Stream, Watched};
+use super::captured::Captured;
+use super::captured::end::CaptureEnd;
+use super::captured::limits::CaptureLimits;
+use super::error::ExecError;
+use super::executor::{Executor, MAX_INPUT};
+use super::output::Output;
+use super::stream::Stream;
+use super::watched::Watched;
+use super::watched_child::{WatchedChild, pidfd_open, watched_stdout};
 
 /// PIDs of the commands in progress — `run`s, and `stream`s not yet dropped —
 /// and a closing lock: once set to `true` by `kill_running`, it forbids any
@@ -727,7 +734,7 @@ impl SystemExecutor {
 }
 
 #[cfg(test)]
-mod signal_tests {
+mod tests {
     use super::*;
 
     /// The ignored-signals mask (`SigIgn`) of a child that inherited SIGHUP, SIGINT and SIGQUIT

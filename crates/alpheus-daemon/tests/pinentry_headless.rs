@@ -10,10 +10,10 @@ mod locker;
 #[path = "common/pinentry.rs"]
 mod pinentry;
 
-use alpheus_common::theme::Rgb;
-use alpheus_common::theme::Roles;
 use alpheus_common::theme::mode_file::read_mode;
-use alpheus_common::theme::settings::resolve_dir;
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::resolved::resolve_dir;
 use common::{Ppm, Sway, process_alive, wtype};
 use locker::{LOCK_RGB, Locker};
 use pinentry::FakeAgent;

@@ -5,9 +5,12 @@ use crate::tools::nav::counts::Counts;
 use crate::tools::nav::job::Job;
 use crate::tools::nav::state_job::StateJob;
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::captured::Captured;
+use alpheus_common::exec::captured::end::CaptureEnd;
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::{CaptureEnd, ExecError, Executor};
-use alpheus_common::exec::{Captured, SystemExecutor};
+use alpheus_common::exec::system::SystemExecutor;
 use alpheus_launcher_kit::sources::capture::{capture_lines, capture_status};
 use alpheus_launcher_kit::sources::limits::{LIST_DEADLINE, MAX_SOURCE_LINES};
 use std::io;
@@ -261,7 +264,7 @@ fn one_job_at_a_time() {
 struct Panics;
 
 impl Executor for Panics {
-    fn run(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::Output, ExecError> {
+    fn run(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::output::Output, ExecError> {
         Err(ExecError::NotFound)
     }
     fn spawn(&self, _: &str, _: &[&str]) -> Result<(), ExecError> {
@@ -273,10 +276,10 @@ impl Executor for Panics {
     fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), ExecError> {
         Err(ExecError::NotFound)
     }
-    fn stream(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::Stream, ExecError> {
+    fn stream(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::stream::Stream, ExecError> {
         Err(ExecError::NotFound)
     }
-    fn capture(&self, _: &str, _: &[&str], _: alpheus_common::exec::CaptureLimits) -> Result<Captured, ExecError> {
+    fn capture(&self, _: &str, _: &[&str], _: alpheus_common::exec::captured::limits::CaptureLimits) -> Result<Captured, ExecError> {
         panic!("secret-payload")
     }
     fn run_silent(&self, _: &str, _: &[&str]) -> Result<Option<i32>, ExecError> {

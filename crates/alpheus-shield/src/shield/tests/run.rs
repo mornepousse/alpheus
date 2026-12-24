@@ -7,12 +7,13 @@ use crate::shield::run::run_job;
 use crate::shield::run::run_outcome::RunOutcome;
 use crate::shield::run::shield_mail::ShieldMail;
 use crate::shield::run::spawn_job;
-use alpheus_common::exec::CaptureEnd;
-use alpheus_common::exec::CaptureLimits;
-use alpheus_common::exec::ExecError;
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::captured::Captured;
+use alpheus_common::exec::captured::end::CaptureEnd;
+use alpheus_common::exec::captured::limits::CaptureLimits;
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::{Captured, Output};
+use alpheus_common::exec::output::Output;
 use std::sync::Arc;
 use std::sync::mpsc;
 
@@ -105,7 +106,7 @@ impl Executor for Panicking {
     fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), ExecError> {
         unreachable!()
     }
-    fn stream(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::Stream, ExecError> {
+    fn stream(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::stream::Stream, ExecError> {
         unreachable!()
     }
     fn capture(&self, _: &str, _: &[&str], _: CaptureLimits) -> Result<Captured, ExecError> {

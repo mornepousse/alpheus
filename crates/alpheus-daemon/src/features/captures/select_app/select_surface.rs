@@ -10,7 +10,7 @@ use crate::features::captures::Lost;
 use alpheus_captures::select::sel_input::SelInput;
 use alpheus_captures::select::sel_state::SelState;
 use alpheus_captures::steps::selector_answer::SelectorAnswer;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::fonts::Fonts;
 use alpheus_surface::keys::mods::Mods;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};

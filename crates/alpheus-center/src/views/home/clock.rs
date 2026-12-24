@@ -1,6 +1,6 @@
 //! The dashboard's clock: block digits, the date, the greeting and the summary.
 
-use crate::app::App;
+use crate::app::center::App;
 use crate::ui::digits::big_glyph;
 use crate::ui::draw::{put, truncate};
 use crate::views::home::local_time::{DAYS, LocalTime, MONTHS};

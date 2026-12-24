@@ -1,7 +1,8 @@
 //! The login page's address and the bubble that offers it.
 
 use alpheus_sources::session::clamp::action;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 
 /// The address opened when NetworkManager reported no usable check URI.
 pub const FALLBACK_URL: &str = "http://nmcheck.gnome.org/check_network_status.txt";

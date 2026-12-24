@@ -5,7 +5,7 @@
 
 mod common;
 
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_config::modules::media_config::MediaConfig;
 use alpheus_session_bus::codec;
 use alpheus_session_bus::conn::bus_output::BusOutput;
@@ -18,7 +18,8 @@ use alpheus_session_bus::wire::messages::refusal;
 use alpheus_session_bus::wire::session_bus::SessionBus;
 use alpheus_sources::session::players::MAX_PLAYERS;
 use alpheus_status::media::view;
-use alpheus_vocab::vocab::{Control, MediaView};
+use alpheus_vocab::media::control::Control;
+use alpheus_vocab::media::media_view::MediaView;
 use common::mpris::{FakePlayer, Spec, metadata};
 use common::portal::FakePortal;
 use common::sni::FakeWatcher;

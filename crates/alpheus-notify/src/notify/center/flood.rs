@@ -5,7 +5,7 @@ use crate::notify::{
     close_reason::CloseReason,
     effect::Effect,
 };
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Instant;
 
 impl Center {

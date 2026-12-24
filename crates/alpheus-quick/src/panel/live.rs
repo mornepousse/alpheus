@@ -15,9 +15,9 @@ use alpheus_sources::network::portal_ask::PortalAsk;
 use alpheus_sources::network::reach::Reach;
 use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::NightRow;
-use alpheus_vocab::vocab::PowerState;
-pub use alpheus_vocab::vocab::ShieldView;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::quick::night_row::NightRow;
+pub use alpheus_vocab::shield::shield_view::ShieldView;
 
 /// What the panel reads from the rest of the daemon, borrowed at each use (`live`).
 #[derive(Debug, Clone, Copy)]

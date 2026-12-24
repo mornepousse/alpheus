@@ -1,7 +1,7 @@
 //! Tests of the managed window's command line.
 
 use crate::config::terminals::window::*;
-use crate::theme::Rgb;
+use crate::theme::rgb::Rgb;
 
 fn v(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()

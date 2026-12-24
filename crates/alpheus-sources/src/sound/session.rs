@@ -22,7 +22,8 @@ use crate::sound::pipewire::tap::SoundTap;
 use crate::sound::sound_state::SoundState;
 use crate::supervise::source::spawn_source;
 use alpheus_base::log::write as log;
-use alpheus_common::exec::{ExecError, Executor};
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::executor::Executor;
 use alpheus_paint::memory::release_memory;
 use std::io;
 use std::sync::Arc;
@@ -63,7 +64,7 @@ pub fn start(exec: Arc<dyn Executor>, scope: Scope, tap: Arc<SoundTap>, send: im
 mod tests {
     use super::*;
     use crate::supervise::source::supervise;
-    use alpheus_common::backends::Volume;
+    use alpheus_common::backends::sound::volume::Volume;
     use alpheus_common::exec::fake::FakeExecutor;
     use std::cell::RefCell;
     use std::time::Instant;

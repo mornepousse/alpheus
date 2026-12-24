@@ -6,7 +6,7 @@
 //! See: docs/features/shield.md, docs/decisions.md ("The picker line starts with the checked vendor and
 //!   product ids")
 
-pub use alpheus_vocab::vocab::UsbDevice;
+pub use alpheus_vocab::shield::usb_device::UsbDevice;
 use line::parse_line;
 
 mod line;

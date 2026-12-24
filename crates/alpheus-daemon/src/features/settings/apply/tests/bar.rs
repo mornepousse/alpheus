@@ -2,7 +2,7 @@ use crate::features::settings::apply::bar::{Steps, fresh_fonts, steps, wants_sec
 use alpheus_bar::layout::placement::Placement;
 use alpheus_bar::layout::segments::bar_clock;
 use alpheus_bar::state::{bar::Bar, msg::Msg};
-use alpheus_common::theme::settings::BarStyle;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::bar::bar_config::FontConfig;
 use alpheus_paint::fonts::Fonts;
@@ -76,7 +76,7 @@ fn a_font_change_rebuilds_fonts_once_and_drops_the_caches() {
     // One key, one rebuild: the height goes into the same rebuild, it is not a second one.
     assert!(steps("height").fonts && steps("font.size").fonts && steps("font.fallback").fonts);
     let (mut old, _) = Fonts::load(&FontConfig::default(), 22).expect("fonts (nix develop)");
-    old.glyph('A', false, 0.0, alpheus_common::theme::Rgb(255, 255, 255), &mut [0u8; 64 * 64 * 4], 64, (0, 22));
+    old.glyph('A', false, 0.0, alpheus_common::theme::rgb::Rgb(255, 255, 255), &mut [0u8; 64 * 64 * 4], 64, (0, 22));
     assert!(old.cached_glyphs() > 0, "the premise: the old fonts cached a glyph");
     let config = BarConfig { height: 30, font: FontConfig { size: 15.0, ..FontConfig::default() }, ..BarConfig::default() };
     let fresh = fresh_fonts(&config).expect("fonts (nix develop)");

@@ -3,7 +3,8 @@
 use super::support::L;
 use crate::focus::end::{End, incoming};
 use crate::focus::phase::Phase;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 
 #[test]
 fn the_notifications_say_what_ended() {

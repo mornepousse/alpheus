@@ -9,7 +9,8 @@ use crate::wire::messages::testing::FakeOutbox;
 use crate::wire::names::{NOTIFICATIONS_INTERFACE, NOTIFICATIONS_NAME, NOTIFICATIONS_PATH, WATCHER_NAME};
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::wire::Wire;
-use alpheus_vocab::vocab::{Incoming, NotifyView};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Instant;
 
 /// A centre that decides nothing: these tests are about the name, the path and the replies. What

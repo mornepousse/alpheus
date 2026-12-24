@@ -11,7 +11,7 @@ use alpheus_sources_dbus::fake::fake_bus::FakeBus;
 use alpheus_sources_dbus::nm::wifi::ACCESS_POINT;
 use alpheus_sources_dbus::session::system_state::SystemState;
 use alpheus_sources_dbus::wire::prop::Prop;
-use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::power::power_state::PowerState;
 
 const AP: &str = "/org/freedesktop/NetworkManager/AccessPoint";
 

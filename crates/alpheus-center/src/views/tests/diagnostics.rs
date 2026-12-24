@@ -2,10 +2,11 @@
 //! sizes, its clickable regions and hints, the unit confirmation, and the whole screen at 80 by 24 as
 //! a snapshot.
 
-use crate::app::App;
-use crate::app::diagnostics::{DiagItem, View};
-use crate::app::testing::{diag_app, ready_app};
-use crate::backends::UnitAction;
+use crate::app::center::App;
+use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
+use crate::app::center::tabs::diagnostics::view::View;
+use crate::app::center::testing::{diag_app, ready_app};
+use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::units::FailedUnit;
 use crate::run::worker::update::Update;

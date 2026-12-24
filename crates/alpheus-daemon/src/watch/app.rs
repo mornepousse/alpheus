@@ -8,7 +8,7 @@ use crate::watch::watches::{Watches, symlink_line};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::paths;
-use alpheus_common::theme::settings::effective_mode;
+use alpheus_common::theme::settings::mode_setting::effective_mode;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode as Trigger, PostAction};
 use std::path::PathBuf;

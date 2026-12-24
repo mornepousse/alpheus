@@ -25,7 +25,7 @@ use alpheus_bar::layout::grid::tint::Tint;
 use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_bar::widgets::boxed::{Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list::EIGHTHS;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
 use alpheus_surface::keys::key::Key;
 use std::borrow::Cow;
@@ -414,11 +414,11 @@ fn every_drawn_tool_is_hit_where_it_is_painted() {
 
 /// The leftmost pixel of content (neither the surface nor a line) in the pixel rows `ys`.
 fn leftmost_ink(
-    px: &[alpheus_common::theme::Rgb],
+    px: &[alpheus_common::theme::rgb::Rgb],
     w: u32,
     from: u32,
     ys: std::ops::Range<u32>,
-    skip: &[alpheus_common::theme::Rgb],
+    skip: &[alpheus_common::theme::rgb::Rgb],
 ) -> u32 {
     ys.filter_map(|y| (from..w).find(|&x| !skip.contains(&px[(y * w + x) as usize]))).min().expect("some ink")
 }
@@ -712,7 +712,7 @@ fn the_field_s_key_capsules_hold_their_descenders() {
             let ((_, _), (y0, y1)) = chip_px(&fonts, &frame, &field, scale);
             for k in rows.shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Key(_))) {
                 let ((k0, k1), _) = chip_px(&fonts, &frame, k, scale);
-                let at = |px: &[alpheus_common::theme::Rgb], x: u32, y: u32| px[(y * w + x) as usize];
+                let at = |px: &[alpheus_common::theme::rgb::Rgb], x: u32, y: u32| px[(y * w + x) as usize];
                 // The capsule's fill, read from its middle without text.
                 let (mx, my) = (k0.midpoint(k1), y0.midpoint(y1));
                 let fill = at(&plain, mx, my);

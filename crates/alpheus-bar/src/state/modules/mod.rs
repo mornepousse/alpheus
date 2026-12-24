@@ -27,7 +27,7 @@ use crate::layout::grid::hue::Hue;
 use crate::layout::segment::Segment;
 use crate::state::bar::Bar;
 use alpheus_config::bar::{module_id::ModuleId, needs::Needs};
-use alpheus_vocab::vocab::ModulePopup;
+use alpheus_vocab::popup::module_popup::ModulePopup;
 
 /// One module's facts.
 pub struct ModuleSpec {

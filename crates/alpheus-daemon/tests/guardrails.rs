@@ -43,8 +43,9 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::run::{RunContext, SYSTEMD_RUN, Spawner};
 use alpheus_bar::launch::{confirm, session};
 use alpheus_bar::state::{bar::Bar, msg::Msg};
-use alpheus_common::backends::Volume;
-use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream, fake::FakeExecutor};
+use alpheus_common::backends::sound::volume::Volume;
+use alpheus_common::exec::{captured::Captured, captured::limits::CaptureLimits, error::ExecError, executor::Executor};
+use alpheus_common::exec::{fake::FakeExecutor, output::Output, stream::Stream};
 use alpheus_compositor::sessions::{hypr::Request, mango, niri::REQUEST, sway};
 use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel, window::Window, workspace::Workspace};
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
@@ -73,7 +74,9 @@ use alpheus_sources_dbus::wire::dbusrs_bus::rules::LOGIN1_RULE;
 use alpheus_sources_dbus::wire::dbusrs_bus::rules::MATCH_RULES;
 use alpheus_sources_dbus::wire::dbusrs_bus::rules::WIFI_RULES;
 use alpheus_surface::keys::key::Key;
-use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, PowerState};
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::power::{battery::Battery, charge::Charge, power_state::PowerState};
+use alpheus_vocab::privacy::{capture::Capture, indicator::Indicator};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -1022,9 +1025,11 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 /// the launcher's guard, and never reach `decide` in practice.
 #[test]
 fn adding_a_request_variant_must_update_this_exhaustive_match() {
-    use alpheus_common::launcher_ipc::{
-        CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb,
+    use alpheus_common::launcher_ipc::verbs::{
+        capture::CaptureVerb, center::CenterAsk, dnd::DndVerb, dnd_end::DndEnd, osd::OsdVerb, quick::QuickVerb, shield::ShieldVerb,
+        timer::TimerVerb, wallpaper::WallpaperVerb,
     };
+    use alpheus_common::launcher_ipc::{dmenu_flags::DmenuFlags, request::Request};
     fn verb(r: &Request) -> &'static str {
         match r {
             Request::Toggle => "toggle",
@@ -1979,7 +1984,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
     assert!(!seen.contains(&("focus", true)), "focus never in a scope");
     // The prefix is the All mode's alone: a dmenu/script box (a password prompt too), the
     // calculator and the window switcher never run it.
-    let password = alpheus_common::launcher_ipc::DmenuFlags { password: true, ..Default::default() };
+    let password = alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags { password: true, ..Default::default() };
     for mut l in [
         Launcher::for_dmenu(LauncherConfig::default(), None, vec!["a".into(), "ls -la".into()], Default::default()),
         Launcher::for_dmenu(LauncherConfig::default(), None, vec!["ls -la".into()], password),

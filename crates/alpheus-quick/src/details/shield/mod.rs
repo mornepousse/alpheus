@@ -14,11 +14,13 @@ use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::truncate::truncate;
 use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_surface::keys::key::Key;
-use alpheus_vocab::vocab::FAILED_SHOWN;
-use alpheus_vocab::vocab::{QuickOut, ShieldView, UsbDevice};
+use alpheus_vocab::quick::failed_shown::FAILED_SHOWN;
+use alpheus_vocab::shield::quick_out::QuickOut;
+use alpheus_vocab::shield::shield_view::ShieldView;
+use alpheus_vocab::shield::usb_device::UsbDevice;
 use std::time::Instant;
 
-use alpheus_vocab::vocab::ShieldAsk;
+use alpheus_vocab::shield::shield_ask::ShieldAsk;
 
 /// The most device rows the detail lists (the Bluetooth detail's bound).
 pub const ROWS_MAX: usize = 32;

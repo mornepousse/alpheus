@@ -22,7 +22,7 @@ mod sway;
 pub use network_manager::*;
 pub use sway::*;
 
-use alpheus_common::launcher_ipc::{Reply, Request, socket_path};
+use alpheus_common::launcher_ipc::{reply::Reply, request::Request, socket::socket_path};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};

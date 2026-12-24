@@ -248,7 +248,7 @@ picker opens over it → a click → the picker closes, its frame with it → th
   worker panics or never starts: `a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file`,
   `an_annotated_image_the_worker_never_runs_is_removed`); a tool runs as a watched child
   (`a_watched_program_signals_its_end_on_its_descriptor_and_gives_its_code` and its neighbours in
-  `alpheus-common/src/exec/tests.rs`).
+  `alpheus-common/src/exec/tests/system.rs`).
 - The recording: the geometry and the free file are whole arguments, the stop reaches the recorder only
   (`record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `a_recording_never_writes_over_a_file`,
   `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`,

@@ -1,6 +1,8 @@
 //! `ClientError`, why an exchange with the daemon failed, and the exchange that tells it.
 
-use alpheus_common::launcher_ipc::{Reply, Request, exchange_waiting};
+use alpheus_common::launcher_ipc::client::exchange_waiting;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
 use std::io::ErrorKind;
 use std::path::Path;
 

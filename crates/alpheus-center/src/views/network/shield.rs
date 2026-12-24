@@ -1,7 +1,7 @@
 //! The Network tab's Shield section: its rows (the switch, the blocked devices, the words of the
 //! states without devices) and one blocked device's line.
 //!
-//! The items are `app/network/shield/mod.rs`'s; the rows find them by what they are (the switch, a
+//! The items are `app/center/tabs/network/shield/mod.rs`'s; the rows find them by what they are (the switch, a
 //! device's id), not by position, so the tab can grow items before them.
 //!
 //! Never:
@@ -11,8 +11,8 @@
 //! See: docs/features/control-center.md (Network).
 
 use super::Row;
-use crate::app::App;
-use crate::app::network::shield::visible;
+use crate::app::center::App;
+use crate::app::center::tabs::network::shield::visible;
 use crate::state::item::Item;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::loadable::Loadable;

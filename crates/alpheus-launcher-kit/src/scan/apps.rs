@@ -5,7 +5,7 @@ use crate::desktop::desktop_entry::{DesktopEntry, desktop_id};
 use crate::desktop::parse::parse;
 use crate::desktop::parse_env::ParseEnv;
 use crate::desktop::verdict::Verdict;
-use alpheus_common::scope::has_program;
+use alpheus_common::exec::scope::has_program;
 use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::Read;

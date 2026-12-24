@@ -2,7 +2,7 @@ use super::*;
 use crate::startup::feed::{DeferredRedraw, dispatch_msg, messages};
 use crate::startup::wanted::{keyboard_wanted_for, wanted};
 use crate::startup::windows_feed::{WindowsFeed, note_compositor_message};
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::needs::Needs;
 use alpheus_config::{
@@ -14,7 +14,7 @@ use alpheus_sources::resources::sample::Sample;
 use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_sources_dbus::session::system_state::SystemState;
 use alpheus_sources_dbus::wire::domain::Domain;
-use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::power::power_state::PowerState;
 
 const BEFORE: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 const AFTER: LocalTime = LocalTime { minute: 47, ..BEFORE };
@@ -411,7 +411,7 @@ fn settings_absent_or_invalid() {
 #[test]
 fn the_theme_is_read_resolved_and_described() {
     use alpheus_common::theme::presets::preset;
-    use alpheus_common::theme::settings::ThemeSource;
+    use alpheus_common::theme::settings::source::ThemeSource;
     let d = std::env::temp_dir().join(format!("alpheus-theme-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();

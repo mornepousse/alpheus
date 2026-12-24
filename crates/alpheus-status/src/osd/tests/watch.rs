@@ -11,7 +11,7 @@ use crate::osd::tests::support::volume;
 use crate::osd::watch::GRACE;
 use crate::osd::watch::Watch;
 use crate::osd::watch::moved;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_sources::sound::sound_state::SoundState;
 use std::time::Duration;
 use std::time::Instant;

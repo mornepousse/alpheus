@@ -9,8 +9,8 @@ use crate::auto::power_acts::PowerActs;
 use alpheus_sources::backlight::BRIGHTNESS_MIN;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
-use alpheus_vocab::vocab::Battery;
-use alpheus_vocab::vocab::Charge;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
 
 /// What alpheus changed, kept to undo it.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -18,8 +18,8 @@ use super::floating::{FLOAT_RADIUS, pills_blocks, shadow};
 use crate::layout::grid::group::Group;
 use crate::layout::grid::group_kind::GroupKind;
 use crate::paint::rect::Rect;
-use alpheus_common::theme::Roles;
-use alpheus_common::theme::settings::Shape;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::style::shape::Shape;
 use alpheus_paint::masks::mask_cache::MaskCache;
 
 /// One band of a split shape: the cells it spans (None: to the screen's edge), which corners are

@@ -1,14 +1,14 @@
 //! `Data`, what the worker has read.
 
-use crate::backends::AudioStatus;
-use crate::backends::BtDevice;
-use crate::backends::BtStatus;
-use crate::backends::DndState;
-use crate::backends::NetStatus;
-use crate::backends::Profiles;
-use crate::backends::Volume;
-use crate::backends::VpnProfile;
-use crate::backends::WifiNetwork;
+use crate::backends::bluetooth::device::BtDevice;
+use crate::backends::bluetooth::status::BtStatus;
+use crate::backends::energy::profiles::Profiles;
+use crate::backends::network::status::NetStatus;
+use crate::backends::network::vpn_profile::VpnProfile;
+use crate::backends::network::wifi::WifiNetwork;
+use crate::backends::notifications::dnd_state::DndState;
+use crate::backends::sound::status::AudioStatus;
+use crate::backends::sound::volume::Volume;
 use crate::displays::output::Output;
 use crate::run::worker::update::Update;
 use crate::state::loadable::Loadable;

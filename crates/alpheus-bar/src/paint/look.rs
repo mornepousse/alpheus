@@ -4,7 +4,8 @@ use super::background::Background;
 use super::decorations;
 use super::painter::Clip;
 use super::styles::blocks;
-use alpheus_common::theme::settings::{Decoration, Shape as StyleShape};
+use alpheus_common::theme::settings::style::decoration::Decoration;
+use alpheus_common::theme::settings::style::shape::Shape as StyleShape;
 
 /// What the bar's style asks of its background pass.
 pub(super) struct Look {

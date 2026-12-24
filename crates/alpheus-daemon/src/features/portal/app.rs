@@ -11,8 +11,9 @@ use crate::shell::popup::popup_close::PopupClose;
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};
-use alpheus_common::exec::Executor;
-use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_notify::portal::{episode::Portal, order::Order};
 

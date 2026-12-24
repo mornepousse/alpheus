@@ -3,7 +3,8 @@
 use crate::focus::lengths::Lengths;
 use crate::focus::phase::Phase;
 use crate::focus::text::length_text;
-use alpheus_vocab::vocab::{Incoming, Urgency};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
 
 /// What came to its end, for the notification, the sound and the log line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

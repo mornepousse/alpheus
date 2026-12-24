@@ -15,9 +15,10 @@
 
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::mode_file::read_mode;
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::settings::resolve_dir;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::settings::resolved::resolve_dir;
 use ratatui::style::{Color, Modifier, Style};
 use std::path::Path;
 

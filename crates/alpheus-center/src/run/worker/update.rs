@@ -1,9 +1,19 @@
 //! `Update`, what the worker answers.
 
-use crate::app::diagnostics::HealthRead;
-use crate::app::settings::{SettingsAnswer, SettingsOp};
+use crate::app::center::tabs::diagnostics::health_read::HealthRead;
+use crate::app::center::tabs::settings::settings_answer::SettingsAnswer;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
+use crate::backends::bluetooth::device::BtDevice;
+use crate::backends::bluetooth::status::BtStatus;
+use crate::backends::diagnostics::poke_answer::PokeAnswer;
+use crate::backends::energy::profiles::Profiles;
+use crate::backends::network::status::NetStatus;
+use crate::backends::network::vpn_profile::VpnProfile;
+use crate::backends::network::wifi::WifiNetwork;
+use crate::backends::notifications::dnd_state::DndState;
 use crate::backends::result::BResult;
-use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, PokeAnswer, Profiles, Volume, VpnProfile, WifiNetwork};
+use crate::backends::sound::status::AudioStatus;
+use crate::backends::sound::volume::Volume;
 use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::units::FailedUnit;
 use crate::displays::wire::Snapshot;

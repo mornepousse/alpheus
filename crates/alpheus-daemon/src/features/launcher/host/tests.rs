@@ -1,5 +1,9 @@
 use super::*;
-use alpheus_common::launcher_ipc::{CaptureVerb, DndVerb, OsdVerb, QuickVerb, TimerVerb};
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
+use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
 
 fn dmenu() -> Request {
     Request::Dmenu { prompt: Some("Pick: ".into()), lines: vec!["a".into(), "b".into()], flags: DmenuFlags::default() }

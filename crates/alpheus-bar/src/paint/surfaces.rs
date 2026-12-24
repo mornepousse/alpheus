@@ -13,8 +13,9 @@
 use super::background::Background;
 use super::styles::blocks::{CLEAR, Px, fill_px, fitted_radius, opaque, over};
 use super::styles::floating::{FLOAT_RADIUS, SHADOW_ALPHA};
-use alpheus_common::theme::settings::Surface;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::style::surface::Surface;
 use alpheus_paint::masks::corner_mask::CornerMask;
 use alpheus_paint::masks::mask_cache::MaskCache;
 use alpheus_paint::pixels::premultiplied;

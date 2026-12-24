@@ -71,7 +71,7 @@ impl Default for QuickConfig {
     /// lock command), reboot and power off through systemd, no logout and no toggle.
     fn default() -> Self {
         // The session commands are alpheus-common's: the control center's Power tab runs the same.
-        let session = alpheus_common::backends::SessionCommands::default();
+        let session = alpheus_common::backends::power::session_commands::SessionCommands::default();
         QuickConfig {
             glyph: "\u{F062E}".into(),
             step: 5,

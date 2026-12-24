@@ -29,7 +29,7 @@ use crate::session::background::{Background, background_plan};
 use crate::session::minute_timer::MinuteTimer;
 use crate::session::tick::Tick;
 use alpheus_common::local_time::clock::{self, LocalTime};
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_surface::keys::key::Key;
 use alpheus_surface::keys::mods::Mods;

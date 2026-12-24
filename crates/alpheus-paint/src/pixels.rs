@@ -1,6 +1,6 @@
 //! Pixel primitives over a premultiplied ARGB8888 buffer (bytes B, G, R, A), as `wl_shm` takes it.
 
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 /// Flat fill over [x0, x1) × [0, height).
 pub fn fill(px: &mut [u8], width: u32, x0: u32, x1: u32, height: u32, Rgb(r, g, b): Rgb) {

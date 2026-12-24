@@ -2,7 +2,7 @@
 
 use crate::pixels::format::Format;
 use crate::pixels::frame::Frame;
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 /// A `width` × `height` XRGB frame whose pixel (x, y) is (x, y, 7) as R, G, B.
 pub(super) fn ramp(width: u32, height: u32) -> Frame {

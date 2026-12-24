@@ -19,7 +19,7 @@ use super::hit::Target;
 use super::hit_map::HitMap;
 use super::ink::{self, Ink};
 use super::render::shortcut_pairs;
-use crate::app::App;
+use crate::app::center::App;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::loadable::Loadable;

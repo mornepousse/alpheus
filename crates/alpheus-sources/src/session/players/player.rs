@@ -4,7 +4,7 @@ use crate::session::players::caps::Caps;
 use crate::session::players::position_sync::PositionSync;
 use crate::session::players::status::Status;
 use crate::session::players::track::Track;
-use alpheus_vocab::vocab::Control;
+use alpheus_vocab::media::control::Control;
 
 /// One MPRIS player and what is known about it.
 #[derive(Debug, Clone, PartialEq)]

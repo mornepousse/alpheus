@@ -1,8 +1,12 @@
 //! `Block`, one module of the miniature bar, and the runs of text it is made of.
 
 use alpheus_common::theme::contrast::ratio;
-use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape as StyleShape};
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::decoration::Decoration;
+use alpheus_common::theme::settings::style::shape::Shape as StyleShape;
 
 /// The title's index in the left side (after the workspaces).
 pub(in crate::views) const TITLE: usize = 1;

@@ -7,7 +7,8 @@ use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use crate::state::msg::Msg;
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_sources::bluetooth::bt_state::BtState;
@@ -16,7 +17,11 @@ use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources::resources::readings::Resources;
 use alpheus_sources::session::tray::tray_icon::TrayIcon;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::{MediaView, NotifyView, PowerState, ShieldView, TimerChip};
+use alpheus_vocab::media::media_view::MediaView;
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::shield::shield_view::ShieldView;
+use alpheus_vocab::timer::timer_chip::TimerChip;
 
 #[derive(Debug, Clone)]
 pub struct Bar {
@@ -79,7 +84,7 @@ fn update<T: PartialEq>(slot: &mut Feed<T>, v: Option<T>) -> bool {
 /// What the bar draws of the sound: the sink's volume, or the source's state ("…", "–"); None
 /// without the volume module (the OSD alone keeps pw-dump running): nothing drawn, nothing to
 /// compare.
-fn sound_drawing(f: &Feed<SoundState>, drawn: bool) -> Option<Feed<Option<alpheus_common::backends::Volume>>> {
+fn sound_drawing(f: &Feed<SoundState>, drawn: bool) -> Option<Feed<Option<alpheus_common::backends::sound::volume::Volume>>> {
     if !drawn {
         return None;
     }

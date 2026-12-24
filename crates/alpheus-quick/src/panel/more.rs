@@ -2,7 +2,8 @@
 //! the managed window on the matching tool (docs/decisions.md, "A tab opens in the managed window").
 
 use crate::panel::quick_action::QuickAction;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_config::panels::quick_config::QuickConfig;
 
 /// What a `More…`-like row does.

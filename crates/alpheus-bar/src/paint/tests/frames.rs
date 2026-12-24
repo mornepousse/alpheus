@@ -5,7 +5,7 @@
 use super::super::*;
 use super::support::*;
 use crate::paint::background::Background;
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 const FLAT_BAR: u64 = 5_361_023_570_165_661_550;

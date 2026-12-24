@@ -12,7 +12,7 @@ use alpheus_bar::paint::bar_geometry::BarGeometry;
 use alpheus_bar::paint::painter::BarPaint;
 use alpheus_bar::paint::rect::Rect;
 use alpheus_bar::state::bar::Bar;
-use alpheus_common::theme::settings::ThemeSettings;
+use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use smithay_client_toolkit::compositor::Region;
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::reexports::client::{Proxy, QueueHandle};

@@ -3,7 +3,9 @@
 use crate::backends::daemon::{NOT_RUNNING, OLDER, serve};
 use crate::backends::night::client::DaemonNightLight;
 use crate::backends::night::*;
-use crate::launcher_ipc::{NightSet, Reply, Request};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::verbs::night_set::NightSet;
 use crate::temp_path::TempPath;
 use crate::wire::night::state::NightState;
 use crate::wire::night::{NightBody, encode};

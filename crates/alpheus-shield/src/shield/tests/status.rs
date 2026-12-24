@@ -28,7 +28,7 @@ fn the_status_text_lists_the_devices_only_while_on_and_listable() {
 #[test]
 fn the_status_text_never_passes_the_reply_cap() {
     use crate::shield::usb::UsbDevice;
-    use alpheus_common::launcher_ipc::MAX_SHIELD_BODY;
+    use alpheus_common::launcher_ipc::limits::MAX_SHIELD_BODY;
     // 64 devices of 64 four-byte characters: 256 bytes a name, past 16 KiB in all.
     let name = "\u{1F600}".repeat(64);
     let devices: Vec<UsbDevice> = (0..64).map(|id| UsbDevice { id, vid_pid: "1234:5678".into(), name: name.clone() }).collect();

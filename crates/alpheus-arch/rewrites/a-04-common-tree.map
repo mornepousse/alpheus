@@ -4,6 +4,128 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `exec/`, `theme/`, `launcher_ipc/` and the last re-exports (2026-12-24): the three roles' `mod.rs` are lists and every
+# public type has its file (`exec/{output, error, stream, executor, watched}.rs`, `exec/captured/`, `exec/fake/`;
+# `theme/{rgb, mode, hues, roles, color_file}.rs`, `theme/settings/{theme_settings, mode_setting, source, module_colors,
+# resolved}.rs` and `style/`; `launcher_ipc/{socket, limits, dmenu_flags, request, reply, error, encode, scrub, lines}.rs`
+# and `verbs/`, one verb a file). `scope.rs` and `path_dirs/` are under `exec/`, the executor's tests in `exec/tests/`
+# (`system.rs` reads the sources it pins one folder up, and starts itself again by a name one module deeper). No
+# `pub use` keeps a name at its role's root any more (`backends::Power`, `displays::geometry::Align`, ...): a caller
+# names the file. `NOT_RUNNING` is named where it is defined, `backends::daemon`. A test's body changed only where it
+# names such a path; an import inside a body whose names now live in several files is several statements, and those
+# pairs come first, the longest first.
+[crates/alpheus-daemon/tests/guardrails_settings.rs]
+alpheus-common/src/theme/saved/mod.rs => alpheus-common/src/theme/saved.rs
+[crates/alpheus-center/src/views/tests/home.rs]
+std::sync::Arc::new(|_| None))); => std::sync::Arc::new(|_| None), ));
+[crates/alpheus-common/src/backends/tests/diagnostics.rs]
+use crate::launcher_ipc::{RequestDecoder, encode_reply}; => use crate::launcher_ipc::decode::RequestDecoder; use crate::launcher_ipc::encode::encode_reply;
+[crates/alpheus-common/src/backends/tests/set.rs]
+Err(displays::NOT_RUNNING => Err(daemon::NOT_RUNNING
+[crates/alpheus-common/src/exec/tests/system.rs]
+include_str!("system.rs") => include_str!("../system.rs")
+include_str!("watched.rs") => include_str!("../watched_child.rs")
+"exec::tests::left_group_program_entry" => "exec::tests::system::left_group_program_entry"
+[crates/alpheus-common/src/exec/tests/system_run.rs]
+use super::system::POLLS; => use crate::exec::system::POLLS;
+[crates/alpheus-daemon/tests/guardrails.rs]
+use alpheus_common::launcher_ipc::{ CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb, }; => use alpheus_common::launcher_ipc::verbs::{ capture::CaptureVerb, center::CenterAsk, dnd::DndVerb, dnd_end::DndEnd, osd::OsdVerb, quick::QuickVerb, shield::ShieldVerb, timer::TimerVerb, wallpaper::WallpaperVerb, }; use alpheus_common::launcher_ipc::{dmenu_flags::DmenuFlags, request::Request};
+[crates/alpheus-captures/src/output/tests/deliver.rs]
+use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Output}; => use alpheus_common::exec::captured::Captured; use alpheus_common::exec::captured::limits::CaptureLimits; use alpheus_common::exec::error::ExecError; use alpheus_common::exec::output::Output;
+[crates/alpheus/src/mode/tests.rs]
+use alpheus_common::launcher_ipc::{Request, RequestDecoder, encode_request}; => use alpheus_common::launcher_ipc::decode::RequestDecoder; use alpheus_common::launcher_ipc::encode::encode_request; use alpheus_common::launcher_ipc::request::Request;
+[crates/alpheus-daemon/src/wayland/tests.rs]
+use alpheus_common::theme::settings::{BarStyle, ModuleColors}; => use alpheus_common::theme::settings::module_colors::ModuleColors; use alpheus_common::theme::settings::style::BarStyle;
+[crates/alpheus-center/src/run/tests/worker.rs]
+use crate::exec::{CaptureEnd, Captured, ExecError}; => use crate::exec::captured::Captured; use crate::exec::captured::end::CaptureEnd; use crate::exec::error::ExecError;
+[crates/alpheus-daemon/src/features/quick/app/tests/app.rs]
+use alpheus_common::launcher_ipc::{DndEnd, DndVerb}; => use alpheus_common::launcher_ipc::verbs::dnd::DndVerb; use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+[crates/alpheus-center/src/app/center/tabs/tests/power.rs]
+use crate::backends::{PowerAction, SessionCommands}; => use crate::backends::power::action::PowerAction; use crate::backends::power::session_commands::SessionCommands;
+[crates/alpheus-center/src/views/tests/network.rs]
+use crate::backends::{WifiNetwork, WifiSecurity}; => use crate::backends::network::wifi::WifiNetwork; use crate::backends::network::wifi::security::WifiSecurity;
+[crates/alpheus-daemon/src/features/power/app.rs]
+use alpheus_common::exec::{ExecError, fake::FakeExecutor}; => use alpheus_common::exec::{error::ExecError, fake::FakeExecutor};
+[crates/alpheus-daemon/src/features/dnd/app/tests.rs]
+use alpheus_common::launcher_ipc::DndEnd::{For, Until}; => use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd::{For, Until};
+[crates/alpheus-center/src/run/tests/worker.rs]
+use crate::exec::{CaptureEnd, Captured}; => use crate::exec::captured::Captured; use crate::exec::captured::end::CaptureEnd;
+[]
+launcher_ipc::OUTPUTS_TRY_TIMEOUT => launcher_ipc::limits::OUTPUTS_TRY_TIMEOUT
+launcher_ipc::exchange_waiting => launcher_ipc::client::exchange_waiting
+theme::settings::ThemeSettings => theme::settings::theme_settings::ThemeSettings
+launcher_ipc::MAX_SHIELD_BODY => launcher_ipc::limits::MAX_SHIELD_BODY
+bluetooth::adapter_blocked => bluetooth::rules::adapter_blocked
+launcher_ipc::DND_MAX_SECS => launcher_ipc::verbs::dnd_end::DND_MAX_SECS
+launcher_ipc::SettingsVerb => launcher_ipc::verbs::settings::SettingsVerb
+launcher_ipc::decode_reply => launcher_ipc::decode::decode_reply
+alpheus_common::path_dirs => alpheus_common::exec::path_dirs
+backends::SessionCommands => backends::power::session_commands::SessionCommands
+launcher_ipc::CaptureVerb => launcher_ipc::verbs::capture::CaptureVerb
+launcher_ipc::CenterThen => launcher_ipc::verbs::center::then::CenterThen
+launcher_ipc::DmenuFlags => launcher_ipc::dmenu_flags::DmenuFlags
+launcher_ipc::ShieldVerb => launcher_ipc::verbs::shield::ShieldVerb
+settings::effective_mode => settings::mode_setting::effective_mode
+backends::PowerProfiles => backends::energy::power_profiles::PowerProfiles
+launcher_ipc::CenterAsk => launcher_ipc::verbs::center::CenterAsk
+launcher_ipc::PopupVerb => launcher_ipc::verbs::popup::PopupVerb
+launcher_ipc::QuickVerb => launcher_ipc::verbs::quick::QuickVerb
+backends::SessionPower => backends::power::SessionPower
+backends::WifiSecurity => backends::network::wifi::security::WifiSecurity
+launcher_ipc::NightSet => launcher_ipc::verbs::night_set::NightSet
+settings::FakeSettings => settings::testing::FakeSettings
+settings::ModuleColors => settings::module_colors::ModuleColors
+alpheus_common::scope => alpheus_common::exec::scope
+backends::AudioStatus => backends::sound::status::AudioStatus
+backends::JournalRead => backends::diagnostics::journal_read::JournalRead
+backends::PowerAction => backends::power::action::PowerAction
+backends::WifiNetwork => backends::network::wifi::WifiNetwork
+displays::NOT_RUNNING => daemon::NOT_RUNNING
+launcher_ipc::DndVerb => launcher_ipc::verbs::dnd::DndVerb
+launcher_ipc::OsdVerb => launcher_ipc::verbs::osd::OsdVerb
+launcher_ipc::Request => launcher_ipc::request::Request
+settings::ModeSetting => settings::mode_setting::ModeSetting
+settings::ThemeSource => settings::source::ThemeSource
+settings::portal_mode => settings::mode_setting::portal_mode
+settings::resolve_dir => settings::resolved::resolve_dir
+backends::DaemonPoke => backends::diagnostics::poke::DaemonPoke
+backends::PokeAnswer => backends::diagnostics::poke_answer::PokeAnswer
+backends::UnitAction => backends::diagnostics::unit_action::UnitAction
+backends::VpnProfile => backends::network::vpn_profile::VpnProfile
+exec::SystemExecutor => exec::system::SystemExecutor
+launcher_ipc::DndEnd => launcher_ipc::verbs::dnd_end::DndEnd
+settings::Decoration => settings::style::decoration::Decoration
+backends::AudioNode => backends::sound::node::AudioNode
+backends::KeepAwake => backends::power::keep_awake::KeepAwake
+backends::NetStatus => backends::network::status::NetStatus
+exec::CaptureLimits => exec::captured::limits::CaptureLimits
+launcher_ipc::Reply => launcher_ipc::reply::Reply
+backends::BtDevice => backends::bluetooth::device::BtDevice
+backends::BtStatus => backends::bluetooth::status::BtStatus
+backends::Displays => backends::displays::Displays
+backends::DndState => backends::notifications::dnd_state::DndState
+backends::Profiles => backends::energy::profiles::Profiles
+launcher_ipc::wipe => launcher_ipc::scrub::wipe
+launcher_ipc::zero => launcher_ipc::scrub::zero
+settings::BarStyle => settings::style::BarStyle
+backends::NodeRef => backends::sound::node_ref::NodeRef
+backends::Verdict => backends::settings::verdict::Verdict
+settings::Surface => settings::style::surface::Surface
+theme::ROLE_NAMES => theme::roles::ROLE_NAMES
+backends::Volume => backends::sound::volume::Volume
+exec::CaptureEnd => exec::captured::end::CaptureEnd
+backends::Power => backends::power::perform::Power
+exec::ExecError => exec::error::ExecError
+exec::MAX_INPUT => exec::executor::MAX_INPUT
+settings::Shape => settings::style::shape::Shape
+exec::Executor => exec::executor::Executor
+exec::Watched => exec::watched::Watched
+exec::Output => exec::output::Output
+exec::Stream => exec::stream::Stream
+theme::Roles => theme::roles::Roles
+theme::Hues => theme::hues::Hues
+theme::Mode => theme::mode::Mode
+theme::Rgb => theme::rgb::Rgb
 # `secret/` (2026-12-24): the role's `mod.rs` is a list; the buffer (`Secret`, `wipe_bytes`), its page and its tests
 # are `secret/buffer/{mod.rs, page.rs, tests.rs}`, whole: the tests read the buffer's private page and its `scrub`, and
 # the guards count the three `unsafe` blocks of one file. The guards read the same two files at their new paths; two

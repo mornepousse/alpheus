@@ -11,7 +11,6 @@
 
 pub mod client;
 
-pub use crate::backends::daemon::NOT_RUNNING;
 use crate::displays::step::Step;
 use crate::displays::wire::Snapshot;
 

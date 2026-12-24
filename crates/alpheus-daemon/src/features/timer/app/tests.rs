@@ -3,7 +3,7 @@
 //! executor stands in for the real one, so no program is ever started.
 
 use super::*;
-use alpheus_common::exec::ExecError;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_timer::focus::phase::Phase;
 use alpheus_timer::focus::run::Run;
@@ -533,7 +533,7 @@ fn a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off() {
     use alpheus_config::notify::notifications_config::NotificationsConfig;
 
     use alpheus_notify::notify::center::Center;
-    use alpheus_vocab::vocab::Incoming;
+    use alpheus_vocab::notify::incoming::Incoming;
     use std::time::Instant;
     let now = Instant::now();
     let mut c = Center::new(&NotificationsConfig { history: 0, ..NotificationsConfig::default() }, false);

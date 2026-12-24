@@ -11,8 +11,8 @@ use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
 use crate::state::{bar::Bar, msg::Msg};
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_common::backends::Volume;
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::backends::sound::volume::Volume;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::module_id::ModuleId;
@@ -28,10 +28,17 @@ use alpheus_sources::network::reach::Reach;
 use alpheus_sources::resources::readings::Resources;
 use alpheus_sources::resources::sample::Sample;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::ChipLook;
-use alpheus_vocab::vocab::MediaView;
-use alpheus_vocab::vocab::TimerChip;
-use alpheus_vocab::vocab::{Battery, Capture, Charge, Indicator, NotifyView, Peripheral, PeripheralKind, PowerState};
+use alpheus_vocab::media::media_view::MediaView;
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::peripheral::Peripheral;
+use alpheus_vocab::power::peripheral_kind::PeripheralKind;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::privacy::capture::Capture;
+use alpheus_vocab::privacy::indicator::Indicator;
+use alpheus_vocab::timer::chip_look::ChipLook;
+use alpheus_vocab::timer::timer_chip::TimerChip;
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the
 // tests of the modules' own shapes stay as they were; the hue tests call `super::…` with a setting.
@@ -627,7 +634,7 @@ fn chip(glyph: char, text: Option<&str>, look: ChipLook) -> TimerChip {
 /// `done` in warn, the idle glyph dim, nothing without a chip.
 #[test]
 fn the_timer_chip_by_look() {
-    use alpheus_vocab::vocab::{ChipLook, DONE, TIMER};
+    use alpheus_vocab::timer::{chip_look::ChipLook, timer_chip::DONE, timer_chip::TIMER};
     let at = |c: &TimerChip, mc| draw(&timer(Some(c), mc).unwrap());
     let running = chip(TIMER, Some("25m"), ChipLook::Running);
     assert_eq!(at(&running, FULL), ("\u{f051b} 25m".into(), "yyyyy".into()));
@@ -664,7 +671,7 @@ fn the_timer_chip_by_look() {
 fn the_shield_glyph_shows_only_while_on() {
     for mc in [ModuleColors::None, ICONS, FULL, ModuleColors::Pills] {
         let mut b = full_bar();
-        b.shield = Some(alpheus_vocab::vocab::ShieldView {
+        b.shield = Some(alpheus_vocab::shield::shield_view::ShieldView {
             state: Some(true),
             switching: false,
             failed_until: None,

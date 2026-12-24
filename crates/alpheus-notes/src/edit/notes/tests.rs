@@ -4,7 +4,7 @@ use crate::edit::keys::NoteKey;
 use crate::edit::motion::Motion;
 use crate::tabs::messages::{CONFIRM_CLOSE, READ_ONLY_CLOSE};
 use crate::text::lines::{lines, locate};
-use alpheus_common::exec::MAX_INPUT;
+use alpheus_common::exec::executor::MAX_INPUT;
 
 fn mv(to: Motion) -> NoteKey {
     NoteKey::Move { to, extend: false }

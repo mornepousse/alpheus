@@ -1,5 +1,8 @@
 use super::*;
-use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request, socket_path};
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::socket::socket_path;
 use common::{GroupChild, launcher, wtype_spawn};
 use std::process::{Command, Stdio};
 use std::time::Instant;

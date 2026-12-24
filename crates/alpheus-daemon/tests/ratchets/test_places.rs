@@ -18,11 +18,7 @@ const ADVICE: &str =
     "put the tests in `mod tests` at the foot of the file, a folder's `tests.rs`, a `<subject>_tests.rs`, or a `tests/` folder";
 
 /// Files with a `#[test]` out of place (workspace path, tests).
-const STRAYS: &[(&str, usize)] = &[
-    ("crates/alpheus-common/src/exec/system.rs", 1),
-    ("crates/alpheus-common/src/launcher_ipc/decode.rs", 1),
-    ("crates/alpheus-bar/src/paint/doc_renders.rs", 1),
-];
+const STRAYS: &[(&str, usize)] = &[("crates/alpheus-bar/src/paint/doc_renders.rs", 1)];
 
 /// Whether a file is a test file by its name or place.
 fn is_test_file(rel: &str) -> bool {

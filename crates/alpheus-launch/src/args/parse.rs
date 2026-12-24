@@ -4,7 +4,13 @@ use super::end_arg::{EndArg, set_end};
 use super::invocation::{Invocation, choose};
 use super::options::{IGNORED, ignored, set_prompt, set_visible, utf8, verb_arg, verb_option};
 use super::timer::timer_arg;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, DmenuFlags, DndVerb, OsdVerb, PopupVerb, QuickVerb, center_word_ok};
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
+use alpheus_common::launcher_ipc::verbs::center::{CenterAsk, center_word_ok};
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
 use std::ffi::OsString;
 
 /// The arguments' iterator: `parse_args` walks a slice, and the optional words need a peek.

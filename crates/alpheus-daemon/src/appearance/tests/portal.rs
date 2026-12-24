@@ -1,6 +1,6 @@
 use crate::appearance::portal::{mode_to_publish, portal_wanted, publish, repaint_needed, write_mode};
-use alpheus_common::theme::Mode;
-use alpheus_common::theme::settings::{ModeSetting, effective_mode};
+use alpheus_common::theme::mode::Mode;
+use alpheus_common::theme::settings::mode_setting::{ModeSetting, effective_mode};
 use alpheus_session_bus::codec::reply::Reply;
 use alpheus_session_bus::follow::appearance::Appearance;
 use alpheus_session_bus::follow::appearance::SETTING_RULE;

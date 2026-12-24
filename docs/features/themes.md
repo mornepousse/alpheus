@@ -349,7 +349,7 @@ In the daemon:
   `raised`) and keeps input to the bar's rows; `halo` keeps 2 px of margin and 4 px of glow room
   inside the surface; `wings` and `tab` (inset 48 px, 0 under 296 px) keep the top edge; `notch`
   starts at the top edge; the other styles keep the usual placement.
-- `BarStyle` (`alpheus-common/src/theme/settings/mod.rs`) maps a name to three internal parts, a shape
+- `BarStyle` (`alpheus-common/src/theme/settings/style/mod.rs`) maps a name to three internal parts, a shape
   (where the bands are), a surface (how the band is filled) and a decoration (what is drawn on or
   between the groups). Consumers match on a part, never on a name. The parts are not `theme.toml`
   keys: only the 23 names are.
@@ -367,7 +367,7 @@ In the daemon:
 
 These are enforced by tests, so a change that breaks one fails the build.
 
-- `every_preset_is_legible_in_both_modes` (`theme/presets/tests.rs`): in every preset and both modes (a
+- `every_preset_is_legible_in_both_modes` (`theme/tests/presets.rs`): in every preset and both modes (a
   dark-only preset is checked again as the light mode's fallback), text reaches 4.5:1 on the bar and
   on the popups, text on an accent reaches 4.5:1 on `accent_container`, and secondary text, the four
   state colours and the seven hues reach 3:1 on the bar.

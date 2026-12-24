@@ -10,7 +10,7 @@
 use super::super::background::Background;
 use super::blocks::{CLEAR, block_fill, block_x, fill_px, fitted_radius, island_radius, island_y, opaque, pills, round_block};
 use crate::layout::grid::cell::Cell;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::masks::corner_mask::CornerMask;
 use alpheus_paint::masks::mask_cache::MaskCache;
 

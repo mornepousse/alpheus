@@ -3,7 +3,7 @@
 use crate::sound::device_name::DeviceName;
 use crate::sound::headset::Headset;
 use crate::sound::sink::Sink;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 
 /// The default output and input (PipeWire), as the bar and the OSD read them.
 /// `sink: None`: no output at all (the volume module hidden).
@@ -22,7 +22,7 @@ pub struct SoundState {
     pub sinks: Option<Vec<Sink>>,
     /// What the capture graph says is held: `Some` exactly when the `privacy`
     /// module is on, None otherwise.
-    pub capture: Option<alpheus_vocab::vocab::Capture>,
+    pub capture: Option<alpheus_vocab::privacy::capture::Capture>,
     /// The default sink's Bluetooth headset, when it offers both a Hi-Fi and a call profile:
     /// only while the quick panel is open (`Scope::Panel`); None otherwise, and never kept by the
     /// bar.

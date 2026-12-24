@@ -30,10 +30,10 @@ use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
-use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_compositor::state::workspace::Workspace;
 use alpheus_config::bar::module_id::ModuleId;
-use alpheus_vocab::vocab::ModulePopup;
+use alpheus_vocab::popup::module_popup::ModulePopup;
 
 pub mod bound;
 pub mod click;
@@ -148,7 +148,7 @@ pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action>
         (ModuleId::Volume, Button::WheelUp) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_UP])),
         (ModuleId::Volume, Button::WheelDown) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_DOWN])),
         // The default source's mute, the quick panel's microphone command.
-        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", alpheus_vocab::vocab::SOURCE, "toggle"])),
+        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", alpheus_vocab::quick::source::SOURCE, "toggle"])),
         _ => None,
     }
 }

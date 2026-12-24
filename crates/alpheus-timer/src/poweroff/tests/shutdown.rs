@@ -6,7 +6,7 @@ use crate::focus::timer::MINUTE_MS;
 use crate::poweroff::shutdown::{Shutdown, WARN_MS, apply, failure, warning, warning_holds};
 use crate::poweroff::shutdown_choice::ShutdownChoice;
 use crate::poweroff::shutdown_step::wake;
-use alpheus_vocab::vocab::Urgency;
+use alpheus_vocab::notify::urgency::Urgency;
 use std::time::Duration;
 
 #[test]

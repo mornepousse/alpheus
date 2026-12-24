@@ -1,5 +1,5 @@
 use super::super::placement::*;
-use alpheus_common::theme::settings::BarStyle;
+use alpheus_common::theme::settings::style::BarStyle;
 
 /// The floating bar:
 /// - margin 6 top, left and right;
@@ -68,7 +68,7 @@ fn halo_reserves_no_glow() {
 /// Everything else is plain.
 #[test]
 fn placement_follows_the_shape() {
-    use alpheus_common::theme::settings::Shape;
+    use alpheus_common::theme::settings::style::shape::Shape;
     let floating = Placement::for_style(BarStyle::Floating, 22);
     let plain = Placement::for_style(BarStyle::Flat, 22);
     assert_ne!(floating, plain);

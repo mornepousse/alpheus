@@ -17,7 +17,7 @@ fn only_the_timer_chips_middle_button_is_the_timers() {
 
 #[test]
 fn the_media_module_answers_the_middle_button_and_the_wheel() {
-    use alpheus_vocab::vocab::Control;
+    use alpheus_vocab::media::control::Control;
     let media = Target::Module(ModuleId::Media);
     assert_eq!(media_control(&media, Button::Middle), Some(Control::PlayPause));
     assert_eq!(media_control(&media, Button::WheelUp), Some(Control::Next), "up is next");

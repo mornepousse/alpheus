@@ -1,7 +1,8 @@
 use super::support::{args, cli};
 use crate::start::ask::ask_of;
 use crate::start::cli::tab_given;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 
 #[test]
 fn tab_page_flag_opens_the_page() {
@@ -44,7 +45,9 @@ fn ask_of_maps_tab_preset_and_tool() {
 
 #[test]
 fn every_ask_survives_the_wire() {
-    use alpheus_common::launcher_ipc::{Request, RequestDecoder, encode_request};
+    use alpheus_common::launcher_ipc::decode::RequestDecoder;
+    use alpheus_common::launcher_ipc::encode::encode_request;
+    use alpheus_common::launcher_ipc::request::Request;
     for a in [&[][..], &["--tab", "home"], &["--tool", "mixer"], &["--tool", "bluetooth"], &["--tab", "diag", "--preset", "usb"]] {
         let ask = ask_of(&cli(a).options, tab_given(&args(a)));
         let bytes = encode_request(&Request::Center(ask.clone()));

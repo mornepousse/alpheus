@@ -8,7 +8,7 @@ use crate::layout::piece::{Piece, piece};
 use crate::layout::segment::Segment;
 use crate::layout::segments::glyphs::{CPU, DOWNLOAD, GPU, HARDDISK, MEMORY, THERMOMETER, UPLOAD};
 use crate::layout::segments::{icon_style, module_segment, text_style};
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_config::{bar::module_id::ModuleId, modules::resources::resource_item::ResourceItem};
 use alpheus_sources::resources::readings::Resources;
 

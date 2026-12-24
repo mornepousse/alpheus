@@ -1,5 +1,7 @@
 use super::*;
-use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
 use common::drive::{fake_backlight, forty_networks, start, wifi_bar};
 use common::{FakeNetworkManager, PrivateBus, PwDump, UUID_HOME, fake_stdin_recorder, launcher};
 use std::time::Instant;

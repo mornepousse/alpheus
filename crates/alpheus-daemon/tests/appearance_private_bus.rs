@@ -4,10 +4,12 @@
 
 mod common;
 
-use alpheus_common::theme::Mode;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::mode::Mode;
 use alpheus_common::theme::presets::preset;
-use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode, resolve};
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::mode_setting::{ModeSetting, effective_mode};
+use alpheus_common::theme::settings::resolved::resolve;
+use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_session_bus::conn::bus_output::BusOutput;
 use alpheus_session_bus::conn::session_conn::SessionConn;
 use alpheus_session_bus::wire::names::PORTAL_NAME;

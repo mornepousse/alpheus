@@ -10,14 +10,17 @@ use crate::layout::placement::Placement;
 use crate::state::{bar::Bar, msg::Msg};
 use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::theme::presets::preset;
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_compositor::state::{compositor_state::CompositorState, window::Window, workspace::Workspace};
 use alpheus_config::bar::{
     bar_config::{BarConfig, DEFAULT_HEIGHT},
     module_id::ModuleId,
 };
 use alpheus_sources::resources::sample::Sample;
-use alpheus_vocab::vocab::{Battery, Charge, NotifyView, PowerState};
+use alpheus_vocab::notify::notify_view::NotifyView;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::power_state::PowerState;
 
 /// Logical px: the images are 2048 px wide at ×2, enough for the whole sample bar.
 const OUTPUT_WIDTH: u32 = 1024;
@@ -85,7 +88,7 @@ fn render(p: &mut Fonts, style: BarStyle, module_colors: ModuleColors) -> (u32, 
     let surface_w = OUTPUT_WIDTH - (left + right) as u32;
     let (w, h) = (surface_w * e, placement.surface_height * e);
     let grid = bar.grid("", columns(w - 2 * band_inset(style) * e, p.advance(SCALE)));
-    let settings = alpheus_common::theme::settings::ThemeSettings::default();
+    let settings = alpheus_common::theme::settings::theme_settings::ThemeSettings::default();
     let mut px = vec![0u8; (w * h * 4) as usize];
     p.paint_bar(&grid, &roles, &bar.background("", settings.opacity, &grid), &mut px, w, h, SCALE);
     // Over the wallpaper (the buffer is premultiplied BGRA).

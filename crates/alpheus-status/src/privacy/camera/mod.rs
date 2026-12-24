@@ -7,7 +7,7 @@
 
 use crate::privacy::holders::Holders as _;
 use alpheus_sources::sound::pipewire::sound::drawable;
-use alpheus_vocab::vocab::Indicator;
+use alpheus_vocab::privacy::indicator::Indicator;
 use std::fs;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::Path;

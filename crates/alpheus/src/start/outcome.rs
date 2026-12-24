@@ -2,7 +2,7 @@
 
 use alpheus_common::config::terminals::Terminals;
 use alpheus_common::config::terminals::window::window_argv;
-use alpheus_common::launcher_ipc::Reply;
+use alpheus_common::launcher_ipc::reply::Reply;
 use std::io;
 
 /// What to do with the daemon's answer.

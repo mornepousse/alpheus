@@ -43,8 +43,8 @@ fn the_default_annotate_copy_command_reads_a_whole_large_image() {
     let copy_command = annotate.get(at + 1).expect("its value");
     // fd 3 carries the writer's exit out of the pipe; fd 4 is the script's own standard output.
     let script = "exec 4>&1; s=$( { { head -c 1048576 /dev/zero; echo $? >&3; } | sh -c \"$1\" >&4; } 3>&1 ); exit \"$s\"";
-    let exec = alpheus_common::exec::SystemExecutor::new(std::time::Duration::from_secs(10));
-    let ended = alpheus_common::exec::Executor::run_silent(&exec, "sh", &["-c", script, "sh", copy_command]);
+    let exec = alpheus_common::exec::system::SystemExecutor::new(std::time::Duration::from_secs(10));
+    let ended = alpheus_common::exec::executor::Executor::run_silent(&exec, "sh", &["-c", script, "sh", copy_command]);
     assert_eq!(ended, Ok(Some(0)), "the writer of a 1 MB image never meets a broken pipe");
 }
 

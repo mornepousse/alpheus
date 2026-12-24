@@ -35,8 +35,8 @@ use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::bar::Bar;
 use alpheus_bar::state::feed::Feed;
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_common::backends::Volume;
-use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_common::backends::sound::volume::Volume;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::panels::toggle_config::ToggleConfig;
 use alpheus_config::{bar::module_id::ModuleId, panels::quick_config::QuickConfig};
@@ -55,9 +55,9 @@ use alpheus_sources::sound::headset_mode::HeadsetMode;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_surface::keys::key::Key;
-use alpheus_vocab::vocab::FAILED_SHOWN;
-use alpheus_vocab::vocab::NightRow;
-use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::quick::failed_shown::FAILED_SHOWN;
+use alpheus_vocab::quick::night_row::NightRow;
 use std::time::{Duration, Instant};
 
 /// A volume at `percent`, muted or not.
@@ -88,7 +88,7 @@ pub(super) struct World {
     pub(super) profile: ProfileState,
     pub(super) config: QuickConfig,
     pub(super) bluetooth: Option<BtState>,
-    pub(super) shield: Option<alpheus_vocab::vocab::ShieldView>,
+    pub(super) shield: Option<alpheus_vocab::shield::shield_view::ShieldView>,
     pub(super) battery: Option<PowerState>,
     pub(super) charge_limit: Option<bool>,
     pub(super) night: Option<NightRow>,
@@ -1340,7 +1340,7 @@ fn the_mixer_row_runs_its_command_then_closes() {
 }
 
 pub(super) fn mixer_ask() -> CenterAsk {
-    use alpheus_common::launcher_ipc::CenterThen;
+    use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
     CenterAsk { tab: Some("sound".into()), then: Some(CenterThen::Tool("mixer".into())) }
 }
 

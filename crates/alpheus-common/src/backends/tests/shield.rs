@@ -3,7 +3,9 @@
 use crate::backends::daemon::{NOT_RUNNING, OLDER, serve};
 use crate::backends::shield::client::DaemonShield;
 use crate::backends::shield::*;
-use crate::launcher_ipc::{Reply, Request, ShieldVerb};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::verbs::shield::ShieldVerb;
 use crate::temp_path::TempPath;
 use crate::wire::shield::blocked_device::BlockedDevice;
 use crate::wire::shield::{ShieldBody, encode};

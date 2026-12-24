@@ -3,8 +3,8 @@
 use crate::backends::daemon::{NOT_RUNNING, OLDER, UNEXPECTED, serve};
 use crate::backends::portal::client::DaemonPortal;
 use crate::backends::portal::*;
-use crate::launcher_ipc::Reply;
-use crate::launcher_ipc::Request;
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
 use crate::temp_path::TempPath;
 
 #[test]

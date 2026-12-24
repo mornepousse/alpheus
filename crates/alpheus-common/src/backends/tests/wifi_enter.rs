@@ -1,6 +1,8 @@
 //! Tests of what Enter does on a Wi-Fi network, as both sides decide it.
 
-use crate::backends::network::*;
+use crate::backends::network::wifi::security::WifiSecurity;
+use crate::backends::network::wifi_enter::EnterView;
+use crate::backends::network::wifi_enter::kind::{EnterKind, enter_kind};
 
 const SSID: &[u8] = b"home-5g";
 

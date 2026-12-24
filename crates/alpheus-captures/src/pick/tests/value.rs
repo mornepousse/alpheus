@@ -1,7 +1,7 @@
 //! Tests of the picked value's text (`value.rs`).
 
 use crate::pick::value::{DEFAULT_FORMAT, value_text};
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 #[test]
 fn the_value_is_uppercase_hex_by_default() {

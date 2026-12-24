@@ -4,7 +4,8 @@ use super::support::args;
 use crate::args::invocation::{Invocation, request_of};
 use crate::args::parse::parse_args;
 use crate::args::timer::parse_timer_duration;
-use alpheus_common::launcher_ipc::{Request, TimerVerb};
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
 
 /// Durations as typed, in seconds.
 #[test]

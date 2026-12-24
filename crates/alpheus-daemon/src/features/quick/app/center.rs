@@ -2,8 +2,9 @@
 
 use crate::shell::popup::popup_close::PopupClose;
 use crate::wayland::App;
-use alpheus_common::launcher_ipc::{CenterAsk, Request};
-use alpheus_vocab::vocab::PopupKind;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_vocab::popup::popup_kind::PopupKind;
 
 impl App {
     /// The managed window (`center/app.rs`), asked as the launcher's `--center` verb does, then the

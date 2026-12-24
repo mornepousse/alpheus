@@ -2,8 +2,8 @@
 
 use alpheus_bar::input::actions::substitute;
 use alpheus_bar::launch::run;
-use alpheus_common::exec::ExecError;
-use alpheus_common::scope::has_program;
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::scope::has_program;
 use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_launcher::tools::catalog::builtin::Builtin;
 use alpheus_launcher::tools::catalog::builtin::builtin_action::BuiltinAction;

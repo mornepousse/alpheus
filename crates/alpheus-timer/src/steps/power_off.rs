@@ -2,7 +2,8 @@
 
 use crate::poweroff::shutdown::{Shutdown, warning_holds};
 use crate::poweroff::shutdown_step::{ShutdownStep, next};
-use alpheus_common::exec::{Executor, Watched};
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::watched::Watched;
 use std::time::{Duration, Instant};
 
 /// How long a due warning waits for the notification server to own its name, at most.

@@ -3,7 +3,7 @@
 //! No clock and no daemon: each test passes the time it wants.
 use super::end::dnd_end_unix;
 use super::*;
-use alpheus_common::launcher_ipc::DND_MAX_SECS;
+use alpheus_common::launcher_ipc::verbs::dnd_end::DND_MAX_SECS;
 use smithay_client_toolkit::reexports::calloop::EventLoop;
 use std::time::Duration;
 
@@ -75,7 +75,7 @@ fn sharing_reacts_to_edges_only() {
 
 #[test]
 fn a_requested_do_not_disturb_end_is_refused_outside_its_bounds() {
-    use alpheus_common::launcher_ipc::DndEnd::{For, Until};
+    use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd::{For, Until};
     let duration = Err("do-not-disturb lasts 1 minute to 24 hours".to_string());
     let end = Err("the end must be within the next 24 hours".to_string());
     assert_eq!(dnd_end_unix(For(60), 1000), Ok(1060));

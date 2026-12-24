@@ -1,7 +1,7 @@
 //! The pending call's slot: what its end and a newer call do to it.
 
 use crate::features::launcher::show::ShowRun;
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, PostAction};
 
 /// `ended` on the slot: a finished call leaves it (the loop removes the watch on our answer, so it

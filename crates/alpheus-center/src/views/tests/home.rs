@@ -1,9 +1,10 @@
 //! Tests of the Home dashboard (`views/home/mod.rs`): the layout at several sizes, the clickable regions,
 //! the hints, and the whole screen at 80 by 24 as a snapshot.
 
-use crate::app::App;
-use crate::app::testing::{app, ready_app};
-use crate::backends::{Connection, NodeRef};
+use crate::app::center::App;
+use crate::app::center::testing::{app, ready_app};
+use crate::backends::network::connection::Connection;
+use crate::backends::sound::node_ref::NodeRef;
 use crate::look::shape::Shape;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
@@ -290,8 +291,13 @@ fn an_unknown_keep_awake_state_shows_a_dot_never_off() {
     let f = std::sync::Arc::new(crate::exec::fake::FakeExecutor::new());
     let mut b =
         crate::backends::set::Backends::system_isolated(f.clone(), alpheus_common::temp_path::TempPath::new("home-ka-dot").to_path_buf());
-    let ka = crate::backends::KeepAwake { toggle: vec!["awaketoggle".into()], state: String::new() };
-    b.energy = std::sync::Arc::new(crate::backends::PowerProfiles::new(f, Some(ka), "/nonexistent".into(), std::sync::Arc::new(|_| None)));
+    let ka = crate::backends::power::keep_awake::KeepAwake { toggle: vec!["awaketoggle".into()], state: String::new() };
+    b.energy = std::sync::Arc::new(crate::backends::energy::power_profiles::PowerProfiles::new(
+        f,
+        Some(ka),
+        "/nonexistent".into(),
+        std::sync::Arc::new(|_| None),
+    ));
     for u in fetch_all(&b, Domain::KeepAwake, &|_| None) {
         a.on_update(u, Instant::now());
     }
@@ -498,14 +504,14 @@ fn a_timed_dnd_tile_reads_until() {
     let mut a = ready_app();
     let wall = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
     let at = alpheus_common::local_time::wall_clock::next_local(9, 30, wall).unwrap();
-    a.data.dnd = Loadable::Ready(crate::backends::DndState { on: true, until: Some(at) });
+    a.data.dnd = Loadable::Ready(crate::backends::notifications::dnd_state::DndState { on: true, until: Some(at) });
     for (w, h, name) in [(87, 26, "home_dashboard_dnd_until_87x26"), (120, 36, "home_dashboard_dnd_until_120x36")] {
         let rows = draw_at(&a, w, h, Some(T)).0;
         let all = rows.join("\n");
         assert!(all.contains("until 09:30"), "{w}x{h}:\n{all}");
         insta::assert_snapshot!(name, all);
     }
-    a.data.dnd = Loadable::Ready(crate::backends::DndState { on: true, until: None });
+    a.data.dnd = Loadable::Ready(crate::backends::notifications::dnd_state::DndState { on: true, until: None });
     assert!(!draw_at(&a, 120, 36, Some(T)).0.join("\n").contains("until 0"), "untimed: no end");
 }
 
@@ -527,7 +533,7 @@ fn the_durations_list_is_drawn_and_clicked() {
     let (_, hits) = draw_at(&a, 87, 26, Some(T));
     let r = hits.find(Target::DndChoice(2)).expect("the third row");
     press(&mut a, &hits, r.x + 2, r.y);
-    assert_eq!(a.take_requests(), vec![Request::Do(Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(3600)))]);
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::SetDndUntil(alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd::For(3600)))]);
     assert_eq!(a.overlay, crate::state::overlay::Overlay::None);
 }
 
@@ -563,7 +569,7 @@ fn the_dashboard_fits_the_keyboard_gauge() {
 #[test]
 fn the_dashboard_fits_a_fifth_tile() {
     let mut a = ready_app();
-    a.session.night_light = Some(crate::app::home::test_keep_awake());
+    a.session.night_light = Some(crate::app::center::tabs::home::test_keep_awake());
     a.data.night_quick = Loadable::Ready(Some(true));
     for (w, h, name) in [(87, 26, "home_dashboard_night_87x26"), (120, 36, "home_dashboard_night_120x36"), (80, 24, "home_tab_night")] {
         let (rows, hits) = draw_at(&a, w, h, Some(T));

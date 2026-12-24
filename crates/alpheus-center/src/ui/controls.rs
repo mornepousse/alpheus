@@ -9,14 +9,14 @@
 //! Never:
 //! - write outside its clip: text goes through `draw::put`, and the one cell `button` recolours is
 //!   written only after its own clip check;
-//! - change the `App`, or know what the control does when used: `app/mouse.rs` does that from the
+//! - change the `App`, or know what the control does when used: `app/center/input/mouse.rs` does that from the
 //!   regions the caller records.
 //!
 //! See: docs/features/control-center.md.
 
 use super::draw::put;
 use super::ink::{self, Ink};
-use crate::backends::PowerAction;
+use crate::backends::power::action::PowerAction;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::intent::command::Command;

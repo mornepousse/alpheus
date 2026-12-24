@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::wayland::buffers::pick_buffer;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::fonts::Fonts;
 
 /// What painting a popup reads of the rest of `App`: the fonts (their glyph caches change), the

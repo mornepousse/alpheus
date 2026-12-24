@@ -12,7 +12,7 @@ use crate::request::scope::Scope;
 use crate::steps::finish::Finish;
 use crate::steps::notice::notice;
 use alpheus_base::files::state_file::write_private;
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
 use std::path::Path;
@@ -59,9 +59,9 @@ fn a_copy_command_that_exits_badly_or_hangs_is_a_copy_failure() {
     let run = dir.join("run");
     let copy = wl_copy();
     for (what, answer) in [
-        ("non-zero", Ok(alpheus_common::exec::Output { code: Some(1), stdout: String::new(), stderr: String::new() })),
-        ("signal", Ok(alpheus_common::exec::Output { code: None, stdout: String::new(), stderr: String::new() })),
-        ("timeout", Err(alpheus_common::exec::ExecError::Timeout)),
+        ("non-zero", Ok(alpheus_common::exec::output::Output { code: Some(1), stdout: String::new(), stderr: String::new() })),
+        ("signal", Ok(alpheus_common::exec::output::Output { code: None, stdout: String::new(), stderr: String::new() })),
+        ("timeout", Err(alpheus_common::exec::error::ExecError::Timeout)),
     ] {
         let fake = FakeExecutor::new();
         fake.respond("wl-copy --type image/png", answer);
@@ -79,7 +79,10 @@ fn a_copy_command_that_exits_badly_or_hangs_is_a_copy_failure() {
 /// and the private file is not left behind.
 #[test]
 fn a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file() {
-    use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Output};
+    use alpheus_common::exec::captured::Captured;
+    use alpheus_common::exec::captured::limits::CaptureLimits;
+    use alpheus_common::exec::error::ExecError;
+    use alpheus_common::exec::output::Output;
     struct Panicking;
     impl Executor for Panicking {
         fn run(&self, _: &str, _: &[&str]) -> Result<Output, ExecError> {
@@ -94,7 +97,7 @@ fn a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file() {
         fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), ExecError> {
             unreachable!()
         }
-        fn stream(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::Stream, ExecError> {
+        fn stream(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::stream::Stream, ExecError> {
             unreachable!()
         }
         fn capture(&self, _: &str, _: &[&str], _: CaptureLimits) -> Result<Captured, ExecError> {
@@ -296,8 +299,8 @@ fn a_picked_value_the_copy_command_refuses_is_a_copy_failure() {
     let run_dir = dir.join("run");
     let copy = wl_copy();
     for (what, answer) in [
-        ("non-zero", Some(Ok(alpheus_common::exec::Output { code: Some(1), stdout: String::new(), stderr: String::new() }))),
-        ("timeout", Some(Err(alpheus_common::exec::ExecError::Timeout))),
+        ("non-zero", Some(Ok(alpheus_common::exec::output::Output { code: Some(1), stdout: String::new(), stderr: String::new() }))),
+        ("timeout", Some(Err(alpheus_common::exec::error::ExecError::Timeout))),
         ("missing", None),
     ] {
         let fake = FakeExecutor::new();

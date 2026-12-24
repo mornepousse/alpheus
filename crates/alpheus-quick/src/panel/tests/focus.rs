@@ -13,7 +13,7 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::bar::Bar;
 use alpheus_bar::state::msg::Msg;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::bar::module_id::ModuleId;
@@ -25,10 +25,12 @@ use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_sources::resources::sample::Sample;
 use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_surface::keys::key::Key;
-use alpheus_vocab::vocab::ModulePopup;
-use alpheus_vocab::vocab::PowerState;
-use alpheus_vocab::vocab::ShieldView;
-use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit};
+use alpheus_vocab::popup::module_popup::ModulePopup;
+use alpheus_vocab::power::battery::Battery;
+use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::charge_limit::ChargeLimit;
+use alpheus_vocab::power::power_state::PowerState;
+use alpheus_vocab::shield::shield_view::ShieldView;
 use std::time::Instant;
 
 fn texts(w: &World, q: &Quick) -> Vec<String> {

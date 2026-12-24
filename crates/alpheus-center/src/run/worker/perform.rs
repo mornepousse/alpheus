@@ -1,7 +1,7 @@
 //! One action run through the backends.
 
-use crate::app::settings::{self};
-use crate::backends::PokeAnswer;
+use crate::app::center::tabs::settings;
+use crate::backends::diagnostics::poke_answer::PokeAnswer;
 use crate::backends::error::BackendError;
 use crate::backends::result::BResult;
 use crate::backends::set::Backends;
@@ -40,7 +40,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::ShieldAllow(id) => b.shield.allow(*id).map_err(BackendError::Daemon),
         Op::UnitUser(a, unit) => b.diagnostics.user_action(*a, unit),
         Op::Copy { argv, text } => b.diagnostics.copy(argv, text),
-        Op::Settings(op) => settings::ask(&*b.settings, op).map(drop),
+        Op::Settings(op) => settings::settings_answer::ask(&*b.settings, op).map(drop),
         Op::FailedRefresh => match b.poke.failed_refresh() {
             PokeAnswer::Done => Ok(()),
             PokeAnswer::Unreachable(why) => Err(BackendError::Daemon(why)),

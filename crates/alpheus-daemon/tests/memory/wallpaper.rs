@@ -12,7 +12,7 @@
 //! a progressive one also its coefficients.
 
 use super::*;
-use alpheus_common::launcher_ipc::socket_path;
+use alpheus_common::launcher_ipc::socket::socket_path;
 use common::images::{jpeg, png_4k};
 use std::ffi::OsString;
 

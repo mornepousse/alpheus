@@ -5,7 +5,7 @@ use super::show::show;
 use crate::center_control::send::*;
 use crate::center_control::server::Server;
 use crate::center_control::token::socket_path;
-use crate::launcher_ipc::CenterThen;
+use crate::launcher_ipc::verbs::center::then::CenterThen;
 use crate::temp_path::TempPath;
 use std::time::{Duration, Instant};
 

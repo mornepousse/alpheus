@@ -33,28 +33,5 @@ pub mod settings;
 pub mod shield;
 pub mod sound;
 
-pub use airplane::{AirplaneMode, sys::SysAirplane};
-pub use battery::{BatteryLimit, client::DaemonBattery};
-pub use bluetooth::{BluetoothCtl, adapter::Bluetooth, device::BtDevice, status::BtStatus};
-pub use brightness::{Brightness, ctl::BrightnessCtl};
-pub use diagnostics::{
-    Diagnostics, check_result::CheckResult, journal_read::JournalRead, no_poke::NoPoke, poke::DaemonPoke, poke_answer::PokeAnswer,
-    socket_poke::SocketPoke, systemd::SystemdTools, unit_action::UnitAction,
-};
-pub use displays::{Displays, client::DaemonDisplays};
-pub use energy::{Energy, power_profiles::PowerProfiles, profiles::Profiles};
-pub use kbd::{KbdBacklight, sys::SysKbd};
-pub use network::{
-    Enter, Network, WifiEnterOwned, WifiNetwork, WifiSecurity, connection::Connection, nm_cli::NmCli, status::NetStatus,
-    vpn_profile::VpnProfile,
-};
-pub use night::{NightLight, client::DaemonNightLight};
-pub use notifications::{Notifications, client::DaemonDnd, dnd_state::DndState};
-pub use portal::{Portal, client::DaemonPortal};
-pub use power::{SessionPower, action::PowerAction, keep_awake::KeepAwake, perform::Power, session_commands::SessionCommands};
-pub use settings::{SettingsControl, client::DaemonSettings, verdict::Verdict};
-pub use shield::{Shield, client::DaemonShield};
-pub use sound::{Sound, node::AudioNode, node_ref::NodeRef, status::AudioStatus, volume::Volume, wpctl::WpctlSound};
-
 #[cfg(test)]
 mod tests;

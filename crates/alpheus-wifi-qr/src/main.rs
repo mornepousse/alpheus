@@ -7,7 +7,7 @@
 //!
 //! See: docs/features/network.md.
 
-use alpheus_common::exec::SystemExecutor;
+use alpheus_common::exec::system::SystemExecutor;
 use alpheus_wifi_qr::card::qr::app;
 
 fn main() {

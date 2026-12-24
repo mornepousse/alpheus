@@ -17,15 +17,13 @@
 //! See: docs/features/themes.md ("Rules it keeps", "What it costs"), docs/configuration.md
 //! ("Presets").
 
-use super::{Rgb, Roles};
+use super::rgb::Rgb;
+use super::roles::Roles;
 use classic::*;
 use own::*;
 
-mod classic;
+pub(super) mod classic;
 mod own;
-
-pub(crate) use classic::CATPPUCCIN_DARK;
-pub(in crate::theme) use classic::CATPPUCCIN_LIGHT;
 
 /// One theme family: its dark half, and its light half when it has one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,11 +31,6 @@ pub struct Preset {
     pub name: &'static str,
     pub dark: Roles,
     pub light: Option<Roles>,
-}
-
-/// `0xrrggbb` → colour, at compile time.
-const fn h(x: u32) -> Rgb {
-    Rgb((x >> 16) as u8, (x >> 8) as u8, x as u8)
 }
 
 const CATPPUCCIN: Preset = Preset { name: "catppuccin", dark: CATPPUCCIN_DARK, light: Some(CATPPUCCIN_LIGHT) };
@@ -78,10 +71,12 @@ pub static PRESETS: &[Preset] = &[
 /// The default theme, and every fallback's.
 pub(crate) const DEFAULT_PRESET: &Preset = &CATPPUCCIN;
 
+/// `0xrrggbb` → colour, at compile time.
+const fn h(x: u32) -> Rgb {
+    Rgb((x >> 16) as u8, (x >> 8) as u8, x as u8)
+}
+
 /// The preset called exactly `name` (case-sensitive), if any.
 pub fn preset(name: &str) -> Option<&'static Preset> {
     PRESETS.iter().find(|p| p.name == name)
 }
-
-#[cfg(test)]
-mod tests;

@@ -17,7 +17,7 @@ use alpheus_sources::network::vpn::vpn_profile::VpnProfile;
 use alpheus_sources::network::vpn::vpn_scope::VpnScope;
 use alpheus_sources::network::vpn::vpn_state::VpnState;
 use alpheus_surface::keys::key::Key;
-use alpheus_vocab::vocab::FAILED_SHOWN;
+use alpheus_vocab::quick::failed_shown::FAILED_SHOWN;
 use std::time::{Duration, Instant};
 
 pub(super) fn vpn_uuid(n: usize) -> String {

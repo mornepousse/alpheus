@@ -3,7 +3,7 @@ use super::super::msg::*;
 use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_sources::bluetooth::bt_state::BtState;
@@ -18,7 +18,7 @@ use alpheus_sources::resources::sample::Sample;
 use alpheus_sources::sound::device_name::DeviceName;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_sources::sound::sound_state::SoundState;
-use alpheus_vocab::vocab::PowerState;
+use alpheus_vocab::power::power_state::PowerState;
 
 /// The system manager's count is kept (and says when it changed); the word that it
 /// was read again is no state and no redraw.
@@ -215,7 +215,7 @@ fn a_repeated_sample_is_not_a_change() {
 
 #[test]
 fn media_message_redraws_only_on_change() {
-    use alpheus_vocab::vocab::MediaView;
+    use alpheus_vocab::media::media_view::MediaView;
     let song = |playing| Some(MediaView { playing, title: "Bohemian Rhapsody".into() });
     let mut b = Bar::new(BarConfig::default());
     assert_eq!(b.media, None, "nothing at start");
@@ -230,7 +230,7 @@ fn media_message_redraws_only_on_change() {
 
 #[test]
 fn a_timer_message_redraws_only_on_change() {
-    use alpheus_vocab::vocab::{ChipLook, DONE, TIMER, TimerChip};
+    use alpheus_vocab::timer::{chip_look::ChipLook, timer_chip::DONE, timer_chip::TIMER, timer_chip::TimerChip};
     let chip = |text: Option<&str>| Some(TimerChip { glyph: TIMER, text: text.map(str::to_string), look: ChipLook::Running });
     let mut b = Bar::new(BarConfig::default());
     assert_eq!(b.timer, None, "nothing at start");
@@ -247,7 +247,7 @@ fn a_timer_message_redraws_only_on_change() {
 
 #[test]
 fn notifications_message_redraws_only_on_change() {
-    use alpheus_vocab::vocab::NotifyView;
+    use alpheus_vocab::notify::notify_view::NotifyView;
     let v = |unread| NotifyView { unread, dnd: false, serving: true };
     let mut b = Bar::new(BarConfig::default());
     assert_eq!(b.notifications, None, "nothing heard at start: no bell");

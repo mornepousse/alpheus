@@ -9,9 +9,9 @@
 //! clocks change would be an hour wrong); a day without sunrise or sunset that is not a constant.
 //! See: docs/features/auto.md
 
-use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
 use alpheus_config::commands::night_light_config::NightLightConfig;
-pub use alpheus_vocab::vocab::NightRow;
+pub use alpheus_vocab::quick::night_row::NightRow;
 use local_minute::LocalMinute;
 use ramp::DAY_KELVIN;
 use window::{DAY, RAMP_MINUTES, Window, kelvin_at, window};

@@ -3,90 +3,35 @@ source: crates/alpheus-arch/tests/it/vocab.rs
 expression: public_api(&files)
 ---
 # lib.rs
-pub mod vocab;
-# vocab/battery.rs
-pub const BATTERY_FULL: char = '         ';
-pub enum Charge
-    Charging,
-    Discharging,
-    Full,
-    PendingCharge,
-    Unknown,
-pub struct Battery
-pub percent: u8,
-pub charge: Charge,
-pub enum PeripheralKind
-    Mouse,
-    Keyboard,
-    Headset,
-    Gamepad,
-    Other,
-pub struct Peripheral
-pub kind: PeripheralKind,
-pub name: String,
-pub percent: Option<u8>,
-pub low: bool,
-pub struct ChargeLimit
-pub limited: bool,
-pub start: Option<u8>,
-pub end: Option<u8>,
-pub health: Option<u8>,
-pub cycles: Option<u32>,
-pub one_shot: bool,
-pub struct PowerState
-pub laptop: Option<Battery>,
-pub peripherals: Vec<Peripheral>,
-pub limit: Option<ChargeLimit>,
-pub on_mains: Option<bool>,
-# vocab/capture.rs
-pub const MIC: char = '         ';
-pub const CAMERA: char = '         ';
-pub const SCREEN: char = '         ';
-pub struct Capture
-pub mic: Indicator,
-pub camera: Indicator,
-pub screen: Indicator,
-impl Capture
-pub fn is_empty(&self) -> bool
-# vocab/indicator.rs
-pub const MAX_NAMES: usize = 8;
-pub struct Indicator
-pub names: Vec<String>,
-pub unnamed: bool,
-impl Indicator
-pub fn active(&self) -> bool
-# vocab/media.rs
-pub struct MediaView
-pub playing: bool,
-pub title: String,
+pub mod media;
+pub mod notify;
+pub mod popup;
+pub mod power;
+pub mod privacy;
+pub mod quick;
+pub mod shield;
+pub mod timer;
+# media/control.rs
 pub enum Control
     PlayPause,
     Pause,
     Play,
     Next,
     Previous,
-# vocab/mod.rs
-pub use battery::{BATTERY_FULL, Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
-pub use capture::{CAMERA, Capture, MIC, SCREEN};
-pub use indicator::{Indicator, MAX_NAMES};
-pub use media::{Control, MediaView};
-pub use notify::{Action, BATTERY_TAG, FAILED_TAG, Incoming, NotifyView, Urgency};
-pub use popup::{Anchor, ModulePopup, OverlayKind, Placement, PopupKind};
-pub use quick::{FAILED_SHOWN, Focus, NightRow, SOURCE};
-pub use shield::{ERR_BUSY, QuickOut, ShieldAsk, ShieldView, UsbDevice};
-pub use timer::{ChipLook, DONE, TIMER, TimerChip};
-# vocab/notify.rs
-pub const FAILED_TAG: &str = "      ";
-pub const BATTERY_TAG: &str = "       ";
-pub enum Urgency
-    Low,
-    Normal,
-    Critical,
-impl Urgency
-pub fn from_level(n: i64) -> Urgency
+# media/media_view.rs
+pub struct MediaView
+pub playing: bool,
+pub title: String,
+# media/mod.rs
+pub mod control;
+pub mod media_view;
+# notify/action.rs
 pub struct Action
 pub key: String,
 pub label: String,
+# notify/incoming.rs
+pub const FAILED_TAG: &str = "      ";
+pub const BATTERY_TAG: &str = "       ";
 pub struct Incoming
 pub app_name: String,
 pub replaces_id: u32,
@@ -100,24 +45,35 @@ pub category: Option<String>,
 pub transient: bool,
 pub resident: bool,
 pub tag: Option<String>,
+# notify/mod.rs
+pub mod action;
+pub mod incoming;
+pub mod notify_view;
+pub mod urgency;
+# notify/notify_view.rs
 pub struct NotifyView
 pub unread: u16,
 pub dnd: bool,
 pub serving: bool,
-# vocab/popup/mod.rs
-pub use module_popup::ModulePopup;
-pub use placement::Placement;
-pub use popup_kind::PopupKind;
+# notify/urgency.rs
+pub enum Urgency
+    Low,
+    Normal,
+    Critical,
+impl Urgency
+pub fn from_level(n: i64) -> Urgency
+# popup/anchor.rs
 pub struct Anchor
 pub output: String,
 pub start: u16,
 pub end: u16,
-pub enum OverlayKind
-    Launcher,
-    Notes,
-    Select,
-    Pick,
-# vocab/popup/module_popup.rs
+# popup/mod.rs
+pub mod anchor;
+pub mod module_popup;
+pub mod overlay_kind;
+pub mod placement;
+pub mod popup_kind;
+# popup/module_popup.rs
 pub enum ModulePopup
     Calendar,
     Media,
@@ -127,7 +83,13 @@ pub enum ModulePopup
     Privacy,
     Resources,
     Timer,
-# vocab/popup/placement.rs
+# popup/overlay_kind.rs
+pub enum OverlayKind
+    Launcher,
+    Notes,
+    Select,
+    Pick,
+# popup/placement.rs
 pub struct Placement
 pub anchor_x: i32,
 pub anchor_width: i32,
@@ -136,7 +98,7 @@ pub width: i32,
 pub height: i32,
 impl Placement
 pub fn inside(self, (inset, top): (u32, u32)) -> Self
-# vocab/popup/popup_kind.rs
+# popup/popup_kind.rs
 pub enum PopupKind
     Module(ModulePopup),
     Menu,
@@ -145,8 +107,75 @@ impl PopupKind
 pub const QUICK: PopupKind = PopupKind::Module(ModulePopup::Quick);
 pub const CALENDAR: PopupKind = PopupKind::Module(ModulePopup::Calendar);
 pub fn grabs(self) -> bool
-# vocab/quick.rs
-pub const SOURCE: &str = "                      ";
+# power/battery.rs
+pub const BATTERY_FULL: char = '         ';
+pub struct Battery
+pub percent: u8,
+pub charge: Charge,
+# power/charge.rs
+pub enum Charge
+    Charging,
+    Discharging,
+    Full,
+    PendingCharge,
+    Unknown,
+# power/charge_limit.rs
+pub struct ChargeLimit
+pub limited: bool,
+pub start: Option<u8>,
+pub end: Option<u8>,
+pub health: Option<u8>,
+pub cycles: Option<u32>,
+pub one_shot: bool,
+# power/mod.rs
+pub mod battery;
+pub mod charge;
+pub mod charge_limit;
+pub mod peripheral;
+pub mod peripheral_kind;
+pub mod power_state;
+# power/peripheral.rs
+pub struct Peripheral
+pub kind: PeripheralKind,
+pub name: String,
+pub percent: Option<u8>,
+pub low: bool,
+# power/peripheral_kind.rs
+pub enum PeripheralKind
+    Mouse,
+    Keyboard,
+    Headset,
+    Gamepad,
+    Other,
+# power/power_state.rs
+pub struct PowerState
+pub laptop: Option<Battery>,
+pub peripherals: Vec<Peripheral>,
+pub limit: Option<ChargeLimit>,
+pub on_mains: Option<bool>,
+# privacy/capture.rs
+pub const MIC: char = '         ';
+pub const CAMERA: char = '         ';
+pub const SCREEN: char = '         ';
+pub struct Capture
+pub mic: Indicator,
+pub camera: Indicator,
+pub screen: Indicator,
+impl Capture
+pub fn is_empty(&self) -> bool
+# privacy/indicator.rs
+pub const MAX_NAMES: usize = 8;
+pub struct Indicator
+pub names: Vec<String>,
+pub unnamed: bool,
+impl Indicator
+pub fn active(&self) -> bool
+# privacy/mod.rs
+pub mod capture;
+pub mod indicator;
+# quick/failed_shown.rs
+pub const FAILED_SHOWN: Duration = Duration::from_secs(4);
+# quick/focus.rs
 pub enum Focus
     Top,
     Sound,
@@ -156,41 +185,60 @@ pub enum Focus
     Shield,
     Battery,
     Dnd,
-pub const FAILED_SHOWN: Duration = Duration::from_secs(4);
+# quick/mod.rs
+pub mod failed_shown;
+pub mod focus;
+pub mod night_row;
+pub mod source;
+# quick/night_row.rs
 pub enum NightRow
     Auto,
     OnUntil(u16),
     OffUntil(u16),
     InUse,
 impl fmt::Display for NightRow
-# vocab/shield.rs
+# quick/source.rs
+pub const SOURCE: &str = "                      ";
+# shield/mod.rs
+pub mod quick_out;
+pub mod shield_ask;
+pub mod shield_view;
+pub mod usb_device;
+# shield/quick_out.rs
+pub enum QuickOut
+    Listed(Result<Vec<UsbDevice>, ()>),
+    AllowDone { id: u32, failed: bool },
+    AllowRefused(u32),
+# shield/shield_ask.rs
 pub const ERR_BUSY: &str = "                                   ";
 pub enum ShieldAsk
     Toggle,
     Allow(u32),
+# shield/shield_view.rs
 pub struct ShieldView
 pub state: Option<bool>,
 pub switching: bool,
 pub failed_until: Option<Instant>,
 pub can_list: bool,
 pub can_allow: bool,
+# shield/usb_device.rs
 pub struct UsbDevice
 pub id: u32,
 pub vid_pid: String,
 pub name: String,
-pub enum QuickOut
-    Listed(Result<Vec<UsbDevice>, ()>),
-    AllowDone { id: u32, failed: bool },
-    AllowRefused(u32),
-# vocab/timer.rs
-pub const TIMER: char = '         ';
-pub const DONE: char = '         ';
+# timer/chip_look.rs
 pub enum ChipLook
     Idle,
     Running,
     Paused,
     Done,
     Warn,
+# timer/mod.rs
+pub mod chip_look;
+pub mod timer_chip;
+# timer/timer_chip.rs
+pub const TIMER: char = '         ';
+pub const DONE: char = '         ';
 pub struct TimerChip
 pub glyph: char,
 pub text: Option<String>,

@@ -24,11 +24,13 @@ use crate::layout::placement::{band_inset, band_top};
 #[cfg(test)]
 use crate::widgets::boxed::{Boxed, Edge, Graph, Shape, ShapeKind};
 #[cfg(test)]
-use alpheus_common::theme::settings::BarStyle;
+use alpheus_common::theme::rgb::Rgb;
 #[cfg(test)]
-use alpheus_common::theme::settings::Shape as StyleShape;
+use alpheus_common::theme::roles::Roles;
 #[cfg(test)]
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::settings::style::BarStyle;
+#[cfg(test)]
+use alpheus_common::theme::settings::style::shape::Shape as StyleShape;
 #[cfg(test)]
 use alpheus_config::bar::bar_config::FontConfig;
 #[cfg(test)]

@@ -1,7 +1,7 @@
 use super::*;
 
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::scope::{SYSTEMD_RUN, Spawner};
+use alpheus_common::exec::scope::{SYSTEMD_RUN, Spawner};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::testing::file;
 use smithay_client_toolkit::reexports::calloop::EventLoop;
@@ -86,7 +86,7 @@ fn dropping_a_run_kills_its_child() {
 
 #[test]
 fn a_scope_that_cannot_start_retries_the_fallback_bare() {
-    use alpheus_common::exec::ExecError;
+    use alpheus_common::exec::error::ExecError;
     let fake = fake();
     let scoped = format!("{} xdg-open /home/user/Documents", SYSTEMD_RUN.join(" "));
     fake.respond(&scoped, Err(ExecError::NotFound));
@@ -101,7 +101,7 @@ fn a_scope_that_cannot_start_retries_the_fallback_bare() {
 
 #[test]
 fn a_scope_that_fails_for_another_reason_is_not_retried_bare() {
-    use alpheus_common::exec::ExecError;
+    use alpheus_common::exec::error::ExecError;
     let fake = fake();
     let scoped = format!("{} xdg-open /home/user/Documents", SYSTEMD_RUN.join(" "));
     fake.respond(&scoped, Err(ExecError::Io("denied".into())));

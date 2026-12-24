@@ -1,6 +1,6 @@
 //! `Cli`, the command line: the options of the control center, and `--terminal`.
 
-use alpheus_center::app::run::{Options, parse_options};
+use alpheus_center::app::center::run::options::{Options, parse_options};
 
 /// The command line: the options of the control center, and `--terminal`.
 #[derive(Debug, Clone, PartialEq, Eq)]

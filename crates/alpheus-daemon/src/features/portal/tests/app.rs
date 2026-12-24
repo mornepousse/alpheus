@@ -1,8 +1,9 @@
 use crate::features::portal::app::*;
 use alpheus_bar::state::msg::Msg;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::{ExecError, Output};
-use alpheus_common::launcher_ipc::Reply;
+use alpheus_common::exec::output::Output;
+use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_notify::portal::order::Order;
 use alpheus_sources::network::link::Link;
@@ -64,7 +65,7 @@ fn the_row_opens_the_page_in_portal_state_only() {
 fn the_server_taking_its_name_gives_an_owed_bubble() {
     let mut p = app();
     assert!(p.feed(&portal_state(), false).is_empty());
-    let view = alpheus_vocab::vocab::NotifyView { unread: 0, dnd: false, serving: true };
+    let view = alpheus_vocab::notify::notify_view::NotifyView { unread: 0, dnd: false, serving: true };
     assert_eq!(p.feed(&Msg::Notifications(view), true), [Order::Bubble { wifi: true }]);
 }
 

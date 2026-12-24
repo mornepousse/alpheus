@@ -4,7 +4,8 @@
 use crate::layout::grid::text_width;
 use crate::layout::segment::Segment;
 use crate::state::modules::row::ModuleRow as _;
-use alpheus_common::theme::settings::{BarStyle, Decoration};
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::decoration::Decoration;
 
 /// A dim dot between modules (flat and underline): they read as groups, not boxes.
 pub(super) const SEPARATOR: &str = "  ·  ";

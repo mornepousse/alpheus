@@ -5,8 +5,8 @@
 use super::frame::painted;
 use super::render::{PINNED, panel_box, typed};
 use alpheus_bar::paint::testing::write_png;
-use alpheus_common::theme::Roles;
 use alpheus_common::theme::presets::preset;
+use alpheus_common::theme::roles::Roles;
 use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
 use alpheus_surface::keys::key::Key;
 use std::path::PathBuf;

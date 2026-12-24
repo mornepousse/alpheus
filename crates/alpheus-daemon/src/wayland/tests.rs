@@ -6,9 +6,9 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::placement::Placement;
 use alpheus_bar::paint::rect::Rect;
 use alpheus_bar::state::bar::Bar;
-use alpheus_common::theme::settings::ThemeSettings;
+use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_sources::session::tray::item_key::ItemKey;
-use alpheus_vocab::vocab::ModulePopup;
+use alpheus_vocab::popup::module_popup::ModulePopup;
 use std::time::{Duration, Instant};
 
 use crate::wayland::buffers::{
@@ -117,7 +117,7 @@ fn a_press_right_after_a_race_closed_popup_only_closes_too() {
 
 #[test]
 fn a_press_on_a_module_right_after_its_popup_was_done_does_not_reopen_it() {
-    use alpheus_vocab::vocab::ModulePopup::Calendar;
+    use alpheus_vocab::popup::module_popup::ModulePopup::Calendar;
     let t0 = Instant::now();
     let mut rec = Some((Calendar, t0));
     assert!(closed_by_done(&mut rec, Some(Calendar), t0 + Duration::from_millis(50)), "within the window: only closes");
@@ -214,7 +214,7 @@ fn tray_sync_never_picks_a_bar_waiting_for_its_new_placement() {
 /// since painting then would draw a floating bar at the flat size.
 #[test]
 fn only_the_answer_to_the_previous_placement_keeps_holding() {
-    use alpheus_common::theme::settings::BarStyle;
+    use alpheus_common::theme::settings::style::BarStyle;
     let flat = Placement::for_style(BarStyle::Flat, 22).surface_height;
     let floating = Placement::for_style(BarStyle::Floating, 22).surface_height;
     assert_ne!(flat, floating, "the check bites only if the two placements differ in height");
@@ -234,7 +234,7 @@ fn only_the_answer_to_the_previous_placement_keeps_holding() {
 /// can never stay held.
 #[test]
 fn the_second_configure_after_a_placement_always_ends_the_hold() {
-    use alpheus_common::theme::settings::BarStyle;
+    use alpheus_common::theme::settings::style::BarStyle;
     let previous = Placement::for_style(BarStyle::Flat, 22).surface_height;
     assert!(still_placing(true, previous, previous, 0), "the first, at the previous height: holds");
     for answered in [1, 2, u8::MAX] {
@@ -374,7 +374,8 @@ fn pending_restores_preserves_the_marked_order() {
 /// grid's blocks: what `draw` hands `paint_bar`.
 #[test]
 fn a_bar_paints_with_its_style_its_module_colours_and_the_theme_opacity() {
-    use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+    use alpheus_common::theme::settings::module_colors::ModuleColors;
+    use alpheus_common::theme::settings::style::BarStyle;
     let mut bar = Bar::new(alpheus_config::bar::bar_config::BarConfig::default());
     bar.apply(Msg::Compositor(Some(alpheus_compositor::state::example::example())));
     bar.style = BarStyle::Underline;

@@ -5,8 +5,8 @@
 
 use crate::details::bt::order::BtOrder;
 use alpheus_common::dnd::choices::DndChoice;
-use alpheus_common::launcher_ipc::CenterAsk;
-use alpheus_vocab::vocab::ShieldAsk;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_vocab::shield::shield_ask::ShieldAsk;
 
 /// What a key, a press or the wheel asks of the wiring.
 #[derive(Debug, Clone, PartialEq, Eq)]

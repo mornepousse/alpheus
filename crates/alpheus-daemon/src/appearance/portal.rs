@@ -24,9 +24,10 @@
 use crate::wayland::App;
 use alpheus_base::files::state_file;
 use alpheus_base::log::write as log;
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_common::theme::mode_file::{MODE_DIR, MODE_FILE, mode_text};
-use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode};
+use alpheus_common::theme::settings::mode_setting::{ModeSetting, effective_mode};
+use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_session_bus::conn::bus_output::BusOutput;
 use alpheus_session_bus::conn::bus_user::BusUser;
 use alpheus_session_bus::conn::hosting::Host;

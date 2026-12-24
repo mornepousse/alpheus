@@ -7,7 +7,8 @@
 //! See: docs/features/polkit.md.
 
 pub use alpheus_common::config::font::font_config;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 
 use crate::card::tone::Tone;
 

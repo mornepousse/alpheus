@@ -3,8 +3,9 @@
 use crate::features::clipboard::app as clip;
 use alpheus_bar::input::wheel::Wheel;
 use alpheus_bar::state::bar::Bar;
-use alpheus_common::exec::Executor;
-use alpheus_common::theme::{Roles, settings::ThemeSettings};
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_paint::fonts::Fonts;
 use smithay_client_toolkit::reexports::client::QueueHandle;

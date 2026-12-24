@@ -2,7 +2,9 @@
 
 use crate::backends::daemon::{self, UNEXPECTED};
 use crate::backends::night::NightLight;
-use crate::launcher_ipc::{NightSet, Reply, Request};
+use crate::launcher_ipc::reply::Reply;
+use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::verbs::night_set::NightSet;
 use crate::wire::night::{NightBody, decode};
 use std::path::PathBuf;
 

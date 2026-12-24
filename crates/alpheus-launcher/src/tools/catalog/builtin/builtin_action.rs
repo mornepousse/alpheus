@@ -1,7 +1,9 @@
 //! `BuiltinAction`, what a built-in tool does.
 
 use alpheus_common::diagnostics::query::preset::Preset;
-use alpheus_common::launcher_ipc::{CaptureVerb, PopupVerb, QuickVerb};
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_config::panels::toggle::Toggle;
 
 /// What a built-in does when chosen. Run by `app.rs`, after the box closed.

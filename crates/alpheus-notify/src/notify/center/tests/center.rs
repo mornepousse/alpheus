@@ -10,7 +10,8 @@ use crate::notify::{
     tests::support::secs,
 };
 use alpheus_config::notify::notifications_config::NotificationsConfig;
-use alpheus_vocab::vocab::{Incoming, NotifyView};
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::notify_view::NotifyView;
 use std::time::Instant;
 
 // ---- history, transient, closing ----
