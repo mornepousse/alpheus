@@ -2,6 +2,20 @@
 # This file's name sorts before `a-k-launcher-kit-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-i-…`).
 #
+# `run/`: `mod.rs` is a list over `argv.rs` (the four command lines), `done.rs` (`Done`), `launch.rs` (`Launch`),
+# `perform.rs` (`perform` and what it calls) and `typing.rs` (`type_text`, `type_recorded`, `HistoryAt`); the tests are
+# `run/tests/perform.rs` and `run/tests/files.rs`.
+[crates/alpheus-launcher/src/ crates/alpheus-daemon/]
+alpheus_launcher::run::Done => alpheus_launcher::run::done::Done
+# The older maps' pairs (`close-out.map`, `judge-edits.map`) that read the run's two test files where they were.
+[crates/alpheus-launcher/src/run/tests/]
+alpheus_bar::run::Spawner => alpheus_common::scope::Spawner
+[crates/alpheus-launcher/src/run/tests/perform.rs]
+alpheus_surface::keys::Key::ShiftEnter] { assert_eq!(l.key(k), => alpheus_surface::keys::Key::ShiftEnter, ] { assert_eq!(l.key(k),
+# The guards that read the run's one file read the file that holds what they look for: `record_query`, `perform_tool`.
+[crates/alpheus-daemon/tests/guardrails_launcher.rs crates/alpheus-daemon/tests/guardrails_tools.rs]
+"alpheus-launcher/run/mod.rs" => "alpheus-launcher/run/perform.rs"
+#
 # `matching/`: `mod.rs` is a list; `Mode`, `Source`, `Hit`, `Query`, `ToolHitRow` (with `group_choices`) and `ToolGroups`
 # (with `group_by_category` and `holds_every_word`) each have their file, the three constants are in `ranker.rs` beside the
 # ranker that reads them, `command_path` and `exec_program` in `program.rs`. `symbol_rank/` became the file
