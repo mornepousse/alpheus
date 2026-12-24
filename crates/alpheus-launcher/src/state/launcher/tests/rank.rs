@@ -1,7 +1,7 @@
 //! Ranking's tests: the calculator, search, emoji and shell rows of a typed query.
 
-use super::super::tests::{NOW, activate, app, catalog, launcher, sources, typed, windows};
-use super::*;
+use super::launcher::{NOW, activate, app, catalog, launcher, sources, typed, windows};
+use crate::state::launcher::*;
 use alpheus_launcher_kit::calc::answer::Answer;
 
 fn with_calculator_app() -> Launcher {

@@ -4,7 +4,8 @@
 
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
-use crate::model::{Launcher, Origin};
+use crate::state::launcher::Launcher;
+use crate::state::origin::Origin;
 use crate::tools::{RowId, ToolsState, Trail};
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate};
 use alpheus_bar::widgets::boxed::{self, Boxed, Edge, Shape, ShapeKind};

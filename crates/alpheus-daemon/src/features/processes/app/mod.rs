@@ -16,7 +16,7 @@
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::compositor::Compositor;
-use alpheus_launcher::model::Launcher;
+use alpheus_launcher::state::Launcher;
 use alpheus_launcher_kit::processes::excluded::Excluded;
 use alpheus_launcher_kit::processes::proc_sample::ProcSample;
 use alpheus_launcher_kit::processes::rows::rows as process_rows;

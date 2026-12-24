@@ -172,6 +172,3 @@ impl Launcher {
         self.query_changed();
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -9,7 +9,7 @@ use alpheus_launcher::files::preview::loaded::Loaded;
 use alpheus_launcher::files::preview::loader::{adopt, spawn_loader};
 use alpheus_launcher::files::preview::preview_env::PreviewEnv;
 use alpheus_launcher::files::preview::started::Started;
-use alpheus_launcher::model::Launcher;
+use alpheus_launcher::state::launcher::Launcher;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use alpheus_launcher_kit::scan;
 use alpheus_launcher_kit::scan::catalog::Catalog;

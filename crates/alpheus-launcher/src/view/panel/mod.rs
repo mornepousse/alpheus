@@ -6,7 +6,7 @@
 
 use super::sheet::{Card, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use super::{BoxLayout, Click, LETTER_CELLS, SEARCH_ICON, TOOLS_INSET, blank, capsule, key_hints, ring_shape};
-use crate::model::Launcher;
+use crate::state::launcher::Launcher;
 use crate::tools::panel_page;
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate, truncate_middle};
 use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};

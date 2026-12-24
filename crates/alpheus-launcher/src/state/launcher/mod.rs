@@ -12,9 +12,15 @@ use crate::matching::source::Source;
 use crate::matching::tool_groups::{group_by_category, holds_every_word};
 use crate::matching::tool_hit_row::{ToolHitRow, group_choices};
 use crate::prefix::{self, Prefix, search_url};
+use crate::state::action_list::ActionList;
+use crate::state::activation::Activation;
+use crate::state::clip_edit::ClipEdit;
+use crate::state::file_action::FileAction;
+use crate::state::origin::Origin;
+use crate::state::outcome::Outcome;
 use crate::tools::{Binds, RECENT_MAX, group_hits, recent_entries};
 use crate::tools::{Catalog as ToolsCatalog, Clip};
-use crate::tools::{Job, Level, RowId, Step, ToolAction, ToolRow, ToolsState};
+use crate::tools::{Job, Level, RowId, Step, ToolRow, ToolsState};
 use alpheus_bar::launch::confirm;
 use alpheus_bar::widgets::list;
 use alpheus_common::launcher_ipc::{DmenuFlags, wipe};
@@ -50,131 +56,6 @@ pub use files::Recall;
 /// Bytes reserved for a password's query at open (`for_dmenu`).
 const PASSWORD_ROOM: usize = 256;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Activation {
-    /// action: index into DesktopEntry.actions (None: the main Exec).
-    App {
-        index: usize,
-        action: Option<usize>,
-    },
-    Window(usize),
-    /// A $PATH command, by itself (never through `sh -c`); terminal: held open in the
-    /// configured terminal (Enter, `terminal_hold`); false: detached, no terminal (Ctrl+Enter).
-    Command {
-        index: usize,
-        terminal: bool,
-    },
-    /// Typed text run through `sh -c` (Commands mode only); terminal: held open in the
-    /// configured terminal (Enter, `terminal_hold`); false: detached, no terminal (Ctrl+Enter).
-    Shell {
-        text: String,
-        terminal: bool,
-    },
-    /// Script mode: the chosen line and its position in the client's order (`--index`), or the
-    /// typed text when nothing matched (line None).
-    Choose {
-        text: String,
-        line: Option<usize>,
-    },
-    /// A command-source entry: its source's `run` with the whole line.
-    Entry(usize),
-    /// The text for the clipboard: handed to `Config::copy` on its stdin, never on an argv. A
-    /// picked symbol also carries its history id (`symbol_key`); the calculator's answer none.
-    Copy {
-        text: String,
-        record: Option<String>,
-    },
-    /// Shift+Enter on a symbol row with `Config::type_argv` set: the symbol goes on that program's
-    /// stdin once the box has closed, and `record` is its history id (as for `Copy`).
-    Type {
-        text: String,
-        record: String,
-    },
-    /// The `?` row: `Config::open` with this URL appended, in a scope like an app; never recorded.
-    Open {
-        url: String,
-    },
-    /// A clipboard history row's Enter: the history's entry (by id, never its text) goes back to
-    /// the selection. Never performed by `run::perform`: the app handles it first.
-    Clip {
-        id: u64,
-    },
-    /// A Tools menu row: what the glue runs after the box closed.
-    Tool(ToolAction),
-    /// A recent file's row (`index` into `Launcher::recent`): never recorded in the history.
-    File {
-        index: usize,
-        action: FileAction,
-    },
-}
-
-/// What a file row does (`row_action::RowAction` names them for the keys).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FileAction {
-    Open,
-    OpenFolder,
-    CopyPath,
-    CopyName,
-    /// The `n`th `[[file_actions]]` entry.
-    User(usize),
-}
-
-/// A change to the clipboard history the launcher asks for: ids only, never text. The model has
-/// already applied it to its own rows; the app applies it to the real history.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ClipEdit {
-    /// Toggle the entry's pin.
-    Pin(u64),
-    Delete(u64),
-    /// Forget every unpinned entry.
-    Clear,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Outcome {
-    Nothing,
-    Redraw,
-    Close,
-    Activate(Activation),
-    /// The history changed (pin, delete, clear): the box stays open.
-    Edit(ClipEdit),
-    /// The Tools mode was entered by the `/` prefix: the host reads the built-ins' states and the
-    /// reader reads the entries' (the job, when any has a `state`). A drill or a confirm from a
-    /// Mod+Space hit reads none (the rows show no switch there).
-    EnterTools(Option<Job>),
-    /// A `choices_cmd` level was opened: the reader reads its lines.
-    ReadChoices(Job),
-    /// Backspace at the Tools root of a Mod+Space open: the model is back in All.
-    BackToAll,
-    /// A confirmation question was asked: the host syncs its timer.
-    Asked,
-    /// Enter on the Keybindings built-in: the host reads the compositor's bindings and hands them
-    /// to `open_binds`.
-    OpenBinds,
-    /// Ctrl+R with the query history on: the host reads the file and hands the rows to `open_recall`.
-    Recall,
-    /// Delete in the sheet of recent searches: the host drops the query from the file.
-    ForgetQuery(String),
-    /// The kill list's Enter (`Sig::Term`) or its confirmed Ctrl+Enter (`Sig::Kill`): the glue
-    /// sends the signal if the pid still started at `start`, then reports back (`signal_result`).
-    Signal {
-        pid: i32,
-        start: u64,
-        sig: Sig,
-    },
-}
-
-/// How the launcher was opened: what scan deliveries and window lists it takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Origin {
-    /// Mod+Space: the apps, the windows, the sources' entries, the catalog; the Tools mode is a jump.
-    Apps,
-    /// `alpheus-launch --tools`: the Tools mode alone.
-    Tools,
-    /// A script menu, the calculator, the history, the window switcher.
-    Other,
-}
-
 /// A `Source`'s stable identity (`Launcher::identity`), private: how the selection survives a
 /// refilter without pinning it to an index that a reshuffle can hand to a different item.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -199,14 +80,6 @@ enum Identity {
     Proc(i32, u64),
     /// A recent file by its path.
     File(String),
-}
-
-/// Ctrl+K's open list: the row it was opened on and the action picked (an index into
-/// `action_row::row_actions`). A new ranking or a click closes it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ActionList {
-    pub source: Source,
-    pub picked: usize,
 }
 
 pub struct Launcher {

@@ -1,7 +1,7 @@
 //! The kill list's tests: the question, the signal, the selection that follows a pid.
 
-use super::super::tests::{set_at, typed};
-use super::*;
+use super::launcher::{set_at, typed};
+use crate::state::launcher::*;
 use std::time::{Duration, Instant};
 
 // --- the kill list ---

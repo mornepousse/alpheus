@@ -1,4 +1,4 @@
-use super::*;
+use crate::state::launcher::*;
 use alpheus_config::launcher::source_config::SourceConfig;
 use alpheus_launcher_kit::desktop::desktop_action::DesktopAction;
 use alpheus_launcher_kit::desktop::desktop_entry::DesktopEntry;

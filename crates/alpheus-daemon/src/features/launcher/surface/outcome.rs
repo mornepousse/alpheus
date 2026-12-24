@@ -2,7 +2,7 @@
 //! dmenu client's reply and a symbol typed after the box closes.
 
 use super::*;
-use alpheus_launcher::queries::Queries;
+use alpheus_launcher::state::queries::Queries;
 use smithay_client_toolkit::reexports::client::Proxy;
 use smithay_client_toolkit::registry::ProvidesRegistryState;
 

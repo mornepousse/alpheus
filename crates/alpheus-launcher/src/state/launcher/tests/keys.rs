@@ -1,7 +1,7 @@
 //! The key rules' tests: typing, the prefixes, the editing keys, the tab and the arrows.
 
-use super::super::tests::{NOW, activate, launcher, sources, typed, windows};
-use super::*;
+use super::launcher::{NOW, activate, launcher, sources, typed, windows};
+use crate::state::launcher::*;
 
 #[test]
 fn prefixes_switch_mode_and_backspace_returns_to_all() {

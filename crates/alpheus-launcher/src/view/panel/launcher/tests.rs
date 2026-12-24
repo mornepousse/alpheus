@@ -3,7 +3,8 @@
 use super::*;
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
-use crate::model::{Activation, Outcome};
+use crate::state::activation::Activation;
+use crate::state::outcome::Outcome;
 use crate::tools::Clip;
 use crate::view::tests::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,

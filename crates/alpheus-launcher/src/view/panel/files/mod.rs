@@ -6,7 +6,8 @@
 use crate::files::action_row::{ActionRow, row_actions};
 use crate::files::preview::preview_content::PreviewContent;
 use crate::matching::source::Source;
-use crate::model::{ActionList, Launcher, Recall};
+use crate::state::action_list::ActionList;
+use crate::state::launcher::{Launcher, Recall};
 use crate::view::BoxLayout;
 use crate::view::Hint;
 use crate::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Trail};

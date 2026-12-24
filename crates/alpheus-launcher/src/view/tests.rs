@@ -278,7 +278,7 @@ fn tools_question_snapshot() {
     let mut l = tools_box(TOOLS_CFG);
     keys(&mut l, &[Key::Down, Key::Enter, Key::Down]); // Collect garbage
     l.set_now(std::time::Instant::now());
-    assert_eq!(l.key(Key::Enter), crate::model::Outcome::Asked);
+    assert_eq!(l.key(Key::Enter), crate::state::outcome::Outcome::Asked);
     let (_, rows) = draw(&mut l, 100);
     insta::assert_snapshot!("tools_question", snapshot(&rows));
     assert!(tool_text(&rows).iter().any(|t| t.contains("Collect garbage? ⏎")));
@@ -913,7 +913,7 @@ fn fixed_choices_show_as_chips_not_rows() {
         .id,
         RowId::Entry(scan)
     );
-    while l.key(Key::Right) == crate::model::Outcome::Redraw {}
+    while l.key(Key::Right) == crate::state::outcome::Outcome::Redraw {}
     let rows = draw_in(&l, &b);
     let (y, _) = find(&rows, "Network scan");
     let chips = chips_on(&rows, y + 1);
@@ -974,7 +974,7 @@ fn a_pending_question_turns_the_frame_urgent() {
     assert_eq!(frame_ink(&l), FrameInk::Border);
     keys(&mut l, &[Key::Down, Key::Enter, Key::Down]); // Collect garbage
     l.set_now(std::time::Instant::now());
-    assert_eq!(l.key(Key::Enter), crate::model::Outcome::Asked);
+    assert_eq!(l.key(Key::Enter), crate::state::outcome::Outcome::Asked);
     assert_eq!(frame_ink(&l), FrameInk::Urgent, "while the question is pending");
     let (_, rows) = draw(&mut l, 100);
     let question = tool_text(&rows).into_iter().position(|t| t.contains("Collect garbage? ⏎")).unwrap();
@@ -1099,7 +1099,7 @@ fn a_letter_follows_the_box_drawn() {
     fit(&mut l, &short);
     assert_eq!(capsules(&draw_in(&l, &short)).len(), 1, "Wi-Fi's capsule only");
     let o = l.key(Key::Char('x'));
-    assert!(!matches!(o, crate::model::Outcome::Activate(_)), "{o:?}");
+    assert!(!matches!(o, crate::state::outcome::Outcome::Activate(_)), "{o:?}");
     assert_eq!(l.query, "x");
 }
 
@@ -1177,7 +1177,7 @@ fn a_section_label_never_sits_alone_at_the_bottom() {
         for y in label_rows(&rows) {
             assert!(tiles.contains(&(y + 1)), "the label on row {y} with no tool under it: {}", snapshot_with_shapes(&rows));
         }
-        if l.key(Key::Down) != crate::model::Outcome::Redraw {
+        if l.key(Key::Down) != crate::state::outcome::Outcome::Redraw {
             break;
         }
     }
@@ -1289,7 +1289,7 @@ pub(super) fn binds_panel_on(binds: Binds, columns: u16) -> (Launcher, BoxLayout
     let t = l.tools().unwrap();
     let e = t.catalog.entries.iter().position(|e| matches!(e.kind, EntryKind::Builtin(b) if BUILTINS[b].id == "tools.binds")).unwrap();
     l.selected = l.results.iter().position(|h| matches!(h.source, Source::Tool(i) if l.tool_rows()[i].id == RowId::Entry(e))).unwrap();
-    assert_eq!(l.key(Key::Enter), crate::model::Outcome::OpenBinds);
+    assert_eq!(l.key(Key::Enter), crate::state::outcome::Outcome::OpenBinds);
     l.open_binds(binds);
     fit(&mut l, &b);
     (l, b)
@@ -1430,7 +1430,7 @@ fn a_click_on_a_bind_tab_opens_it() {
     // Ring coordinates: one more than the drawn row and column.
     let click = hit(&l, &b, u16::try_from(x + 1).unwrap(), u16::try_from(y + 1).unwrap(), MID);
     assert_eq!(click, Some(Click::Tab(2)));
-    assert_eq!(l.click_tab(2), crate::model::Outcome::Redraw);
+    assert_eq!(l.click_tab(2), crate::state::outcome::Outcome::Redraw);
     assert_eq!(l.tools().unwrap().bind_tab(), 2);
     let list = list_text(&draw_in(&l, &b));
     assert!(list.iter().any(|t| t.contains("Close window")) && !list.iter().any(|t| t.contains("Open a terminal")), "{list:#?}");

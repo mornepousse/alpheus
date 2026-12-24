@@ -1,7 +1,7 @@
 //! Choosing's tests: Enter, a click and the wheel, and the clipboard history rows.
 
-use super::super::tests::{NOW, activate, choose, launcher, sources, typed, windows};
-use super::*;
+use super::launcher::{NOW, activate, choose, launcher, sources, typed, windows};
+use crate::state::launcher::*;
 use alpheus_launcher_kit::clipboard::history::MAX_PINS;
 use alpheus_launcher_kit::clipboard::history::clip_row::ClipRow;
 use std::time::{Duration, Instant};

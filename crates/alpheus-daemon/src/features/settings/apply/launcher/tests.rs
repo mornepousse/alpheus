@@ -7,7 +7,7 @@ use alpheus_common::temp_path::TempPath;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::launcher::launcher_config::read_config;
 use alpheus_config::launcher::skin_tone::SkinTone;
-use alpheus_launcher::queries::path_for as query_history_path;
+use alpheus_launcher::state::queries::path_for as query_history_path;
 
 /// A started settings state with no `launcher.toml` (its own config folder) and a state directory
 /// the saved file goes to.

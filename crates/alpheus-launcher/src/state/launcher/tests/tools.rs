@@ -1,7 +1,8 @@
 //! The Tools mode's tests: the letters, the tabs, the chips, the prepared facts and the binds level.
 
-use super::super::tests::{NOW, set_at, typed};
-use super::*;
+use super::launcher::{NOW, set_at, typed};
+use crate::state::launcher::*;
+use crate::tools::ToolAction;
 use crate::tools::{Bind, Binds, Panel};
 use std::time::{Duration, Instant};
 

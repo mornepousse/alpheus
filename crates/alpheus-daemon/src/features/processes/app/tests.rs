@@ -5,7 +5,7 @@ use super::*;
 use alpheus_base::testing::TempDir;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::matching::mode::Mode;
-use alpheus_launcher::model::Outcome;
+use alpheus_launcher::state::outcome::Outcome;
 use alpheus_launcher_kit::processes::proc_row::ProcRow;
 use alpheus_surface::keys::Key;
 use std::cell::RefCell;

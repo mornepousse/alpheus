@@ -2,11 +2,13 @@
 //! and never a line in `launcher-history`. Invented paths, a fake executor, stubs on a temporary `$PATH`.
 
 use crate::files::tests::rank::file;
-use crate::model::{Activation, FileAction, Launcher};
 use crate::run::argv::user_argv;
 use crate::run::done::Done;
 use crate::run::launch::Launch;
 use crate::run::perform::perform;
+use crate::state::activation::Activation;
+use crate::state::file_action::FileAction;
+use crate::state::launcher::Launcher;
 use alpheus_bar::launch::run::RunContext;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
@@ -202,7 +204,7 @@ fn type_and_enter(l: &mut Launcher, text: &str, fake: &FakeExecutor) -> Result<D
     let dirs = [bin.to_path_buf()];
     let ctx = Launch::new(RunContext { exec: fake, spawner: Spawner::Detached, path_dirs: &dirs }, None);
     match l.key(alpheus_surface::keys::Key::Enter) {
-        crate::model::Outcome::Activate(a) => perform(l, a, &ctx),
+        crate::state::outcome::Outcome::Activate(a) => perform(l, a, &ctx),
         o => panic!("not an activation: {o:?}"),
     }
 }
@@ -228,7 +230,7 @@ fn an_acted_query_is_recorded_and_an_esc_closed_one_is_not() {
     for c in "secret".chars() {
         l.key(alpheus_surface::keys::Key::Char(c));
     }
-    assert_eq!(l.key(alpheus_surface::keys::Key::Escape), crate::model::Outcome::Close);
+    assert_eq!(l.key(alpheus_surface::keys::Key::Escape), crate::state::outcome::Outcome::Close);
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "fo\n");
     // A launch that failed leaves nothing either.
     let mut l = recording(&path, 50);
@@ -237,7 +239,7 @@ fn an_acted_query_is_recorded_and_an_esc_closed_one_is_not() {
         l.key(alpheus_surface::keys::Key::Char(c));
     }
     let a = match l.key(alpheus_surface::keys::Key::Enter) {
-        crate::model::Outcome::Activate(a) => a,
+        crate::state::outcome::Outcome::Activate(a) => a,
         o => panic!("{o:?}"),
     };
     let ctx = Launch::new(RunContext { exec: &none, spawner: Spawner::Detached, path_dirs: &[] }, None);
@@ -324,7 +326,7 @@ fn launcher_history_still_holds_ids_only() {
         l.key(alpheus_surface::keys::Key::Char(c));
     }
     let a = match l.key(alpheus_surface::keys::Key::Enter) {
-        crate::model::Outcome::Activate(a) => a,
+        crate::state::outcome::Outcome::Activate(a) => a,
         o => panic!("{o:?}"),
     };
     perform(&mut l, a, &ctx).unwrap();

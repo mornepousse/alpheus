@@ -246,6 +246,3 @@ impl Launcher {
 fn symbol_hits(ranker: &mut Ranker, (history, now): (&History, u64), (rows, nerd): (u16, bool), text: &str) -> Vec<Hit> {
     ranker.rank_symbols(text, rows.into(), nerd, &history.symbol_frecency(now))
 }
-
-#[cfg(test)]
-mod tests;

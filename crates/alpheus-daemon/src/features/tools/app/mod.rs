@@ -34,7 +34,7 @@ use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::wallpaper::WallpaperConfig;
 use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, panels::quick_config::QuickConfig};
-use alpheus_launcher::model::Launcher;
+use alpheus_launcher::state::Launcher;
 use alpheus_launcher::tools::binds;
 use alpheus_launcher::tools::catalog::{
     BUILTINS, Builtin, BuiltinAction, Catalog, Clip, Context, Program, drives_native_night, known_builtin_states, night_reply,

@@ -1,5 +1,10 @@
 use super::*;
-use crate::model::{Activation, FileAction, Origin};
+use crate::matching::mode::Mode;
+use crate::matching::source::Source;
+use crate::state::activation::Activation;
+use crate::state::file_action::FileAction;
+use crate::state::origin::Origin;
+use crate::state::queries::keeps::keeps;
 use crate::tools::ToolAction;
 use alpheus_base::testing::TempDir;
 use std::os::unix::fs::PermissionsExt;

@@ -1,11 +1,13 @@
 //! An activation carried out: the program looked up, the command started through the executor, the use recorded.
 
 use crate::files::show::show_items;
-use crate::model::{Activation, FileAction, Launcher};
-use crate::queries::Queries;
 use crate::run::argv::{app_argv, shell_argv, tool_argv, user_argv};
 use crate::run::done::Done;
 use crate::run::launch::Launch;
+use crate::state::activation::Activation;
+use crate::state::file_action::FileAction;
+use crate::state::launcher::Launcher;
+use crate::state::queries::Queries;
 use crate::tools::ToolAction;
 use crate::tools::{BUILTINS, BuiltinAction, Choices, EntryKind};
 use alpheus_bar::launch::run::{failure, focus_argv, launch, spawn};

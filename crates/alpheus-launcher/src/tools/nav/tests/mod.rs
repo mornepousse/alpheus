@@ -1,7 +1,9 @@
 use super::*;
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
-use crate::model::{Activation, Launcher, Outcome};
+use crate::state::activation::Activation;
+use crate::state::launcher::Launcher;
+use crate::state::outcome::Outcome;
 use crate::tools::catalog::{Catalog, Context};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::usage::history::History;
@@ -520,7 +522,7 @@ fn enter_on_a_tool_with_choices_drills() {
     typed(&mut l, "generation");
     assert_eq!(selected_text(&l), "Generation");
     assert_eq!(l.key(Key::Enter), Outcome::Redraw);
-    assert_eq!((l.mode, l.origin), (Mode::Tools, crate::model::Origin::Apps), "origin unchanged");
+    assert_eq!((l.mode, l.origin), (Mode::Tools, crate::state::origin::Origin::Apps), "origin unchanged");
     assert_eq!(breadcrumb(&l), "Tools › Nix › Generation");
     assert_eq!(texts(&l), ["list", "diff"]);
     assert_eq!(l.key(Key::Backspace), Outcome::Redraw, "up to the category");
@@ -582,7 +584,7 @@ fn a_confirm_choice_from_all_asks_at_its_own_row() {
 #[test]
 fn drilling_from_a_flat_search_pushes_the_category_level() {
     for mut l in [tools(CFG), apps(CFG)] {
-        if l.origin == crate::model::Origin::Apps {
+        if l.origin == crate::state::origin::Origin::Apps {
             typed(&mut l, "/");
         }
         typed(&mut l, "generation");

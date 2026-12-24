@@ -43,7 +43,7 @@ impl Launcher {
         if self.recall.is_some() {
             return Some(self.apply_recall(k));
         }
-        if k == Key::CtrlR && self.origin == Origin::Apps && crate::queries::tab_keeps(self.mode) {
+        if k == Key::CtrlR && self.origin == Origin::Apps && crate::state::queries::keeps::tab_keeps(self.mode) {
             return Some(self.ctrl_r());
         }
         if self.action_list.is_some() {
@@ -236,7 +236,7 @@ impl Launcher {
     pub fn keeps_query(&self, a: &Activation) -> bool {
         self.queries_path.is_some()
             && !self.starts_with_prefix()
-            && crate::queries::keeps(
+            && crate::state::queries::keeps::keeps(
                 &self.query,
                 self.mode,
                 self.by_prefix,
@@ -278,7 +278,7 @@ impl Launcher {
         let count = r.shown().len();
         match k {
             // The filter is typed text too: it stops at the longest query kept.
-            Key::Char(c) if r.filter.len() + c.len_utf8() <= crate::queries::QUERY_MAX => {
+            Key::Char(c) if r.filter.len() + c.len_utf8() <= crate::state::queries::QUERY_MAX => {
                 r.filter.push(c);
                 r.selected = 0;
             }
@@ -323,6 +323,3 @@ impl Launcher {
         self.recall_pick()
     }
 }
-
-#[cfg(test)]
-mod tests;

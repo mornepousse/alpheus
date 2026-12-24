@@ -1,9 +1,10 @@
-use crate::model::{Activation, Launcher};
 use crate::run::argv::{app_argv, shell_argv, tool_argv};
 use crate::run::done::Done;
 use crate::run::launch::Launch;
 use crate::run::perform::perform;
 use crate::run::typing::type_recorded;
+use crate::state::activation::Activation;
+use crate::state::launcher::Launcher;
 use crate::tools::BUILTINS;
 use crate::tools::ToolAction;
 use alpheus_bar::launch::run::RunContext;
@@ -479,7 +480,7 @@ fn a_picked_symbol_is_recorded_by_its_symbol_only() {
     let mut l = launcher();
     typed_emoji(&mut l);
     let pick = |l: &mut Launcher, key| match l.key(key) {
-        crate::model::Outcome::Activate(a) => a,
+        crate::state::outcome::Outcome::Activate(a) => a,
         other => panic!("{other:?}"),
     };
     let enter = pick(&mut l, alpheus_surface::keys::Key::Enter);
@@ -520,7 +521,7 @@ fn symbols_launcher(config: LauncherConfig, query: &str) -> Launcher {
 
 fn activation(l: &mut Launcher, key: alpheus_surface::keys::Key) -> Activation {
     match l.key(key) {
-        crate::model::Outcome::Activate(a) => a,
+        crate::state::outcome::Outcome::Activate(a) => a,
         other => panic!("{other:?}"),
     }
 }
@@ -585,7 +586,7 @@ fn copy_empty_copies_nothing_from_a_symbol_row() {
         alpheus_surface::keys::Key::CtrlEnter,
         alpheus_surface::keys::Key::ShiftEnter,
     ] {
-        assert_eq!(l.key(k), crate::model::Outcome::Nothing, "{k:?}");
+        assert_eq!(l.key(k), crate::state::outcome::Outcome::Nothing, "{k:?}");
     }
 }
 
@@ -866,7 +867,7 @@ fn text_is_never_recorded_in_history_nor_shown_by_debug() {
 /// chip recorded under its key, neither the search's text nor the answer anywhere.
 #[test]
 fn typed_text_still_never_reaches_history_or_debug() {
-    use crate::model::Outcome;
+    use crate::state::outcome::Outcome;
     use alpheus_surface::keys::Key;
     let d = TempDir::new("run-chip-history");
     let h = d.join("launcher-history");

@@ -5,7 +5,7 @@ use super::loaded::Loaded;
 use super::preview_content::{PreviewContent, load};
 use super::preview_env::PreviewEnv;
 use super::started::Started;
-use crate::model::Launcher;
+use crate::state::launcher::Launcher;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
