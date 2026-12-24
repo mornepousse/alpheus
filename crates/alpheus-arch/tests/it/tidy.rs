@@ -40,6 +40,7 @@ const TIDY: &[&str] = &[
     "alpheus-daemon",
     "alpheus-launch",
     "alpheus-wifi-qr",
+    "alpheus-pinentry",
 ];
 
 /// The `.rs` files a tidied crate's `src/` may hold directly; the rest sit in a folder by role.
