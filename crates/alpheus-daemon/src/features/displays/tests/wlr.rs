@@ -1,6 +1,7 @@
 //! The tests of the pure parts of the output protocol file.
 
-use super::*;
+use crate::features::displays::wlr::{Pending, Unsendable, plan};
+use alpheus_displays::model::target::{KEEP, Target};
 
 fn on(name: &str, mode: usize) -> Target {
     Target { name: name.into(), state: Some((mode, 0, 0, 1.0, 0)) }

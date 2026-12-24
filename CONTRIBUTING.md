@@ -19,7 +19,7 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   has a neutral default.
 - **Guardrails hold.** alpheus handles no sleep or `dpms`, changes the
   compositor only through configurable commands, with three exceptions, each in
-  one file (`zwlr_output_configuration_v1` in `features/displays/wlr/mod.rs`, the
+  one file (`zwlr_output_configuration_v1` in `features/displays/wlr.rs`, the
   clipboard's own selection in `features/clipboard/control.rs` and the night light's
   gamma ramps in `features/auto/gamma/mod.rs`), never manages output
   power, and keeps nothing resident while unused. The guardrail tests are

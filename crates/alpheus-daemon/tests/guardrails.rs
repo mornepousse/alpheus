@@ -458,8 +458,8 @@ fn the_keywords_key_passes_but_the_keyword_command_does_not() {
 }
 
 /// The daemon only reads from the compositor, plus two writes: the workspace command, and output
-/// configurations (`zwlr_output_configuration_v1`), built and applied in `features/displays/wlr/mod.rs` only
-/// and sent only by `features/displays/app/mod.rs` (the controller's one-in-flight, last-screen and cap rules);
+/// configurations (`zwlr_output_configuration_v1`), built and applied in `features/displays/wlr.rs` only
+/// and sent only by `features/displays/app.rs` (the controller's one-in-flight, last-screen and cap rules);
 /// never output power management, never dpms (see "alpheus never handles sleep or the screens' power" in `docs/decisions.md`). A third write is the
 /// clipboard's own selection, set in `features/clipboard/control.rs` only (see "One file names the clipboard protocol, and only it sets the
 /// selection" in `docs/decisions.md`): the
@@ -485,7 +485,7 @@ fn the_daemon_only_reads_from_the_compositor() {
         }
         // Only the glue sends one, so none bypasses the controller.
         if t.contains("wlr.send(") {
-            assert_eq!(name, "features/displays/app/mod.rs", "an output configuration sent outside the displays glue");
+            assert_eq!(name, "features/displays/app.rs", "an output configuration sent outside the displays glue");
         }
     }
 }
@@ -515,7 +515,7 @@ fn the_displays_are_restored_before_the_app_is_dropped() {
 }
 
 /// The only file that speaks `zwlr_output_manager_v1`.
-const OUTPUTS_PROTOCOL_FILE: &str = "features/displays/wlr/mod.rs";
+const OUTPUTS_PROTOCOL_FILE: &str = "features/displays/wlr.rs";
 
 /// What builds or applies an output configuration. `.apply()` with nothing inside: `Bar::apply` takes a message.
 const OUTPUT_WRITES: [&str; 4] = ["zwlr_output_configuration", "ZwlrOutputConfiguration", "create_configuration", ".apply()"];
@@ -1189,7 +1189,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The displays' one DeadlineTimer: the hotplug debounce (500 ms after a
         // change of screens), the watchdog (5 s, while a configuration waits for its answer) or the
         // trial (15 s), armed only while one of them is pending.
-        ("features/displays/app/mod.rs", "Timer::", 1),
+        ("features/displays/app.rs", "Timer::", 1),
         // The timed do-not-disturb's end, built in `DndApp::new`: armed only while a timed do-not-disturb is on.
         ("features/dnd/app/mod.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
@@ -1199,7 +1199,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
         // the compositor's answer (the watchdog: 5 s at most), removed with the answer.
-        ("features/displays/app/mod.rs", "Generic::new", 1),
+        ("features/displays/app.rs", "Generic::new", 1),
         // A dmenu client's hang-up watch: only while its menu is open.
         ("features/launcher/host/mod.rs", "Generic::new", 1),
         // Open folder's `gdbus` pidfd: only until that `gdbus` ends (D-Bus's default timeout plus 2 s), removed with its answer.
@@ -4390,7 +4390,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
             "needs {program}",
             "a dim Tools row's reason, drawn in the box (the user's own screen), never logged",
         ),
-        ("features/displays/app/mod.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
+        ("features/displays/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("alpheus-sources/sound/pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         (
             "alpheus-session-bus/codec/values.rs",

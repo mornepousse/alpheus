@@ -4,3 +4,6 @@
 pub mod app;
 pub mod wlr;
 pub(crate) use app::{Out, OutputsApp};
+
+#[cfg(test)]
+mod tests;

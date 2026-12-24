@@ -28,6 +28,9 @@ const LOG_MODES: &str = "displays: a head has more than 256 modes; the rest are 
 #[derive(Debug)]
 pub(crate) struct ModeData(Mutex<HeadMode>);
 
+/// The largest scale sent (the protocols' compositors stay far below).
+const MAX_SCALE: f64 = 10.0;
+
 impl Default for ModeData {
     fn default() -> Self {
         ModeData(Mutex::new(HeadMode { width: 0, height: 0, mhz: 0, preferred: false }))
@@ -38,15 +41,6 @@ impl ModeData {
     fn update(&self, f: impl FnOnce(&mut HeadMode)) {
         f(&mut self.0.lock().unwrap_or_else(|e| e.into_inner()));
     }
-}
-
-fn mode_of(p: &ZwlrOutputModeV1) -> HeadMode {
-    p.data::<ModeData>().map(|d| d.0.lock().unwrap_or_else(|e| e.into_inner()).clone()).unwrap_or(HeadMode {
-        width: 0,
-        height: 0,
-        mhz: 0,
-        preferred: false,
-    })
 }
 
 /// A head as announced so far; its `modes` field is filled at `done`.
@@ -84,6 +78,20 @@ pub(crate) struct Pending<C> {
     slot: Option<(u64, C)>,
 }
 
+/// A configuration the compositor would refuse with a protocol error (which ends the bar's
+/// connection) or that names a head of no `done`: not sent.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Unsendable;
+
+fn mode_of(p: &ZwlrOutputModeV1) -> HeadMode {
+    p.data::<ModeData>().map(|d| d.0.lock().unwrap_or_else(|e| e.into_inner()).clone()).unwrap_or(HeadMode {
+        width: 0,
+        height: 0,
+        mhz: 0,
+        preferred: false,
+    })
+}
+
 impl<C> Default for Pending<C> {
     fn default() -> Self {
         Pending { slot: None }
@@ -106,11 +114,6 @@ impl<C: PartialEq> Pending<C> {
         self.slot.take_if(|(g, _)| Some(*g) != flight).map(|(_, c)| c)
     }
 }
-
-/// A configuration the compositor would refuse with a protocol error (which ends the bar's
-/// connection) or that names a head of no `done`: not sent.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Unsendable;
 
 impl Wlr {
     /// Binds the manager (versions 1 to 4); None when the compositor has none.
@@ -205,9 +208,6 @@ pub(crate) fn plan(shown: &[(&str, usize)], targets: &[Target]) -> Result<Vec<us
     }
     Ok(out)
 }
-
-/// The largest scale sent (the protocols' compositors stay far below).
-const MAX_SCALE: f64 = 10.0;
 
 /// A finite scale whose `wl_fixed` (`(scale * 256) as i32`, as the scanner sends it) is positive,
 /// at most `MAX_SCALE`.
@@ -378,6 +378,3 @@ impl Dispatch<ZwlrOutputConfigurationHeadV1, ()> for App {
     ) {
     }
 }
-
-#[cfg(test)]
-mod tests;

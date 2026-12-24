@@ -59,7 +59,7 @@ outright read the comments too — and fails on a forbidden pattern.
    `the_source_never_talks_to_the_compositor_or_the_displays_directly`), and no output power
    management appears (`output_power_management_never_appears`).
 2. **The compositor is only read,** with three exceptions, each confined to one file: the screens'
-   layout (`zwlr_output_configuration_v1`, `features/displays/wlr/mod.rs`), the clipboard's own selection
+   layout (`zwlr_output_configuration_v1`, `features/displays/wlr.rs`), the clipboard's own selection
    (`set_selection`, `features/clipboard/control.rs`) and the night light's gamma ramps
    (`zwlr_gamma_control_v1`, `features/auto/gamma/mod.rs`). Anything else that changes the compositor (a
    workspace switch on a click) runs a configured external command through the executor, see

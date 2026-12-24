@@ -56,14 +56,6 @@ pub(crate) enum Out {
     Applied(Vec<String>),
 }
 
-/// The profiles accepted so far, handed over once.
-fn taken(applied: &mut Vec<String>) -> Out {
-    match applied.is_empty() {
-        true => Out::Nothing,
-        false => Out::Applied(std::mem::take(applied)),
-    }
-}
-
 /// The output manager, its controller and their timer; on the app only with `displays` in
 /// `modules` and a compositor that has the manager.
 pub(crate) struct OutputsApp {
@@ -80,6 +72,37 @@ pub(crate) struct OutputsApp {
     client: TryClient,
     /// The profiles the compositor accepted, waiting for `applied` to hand them to the hooks.
     applied: Vec<String>,
+}
+
+/// The client of the try in flight, and the watch on its hang-up (edge-triggered, as the
+/// dmenu client's: a client that half-closed would stay readable). At most one. The watch exists
+/// only while the client waits for the compositor's answer (the watchdog's 5 s at most).
+#[derive(Default)]
+pub(crate) struct TryClient {
+    pending: Option<Pending>,
+    watch: Option<(LoopHandle<'static, App>, RegistrationToken)>,
+}
+
+/// The fingerprint of the invalid displays.toml last logged: one line per change of the file.
+#[derive(Debug, Default)]
+pub(crate) struct InvalidFile {
+    last: Option<u64>,
+}
+
+/// The DisplayLink flag of each head, read once per new head name (`is_displaylink` is
+/// injected for the tests).
+#[derive(Debug, Default)]
+pub(crate) struct DisplayLinks {
+    /// The heads of the last `done`, with their flag.
+    known: Vec<(String, bool)>,
+}
+
+/// The profiles accepted so far, handed over once.
+pub(super) fn taken(applied: &mut Vec<String>) -> Out {
+    match applied.is_empty() {
+        true => Out::Nothing,
+        false => Out::Applied(std::mem::take(applied)),
+    }
 }
 
 impl OutputsApp {
@@ -224,7 +247,7 @@ impl OutputsApp {
 
 /// A displays verb behind the error boundary of the other verbs: a panic (a hostile body, a
 /// bug) answers `internal error` and never takes the bar down.
-fn verb_guarded(f: impl FnOnce() -> Option<Reply>) -> Option<Reply> {
+pub(super) fn verb_guarded(f: impl FnOnce() -> Option<Reply>) -> Option<Reply> {
     // `guarded` gives None when `f` panicked; otherwise the verb's own reply, which is itself an
     // `Option` (None: a try whose client waits), hence the double layer.
     match guarded("displays verb", f) {
@@ -262,7 +285,7 @@ pub(crate) fn execute(
 }
 
 /// A try's answer on the socket.
-fn try_reply(answer: Result<(), &'static str>) -> Reply {
+pub(super) fn try_reply(answer: Result<(), &'static str>) -> Reply {
     match answer {
         Ok(()) => Reply::Done,
         Err(e) => Reply::Error(e.into()),
@@ -314,18 +337,9 @@ pub(crate) fn unavailable(module_on: bool) -> Reply {
     Reply::Error(why.into())
 }
 
-/// The client of the try in flight, and the watch on its hang-up (edge-triggered, as the
-/// dmenu client's: a client that half-closed would stay readable). At most one. The watch exists
-/// only while the client waits for the compositor's answer (the watchdog's 5 s at most).
-#[derive(Default)]
-pub(crate) struct TryClient {
-    pending: Option<Pending>,
-    watch: Option<(LoopHandle<'static, App>, RegistrationToken)>,
-}
-
 impl TryClient {
     #[cfg(test)]
-    fn waiting(&self) -> bool {
+    pub(super) fn waiting(&self) -> bool {
         self.pending.is_some()
     }
 
@@ -398,7 +412,7 @@ pub(crate) fn read_profiles(path: &Path) -> (Vec<Profile>, Option<u64>) {
 }
 
 /// `read_profiles`; `release` runs after a parse of more than `RELEASE_AFTER` bytes.
-fn read_profiles_with(path: &Path, release: &mut dyn FnMut()) -> (Vec<Profile>, Option<u64>) {
+pub(super) fn read_profiles_with(path: &Path, release: &mut dyn FnMut()) -> (Vec<Profile>, Option<u64>) {
     match read_regular(path) {
         Ok(text) => {
             let read = match profiles::parse(&text) {
@@ -429,12 +443,6 @@ fn read_regular(path: &Path) -> std::io::Result<String> {
     let mut text = String::new();
     file.take(MAX_FILE).read_to_string(&mut text)?;
     Ok(text)
-}
-
-/// The fingerprint of the invalid displays.toml last logged: one line per change of the file.
-#[derive(Debug, Default)]
-pub(crate) struct InvalidFile {
-    last: Option<u64>,
 }
 
 impl InvalidFile {
@@ -485,14 +493,6 @@ fn connector_of(entry: &str) -> Option<&str> {
     Some(connector)
 }
 
-/// The DisplayLink flag of each head, read once per new head name (`is_displaylink` is
-/// injected for the tests).
-#[derive(Debug, Default)]
-pub(crate) struct DisplayLinks {
-    /// The heads of the last `done`, with their flag.
-    known: Vec<(String, bool)>,
-}
-
 impl DisplayLinks {
     /// Sets `displaylink` on every head; only a name not in the last `done` is read.
     pub(crate) fn mark(&mut self, heads: &mut [Head], mut read: impl FnMut(&str) -> bool) {
@@ -507,6 +507,3 @@ impl DisplayLinks {
         self.known = known;
     }
 }
-
-#[cfg(test)]
-mod tests;

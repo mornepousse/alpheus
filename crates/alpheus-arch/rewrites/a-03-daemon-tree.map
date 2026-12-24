@@ -4,6 +4,10 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/displays/: `app/` and `wlr/` each held one module and its tests; they are `app.rs` and `wlr.rs`, their tests
+# `tests/app.rs` and `tests/wlr.rs`.
+features/displays/app/mod.rs => features/displays/app.rs
+features/displays/wlr/mod.rs => features/displays/wlr.rs
 # features/hooks/: the model is cut by type (`hook_id.rs`, `event.rs`, `capture_kind.rs`, `bt_change.rs`, `fire.rs`,
 # `verdict.rs`, and the variables in `vars.rs`), `Hooks` stays in `mod.rs`; `app/` is `app.rs`; the tests are `tests/hooks.rs`
 # and `tests/app.rs`. The no-panic list names every piece; the older pair scoped to the test file's old path is repeated.

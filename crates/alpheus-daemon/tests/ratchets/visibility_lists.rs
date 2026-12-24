@@ -150,7 +150,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/clipboard/control.rs", 6),
     ("crates/alpheus-daemon/src/features/clipboard/device/mod.rs", 1),
     ("crates/alpheus-launcher-kit/src/clipboard/history/clip_row.rs", 5),
-    ("crates/alpheus-daemon/src/features/displays/app/mod.rs", 1),
+    ("crates/alpheus-daemon/src/features/displays/app.rs", 1),
     ("crates/alpheus-displays/src/model/head.rs", 13),
     ("crates/alpheus-displays/src/model/head_mode.rs", 4),
     ("crates/alpheus-displays/src/model/target.rs", 2),

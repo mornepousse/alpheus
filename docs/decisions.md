@@ -983,7 +983,7 @@ A profile's name is the user's own word and may be logged (`displays: profile "<
 a screen's identity is device data and never is, and an invalid `displays.toml` is logged as one fixed line
 with no error text, because the error may quote a screen's identity.
 
-Date: 2026-10-30 · Source: tests `an_invalid_displays_toml_is_logged_once_per_change` and `a_profile_that_does_not_resolve_names_itself`; the comment on `LOG_INVALID_FILE` in `features/displays/app/mod.rs`
+Date: 2026-10-30 · Source: tests `an_invalid_displays_toml_is_logged_once_per_change` and `a_profile_that_does_not_resolve_names_itself`; the comment on `LOG_INVALID_FILE` in `features/displays/app.rs`
 
 ### The Tools menu reaches the clipboard, the shield and the diagnostics tab through one file
 
@@ -1583,7 +1583,7 @@ idle handling stays with the idle daemon (hypridle, swayidle) that the user alre
 write to the compositor is the screens' layout through the output protocol, which carries no power
 state.
 
-Date: 2026-10-02 · Source: docs/SCOPE.md, "Non-negotiable guardrails" (amended 2026-10-30 when the displays were added); `features/displays/wlr/mod.rs`
+Date: 2026-10-02 · Source: docs/SCOPE.md, "Non-negotiable guardrails" (amended 2026-10-30 when the displays were added); `features/displays/wlr.rs`
 
 ### The control center's session actions use bar.toml's [quick] commands
 

@@ -1,9 +1,23 @@
 //! Tests of the displays' wiring: the DRM directory, `displays.toml` reading, the verbs against a
 //! controller with a fake sender, and the waiting client. No Wayland and no real `/sys`.
 
-use super::*;
+use crate::features::displays::app::{
+    DisplayLinks, InvalidFile, Out, TryClient, execute, is_displaylink, read_profiles, read_profiles_with, taken, try_reply, unavailable,
+    verb, verb_guarded,
+};
+use crate::shell::socket::Pending;
+use alpheus_common::displays::wire::{Snapshot, Status};
+use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::temp_path::TempPath;
+use alpheus_displays::control::action::Action;
+use alpheus_displays::control::controller::Controller;
+use alpheus_displays::control::event::Event;
+use alpheus_displays::model::head::Head;
+use alpheus_displays::model::target::Target;
+use std::io::Read;
 use std::os::unix::fs::symlink;
+use std::path::Path;
+use std::time::Instant;
 
 /// A sysfs-shaped tree: the connector's `device` links to its card, whose `device/driver`
 /// names the driver.

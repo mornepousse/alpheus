@@ -8,7 +8,7 @@ use std::path::Path;
 /// manager can fire it in a unit test, so this reads the source.
 #[test]
 fn the_displays_tick_marks_the_timer_fired_first() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/displays/app/mod.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/displays/app.rs")).unwrap();
     let at = text.find("pub(crate) fn tick(").expect("the tick is a method of the output manager's leaf");
     let body = &text[at..];
     let body = &body[..body.find("\n    }\n").expect("the callback's end")];
