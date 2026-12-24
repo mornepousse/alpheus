@@ -14,7 +14,7 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use super::tzset;
+use super::wall_clock::tzset;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LocalTime {
@@ -35,6 +35,12 @@ pub const MONTHS: [&str; 12] =
     ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 pub const SHORT_MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DIRECTIVES: &str = "aAedbBmYHMS%";
+
+/// Minutes in a day: a local stamp (`local_minutes`) over it is its day.
+pub const DAY_MINUTES: u32 = 24 * 60;
+
+/// Margin past the boundary: we never wake up a hair early.
+pub const MARGIN: Duration = Duration::from_millis(20);
 
 impl LocalTime {
     /// Now, and the nanoseconds elapsed in the current second (to time the
@@ -87,9 +93,6 @@ pub fn utc_offset_minutes(secs: i64) -> i32 {
     }
     i32::try_from(tm.tm_gmtoff / 60).unwrap_or(0)
 }
-
-/// Minutes in a day: a local stamp (`local_minutes`) over it is its day.
-pub const DAY_MINUTES: u32 = 24 * 60;
 
 /// Days from 1970-01-01 to `year`-`month`-`day` in the proleptic Gregorian calendar (H. Hinnant's
 /// `days_from_civil`); negative before 1970.
@@ -175,9 +178,6 @@ pub fn has_seconds(fmt: &str) -> bool {
     fmt.contains("%S")
 }
 
-/// Margin past the boundary: we never wake up a hair early.
-pub const MARGIN: Duration = Duration::from_millis(20);
-
 /// Delay until the next display change, based on the current second (0-59)
 /// and the nanoseconds elapsed in that second.
 pub fn next_tick(second: u8, nanos: u32, seconds: bool) -> Duration {
@@ -188,6 +188,3 @@ pub fn next_tick(second: u8, nanos: u32, seconds: bool) -> Duration {
     let seconds_left = 59 - u64::from(second.min(59));
     Duration::from_secs(seconds_left) + rest_of_second + MARGIN
 }
-
-#[cfg(test)]
-mod tests;

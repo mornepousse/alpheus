@@ -10,7 +10,7 @@
 //! docs/decisions.md ("The do-not-disturb detail marks and opens by the current state").
 
 use crate::launcher_ipc::{DndEnd, DndVerb, Request};
-use crate::local_time::next_local;
+use crate::local_time::wall_clock::next_local;
 
 /// One entry of the detail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

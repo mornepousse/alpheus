@@ -1,5 +1,6 @@
 //! The clock's tests: the civil calendar, the zone, the directives and the minute tick.
-use super::*;
+use crate::local_time::clock::*;
+use std::time::Duration;
 
 /// Sunday, October 4, 2026, 14:05:09.
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };

@@ -497,7 +497,7 @@ fn home_dashboard_without_keep_awake() {
 fn a_timed_dnd_tile_reads_until() {
     let mut a = ready_app();
     let wall = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
-    let at = alpheus_common::local_time::next_local(9, 30, wall).unwrap();
+    let at = alpheus_common::local_time::wall_clock::next_local(9, 30, wall).unwrap();
     a.data.dnd = Loadable::Ready(crate::backends::DndState { on: true, until: Some(at) });
     for (w, h, name) in [(87, 26, "home_dashboard_dnd_until_87x26"), (120, 36, "home_dashboard_dnd_until_120x36")] {
         let rows = draw_at(&a, w, h, Some(T)).0;

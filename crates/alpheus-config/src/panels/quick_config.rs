@@ -55,7 +55,7 @@ pub struct QuickConfig {
 impl QuickConfig {
     /// `dnd_until` as `(hour, minute)`; 8:00 for a text `check_quick` would have refused.
     pub fn dnd_until_hm(&self) -> (u32, u32) {
-        alpheus_common::local_time::parse_clock(&self.dnd_until).unwrap_or((8, 0))
+        alpheus_common::local_time::wall_clock::parse_clock(&self.dnd_until).unwrap_or((8, 0))
     }
 
     /// Whether any session entry (lock, logout, reboot, power off) has a command: the power button
@@ -121,7 +121,7 @@ pub(crate) fn check_quick(q: &QuickConfig) -> Result<(), String> {
             return Err(format!("{key}: an argument holds a NUL"));
         }
     }
-    if alpheus_common::local_time::parse_clock(&q.dnd_until).is_none() {
+    if alpheus_common::local_time::wall_clock::parse_clock(&q.dnd_until).is_none() {
         return Err(format!("quick.dnd_until: expected a local time HH:MM (0:00 to 23:59), not {:?}", q.dnd_until));
     }
     for (key, t) in [("quick.keep_awake", &q.keep_awake), ("quick.night_light", &q.night_light)] {

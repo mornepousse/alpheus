@@ -13,7 +13,7 @@
 
 use super::{BResult, BackendError, exec_error};
 use crate::exec::Executor;
-use crate::local_time::parse_clock;
+use crate::local_time::wall_clock::parse_clock;
 use crate::power_menu::{PowerConfig, check_power};
 use crate::scope;
 use crate::toggle_state::state_form;
