@@ -61,8 +61,8 @@ impl App {
                     let Some(sh) = self.shield.as_mut() else { return };
                     sh.sync_timer(self.loop_handle.as_ref(), |app: &mut App, now| {
                         let quick = app.popup.quick().is_some();
-                        let out = app.shield.as_mut().map(|sh| sh.tick(quick, now));
-                        out.into_iter().for_each(|out| app.map_shield(out));
+                        let Some(out) = app.shield.as_mut().map(|sh| sh.tick(quick, now)) else { return };
+                        app.map_shield(out);
                     });
                 }
                 Step::Auto(edge) => {

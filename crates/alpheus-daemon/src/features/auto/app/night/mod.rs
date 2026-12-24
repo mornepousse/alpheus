@@ -164,7 +164,9 @@ impl AutoApp {
         match (self.night_move(want), want) {
             (NightMove::Bind, Some(cfg)) => {
                 self.night = gamma.map(|mut gamma| {
-                    outputs.iter().for_each(|o| gamma.output_added(o, qh));
+                    for o in outputs {
+                        gamma.output_added(o, qh);
+                    }
                     NightApp { plan: NightPlan::new(cfg.clone()), gamma, cfg: cfg.clone() }
                 });
             }

@@ -119,7 +119,9 @@ impl AutoApp {
     /// ended: the machine is told, and judges the uplink again with Shield's state now.
     pub(crate) fn shield_moved(&mut self, edge: Option<bool>, state: Option<bool>) -> Vec<Order> {
         let Some(shield) = self.shield.as_mut() else { return Vec::new() };
-        edge.into_iter().for_each(|on| shield.edge(on));
+        if let Some(on) = edge {
+            shield.edge(on);
+        }
         shield.shield_state(state).map(Order::Shield).into_iter().collect()
     }
 

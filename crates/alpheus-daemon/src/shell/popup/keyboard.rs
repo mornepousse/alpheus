@@ -75,15 +75,17 @@ impl App {
         match key_to(self.launcher_is_open(), self.notes_is_open(), self.popup.grabbing()) {
             KeyTo::Launcher => {
                 let out = self.launcher_guarded("key", move |app| app.launcher_key(event));
-                out.into_iter().for_each(|out| self.map_launcher(out));
+                if let Some(out) = out {
+                    self.map_launcher(out);
+                }
             }
             KeyTo::Notes => {
                 let (repeat, mods) = (self.popup.keyboard().repeat(), self.popup.keyboard().mods());
                 let out = self.notes_guarded("key", move |app| app.notes.key(event, repeat, mods));
-                out.into_iter().for_each(|out| {
+                if let Some(out) = out {
                     self.notes.sync_timer(self.loop_handle.as_ref());
                     self.notes_outcome(out);
-                });
+                }
             }
             KeyTo::Popup => {
                 if let Some(k) = popup_key_of(&event, self.popup.keyboard().mods(), self.popup.power_shown()) {

@@ -41,7 +41,9 @@ pub(crate) fn start(state: &mut App, handle: &LoopHandle<'static, App>) {
     let watch = watch.and_then(|w| attach(handle, w));
     state.theme.watch = watch;
     let out = state.shield.as_mut().map(|s| s.start());
-    out.into_iter().for_each(|out| state.map_shield(out));
+    if let Some(out) = out {
+        state.map_shield(out);
+    }
 }
 
 /// The loop source for the instance, when either target is armed.
@@ -83,7 +85,9 @@ impl App {
         if batch.shield {
             let quick = self.popup.quick().is_some();
             let out = self.shield.as_mut().map(|s| s.readable(quick, std::time::Instant::now()).1);
-            out.into_iter().for_each(|out| self.map_shield(out));
+            if let Some(out) = out {
+                self.map_shield(out);
+            }
         }
     }
 

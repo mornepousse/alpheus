@@ -432,6 +432,7 @@ pub(crate) fn clock_source(handle: &LoopHandle<'static, App>, seconds: bool) -> 
 /// The loop's own sources: the mail channel and the resources timer when shown (the clock is armed
 /// by `run`, in `SettingsApp::clock`). False: one was refused (logged).
 fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<Mail>, plan: &Plan) -> bool {
+    use crate::shell::guard::guarded;
     // Each callback (channel, clock) only raises the `dirty` flag (see `DeferredRedraw`): neither one draws. A burst of several
     // messages (e.g. niri, which sends several at once) handled in the same `dispatch()` pass thus redraws only once, after the
     // `while` loop, instead of once per message. A `Msg::Compositor` among them also raises `WindowsFeed`'s flag, fed to an open
@@ -449,13 +450,13 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         }
         channel::Event::Msg(Mail::Shield(m)) => {
             let (watched, quick) = (state.theme.watch.as_ref().is_some_and(|w| w.shield_armed()), state.popup.quick().is_some());
-            let out = state.shield.as_mut().map(|s| s.mail(m, watched, quick, std::time::Instant::now()));
-            out.into_iter().for_each(|out| state.map_shield(out));
+            let Some(out) = state.shield.as_mut().map(|s| s.mail(m, watched, quick, std::time::Instant::now())) else { return };
+            state.map_shield(out);
         }
         channel::Event::Msg(Mail::Capture(m)) => state.capture_mail(m),
         channel::Event::Msg(Mail::Wallpaper(m)) => {
-            let out = crate::shell::guard::guarded("mail", || state.wallpaper.mail(m, &state.shm, state.exec.as_ref()));
-            out.into_iter().for_each(|out| state.map_wallpaper(out));
+            let Some(out) = guarded("mail", || state.wallpaper.mail(m, &state.shm, state.exec.as_ref())) else { return };
+            state.map_wallpaper(out);
         }
         channel::Event::Msg(Mail::Stop) | channel::Event::Closed => state.stop = true,
     });

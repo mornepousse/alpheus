@@ -537,7 +537,9 @@ impl App {
             return;
         };
         for (what, why) in [("wifi", &due.wifi_failed), ("vpn", &due.vpn_failed)] {
-            why.iter().for_each(|why| log(&format!("quick: {what} connection failed ({why})")));
+            if let Some(why) = why {
+                log(&format!("quick: {what} connection failed ({why})"));
+            }
         }
         // A Bluetooth call's deadline: its pairing cancelled, its answer forgotten, `failed`.
         for line in &due.bt_logs {

@@ -38,7 +38,9 @@ impl PointerHandler for App {
             match id {
                 SurfaceId::Launcher => {
                     let out = self.launcher_guarded("pointer", |app| app.launcher_pointer(conn, ev));
-                    out.into_iter().for_each(|out| self.map_launcher(out));
+                    if let Some(out) = out {
+                        self.map_launcher(out);
+                    }
                     continue;
                 }
                 SurfaceId::Notes => {

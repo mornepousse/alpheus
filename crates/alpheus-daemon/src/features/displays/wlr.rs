@@ -224,14 +224,8 @@ fn release_mode(p: &ZwlrOutputModeV1) {
 }
 
 impl Dispatch<ZwlrOutputManagerV1, ()> for App {
-    fn event(
-        state: &mut App,
-        _: &ZwlrOutputManagerV1,
-        event: zwlr_output_manager_v1::Event,
-        (): &(),
-        _: &Connection,
-        _: &QueueHandle<App>,
-    ) {
+    #[expect(clippy::ignored_unit_patterns, reason = "`()` would wrap this glue signature over lines a ratchet reads one by one")]
+    fn event(state: &mut App, _: &ZwlrOutputManagerV1, event: zwlr_output_manager_v1::Event, _: &(), _: &Connection, _: &QueueHandle<App>) {
         let Some(wlr) = state.displays.as_mut().map(|d| &mut d.wlr) else { return };
         match event {
             zwlr_output_manager_v1::Event::Head { head } => wlr.heads.push(LiveHead {
@@ -257,7 +251,9 @@ impl Dispatch<ZwlrOutputManagerV1, ()> for App {
             zwlr_output_manager_v1::Event::Done { serial } => {
                 let heads = wlr.done(serial);
                 let out = state.displays.as_mut().map(|d| d.done(heads, &state.qh, std::time::Instant::now()));
-                out.into_iter().for_each(|out| state.map_displays(out));
+                if let Some(out) = out {
+                    state.map_displays(out);
+                }
             }
             // The compositor stops the manager: nothing more comes, nothing is sent.
             zwlr_output_manager_v1::Event::Finished => {
@@ -365,7 +361,9 @@ impl Dispatch<ZwlrOutputConfigurationV1, u64> for App {
         }
         proxy.destroy();
         let out = state.displays.as_mut().map(|d| d.event(answer, &state.qh, std::time::Instant::now()));
-        out.into_iter().for_each(|out| state.map_displays(out));
+        if let Some(out) = out {
+            state.map_displays(out);
+        }
     }
 }
 

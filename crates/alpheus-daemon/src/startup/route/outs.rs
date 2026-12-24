@@ -71,17 +71,23 @@ impl App {
                 QuickOut::Nothing => QuickOut::Nothing,
                 QuickOut::Open { watched, panel_open, open } => {
                     let fresh = self.shield.as_mut().map(|s| s.before_panel(watched, panel_open, now));
-                    fresh.into_iter().for_each(|said| self.map_shield(said));
+                    if let Some(said) = fresh {
+                        self.map_shield(said);
+                    }
                     self.quick_open(open)
                 }
                 QuickOut::Shield(ask, before) => {
                     let said = self.shield.as_mut().map(|s| s.ask(ask, before, now));
-                    said.into_iter().for_each(|said| self.map_shield(said));
+                    if let Some(said) = said {
+                        self.map_shield(said);
+                    }
                     QuickOut::after_shield(before, self.bar.shield)
                 }
                 QuickOut::FailedDue => {
                     let said = self.shield.as_mut().map(|s| s.failed_due(now));
-                    said.into_iter().for_each(|said| self.map_shield(said));
+                    if let Some(said) = said {
+                        self.map_shield(said);
+                    }
                     QuickOut::Nothing
                 }
                 QuickOut::Forget => {
@@ -98,7 +104,9 @@ impl App {
                 }
                 QuickOut::ReadWanted => {
                     let said = self.shield.as_mut().map(|s| s.panel_wants_read(true));
-                    said.into_iter().for_each(|said| self.map_shield(said));
+                    if let Some(said) = said {
+                        self.map_shield(said);
+                    }
                     QuickOut::Nothing
                 }
             };
@@ -113,7 +121,9 @@ impl App {
         let picked = self.shield.as_mut().map(|s| s.picked(&ids, reply, Instant::now()));
         let (answer, out) = picked.unwrap_or_else(|| (ShieldApp::picked_off(), ShieldOut::default()));
         self.map_shield(out);
-        pending.into_iter().for_each(|p| p.reply(&answer));
+        if let Some(p) = pending {
+            p.reply(&answer);
+        }
     }
 
     /// What a change of what is shown asked: the bar is redrawn after this pass, the open popup is
@@ -317,7 +327,9 @@ impl App {
             });
         }
         if let DisplaysOut::Applied(names) = out {
-            names.iter().for_each(|name| self.hooks_displays(name));
+            for name in &names {
+                self.hooks_displays(name);
+            }
         }
     }
 
