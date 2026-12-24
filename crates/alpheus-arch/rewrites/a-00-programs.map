@@ -3,6 +3,18 @@
 # re-export keeps an old path: a caller names the file that owns the item.
 # This file's name sorts before `a-03-daemon-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# alpheus-wifi-qr: `card/` holds what is shown (`code.rs`, and the driver `qr/mod.rs` with the program around it,
+# `qr/app.rs`, a child that sets the driver's turn), `network/` what is read (`key_mgmt.rs`, `refusal.rs`, `profile.rs`,
+# `payload.rs`, `nm.rs`). The guards that pinned a type, a function or a count to `app/mod.rs`, `nm/mod.rs` and
+# `payload/mod.rs` pin it to the file that holds it now: same needles, same assertions. `Qr` and its `Drop` are read in
+# `card/qr/mod.rs`; `run`, `begin` and the one `Timer::` in `card/qr/app.rs`.
+[crates/alpheus-daemon/tests/guardrails_wifi_qr.rs]
+("alpheus-wifi-qr/payload/mod.rs", "pub struct Profile") => ("alpheus-wifi-qr/network/profile.rs", "pub struct Profile")
+alpheus-wifi-qr/nm/mod.rs => alpheus-wifi-qr/network/nm.rs
+alpheus-wifi-qr/app/mod.rs => alpheus-wifi-qr/card/qr/mod.rs
+alpheus-wifi-qr/app/mod.rs => alpheus-wifi-qr/card/qr/app.rs
+name.ends_with("/app/mod.rs") => name.ends_with("/card/qr/app.rs")
+[]
 # alpheus-launch: `lib.rs` keeps the exit codes; what was typed is `args/` (`end_arg.rs`, `invocation.rs`, `options.rs`,
 # `parse.rs`, `timer.rs`, `usage.rs`), the request sent and its answer `client/` (`client_error.rs` with `exchange`,
 # `run.rs`, `reply.rs`, `too_old.rs`). Two measures of the daemon call `exchange` by its path.

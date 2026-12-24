@@ -168,10 +168,10 @@ fn attributes_of<'a>(code: &'a str, decl: &str) -> &'a str {
 fn nothing_that_holds_the_secret_derives_debug() {
     let files = qr_files();
     for (name, decl) in [
-        ("alpheus-wifi-qr/payload/mod.rs", "pub struct Profile"),
-        ("alpheus-wifi-qr/nm/mod.rs", "pub enum Read"),
+        ("alpheus-wifi-qr/network/profile.rs", "pub struct Profile"),
+        ("alpheus-wifi-qr/network/nm.rs", "pub enum Read"),
         ("alpheus-card/card/picture/mod.rs", "pub struct Picture"),
-        ("alpheus-wifi-qr/app/mod.rs", "pub struct Qr"),
+        ("alpheus-wifi-qr/card/qr/mod.rs", "pub struct Qr"),
         ("alpheus-common/secret/buffer/mod.rs", "pub struct Secret"),
     ] {
         let attrs = attributes_of(file(&files, name), decl);
@@ -195,7 +195,7 @@ fn the_debug_check_bites() {
 #[test]
 fn the_capture_buffer_is_wiped() {
     let files = qr_files();
-    let nm = file(&files, "alpheus-wifi-qr/nm/mod.rs");
+    let nm = file(&files, "alpheus-wifi-qr/network/nm.rs");
     let read_secret = body(nm, "fn read_secret(");
     let steps = ["let Captured { mut stdout, end } = captured;", "secret_of(&stdout, &end)", "wipe_bytes(&mut stdout);"];
     let at: Vec<usize> = steps.iter().map(|s| read_secret.find(s).unwrap_or_else(|| panic!("{s} missing: {read_secret}"))).collect();
@@ -214,7 +214,7 @@ fn the_capture_buffer_is_wiped() {
 #[test]
 fn the_turn_is_asked_after_the_secret() {
     let files = qr_files();
-    let run = body(file(&files, "alpheus-wifi-qr/app/mod.rs"), "pub fn run(");
+    let run = body(file(&files, "alpheus-wifi-qr/card/qr/app.rs"), "pub fn run(");
     let at = |needle: &str| run.find(needle).unwrap_or_else(|| panic!("{needle} missing: {run}"));
     assert!(at("nm::read(") < at("shell::connect(") && at("shell::connect(") < at("ask_turn("), "{run}");
 }
@@ -222,10 +222,10 @@ fn the_turn_is_asked_after_the_secret() {
 #[test]
 fn the_close_timer_is_armed_once() {
     let files = qr_files();
-    let app = file(&files, "alpheus-wifi-qr/app/mod.rs");
+    let app = file(&files, "alpheus-wifi-qr/card/qr/app.rs");
     assert_eq!(app.matches("Timer::from_duration(CLOSE_AFTER)").count(), 1, "{app}");
     for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-wifi-qr/")) {
-        assert_eq!(code.matches("Timer::").count(), usize::from(name.ends_with("/app/mod.rs")), "{name}");
+        assert_eq!(code.matches("Timer::").count(), usize::from(name.ends_with("/card/qr/app.rs")), "{name}");
         assert!(!code.contains("thread::spawn"), "{name} starts a thread");
     }
 }
@@ -235,7 +235,7 @@ fn the_close_timer_is_armed_once() {
 #[test]
 fn the_close_timer_starts_before_the_wait() {
     let files = qr_files();
-    let app = file(&files, "alpheus-wifi-qr/app/mod.rs");
+    let app = file(&files, "alpheus-wifi-qr/card/qr/app.rs");
     let run = body(app, "pub fn run(");
     let at = |needle: &str| run.find(needle).unwrap_or_else(|| panic!("{needle} missing: {run}"));
     assert!(at("arm_close(") < at("ask_turn("), "{run}");
@@ -247,7 +247,7 @@ fn the_close_timer_starts_before_the_wait() {
 #[test]
 fn the_driver_wipes_on_drop() {
     let files = qr_files();
-    let app = file(&files, "alpheus-wifi-qr/app/mod.rs");
+    let app = file(&files, "alpheus-wifi-qr/card/qr/mod.rs");
     let drop = body(app, "impl Drop for Qr {");
     assert!(drop.contains("self.wipe()"), "{drop}");
 }
