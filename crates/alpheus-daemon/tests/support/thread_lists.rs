@@ -21,6 +21,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/osd/app/surface.rs",
     "alpheus-sources/backlight.rs",
     "features/notify/bubbles_surface.rs",
+    "features/notify/closes.rs",
     "features/notify/bubble_ctx.rs",
     "features/notify/panel/mod.rs",
     "features/notify/panel/chosen.rs",

@@ -15,6 +15,7 @@ pub mod app;
 pub(crate) use app::{Out, serving, verb};
 mod bubble_ctx;
 pub mod bubbles_surface;
+mod closes;
 pub mod panel;
 pub mod panel_app;
 pub(crate) use panel_app::panel_opened;
