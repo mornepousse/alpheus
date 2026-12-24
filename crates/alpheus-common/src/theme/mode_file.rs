@@ -1,6 +1,6 @@
 //! The light/dark mode in effect, as the daemon publishes it for the TUI (2026-10-07: the TUI
 //! never uses D-Bus): `$XDG_RUNTIME_DIR/alpheus/mode`, holding `dark` or `light` and a newline. The
-//! daemon writes it (`alpheus_daemon::appearance::write_mode`); the TUI reads it in mode "auto".
+//! daemon writes it (`alpheus_daemon::appearance::portal::write_mode`); the TUI reads it in mode "auto".
 //!
 //! Never:
 //! - make the control center a D-Bus client: the daemon reads the portal and writes this file,

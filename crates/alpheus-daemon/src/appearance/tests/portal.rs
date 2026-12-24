@@ -1,5 +1,17 @@
-use super::*;
+use crate::appearance::portal::{mode_to_publish, portal_wanted, publish, repaint_needed, write_mode};
+use alpheus_common::theme::Mode;
+use alpheus_common::theme::settings::{ModeSetting, effective_mode};
+use alpheus_session_bus::codec::reply::Reply;
+use alpheus_session_bus::follow::appearance::Appearance;
+use alpheus_session_bus::follow::appearance::SETTING_RULE;
+use alpheus_session_bus::wire::call::Call;
+use alpheus_session_bus::wire::call::call_error::CallError;
+use alpheus_session_bus::wire::call::call_id::CallId;
 use alpheus_session_bus::wire::messages::testing::FakeOutbox;
+use alpheus_session_bus::wire::names::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
+use alpheus_session_bus::wire::outbox::Outbox;
+use std::io;
+use std::path::Path;
 
 #[test]
 fn the_rule_names_one_signal_of_the_portal_for_one_key() {

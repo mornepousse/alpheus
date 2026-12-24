@@ -30,25 +30,8 @@ use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode
 use alpheus_session_bus::conn::bus_output::BusOutput;
 use alpheus_session_bus::conn::bus_user::BusUser;
 use alpheus_session_bus::conn::hosting::Host;
-#[cfg(test)]
-use alpheus_session_bus::follow::appearance::SETTING_RULE;
 use std::io;
 use std::path::Path;
-
-#[cfg(test)]
-use alpheus_session_bus::codec::reply::Reply;
-#[cfg(test)]
-use alpheus_session_bus::follow::appearance::Appearance;
-#[cfg(test)]
-use alpheus_session_bus::wire::call::Call;
-#[cfg(test)]
-use alpheus_session_bus::wire::call::call_error::CallError;
-#[cfg(test)]
-use alpheus_session_bus::wire::call::call_id::CallId;
-#[cfg(test)]
-use alpheus_session_bus::wire::names::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
-#[cfg(test)]
-use alpheus_session_bus::wire::outbox::Outbox;
 
 /// The theme's state, one field of `App`: theme.toml as read, the portal's word, the config
 /// directory's watch and the mode file for the TUI. The roles stay a field of their own.
@@ -185,6 +168,3 @@ impl App {
         publish(t.mode_runtime.as_deref(), &mut t.mode_written, &mut t.mode_error, now, write_mode, log);
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -1,0 +1,8 @@
+# The daemon's tree, folder by folder (2026-12-24): the top folders and the features keep their names; inside each, a
+# folder of one module and its tests becomes a file, a role's `mod.rs` becomes a list, and the tests go to the role's
+# `tests/` folder. Pure moves and cuts: a test's body changed only where it names a path. No re-export keeps an old
+# path: a caller names the file that owns the item.
+# This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps read what these put back. New pairs go above the older ones.
+# appearance/: the portal's follower left the role's `mod.rs` for `portal.rs`.
+appearance/mod.rs => appearance/portal.rs

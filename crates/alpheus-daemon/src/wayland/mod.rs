@@ -202,7 +202,7 @@ pub struct App {
     /// The 16 colour roles every surface paints with (see docs/features/themes.md).
     pub(crate) roles: Roles,
     /// theme.toml's settings, the portal's word, the config watch and the mode file (appearance.rs).
-    pub(crate) theme: crate::appearance::ThemeState,
+    pub(crate) theme: crate::appearance::portal::ThemeState,
     pub(crate) fonts: Fonts,
     pub(crate) exec: Arc<dyn Executor>,
     pub stop: bool,
@@ -496,7 +496,7 @@ impl App {
             config_errors: crate::features::config_errors::ConfigErrorsApp::default(),
             privacy: crate::features::privacy::PrivacyApp::new().ignoring(bar.config.privacy.ignore.clone()),
             bar,
-            theme: crate::appearance::ThemeState::new(theme_settings),
+            theme: crate::appearance::portal::ThemeState::new(theme_settings),
             roles,
             fonts,
             exec,

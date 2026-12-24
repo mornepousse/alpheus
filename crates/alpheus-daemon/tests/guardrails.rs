@@ -1620,7 +1620,7 @@ fn the_portal_is_read_through_exactly_two_members() {
     assert!(!m.get_auto_start(), "never starts the portal");
     assert!(SETTING_RULE.starts_with("type='signal',"), "{SETTING_RULE}");
     assert!(SETTING_RULE.contains("member='SettingChanged'") && SETTING_RULE.contains("arg1='color-scheme'"), "{SETTING_RULE}");
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "appearance/mod.rs").expect("appearance/mod.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "appearance/portal.rs").expect("appearance/portal.rs").1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "appearance.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call("), "every call is built by bus::message");
@@ -3936,7 +3936,7 @@ fn the_hooks_are_fed_where_state_changes() {
     for (file, signature, call) in [
         ("startup/route/mod.rs", "fn on_bar_message(", "h.on_message("),
         ("startup/route/outs.rs", "fn map_dnd(", "hooks_dnd("),
-        ("appearance/mod.rs", "fn publish_mode(", "hooks_mode("),
+        ("appearance/portal.rs", "fn publish_mode(", "hooks_mode("),
         ("startup/route/outs.rs", "fn map_privacy(", "hooks_capture("),
         ("startup/mod.rs", "pub fn run(", "hooks_started("),
         ("startup/route/shield.rs", "fn map_shield(", "hooks_shield("),

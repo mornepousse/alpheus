@@ -118,7 +118,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-config/src/panels/quick_config.rs", 16),
     ("crates/alpheus-config/src/panels/timer_config.rs", 8),
     ("crates/alpheus-config/src/panels/toggle_config.rs", 2),
-    ("crates/alpheus-daemon/src/appearance/mod.rs", 9),
+    ("crates/alpheus-daemon/src/appearance/portal.rs", 9),
     ("crates/alpheus-bar/src/paint/background.rs", 5),
     ("crates/alpheus-bar/src/paint/rect.rs", 4),
     ("crates/alpheus-bar/src/paint/bar_geometry.rs", 6),
