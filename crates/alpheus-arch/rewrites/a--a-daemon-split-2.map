@@ -1,0 +1,22 @@
+# The daemon's assembly cut by subject (2026-12-24): `startup/run/mod.rs` keeps `run`, its types,
+# the settings read, the loop's own sources and the guard; `build.rs`, `pass.rs`, `read.rs` and
+# `start.rs` are new. A guard that read `mod.rs` by path reads the five files as one text
+# (`files::STARTUP_RUN`), which holds exactly what `mod.rs` held.
+[crates/alpheus-daemon/tests/guardrails.rs]
+let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/run/mod.rs")).unwrap(); => let text = files::STARTUP_RUN.map(text_of).concat();
+let (popup, startup) = (src("shell/popup/keyboard.rs"), src("startup/run/mod.rs")); => let (popup, startup) = (src("shell/popup/keyboard.rs"), files::STARTUP_RUN.map(src).concat());
+let startup = src("startup/run/mod.rs"); => let startup = files::STARTUP_RUN.map(src).concat();
+[crates/alpheus-daemon/tests/guardrails_notify.rs]
+let root = code("startup/run/mod.rs"); => let root = files::STARTUP_RUN.map(code).concat();
+[crates/alpheus-daemon/tests/guardrails_host.rs]
+let startup = src("startup/run/mod.rs"); => let startup = ["startup/run/mod.rs", "startup/run/build.rs", "startup/run/pass.rs", "startup/run/read.rs", "startup/run/start.rs"].map(src).concat();
+
+# The focus timer's glue on `App` cut by subject (2026-12-24): `features/timer/app/mod.rs` keeps
+# `TimerApp`, the deadlines' callbacks and the one path of a change; `controls.rs` (the verb, the
+# popup, the middle click) and `scheduled.rs` (the scheduled shutdown) are new. The shutdown guard
+# reads the glue's four files as one text (`files::TIMER_APP`), which holds exactly what `mod.rs`
+# and `state.rs` held; the popup row names the file that now holds `timer_toggle`.
+[crates/alpheus-daemon/tests/guardrails.rs]
+let read = |f: &str| text_of(&format!("features/timer/{f}")); let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &files::TIMER_STEPS.map(text_of).concat())); => let app = production_code_without_comments(&(files::TIMER_APP.map(text_of).concat() + &files::TIMER_STEPS.map(text_of).concat()));
+[crates/alpheus-daemon/tests/guardrails_host.rs]
+("features/timer/app/mod.rs", "pub(crate) fn timer_toggle("), => ("features/timer/app/controls.rs", "pub(crate) fn timer_toggle("),
