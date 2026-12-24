@@ -40,6 +40,10 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     let names = [
         "alpheus-quick/panel/quick/mod.rs",
         "alpheus-quick/panel/quick/pace.rs",
+        "alpheus-quick/panel/quick/commands.rs",
+        "alpheus-quick/panel/quick/due.rs",
+        "alpheus-quick/panel/quick/setters.rs",
+        "alpheus-quick/panel/quick/view.rs",
         "alpheus-quick/layout/row.rs",
         "alpheus-quick/layout/line.rs",
         "alpheus-quick/layout/table.rs",
