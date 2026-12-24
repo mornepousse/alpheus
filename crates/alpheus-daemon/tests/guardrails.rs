@@ -2515,7 +2515,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
             ("features/quick/bt_app.rs", w),
             ("features/quick/spawn.rs", w),
             ("features/quick/app/center.rs", w),
-            ("features/quick/app/wifi_follow/mod.rs", w),
+            ("features/quick/app/wifi_follow.rs", w),
             ("alpheus-quick/panel/taken.rs", w),
         ],
     );
@@ -2628,7 +2628,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     // The decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): the D-Bus thread stops reading the Wi-Fi, unless an
     // attempt on a new network is still followed.
     assert!(closed.contains("wifi_closed(") && closed.contains("self.quick.wifi_follow"), "the Wi-Fi tap follows the close: {closed}");
-    let wifi_closed = function_body(&src("features/quick/app/wifi_follow/mod.rs"), "pub(crate) fn wifi_closed(").to_string();
+    let wifi_closed = function_body(&src("features/quick/app/wifi_follow.rs"), "pub(crate) fn wifi_closed(").to_string();
     assert!(wifi_closed.contains("WifiScope::Closed"), "closed: no Wi-Fi read any more: {wifi_closed}");
     // The D-Bus thread follows what the open panel shows, and nothing once closed.
     let applier =

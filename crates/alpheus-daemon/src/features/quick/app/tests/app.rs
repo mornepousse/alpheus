@@ -1,26 +1,49 @@
 //! Tests of the quick panel's wiring (`app.rs`): the Wi-Fi follower, the open panel's state, the
 //! Bluetooth and VPN views, the password's hand-over.
 
-use super::*;
+use crate::features::quick::app::out::Out;
+use crate::features::quick::app::wifi_follow::{WifiFollow, followed, resumed, wifi_closed, wifi_scope};
+use crate::features::quick::app::{QuickApp, dnd_read};
+use crate::features::quick::spawn::quick_spawn_secret;
 use crate::features::quick::spawn::{spawn_logged, spawn_logged_scoped};
+use crate::features::quick::wifi::outcome::Outcome;
+use crate::features::quick::{self};
+use crate::shell::debounce::verb_debounced;
+use crate::shell::popup::Popups;
 use alpheus_bar::launch::run;
 use alpheus_bar::state::bar::Bar;
+use alpheus_bar::state::msg::Msg;
 use alpheus_common::backends::Volume;
+use alpheus_common::dnd_choices::dnd_request;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::launcher_ipc::Request;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::QuickConfig};
 use alpheus_quick::details::wifi::Wifi;
 use alpheus_quick::details::wifi::attempt::Attempt;
 use alpheus_quick::details::wifi::pick::Pick;
 use alpheus_quick::layout::row::{Row, shown};
+use alpheus_quick::panel::focus::Focus;
+use alpheus_quick::panel::live::Live;
+use alpheus_quick::panel::quick::Quick;
+use alpheus_quick::panel::quick_action::QuickAction;
 use alpheus_quick::panel::taken::bt_scope_for;
+use alpheus_quick::panel::taken::{
+    bluez_left, opened_sound, panel_bt, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn, taken_wifi,
+};
 use alpheus_sources::bluetooth::bt_view::BtView;
+use alpheus_sources::network::vpn::vpn_scope::VpnScope;
 use alpheus_sources::network::vpn::vpn_state::VpnState;
+use alpheus_sources::network::wifi::wifi_scope::WifiScope;
 use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_sources::sound::headset::Headset;
 use alpheus_sources::sound::sink::Sink;
 use alpheus_sources::sound::sound_state::SoundState;
+use alpheus_sources_dbus::nm::wifi::wifi_tap::WifiTap;
 use alpheus_surface::keys::Key;
+use std::sync::Arc;
+use std::time::Instant;
 
 /// Closing the panel lets the D-Bus thread go back to reading nothing, unless
 /// an attempt on a new network is still followed: then the detail's reading stays, so a failed
@@ -202,7 +225,7 @@ fn a_pw_dump_outage_closes_the_outputs_detail() {
     let sinks = vec![a_sink(99, "Speaker", false), a_sink(122, "AG06", true)];
     let mut q = Quick::new(Focus::Sound, &quick::live(&bar, quick::DndRead::default()), sinks, None, [None, None], 20);
     let now = Instant::now();
-    assert_eq!(q.key(&quick::live(&bar, quick::DndRead::default()), alpheus_surface::keys::Key::Enter, false, now), QuickAction::Redraw);
+    assert_eq!(q.key(&quick::live(&bar, quick::DndRead::default()), Key::Enter, false, now), QuickAction::Redraw);
     assert!(q.detail, "the outputs detail is open");
     let mut down = Msg::Sound(None);
     if let Some(s) = taken_sinks(&mut down) {
@@ -212,7 +235,7 @@ fn a_pw_dump_outage_closes_the_outputs_detail() {
     let live = quick::live(&bar, quick::DndRead::default());
     q.fit(&live); // quick_refresh, after the message
     assert!(!q.detail, "the detail closed");
-    let enter = q.key(&live, alpheus_surface::keys::Key::Enter, false, now);
+    let enter = q.key(&live, Key::Enter, false, now);
     assert!(
         !matches!(&enter, QuickAction::Run { argv, .. } if argv.iter().any(|a| a == "set-default")),
         "no set-default after the outage: {enter:?}"

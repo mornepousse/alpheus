@@ -441,7 +441,7 @@ pub const BARE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/wallpaper/job/purpose.rs", 3),
     ("crates/alpheus-daemon/src/features/wallpaper/job/view.rs", 5),
     ("crates/alpheus-daemon/src/features/wallpaper/surface.rs", 2),
-    ("crates/alpheus-daemon/src/features/quick/app/wifi_follow/mod.rs", 7),
+    ("crates/alpheus-daemon/src/features/quick/app/wifi_follow.rs", 7),
     ("crates/alpheus-daemon/src/features/hooks/bt_change.rs", 1),
     ("crates/alpheus-daemon/src/features/hooks/capture_kind.rs", 1),
     ("crates/alpheus-daemon/src/features/hooks/event.rs", 3),

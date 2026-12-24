@@ -4,6 +4,17 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/quick/: `app/wifi_follow/` is `app/wifi_follow.rs`; the tests of `app/` are `app/tests/` (`app.rs`, the former
+# `app/tests.rs`, a descendant of `app` that still reads `QuickApp`'s private fields, and `wifi_follow.rs`). The older
+# pairs scoped to `app/tests.rs` no longer reach the file: a pair gives the base text back directly. With `Key` imported
+# by name and no glob of the module, `alpheus_surface::keys::Key::Enter` is an unnecessary qualification (a warning the
+# build refuses): the two calls say `Key::Enter`.
+features/quick/app/wifi_follow/mod.rs => features/quick/app/wifi_follow.rs
+[crates/alpheus-daemon/src/features/quick/app/tests/app.rs]
+alpheus_quick::model::dnd::DndChoice => alpheus_common::dnd_choices::DndChoice
+crate::keys::Key::Enter, false, now), QuickAction::Redraw); => Key::Enter, false, now), QuickAction::Redraw);
+q.key(&live, crate::keys::Key::Enter, false, now); => q.key(&live, Key::Enter, false, now);
+[]
 # features/tray/: `app/`, `bridge/`, `menu/` and `menu_app/` are files, their tests `tray/tests/<name>.rs` (the menu's
 # four snapshots renamed with them).
 features/tray/bridge/mod.rs => features/tray/bridge.rs

@@ -2,20 +2,26 @@
 //! and its timer. A fake `WifiState` stands for what NetworkManager reports (fictional networks and
 //! made-up uuids); no D-Bus and no command: each test passes the times it wants.
 
-use super::*;
+use crate::features::quick::app::wifi_follow::WifiFollow;
+use crate::features::quick::wifi::Wifi;
+use crate::features::quick::wifi::outcome::Outcome;
 use crate::features::quick::wifi::pick::Pick;
 use crate::features::quick::wifi::{ACTIVATED, ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use alpheus_bar::layout::grid::Grid;
 use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_quick::layout::line::Line;
 use alpheus_quick::panel::quick::WIDTH;
+use alpheus_quick::panel::quick_action::QuickAction;
 use alpheus_sources::network::portal_ask::PortalAsk;
 use alpheus_sources::network::wifi::access_point::AccessPoint;
 use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
 use alpheus_sources::network::wifi::security::Security;
 use alpheus_sources::network::wifi::wifi_device::WifiDevice;
+use alpheus_sources::network::wifi::wifi_scope::WifiScope;
+use alpheus_sources::network::wifi::wifi_state::WifiState;
 use alpheus_surface::keys::Key;
 use std::time::Duration;
+use std::time::Instant;
 
 const HOME: &str = "11111111-2222-4333-8444-555555555555";
 const NEW: &str = "22222222-3333-4444-8555-666666666666";

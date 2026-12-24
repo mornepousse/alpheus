@@ -30,6 +30,24 @@ use std::time::Instant;
 /// `failed`.
 pub(crate) const NO_SERVER: &str = "org.freedesktop.DBus.Error.NoServer";
 
+/// The panel's own record (`Quick::note_failure`) that no acting connection could be opened this
+/// open: it is logged once, and the panel's syncs stop retrying (an action still tries, and shows
+/// `failed`).
+const REFUSED: &str = "bluetooth connection";
+
+/// The panel's record that the connection already closed under us once this open.
+const LOST: &str = "bluetooth connection lost";
+
+/// What a sync does to the acting connection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SyncStep {
+    Keep,
+    Open,
+    Close,
+    /// BlueZ gone by the bar's own reading (its row hidden): let go without a word (`bt_drop`).
+    Drop,
+}
+
 /// Whether the acting connection is wanted: a panel, and its detail open, an action or a
 /// code running, or a call still in flight (kept for its reply). Never without a panel: closing it
 /// sent its leaving orders first.
@@ -75,14 +93,6 @@ pub(crate) fn unanswered(panel_shown: bool, request: &AgentRequest) -> Option<Ag
     }
 }
 
-/// The panel's own record (`Quick::note_failure`) that no acting connection could be opened this
-/// open: it is logged once, and the panel's syncs stop retrying (an action still tries, and shows
-/// `failed`).
-const REFUSED: &str = "bluetooth connection";
-
-/// The panel's record that the connection already closed under us once this open.
-const LOST: &str = "bluetooth connection lost";
-
 /// The connection closed under us with BlueZ still there (a bus restart, a refusal): the syncs
 /// reopen it once per panel open; a second loss stops them (`REFUSED`), so a bus that keeps closing
 /// it is not asked again on every bar message. A user's action, or the next open, still tries.
@@ -96,16 +106,6 @@ pub(crate) fn note_lost(q: &mut Quick) {
 /// this open (a sync runs on every bar message: a refusing bus is not asked again each time).
 pub(crate) fn opens_on_sync(q: Option<&Quick>, in_flight: usize) -> bool {
     connection_wanted(q, in_flight) && q.is_some_and(|q| adapter_seen(q) && !q.failed.iter().any(|p| p == REFUSED))
-}
-
-/// What a sync does to the acting connection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SyncStep {
-    Keep,
-    Open,
-    Close,
-    /// BlueZ gone by the bar's own reading (its row hidden): let go without a word (`bt_drop`).
-    Drop,
 }
 
 /// The sync's step: with a connection (`connected`), dropped once the row hides (BlueZ gone, the

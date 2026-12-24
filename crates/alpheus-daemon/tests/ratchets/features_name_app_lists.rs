@@ -41,7 +41,7 @@ pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/processes/app/mod.rs", 4),
     ("src/features/quick/app/center.rs", 3),
     ("src/features/quick/app/mod.rs", 20),
-    ("src/features/quick/app/wifi_follow/mod.rs", 3),
+    ("src/features/quick/app/wifi_follow.rs", 3),
     ("src/features/quick/bt_app.rs", 8),
     ("src/features/quick/spawn.rs", 4),
     ("src/features/resources/app.rs", 3),

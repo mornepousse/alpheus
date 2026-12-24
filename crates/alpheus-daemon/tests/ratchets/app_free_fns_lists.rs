@@ -20,7 +20,7 @@ pub const APP_FREE_FNS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/portal/app.rs", 2),
     ("src/features/privacy/camera_app.rs", 1),
     ("src/features/quick/app/mod.rs", 5),
-    ("src/features/quick/app/wifi_follow/mod.rs", 1),
+    ("src/features/quick/app/wifi_follow.rs", 1),
     ("src/features/quick/spawn.rs", 1),
     ("src/features/settings/app.rs", 1),
     ("src/features/settings/apply/auto.rs", 1),

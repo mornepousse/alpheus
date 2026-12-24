@@ -1,7 +1,7 @@
 //! Where a module's tests sit. A small `#[cfg(test)] mod tests` ends the file it tests; a folder
 //! module (`x/mod.rs`) has `x/tests.rs`, a subject's `x/<subject>_tests.rs` (declared from its
 //! `mod.rs`) or a `x/tests/` folder. Never a file `x.rs` beside a folder `x/` that holds its
-//! tests (`quick/app/mod.rs` and `quick/app/tests.rs`): a folder named like a file suggests code. Such
+//! tests (`timer/app/mod.rs` and `timer/app/tests.rs`): a folder named like a file suggests code. Such
 //! a module becomes a folder (`x/mod.rs`, `x/tests.rs`), or its tests are `x_tests.rs` in the
 //! parent folder. Each offender is listed with its number of test files (a `tests/` folder counts
 //! once). The lint `clippy::self_named_module_files` makes the shape impossible, and the list is

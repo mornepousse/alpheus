@@ -6,22 +6,6 @@
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network outlives
 //!   the quick panel")
 
-/// The lines of the panel as it is drawn: the bar's state with the do-not-disturb state and the
-/// native night row, so what a message follows (`follow_selection`) is what the user sees.
-fn panel_live<'a>(
-    bar: &'a alpheus_bar::state::bar::Bar,
-    dnd: &alpheus_notify::dnd::Dnd,
-    auto: &crate::features::auto::AutoApp,
-) -> Live<'a> {
-    quick::live_with(bar, dnd_read(dnd), crate::features::auto::night_row_now(auto))
-}
-
-/// What the panel reads of do-not-disturb, from the mode's own state: the panel's crate names no
-/// other feature.
-pub(crate) fn dnd_read(dnd: &alpheus_notify::dnd::Dnd) -> quick::DndRead {
-    quick::DndRead::new(dnd.on, dnd.until, dnd.by_sharing)
-}
-
 mod center;
 mod wifi_follow;
 pub(crate) use wifi_follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
@@ -218,6 +202,33 @@ impl QuickApp {
             None => QuickAction::Nothing,
         }
     }
+}
+
+/// What the panel's open still needs once Shield's view is fresh (`quick_open`, run by the root).
+#[derive(Debug, PartialEq)]
+pub(crate) struct Open {
+    anchor: PopupAnchor,
+    input: Input,
+    focus: Focus,
+    sinks: Vec<Sink>,
+    headset: Option<Headset>,
+    room: u16,
+}
+
+/// The lines of the panel as it is drawn: the bar's state with the do-not-disturb state and the
+/// native night row, so what a message follows (`follow_selection`) is what the user sees.
+fn panel_live<'a>(
+    bar: &'a alpheus_bar::state::bar::Bar,
+    dnd: &alpheus_notify::dnd::Dnd,
+    auto: &crate::features::auto::AutoApp,
+) -> Live<'a> {
+    quick::live_with(bar, dnd_read(dnd), crate::features::auto::night_row_now(auto))
+}
+
+/// What the panel reads of do-not-disturb, from the mode's own state: the panel's crate names no
+/// other feature.
+pub(crate) fn dnd_read(dnd: &alpheus_notify::dnd::Dnd) -> quick::DndRead {
+    quick::DndRead::new(dnd.on, dnd.until, dnd.by_sharing)
 }
 
 /// The backlight as the panel shows it: the OSD's device and directory, read once.
@@ -708,17 +719,6 @@ fn quick_take_vpn(app: &mut App, open: Option<u64>, state: Option<VpnState>) {
         let out = app.quick_action(news.into_action());
         app.map_quick(out);
     }
-}
-
-/// What the panel's open still needs once Shield's view is fresh (`quick_open`, run by the root).
-#[derive(Debug, PartialEq)]
-pub(crate) struct Open {
-    anchor: PopupAnchor,
-    input: Input,
-    focus: Focus,
-    sinks: Vec<Sink>,
-    headset: Option<Headset>,
-    room: u16,
 }
 
 /// The sound thread's list of sinks and the headset, taken at the open; both empty with no tap.

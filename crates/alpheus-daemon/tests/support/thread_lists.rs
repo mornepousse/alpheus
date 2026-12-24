@@ -309,5 +309,5 @@ pub const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
         "the launcher's scan thread (`spawn_with`): it reads the desktop entries and the sources through the executor",
     ),
     ("alpheus-launcher-kit/scan/source_plan.rs", "holds the executor the sources' run is handed (`read_plan`), on the scan thread"),
-    ("features/quick/app/wifi_follow/mod.rs", "runs the failed profile's cleanup through the executor (spawn_logged)"),
+    ("features/quick/app/wifi_follow.rs", "runs the failed profile's cleanup through the executor (spawn_logged)"),
 ];

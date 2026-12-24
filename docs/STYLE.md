@@ -223,8 +223,8 @@ over its inline test modules). Past that, they move out, in one of three shapes 
 - a **file module** (`<name>.rs`) whose tests outgrow the foot of the file becomes a folder
   (`<name>/mod.rs`, `<name>/tests.rs`), or its tests are `<name>_tests.rs` beside it, declared from the parent's
   `mod.rs` (they then reach what the module shares with its parent, `pub(super)`, not what it keeps private);
-- never a file `<name>.rs` **and** a folder `<name>/` holding its tests (`quick/app/mod.rs` and
-  `quick/app/tests.rs`), and no `#[path]` on a module, test or not.
+- never a file `<name>.rs` **and** a folder `<name>/` holding its tests (`timer/app/mod.rs` and
+  `timer/app/tests.rs`), and no `#[path]` on a module, test or not.
 
 A `#[test]` sits only in those places: a module named `tests` at the foot of a file, a `tests.rs`,
 a `*_tests.rs`, a file under a `tests/` folder.

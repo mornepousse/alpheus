@@ -50,7 +50,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "alpheus-quick/details/wifi/outcome.rs",
             "alpheus-quick/details/wifi/pick.rs",
             "alpheus-quick/details/wifi/rows.rs",
-            "features/quick/app/wifi_follow/mod.rs",
+            "features/quick/app/wifi_follow.rs",
             "alpheus-quick/details/bt/mod.rs",
             "alpheus-quick/details/bt/action.rs",
             "alpheus-quick/details/bt/code.rs",
