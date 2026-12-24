@@ -85,59 +85,6 @@ use std::time::{Duration, Instant};
 
 use alpheus_base::log::write as log;
 
-/// Text logged for an output: its Wayland name if known, otherwise a
-/// readable fallback with its protocol id — a `wl_output` older than
-/// protocol version 4 does not announce a name, and "bar placed on " (empty)
-/// says nothing to whoever reads the log. Pure function (the rest,
-/// `log_name`, derives the id from the real `wl_output`): testable with no
-/// Wayland connection.
-fn log_text(name: &str, id: u32) -> String {
-    if name.is_empty() { format!("an output with no name (id {id})") } else { name.to_string() }
-}
-
-fn log_name(name: &str, output: &wl_output::WlOutput) -> String {
-    log_text(name, output.id().protocol_id())
-}
-
-/// Whether `seat` is the one the bar tracks (`App::seat`): the same check
-/// repeated in `new_capability`, `remove_capability` and `remove_seat` — on
-/// a multi-seat session, only a change on OUR seat is ours to react to, a
-/// capability lost or gained on another seat is not. Generic over `PartialEq`, like `should_restore`
-/// below: a `wl_seat::WlSeat` cannot be instantiated outside a real
-/// connection, so this stays testable without Wayland.
-pub(crate) fn tracks_seat<T: PartialEq>(tracked: &Option<T>, seat: &T) -> bool {
-    tracked.as_ref() == Some(seat)
-}
-
-/// Whether bar `draw` may paint: configured, with a width, and not waiting for the configure of a
-/// new placement.
-fn drawable(configured: bool, width: u32, placing: bool) -> bool {
-    configured && width != 0 && !placing
-}
-
-/// Whether a bar is still waiting for its placement after a configure `height` logical px tall.
-/// Only a configure that clearly answers the PREVIOUS placement (`previous`, its surface height)
-/// keeps the hold: two quick restyles, or a configure already in flight. The placements differ by
-/// floating's shadow, so their heights tell them apart. Any other configure ends it: the latest
-/// placement's height, 0 (the size left to the client), or a height the compositor clamped or
-/// rounded. A bar must never freeze waiting for an exact echo: only the FIRST configure after a
-/// placement (`answered`, those already received since it, is 0) can keep it; the second ends it
-/// whatever its height, so a compositor that refuses the resize cannot hold the bar.
-fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> bool {
-    placing && answered == 0 && height == previous
-}
-
-/// Position of the first of `items` whose `key` projection equals `target` — generic over any
-/// `PartialEq` identity so every lookup that must go by surface IDENTITY (never a bar's `name`,
-/// which `update_output` can change after the fact, or which two bars could briefly share) is
-/// unit-testable without a live Wayland connection: a `wl_surface::WlSurface`, like
-/// `wl_output::WlOutput`, cannot be built outside one (see `should_restore`'s own comment) — tests
-/// stand in with plain integers instead, same idiom. Shared by `bar_index`, `popup_close`'s and
-/// `hover_fire`'s own parent lookups (shell/popup/mod.rs).
-pub(crate) fn position_by<T, U: PartialEq>(items: &[T], key: impl Fn(&T) -> &U, target: &U) -> Option<usize> {
-    items.iter().position(|i| key(i) == target)
-}
-
 pub(crate) struct Surface {
     output: wl_output::WlOutput,
     pub(crate) name: String,
@@ -175,18 +122,6 @@ pub(crate) struct Surface {
     opaque: Vec<Rect>,
     /// The last attempt to send the opaque region failed: retried on every frame, logged once (`first_failure`).
     opaque_failing: bool,
-}
-
-/// The bar among `surfaces` that holds `surface`, by identity.
-pub(crate) fn bar_index(surfaces: &[Surface], surface: &wl_surface::WlSurface) -> Option<usize> {
-    position_by(surfaces, |s| s.layer.wl_surface(), surface)
-}
-
-impl Surface {
-    /// The logical height of the output this bar is on, 720 when it reports no size.
-    pub(crate) fn output_height(&self, outputs: &OutputState) -> u32 {
-        outputs.info(&self.output).and_then(|o| o.logical_size).map_or(720, |(_, h)| h.max(1) as u32)
-    }
 }
 
 pub struct App {
@@ -350,6 +285,90 @@ pub struct App {
     opaque_scratch: Vec<Rect>,
 }
 
+/// The globals the bar needs and the ones that are optional, and the feature objects that follow
+/// the configuration, bound together before the `App` literal (the order of the binds is the order
+/// they have always had: the core first).
+struct Bindings {
+    compositor: CompositorState,
+    layers: LayerShell,
+    shm: Shm,
+    pool: SlotPool,
+    viewporter: Option<WpViewporter>,
+    screencopy: Option<crate::features::captures::screencopy::Screencopy>,
+    displays: Option<crate::features::displays::app::OutputsApp>,
+    clipboard: Option<clip::ClipboardApp>,
+    timer: crate::features::timer::app::TimerApp,
+    failed_notice: Option<crate::features::failed::Notice>,
+    hooks: Option<crate::features::hooks::app::HooksApp>,
+    shield: Option<crate::features::shield::app::ShieldApp>,
+    xdg: Option<XdgShell>,
+}
+
+/// Text logged for an output: its Wayland name if known, otherwise a
+/// readable fallback with its protocol id — a `wl_output` older than
+/// protocol version 4 does not announce a name, and "bar placed on " (empty)
+/// says nothing to whoever reads the log. Pure function (the rest,
+/// `log_name`, derives the id from the real `wl_output`): testable with no
+/// Wayland connection.
+fn log_text(name: &str, id: u32) -> String {
+    if name.is_empty() { format!("an output with no name (id {id})") } else { name.to_string() }
+}
+
+fn log_name(name: &str, output: &wl_output::WlOutput) -> String {
+    log_text(name, output.id().protocol_id())
+}
+
+/// Whether `seat` is the one the bar tracks (`App::seat`): the same check
+/// repeated in `new_capability`, `remove_capability` and `remove_seat` — on
+/// a multi-seat session, only a change on OUR seat is ours to react to, a
+/// capability lost or gained on another seat is not. Generic over `PartialEq`, like `should_restore`
+/// below: a `wl_seat::WlSeat` cannot be instantiated outside a real
+/// connection, so this stays testable without Wayland.
+pub(crate) fn tracks_seat<T: PartialEq>(tracked: &Option<T>, seat: &T) -> bool {
+    tracked.as_ref() == Some(seat)
+}
+
+/// Whether bar `draw` may paint: configured, with a width, and not waiting for the configure of a
+/// new placement.
+fn drawable(configured: bool, width: u32, placing: bool) -> bool {
+    configured && width != 0 && !placing
+}
+
+/// Whether a bar is still waiting for its placement after a configure `height` logical px tall.
+/// Only a configure that clearly answers the PREVIOUS placement (`previous`, its surface height)
+/// keeps the hold: two quick restyles, or a configure already in flight. The placements differ by
+/// floating's shadow, so their heights tell them apart. Any other configure ends it: the latest
+/// placement's height, 0 (the size left to the client), or a height the compositor clamped or
+/// rounded. A bar must never freeze waiting for an exact echo: only the FIRST configure after a
+/// placement (`answered`, those already received since it, is 0) can keep it; the second ends it
+/// whatever its height, so a compositor that refuses the resize cannot hold the bar.
+fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> bool {
+    placing && answered == 0 && height == previous
+}
+
+/// Position of the first of `items` whose `key` projection equals `target` — generic over any
+/// `PartialEq` identity so every lookup that must go by surface IDENTITY (never a bar's `name`,
+/// which `update_output` can change after the fact, or which two bars could briefly share) is
+/// unit-testable without a live Wayland connection: a `wl_surface::WlSurface`, like
+/// `wl_output::WlOutput`, cannot be built outside one (see `should_restore`'s own comment) — tests
+/// stand in with plain integers instead, same idiom. Shared by `bar_index`, `popup_close`'s and
+/// `hover_fire`'s own parent lookups (shell/popup/mod.rs).
+pub(crate) fn position_by<T, U: PartialEq>(items: &[T], key: impl Fn(&T) -> &U, target: &U) -> Option<usize> {
+    items.iter().position(|i| key(i) == target)
+}
+
+/// The bar among `surfaces` that holds `surface`, by identity.
+pub(crate) fn bar_index(surfaces: &[Surface], surface: &wl_surface::WlSurface) -> Option<usize> {
+    position_by(surfaces, |s| s.layer.wl_surface(), surface)
+}
+
+impl Surface {
+    /// The logical height of the output this bar is on, 720 when it reports no size.
+    pub(crate) fn output_height(&self, outputs: &OutputState) -> u32 {
+        outputs.info(&self.output).and_then(|o| o.logical_size).map_or(720, |(_, h)| h.max(1) as u32)
+    }
+}
+
 /// Sends `wanted` as a surface's opaque region when it differs from the one last `sent`, then
 /// records it: `set` makes and sets the region. When that fails, `clear` withdraws the surface's
 /// claim, so a stale region never covers what is now transparent, and nothing is recorded as sent:
@@ -388,25 +407,6 @@ fn first_failure(failing: &mut bool, failed: bool) -> bool {
 /// theme.toml), the theme's opacity, the grid's blocks.
 pub(crate) fn bar_background<'a>(bar: &Bar, output: &str, settings: &ThemeSettings, grid: &'a Grid) -> Background<'a> {
     bar.background(output, settings.opacity, grid)
-}
-
-/// The globals the bar needs and the ones that are optional, and the feature objects that follow
-/// the configuration, bound together before the `App` literal (the order of the binds is the order
-/// they have always had: the core first).
-struct Bindings {
-    compositor: CompositorState,
-    layers: LayerShell,
-    shm: Shm,
-    pool: SlotPool,
-    viewporter: Option<WpViewporter>,
-    screencopy: Option<crate::features::captures::screencopy::Screencopy>,
-    displays: Option<crate::features::displays::app::OutputsApp>,
-    clipboard: Option<clip::ClipboardApp>,
-    timer: crate::features::timer::app::TimerApp,
-    failed_notice: Option<crate::features::failed::Notice>,
-    hooks: Option<crate::features::hooks::app::HooksApp>,
-    shield: Option<crate::features::shield::app::ShieldApp>,
-    xdg: Option<XdgShell>,
 }
 
 impl Bindings {

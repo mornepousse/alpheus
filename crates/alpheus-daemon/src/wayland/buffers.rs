@@ -13,6 +13,44 @@ pub(super) const POOL_FLOOR: usize = 64 * 1024;
 /// more) is judged clearly oversized.
 pub(super) const POOL_OVERSIZE_FACTOR: usize = 4;
 
+/// What `draw` should do about a surface's persisted SHM buffers, given
+/// each previous buffer's physical size and whether the compositor still
+/// has it (`busy`, i.e. not yet released), and the size now `needed`.
+///
+/// wlroots compositors (sway, Hyprland) keep the surface's CURRENTLY
+/// DISPLAYED buffer locked until a newer one is committed — only then do
+/// they release the previous one. A single persisted buffer is therefore
+/// busy right up to the moment a new one replaces it: checked right
+/// before that replacement, it is always busy, never reusable. Keeping
+/// two buffers breaks the deadlock: whichever one isn't currently on
+/// screen is free, so in steady state the daemon alternates between the
+/// two, painting into whichever was just released, with no further
+/// allocation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum BufferPlan {
+    /// A previous buffer (at this index) already matches `needed` and is
+    /// free: paint into it again.
+    Reuse(usize),
+    /// No previous buffer matches `needed` at all (none yet, or a resize):
+    /// every one of them is useless now, whether busy or not.
+    Resize,
+    /// Every previous buffer matches `needed`, but all are still busy:
+    /// allocate one more rather than paint into a busy buffer. In steady
+    /// state this only ever happens once (growing from one buffer to two);
+    /// a compositor slow enough to need a third is handled (the caller
+    /// prunes down to two again), just not optimized for.
+    Grow,
+}
+
+/// What `pick_buffer_or_wait` found.
+pub(crate) enum Pick {
+    Buffer(usize),
+    /// Both buffers still held by the compositor: draw again once one is released.
+    Wait,
+    /// An allocation failure (logged).
+    Failed,
+}
+
 /// Bytes needed for a surface's buffer, `width` logical cells wide, at
 /// `scale`, for a bar `height` logical px tall (same computation as `draw`:
 /// ARGB8888, 4 bytes per physical pixel).
@@ -47,35 +85,6 @@ pub(super) fn target_pool(current: usize, needs: &[usize]) -> Option<usize> {
     }
 }
 
-/// What `draw` should do about a surface's persisted SHM buffers, given
-/// each previous buffer's physical size and whether the compositor still
-/// has it (`busy`, i.e. not yet released), and the size now `needed`.
-///
-/// wlroots compositors (sway, Hyprland) keep the surface's CURRENTLY
-/// DISPLAYED buffer locked until a newer one is committed — only then do
-/// they release the previous one. A single persisted buffer is therefore
-/// busy right up to the moment a new one replaces it: checked right
-/// before that replacement, it is always busy, never reusable. Keeping
-/// two buffers breaks the deadlock: whichever one isn't currently on
-/// screen is free, so in steady state the daemon alternates between the
-/// two, painting into whichever was just released, with no further
-/// allocation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum BufferPlan {
-    /// A previous buffer (at this index) already matches `needed` and is
-    /// free: paint into it again.
-    Reuse(usize),
-    /// No previous buffer matches `needed` at all (none yet, or a resize):
-    /// every one of them is useless now, whether busy or not.
-    Resize,
-    /// Every previous buffer matches `needed`, but all are still busy:
-    /// allocate one more rather than paint into a busy buffer. In steady
-    /// state this only ever happens once (growing from one buffer to two);
-    /// a compositor slow enough to need a third is handled (the caller
-    /// prunes down to two again), just not optimized for.
-    Grow,
-}
-
 /// Pure decision, testable with no Wayland connection at all: a resize
 /// always discards every previous buffer, whether free or busy, since a
 /// buffer of the wrong size is useless either way.
@@ -95,15 +104,6 @@ pub(super) fn plan_buffer(previous: &[((u32, u32), bool)], needed: (u32, u32)) -
 /// the dropped busy ones still hold their slots, and the SlotPool doubles (it never shrinks).
 pub(super) fn waits_for_release(previous: &[((u32, u32), bool)], needed: (u32, u32)) -> bool {
     previous.len() >= 2 && plan_buffer(previous, needed) == BufferPlan::Grow
-}
-
-/// What `pick_buffer_or_wait` found.
-pub(crate) enum Pick {
-    Buffer(usize),
-    /// Both buffers still held by the compositor: draw again once one is released.
-    Wait,
-    /// An allocation failure (logged).
-    Failed,
 }
 
 /// `pick_buffer`, except that with two buffers both busy it allocates nothing and says `Wait`:

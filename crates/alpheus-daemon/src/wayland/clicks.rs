@@ -20,6 +20,15 @@ pub(super) enum ClickDecision {
     RunBarAction,
 }
 
+/// A compositor may deliver `xdg_
+/// popup.done` (closing the popup: `PopupClose::Dismissed`) before the press that follows it reaches
+/// the bar — by then `closes_own_menu` sees no menu open at all and would let this very press
+/// reopen what it just closed. `record` (the icon whose menu this was, the button that opened it,
+/// and when it closed) makes that press still only-closing: the same icon, a button `closes_own_
+/// menu` would also have accepted (its own opening button, or a right click), within `
+/// RECENT_CLOSE_WINDOW` of the close.
+pub(super) const RECENT_CLOSE_WINDOW: Duration = Duration::from_millis(300);
+
 pub(super) fn decide_click(toggles_launcher: bool, launcher_was_open: bool) -> ClickDecision {
     match (toggles_launcher, launcher_was_open) {
         (true, false) => ClickDecision::ToggleLauncher,
@@ -43,15 +52,6 @@ pub(super) fn closes_own_menu(
 ) -> bool {
     menu_shown_for.is_some() && menu_shown_for == pressed_icon && b.is_some() && (b == Some(Button::Right) || b == opened_by)
 }
-
-/// A compositor may deliver `xdg_
-/// popup.done` (closing the popup: `PopupClose::Dismissed`) before the press that follows it reaches
-/// the bar — by then `closes_own_menu` sees no menu open at all and would let this very press
-/// reopen what it just closed. `record` (the icon whose menu this was, the button that opened it,
-/// and when it closed) makes that press still only-closing: the same icon, a button `closes_own_
-/// menu` would also have accepted (its own opening button, or a right click), within `
-/// RECENT_CLOSE_WINDOW` of the close.
-pub(super) const RECENT_CLOSE_WINDOW: Duration = Duration::from_millis(300);
 
 pub(super) fn closed_recently(
     record: Option<&(ItemKey, Button, Instant)>,
