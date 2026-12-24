@@ -6,6 +6,7 @@ pub mod blocked_device;
 use crate::wire::lines::Lines;
 use crate::wire::value::number;
 use blocked_device::BlockedDevice;
+use std::fmt::Write as _;
 
 /// The most devices a body lists.
 pub const DEVICES_SHOWN: usize = 32;
@@ -41,7 +42,7 @@ pub fn encode(x: &ShieldBody) -> String {
             let mut out = format!("listed {}\n", shown.len());
             for d in shown {
                 let name: String = d.name.chars().take(MAX_NAME_CHARS).map(|c| if c.is_control() { ' ' } else { c }).collect();
-                out.push_str(&format!("{}\t{}\t{name}\n", d.id, d.vid_pid));
+                let _ = writeln!(out, "{}\t{}\t{name}", d.id, d.vid_pid);
             }
             out
         }

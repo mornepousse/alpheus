@@ -4,6 +4,7 @@ use crate::shield::state::reason::Reason;
 use crate::shield::usb;
 use crate::shield::usb::Parsed;
 use alpheus_common::launcher_ipc::limits::MAX_SHIELD_BODY;
+use std::fmt::Write as _;
 
 /// What `alpheus-launch --shield status` prints.
 ///
@@ -21,7 +22,7 @@ pub fn status_text(state: Option<bool>, listing: Option<Result<&Parsed, Reason>>
     }
     match listing {
         None => {}
-        Some(Err(why)) => out.push_str(&format!("\nBlocked USB devices: cannot list ({})", why.text())),
+        Some(Err(why)) => _ = write!(out, "\nBlocked USB devices: cannot list ({})", why.text()),
         Some(Ok(parsed)) if parsed.devices.is_empty() => out.push_str("\nBlocked USB devices: none"),
         Some(Ok(parsed)) => {
             out.push_str("\nBlocked USB devices:");
@@ -31,7 +32,7 @@ pub fn status_text(state: Option<bool>, listing: Option<Result<&Parsed, Reason>>
             for (i, device) in parsed.devices.iter().enumerate() {
                 let line = format!("\n  {}", usb::picker_line(device));
                 if out.len() + line.len() + MORE_ROOM > MAX_SHIELD_BODY {
-                    out.push_str(&format!("\n  \u{2026} {} more", parsed.devices.len() - i));
+                    let _ = write!(out, "\n  \u{2026} {} more", parsed.devices.len() - i);
                     break;
                 }
                 out.push_str(&line);

@@ -12,6 +12,7 @@
 
 use super::small_features::{BoxBounds, OpenBound, typed_box_pss_with};
 use super::*;
+use std::fmt::Write as _;
 
 const ENTRIES: usize = 500;
 /// The preview is the one of `report-1`, the newest entry: the first row of `~report-1`.
@@ -30,10 +31,11 @@ fn xbel(dir: &Path) -> String {
     for n in 1..=ENTRIES {
         let minute = 1439 - n;
         let date = format!("2026-12-14T{:02}:{:02}:00Z", minute / 60, minute % 60);
-        text.push_str(&format!(
+        let _ = write!(
+            text,
             "  <bookmark href=\"{}\" added=\"{date}\" modified=\"{date}\" visited=\"{date}\">\n    <info>\n      <metadata owner=\"http://freedesktop.org\">\n        <mime:mime-type type=\"application/pdf\"/>\n      </metadata>\n    </info>\n  </bookmark>\n",
             href(dir, n)
-        ));
+        );
     }
     text.push_str("</xbel>\n");
     text

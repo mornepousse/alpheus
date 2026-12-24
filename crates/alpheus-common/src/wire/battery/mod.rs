@@ -8,6 +8,7 @@ use crate::wire::fields::Fields;
 use crate::wire::lines::Lines;
 use crate::wire::value::{number, on_off, word, yes_no};
 use info::BatteryInfo;
+use std::fmt::Write as _;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BatteryBody {
@@ -22,13 +23,13 @@ pub fn encode(x: &BatteryBody) -> String {
     let BatteryBody::On(b) = x else { return "off\n".into() };
     let mut out = String::from("limitable\n");
     match b.limit {
-        Some((s, e)) => out.push_str(&format!("limit {s} {e}\n")),
+        Some((s, e)) => _ = writeln!(out, "limit {s} {e}"),
         None => out.push_str("limit none\n"),
     }
-    out.push_str(&format!("one-shot {}\ncan-one-shot {}\n", word(b.one_shot, "on", "off"), word(b.can_one_shot, "yes", "no")));
+    let _ = write!(out, "one-shot {}\ncan-one-shot {}\n", word(b.one_shot, "on", "off"), word(b.can_one_shot, "yes", "no"));
     match (b.health, b.cycles) {
-        (Some(h), Some(c)) => out.push_str(&format!("health {h} {c}\n")),
-        (Some(h), None) => out.push_str(&format!("health {h}\n")),
+        (Some(h), Some(c)) => _ = writeln!(out, "health {h} {c}"),
+        (Some(h), None) => _ = writeln!(out, "health {h}"),
         _ => {}
     }
     let mains = match b.on_mains {
@@ -36,7 +37,7 @@ pub fn encode(x: &BatteryBody) -> String {
         Some(false) => "no",
         None => "unknown",
     };
-    out.push_str(&format!("on-mains {mains}\n"));
+    let _ = writeln!(out, "on-mains {mains}");
     out
 }
 

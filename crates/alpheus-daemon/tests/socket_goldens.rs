@@ -30,6 +30,7 @@ use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
 use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 use common::*;
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
@@ -135,7 +136,7 @@ fn run(scenario: &str, d: &Daemon, sway: &Sway) -> BTreeMap<&'static str, String
         let reply = wire(sway, &request);
         let (ask, answer) = (io::normalise(&encode_request(&request), &sway.runtime, pid), io::normalise(&reply, &sway.runtime, pid));
         let text = out.entry(verb).or_default();
-        text.push_str(&format!("# {scenario}\n> {ask}\n< {}\n", io::sized_len(&answer)));
+        let _ = write!(text, "# {scenario}\n> {ask}\n< {}\n", io::sized_len(&answer));
         std::thread::sleep(GAP);
         if opens(&request) {
             wire(sway, &Request::Close);

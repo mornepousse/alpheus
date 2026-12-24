@@ -12,6 +12,7 @@
 //!
 //! See: docs/features/calendar.md, docs/configuration.md (`[clock] format`, `date`).
 
+use std::fmt::Write as _;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::wall_clock::tzset;
@@ -154,14 +155,14 @@ pub fn format(fmt: &str, h: &LocalTime) -> String {
             Some('a') => s.push_str(SHORT_DAYS[h.weekday as usize % 7]),
             Some('A') => s.push_str(DAYS[h.weekday as usize % 7]),
             Some('e') => s.push_str(&h.day.to_string()),
-            Some('d') => s.push_str(&format!("{:02}", h.day)),
+            Some('d') => _ = write!(s, "{:02}", h.day),
             Some('b') => s.push_str(SHORT_MONTHS[(h.month as usize + 11) % 12]),
             Some('B') => s.push_str(MONTHS[(h.month as usize + 11) % 12]),
-            Some('m') => s.push_str(&format!("{:02}", h.month)),
+            Some('m') => _ = write!(s, "{:02}", h.month),
             Some('Y') => s.push_str(&h.year.to_string()),
-            Some('H') => s.push_str(&format!("{:02}", h.hour)),
-            Some('M') => s.push_str(&format!("{:02}", h.minute)),
-            Some('S') => s.push_str(&format!("{:02}", h.second)),
+            Some('H') => _ = write!(s, "{:02}", h.hour),
+            Some('M') => _ = write!(s, "{:02}", h.minute),
+            Some('S') => _ = write!(s, "{:02}", h.second),
             Some('%') | None => s.push('%'),
             // Validated at load time: an unknown directive should not reach
             // here; it is copied as-is instead of panicking.

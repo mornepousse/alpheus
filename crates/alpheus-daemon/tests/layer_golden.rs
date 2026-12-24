@@ -18,6 +18,7 @@ use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
 use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
 use common::*;
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -156,7 +157,7 @@ fn run() -> String {
         assert_eq!(launcher(&sway, &gesture), Reply::Done, "{scenario}");
         std::thread::sleep(SETTLE);
         let log = d.log();
-        out.push_str(&format!("# {scenario}\n{}\n", requests(&log[seen..], &mut names).join("\n")));
+        let _ = write!(out, "# {scenario}\n{}\n", requests(&log[seen..], &mut names).join("\n"));
         seen = log.len();
     }
     out

@@ -7,6 +7,7 @@ use crate::tools::limits::{
 };
 use crate::tools::tools_config::ToolsConfig;
 use std::collections::HashSet;
+use std::fmt::Write as _;
 
 fn bad_text(s: &str) -> bool {
     s.contains(|c: char| c.is_control() || c == '\u{FFFD}')
@@ -194,7 +195,7 @@ pub fn bounded(mut t: ToolsConfig, note: &mut dyn FnMut(&str)) -> ToolsConfig {
         let dropped = before - t.entries.len();
         let mut line = format!("tools: {total} categories in launcher.toml, the first {MAX_CATEGORIES} kept");
         if dropped > 0 {
-            line.push_str(&format!(", {dropped} entries of the others dropped"));
+            let _ = write!(line, ", {dropped} entries of the others dropped");
         }
         note(&line);
     }

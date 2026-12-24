@@ -4,6 +4,7 @@
 //! snapshot `vocab.api`; `vocab_is_data` holds it to data: exactly the files of `FILES`, no `fn`
 //! body over five lines. Changing the snapshot or the list is a judge commit.
 
+use std::fmt::Write as _;
 use std::path::Path;
 
 use crate::source::{closing_brace, mask, read, root, rust_files};
@@ -92,7 +93,7 @@ fn public_lines(src: &str) -> Vec<String> {
 fn public_api(files: &[(String, String)]) -> String {
     let mut out = String::new();
     for (path, text) in files {
-        out.push_str(&format!("# {path}\n"));
+        let _ = writeln!(out, "# {path}");
         for line in public_lines(text) {
             out.push_str(&line);
             out.push('\n');

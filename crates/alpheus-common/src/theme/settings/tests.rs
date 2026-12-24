@@ -8,6 +8,7 @@ use super::*;
 use crate::theme::hues::HUE_NAMES;
 use crate::theme::mode::Mode;
 use crate::theme::presets::Preset;
+use std::fmt::Write as _;
 use std::path::PathBuf;
 
 /// `$TMPDIR/alpheus-<pid>-<name>`, emptied and created; removed when
@@ -51,7 +52,7 @@ fn file_of(mut roles: Roles) -> String {
         .collect();
     for n in HUE_NAMES {
         let Rgb(r, g, b) = *roles.hues.slot(n).unwrap();
-        text.push_str(&format!("{n} = \"#{r:02x}{g:02x}{b:02x}\"\n"));
+        let _ = writeln!(text, "{n} = \"#{r:02x}{g:02x}{b:02x}\"");
     }
     text
 }

@@ -10,6 +10,7 @@ use alpheus_common::theme::settings::resolved::{Resolved, resolve_detailed, reso
 use alpheus_common::theme::settings::style::surface::Surface;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_common::theme::settings::{THEME_FILE, load_settings_over};
+use std::fmt::Write as _;
 use std::path::Path;
 
 /// What a reload changes in the bar's shape.
@@ -64,7 +65,7 @@ pub(crate) fn shape_change(old: &ThemeSettings, new: &ThemeSettings) -> ShapeCha
     }
     // Only `ghost` reads the opacity: under any other style a new value changes no pixel.
     if new.style.parts().surface == Surface::Ghost && (old.opacity - new.opacity).abs() > f32::EPSILON {
-        note.push_str(&format!(", opacity {}", new.opacity));
+        let _ = write!(note, ", opacity {}", new.opacity);
     }
     // Compared at a fixed height: only the shape of the placement matters here.
     let placement = Placement::for_style(old.style, 30) != Placement::for_style(new.style, 30);

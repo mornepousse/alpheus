@@ -1,6 +1,7 @@
 //! Helpers shared by the modules of this suite.
 
 use super::*;
+use std::fmt::Write as _;
 
 /// An executable `<runtime>/bin/<name>` with `body` (after the shebang); returns its path.
 pub(crate) fn tools_script(sway: &Sway, name: &str, body: &str) -> PathBuf {
@@ -170,7 +171,7 @@ pub(crate) fn wallpaper(bg: &str) -> String {
     ];
     let mut text = format!("bar_bg = \"{bg}\"\n");
     for (name, colour) in roles {
-        text.push_str(&format!("{name} = \"{colour}\"\n"));
+        let _ = writeln!(text, "{name} = \"{colour}\"");
     }
     text
 }

@@ -4,6 +4,7 @@ use crate::tools::entry_config::EntryConfig;
 use crate::tools::limits::{BUILTIN_CATEGORIES, CHOICE_MAX, TOOL_NAME_MAX};
 use crate::tools::tools_config::ToolsConfig;
 use crate::tools::validate::{bounded, validate};
+use std::fmt::Write as _;
 
 fn parse(text: &str) -> Result<LauncherConfig, String> {
     LauncherConfig::from_text(text)
@@ -269,15 +270,15 @@ fn the_limits_themselves_are_accepted() {
 fn bounds_cut_and_note_once() {
     let mut text = String::new();
     for i in 0..17 {
-        text.push_str(&format!("[[tools.category]]\nname = \"c{i}\"\n"));
+        let _ = write!(text, "[[tools.category]]\nname = \"c{i}\"\n");
     }
     for i in 0..130 {
-        text.push_str(&format!("[[tools.entry]]\nname = \"e{i}\"\n"));
+        let _ = write!(text, "[[tools.entry]]\nname = \"e{i}\"\n");
         match i {
             // 40 choices: entry 1's alone.
             0 => {
                 let many: Vec<String> = (0..40).map(|k| format!("{:?}", format!("ch{k}"))).collect();
-                text.push_str(&format!("run = [\"x\", \"{{choice}}\"]\nchoices = [{}]\n", many.join(", ")));
+                let _ = write!(text, "run = [\"x\", \"{{choice}}\"]\nchoices = [{}]\n", many.join(", "));
             }
             // 18 entries with a state: positions 11 to 28.
             10..=27 => text.push_str("run = [\"x\"]\nstate = [\"s\"]\n"),
@@ -310,10 +311,10 @@ fn bounds_cut_and_note_once() {
 fn at_the_bounds_nothing_is_noted() {
     let mut text = String::new();
     for i in 0..16 {
-        text.push_str(&format!("[[tools.category]]\nname = \"c{i}\"\n"));
+        let _ = write!(text, "[[tools.category]]\nname = \"c{i}\"\n");
     }
     for i in 0..128 {
-        text.push_str(&format!("[[tools.entry]]\nname = \"e{i}\"\nrun = [\"x\"]\n"));
+        let _ = write!(text, "[[tools.entry]]\nname = \"e{i}\"\nrun = [\"x\"]\n");
         if i < 16 {
             text.push_str("state = [\"s\"]\n");
         }
@@ -379,11 +380,11 @@ fn the_three_prefixes() {
 fn an_entry_of_a_category_cut_by_the_bound_is_dropped_and_counted() {
     let mut text = String::new();
     for i in 0..18 {
-        text.push_str(&format!("[[tools.category]]\nname = \"c{i}\"\n"));
+        let _ = write!(text, "[[tools.category]]\nname = \"c{i}\"\n");
     }
     // Two entries in the cut categories, one in a kept one, one at the root, one in a built-in category.
     for cat in ["category = \"c16\"\n", "category = \"c17\"\n", "category = \"c15\"\n", "", "category = \"Session\"\n"] {
-        text.push_str(&format!("[[tools.entry]]\nname = \"e{}\"\nrun = [\"x\"]\n{cat}", text.len()));
+        let _ = write!(text, "[[tools.entry]]\nname = \"e{}\"\nrun = [\"x\"]\n{cat}", text.len());
     }
     let c = parse(&text).unwrap();
     assert_eq!(c.notes, ["tools: 18 categories in launcher.toml, the first 16 kept, 2 entries of the others dropped"]);
@@ -397,7 +398,7 @@ fn an_entry_of_a_category_cut_by_the_bound_is_dropped_and_counted() {
 fn an_unknown_category_still_fails_when_categories_were_cut() {
     let mut text = String::new();
     for i in 0..17 {
-        text.push_str(&format!("[[tools.category]]\nname = \"c{i}\"\n"));
+        let _ = write!(text, "[[tools.category]]\nname = \"c{i}\"\n");
     }
     text.push_str(&entry("category = \"Nowhere\"\n"));
     assert!(parse(&text).unwrap_err().contains("category names no category"));
@@ -408,11 +409,11 @@ fn an_invalid_entry_or_category_past_a_bound_is_still_refused() {
     let base = |extra_category: &str, extra_entry: &str| {
         let mut text = String::new();
         for i in 0..16 {
-            text.push_str(&format!("[[tools.category]]\nname = \"c{i}\"\n"));
+            let _ = write!(text, "[[tools.category]]\nname = \"c{i}\"\n");
         }
         text.push_str(extra_category);
         for i in 0..128 {
-            text.push_str(&format!("[[tools.entry]]\nname = \"e{i}\"\nrun = [\"x\"]\n"));
+            let _ = write!(text, "[[tools.entry]]\nname = \"e{i}\"\nrun = [\"x\"]\n");
         }
         text.push_str(extra_entry);
         text
@@ -429,12 +430,12 @@ fn an_invalid_entry_or_category_past_a_bound_is_still_refused() {
 fn the_entries_note_counts_what_the_file_holds() {
     let mut text = String::new();
     for i in 0..17 {
-        text.push_str(&format!("[[tools.category]]\nname = \"c{i}\"\n"));
+        let _ = write!(text, "[[tools.category]]\nname = \"c{i}\"\n");
     }
     // 130 entries, two in the cut 17th category: 128 are left, and the file holds 130.
     for i in 0..130 {
         let cat = if i < 2 { "category = \"c16\"\n" } else { "" };
-        text.push_str(&format!("[[tools.entry]]\nname = \"e{i}\"\nrun = [\"x\"]\n{cat}"));
+        let _ = write!(text, "[[tools.entry]]\nname = \"e{i}\"\nrun = [\"x\"]\n{cat}");
     }
     let c = parse(&text).unwrap();
     assert_eq!(c.notes, ["tools: 17 categories in launcher.toml, the first 16 kept, 2 entries of the others dropped"]);

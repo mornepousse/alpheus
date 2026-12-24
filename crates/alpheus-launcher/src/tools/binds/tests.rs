@@ -18,6 +18,7 @@ use crate::tools::panel::panel_row::PanelRow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::OsString;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 /// A map of path → text standing for the disk, counting the reads of each path.
@@ -274,7 +275,7 @@ fn binds_include_cycle_and_depth_are_bounded() {
     // Ten files, the first sourcing the nine others: eight read, two cut.
     let mut root = String::new();
     for i in 2..=10 {
-        root.push_str(&format!("source=./f{i}.conf\n"));
+        let _ = writeln!(root, "source=./f{i}.conf");
     }
     let mut texts = texts;
     for (i, t) in texts.iter_mut().enumerate() {

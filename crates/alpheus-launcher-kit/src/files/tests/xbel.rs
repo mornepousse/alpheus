@@ -1,4 +1,5 @@
 use crate::files::xbel::{Bookmark, MAX_HREF, MAX_PATH, MAX_XBEL, file_href_to_path, iso8601, parse, unescape};
+use std::fmt::Write as _;
 
 const FIXTURE: &str = include_str!("fixture.xbel");
 
@@ -173,7 +174,7 @@ fn pruning_while_reading_keeps_the_newest() {
     for i in 0..2_000u32 {
         // Dates climb, then every path is seen twice (the older date of the second sighting loses).
         let (path, day) = (i % 1_000, 1 + i / 1_000);
-        x.push_str(&format!("<bookmark href=\"file:///d/{path}\" modified=\"2026-12-{:02}T00:00:{:02}Z\"></bookmark>\n", day, i % 60));
+        let _ = writeln!(x, "<bookmark href=\"file:///d/{path}\" modified=\"2026-12-{:02}T00:00:{:02}Z\"></bookmark>", day, i % 60);
     }
     let all = parse(x.as_bytes(), 2_000);
     assert_eq!(all.len(), 1_000, "a path once");

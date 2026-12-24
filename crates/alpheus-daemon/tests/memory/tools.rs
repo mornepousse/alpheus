@@ -1,4 +1,5 @@
 use super::*;
+use std::fmt::Write as _;
 
 // ---- the Tools menu ----
 
@@ -157,13 +158,13 @@ fn binds_cost(on_sway: bool, by_verb: bool) {
         text.push_str("set $mod Mod4\n");
     }
     for g in 0..5 {
-        text.push_str(&format!("# ── Group {g} ──\n"));
+        let _ = writeln!(text, "# ── Group {g} ──");
         for k in 0..20 {
-            text.push_str(&if on_sway {
-                format!("bindsym $mod+Shift+k{g}{k} exec foo-term --class tool-{g}-{k} # Open tool {g} {k}\n")
+            if on_sway {
+                let _ = writeln!(text, "bindsym $mod+Shift+k{g}{k} exec foo-term --class tool-{g}-{k} # Open tool {g} {k}");
             } else {
-                format!("bind=SUPER+SHIFT,k{g}{k},spawn,foo-term --class tool-{g}-{k} # Open tool {g} {k}\n")
-            });
+                let _ = writeln!(text, "bind=SUPER+SHIFT,k{g}{k},spawn,foo-term --class tool-{g}-{k} # Open tool {g} {k}");
+            }
         }
     }
     std::fs::write(&file, &text).unwrap();

@@ -3,6 +3,7 @@
 //! fails anything it does not know, so no real session tool ever runs and nothing is changed.
 //! Included through `#[path]` by `memory.rs` and `cpu.rs`.
 
+use std::fmt::Write as _;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -31,9 +32,9 @@ fn fake(bin: &Path, name: &str, answers: &[(&str, String)]) {
          printf '%s\\n' {name} >> {calls}\ncase \"$*\" in\n"
     );
     for (pattern, out) in answers {
-        script.push_str(&format!("  {pattern}) printf '%s' {} ;;\n", quoted(out)));
+        let _ = writeln!(script, "  {pattern}) printf '%s' {} ;;", quoted(out));
     }
-    script.push_str(&format!("  *) printf '%s\\n' \"{name} $*\" >> {unexpected}; exit 1 ;;\nesac\n"));
+    let _ = write!(script, "  *) printf '%s\\n' \"{name} $*\" >> {unexpected}; exit 1 ;;\nesac\n");
     let path = bin.join(name);
     fs::write(&path, script).unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();

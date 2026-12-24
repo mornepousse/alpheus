@@ -3,6 +3,7 @@ use super::follow::{follow, follow_tapped};
 use super::sound::{LABEL_MAX, MAX_SINKS, to_volume};
 use super::wire::params::Params;
 use super::*;
+use std::fmt::Write as _;
 
 const INITIAL: &str = include_str!("../../../tests/fixtures/pw-dump-initial.json");
 const DELTAS: &str = include_str!("../../../tests/fixtures/pw-dump-deltas.json");
@@ -789,10 +790,11 @@ fn the_graph_is_bounded() {
         if i > 0 {
             nodes.push(',');
         }
-        nodes.push_str(&format!(
+        let _ = write!(
+            nodes,
             r#"{{"id":{},"type":"PipeWire:Interface:Node","info":{{"props":{{"media.class":"Stream/Input/Audio"}}}}}}"#,
             1000 + i
-        ));
+        );
     }
     nodes.push(']');
     let mut m = Model::new(true);
@@ -804,10 +806,11 @@ fn the_graph_is_bounded() {
         if i > 0 {
             links.push(',');
         }
-        links.push_str(&format!(
+        let _ = write!(
+            links,
             r#"{{"id":{},"type":"PipeWire:Interface:Link","info":{{"output-node-id":1,"input-node-id":2,"state":"idle"}}}}"#,
             10_000 + i
-        ));
+        );
     }
     links.push(']');
     m.apply_privacy(serde_json::from_str(&links).unwrap());

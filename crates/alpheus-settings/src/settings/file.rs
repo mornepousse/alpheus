@@ -7,6 +7,7 @@ use crate::settings::saved::{Saved, dig, place};
 use alpheus_base::files::state_file::{PrivateRead, read_private, remove_private, write_private};
 use alpheus_common::settings::keys::KEYS;
 use alpheus_common::settings::keys::file::File;
+use std::fmt::Write as _;
 use std::{io, path::Path};
 use toml::{Table, Value};
 
@@ -113,7 +114,7 @@ pub fn print(saved: &Saved) -> String {
         if !out.is_empty() {
             out.push('\n');
         }
-        out.push_str(&format!("[{section}]\n"));
+        let _ = writeln!(out, "[{section}]");
         for line in lines {
             out.push_str(line);
             out.push('\n');

@@ -1,6 +1,7 @@
 //! The launcher sources, and the sway and mango backends.
 
 use super::*;
+use std::fmt::Write as _;
 
 /// The fake source's lines (fictional, in a menu script's shape).
 fn source_lines() -> Vec<String> {
@@ -98,11 +99,12 @@ fn a_hung_source_is_killed_and_nothing_stays_awake() {
     std::fs::set_permissions(&slow, std::fs::Permissions::from_mode(0o755)).unwrap();
     let mut toml = fake_source(&sway.runtime, "Outils", &source_lines());
     let run = sway.runtime.join("bin/fake-run");
-    toml.push_str(&format!(
+    let _ = write!(
+        toml,
         "[[sources]]\nname = \"Lent\"\nlist = [{:?}]\nrun = [{:?}, \"{{line}}\"]\n",
         slow.display().to_string(),
         run.display().to_string()
-    ));
+    );
     // A quiet bar (the clock only), as every rest test: the default modules tick (resources, 2 s).
     let options = DaemonOptions { bar_toml: Some(CLOCK_BAR), launcher_toml: Some(&toml), ..DaemonOptions::default() };
     let d = start_daemon_with(&sway, &options);

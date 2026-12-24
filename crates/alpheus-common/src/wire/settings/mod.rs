@@ -19,6 +19,7 @@ use crate::wire::lines::MAX_LINE;
 use crate::wire::value::yes_no;
 use origin::Origin;
 use row::Row;
+use std::fmt::Write as _;
 
 /// The most apps `settings apps` lists.
 pub const MAX_APPS: usize = 32;
@@ -164,7 +165,7 @@ pub fn quote(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\u{c}' => out.push_str("\\f"),
             '\r' => out.push_str("\\r"),
-            c if c.is_control() => out.push_str(&format!("\\u{:04X}", c as u32)),
+            c if c.is_control() => _ = write!(out, "\\u{:04X}", c as u32),
             c => out.push(c),
         }
     }

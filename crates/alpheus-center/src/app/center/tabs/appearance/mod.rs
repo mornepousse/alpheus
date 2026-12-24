@@ -43,6 +43,7 @@ use alpheus_common::theme::settings::source::ThemeSource;
 use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_common::theme::settings::{OPACITY_DEFAULT, Overrides, load_settings_over};
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -454,10 +455,10 @@ impl Dirty {
     fn message(&self, entry: Entry, mode: ModeSetting) -> String {
         let mut msg = format!("Theme: {}, {}", entry.label, mode_label(mode).to_lowercase());
         if let Some(c) = self.colors {
-            msg.push_str(&format!(", module colours {c}"));
+            let _ = write!(msg, ", module colours {c}");
         }
         if let Some(s) = self.style {
-            msg.push_str(&format!(", style {s}"));
+            let _ = write!(msg, ", style {s}");
         }
         msg
     }

@@ -11,6 +11,7 @@ use super::one_use::Use;
 use alpheus_config::launcher::launcher_config::HISTORY_MAX;
 use stale::remove_stale_temporaries;
 use std::collections::{HashMap, HashSet};
+use std::fmt::Write as _;
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
@@ -178,7 +179,7 @@ impl History {
     pub fn to_text(&self) -> String {
         let mut s = String::new();
         for u in &self.entries {
-            s.push_str(&format!("{}\t{}\t{}\n", u.last, u.count, u.id));
+            let _ = writeln!(s, "{}\t{}\t{}", u.last, u.count, u.id);
         }
         s
     }

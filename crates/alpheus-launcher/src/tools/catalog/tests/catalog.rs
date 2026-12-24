@@ -11,6 +11,7 @@ use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::tools::limits::BUILTIN_CATEGORIES;
 use alpheus_config::tools::tools_config::ToolsConfig;
+use std::fmt::Write as _;
 
 pub(super) fn tools(text: &str) -> ToolsConfig {
     LauncherConfig::from_text(text).unwrap().tools
@@ -554,7 +555,7 @@ fn an_empty_category_is_not_listed() {
 fn an_entry_naming_a_cut_category_is_dropped() {
     let mut text = String::new();
     for i in 0..17 {
-        text.push_str(&format!("[[tools.category]]\nname = \"c{i}\"\n"));
+        let _ = write!(text, "[[tools.category]]\nname = \"c{i}\"\n");
     }
     text.push_str("[[tools.entry]]\nname = \"Lost\"\ncategory = \"c16\"\nrun = [\"x\"]\n");
     let (cat, _) = build(&text, &all());

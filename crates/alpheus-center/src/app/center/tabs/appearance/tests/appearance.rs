@@ -16,6 +16,7 @@ use alpheus_common::theme::settings::mode_setting::ModeSetting;
 use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_common::theme::settings::style::BarStyle;
 use ratatui::style::Color;
+use std::fmt::Write as _;
 use std::time::Instant;
 
 /// A fresh config directory holding `files`, and an App opened on the Appearance tab with it.
@@ -340,7 +341,7 @@ fn a_failed_write_is_one_status_line_and_changes_nothing_else() {
 fn colours(bg: &str) -> String {
     let mut text = format!("bar_bg = \"{bg}\"\n");
     for name in alpheus_common::theme::roles::ROLE_NAMES.iter().skip(1) {
-        text.push_str(&format!("{name} = \"#202020\"\n"));
+        let _ = writeln!(text, "{name} = \"#202020\"");
     }
     text
 }

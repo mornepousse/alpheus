@@ -20,6 +20,7 @@
 //! See: docs/features/themes.md, docs/features/control-center.md (Theme).
 
 use alpheus_common::theme::settings::THEME_FILE;
+use std::fmt::Write as _;
 use std::io;
 use std::path::Path;
 
@@ -59,7 +60,7 @@ fn set_one(text: &str, key: &str, value: &str) -> String {
             ""
         };
         let mut out = lines[..i].concat();
-        out.push_str(&format!("{indent}{key} = \"{value}\"{ending}"));
+        let _ = write!(out, "{indent}{key} = \"{value}\"{ending}");
         out.push_str(&lines[i + 1..].concat());
         return out;
     }
@@ -77,7 +78,7 @@ fn set_one(text: &str, key: &str, value: &str) -> String {
     if !out.is_empty() && !out.ends_with('\n') {
         out.push('\n');
     }
-    out.push_str(&format!("{key} = \"{value}\"\n"));
+    let _ = writeln!(out, "{key} = \"{value}\"");
     // A table (or its comment) right after: keep a blank line between.
     let next_has_text = match lines.get(pos) {
         Some(l) => !l.trim().is_empty(),

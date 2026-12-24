@@ -34,6 +34,7 @@ use dbus_lists::DBUS_FILES;
 use launcher_kit_lists::{CLIPBOARD_NO_PANIC_NO_LOG, KILL_LIST_GLUE, KILL_LIST_PURE};
 use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
+use std::fmt::Write as _;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 use wallpaper_lists::WALLPAPER_PURE;
 use word_lists::{ERROR_PLACEHOLDERS, OSD_LOG_PLACEHOLDERS, OTHER_WRITES};
@@ -206,9 +207,9 @@ fn every_user_binding_runs_as_written() {
     let bindable: Vec<ModuleId> = ModuleId::ALL.into_iter().filter(|m| m.bindable()).collect();
     for &m in &bindable {
         let argv = if tab(m).is_some() { r#"["recorder", "{output}", "{tab}"]"# } else { r#"["recorder", "{output}"]"# };
-        toml.push_str(&format!("[bindings.{}]\n", m.name()));
+        let _ = writeln!(toml, "[bindings.{}]", m.name());
         for key in ["left", "middle", "right", "wheel_up", "wheel_down"] {
-            toml.push_str(&format!("{key} = {argv}\n"));
+            let _ = writeln!(toml, "{key} = {argv}");
         }
         let with_tab = format!("[bindings.{}]\nleft = [\"recorder\", \"{{tab}}\"]", m.name());
         assert_eq!(BarConfig::from_text(&with_tab).is_ok(), tab(m).is_some(), "{m:?}: the tabs listed here are the config's");

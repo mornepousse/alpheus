@@ -5,6 +5,7 @@ use crate::focus::timer::{MINUTE_MS, Timer};
 use crate::poweroff::shutdown::Shutdown;
 use alpheus_bar::launch::shutdown::minutes_text;
 use alpheus_bar::layout::icons::POWER;
+use std::fmt::Write as _;
 // The rest of the chip's glyphs are the bar's (`icons.rs`).
 use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
 use alpheus_bar::layout::segments::glyphs::PAUSE;
@@ -49,7 +50,7 @@ pub fn chip_with_shutdown(timer: Option<TimerChip>, s: Option<&Shutdown>, now: u
     let Some(s) = s else { return timer };
     let mut text = s.chip_text(now);
     if let Some(TimerChip { glyph, text: Some(t), .. }) = &timer {
-        text.push_str(&format!(" \u{b7} {glyph} {t}"));
+        let _ = write!(text, " \u{b7} {glyph} {t}");
     }
     let look = if s.in_warning(now) { ChipLook::Warn } else { ChipLook::Running };
     Some(TimerChip { glyph: POWER, text: Some(text), look })
