@@ -53,7 +53,7 @@ pub fn run(exec: &dyn Executor, uuid: Option<String>) -> i32 {
     match runtime_from(|k| std::env::var_os(k)).map(|dir| ask_turn(&dir)) {
         Some(Ok(Ask::Now(turn))) => begin(&mut shell, Some(turn)),
         Some(Ok(Ask::Later(waiter))) => {
-            let inserted = handle.insert_source(waiter, |event, _, shell: &mut Shell<Qr>| match event {
+            let inserted = handle.insert_source(waiter, |event, (), shell: &mut Shell<Qr>| match event {
                 channel::Event::Msg(turn) => begin(shell, Some(turn)),
                 channel::Event::Closed if !shell.shown() => {
                     log("no card turn");
@@ -84,7 +84,7 @@ fn begin(shell: &mut Shell<Qr>, turn: Option<Turn>) {
 /// Starts the close timer: `CLOSE_AFTER` from now, whether the card is up or still waiting.
 fn arm_close(handle: &LoopHandle<'static, Shell<Qr>>) {
     let timer = Timer::from_duration(CLOSE_AFTER);
-    let armed = handle.insert_source(timer, |_, _, shell: &mut Shell<Qr>| {
+    let armed = handle.insert_source(timer, |_, (), shell: &mut Shell<Qr>| {
         let next = shell.driver.expired();
         shell.apply(next);
         TimeoutAction::Drop

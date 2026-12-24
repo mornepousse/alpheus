@@ -76,7 +76,7 @@ impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for WindowState {
 }
 
 impl Dispatch<xdg_wm_base::XdgWmBase, ()> for WindowState {
-    fn event(_: &mut Self, base: &xdg_wm_base::XdgWmBase, event: xdg_wm_base::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+    fn event(_: &mut Self, base: &xdg_wm_base::XdgWmBase, event: xdg_wm_base::Event, (): &(), _: &Connection, _: &QueueHandle<Self>) {
         if let xdg_wm_base::Event::Ping { serial } = event {
             base.pong(serial);
         }
@@ -84,7 +84,7 @@ impl Dispatch<xdg_wm_base::XdgWmBase, ()> for WindowState {
 }
 
 impl Dispatch<xdg_surface::XdgSurface, ()> for WindowState {
-    fn event(state: &mut Self, xdg: &xdg_surface::XdgSurface, event: xdg_surface::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+    fn event(state: &mut Self, xdg: &xdg_surface::XdgSurface, event: xdg_surface::Event, (): &(), _: &Connection, _: &QueueHandle<Self>) {
         if let xdg_surface::Event::Configure { serial } = event {
             xdg.ack_configure(serial);
             state.surface.attach(Some(&state.buffer), 0, 0);
@@ -95,7 +95,7 @@ impl Dispatch<xdg_surface::XdgSurface, ()> for WindowState {
 }
 
 impl Dispatch<xdg_toplevel::XdgToplevel, ()> for WindowState {
-    fn event(state: &mut Self, _: &xdg_toplevel::XdgToplevel, event: xdg_toplevel::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {
+    fn event(state: &mut Self, _: &xdg_toplevel::XdgToplevel, event: xdg_toplevel::Event, (): &(), _: &Connection, _: &QueueHandle<Self>) {
         if let xdg_toplevel::Event::Close = event {
             state.closed = true;
         }

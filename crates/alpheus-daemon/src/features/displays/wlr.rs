@@ -224,7 +224,14 @@ fn release_mode(p: &ZwlrOutputModeV1) {
 }
 
 impl Dispatch<ZwlrOutputManagerV1, ()> for App {
-    fn event(state: &mut App, _: &ZwlrOutputManagerV1, event: zwlr_output_manager_v1::Event, _: &(), _: &Connection, _: &QueueHandle<App>) {
+    fn event(
+        state: &mut App,
+        _: &ZwlrOutputManagerV1,
+        event: zwlr_output_manager_v1::Event,
+        (): &(),
+        _: &Connection,
+        _: &QueueHandle<App>,
+    ) {
         let Some(wlr) = state.displays.as_mut().map(|d| &mut d.wlr) else { return };
         match event {
             zwlr_output_manager_v1::Event::Head { head } => wlr.heads.push(LiveHead {
@@ -267,7 +274,7 @@ impl Dispatch<ZwlrOutputManagerV1, ()> for App {
 }
 
 impl Dispatch<ZwlrOutputHeadV1, ()> for App {
-    fn event(state: &mut App, proxy: &ZwlrOutputHeadV1, event: zwlr_output_head_v1::Event, _: &(), _: &Connection, _: &QueueHandle<App>) {
+    fn event(state: &mut App, proxy: &ZwlrOutputHeadV1, event: zwlr_output_head_v1::Event, (): &(), _: &Connection, _: &QueueHandle<App>) {
         use zwlr_output_head_v1::Event as E;
         let Some(wlr) = state.displays.as_mut().map(|d| &mut d.wlr) else { return };
         if let E::Finished = event {
@@ -368,7 +375,7 @@ impl Dispatch<ZwlrOutputConfigurationHeadV1, ()> for App {
         _: &mut App,
         _: &ZwlrOutputConfigurationHeadV1,
         _: zwlr_output_configuration_head_v1::Event,
-        _: &(),
+        (): &(),
         _: &Connection,
         _: &QueueHandle<App>,
     ) {

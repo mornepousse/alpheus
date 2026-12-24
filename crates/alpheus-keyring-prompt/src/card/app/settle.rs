@@ -65,7 +65,7 @@ fn arm_deadline<W: Wire + 'static>(shell: &mut Shell<App<W>>, at: Instant) {
     let driver = &mut shell.driver;
     driver.remove(Token::Deadline);
     let inserted = driver.handle.as_ref().map(|h| {
-        h.insert_source(Timer::from_deadline(at), |_, _, shell: &mut Shell<App<W>>| {
+        h.insert_source(Timer::from_deadline(at), |_, (), shell: &mut Shell<App<W>>| {
             shell.driver.deadline = None;
             if shell.driver.asking().is_some() {
                 give_up(shell, In::TimedOut);
@@ -96,7 +96,7 @@ pub(super) fn arm_idle<W: Wire + 'static>(shell: &mut Shell<App<W>>, at: Instant
     let driver = &mut shell.driver;
     driver.remove(Token::Idle);
     let inserted = driver.handle.as_ref().map(|h| {
-        h.insert_source(Timer::from_deadline(at), |_, _, shell: &mut Shell<App<W>>| {
+        h.insert_source(Timer::from_deadline(at), |_, (), shell: &mut Shell<App<W>>| {
             shell.driver.idle = None;
             // A call that came with the timer is served first: it cancels the exit.
             if let Some(keyring) = shell.driver.keyring.as_mut() {
@@ -124,7 +124,7 @@ fn ask_for_turn<W: Wire + 'static>(shell: &mut Shell<App<W>>) {
     match runtime_from(|k| std::env::var_os(k)).map(|dir| ask_turn(&dir)) {
         Some(Ok(Ask::Now(turn))) => turn_came(shell, ask, Some(turn)),
         Some(Ok(Ask::Later(channel))) => {
-            let inserted = handle.insert_source(channel, move |event, _, shell: &mut Shell<App<W>>| match event {
+            let inserted = handle.insert_source(channel, move |event, (), shell: &mut Shell<App<W>>| match event {
                 channel::Event::Msg(turn) => turn_came(shell, ask, Some(turn)),
                 // The waiter failed without a turn (after a turn, its closing is stale).
                 channel::Event::Closed => {

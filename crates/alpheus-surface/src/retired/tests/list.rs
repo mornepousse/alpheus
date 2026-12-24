@@ -51,7 +51,7 @@ impl EventSource for Reader {
     where
         F: FnMut((), &mut ()),
     {
-        self.ping.process_events(readiness, token, |_, _| {}).map_err(std::io::Error::other)
+        self.ping.process_events(readiness, token, |(), ()| {}).map_err(std::io::Error::other)
     }
 
     fn register(&mut self, poll: &mut Poll, f: &mut TokenFactory) -> smithay_client_toolkit::reexports::calloop::Result<()> {
@@ -77,11 +77,11 @@ fn setup() -> (EventLoop<'static, ()>, Rc<Repeat>, Rc<Cell<bool>>) {
     let event_loop: EventLoop<'static, ()> = EventLoop::try_new().unwrap();
     let handle = event_loop.handle();
     let (_ping, ping_source) = make_ping().unwrap();
-    let token = handle.insert_source(make_ping().unwrap().1, |_, _, _| {}).unwrap();
+    let token = handle.insert_source(make_ping().unwrap().1, |(), (), ()| {}).unwrap();
     handle.remove(token);
     let dropped = Rc::new(Cell::new(false));
     let repeat = Rc::new(Repeat { handle: handle.clone(), token: Some(token), dropped: dropped.clone() });
-    handle.insert_source(Reader { ping: ping_source, map: Some(repeat.clone()) }, |_, _, _| {}).unwrap();
+    handle.insert_source(Reader { ping: ping_source, map: Some(repeat.clone()) }, |(), (), ()| {}).unwrap();
     (event_loop, repeat, dropped)
 }
 

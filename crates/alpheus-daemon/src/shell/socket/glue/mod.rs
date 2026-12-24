@@ -152,7 +152,7 @@ pub(crate) fn watch_launcher_socket(handle: &LoopHandle<'static, App>, server: &
 fn resume_listener_later(state: &App, listener: Option<RegistrationToken>) {
     let (Some(handle), Some(token)) = (state.loop_handle.clone(), listener) else { return };
     let h = handle.clone();
-    let timer = handle.insert_source(Timer::from_duration(ACCEPT_PAUSE), move |_, _, _: &mut App| {
+    let timer = handle.insert_source(Timer::from_duration(ACCEPT_PAUSE), move |_, (), _: &mut App| {
         if let Err(e) = h.enable(&token) {
             log(&format!("launcher socket: not resumed: {word}", word = alpheus_base::log::error_word(&e)));
         }
@@ -283,7 +283,7 @@ fn watch_connection(state: &App, conn: Conn, qh: &QueueHandle<App>, inflight: &R
         return;
     }
     let n = inflight.clone();
-    let timer = handle.insert_source(Timer::from_duration(REQUEST_DEADLINE), move |_, _, _: &mut App| {
+    let timer = handle.insert_source(Timer::from_duration(REQUEST_DEADLINE), move |_, (), _: &mut App| {
         if let Some(conn) = slot.borrow_mut().take() {
             log("launcher socket: request not complete in time, dropped");
             let buffered = conn.received();

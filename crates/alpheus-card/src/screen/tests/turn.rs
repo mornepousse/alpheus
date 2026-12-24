@@ -25,7 +25,7 @@ fn arrives(ch: Channel<Turn>) -> Option<Turn> {
     let mut event_loop = EventLoop::<Option<Turn>>::try_new().unwrap();
     event_loop
         .handle()
-        .insert_source(ch, |event, _, got| {
+        .insert_source(ch, |event, (), got| {
             if let Event::Msg(turn) = event {
                 *got = Some(turn);
             }

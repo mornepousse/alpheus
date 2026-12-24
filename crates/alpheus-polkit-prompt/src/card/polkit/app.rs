@@ -50,7 +50,7 @@ pub fn run(request: Request) -> i32 {
     match runtime_from(|k| std::env::var_os(k)).map(|dir| ask_turn(&dir)) {
         Some(Ok(Ask::Now(turn))) => begin(&mut shell, Some(turn)),
         Some(Ok(Ask::Later(channel))) => {
-            let inserted = handle.insert_source(channel, |event, _, shell: &mut Shell<Polkit>| match event {
+            let inserted = handle.insert_source(channel, |event, (), shell: &mut Shell<Polkit>| match event {
                 channel::Event::Msg(turn) => begin(shell, Some(turn)),
                 // The waiter failed without a turn (after a turn, the closing is only its end).
                 channel::Event::Closed if !shell.shown() => {

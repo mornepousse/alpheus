@@ -58,7 +58,7 @@ mod tests {
     fn arm(handle: &LoopHandle<'static, Fires>, seconds: bool) -> Option<RegistrationToken> {
         let timer = Timer::immediate();
         handle
-            .insert_source(timer, move |_, _, fires: &mut Fires| {
+            .insert_source(timer, move |_, (), fires: &mut Fires| {
                 fires.0.push(seconds);
                 TimeoutAction::ToDuration(Duration::from_secs(3600))
             })

@@ -415,7 +415,7 @@ fn load_fonts(config: &BarConfig) -> Option<Fonts> {
 pub(crate) fn clock_source(handle: &LoopHandle<'static, App>, seconds: bool) -> Option<RegistrationToken> {
     let timer = Timer::immediate();
     handle
-        .insert_source(timer, move |_, _, state: &mut App| {
+        .insert_source(timer, move |_, (), state: &mut App| {
             let (h, nanos) = LocalTime::now();
             on_message(state, Msg::Clock(h), || h); // never consulted: Msg::Clock is not "from the compositor"
             // A timed do-not-disturb's end, by the wall clock (suspend).
@@ -436,7 +436,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
     // messages (e.g. niri, which sends several at once) handled in the same `dispatch()` pass thus redraws only once, after the
     // `while` loop, instead of once per message. A `Msg::Compositor` among them also raises `WindowsFeed`'s flag, fed to an open
     // launcher at most once the same way (`after_dispatch_windows`, below the loop).
-    let mail = handle.insert_source(rx, |ev, _, state: &mut App| match ev {
+    let mail = handle.insert_source(rx, |ev, (), state: &mut App| match ev {
         channel::Event::Msg(Mail::Bar(m)) => state.on_bar_message(m),
         channel::Event::Msg(m @ (Mail::Catalog { .. } | Mail::Files(..) | Mail::Entries { .. } | Mail::Preview(..))) => {
             launcher_scan_mail(state, m);
@@ -475,7 +475,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
             &plan.resources_config,
         );
         let period = resources_period(&plan.resources_config);
-        let r = handle.insert_source(Timer::immediate(), move |_, _, state: &mut App| {
+        let r = handle.insert_source(Timer::immediate(), move |_, (), state: &mut App| {
             // A change of `show` or `disk_mounts` from the control center: the reader is rebuilt on this timer.
             if let Some(config) = state.settings.reader.take() {
                 reader.reconfigure(&config);

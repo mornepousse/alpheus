@@ -47,7 +47,7 @@ impl DeadlineTimer {
         if let Some(at) = deadline {
             let timer = Timer::from_deadline(at);
             self.token = handle
-                .insert_source(timer, move |now, _, state| {
+                .insert_source(timer, move |now, (), state| {
                     fire(state, now);
                     TimeoutAction::Drop
                 })

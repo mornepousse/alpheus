@@ -122,7 +122,7 @@ fn watched_pipe(event_loop: &Loop) -> (UnixStream, Rc<Cell<u32>>, RegistrationTo
     let seen = fired.clone();
     let token = event_loop
         .handle()
-        .insert_source(Generic::new(rd, Interest::READ, Mode::Edge), move |_, _, _: &mut ()| {
+        .insert_source(Generic::new(rd, Interest::READ, Mode::Edge), move |_, _, (): &mut ()| {
             seen.set(seen.get() + 1);
             Ok(PostAction::Continue)
         })

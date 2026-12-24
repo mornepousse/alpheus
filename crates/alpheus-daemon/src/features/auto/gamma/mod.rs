@@ -249,7 +249,7 @@ impl Dispatch<ZwlrGammaControlManagerV1, ()> for App {
         _: &mut App,
         _: &ZwlrGammaControlManagerV1,
         _: <ZwlrGammaControlManagerV1 as Proxy>::Event,
-        _: &(),
+        (): &(),
         _: &Connection,
         _: &QueueHandle<App>,
     ) {

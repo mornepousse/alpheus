@@ -163,7 +163,7 @@ impl<W: Wire + 'static> App<W> {
     fn arm_grace(&mut self) -> bool {
         self.remove(Token::Grace);
         let Some(handle) = &self.handle else { return false };
-        let inserted = handle.insert_source(Timer::from_duration(GRACE), |_, _, shell: &mut Shell<App<W>>| {
+        let inserted = handle.insert_source(Timer::from_duration(GRACE), |_, (), shell: &mut Shell<App<W>>| {
             shell.driver.grace = None;
             if shell.driver.asking().is_none() {
                 shell.driver.unmap();

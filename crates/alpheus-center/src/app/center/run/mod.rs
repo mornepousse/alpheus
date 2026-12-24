@@ -221,7 +221,7 @@ pub fn run(options: Options) -> io::Result<()> {
         // A socket that cannot be bound leaves a window that works and is never asked anything.
         let control = options.managed.as_deref().and_then(|t| control::Control::bind(&center_control::token::dir(), t).ok());
         execute!(io::stdout(), EnableMouseCapture, EnableFocusChange)
-            .and_then(|_| event_loop(&mut terminal, app, options.tool, control, &tx, &rx, &*displays))
+            .and_then(|()| event_loop(&mut terminal, app, options.tool, control, &tx, &rx, &*displays))
     }; // Cleanup runs here
     LOOP_DONE.store(true, Ordering::SeqCst);
     r
