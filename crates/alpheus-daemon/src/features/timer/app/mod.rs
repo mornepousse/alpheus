@@ -106,6 +106,10 @@ pub(crate) struct PowerOffRun {
     watch: Option<RegistrationToken>,
 }
 
+/// How long a look that found the session locked answers the next ones: the two checks of a minute
+/// (the deadline and the clock's tick) land within a moment of each other, and read `/proc` once.
+const HELD_MEMO: Duration = Duration::from_secs(30);
+
 impl Drop for PowerOffRun {
     fn drop(&mut self) {
         if let Some(child) = self.child.take() {
@@ -113,10 +117,6 @@ impl Drop for PowerOffRun {
         }
     }
 }
-
-/// How long a look that found the session locked answers the next ones: the two checks of a minute
-/// (the deadline and the clock's tick) land within a moment of each other, and read `/proc` once.
-const HELD_MEMO: Duration = Duration::from_secs(30);
 
 impl TimerApp {
     /// Whether a click on `id` is on the shutdown warning. `own`: the id is still the shell's, read
