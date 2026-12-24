@@ -217,7 +217,7 @@ Transform::_90, (30, 40), ); assert_eq!(turned.colour_at => Transform::_90, (30,
 []
 # Wave F, before alpheus-launcher-kit: the history's test names the two caps of a tool's key where they are defined
 # (alpheus-config's tools), not through the launcher's tools module, which the kit may not name.
-[crates/alpheus-daemon/src/features/launcher/history/ crates/alpheus-launcher-kit/src/history/]
+[crates/alpheus-daemon/src/features/launcher/history/ crates/alpheus-launcher-kit/src/history/ crates/alpheus-launcher-kit/src/usage/history/]
 use crate::features::launcher::tools::{CHOICE_MAX, TOOL_NAME_MAX}; => use alpheus_config::tools::{CHOICE_MAX, TOOL_NAME_MAX};
 # alpheus-launcher-kit: the calculator's and the symbols' folders are the kit's: their two guards list them there
 # (`assert_moved_listed`), and the symbols' guard also lists the ranking's folder, which stayed with the matching.

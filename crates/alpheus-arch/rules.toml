@@ -287,9 +287,9 @@ text = "Signals checked at the last moment; only the recorder alpheus started is
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails_captures.rs::the_recording_signal_reaches_only_the_recorder_alpheus_started",
     "test:crates/alpheus-arch/tests/it/rules/pinned.rs::a_signal_is_sent_by_one_file",
-    "test:crates/alpheus-launcher-kit/src/processes/tests.rs::an_excluded_pid_is_refused_even_when_asked_for",
-    "test:crates/alpheus-launcher-kit/src/processes/tests.rs::a_matching_start_time_sends_the_signal",
-    "test:crates/alpheus-launcher-kit/src/processes/tests.rs::a_pid_that_is_gone_is_never_signalled",
+    "test:crates/alpheus-launcher-kit/src/processes/tests/signaller.rs::an_excluded_pid_is_refused_even_when_asked_for",
+    "test:crates/alpheus-launcher-kit/src/processes/tests/signaller.rs::a_matching_start_time_sends_the_signal",
+    "test:crates/alpheus-launcher-kit/src/processes/tests/signaller.rs::a_pid_that_is_gone_is_never_signalled",
     "test:crates/alpheus-arch/tests/it/rules/pinned.rs::a_test_proc_dir_is_under_the_temp_dir",
 ]
 
