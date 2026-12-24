@@ -530,7 +530,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`,
   `a_letter_without_a_capsule_starts_the_search_with_it`, `a_held_letter_space_or_slash_runs_and_types_nothing`,
   `a_tool_shown_twice_keeps_one_letter`, `a_mod_space_jump_into_tools_never_runs_a_letter` and
-  `panel_off_keeps_today_s_root` (`model/tools/tests.rs`) pin when a letter acts;
+  `panel_off_keeps_today_s_root` (`state/launcher/tests/tools.rs`) pin when a letter acts;
   `enter_without_a_picked_chip_opens_the_choices`, `a_query_picks_the_matching_chip_of_each_entry`,
   `a_click_on_a_chip_picks_it_and_runs_nothing` and `a_click_on_a_picked_chip_selects_its_row` pin
   that a choice runs only once the user picks it; `crates/alpheus-launcher/src/view/panel_tests.rs` pins the spacing (the

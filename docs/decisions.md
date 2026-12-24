@@ -1704,7 +1704,7 @@ source costs nothing, and a source that panics loses its own entries, never the 
 show in the All mode on a typed query only; at equal score they come after windows, apps and tools and
 before commands, and their frecency is kept per source and line.
 
-Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`crates/alpheus-launcher-kit/src/scan/tests/spawn.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`features/launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`crates/alpheus-launcher/src/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`crates/alpheus-launcher/src/matching/tests/ranker.rs`); headless `the_empty_query_shows_no_source_entry`
+Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`crates/alpheus-launcher-kit/src/scan/tests/spawn.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`features/launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`crates/alpheus-launcher/src/state/launcher/tests/launcher.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`crates/alpheus-launcher/src/matching/tests/ranker.rs`); headless `the_empty_query_shows_no_source_entry`
 
 ### A command source is bounded and cannot stall the launcher
 
@@ -2051,7 +2051,7 @@ readable by every user in `/proc/<pid>/cmdline`. It is never in a log line, the 
 (which keeps the entry and its fixed choice), a `{:?}` of the action, or another mode's query when
 the prompt is left by a click.
 
-Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`crates/alpheus-launcher/src/run/tests/perform.rs`), `invalid_rules_make_the_file_invalid` (`crates/alpheus-config/src/tools/tests/validate.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`crates/alpheus-launcher/src/tools/nav/tests/mod.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`crates/alpheus-launcher/src/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails_tools.rs`)
+Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`crates/alpheus-launcher/src/run/tests/perform.rs`), `invalid_rules_make_the_file_invalid` (`crates/alpheus-config/src/tools/tests/validate.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`crates/alpheus-launcher/src/tools/nav/tests/mod.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`crates/alpheus-launcher/src/state/launcher/tests/tools.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails_tools.rs`)
 
 ### The diagnostics tools run in the held terminal, and the scan's target is typed
 
@@ -2122,7 +2122,7 @@ launcher's existing history (no new file), so a tool run from Mod+Space counts t
 sized once per open and keeps that size, so nothing jumps on the first key; one font size only, so
 no second font is loaded. `[tools] panel = false` keeps the category list.
 
-Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`crates/alpheus-launcher/src/model/tools/tests.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`crates/alpheus-launcher/src/matching/tests/ranker.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
+Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`crates/alpheus-launcher/src/state/launcher/tests/tools.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`crates/alpheus-launcher/src/matching/tests/ranker.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
 
 ### Every part is measured, resident or not
 
@@ -2871,7 +2871,7 @@ Why not the frecency file: its guardrail ("ids and numbers only") is worth more 
 
 The history is read and written on the loop, like the frecency `History`: a hung NFS state directory would stall `Ctrl+R`, as it would the frecency. A crash temporary (`.launcher-queries.<pid>`) whose pid was reused by a live process survives until that process ends.
 
-Date: 2026-12-16 · Source: `keeps_table`, `off_creates_no_file`, `saved_0600_and_atomic` (`crates/alpheus-launcher/src/queries/tests.rs`), `a_query_starting_with_a_prefix_character_is_never_recorded` (`crates/alpheus-launcher/src/model/files/tests.rs`), `the_query_history_is_written_only_by_queries_rs`, `the_query_history_logs_a_fixed_word` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`)
+Date: 2026-12-16 · Source: `keeps_table`, `off_creates_no_file`, `saved_0600_and_atomic` (`crates/alpheus-launcher/src/state/queries/tests.rs`), `a_query_starting_with_a_prefix_character_is_never_recorded` (`crates/alpheus-launcher/src/state/launcher/tests/files.rs`), `the_query_history_is_written_only_by_queries_rs`, `the_query_history_logs_a_fixed_word` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`)
 
 ### Open folder is one watched `gdbus`, and it falls back on `open`
 

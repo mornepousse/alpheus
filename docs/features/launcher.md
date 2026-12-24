@@ -302,7 +302,7 @@ configured in `bar.toml`; the box itself works without it, through the verbs.
 The pure parts first, the Wayland side last. The sources the box lists are the crate `alpheus-launcher-kit`
 (`crates/alpheus-launcher-kit/src/`: `usage/`, `desktop/`, `scan/`, `sources/`, `calc/`, `files/`, `symbols/`);
 the state, the matching, the drawing and the launch are the crate `alpheus-launcher` (`crates/alpheus-launcher/src/`:
-`matching/`, `prefix.rs`, `actions/`, `queries/`, `model/`, `view/`, `run/`); the configuration is
+`matching/`, `prefix.rs`, `files/`, `state/`, `view/`, `run/`); the configuration is
 `crates/alpheus-config/src/launcher/`; and the glue is `crates/alpheus-daemon/src/features/launcher/` (`host/`,
 `show/`, `surface/`). A bare name below is a file of one of these, and a file named below is often a folder of that name since the split
 (the Tools menu's own files are in `crates/alpheus-launcher/src/tools/`; see [the Tools menu](tools-menu.md)). The box is
@@ -335,23 +335,23 @@ freed at close.
   call and its watched pidfd, and `preview.rs` with `md5.rs` is Quick Look (a hand-written RFC 1321 MD5
   names the thumbnail; the `png` crate the wallpaper uses decodes it).
 - `actions.rs`: the list of a file or symbol row, one function the card and the keys both read.
-- `queries/mod.rs`: the opt-in query history (`keeps`, load, record, atomic save), on the model of `history.rs`.
+- `state/queries/mod.rs`: the opt-in query history (`keeps` in `keeps.rs`, load, record, atomic save), on the model of `history.rs`.
 - `symbols.rs` and `symbols/`: the `:` search. `symbols/tables/` holds five generated `.txt` tables,
   each one `&'static str` of `symbol\tname\tkeywords\tfolded\tflags` lines pulled in by
   `include_str!` from an `.rs` wrapper that carries the header: `emoji` and `emoji_fr` (1,906 lines
   each, aligned line for line), `unicode` and `unicode_fr` (1,468) and `nerd` (10,615, one name, no
   French). A table costs one read-only section and no allocation; the French one is read in step
   with the English one, so a row has both names without a lookup. `line.rs` reads a line, `fold.rs`
-  folds a needle and a keyword the same way, `rank.rs` is the tier logic (`rank/tests.rs`) that
+  folds a needle and a keyword the same way, `matching/symbol_rank.rs` is the tier logic (`matching/tests/symbol_rank.rs`) that
   `Ranker::rank_symbols` calls, and `tone.rs` applies a skin tone to a symbol with one base.
   The Nerd table is the last slice, left out of the search when no Nerd Font is configured, so its
   pages are never read. `type` and `skin_tone` are read in `crates/alpheus-config/src/launcher/skin_tone.rs`.
-- `model.rs`: the state and every key rule — the query, the mode and the prefixes that jump to one,
+- `state/launcher/mod.rs`: the state and every key rule — the query, the mode and the prefixes that jump to one,
   the selection, the visible window of results, and what Enter and Ctrl+Enter activate. The Wayland
-  side feeds it keys and clicks and applies the `Outcome`. Its methods sit in `model/`: `keys.rs`
-  (the key rules), `rank.rs` (the results of a query), `choose/mod.rs` (Enter, clicks, the clipboard
-  rows), `tools.rs` (the Tools mode and the binds level) and `processes.rs` (the kill list); each
-  has its tests beside it.
+  side feeds it keys and clicks and applies the `Outcome`. Its methods sit in `state/launcher/`: `keys.rs`
+  (the key rules), `rank.rs` (the results of a query), `choose.rs` (Enter, clicks, the clipboard
+  rows), `tools.rs` (the Tools mode and the binds level) and `processes.rs` (the kill list); their
+  tests are in `state/launcher/tests/`.
 - `view.rs`: the box's size and its drawing entry points. Every mode is drawn as the command
   panel's sheet: `view/panel/launcher/mod.rs` turns the model into a `Sheet` (the tabs, the two-line
   rows, the card, the footer's keys) and `view/panel/mod.rs` draws it; `view/rows.rs` keeps the rows of

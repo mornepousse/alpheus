@@ -6,7 +6,7 @@ files, the Tools menu, the view.
 - Layer: L5, a leaf. It may name L0 to L4, never another leaf, never the daemon
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: the kit, bar, compositor, sources, vocab, config, base,
   common, paint, surface.
-- Read first: `crates/alpheus-launcher/src/lib.rs`, `crates/alpheus-launcher/src/model/mod.rs`,
+- Read first: `crates/alpheus-launcher/src/lib.rs`, `crates/alpheus-launcher/src/state/launcher/mod.rs`,
   `crates/alpheus-launcher/src/tools/catalog/mod.rs`.
 - Its glue (the files that name `App`, Wayland, the loop, the socket): `crates/alpheus-daemon/src/features/launcher/`,
   `crates/alpheus-daemon/src/features/tools/`, `crates/alpheus-daemon/src/features/clipboard/`,
