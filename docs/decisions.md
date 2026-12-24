@@ -1704,7 +1704,7 @@ source costs nothing, and a source that panics loses its own entries, never the 
 show in the All mode on a typed query only; at equal score they come after windows, apps and tools and
 before commands, and their frecency is kept per source and line.
 
-Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`crates/alpheus-launcher-kit/src/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`features/launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`crates/alpheus-launcher/src/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`crates/alpheus-launcher/src/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
+Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`crates/alpheus-launcher-kit/src/scan/tests/spawn.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`features/launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`crates/alpheus-launcher/src/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`crates/alpheus-launcher/src/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
 
 ### A command source is bounded and cannot stall the launcher
 
@@ -1715,7 +1715,7 @@ dropped, lines over 512 bytes and empty lines skipped, duplicates kept once) and
 logged once per open with its name and never its lines. There are at most 8 sources, and a `run`
 command holds `{line}` as exactly one whole argument, so a line can never be split or reinterpreted.
 
-Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`crates/alpheus-launcher-kit/src/sources.rs`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`crates/alpheus-config/src/launcher/tests/launcher_config.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
+Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`crates/alpheus-launcher-kit/src/sources/tests/`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`crates/alpheus-config/src/launcher/tests/launcher_config.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
 
 ### The tray owns the watcher when it can, and is a host of another's otherwise
 
@@ -1995,7 +1995,7 @@ time that differs sends nothing; `kill(2)` by pid is the fallback only for a ker
 as the power menu asks. The outcome is said in the box only: no log line or notification carries a
 name, a pid or a command line.
 
-Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`crates/alpheus-launcher-kit/src/processes/tests.rs`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`features/processes/app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`crates/alpheus-compositor/src/sessions/tests/peer.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`crates/alpheus-launcher-kit/src/processes/tests/`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`features/processes/app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`crates/alpheus-compositor/src/sessions/tests/peer.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
 
 ### A scheduled shutdown always warns a minute before, even when its time has passed
 
@@ -2859,7 +2859,7 @@ The launcher lists GTK's `recently-used.xbel` and builds nothing of its own: the
 
 Why: the cost of the feature must be nothing while the box is closed (no thread, timer, descriptor or buffer), and a 200 KB read once per open is cheaper than anything that would keep an index fresh. The recent files come as their own delivery after the catalog, so the app list never waits on the xbel or a `stat`. The price is that a dead local mount can slow the scan thread, which the launcher already tolerates, and that a file saved while the box is open is missing until the next open.
 
-Date: 2026-12-16 · Source: `reads_marks_and_stats`, `a_file_over_4_mib_is_not_read`, `an_xbel_on_a_remote_mount_is_not_read`, `a_link_into_a_remote_mount_is_remote` (`crates/alpheus-launcher-kit/src/files/recent/tests.rs`), `a_stale_files_delivery_is_dropped_once_the_open_has_its_own` (`crates/alpheus-daemon/src/features/launcher/host/tests.rs`), `the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`)
+Date: 2026-12-16 · Source: `reads_marks_and_stats`, `a_file_over_4_mib_is_not_read`, `an_xbel_on_a_remote_mount_is_not_read`, `a_link_into_a_remote_mount_is_remote` (`crates/alpheus-launcher-kit/src/files/tests/recent.rs`), `a_stale_files_delivery_is_dropped_once_the_open_has_its_own` (`crates/alpheus-daemon/src/features/launcher/host/tests.rs`), `the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`)
 
 ### The query history is opt-in and kept apart from the frecency
 

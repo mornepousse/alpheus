@@ -442,7 +442,7 @@ inside its ring.
 
 The kill list is a mode of the launcher (`Mode::Processes`), not a file of the Tools folder:
 
-- `alpheus-launcher-kit/processes/mod.rs`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
+- `alpheus-launcher-kit/processes/`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
   the rows built from one or two snapshots, the exclusions, and `send`, the one way a signal leaves,
   through the `Signaller` seam (a test records the signal instead of sending it).
 - `features/processes/app/mod.rs`: the wiring. The first read at open, the second 300 ms later, the
@@ -475,7 +475,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 
 ### Notes the source files' headers used to carry
 
-- **Kill list** (`processes/mod.rs`, `processes/app/mod.rs`): `snapshot` reads a `/proc`-shaped folder and keeps only one user's processes, at most `MAX_PROCESSES`; `rows` sorts by memory, or by CPU once a second snapshot (300 ms later) gave a figure; `send` is the only way a signal leaves, through a `Signaller` so a test records it. One `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill question) and exists only while the list is open and one is pending. The real signal is `kill(2)` plus a start-time read.
+- **Kill list** (`processes/snapshot.rs`, `processes/rows.rs`, `processes/signaller.rs`, `processes/app/mod.rs`): `snapshot` reads a `/proc`-shaped folder and keeps only one user's processes, at most `MAX_PROCESSES`; `rows` sorts by memory, or by CPU once a second snapshot (300 ms later) gave a figure; `send` is the only way a signal leaves, through a `Signaller` so a test records it. One `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill question) and exists only while the list is open and one is pending. The real signal is `kill(2)` plus a start-time read.
 - **Built-ins** (`tools/app/mod.rs`): the catalog is built from the configuration and the app's state at open; states and choices are read on the reader's short-lived thread, one at a time, and adopted into the open launcher; Enter first reaches `tools_prepare`, which checks the program while the box is open (a missing one is said in the box), then the box closes and `run_builtin` replays the daemon's verb or `tools_spawn` hands the argv to the launcher's own start function, in its own scope. One `DeadlineTimer`, armed only while a confirmation question is pending.
 - **Diagnostics** (`tools/diag/mod.rs`): `Scan` is the ten nmap scans, in order; `scan_argv` builds the exact argv from a typed target and ports; `Subnet` is the seam to the network, its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is chosen, and takes the connected route of the default route's interface, so nothing parses the output of `ip`.
 - **Hook points** (`tools/join.rs`): the clipboard, the shield and the diagnostics tab are features of their own, built in parallel with the menu; this file gives, for each, a function that says whether its row shows and one that opens it (the diagnostics tab is a constant).
@@ -494,7 +494,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   a typed text is one argv element, neither the history nor a `{:?}` of the action shows it, and it
   never becomes another mode's query. The log lines are held to fixed words by
   `the_tools_logs_are_fixed_words`.
-- `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: `processes/mod.rs`, `processes/app/mod.rs` and
+- `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: the files of `processes/`, `processes/app/mod.rs` and
   `crates/alpheus-compositor/src/sessions/peer.rs` never panic (a panic's message would carry a process's name); the pure files and
   the peer lookup log nothing, the glue fixed words only. `pid_1_alpheus_and_the_session_leader_are_never_offered`,
   `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`,

@@ -741,7 +741,7 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound/session.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/session/start.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/mod.rs`) | always |
-| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/mod.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
+| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/spawn.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
 | `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/alpheus-launcher/src/files/preview/mod.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
 | `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/mod.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `crates/alpheus-shield/src/shield/run/mod.rs` | until it has reported |

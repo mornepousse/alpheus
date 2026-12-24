@@ -300,7 +300,7 @@ configured in `bar.toml`; the box itself works without it, through the verbs.
 ## How it is built
 
 The pure parts first, the Wayland side last. The sources the box lists are the crate `alpheus-launcher-kit`
-(`crates/alpheus-launcher-kit/src/`: `history/`, `desktop/`, `scan/`, `sources.rs`, `calc/`, `files/`, `symbols/`);
+(`crates/alpheus-launcher-kit/src/`: `usage/`, `desktop/`, `scan/`, `sources/`, `calc/`, `files/`, `symbols/`);
 the state, the matching, the drawing and the launch are the crate `alpheus-launcher` (`crates/alpheus-launcher/src/`:
 `matching/`, `prefix.rs`, `actions/`, `queries/`, `model/`, `view/`, `run/`); the configuration is
 `crates/alpheus-config/src/launcher/`; and the glue is `crates/alpheus-daemon/src/features/launcher/` (`host/`,
@@ -310,29 +310,29 @@ one more layer-shell surface of the daemon, with a transparent scrim per output,
 freed at close.
 
 - `config.rs`: `launcher.toml`, read at each open.
-- `history.rs`: the frecency history — which entries were launched, how often, how recently. It holds
+- `usage/history/mod.rs`: the frecency history — which entries were launched, how often, how recently. It holds
   entry ids (`app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`, `tool:builtin:<id>`,
   `tool:user:<category>/<name>`) and numbers only, never typed text, in
   `$XDG_STATE_HOME/alpheus/launcher-history`.
-- `desktop/mod.rs`: the parts of the XDG Desktop Entry specification the launcher uses (the
+- `desktop/parse.rs`: the parts of the XDG Desktop Entry specification the launcher uses (the
   `[Desktop Entry]` group and its actions, the value escapes, the localized keys, `Hidden` and
   `NoDisplay`).
-- `scan/mod.rs`: the catalog, rebuilt at each open on a short-lived thread: the `.desktop` files of the
+- `scan/`: the catalog, rebuilt at each open on a short-lived thread: the `.desktop` files of the
   XDG data directories (no cache, since a NixOS rebuild changes every path) and the executables on
   `$PATH`, bounded everywhere (files, depth, counts). Nothing of it outlives the delivery.
-- `sources.rs`: the command sources, read on that same thread through `Executor::capture`.
+- `sources/capture.rs`: the command sources, read on that same thread through `Executor::capture`.
 - `matching/mod.rs`: the matching and the ranking. `nucleo-matcher` (fzf scoring, smart case, Unicode
   folding), then frecency from the history; the `Ranker` (in `matching/ranker.rs`) owns the
   matcher's scratch memory, built when the launcher opens.
-- `calc/mod.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
+- `calc/evaluate.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
   and evaluation over exact `i128` values that fall back to `f64`. No state, no I/O.
 - `prefix.rs`: the prefixes of the All mode.
-- `files.rs` and `files/`: the recent files. `xbel/mod.rs` is a hand scanner of `recently-used.xbel` (no XML
-  dependency; bytes in, entries out, malformed input yields fewer entries), `mounts/mod.rs` reads
-  `/proc/self/mountinfo` to know which entries are on a network or FUSE mount, `recent/mod.rs` reads and
+- `files.rs` and `files/`: the recent files. `xbel.rs` is a hand scanner of `recently-used.xbel` (no XML
+  dependency; bytes in, entries out, malformed input yields fewer entries), `mounts.rs` reads
+  `/proc/self/mountinfo` to know which entries are on a network or FUSE mount, `recent.rs` reads and
   `stat`s them on the scan thread (delivered as its own mail, `Mail::Files`, after the catalog, so the app
   list never waits on it), `rank.rs` mixes up to three into All, `show.rs` builds Open folder's `gdbus`
-  call and its watched pidfd, and `preview.rs` with `md5/mod.rs` is Quick Look (a hand-written RFC 1321 MD5
+  call and its watched pidfd, and `preview.rs` with `md5.rs` is Quick Look (a hand-written RFC 1321 MD5
   names the thumbnail; the `png` crate the wallpaper uses decodes it).
 - `actions.rs`: the list of a file or symbol row, one function the card and the keys both read.
 - `queries/mod.rs`: the opt-in query history (`keeps`, load, record, atomic save), on the model of `history.rs`.
@@ -380,14 +380,14 @@ the catalog, and keeps the keyboard bound (see "The keyboard after a close" belo
 
 ### Notes the source files' headers used to carry
 
-- **`.desktop` parser** (`desktop/mod.rs`): hand-written (about 400 lines) rather than the `freedesktop-desktop-entry` crate, one dependency fewer for the part of the format the launcher reads. It keeps value escapes (`\s \n \t \r \\`, `\;` in lists), localized keys (`lang_COUNTRY@MODIFIER` lookup order), `Hidden`, `NoDisplay`, `OnlyShowIn`/`NotShowIn`, `TryExec`. Lenient where real files are sloppy (unknown escapes kept, booleans `true`/`1`, desktop names compared case-insensitively), strict where a mistake would launch the wrong thing (`Exec` quoting, unknown field codes).
+- **`.desktop` parser** (`desktop/parse.rs`, `desktop/exec_context.rs`): hand-written (about 400 lines) rather than the `freedesktop-desktop-entry` crate, one dependency fewer for the part of the format the launcher reads. It keeps value escapes (`\s \n \t \r \\`, `\;` in lists), localized keys (`lang_COUNTRY@MODIFIER` lookup order), `Hidden`, `NoDisplay`, `OnlyShowIn`/`NotShowIn`, `TryExec`. Lenient where real files are sloppy (unknown escapes kept, booleans `true`/`1`, desktop names compared case-insensitively), strict where a mistake would launch the wrong thing (`Exec` quoting, unknown field codes).
 - **Running things** (`run.rs`): apps start in their own systemd scope when a user manager exists, fully detached otherwise; `Exec` is expanded per the spec and passed as argv, never through a shell; the shell is only for what the user types in the Commands mode; windows are focused through the `focus` template (the shipped `alpheus-wm focus-window` by default), the only write path to the compositor.
 - **The tables** (`symbols.rs`, `symbols/tables/`): generated once by `#[ignore]`d tests, each of which reads the files named by `ALPHEUS_<NAME>` and refuses any whose sha256 differs from `ALPHEUS_<NAME>_SHA256`; the URLs, versions and hashes are in each wrapper's header. In this order: `regenerate_the_emoji_tables` (`EMOJI_TEST`, `EMOJI_DATA`, `CLDR_EN`, `CLDR_FR`, `CLDR_DERIVED_EN`, `CLDR_DERIVED_FR`), `regenerate_the_unicode_tables` (`UNICODE_DATA` and the four CLDR files; it needs the emoji table to drop the overlap) and `regenerate_the_nerd_table` (`NERD_GLYPHNAMES`, after the other two). Unicode 16.0 and CLDR 47.0 are Unicode License v3, Nerd Fonts v3.5.1's glyph names MIT (only each id and its code point are stored); the notices are in `NOTICE`. Run one with `cargo test -p alpheus-daemon regenerate_the_nerd_table -- --ignored`.
 - **The socket** (`socket.rs`): replies are written blocking but bounded (`REPLY_TIMEOUT` for the whole reply). A client gone before its reply makes `write` fail with EPIPE, which the Rust runtime does not turn into a signal: a logged error, never a dead daemon. Every reply path shuts the connection down right after sending, because `alpheus-launch` reads until EOF and a `--dmenu` client waits with no timeout of its own; a unit test proves it with a duplicated descriptor.
 - **The history file** (`history.rs`): `$XDG_STATE_HOME/alpheus/launcher-history`, one line per entry `<last>\t<count>\t<id>` with ids like `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`; bounded, written atomically, ids and numbers only.
-- **The scan** (`scan/mod.rs`): `.desktop` files from the XDG data dirs with no cache (a NixOS rebuild changes every path) and the executables on `$PATH`, bounded in files, depth and counts.
+- **The scan** (`scan/apps.rs`, `scan/commands.rs`, `scan/spawn.rs`): `.desktop` files from the XDG data dirs with no cache (a NixOS rebuild changes every path) and the executables on `$PATH`, bounded in files, depth and counts.
 - **The surface** (`surface.rs`): one centred `Overlay` layer surface with exclusive keyboard focus, one transparent 1x1 scrim per output scaled by `wp_viewporter` to catch a click outside, a keyboard shared with the popups, buffers from a pool of its own.
-- **The calculator** (`calc/mod.rs`): `%` is the truncated remainder, as in Rust and C: it takes the sign of the left operand (`-7 % 3` is `-1`).
+- **The calculator** (`calc/evaluate.rs`): `%` is the truncated remainder, as in Rust and C: it takes the sign of the left operand (`-7 % 3` is `-1`).
 
 ## Rules it keeps
 
