@@ -1,6 +1,19 @@
 # A line `[crates/<name>/ ...]` scopes the pairs under it to the test files under those paths, down to the next
 # such line (`[]` ends the scope): a pair whose new side any crate may write (`crate::model::`) is always scoped.
+# The log's pair is undone only where a base test's text says `crate::log`: the daemon's guard files, the only ones
+# that do (eighteen tests). In `guardrails.rs` it is written out once per text that follows the path, so that it does not
+# read `the_panic_hook_is_installed_before_anything_else`: that test's base text already says
+# `alpheus_base::log::install_panic_hook();` (a judge edit), and undone to `crate::log` it could match its base only as
+# written, so no later pair could follow the file it names (`a-03-daemon-tree.map`, startup/).
+[crates/alpheus-daemon/tests/guardrails_]
 crate::log => alpheus_base::log
+[crates/alpheus-daemon/tests/guardrails.rs]
+"crate::log" => "alpheus_base::log"
+crate::log::write => alpheus_base::log::write
+crate::log::error_word => alpheus_base::log::error_word
+crate::log::exec_word => alpheus_base::log::exec_word
+crate::log::kind_word => alpheus_base::log::kind_word
+[]
 crate::sys => alpheus_base::sys
 crate::clock => alpheus_base::clock
 crate::text => alpheus_base::text
