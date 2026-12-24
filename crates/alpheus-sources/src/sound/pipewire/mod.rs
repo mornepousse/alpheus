@@ -20,6 +20,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 pub mod bt;
 pub mod capture;
 pub mod follow;
+mod frame;
 mod graph;
 pub mod graph_link;
 pub mod graph_node;
