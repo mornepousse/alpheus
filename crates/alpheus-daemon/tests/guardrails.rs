@@ -2298,8 +2298,7 @@ fn every_dnd_change_goes_through_dnd_apply() {
 fn the_notification_server_has_no_panicking_path() {
     let panics = |text: &str| [".expect(", ".unwrap()", "panic!("].iter().any(|p| text.contains(p));
     let files = source_files();
-    let text =
-        |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
+    let text = |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map_or_else(|| panic!("{name}"), |(_, t)| t.clone());
     for name in listed("features/notify", &[], files::NOTIFY_NO_PANIC) {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");

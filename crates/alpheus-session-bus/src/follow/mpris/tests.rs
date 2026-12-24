@@ -40,7 +40,7 @@ fn owner_changed(name: &str, old: &str, new: &str) -> Signal {
 
 /// The id of the latest call equal to `call`.
 fn id(out: &FakeOutbox, call: &Call) -> CallId {
-    out.calls.iter().rev().find(|(_, c)| c == call).map(|(id, _)| *id).unwrap_or_else(|| panic!("never asked: {call:?}"))
+    out.calls.iter().rev().find(|(_, c)| c == call).map_or_else(|| panic!("never asked: {call:?}"), |(id, _)| *id)
 }
 
 fn get_all(unique: &str) -> Call {

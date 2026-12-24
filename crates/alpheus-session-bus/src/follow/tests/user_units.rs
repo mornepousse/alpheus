@@ -55,7 +55,7 @@ fn subscribe_call(dest: &str) -> Call {
 
 /// The id of the latest call equal to `call`.
 fn latest_call_id(out: &FakeOutbox, call: &Call) -> CallId {
-    out.calls.iter().rev().find(|(_, c)| c == call).map(|(id, _)| *id).unwrap_or_else(|| panic!("never asked: {call:?}"))
+    out.calls.iter().rev().find(|(_, c)| c == call).map_or_else(|| panic!("never asked: {call:?}"), |(id, _)| *id)
 }
 
 /// How many times `call` was made.

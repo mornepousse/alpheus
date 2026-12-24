@@ -308,7 +308,7 @@ fn run_with_stdin_file_waits_on_the_pidfd_without_polling() {
 /// `spawn` shows up as a jump of (about) N, held for as long as the N
 /// children run.
 fn thread_count() -> usize {
-    std::fs::read_dir("/proc/self/task").map(|d| d.count()).unwrap_or(0)
+    std::fs::read_dir("/proc/self/task").map_or(0, |d| d.count())
 }
 
 /// The old implementation (`std::thread::spawn` + `child.wait()`) kept

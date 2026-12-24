@@ -116,10 +116,10 @@ pub fn signal(m: &Message) -> Signal {
             None => changed(Prop::Status),
         },
         (WATCHER_INTERFACE, "StatusNotifierItemRegistered") => {
-            service(&mut it).map(|s| Signal::ItemRegistered(s.to_string())).unwrap_or(Signal::Other)
+            service(&mut it).map_or(Signal::Other, |s| Signal::ItemRegistered(s.to_string()))
         }
         (WATCHER_INTERFACE, "StatusNotifierItemUnregistered") => {
-            service(&mut it).map(|s| Signal::ItemUnregistered(s.to_string())).unwrap_or(Signal::Other)
+            service(&mut it).map_or(Signal::Other, |s| Signal::ItemUnregistered(s.to_string()))
         }
         (MENU_INTERFACE, "LayoutUpdated") => match m.read2::<u32, i32>() {
             Ok((revision, parent)) => Signal::LayoutUpdated { sender, path, revision, parent },
@@ -134,9 +134,7 @@ pub fn signal(m: &Message) -> Signal {
             let key = it.get::<&str>();
             it.next();
             match (namespace, key) {
-                (Some(APPEARANCE_NAMESPACE), Some(COLOR_SCHEME_KEY)) => {
-                    color_scheme(&mut it).map(Signal::ColorScheme).unwrap_or(Signal::Other)
-                }
+                (Some(APPEARANCE_NAMESPACE), Some(COLOR_SCHEME_KEY)) => color_scheme(&mut it).map_or(Signal::Other, Signal::ColorScheme),
                 _ => Signal::Other,
             }
         }

@@ -329,7 +329,7 @@ pub fn start_daemon(sway: &Sway) -> Daemon {
 /// `ALPHEUS_DEMON_UNDER_TEST` — to measure another build (the commit before
 /// a change) on exactly the same harness.
 pub fn daemon_binary() -> PathBuf {
-    env::var_os("ALPHEUS_DEMON_UNDER_TEST").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_alpheus-demon")))
+    env::var_os("ALPHEUS_DEMON_UNDER_TEST").map_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_alpheus-demon")), PathBuf::from)
 }
 
 /// `ALPHEUS_TEST_BASE_CONFIG=1`, set with `ALPHEUS_DEMON_UNDER_TEST` when that binary is a base
@@ -476,9 +476,9 @@ pub fn spawn_daemon_with(sway: &Sway, o: &DaemonOptions) -> Daemon {
         .env("XDG_STATE_HOME", sway.runtime.join("state"))
         .env("WAYLAND_DISPLAY", &sway.wayland)
         // Never the machine's system bus: a private one, or none at all.
-        .env("DBUS_SYSTEM_BUS_ADDRESS", o.system_bus.map(String::from).unwrap_or(no_bus))
+        .env("DBUS_SYSTEM_BUS_ADDRESS", o.system_bus.map_or(no_bus, String::from))
         // Never the user's session bus either: a private one, or none (XDG_RUNTIME_DIR is sway's, without a `bus`).
-        .env("DBUS_SESSION_BUS_ADDRESS", o.session_bus.map(String::from).unwrap_or(no_session_bus))
+        .env("DBUS_SESSION_BUS_ADDRESS", o.session_bus.map_or(no_session_bus, String::from))
         .env("ALPHEUS_POLICES", env::var_os("ALPHEUS_POLICES").unwrap_or_default());
     // One compositor variable, never the session's own: the daemon reads this test's compositor only.
     match o.backend {
@@ -1000,7 +1000,7 @@ impl Daemon {
 
     /// Number of the daemon's threads.
     pub fn threads(&self) -> usize {
-        fs::read_dir(format!("/proc/{}/task", self.pid())).map(|d| d.count()).unwrap_or(0)
+        fs::read_dir(format!("/proc/{}/task", self.pid())).map_or(0, |d| d.count())
     }
 
     /// Cumulative voluntary context switches (wake-ups) of all the daemon's threads.

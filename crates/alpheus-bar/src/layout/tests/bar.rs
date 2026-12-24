@@ -143,7 +143,7 @@ fn a_bound_module_without_a_zone_gets_a_passive_one() {
     let g = b.grid("HDMI-A-1", 160);
     let text = g.text();
     let t: Vec<char> = text.chars().collect();
-    let cell = |s: &str| text.find(s).map(|i| text[..i].chars().count() as u16).unwrap_or_else(|| panic!("{s}: {text}"));
+    let cell = |s: &str| text.find(s).map_or_else(|| panic!("{s}: {text}"), |i| text[..i].chars().count() as u16);
     let title = cell("Web page");
     let (start, end) = passive(&g, ModuleId::Window).expect("a zone over the window");
     assert!(start < title && title < end, "over the title: {start}..{end}, title at {title}");

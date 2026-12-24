@@ -49,7 +49,7 @@ impl App {
     pub(in crate::wayland) fn place(&mut self, qh: &QueueHandle<Self>, output: wl_output::WlOutput) {
         let info = self.outputs.info(&output);
         let name = info.as_ref().and_then(|i| i.name.clone()).unwrap_or_default();
-        let scale = info.map(|i| i.scale_factor).unwrap_or(1);
+        let scale = info.map_or(1, |i| i.scale_factor);
         // The bar's style: set from theme.toml at startup and on reload.
         let placement = self.bar_placement(&output);
         let surface = self.compositor.create_surface(qh);

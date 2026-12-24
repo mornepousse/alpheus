@@ -43,7 +43,7 @@ impl PrivacyApp {
         }
         match m {
             Msg::Sound(None) => self.machine.set_sound(None, false, now),
-            Msg::Sound(Some(s)) => self.machine.set_sound(s.capture.as_ref(), s.source.map(|v| v.muted).unwrap_or(false), now),
+            Msg::Sound(Some(s)) => self.machine.set_sound(s.capture.as_ref(), s.source.is_some_and(|v| v.muted), now),
             Msg::Compositor(Some(c)) => self.machine.set_casting(c.casting, c.cast_hold, now),
             Msg::Compositor(None) => self.machine.set_casting(false, Duration::ZERO, now),
             _ => false,

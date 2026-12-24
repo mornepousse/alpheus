@@ -84,12 +84,8 @@ pub(crate) struct Pending<C> {
 pub(crate) struct Unsendable;
 
 fn mode_of(p: &ZwlrOutputModeV1) -> HeadMode {
-    p.data::<ModeData>().map(|d| d.0.lock().unwrap_or_else(|e| e.into_inner()).clone()).unwrap_or(HeadMode {
-        width: 0,
-        height: 0,
-        mhz: 0,
-        preferred: false,
-    })
+    p.data::<ModeData>()
+        .map_or(HeadMode { width: 0, height: 0, mhz: 0, preferred: false }, |d| d.0.lock().unwrap_or_else(|e| e.into_inner()).clone())
 }
 
 impl<C> Default for Pending<C> {

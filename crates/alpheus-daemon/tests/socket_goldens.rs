@@ -156,7 +156,7 @@ fn dmenu(scenario: &str, sway: &Sway, pid: u32) -> Option<(&'static str, String)
         stream.set_read_timeout(Some(DELAY)).unwrap();
         stream.write_all(&encode_request(&ask)).unwrap();
         let mut reply = Vec::new();
-        stream.read_to_end(&mut reply).map(|_| reply).unwrap_or_else(|_| b"<no reply>".to_vec())
+        stream.read_to_end(&mut reply).map_or_else(|_| b"<no reply>".to_vec(), |_| reply)
     });
     std::thread::sleep(Duration::from_secs(1));
     let busy = wire(sway, &request);
@@ -260,7 +260,7 @@ fn every_verb_answers_as_its_golden() {
     for entry in std::fs::read_dir(io::golden_dir().join("socket")).unwrap() {
         let name = entry.unwrap().file_name().to_string_lossy().into_owned();
         let verb = name.trim_end_matches(".txt");
-        let text = got.get(verb).map(String::as_str).unwrap_or("<verb not sent>\n");
+        let text = got.get(verb).map_or("<verb not sent>\n", String::as_str);
         faults.extend(io::record_or_compare(&format!("socket/{name}"), text));
     }
     assert!(faults.is_empty(), "{}", faults.join("\n"));

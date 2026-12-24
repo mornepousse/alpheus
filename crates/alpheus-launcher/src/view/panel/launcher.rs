@@ -330,8 +330,8 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
     if let Source::File(file) = source {
         return files::file_item(l, index, file);
     }
-    let apps = l.catalog.as_ref().map(|c| &c.apps[..]).unwrap_or(&[]);
-    let commands = l.catalog.as_ref().map(|c| &c.commands[..]).unwrap_or(&[]);
+    let apps = l.catalog.as_ref().map_or(&[][..], |c| &c.apps[..]);
+    let commands = l.catalog.as_ref().map_or(&[][..], |c| &c.commands[..]);
     let mut note = None;
     let mut name_style = Style::NORMAL;
     let (tile, name, description): (_, Cow<str>, Option<Cow<str>>) = match source {
@@ -477,7 +477,7 @@ fn command_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize)
     let name = l.catalog.as_ref()?.commands.get(i)?;
     c.tile = tile(COMMAND_ICON, source);
     c.title = Cow::Borrowed(name);
-    let path = command_path(&l.path_dirs, name).map(|p| p.display().to_string()).unwrap_or_else(|| "command on $PATH".into());
+    let path = command_path(&l.path_dirs, name).map_or_else(|| "command on $PATH".into(), |p| p.display().to_string());
     c.lines.push(muted(path.into()));
     c.actions.push(act("Run in terminal", &["⏎"]));
     c.actions.push(act("Run in background", &["Ctrl", "⏎"]));

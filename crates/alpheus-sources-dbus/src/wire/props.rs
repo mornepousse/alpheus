@@ -91,11 +91,11 @@ pub mod busctl {
     fn prop(v: &Value) -> Prop {
         let data = &v["data"];
         match v["type"].as_str().unwrap_or("") {
-            "b" => data.as_bool().map(Prop::Bool).unwrap_or(Prop::Other),
-            "y" | "n" | "q" | "i" | "u" | "x" | "t" => data.as_i64().map(Prop::Int).unwrap_or(Prop::Other),
-            "d" => data.as_f64().map(Prop::Float).unwrap_or(Prop::Other),
-            "s" => data.as_str().map(|s| Prop::Str(s.into())).unwrap_or(Prop::Other),
-            "o" => data.as_str().map(|s| Prop::Path(s.into())).unwrap_or(Prop::Other),
+            "b" => data.as_bool().map_or(Prop::Other, Prop::Bool),
+            "y" | "n" | "q" | "i" | "u" | "x" | "t" => data.as_i64().map_or(Prop::Other, Prop::Int),
+            "d" => data.as_f64().map_or(Prop::Other, Prop::Float),
+            "s" => data.as_str().map_or(Prop::Other, |s| Prop::Str(s.into())),
+            "o" => data.as_str().map_or(Prop::Other, |s| Prop::Path(s.into())),
             "ao" => Prop::Paths(data.as_array().into_iter().flatten().filter_map(|p| p.as_str().map(String::from)).collect()),
             "ay" => {
                 Prop::Bytes(data.as_array().into_iter().flatten().filter_map(|b| b.as_u64().and_then(|b| u8::try_from(b).ok())).collect())
