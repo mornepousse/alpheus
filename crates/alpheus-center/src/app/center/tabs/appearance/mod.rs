@@ -23,28 +23,26 @@
 //! See: docs/features/themes.md, docs/features/control-center.md.
 
 pub mod focus;
+mod input;
+mod open;
+mod saved;
+mod write;
 
-use crate::app::center::App;
+pub(crate) use saved::focused_path;
+
 use crate::app::center::tabs::appearance::focus::Focus;
-use crate::look::entry::{Entry, WALLPAPER, entries};
-use crate::look::theme::Theme;
-use crate::look::theme_file::{falls_back, write_settings};
-use crate::look::writable::{Where, writable};
-use crate::state::intent::action::Action;
+use crate::look::entry::{Entry, WALLPAPER};
 use crate::state::item::Item;
 use alpheus_common::theme::mode::Mode;
-use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::roles::Roles;
-use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::mode_setting::{ModeSetting, effective_mode};
 use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_common::theme::settings::resolved::resolve;
 use alpheus_common::theme::settings::source::ThemeSource;
 use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
-use alpheus_common::theme::settings::{OPACITY_DEFAULT, Overrides, load_settings_over};
+use alpheus_common::theme::settings::{OPACITY_DEFAULT, Overrides};
 use std::path::PathBuf;
-use std::time::Instant;
 
 /// The bar styles, in display order. theme.toml's value for a style is
 /// `BarStyle::name()`: no second table to keep in step.
@@ -224,274 +222,6 @@ impl AppearanceTab {
             self.preview = Some(roles);
             self.preview_note = None;
         }
-    }
-}
-
-impl App {
-    /// The tab is being shown: reads theme.toml (what is in effect), the daemon's mode and the
-    /// preview. Everything the tab computes starts here.
-    pub(crate) fn appearance_open(&mut self) {
-        let a = &mut self.appearance;
-        a.entries = entries();
-        let saved = a.state.as_deref().map(ThemeSaved::read).unwrap_or_default();
-        let (settings, _) = match &a.dir {
-            Some(dir) => load_settings_over(dir, &saved),
-            None => (ThemeSettings::default(), Vec::new()),
-        };
-        let key = match &settings.source {
-            ThemeSource::Wallpaper => WALLPAPER,
-            ThemeSource::Preset(name) => name,
-        };
-        a.overrides = settings.overrides.clone();
-        a.applied = a.entries.iter().position(|e| e.key == key);
-        a.cursor = a.applied.unwrap_or(0);
-        a.mode = settings.mode;
-        a.applied_mode = settings.mode;
-        a.focus = Focus::List;
-        a.module_colors = settings.module_colors;
-        a.applied_module_colors = settings.module_colors;
-        a.style = settings.style;
-        a.applied_style = settings.style;
-        a.opacity = settings.opacity;
-        a.auto_mode = read_mode(a.runtime.as_deref());
-        a.wallpaper = None;
-        a.refresh_preview();
-    }
-
-    /// A key of the Appearance tab. false: not ours, the generic handling goes on (Esc, 1–7, help…).
-    pub(crate) fn appearance_action(&mut self, a: Action, now: Instant) -> bool {
-        let last = self.appearance.entries.len().saturating_sub(1);
-        let ap = &mut self.appearance;
-        // Up and Down walk the list then the rows, Down past the last theme reaching them; Tab
-        // changes tab, as everywhere.
-        let focus = ap.focus;
-        match a {
-            // Walking past the list chose no theme: the cursor goes back to the one in effect, so
-            // the preview shows it and Enter on a row applies that row only.
-            Action::Down if focus == Focus::List && ap.cursor == last => {
-                ap.focus = Focus::Mode;
-                ap.cursor = ap.applied.unwrap_or(ap.cursor);
-                ap.refresh_preview();
-            }
-            Action::Up if focus != Focus::List => self.appearance_focus(false),
-            Action::Down if focus != Focus::List => self.appearance_focus(true),
-            Action::PageUp | Action::PageDown | Action::Home | Action::End if focus != Focus::List => {}
-            Action::Up => self.appearance_move(-1),
-            Action::Down => self.appearance_move(1),
-            Action::PageUp => self.appearance_move(-5),
-            Action::PageDown => self.appearance_move(5),
-            Action::Home => self.appearance_move(-(last as i32)),
-            Action::End => self.appearance_move(last as i32),
-            Action::Left | Action::Decrease if focus == Focus::Mode => self.appearance_step(-1),
-            Action::Right | Action::Increase if focus == Focus::Mode => self.appearance_step(1),
-            Action::Left | Action::Decrease if focus == Focus::Colors => self.appearance_step_colors(-1),
-            Action::Right | Action::Increase if focus == Focus::Colors => self.appearance_step_colors(1),
-            Action::Left | Action::Decrease if focus == Focus::Style => self.appearance_step_style(-1),
-            Action::Right | Action::Increase if focus == Focus::Style => self.appearance_step_style(1),
-            Action::Left | Action::Decrease if focus == Focus::Opacity => self.appearance_step_opacity(-1),
-            Action::Right | Action::Increase if focus == Focus::Opacity => self.appearance_step_opacity(1),
-            Action::Left | Action::Right | Action::Decrease | Action::Increase => {}
-            Action::Activate if focus == Focus::Toml => self.appearance_show_toml(),
-            Action::Activate => self.appearance_apply(now),
-            Action::UnitRestart => self.appearance_reset(),
-            _ => return false,
-        }
-        true
-    }
-
-    /// Moves the cursor: the preview only, nothing is written.
-    fn appearance_move(&mut self, delta: i32) {
-        let a = &mut self.appearance;
-        a.cursor = (a.cursor as i32 + delta).clamp(0, a.entries.len().saturating_sub(1) as i32) as usize;
-        a.refresh_preview();
-    }
-
-    fn appearance_step(&mut self, delta: i32) {
-        let a = &mut self.appearance;
-        let i = ModeSetting::ALL.iter().position(|m| *m == a.mode).unwrap_or(0) as i32;
-        a.mode = ModeSetting::ALL[(i + delta).clamp(0, ModeSetting::ALL.len() as i32 - 1) as usize];
-        a.refresh_preview();
-    }
-
-    fn appearance_step_colors(&mut self, delta: i32) {
-        let a = &mut self.appearance;
-        let i = ModuleColors::ALL.iter().position(|m| *m == a.module_colors).unwrap_or(0) as i32;
-        a.module_colors = ModuleColors::ALL[(i + delta).clamp(0, ModuleColors::ALL.len() as i32 - 1) as usize];
-        a.refresh_preview();
-    }
-
-    /// The preview's roles do not depend on the style: nothing to refresh, the next draw shows it.
-    fn appearance_step_style(&mut self, delta: i32) {
-        let a = &mut self.appearance;
-        let i = STYLES.iter().position(|s| *s == a.style).unwrap_or(0) as i32;
-        a.style = STYLES[(i + delta).clamp(0, STYLES.len() as i32 - 1) as usize];
-    }
-
-    /// A click on a theme: selects it; a click on the row already under the cursor applies it.
-    pub(crate) fn appearance_click_theme(&mut self, i: usize, now: Instant) {
-        let a = &mut self.appearance;
-        a.focus = Focus::List;
-        if i >= a.entries.len() {
-            return;
-        }
-        if a.cursor == i {
-            self.appearance_apply(now);
-        } else {
-            a.cursor = i;
-            a.refresh_preview();
-        }
-    }
-
-    /// A click on a mode applies it at once.
-    pub(crate) fn appearance_click_mode(&mut self, m: ModeSetting, now: Instant) {
-        let a = &mut self.appearance;
-        a.focus = Focus::Mode;
-        a.mode = m;
-        a.refresh_preview();
-        self.appearance_apply(now);
-    }
-
-    /// A click on a module-colours value applies it at once.
-    pub(crate) fn appearance_click_colors(&mut self, m: ModuleColors, now: Instant) {
-        let a = &mut self.appearance;
-        a.focus = Focus::Colors;
-        a.module_colors = m;
-        a.refresh_preview();
-        self.appearance_apply(now);
-    }
-
-    /// A click on a style applies it at once.
-    pub(crate) fn appearance_click_style(&mut self, s: BarStyle, now: Instant) {
-        let a = &mut self.appearance;
-        a.focus = Focus::Style;
-        a.style = s;
-        self.appearance_apply(now);
-    }
-
-    /// Writes theme.toml: the theme when the list has the focus (or the cursor moved off the one in
-    /// effect), the mode when the mode row has it (or the chosen mode differs from the one in
-    /// effect), the module colours likewise, the style likewise. Then the TUI reloads its own theme;
-    /// the daemon reloads from the file. A failed write changes nothing but the status line. When
-    /// theme.toml cannot be written the choice goes to the daemon's settings instead (`saved.rs`).
-    pub(crate) fn appearance_apply(&mut self, now: Instant) {
-        let a = &self.appearance;
-        let Some(entry) = a.cursor_entry().copied() else { return };
-        let dirty = a.dirty(entry);
-        let Some(dir) = a.dir.clone() else { return self.appearance_failed("no config directory".into(), now) };
-        if writable(&dir) == Where::Saved {
-            return self.appearance_save(&dirty, entry, now);
-        }
-        match write_settings(&dir, &dirty.keys()) {
-            Ok(()) => self.appearance_written(&dirty, entry, now),
-            Err(e) if falls_back(&e) => self.appearance_save(&dirty, entry, now),
-            Err(e) => self.appearance_failed(e.to_string(), now),
-        }
-    }
-
-    /// The status line and the toast of a failed change.
-    pub(in crate::app) fn appearance_failed(&mut self, why: String, now: Instant) {
-        let msg = format!("Appearance: {why}");
-        self.status.error = Some(msg.clone());
-        self.toast(msg, true, now);
-    }
-
-    /// theme.toml was written: what was chosen is in effect, the TUI's own theme is read again, and
-    /// a saved value of a key just written goes, so it does not mask the choice.
-    fn appearance_written(&mut self, dirty: &Dirty, entry: Entry, now: Instant) {
-        self.appearance.commit(dirty);
-        self.appearance_reload();
-        for (_, path) in dirty.lines() {
-            self.appearance_unsave(path);
-        }
-        self.status.error = None;
-        let msg = dirty.message(entry, self.appearance.mode);
-        self.status.last = Some(msg.clone());
-        self.toast(msg, false, now);
-    }
-
-    /// The TUI's own theme again, from theme.toml and the saved keys.
-    pub(in crate::app) fn appearance_reload(&mut self) {
-        if let Some(dir) = self.appearance.dir.clone() {
-            let saved = self.appearance.state.as_deref().map(ThemeSaved::read).unwrap_or_default();
-            self.theme = Theme::load(&dir, self.appearance.runtime.as_deref(), &saved).0;
-        }
-    }
-}
-
-mod saved;
-
-pub(crate) use saved::focused_path;
-
-impl Dirty {
-    /// The `(key, value)` lines to write, in theme.toml's order.
-    fn keys(&self) -> Vec<(&'static str, &'static str)> {
-        let mut lines = Vec::new();
-        for (key, value) in [("theme", self.theme), ("mode", self.mode), ("module_colors", self.colors), ("style", self.style)] {
-            if let Some(value) = value {
-                lines.push((key, value));
-            }
-        }
-        lines
-    }
-
-    /// Each line with the path of its key in the settings table.
-    fn lines(&self) -> Vec<((&'static str, &'static str), &'static str)> {
-        self.keys()
-            .into_iter()
-            .map(|l| {
-                let path = match l.0 {
-                    "theme" => "theme.theme",
-                    "mode" => "theme.mode",
-                    "module_colors" => "theme.module_colors",
-                    _ => "theme.style",
-                };
-                (l, path)
-            })
-            .collect()
-    }
-
-    /// The toast and status line after a successful write of `entry`.
-    fn message(&self, entry: Entry, mode: ModeSetting) -> String {
-        let mut msg = format!("Theme: {}, {}", entry.label, mode_label(mode).to_lowercase());
-        if let Some(c) = self.colors {
-            msg.push_str(&format!(", module colours {c}"));
-        }
-        if let Some(s) = self.style {
-            msg.push_str(&format!(", style {s}"));
-        }
-        msg
-    }
-}
-
-impl AppearanceTab {
-    /// Which settings Enter would write, `entry` being the row under the cursor.
-    fn dirty(&self, entry: Entry) -> Dirty {
-        let mut dirty = Dirty { theme: None, mode: None, colors: None, style: None };
-        if self.focus == Focus::List || self.applied != Some(self.cursor) {
-            dirty.theme = Some(entry.key);
-        }
-        if self.focus == Focus::Mode || self.mode != self.applied_mode {
-            dirty.mode = Some(self.mode.name());
-        }
-        if self.focus == Focus::Colors || self.module_colors != self.applied_module_colors {
-            dirty.colors = Some(self.module_colors.name());
-        }
-        if self.focus == Focus::Style || self.style != self.applied_style {
-            dirty.style = Some(self.style.name());
-        }
-        dirty
-    }
-
-    /// The write succeeded: what was chosen is now what is in effect.
-    fn commit(&mut self, dirty: &Dirty) {
-        if dirty.theme.is_some() {
-            self.applied = Some(self.cursor);
-        }
-        self.applied_mode = self.mode;
-        self.applied_module_colors = self.module_colors;
-        self.applied_style = self.style;
-        self.auto_mode = read_mode(self.runtime.as_deref());
-        self.refresh_preview();
     }
 }
 
