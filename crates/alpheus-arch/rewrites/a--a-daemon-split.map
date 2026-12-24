@@ -1,0 +1,47 @@
+# The quick panel's wiring cut by subject (2026-12-24): `features/quick/app/mod.rs` keeps
+# `QuickApp` and the messages taken from the bar, `act.rs` and `open.rs` are new. The lists that
+# name `mod.rs` name each new file beside it; a guard that reads functions that went to one file
+# reads that file, one that reads functions of several reads them as one text (`QUICK_APP`).
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs]
+"features/quick/app/mod.rs", "features/quick/app/out.rs", => "features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs", "features/quick/app/out.rs",
+[crates/alpheus-daemon/tests/guardrails_secret.rs]
+"features/quick/app/mod.rs", "features/quick/spawn.rs", => "features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs", "features/quick/spawn.rs",
+[crates/alpheus-daemon/tests/guardrails_charge.rs]
+"features/battery/app.rs", "features/quick/app/mod.rs", ] { => "features/battery/app.rs", "features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs", ] {
+| "features/quick/app/mod.rs" | "features/battery/app.rs") => | "features/quick/app/mod.rs" | "features/quick/app/act.rs" | "features/quick/app/open.rs" | "features/battery/app.rs")
+[crates/alpheus-daemon/tests/guardrails_power.rs]
+let wiring = src("features/quick/app/mod.rs"); => let wiring = src("features/quick/app/act.rs");
+let (quick, spawn, power) = (src("features/quick/app/mod.rs"), => let (quick, spawn, power) = (src("features/quick/app/act.rs"),
+[crates/alpheus-daemon/tests/guardrails_host.rs]
+let (quick_app, applier) = (src("features/quick/app/mod.rs"), => let (quick_app, applier) = (src("features/quick/app/act.rs"),
+[crates/alpheus-daemon/tests/guardrails_quick_bt.rs]
+let (quick_app, bt_app) = (src("features/quick/app/mod.rs"), => let (quick_app, bt_app) = (["features/quick/app/mod.rs", "features/quick/app/act.rs"].map(src).concat(),
+[crates/alpheus-daemon/tests/guardrails_shield.rs]
+for name in [ "features/quick/app/mod.rs", "features/notify/app.rs", => for name in [ "features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs", "features/notify/app.rs",
+let app = src("features/quick/app/mod.rs"); => let app = ["features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs"].map(src).concat();
+let (quick_app, launcher_app) = (src("features/quick/app/mod.rs"), src("features/launcher/surface/open.rs")); => let (quick_app, launcher_app) = (["features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs"].map(src).concat(), src("features/launcher/surface/open.rs"),);
+[crates/alpheus-daemon/tests/guardrails.rs]
+("features/quick/app/mod.rs", w), ("features/quick/app/out.rs", => ("features/quick/app/mod.rs", w), ("features/quick/app/act.rs", w), ("features/quick/app/open.rs", w), ("features/quick/app/out.rs",
+src("features/quick/app/mod.rs"), src("startup/route/outs.rs")); => QUICK_APP.map(src).concat(), src("startup/route/outs.rs"));
+&files.iter().find(|(p, _)| relative_path(p) == "features/quick/app/mod.rs").expect("app/mod.rs").1, => &QUICK_APP.map(|n| files.iter().find(|(p, _)| relative_path(p) == n).expect("app/mod.rs").1.as_str()).concat(),
+
+# The captures' glue on `App` cut by subject (2026-12-24): `features/captures/app.rs` became the
+# folder `features/captures/app/`; the guards that read its functions and count its calls read the
+# folder's files as one text (`files::CAPTURES_APP`), and the rows that named the file name the new
+# file that holds what they pin, or each new file.
+[crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_captures.rs]
+let app = production_code_without_comments(&captures_file("features/captures/app.rs")); => let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
+[crates/alpheus-daemon/tests/guardrails.rs]
+("features/captures/app.rs", "thread::Builder", 1), => ("features/captures/app/deliver.rs", "thread::Builder", 1),
+("features/captures/app.rs", "Timer::", 1), => ("features/captures/app/mod.rs", "Timer::", 1),
+("features/captures/app.rs", "Generic::new", 1), => ("features/captures/app/children.rs", "Generic::new", 1),
+[crates/alpheus-daemon/src/features/captures/tests.rs]
+let source = include_str!("app.rs"); => let source = include_str!("app/flow.rs");
+[crates/alpheus-daemon/tests/guardrails_captures.rs]
+("features/captures/app.rs", logs), => ("features/captures/app/mod.rs", logs), ("features/captures/app/flow.rs", logs), ("features/captures/app/deliver.rs", logs), ("features/captures/app/children.rs", logs), ("features/captures/app/record.rs", logs),
+("features/captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"), => ("features/captures/app/mod.rs", "the glue: it owns the clock, the environment and the worker thread"), ("features/captures/app/flow.rs", "the glue: it owns the clock, the environment and the worker thread"), ("features/captures/app/deliver.rs", "the glue: it owns the clock, the environment and the worker thread"), ("features/captures/app/children.rs", "the glue: it owns the clock, the environment and the worker thread"), ("features/captures/app/record.rs", "the glue: it owns the clock, the environment and the worker thread"),
+
+# The quick VPN log guard reads the whole quick glue folder again (2026-12-24): the VPN lines that
+# left `features/quick/app/mod.rs` for `act.rs` and `open.rs` are scanned there too.
+[crates/alpheus-daemon/tests/guardrails.rs]
+"features/quick/app/mod.rs", ] { let prod = src(name); let own = name != "features/quick/app/mod.rs"; for statement in vpn_log_statements(&prod) { if !own && !statement.to_ascii_lowercase().contains("vpn") { => "features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs", ] { for statement in vpn_log_statements(&src(name)) { if name.starts_with("features/quick/app/") && !statement.to_ascii_lowercase().contains("vpn") {
