@@ -536,10 +536,10 @@ fn outputs_protocol_only_in_wlr_rs() {
     assert!(seen, "the protocol file names the protocol");
 }
 
-/// The only file that speaks `zwlr_screencopy_manager_v1`.
-const SCREENCOPY_PROTOCOL_FILE: &str = "features/captures/screencopy.rs";
+/// The only folder that speaks `zwlr_screencopy_manager_v1`.
+const SCREENCOPY_PROTOCOL_FOLDER: &str = "features/captures/screencopy/";
 
-/// One file speaks the screencopy protocol; the rest of the daemon only sees a `Frame`.
+/// One folder speaks the screencopy protocol; the rest of the daemon only sees a `Frame`.
 #[test]
 fn screencopy_only_in_screencopy_rs() {
     let mut seen = false;
@@ -547,12 +547,12 @@ fn screencopy_only_in_screencopy_rs() {
         let name = relative_path(&p);
         for token in ["zwlr_screencopy", "ZwlrScreencopy"] {
             if t.contains(token) {
-                assert_eq!(name, SCREENCOPY_PROTOCOL_FILE, "\"{token}\" outside the protocol file");
+                assert!(name.starts_with(SCREENCOPY_PROTOCOL_FOLDER), "\"{token}\" outside the protocol folder: {name}");
                 seen = true;
             }
         }
     }
-    assert!(seen, "the protocol file names the protocol");
+    assert!(seen, "the protocol folder names the protocol");
 }
 
 /// No output power management anywhere in alpheus, never a screen powered off (`dpms` is already a forbidden word in the daemon).

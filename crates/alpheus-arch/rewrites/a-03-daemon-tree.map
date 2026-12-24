@@ -4,6 +4,13 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/captures/screencopy/: the protocol's file had five public types and is a folder, one type a file
+# (`capture_error.rs`, `capture_done.rs`, `transform.rs`, `frame_data/mod.rs`, `frame_data/pending_frame/mod.rs`,
+# `frame_data/pending_frame/screencopy.rs`). The guard that held the protocol's names to that one file holds them to
+# that one folder: same needles, same files read, no other exception (owner's decision of 2026-12-24).
+[crates/alpheus-daemon/tests/guardrails.rs]
+assert_eq!(name, SCREENCOPY_PROTOCOL_FILE, "\"{token}\" outside the protocol file"); seen = true; } } } assert!(seen, "the protocol file names the protocol"); => assert!(name.starts_with(SCREENCOPY_PROTOCOL_FOLDER), "\"{token}\" outside the protocol folder: {name}"); seen = true; } } } assert!(seen, "the protocol folder names the protocol");
+[]
 # features/config_errors.rs: a feature whose glue is one file is that file, not a folder of one `mod.rs`. The ratchets
 # that read each feature's `mod.rs` read its entry file (`feature_entries`: `features/<name>/mod.rs`, or
 # `features/<name>.rs`), and a name is a feature when it is a folder or such a file (`is_a_feature`). Three test bodies
