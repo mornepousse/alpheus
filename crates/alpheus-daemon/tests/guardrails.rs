@@ -497,7 +497,7 @@ fn the_daemon_only_reads_from_the_compositor() {
 /// roundtrip at startup) would leave its debounce unarmed until the next hotplug.
 #[test]
 fn the_displays_timer_is_synced_once_the_loop_exists() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/run/mod.rs")).unwrap();
+    let text = files::STARTUP_RUN.map(text_of).concat();
     let prod = production_code(&text);
     let set = "state.loop_handle = Some(handle.clone());";
     let at = prod.find(set).unwrap_or_else(|| panic!("{set} not found in startup.rs"));
@@ -870,7 +870,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, startup) = (src("shell/popup/keyboard.rs"), src("startup/run/mod.rs"));
+    let (popup, startup) = (src("shell/popup/keyboard.rs"), files::STARTUP_RUN.map(src).concat());
     for f in ["pub(crate) fn release(", "pub(crate) fn lost("] {
         let body = function_body(&popup, f);
         assert!(body.contains("self.retire(k)"), "{f} must retire the keyboard, never drop it: {body}");
@@ -2233,7 +2233,7 @@ fn the_theme_and_camera_watches_only_read() {
 /// sees no bus and gives up for good).
 #[test]
 fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/startup/run/mod.rs")).unwrap();
+    let text = files::STARTUP_RUN.map(text_of).concat();
     let prod = production_code_without_comments(&text);
     let at = |needle: &str| prod.find(needle).unwrap_or_else(|| panic!("{needle} not found in startup.rs"));
     let last = at("state.theme_changed();");
@@ -2924,7 +2924,7 @@ fn the_timer_is_wired_through_one_path() {
     let tick = function_body(&app, "fn timer_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("timer_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
-    let startup = src("startup/run/mod.rs");
+    let startup = files::STARTUP_RUN.map(src).concat();
     let at = startup.find("Msg::Clock(h)").expect("the clock closure");
     let end = at + startup[at..].find("TimeoutAction::ToDuration").expect("the clock closure's end");
     assert!(startup[at..end].contains("timer_check_clock()"), "the clock tick must re-check the timer");

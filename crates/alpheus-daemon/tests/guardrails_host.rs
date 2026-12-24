@@ -75,7 +75,9 @@ fn a_superseded_quick_ask_closes_unless_a_panel_took_its_place() {
 /// no ask an answer left waits for the next event.
 #[test]
 fn the_loop_settles_the_host_with_its_answers() {
-    let startup = src("startup/run/mod.rs");
+    let startup = ["startup/run/mod.rs", "startup/run/build.rs", "startup/run/pass.rs", "startup/run/read.rs", "startup/run/start.rs"]
+        .map(src)
+        .concat();
     let body = function_body(&startup, "fn main_loop(");
     assert!(body.contains("host::settle(state, App::route_answers)") && !body.contains("host::refresh("), "{body}");
     let applier = src("shell/popup/applier.rs");

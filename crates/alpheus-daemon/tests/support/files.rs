@@ -317,6 +317,12 @@ pub const CAPTURES_APP: [&str; 5] = [
     "features/captures/app/record.rs",
 ];
 
+/// The files of the daemon's assembly that `startup/run/mod.rs` was cut into (`stop.rs` aside),
+/// read as one text by the guards that read the assembly's functions and their order.
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
+pub const STARTUP_RUN: [&str; 5] =
+    ["startup/run/mod.rs", "startup/run/build.rs", "startup/run/pass.rs", "startup/run/read.rs", "startup/run/start.rs"];
+
 /// The captures' production files that log fixed words only and hold no panicking call
 /// (`the_capture_logs_fixed_words_only`): the pure half in `alpheus-captures`, the glue in the daemon.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
