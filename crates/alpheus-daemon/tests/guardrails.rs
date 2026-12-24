@@ -606,7 +606,7 @@ fn no_acting_systemd1_method_in_the_daemon() {
     let mut seen = 0;
     for (path, text) in source_files() {
         let name = relative_path(&path);
-        if !(name.starts_with("alpheus-sources-dbus/dbus/") || name.starts_with("features/")) {
+        if !(name.starts_with("alpheus-sources-dbus/") || name.starts_with("features/")) {
             continue;
         }
         seen += 1;
@@ -642,13 +642,15 @@ fn no_acting_systemd1_method_in_the_daemon() {
         }
         // `Subscribe` is built in `dbusrs_bus/mod.rs` and driven from `units.rs`, nowhere else (the
         // test-only fake answers it).
-        let allowed = ["dbusrs_bus/mod.rs", "units.rs", "mod.rs", "fake.rs"].map(|f| format!("alpheus-sources-dbus/dbus/{f}"));
+        let allowed = ["wire/dbusrs_bus/mod.rs", "machine/units_link.rs", "wire/bus.rs", "fake/fake_bus.rs"]
+            .map(|f| format!("alpheus-sources-dbus/{f}"));
         if !allowed.contains(&name) {
             assert!(!prod.contains("subscribe_units("), "{name} subscribes to systemd");
         }
     }
-    assert!(seen >= 10, "alpheus-sources-dbus/dbus/ and features/ were not found: {seen} files");
-    let units = source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/units.rs").expect("units.rs").1;
+    assert!(seen >= 10, "alpheus-sources-dbus/ and features/ were not found: {seen} files");
+    let units = |(p, _): &(PathBuf, String)| relative_path(p).starts_with("alpheus-sources-dbus/machine/units");
+    let units: String = source_files().into_iter().filter(units).map(|(_, t)| t).collect();
     let prod = production_code(&units);
     assert!(!prod.contains("get_all(") && !prod.contains("\"Environment\""), "units.rs reads one property, never GetAll");
     assert_eq!(prod.matches("get_u32(").count(), 1, "one read");
@@ -1276,7 +1278,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
         ("features/wallpaper/app/mod.rs", "thread::Builder", 1),
         // The bar's sources (compositor, sound; D-Bus).
-        ("alpheus-sources-dbus/dbus/mod.rs", "thread::Builder", 1),
+        ("alpheus-sources-dbus/session/start.rs", "thread::Builder", 1),
         ("alpheus-sources/supervise/source.rs", "thread::Builder", 1),
     ];
     let mut found: Vec<(String, &str, usize)> = Vec::new();
@@ -1339,8 +1341,8 @@ fn d_bus_is_confined_to_sources_and_read_only() {
         }
         // bt_act/mod.rs, Bluetooth's acting connection, has its own guardrail, below.
         // alpheus-quick/layout/draw.rs spells "Reboot" as a session button label, not as a method.
-        if (name.starts_with("alpheus-sources-dbus/dbus/") || name.starts_with("features/"))
-            && name != "alpheus-sources-dbus/dbus/bt_act/mod.rs"
+        if (name.starts_with("alpheus-sources-dbus/") || name.starts_with("features/"))
+            && name != "alpheus-sources-dbus/bluetooth/bt_act/mod.rs"
             && name != "alpheus-quick/layout/draw.rs"
         {
             let prod = production_code(&t);
@@ -1383,11 +1385,8 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             "Subscribe"
         ]
     );
-    let file = source_files()
-        .into_iter()
-        .find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/dbusrs_bus/mod.rs")
-        .expect("dbusrs_bus/mod.rs")
-        .1;
+    let connection = |(p, _): &(PathBuf, String)| relative_path(p).starts_with("alpheus-sources-dbus/wire/dbusrs_bus/");
+    let file: String = source_files().into_iter().filter(connection).map(|(_, t)| t).collect();
     // The counts are of calls, so they are read from the code alone; the forbidden names below keep
     // the comments, as every word list does.
     let code = production_code_without_comments(&file);
@@ -1462,8 +1461,11 @@ fn the_bluetooth_connection_acts_only_through_act_method() {
             "UnregisterAgent"
         ]
     );
-    let file =
-        source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/bt_act/mod.rs").expect("bt_act/mod.rs").1;
+    let file = source_files()
+        .into_iter()
+        .find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/bluetooth/bt_act/mod.rs")
+        .expect("bt_act/mod.rs")
+        .1;
     // The counts are of calls, so they are read from the code alone; the forbidden names below keep
     // the comments, as every word list does.
     let code = production_code_without_comments(&file);
@@ -1514,8 +1516,11 @@ fn the_bluetooth_connection_acts_only_through_act_method() {
 #[test]
 fn the_bluetooth_connection_serves_only_the_agent() {
     assert_eq!((AGENT_PATH, CAPABILITY), ("/org/alpheus/bluetooth/agent", "KeyboardDisplay"));
-    let file =
-        source_files().into_iter().find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/dbus/bt_act/mod.rs").expect("bt_act/mod.rs").1;
+    let file = source_files()
+        .into_iter()
+        .find(|(p, _)| relative_path(p) == "alpheus-sources-dbus/bluetooth/bt_act/mod.rs")
+        .expect("bt_act/mod.rs")
+        .1;
     let prod = production_code_without_comments(&file);
     assert_eq!(prod.matches("method_return(").count(), 1);
     assert_eq!(prod.matches(".error(").count(), 1);
@@ -2585,14 +2590,22 @@ fn only_bt_app_and_bt_act_name_btact() {
         }
     }
     naming.sort();
-    assert_eq!(naming, ["alpheus-sources-dbus/dbus/bt_act/mod.rs", "features/quick/app/mod.rs", "features/quick/bt_app.rs"]);
+    assert_eq!(
+        naming,
+        [
+            "alpheus-sources-dbus/bluetooth/bt_act/bt_event.rs",
+            "alpheus-sources-dbus/bluetooth/bt_act/mod.rs",
+            "features/quick/app/mod.rs",
+            "features/quick/bt_app.rs"
+        ]
+    );
 }
 
 /// No panic in the panel readers (the D-Bus thread's): bounded, cleaned, never unwrapped.
 #[test]
 fn the_panel_readers_have_no_panicking_path() {
     let files = source_files();
-    for name in ["alpheus-sources-dbus/dbus/wifi/mod.rs", "alpheus-sources-dbus/dbus/vpn/mod.rs"] {
+    for name in ["alpheus-sources-dbus/nm/wifi/mod.rs", "alpheus-sources-dbus/nm/vpn/mod.rs"] {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3505,7 +3518,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
 #[test]
 fn the_bluetooth_d_bus_files_have_no_panicking_path() {
     let files = source_files();
-    for name in ["alpheus-sources-dbus/dbus/bluetooth/bt.rs", "alpheus-sources-dbus/dbus/bt_act/mod.rs"] {
+    for name in ["alpheus-sources-dbus/bluetooth/bt.rs", "alpheus-sources-dbus/bluetooth/bt_act/mod.rs"] {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -4503,7 +4516,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
     }
     // The two catch sites keep only the word "panic" (the hook already logged the thread and the place).
     let files = source_files();
-    for name in ["alpheus-sources/supervise/source.rs", "alpheus-sources-dbus/dbus/run.rs"] {
+    for name in ["alpheus-sources/supervise/source.rs", "alpheus-sources-dbus/session/run.rs"] {
         let code =
             production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         assert!(code.contains("panicked = true;") && code.contains("\"panic\""), "{name}: a caught panic is logged as the word `panic`");
@@ -4564,7 +4577,7 @@ fn the_vpn_logs_name_no_profile() {
         "alpheus-quick/details/vpn/listed.rs",
         "alpheus-quick/details/vpn/outcome.rs",
         "alpheus-quick/details/vpn/pick.rs",
-        "alpheus-sources-dbus/dbus/vpn/mod.rs",
+        "alpheus-sources-dbus/nm/vpn/mod.rs",
         "features/quick/app/mod.rs",
     ] {
         let prod = src(name);

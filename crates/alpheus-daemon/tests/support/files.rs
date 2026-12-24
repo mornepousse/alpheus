@@ -177,7 +177,7 @@ pub const LEFT: &[(&str, &[&str])] = &[
         // The bar's chip is one file, not a folder: the entry names the file.
         &[
             "alpheus-status/battery",
-            "alpheus-sources-dbus/dbus/charge",
+            "alpheus-sources-dbus/battery/charge",
             "alpheus-bar/layout/battery.rs",
             "alpheus-quick/details/battery.rs",
         ],
