@@ -24,6 +24,8 @@ mod quick_lists;
 mod thread_lists;
 #[path = "support/wallpaper_lists.rs"]
 mod wallpaper_lists;
+#[path = "support/word_lists.rs"]
+mod word_lists;
 use code::{
     assert_placeholders_reached, both_bodies, function_body, log_calls, panicking_index, production_code, production_code_without_comments,
     without_comments,
@@ -34,6 +36,7 @@ use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 use wallpaper_lists::WALLPAPER_PURE;
+use word_lists::{OSD_LOG_PLACEHOLDERS, OTHER_WRITES};
 
 use alpheus_bar::input::actions::{bound::Bound, bound::bound, command, run::run};
 use alpheus_bar::input::button::Button;
@@ -253,10 +256,6 @@ fn compositor_requests_are_read_only() {
     let payloads: [&[u8]; 5] = [b"", b"[\"workspace\",\"window\"]", b"[\"workspace\",\"window\",\"input\",\"mode\"]", b"", b""];
     assert_eq!(sway::Message::ALL.map(sway::Message::payload), payloads, "the bytes each message carries, not only their lengths");
 }
-
-/// Every other way to write on a socket, refused in the Mango and Sway sources: their one `write_all(` is the only write.
-const OTHER_WRITES: [&str; 8] =
-    [".write(", "libc::write", "libc::send", "send_to(", "write_vectored(", "write!(", "writeln!(", "write_fmt("];
 
 /// The Mango source writes one thing, its request line (`request_line`,
 /// built from `REQUESTS` only), and every request is a watch: no dispatch, no other verb. No
@@ -2358,10 +2357,6 @@ fn the_osd_has_no_panicking_path() {
         }
     }
 }
-
-/// The placeholders an OSD log line may interpolate: an error's word, the output's connector name
-/// (or a fixed phrase), `describe`'s words, a buffer's size, a drop's literal reason and a count.
-const OSD_LOG_PLACEHOLDERS: [&str; 7] = ["{word}", "{place}", "{what}", "{w}", "{h}", "{why}", "{shown}"];
 
 /// The first `log(` call in `code` that is not fixed words, if any: its argument must be a string
 /// literal, or `&format!` of one whose placeholders are `OSD_LOG_PLACEHOLDERS` (`word` bound to
