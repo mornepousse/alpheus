@@ -4,6 +4,20 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `backends/` (2026-12-24): the role's `mod.rs` is a list (`BackendError` in `error.rs`, `BResult` and the commands run
+# for one in `result.rs`, `Env` in `env.rs`, `Backends` in `set.rs`); each backend is a folder that keeps its trait in
+# `mod.rs` and gives its system type and its plain data a file each. The tests are in `backends/tests/`, one folder
+# deeper than the fixtures the diagnostics' tests include. Out of `mod tests`, rustfmt joins two of their calls (each
+# loses a trailing comma) and wraps a third (it gains two).
+[crates/alpheus-common/src/backends/tests/diagnostics.rs]
+"../../tests/fixtures/ => "../../../tests/fixtures/
+stdout: b"[{".to_vec(), end: CaptureEnd::TimedOut }, ); => stdout: b"[{".to_vec(), end: CaptureEnd::TimedOut });
+"not-found"}]"#, ), ); => "not-found"}]"#), );
+multi-user.target @7.9s\n")); => multi-user.target @7.9s\n", ), );
+[]
+alpheus_common::backends::Env => alpheus_common::backends::env::Env
+crate::backends::Backends => crate::backends::set::Backends
+crate::backends::BackendError => crate::backends::error::BackendError
 # `settings/` (2026-12-24): `keys/mod.rs` keeps `Key`, the table and its lookups; `Page`, `File`, `Class` and `Widget`
 # have a file each under `keys/`, and the table's tests are `settings/tests/keys.rs`.
 settings::keys::Page => settings::keys::page::Page
