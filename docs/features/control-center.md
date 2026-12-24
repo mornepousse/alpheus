@@ -10,8 +10,8 @@ Bluetooth, Power, Home, Displays, Appearance, Diagnostics and Settings tabs, whi
 How the program is laid out, for every tab. The state lives in `crates/alpheus-center/src/app/` (one
 `App` that every key, mouse event and worker answer changes, with no terminal and no thread of its
 own) and the drawing in `crates/alpheus-center/src/ui/` (`render` draws the whole screen and returns the
-map of clickable regions) and `crates/alpheus-center/src/views/` (each tab drawn). A tab that has code of its own has a file of the same name in `app/` and in `views/`: `app/sound/mod.rs` and `views/sound.rs`, `app/network/mod.rs` and `views/network/mod.rs`, and so on. What
-every tab shares stays in `app/mod.rs` (what the worker's answers do is in `app/updates.rs`), `state/tab_spec.rs` (one row of plain data per tab),
+map of clickable regions) and `crates/alpheus-center/src/views/` (each tab drawn). A tab that has code of its own has a file or a folder of the same name in `app/center/tabs/` and in `views/`: `app/center/tabs/sound.rs` and `views/sound.rs`, `app/center/tabs/network/mod.rs` and `views/network/mod.rs`, and so on. What
+every tab shares stays in `app/center/mod.rs` (what the worker's answers do is in `app/center/run/updates.rs`), `state/tab_spec.rs` (one row of plain data per tab),
 `ui/row.rs` (the item rows), `ui/rail.rs` (the rail, the tab hues) and `ui/render.rs` (the frame
 and the shortcut hints). The hints are drawn on the shortcut bar, the last row of the classic
 layout; in the layout with the rail they are the keycaps row (`ui/rail.rs`). The status line, above
@@ -171,7 +171,7 @@ serial numbers are not touched**. Read the report before copying it.
 
 The pieces, from the process outwards. Everything named here is in `crates/alpheus-center/src/`, but `main.rs`, which is in `crates/alpheus/src/`.
 
-**One loop, one worker thread.** `app/run/mod.rs` starts the program: it reads the command line
+**One loop, one worker thread.** `app/center/run/mod.rs` starts the program: it reads the command line
 (`alpheus [--tab <name>] [--preset <slug>]`; a preset is opened once the `App` is built), builds the
 `App` from the files in the config directory (`build_app`: config.toml, the theme, the keys,
 displays.toml; a file that cannot be read gives its default and a startup warning, never an error),
@@ -257,10 +257,10 @@ shown at once. A displays trial's end is the one thing still told from such a re
 **The keymap (`input/keymap.rs`).** `Keymap` maps a key press to an `Action`. The defaults are the
 usual conventions (Ctrl+P, F1, Esc, the arrows, `1` to `9` for the tabs), plus the Dvorak
 navigation keys when `[keys] dvorak_nav = true`; `[keys]` in config.toml overrides any action by name and takes its keys from every
-other action, so one key never has two meanings. `app/input/mod.rs` decides who gets a key first: an
+other action, so one key never has two meanings. `app/center/input/keys.rs` decides who gets a key first: an
 open overlay (a confirmation, the command palette, help, the display trial's Keep box, an output's
 settings panel, the save-profile box), then the search box, then the Diagnostics tab's own views, then the
-key table. `app/mouse.rs` does the same for the mouse, from the clickable regions of the last
+key table. `app/center/input/mouse.rs` does the same for the mouse, from the clickable regions of the last
 drawn screen, and calls the same `App` methods, so a click and a key do the same thing. The
 command palette (Ctrl+P) lists one entry per `Command` (`state/intent/command.rs`: the toggles, going to a
 tab, opening an external tool, the energy and display profiles, the power actions) and filters
@@ -273,7 +273,7 @@ publishes in `$XDG_RUNTIME_DIR/alpheus/mode` (dark when there is no file); it ne
 bar's `style` also gives the controls a `Shape` (square, round caps, arrow tips, underline, double
 frames), which `ui/ink.rs` applies. The drawing only ever reads the `Theme`. The program writes two files of its own:
 theme.toml (the Appearance tab, `look/theme_file.rs`) and displays.toml (the Displays tab's save box,
-`app/displays/mod.rs` through `profiles::save`).
+`app/center/tabs/displays/mod.rs` through `profiles::save`).
 
 **The drawing (`ui/`, `views/`).** `ui::render::render` draws two layouts: the classic one (tab bar, body, status
 line, shortcut bar) in a small terminal, and from 84 by 26 the rail layout (`ui/rail.rs`: the
@@ -376,10 +376,10 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `activate`, `in
 
 Two files, one per layer, and the tab's row in `state/tab_spec.rs`.
 
-- `app/sound/mod.rs`: `items` (the focusable items, in drawing order), `App::visible_nodes` (the
+- `app/center/tabs/sound.rs`: `items` (the focusable items, in drawing order), `App::visible_nodes` (the
   outputs and inputs that pass the search) and `App::set_default` (make a node the default). The
   audio data itself (`App::data.audio`) and the slider helpers (`slider_value`, `set_slider`,
-  `nudge_slider`; a node's slider is a `SliderId::Node`) are in `app/mod.rs`, beside the volume
+  `nudge_slider`; a node's slider is a `SliderId::Node`) are in `app/center/mod.rs`, beside the volume
   and brightness sliders of Home.
 - `views/sound.rs`: `rows` (the heading, node and button rows) and `hints` (the keys named on the
   shortcut bar, or the keycaps row in the rail). A row is drawn by the shared item drawing in `ui/row.rs`.
@@ -394,7 +394,7 @@ most every 15 seconds (a broken tool must not be relaunched every second: a comm
 **The path of one change**, choosing another output as the default:
 
 1. Enter, or a click, reaches `App::activate`, which sees the focused item is a
-   `SliderId::Node` and calls `set_default` (`app/sound/mod.rs`).
+   `SliderId::Node` and calls `set_default` (`app/center/tabs/sound.rs`).
 2. `set_default` marks the node as default in its own list at once (when the audio data is
    loaded and holds the id), then calls `send_op` with
    `Op::SetDefault(id)`. `send_op` notes that `Domain::Audio` and `Domain::Volume` have a change in
@@ -406,12 +406,12 @@ most every 15 seconds (a broken tool must not be relaunched every second: a comm
 
 ### Rules it keeps
 
-- `activating_an_output_makes_it_the_default` (`app/tests.rs`): the output becomes the default, the
+- `activating_an_output_makes_it_the_default` (`app/center/tests/app.rs`): the output becomes the default, the
   default input does not move, and exactly one `SetDefault` is queued.
-- `search_filter` (`app/tests.rs`): the search narrows the outputs and the items, and the focus is
+- `search_filter` (`app/center/tests/app.rs`): the search narrows the outputs and the items, and the focus is
   kept inside the list.
-- `items_per_tab` (`app/tests.rs`): the order of the items, with the mixer button last.
-- `volume_above_100_is_never_lowered_by_plus` (`app/tests.rs`).
+- `items_per_tab` (`app/center/tests/app.rs`): the order of the items, with the mixer button last.
+- `volume_above_100_is_never_lowered_by_plus` (`app/center/tests/app.rs`).
 - `the_sound_tab_shows_both_lists_the_mixer_button_and_its_hints` (`ui/tests/render.rs`): the rows, the clickable regions and the hints on the shortcut bar.
 - `the_sound_tab_at_80_by_24_matches_its_snapshot` (`views/tests/sound.rs`, its snapshot in
   `views/tests/snapshots/`): the whole 80 by 24 screen.
@@ -570,15 +570,15 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 ### How it is built
 
 Two files, one per layer, and the tab's row in `state/tab_spec.rs`; the Shield section is two more
-(`app/network/shield/mod.rs`: its items and the switch's state; `views/network/shield.rs`: its rows and a
+(`app/center/tabs/network/shield.rs`: its items and the switch's state; `views/network/shield.rs`: its rows and a
 device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, read last: it may
 wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
 
-- `app/run/mod.rs`: `launcher` decides the newt palette from the environment `run.rs` already reads
+- `app/center/run/mod.rs`: `launcher` decides the newt palette from the environment `run.rs` already reads
   (`process_env`, at each opening) and hands it to `ProcessLauncher`; `run/tools/newt.rs` holds the
   palette and the decision (`NEWT_PALETTE`, `newt_colors`) but reads no environment, as the
   guardrail on environment reads requires.
-- `app/network/mod.rs`: `items` (the Wi-Fi switch, then the two buttons). Three things are in `app/mod.rs`
+- `app/center/tabs/network/mod.rs`: `items` (the Wi-Fi switch, then the two buttons). Three things are in `app/center/mod.rs`
   and `state/`, each because another place uses it: the switch's change (`App::toggle`,
   `ToggleId::Wifi`; Home has the same switch), the network data (`App::data.network`, a
   `NetStatus`; Home reads `Domain::Network` too) and the opening of the external tool
@@ -612,30 +612,30 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
 
 ### Rules it keeps
 
-- `items_per_tab` (`app/tests.rs`): the Network tab's items, the switch, `More…`, then the button.
+- `items_per_tab` (`app/center/tests/app.rs`): the Network tab's items, the switch, `More…`, then the button.
 - `the_row_is_first_when_listed_and_absent_when_hidden`, `a_hard_block_has_nothing_to_flip`,
-  `the_worker_reads_the_switch_and_runs_the_panels_line` (`app/network/airplane/tests.rs`) and
+  `the_worker_reads_the_switch_and_runs_the_panels_line` (`app/center/tabs/network/tests/airplane.rs`) and
   `airplane_follows_the_radios`, `space_runs_the_panels_command` (`backends/tests/airplane.rs`): the airplane
   row's hiding rule and the panel's exact `rfkill` line; the center's guardrail allows `rfkill` with those
   two lines only.
 - `vpn_profiles_are_parsed_bounded_and_ordered`, `enter_brings_a_profile_up_or_down`
-  (`backends/tests/network.rs`) and `enter_brings_a_profile_down_or_up_and_says_so` (`app/network/vpn/tests.rs`):
+  (`backends/tests/network.rs`) and `enter_brings_a_profile_down_or_up_and_says_so` (`app/center/tabs/network/tests/vpn.rs`):
   16 profiles at most, the panel's line.
 - `wifi_list_is_one_row_per_ssid_bounded_and_ordered`, `an_escaped_ssid_reaches_nmcli_whole`,
   `each_kind_of_network_has_the_panels_enter` (`backends/tests/network.rs`), `each_kind_runs_the_panels_command`,
   `an_ssid_nmcli_would_misread_has_no_action`, `the_period_never_rescans`, `share_shows_only_beside_the_program`,
-  `log_in_shows_only_in_portal_state` (`app/network/wifi/tests.rs`): one row per name, the terse escapes
+  `log_in_shows_only_in_portal_state` (`app/center/tabs/network/tests/wifi.rs`): one row per name, the terse escapes
   undone and the name one argument, the window for a new password network, the list and the rescan never
   on the period.
 - `optimistic_toggle`, `stale_read_ignored_during_a_toggle`, `two_toggles_wait_for_both_responses`
-  (`app/tests.rs`): the switch shows the new value at once and a stale read does not undo it.
-- `tick_refreshes_each_tab_at_its_own_period` (`app/tests.rs`): a read after the tab's period, none
+  (`app/center/tests/app.rs`): the switch shows the new value at once and a stale read does not undo it.
+- `tick_refreshes_each_tab_at_its_own_period` (`app/center/tests/app.rs`): a read after the tab's period, none
   before, and the period restarts from the read.
 - `tick_refreshes_home_by_domain`, `home_reads_each_domain_at_its_own_period` and
-  `an_action_and_entering_a_tab_read_at_once` (`app/tests.rs`): only the volume is due at 1 s, the
+  `an_action_and_entering_a_tab_read_at_once` (`app/center/tests/app.rs`): only the volume is due at 1 s, the
   reads of a simulated minute per domain, and an action or entering a tab reads the whole tab at once.
 - `an_unfocused_terminal_reads_at_five_times_the_period` and `a_key_or_a_mouse_event_proves_the_focus`
-  (`app/tests.rs`): out of focus the periods are five times longer, the return reads nothing by
+  (`app/center/tests/app.rs`): out of focus the periods are five times longer, the return reads nothing by
   itself, and a key or mouse event sets the focus back.
 - `an_open_home_tab_spawns_few_processes_a_minute` (`run/tests/worker.rs`): the exact process
   spawns of a simulated minute of an open Home tab, per command.
@@ -647,7 +647,7 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
 - `exact_commands` (`alpheus-common`, `backends/tests/network.rs`): the exact `nmcli` lines, and no
   other.
 - `shield_items_follow_the_body`, `enter_on_a_device_allows_its_id`,
-  `a_switch_that_cannot_be_told_asks_nothing` (`app/network/shield/tests.rs`): which items each answer
+  `a_switch_that_cannot_be_told_asks_nothing` (`app/center/tabs/network/tests/shield.rs`): which items each answer
   of the daemon gives (none for a section that is hidden, the unreachable or the loading one; devices
   only while Shield lists them), and what Enter sends. The snapshots `shield_on_*`, `shield_off_*` and
   `shield_hidden_87x26` (`views/tests/snapshots/`) pin the drawing at 80 by 24 and 87 by 26, and
@@ -750,12 +750,12 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 Two files, one per layer, and the tab's row in `state/tab_spec.rs`.
 
-- `app/bluetooth/mod.rs`: `items` (the Bluetooth switch, the paired devices, then the button), `devices`
+- `app/center/tabs/bluetooth.rs`: `items` (the Bluetooth switch, the paired devices, then the button), `devices`
   (the list the tab shows: connected first, then by name, filtered by the search, empty while the
   adapter is off) and what Enter does on a device (`Op::BtConnect`, answered by
   `BluetoothCtl::set_connected`). The paired list is its own domain (`Domain::Paired`, read with
   `Domain::Bluetooth` while the tab is shown). Three things are in
-  `app/mod.rs` and `state/`, each because another place uses it: the switch's change
+  `app/center/mod.rs` and `state/`, each because another place uses it: the switch's change
   (`App::toggle`, `ToggleId::Bluetooth`; Home has the same switch), the Bluetooth data
   (`App::data.bluetooth`, a `BtStatus`; Home reads `Domain::Bluetooth` too) and the opening of the
   external tool (`Command::Open`, `External::Bluetooth`; the palette's "Pair a device" and Sound's
@@ -779,16 +779,16 @@ and `Op::SetBluetooth(false)`; the worker runs `bluetoothctl power off`
 
 ### Rules it keeps
 
-- `items_per_tab` (`app/tests.rs`): the Bluetooth tab's items, the switch
+- `items_per_tab` (`app/center/tests/app.rs`): the Bluetooth tab's items, the switch
   (`Toggle(Bluetooth)`), the paired devices, then the button (`Button(Open(Bluetooth))`).
-  `connected_devices_come_first_then_by_name`, `enter_connects_or_disconnects` (`app/bluetooth/tests.rs`)
+  `connected_devices_come_first_then_by_name`, `enter_connects_or_disconnects` (`app/center/tabs/tests/bluetooth.rs`)
   and `a_malformed_mac_runs_nothing` (`alpheus-common`, `bluetooth.rs`): the order, the two exact
   lines, and no run on a malformed address.
   `network_bluetooth_power_tabs` (`ui/tests/render.rs`) checks that the heading, a device and the button
   are drawn.
 - `optimistic_toggle`, `stale_read_ignored_during_a_toggle`, `two_toggles_wait_for_both_responses`
-  (`app/tests.rs`): the switch rule, tested on the Wi-Fi switch, the same code.
-- `tick_refreshes_each_tab_at_its_own_period` (`app/tests.rs`): a read after the tab's period, none
+  (`app/center/tests/app.rs`): the switch rule, tested on the Wi-Fi switch, the same code.
+- `tick_refreshes_each_tab_at_its_own_period` (`app/center/tests/app.rs`): a read after the tab's period, none
   before.
 - `the_bluetooth_tab_at_80_by_24_matches_its_snapshot` (`views/tests/bluetooth.rs`, its snapshot in
   `views/tests/snapshots/`): the whole 80 by 24 screen.
@@ -907,8 +907,8 @@ Two small files, the tab's row in `state/tab_spec.rs`, and `SessionCommands` in 
   `[quick]` keys of `bar.toml`, leniently: the daemon owns validation) and `shows` (which action is
   offered). `build_app` loads it and hands it to `App::session` (the items and the palette) and to
   `Backends::system` (`SessionPower`, which runs the commands).
-- `app/power/mod.rs`: `items` (one button per `PowerAction` that `App::session` shows, in the order
-  of `PowerAction::ALL`). The rest is shared, in `app/mod.rs`: `App::run_command` opens the question (`Overlay::Confirm`) for
+- `app/center/tabs/power.rs`: `items` (one button per `PowerAction` that `App::session` shows, in the order
+  of `PowerAction::ALL`). The rest is shared, in `app/center/mod.rs`: `App::run_command` opens the question (`Overlay::Confirm`) for
   an action that needs it, and sends `Op::Power` straight away for the others;
   `App::close_confirm` sends `Op::Power` only when the question is answered Confirm (answered
   Cancel, it sends nothing). The question is drawn by `ui/overlays.rs`.
@@ -931,17 +931,17 @@ Two small files, the tab's row in `state/tab_spec.rs`, and `SessionCommands` in 
 
 ### Rules it keeps
 
-- `items_per_tab` (`app/tests.rs`): the Power tab's items are exactly one `Command::Power` button
+- `items_per_tab` (`app/center/tests/app.rs`): the Power tab's items are exactly one `Command::Power` button
   per `PowerAction::ALL`, in that order.
-- `power_with_or_without_confirmation` (`app/tests.rs`): Power off opens the question and queues
+- `power_with_or_without_confirmation` (`app/center/tests/app.rs`): Power off opens the question and queues
   nothing; Lock queues `Op::Power` at once.
-- `confirmation_from_the_keyboard`, `arrow_keys_in_the_confirmation` (`app/input/tests.rs`) and
-  `confirmation_with_the_mouse` (`app/mouse_tests.rs`): the question starts on Cancel. The keyboard
+- `confirmation_from_the_keyboard`, `arrow_keys_in_the_confirmation` (`app/center/input/tests/keys.rs`) and
+  `confirmation_with_the_mouse` (`app/center/input/tests/mouse.rs`): the question starts on Cancel. The keyboard
   test covers `q` (cancels, does not quit), Enter on Cancel (sends nothing), → then Enter on
   Confirm (queues `Op::Power`) and Esc; the arrow test covers ←, → and, with Dvorak navigation turned on, `d` and `n`, Tab and Shift+Tab, and that nothing is queued without Enter. The mouse test covers a
   click on Confirm (queues `Op::Power`), and that a click outside or on a tab under the question
   does nothing; a click on Cancel has no test.
-- `tick_reads_nothing_on_power` and `changing_tab` (`app/tests.rs`): nothing is read on this tab,
+- `tick_reads_nothing_on_power` and `changing_tab` (`app/center/tests/app.rs`): nothing is read on this tab,
   not even after a minute.
 - `only_reboot_and_power_off_ask` and `configured_commands_run_as_given` (`alpheus-common`,
   `backends/power/tests.rs`): the two actions that ask, and the commands that run.
@@ -1051,9 +1051,9 @@ None of its own. The keys come from `[keys]` and `[keys.bindings]` (the names ar
 
 Two files and the tab's row in `state/tab_spec.rs`.
 
-- `app/home/mod.rs`: `items`, the six to nine focusable items (the keyboard backlight, Keep awake and
+- `app/center/tabs/home.rs`: `items`, the six to nine focusable items (the keyboard backlight, Keep awake and
   Night light only when there is something to show) in the order they are drawn, the do-not-disturb
-  durations and the keyboard backlight's steps. What they do is shared, in `app/mod.rs`: `App::adjust` (sliders and
+  durations and the keyboard backlight's steps. What they do is shared, in `app/center/mod.rs`: `App::adjust` (sliders and
   profile), `App::toggle` (the three or four switches), `Command::SetProfile`. Their data is in `App::data` (volume, brightness, Wi-Fi, Bluetooth, Dnd,
   Keep awake, profiles, and the two lists).
 - `views/home/`: the dashboard (`render` and the shortcut hints in `mod.rs`; one function per card and list in
@@ -1069,7 +1069,7 @@ Two files and the tab's row in `state/tab_spec.rs`.
 
 **The dashboard's positions.** `views/home/mod.rs` knows the volume (0) and the brightness (1); the others
 are looked up in `App::items()` (`Slots`), so the optional ones shift the rest and a test
-(`home_item_indices_match_the_app`) fails if `app/home/mod.rs` reorders the default layout.
+(`home_item_indices_match_the_app`) fails if `app/center/tabs/home.rs` reorders the default layout.
 
 **The layout.** `bands` gives the heights: at 20 rows a 4-row clock, 7-row cards, 4-row tiles and what
 is left for the lists. Each row more goes, in the order cards, gap, cards, tiles, gap, clock, cards,
@@ -1081,7 +1081,7 @@ date, greeting and summary stacked.
 
 ### Rules it keeps
 
-- `items_per_tab` (`app/tests.rs`): seven items on Home.
+- `items_per_tab` (`app/center/tests/app.rs`): seven items on Home.
 - `home_item_indices_match_the_app` (`views/tests/home.rs`): the positions the dashboard names are the
   app's.
 - `the_dashboard_needs_a_64x20_body` and `small_bodies_keep_the_rows` (`views/tests/home.rs`): the
@@ -1193,7 +1193,7 @@ holds the 15-second trial and rolls it back by itself.
 The tab sends the daemon's socket verbs through the worker (`Op::TryDisplays`, `Op::KeepDisplays`,
 `Op::RevertDisplays`, and `Domain::Displays` for the read) and runs no command.
 
-- `app/displays/mod.rs`: the state (`DisplaysTab`, `Trial`, `Panel`, `SaveDialog`), `items` (the profile
+- `app/center/tabs/displays/mod.rs`: the state (`DisplaysTab`, `Trial`, `Panel`, `SaveDialog`), `items` (the profile
   bar, then one item per output), the plans (`enable_plan`, `App::panel_preview`, `kept_in_place`, the
   geometry from `crate::displays::geometry`) and every answer: the daemon's snapshot
   (`displays_read`), its trial (`trial_read`, `trial_gone`), the worker's answer (`displays_done`),
@@ -1217,7 +1217,7 @@ The tab sends the daemon's socket verbs through the worker (`Op::TryDisplays`, `
 ### Rules it keeps
 
 - `locked_until_a_fresh_read`, `locked_while_the_daemon_is_busy` and `another_trial_open_locks_the_tab`
-  (`app/displays/tests.rs`): no change is planned on a stale read.
+  (`app/center/tabs/displays/tests/displays.rs`): no change is planned on a stale read.
 - `profile_applied_with_countdown`, `automatic_rollback_after_fifteen_seconds`, `the_countdown_follows_the_daemon`
   and `cancel_reverts_at_once_and_keep_leaves_nothing_to_revert`: the trial and its countdown.
 - `the_last_active_screen_cannot_be_switched_off`, `a_trial_that_touches_a_displaylink_output_says_so`
@@ -1309,7 +1309,7 @@ roles and the styles are described in [the `theme.toml` reference](../configurat
 
 ### How it is built
 
-- `app/appearance/mod.rs`: the state (`AppearanceTab`), what the tab reads when it opens
+- `app/center/tabs/appearance/mod.rs`: the state (`AppearanceTab`), what the tab reads when it opens
   (`appearance_open`), its keys (`appearance_action`), its clicks (`appearance_click_*`) and the write
   (`appearance_apply`, with `Dirty` saying which settings to write). The roles to preview are resolved
   by `refresh_preview`; presets read nothing and the wallpaper's files are read once per mode.
@@ -1331,7 +1331,7 @@ roles and the styles are described in [the `theme.toml` reference](../configurat
 
 ### Rules it keeps
 
-- `nothing_is_computed_until_the_tab_is_shown`, `it_opens_on_the_theme_in_effect` (`app/appearance/tests.rs`):
+- `nothing_is_computed_until_the_tab_is_shown`, `it_opens_on_the_theme_in_effect` (`app/center/tabs/appearance/tests/appearance.rs`):
   the tab reads nothing before it is shown, and opens on what is in effect.
 - `enter_in_the_list_also_applies_a_mode_that_was_chosen`,
   `enter_in_the_list_also_applies_module_colours_that_were_chosen`,
@@ -1452,13 +1452,13 @@ says "your own messages only".
 
 Three pairs of files and the tab's row in `state/tab_spec.rs`.
 
-- `app/diagnostics/mod.rs` and `views/diagnostics/` (`mod.rs`, `lines.rs`, `overview.rs`): the overview. The state keeps the last good list of
+- `app/center/tabs/diagnostics/mod.rs` and `views/diagnostics/` (`mod.rs`, `lines.rs`, `overview.rs`): the overview. The state keeps the last good list of
   each section (`Section`: a failed read keeps the old list and shows its error above it), the health
   rows are a pure function of what was read (`health_rows`), the items are `App::diag_items`, and the
   unit actions are `unit_action`, `run_unit` and `system_unit_*`. The drawing builds a list of lines
   (`lines`) and draws it with a scroll that keeps the focused row in view.
-- `app/journal/mod.rs` and `views/journal.rs`: the journal view and its follow.
-- `app/report_views/mod.rs` and `views/report_views.rs`: the boot and the bug report.
+- `app/center/tabs/journal/mod.rs` and `views/journal.rs`: the journal view and its follow.
+- `app/center/tabs/report_views/mod.rs` and `views/report_views.rs`: the boot and the bug report.
 - `state/tab_spec.rs`: the tab's row says it is not searchable, that it is read every 5 seconds while shown
   from the `Failed` and `Health` domains, and that its label column is 20 cells wide.
 
@@ -1487,7 +1487,7 @@ escape sequence.
 ### Rules it keeps
 
 - `the_reads`, `opening_on_the_diag_tab_reads_only_its_domains`, `the_five_second_refresh_skips_the_once_reads`
-  and `no_refresh_while_the_journal_view_is_open` (`app/diagnostics/tests.rs`): what is read, and when.
+  and `no_refresh_while_the_journal_view_is_open` (`app/center/tabs/diagnostics/tests/diagnostics.rs`): what is read, and when.
 - `health_rows_cases`, `the_compositor_socket_is_never_written`,
   `the_wayland_socket_is_looked_up_where_it_should_be` and
   `an_empty_wayland_display_is_unset_and_an_empty_variable_is_left_out_of_own_env`: the health rows, and a
@@ -1496,10 +1496,10 @@ escape sequence.
   and `system_actions_off_hides_the_keys`: the system-unit rules.
 - `follow_reads_after_the_last_cursor_once_a_second`, `one_follow_read_in_flight`,
   `leaving_the_view_stops_the_follow`, `the_buffer_keeps_2000` and `the_views_letters_never_shadow_a_users_binding`
-  (`app/journal/tests.rs`): the follow and the buffer.
+  (`app/center/tabs/journal/tests/journal.rs`): the follow and the buffer.
 - `enter_just_after_the_text_arrives_copies_nothing`, `no_copy_program_means_no_copy`,
   `enter_after_the_delay_copies_nothing_when_there_is_no_copy_program` and
-  `the_report_is_shown_before_copy` (`app/report_views/tests.rs`): copying.
+  `the_report_is_shown_before_copy` (`app/center/tabs/report_views/tests/report_views.rs`): copying.
 - `diag_overview_hostile_description` and `journal_view_hostile_message` (`views/tests/diagnostics.rs`,
   `views/tests/journal.rs`): text that came from outside never reaches a cell as it is.
 - `an_entry_shows_its_date_unless_it_is_from_today_by_both_day_and_month`,

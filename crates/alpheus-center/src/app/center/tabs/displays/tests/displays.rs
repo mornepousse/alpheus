@@ -1,4 +1,4 @@
-//! Tests of the Displays tab's logic (`app/displays/mod.rs`): the trial and its countdown, the lock until
+//! Tests of the Displays tab's logic (`app/center/tabs/displays/mod.rs`): the trial and its countdown, the lock until
 //! a fresh read, the profile bar, the settings panel and its placement rules, and saving a profile.
 //! The daemon is never reached: its answers are the `Update`s the tests hand to the `App`.
 

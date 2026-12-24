@@ -1,7 +1,7 @@
 //! The clickable regions: what the drawing records and what the mouse looks up.
 //!
 //! While drawing, each component pushes a rectangle with a `Target` (a tab, an item, a slider's
-//! bar, a dialog button...) into a `HitMap`; `app/mouse.rs` asks which one is under the pointer.
+//! bar, a dialog button...) into a `HitMap`; `app/center/input/mouse.rs` asks which one is under the pointer.
 //! The last rectangle pushed wins where several overlap, which is why the overlays are drawn last.
 //!
 //! Never:

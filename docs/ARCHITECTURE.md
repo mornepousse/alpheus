@@ -268,7 +268,7 @@ starts the worker (`worker::spawn_with`) and loops: send the requests the `App` 
 Without a TTY `alpheus` sends the daemon the `center` verb (`alpheus-common`'s `launcher_ipc`) and exits: the
 daemon starts, focuses or closes the managed terminal window that runs `alpheus --managed <token>`, and a
 tab or tool switch reaches that window on its control socket (`center_control`, served once per turn by
-`app/run/managed/mod.rs`).
+`app/center/run/control.rs`).
 
 **`alpheus-launch`.** `crates/alpheus-launch/src/main.rs` calls `alpheus_launch::run` with the
 arguments, the socket path (`launcher_ipc::socket_path`) and the standard streams, and exits with

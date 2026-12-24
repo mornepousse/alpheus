@@ -1,7 +1,7 @@
 //! The Network tab's Shield section: its rows (the switch, the blocked devices, the words of the
 //! states without devices) and one blocked device's line.
 //!
-//! The items are `app/network/shield/mod.rs`'s; the rows find them by what they are (the switch, a
+//! The items are `app/center/tabs/network/shield/mod.rs`'s; the rows find them by what they are (the switch, a
 //! device's id), not by position, so the tab can grow items before them.
 //!
 //! Never:

@@ -11,8 +11,9 @@
 //!
 //! This file holds what every tab shares: the focus (the data types, `Data`, `Item`, `Overlay`, are in `state/`),
 //! the sliders and toggles, the commands, the palette and the rule that decides what is read again
-//! and when (`on_tick`). A tab's own state is in the file of its name (`sound.rs`, `displays.rs`,
-//! ...); keys are in `input.rs`, the mouse in `mouse.rs`.
+//! and when (`on_tick`). A tab's own state is in the file or folder of its name under `tabs/`
+//! (`tabs/sound.rs`, `tabs/displays/`, ...); keys are in `input/keys.rs`, the mouse in `input/mouse.rs`,
+//! the loop and the worker's answers in `run/`.
 //!
 //! Never:
 //! - touch the terminal or draw: `ui/` draws from this state;

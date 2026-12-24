@@ -1,7 +1,7 @@
 //! The Network tab's rows and its shortcut hints (the shortcut bar, or the keycaps row in the rail).
 //!
 //! `row::render` draws the rows this file lists; the items themselves come from
-//! `app/network/mod.rs`, and a switch or a button is drawn by the shared item drawing in `row.rs`,
+//! `app/center/tabs/network/mod.rs`, and a switch or a button is drawn by the shared item drawing in `row.rs`,
 //! like the other item tabs. This file adds the list of active connections between the two items.
 //!
 //! Never:
@@ -38,7 +38,7 @@ use ratatui::style::Style;
 /// then the device in parentheses. A list that has not loaded shows `…`, a failed read shows its
 /// error, and an empty one shows `none`.
 pub(crate) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
-    // Each item is found by its kind (`app/network/mod.rs` lists them in the order drawn).
+    // Each item is found by its kind (`app/center/tabs/network/mod.rs` lists them in the order drawn).
     let items = app.items();
     let at = |want: &Item| items.iter().position(|i| i == want);
     if let Some(i) = at(&Item::Toggle(ToggleId::Airplane)) {

@@ -1,4 +1,4 @@
-//! Tests of the Theme tab's logic (`app/appearance/mod.rs`): what the tab reads when it opens, what a
+//! Tests of the Theme tab's logic (`app/center/tabs/appearance/mod.rs`): what the tab reads when it opens, what a
 //! cursor move or a chip changes (the preview only), and exactly what Enter writes to `theme.toml`.
 //! Each test uses its own temporary config directory.
 

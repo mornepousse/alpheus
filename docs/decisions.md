@@ -1798,7 +1798,7 @@ cost a process or never change on their own are the slow ones, and an action or 
 at once, so nothing is shown stale after a gesture; out of focus every period is five times longer, never stopped: a tiled window may stay in view), a domain that failed is retried at most every 15 s (`FAILED_RETRY`), nothing runs in the
 background and nothing when the window is closed.
 
-Date: 2026-10-03 · Source: tests `tick_refreshes_home_by_domain`, `home_reads_each_domain_at_its_own_period`, `tick_refreshes_each_tab_at_its_own_period`, `an_action_and_entering_a_tab_read_at_once`, `an_open_home_tab_spawns_few_processes_a_minute` (`run/tests/worker.rs`), `an_unfocused_terminal_reads_at_five_times_the_period`, `a_key_or_a_mouse_event_proves_the_focus`, `tick_reads_nothing_on_power`, `tick_does_not_reread_a_failed_domain` and `a_failed_domain_never_read_is_read_at_the_next_tick` (`app/tests.rs`)
+Date: 2026-10-03 · Source: tests `tick_refreshes_home_by_domain`, `home_reads_each_domain_at_its_own_period`, `tick_refreshes_each_tab_at_its_own_period`, `an_action_and_entering_a_tab_read_at_once`, `an_open_home_tab_spawns_few_processes_a_minute` (`run/tests/worker.rs`), `an_unfocused_terminal_reads_at_five_times_the_period`, `a_key_or_a_mouse_event_proves_the_focus`, `tick_reads_nothing_on_power`, `tick_does_not_reread_a_failed_domain` and `a_failed_domain_never_read_is_read_at_the_next_tick` (`app/center/tests/app.rs`)
 
 ### The control center reads Shield on entry, after an action and on refresh, never on the period
 
@@ -1806,7 +1806,7 @@ The Network tab's Shield read makes the daemon run the configured `blocked` comm
 it is left out of the tab's 2 s tick (and of the failed-domain retry): it is read on entering the tab,
 after a Shield request and on the refresh key. A change made elsewhere shows at the next of those.
 
-Date: 2026-12-16 · Source: test `a_tick_never_reads_shield_but_entry_and_f5_do` (`app/network/shield/tests.rs`)
+Date: 2026-12-16 · Source: test `a_tick_never_reads_shield_but_entry_and_f5_do` (`app/center/tabs/network/tests/shield.rs`)
 
 ### The control center draws its first frame before any read returns
 
@@ -2450,7 +2450,7 @@ neighbours merged.
 
 Date: 2026-12-03 · Source: `docs/superpowers/specs/2026-12-02-bar-styles-design.md`; tests
 `every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`, `parts_of_the_old_styles`
-(`theme/settings/tests.rs`); `a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style` (`app/appearance/tests.rs`);
+(`theme/settings/tests.rs`); `a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style` (`app/center/tabs/appearance/tests/appearance.rs`);
 `raised_shadow_is_deeper_and_unreserved` (`placement.rs`);
 `every_claimed_opaque_px_of_the_notch_is_painted_opaque`, `two_bands_leave_the_middle_transparent`
 (`paint/tests/split.rs`); `a_click_in_the_halo_glow_does_nothing` (`bar_pointer.rs`);
@@ -2891,7 +2891,7 @@ Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/tests/shield.rs`
 
 The control center's Power tab lists Lock, Log out, Reboot and Power off, and no Suspend: the button, `PowerAction::Suspend` and the `systemctl suspend` fallback are gone, and the center's test of allowed `systemctl` lines no longer names it. alpheus never handles sleep: the bar's menu and the quick panel have no suspend entry, and a `[[power.entry]]` row that names one is refused. The Suspend button was the one exception, on one surface only. The same change gives the three surfaces one question rule: Reboot and Power off ask (`Reboot?`, `Power off?`), Lock and Log out run at once.
 
-Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power/tests.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/tests.rs`)
+Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power/tests.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/center/tests/app.rs`)
 
 ### A confirmation card's Enter waits 0.4 s after the card has the keyboard
 
@@ -2957,7 +2957,7 @@ Date: 2026-12-18 · Source: tests `a_module_wired_at_start_restarts_the_bar`, `a
 
 The Appearance tab's theme, mode, style and module colours go to `theme.toml` as before when it can be written, and to the settings file's `[theme]` table when it cannot (a read-only store link); the opacity always goes to the settings file. One resolver lays the saved keys over `theme.toml` in every resolve so the daemon, the control center, the cards and the lock screen agree; precedence is saved, then the file, then the default. When the file is written, the keys it took are reset in the settings file so the choice just made is the one in effect.
 
-Date: 2026-12-18 · Source: tests `saved_theme_rows_are_tagged_saved_and_r_resets_them` (`app/appearance/saved/tests.rs`), `the_theme_reader_opens_with_o_nofollow` (`tests/guardrails_settings.rs`); headless `a_saved_theme_key_is_in_effect_at_once_without_a_watch_event`
+Date: 2026-12-18 · Source: tests `saved_theme_rows_are_tagged_saved_and_r_resets_them` (`app/center/tabs/appearance/tests/saved.rs`), `the_theme_reader_opens_with_o_nofollow` (`tests/guardrails_settings.rs`); headless `a_saved_theme_key_is_in_effect_at_once_without_a_watch_event`
 
 ### "Reload the bar" restarts the daemon in place when no command is set
 
@@ -2975,7 +2975,7 @@ Date: 2026-12-19 · Source: tests `each_dim_row_says_why` (`tools/catalog/tests/
 
 A row that cannot act now (its module is not in `modules`, no `[shield]`) stays on its page, dim, tagged `inactive`, with the reason and what to add on the hint line: never hidden, so a person can find out why. The command palette lists every setting by its label and lands on its row (the Appearance keys on that tab).
 
-Date: 2026-12-18 · Source: tests `a_long_value_leaves_its_tag_whole` (`views/tests/settings.rs`), `a_setting_chosen_in_the_palette_lands_on_its_row_on_its_page` (`app/settings/land/tests.rs`)
+Date: 2026-12-18 · Source: tests `a_long_value_leaves_its_tag_whole` (`views/tests/settings.rs`), `a_setting_chosen_in_the_palette_lands_on_its_row_on_its_page` (`app/center/tabs/settings/tests/land.rs`)
 
 ### One password buffer
 

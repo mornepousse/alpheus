@@ -5,7 +5,7 @@
 //! `row::render` draws the rows this file lists (`rows`) with its shared item drawing, which calls
 //! `draw_profiles` and `draw_output` for this tab's two kinds of item. The boxes are drawn by
 //! `overlays.rs`, which calls `keep`, `panel` and `save` here and supplies their frame. The state
-//! they show is `app/displays/mod.rs`'s.
+//! they show is `app/center/tabs/displays/mod.rs`'s.
 //!
 //! Never:
 //! - change the state: everything here reads the `App` and fills cells and the map of clickable

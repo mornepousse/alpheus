@@ -4,7 +4,7 @@ The control center's state and drawing, a ratatui library: `app` is the state an
 
 - Layer: L4, a model or kit. It may name L0 to L3, never another L4 crate, a leaf or the daemon
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: `alpheus-common`.
-- Read first: `crates/alpheus-center/src/lib.rs`, `crates/alpheus-center/src/app/mod.rs`,
+- Read first: `crates/alpheus-center/src/lib.rs`, `crates/alpheus-center/src/app/center/mod.rs`,
   `crates/alpheus-center/src/ui/render.rs`.
 
 ## Tests

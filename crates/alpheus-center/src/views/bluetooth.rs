@@ -1,7 +1,7 @@
 //! The Bluetooth tab's rows and its shortcut hints (the shortcut bar, or the keycaps row in the rail).
 //!
 //! `row::render` draws the rows this file lists; the items themselves come from
-//! `app/bluetooth/mod.rs`, and a switch or a button is drawn by the shared item drawing in `row.rs`,
+//! `app/center/tabs/bluetooth.rs`, and a switch or a button is drawn by the shared item drawing in `row.rs`,
 //! like the other item tabs. A paired device is an item between the two, drawn here.
 //!
 //! Never:
@@ -28,7 +28,7 @@ use ratatui::style::{Modifier, Style};
 /// Adds the Bluetooth tab's rows to `rows`: the Bluetooth switch, the "Paired devices" heading with
 /// one row per device that passes the search (an item each), then the "Pair a device" button.
 ///
-/// The switch is the first item and the button the last (`items` in `app/bluetooth/mod.rs`); the
+/// The switch is the first item and the button the last (`items` in `app/center/tabs/bluetooth.rs`); the
 /// devices are the items between them, in the same order. A list that has not loaded shows `…`, a
 /// failed read shows its error, an adapter that is off shows `Bluetooth is off`, and an empty list
 /// shows `none`.
