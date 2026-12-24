@@ -13,7 +13,7 @@ use crate::displays::Output;
 use crate::run::worker::update::Update;
 use crate::state::loadable::Loadable;
 use alpheus_common::radios::kbd_backlight::Kbd;
-use alpheus_common::radios::rfkill::Airplane;
+use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;

@@ -12,7 +12,7 @@ use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::tab::Tab;
-use alpheus_common::radios::rfkill::Airplane;
+use alpheus_common::radios::rfkill::airplane::Airplane;
 use std::sync::Arc;
 use std::time::Instant;
 

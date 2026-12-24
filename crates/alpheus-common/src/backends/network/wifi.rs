@@ -11,7 +11,7 @@
 use super::super::{BResult, unparsable};
 use super::wifi_enter::{EnterKind, EnterView, enter_kind};
 use super::{TOOL, split_terse, valid_uuid};
-use crate::quick_argv::{WifiEnter, wifi_enter_argv};
+use crate::radios::quick_argv::{WifiEnter, wifi_enter_argv};
 
 /// The networks listed, at most.
 pub const WIFI_MAX: usize = 32;

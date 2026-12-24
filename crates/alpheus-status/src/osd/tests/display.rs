@@ -8,7 +8,7 @@ use crate::osd::tests::support::device;
 use crate::osd::tests::support::millis;
 use crate::osd::tests::support::sound_state;
 use crate::osd::tests::support::volume;
-use alpheus_common::radios::parse_level;
+use alpheus_common::radios::sysfs::parse_level;
 use alpheus_config::notify::osd_config::OsdConfig;
 use alpheus_sources::backlight::brightness_percent;
 use alpheus_sources::sound::sound_state::SoundState;

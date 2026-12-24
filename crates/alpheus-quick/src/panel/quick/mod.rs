@@ -35,9 +35,9 @@ pub use alpheus_bar::launch::{
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::widgets::level::PERCENT_CELLS;
 use alpheus_bar::widgets::list;
-use alpheus_common::quick_argv;
-use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
-use alpheus_common::radios::rfkill::Airplane;
+use alpheus_common::radios::kbd_backlight::{self, Kbd, reread::KbdReread};
+use alpheus_common::radios::quick_argv;
+use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_sources::backlight::Reread;
 use alpheus_sources::bluetooth::act::act_call::ActCall;

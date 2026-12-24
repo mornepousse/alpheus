@@ -10,8 +10,8 @@
 
 use super::{BResult, run_ok};
 use crate::exec::Executor;
-use crate::quick_argv::airplane_argv;
-use crate::radios::rfkill::{self, Airplane};
+use crate::radios::quick_argv::airplane_argv;
+use crate::radios::rfkill::{self, airplane::Airplane};
 use std::path::PathBuf;
 use std::sync::Arc;
 

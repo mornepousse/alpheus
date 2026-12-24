@@ -41,8 +41,8 @@ use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_common::dnd::choices::dnd_request;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
-use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
-use alpheus_common::radios::rfkill::{self, Airplane};
+use alpheus_common::radios::kbd_backlight::{self, Kbd, reread::KbdReread};
+use alpheus_common::radios::rfkill::{self, airplane::Airplane};
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::{bar::module_id::ModuleId, notify::osd_config::OsdConfig, panels::quick_config::QuickConfig};
 use alpheus_popups::power::{PowerAction, PowerEntry, countdown_log};
@@ -540,7 +540,7 @@ impl App {
         // is one and says it is `Gone` when there is none.
         let level = due.backlight.then(|| device.as_deref().map_or(Reread::Gone, |d| backlight::reread(dir, d)));
         let kbd_dir = &app.bar.config.quick.kbd_backlight_dir;
-        let kbd_level = due.kbd.then(|| kbd.as_deref().map_or(KbdReread::Gone, |d| kbd_backlight::reread(kbd_dir, d)));
+        let kbd_level = due.kbd.then(|| kbd.as_deref().map_or(KbdReread::Gone, |d| kbd_backlight::reread::reread(kbd_dir, d)));
         let airplane = due.airplane.then(|| airplane_at_open(&app.bar.config.quick));
         // One entry per toggle: Some(its state, read now) when its re-read is due, else None.
         let states = Toggle::ALL.map(|t| due.toggles[t.index()].then(|| toggle_state(&app.bar.config.quick, t)));
@@ -752,7 +752,7 @@ fn quick_build(
     q.set_kbd(kbd_at_open(&app.bar.config.quick));
     q.set_airplane(airplane_at_open(&app.bar.config.quick));
     // The one stat of the open: the Wi-Fi QR program beside the daemon.
-    q.wifi.share = alpheus_common::quick_argv::qr_program(std::env::current_exe(), Path::is_file);
+    q.wifi.share = alpheus_common::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file);
     if q.is_empty(&live) {
         None
     } else {

@@ -15,8 +15,8 @@
 
 use super::{BResult, run_ok};
 use crate::exec::Executor;
-use crate::quick_argv::kbd_argv;
 use crate::radios::kbd_backlight::{Kbd, find};
+use crate::radios::quick_argv::kbd_argv;
 use std::path::PathBuf;
 use std::sync::Arc;
 

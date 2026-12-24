@@ -62,7 +62,7 @@ fn the_words_of_the_states_without_devices() {
     }
 }
 
-fn with_airplane(state: alpheus_common::radios::rfkill::Airplane) -> crate::app::App {
+fn with_airplane(state: alpheus_common::radios::rfkill::airplane::Airplane) -> crate::app::App {
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
     a.data.airplane = Loadable::Ready(Some(state));
@@ -71,7 +71,7 @@ fn with_airplane(state: alpheus_common::radios::rfkill::Airplane) -> crate::app:
 
 #[test]
 fn the_airplane_row_comes_first() {
-    use alpheus_common::radios::rfkill::Airplane;
+    use alpheus_common::radios::rfkill::airplane::Airplane;
     insta::assert_snapshot!("network_tab_airplane_off", draw(&with_airplane(Airplane::Off), 80, 24).0.join("\n"));
     insta::assert_snapshot!("network_tab_airplane_on", draw(&with_airplane(Airplane::On), 80, 24).0.join("\n"));
     let hard = draw(&with_airplane(Airplane::HardBlocked), 80, 24).0.join("\n");

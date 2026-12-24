@@ -4,7 +4,7 @@
 use alpheus_bar::input::button::Button;
 use alpheus_common::backends::Volume;
 use alpheus_common::radios::kbd_backlight::Kbd;
-use alpheus_common::radios::rfkill::Airplane;
+use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_config::panels::{quick_config::QuickConfig, toggle_config::ToggleConfig};
 use alpheus_quick::layout::{line, row};
 use alpheus_quick::panel::backlight::Backlight;

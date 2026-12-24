@@ -219,7 +219,7 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
         BuiltinAction::WifiQr => {
-            return alpheus_quick::details::qr_argv(alpheus_common::quick_argv::qr_path(std::env::current_exe()).as_deref());
+            return alpheus_quick::details::qr_argv(alpheus_common::radios::quick_argv::qr_path(std::env::current_exe()).as_deref());
         }
         BuiltinAction::UsbEvents => return in_terminal(c.terminal_hold, "terminal_hold", diag::argv::usb_events_argv(), c.path_dirs),
         BuiltinAction::UsbReset => {
@@ -387,7 +387,7 @@ impl App {
             annotate: program_state(&tools.annotate, &path_dirs),
             ocr: program_state(&tools.ocr, &path_dirs),
             record: program_state(&tools.record, &path_dirs),
-            wifi_qr: alpheus_common::quick_argv::qr_program(std::env::current_exe(), Path::is_file).is_some(),
+            wifi_qr: alpheus_common::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
         // A shutdown pending: the entry's first choice cancels it, with the time left.

@@ -135,7 +135,7 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::WifiEnter(WifiEnterOwned::Saved { uuid: UUID.into() }),
         Op::WifiEnter(WifiEnterOwned::Open { ssid: "Example".into() }),
         Op::WifiRescan,
-        Op::WifiShare(vec![format!("/opt/alpheus/{}", alpheus_common::quick_argv::PROGRAM), "--uuid".into(), UUID.into()]),
+        Op::WifiShare(vec![format!("/opt/alpheus/{}", alpheus_common::radios::quick_argv::PROGRAM), "--uuid".into(), UUID.into()]),
         // The default configuration has no `[[power.entry]]` row: the refusal is the backend's.
         Op::PowerEntry(0),
         // The settings go to the daemon's socket (none here): they launch no command, whatever the key.
@@ -158,7 +158,7 @@ fn every_launched_command_is_on_the_allowlist() {
     for c in &calls {
         let prog = c.split(' ').next().unwrap();
         reached.insert(prog);
-        let share = prog.ends_with(&format!("/{}", alpheus_common::quick_argv::PROGRAM));
+        let share = prog.ends_with(&format!("/{}", alpheus_common::radios::quick_argv::PROGRAM));
         if share {
             assert_eq!(c, &format!("{prog} --uuid {UUID}"), "the QR program takes the connection's uuid only");
         }

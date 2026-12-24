@@ -26,7 +26,6 @@ pub mod paths;
 pub mod polkit_request;
 pub mod power_menu;
 pub mod process;
-pub mod quick_argv;
 pub mod radios;
 pub mod retired;
 pub mod scope;

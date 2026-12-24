@@ -687,7 +687,7 @@ mod dnd_end {
 mod airplane_at_open {
     use crate::features::quick::app;
     use alpheus_bar::state::bar::Bar;
-    use alpheus_common::radios::rfkill::Airplane;
+    use alpheus_common::radios::rfkill::airplane::Airplane;
     use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::QuickConfig};
     use alpheus_quick::layout::row::{Row, shown};
     use alpheus_quick::panel::focus::Focus;

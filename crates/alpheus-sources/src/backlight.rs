@@ -14,8 +14,8 @@
 //! See: docs/features/osd.md ("Brightness"), docs/features/quick-settings.md (the brightness row),
 //! docs/configuration.md (`[osd] backlight`, `backlight_dir`).
 
-use alpheus_common::radios::MAX_ENTRIES;
-use alpheus_common::radios::{parse_level, plain};
+use alpheus_common::radios::sysfs::MAX_ENTRIES;
+use alpheus_common::radios::sysfs::{parse_level, plain};
 use alpheus_common::theme::settings::read_capped;
 use std::path::{Path, PathBuf};
 

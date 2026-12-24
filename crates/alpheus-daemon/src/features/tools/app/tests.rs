@@ -756,6 +756,6 @@ fn the_wifi_qr_entry_spawns_the_program_alone() {
     // The program is the one beside the running executable, with no argument and no PATH lookup.
     let (quick, dirs) = (QuickConfig::default(), Vec::new());
     let c = commands_with(&quick, &[], &[], &dirs);
-    let beside = alpheus_common::quick_argv::qr_path(std::env::current_exe()).and_then(|p| p.into_os_string().into_string().ok());
+    let beside = alpheus_common::radios::quick_argv::qr_path(std::env::current_exe()).and_then(|p| p.into_os_string().into_string().ok());
     assert_eq!(builtin_argv(builtin_by_id("wifi.qr"), &c), Ok(Some(vec![beside.expect("a path")])));
 }

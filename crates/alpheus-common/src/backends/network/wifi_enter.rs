@@ -7,7 +7,7 @@
 //! See: docs/features/control-center.md (Network), docs/decisions.md.
 
 use super::WifiSecurity;
-use crate::quick_argv::refused;
+use crate::radios::quick_argv::refused;
 
 /// A network as the decision sees it.
 #[derive(Debug, Clone, Copy)]

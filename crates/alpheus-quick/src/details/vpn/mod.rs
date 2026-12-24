@@ -187,7 +187,7 @@ impl Vpn {
         }
         match state {
             Some(ACTIVATING | ACTIVATED) => {
-                QuickAction::Run { argv: alpheus_common::quick_argv::vpn_argv(uuid, false), what: "vpn down".into() }
+                QuickAction::Run { argv: alpheus_common::radios::quick_argv::vpn_argv(uuid, false), what: "vpn down".into() }
             }
             Some(DEACTIVATING) => QuickAction::Nothing,
             _ => {
@@ -198,7 +198,7 @@ impl Vpn {
                 self.attempt =
                     Some(Attempt { uuid: uuid.to_string(), started: now, until: now + CONNECT_TIMEOUT, activating: false, asks });
                 self.failed = None;
-                QuickAction::Run { argv: alpheus_common::quick_argv::vpn_argv(uuid, true), what: "vpn up".into() }
+                QuickAction::Run { argv: alpheus_common::radios::quick_argv::vpn_argv(uuid, true), what: "vpn up".into() }
             }
         }
     }

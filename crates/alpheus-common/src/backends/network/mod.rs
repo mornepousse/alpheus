@@ -9,7 +9,7 @@
 
 use super::{BResult, run_ok, unparsable};
 use crate::exec::Executor;
-use crate::quick_argv::vpn_argv;
+use crate::radios::quick_argv::vpn_argv;
 use std::sync::Arc;
 
 mod wifi;
