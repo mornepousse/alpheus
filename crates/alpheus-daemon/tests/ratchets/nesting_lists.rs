@@ -17,7 +17,7 @@ pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-common/src/text.rs::clean_line", 8),
     ("crates/alpheus-config/src/commands/button_bindings.rs::check_bindings", 5),
     ("crates/alpheus-captures/src/model/deliver/mod.rs::save", 5),
-    ("crates/alpheus-displays/src/control/mod.rs::evaluate", 6),
+    ("crates/alpheus-displays/src/control/controller/auto.rs::evaluate", 6),
     ("crates/alpheus-daemon/src/features/displays/wlr/mod.rs::event#3", 5),
     ("crates/alpheus-launcher-kit/src/desktop/mod.rs::groups", 5),
     ("crates/alpheus-launcher-kit/src/desktop/mod.rs::list", 5),
