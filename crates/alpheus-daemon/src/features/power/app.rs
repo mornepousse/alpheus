@@ -7,7 +7,9 @@
 use crate::shell::debounce::verb_debounced;
 use crate::shell::host::OpenAsk;
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{Input, PopupBody, PopupClose};
+use crate::shell::popup::input::Input;
+use crate::shell::popup::popup_body::PopupBody;
+use crate::shell::popup::popup_close::PopupClose;
 use crate::wayland::App;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::input::popup_pointer::PopupPointer;

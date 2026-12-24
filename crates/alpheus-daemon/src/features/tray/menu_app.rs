@@ -7,7 +7,11 @@
 
 use crate::features::tray::{HoverKey, Menu, MenuAction};
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Input, MenuBody, PopupBody, PopupClose, Popups, popup_room};
+use crate::shell::popup::input::Input;
+use crate::shell::popup::menu_body::MenuBody;
+use crate::shell::popup::popup_body::PopupBody;
+use crate::shell::popup::popup_close::PopupClose;
+use crate::shell::popup::{Popups, popup_room};
 use crate::wayland::{App, position_by};
 use alpheus_bar::input::button::Button;
 use alpheus_base::log::write as log;

@@ -1,6 +1,6 @@
 //! The panel's `More…` and `Mixer…` rows that open the managed window.
 
-use crate::shell::popup::PopupClose;
+use crate::shell::popup::popup_close::PopupClose;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{CenterAsk, Request};
 use alpheus_vocab::vocab::PopupKind;

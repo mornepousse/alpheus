@@ -1,5 +1,7 @@
 use super::held::MAX_KEYS_DOWN;
 use super::*;
+use crate::shell::popup::menu_body::MenuBody;
+use alpheus_bar::input::actions::module_popup_of;
 
 /// A key event as the compositor sends it: evdev `raw_code`, the layout's keysym and text.
 fn event(raw_code: u32, keysym: u32, utf8: &str) -> KeyEvent {

@@ -5,7 +5,9 @@
 //!   nothing")
 
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Input, PopupBody, PopupClose};
+use crate::shell::popup::input::Input;
+use crate::shell::popup::popup_body::PopupBody;
+use crate::shell::popup::popup_close::PopupClose;
 use crate::wayland::App;
 use alpheus_status::privacy::indicators::Privacy;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;

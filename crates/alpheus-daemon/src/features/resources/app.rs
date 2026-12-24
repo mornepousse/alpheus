@@ -5,7 +5,9 @@
 //! See: docs/features/resources.md, docs/decisions.md ("The resources popup has no timer of its own")
 
 use crate::shell::host::OpenAsk;
-use crate::shell::popup::{Input, PopupBody, PopupClose};
+use crate::shell::popup::input::Input;
+use crate::shell::popup::popup_body::PopupBody;
+use crate::shell::popup::popup_close::PopupClose;
 use crate::startup::on_message;
 use crate::wayland::App;
 use alpheus_bar::input::popup_pointer::PopupPointer;

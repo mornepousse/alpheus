@@ -140,7 +140,8 @@ fn the_module_popups_ask_the_host_and_the_table_is_gone() {
         assert!(body.contains("ask_open(OpenAsk::popup("), "{file}: asks: {body}");
         assert!(!body.contains("popup_open(") && !body.contains("popup_paint("), "{file}: no facade: {body}");
     }
-    assert!(!src("shell/popup/mod.rs").contains("POPUPS"), "the table of rows is gone");
+    let popup = ["mod", "popup_close", "input", "menu_body", "popup_body"].map(|f| src(&format!("shell/popup/{f}.rs"))).concat();
+    assert!(!popup.contains("POPUPS"), "the table of rows is gone");
     assert!(!src("shell/popup/open.rs").contains("fn popup_open("), "popup_open is gone");
 }
 

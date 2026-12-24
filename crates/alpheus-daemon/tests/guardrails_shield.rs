@@ -112,6 +112,7 @@ fn the_shield_logs_name_nothing() {
         "features/dnd/app/mod.rs",
         "features/dnd/app/end.rs",
         "shell/socket/glue/mod.rs",
+        "shell/socket/glue/cap.rs",
         "features/launcher/host/mod.rs",
         "features/launcher/surface/mod.rs",
         "features/launcher/surface/open.rs",

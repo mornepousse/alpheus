@@ -7,7 +7,7 @@
 //!
 //! See: docs/features/bar.md (the network module).
 
-use crate::shell::popup::PopupClose;
+use crate::shell::popup::popup_close::PopupClose;
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};

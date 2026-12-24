@@ -22,6 +22,32 @@ pub const MAX_CONNECTIONS: usize = 8;
 /// Bytes asked of the kernel per read; the decoder enforces the real limits.
 const CHUNK: usize = 16 * 1024;
 
+/// Listening socket; Drop unlinks the file.
+pub struct Server {
+    listener: UnixListener,
+    path: PathBuf,
+}
+
+/// One accepted connection being read.
+pub struct Conn {
+    stream: UnixStream,
+    decoder: RequestDecoder,
+    accepted_at: Instant,
+    received: usize,
+}
+
+#[derive(Debug)]
+pub enum Progress {
+    Pending,
+    Ready(Request),
+    Failed(String),
+}
+
+/// A dmenu client waiting for its answer.
+pub struct Pending {
+    stream: UnixStream,
+}
+
 /// The socket is the user's: only their own processes may talk to it (not
 /// even root, which has other ways in anyway).
 pub fn peer_allowed(peer_uid: u32, our_uid: u32) -> bool {
@@ -91,12 +117,6 @@ fn finish(stream: UnixStream, r: &Reply) {
         zero(&mut bytes);
     }
     let _ = stream.shutdown(Shutdown::Both);
-}
-
-/// Listening socket; Drop unlinks the file.
-pub struct Server {
-    listener: UnixListener,
-    path: PathBuf,
 }
 
 impl Server {
@@ -177,21 +197,6 @@ impl Drop for Server {
     }
 }
 
-/// One accepted connection being read.
-pub struct Conn {
-    stream: UnixStream,
-    decoder: RequestDecoder,
-    accepted_at: Instant,
-    received: usize,
-}
-
-#[derive(Debug)]
-pub enum Progress {
-    Pending,
-    Ready(Request),
-    Failed(String),
-}
-
 impl Conn {
     pub fn fd(&self) -> BorrowedFd<'_> {
         self.stream.as_fd()
@@ -254,11 +259,6 @@ impl Conn {
         let (ours, theirs) = UnixStream::pair().expect("socketpair");
         (Conn { stream: ours, decoder: RequestDecoder::new(), accepted_at: Instant::now(), received: 0 }, theirs)
     }
-}
-
-/// A dmenu client waiting for its answer.
-pub struct Pending {
-    stream: UnixStream,
 }
 
 impl Pending {

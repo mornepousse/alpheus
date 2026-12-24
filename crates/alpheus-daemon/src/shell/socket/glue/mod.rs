@@ -6,7 +6,7 @@ use crate::features::displays::OutputsApp;
 use crate::features::notify::verb as notify_verb;
 use crate::features::shield::ShieldApp;
 use crate::shell::guard::guarded;
-use crate::shell::socket::{Conn, MAX_CONNECTIONS, Progress, REQUEST_DEADLINE, Server};
+use crate::shell::socket::{Conn, Progress, REQUEST_DEADLINE, Server};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -23,6 +23,31 @@ use std::time::Duration;
 const ACCEPT_PAUSE: Duration = Duration::from_secs(1);
 /// A failed request that buffered at least this much gives its pages back.
 const RELEASE_AFTER: usize = 1 << 20;
+
+/// Who answers a whole request: the verbs answered here, before the launcher's guard, or the
+/// launcher.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Route {
+    Notifications,
+    Osd,
+    Quick,
+    Popup,
+    Timer,
+    Notes,
+    Power,
+    Clipboard,
+    Displays,
+    Shield,
+    Battery,
+    NightLight,
+    Portal,
+    Failed,
+    Capture,
+    Wallpaper,
+    Center,
+    Settings,
+    Launcher,
+}
 
 /// What `run` does with the launcher socket's bind result: kept (Some) when
 /// it succeeds; logged and dropped (None) when it fails — a socket is
@@ -43,27 +68,6 @@ pub(crate) fn launcher_socket_outcome<T, E: std::error::Error + 'static>(r: Resu
 /// after EVERY dmenu request, whatever its size.
 fn releases_memory_once_consumed(request: &Request, buffered: usize) -> bool {
     matches!(request, Request::Dmenu { .. }) && buffered >= RELEASE_AFTER
-}
-
-/// Whether a newly accepted connection is refused for being the
-/// `MAX_CONNECTIONS + 1`th at once: `watch_connection`'s only
-/// stateful decision, pulled out so it is tested without a socket.
-fn too_many_connections(inflight: usize) -> bool {
-    inflight >= MAX_CONNECTIONS
-}
-
-/// One more connection tracked: the increment half of `watch_connection`'s
-/// inflight bookkeeping, pulled out (alongside `untrack_connection`) so the
-/// count itself — not just the cap check above — is tested without a
-/// socket or calloop.
-fn track_connection(inflight: &Cell<usize>) {
-    inflight.set(inflight.get() + 1);
-}
-
-/// The matching decrement, whatever ends the connection (answered, failed,
-/// expired, or a source that never even got registered).
-fn untrack_connection(inflight: &Cell<usize>) {
-    inflight.set(inflight.get().saturating_sub(1));
 }
 
 /// One pass of the level-triggered listener: takes every pending
@@ -305,31 +309,6 @@ fn hand_to_launcher(state: &mut App, q: &QueueHandle<App>, request: Request, con
     state.launcher_request(q, request, conn);
 }
 
-/// Who answers a whole request: the verbs answered here, before the launcher's guard, or the
-/// launcher.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Route {
-    Notifications,
-    Osd,
-    Quick,
-    Popup,
-    Timer,
-    Notes,
-    Power,
-    Clipboard,
-    Displays,
-    Shield,
-    Battery,
-    NightLight,
-    Portal,
-    Failed,
-    Capture,
-    Wallpaper,
-    Center,
-    Settings,
-    Launcher,
-}
-
 fn route(request: &Request) -> Route {
     match request {
         Request::Dnd(_) | Request::DndOn(_) | Request::ClearNotifications => Route::Notifications,
@@ -377,5 +356,8 @@ impl App {
     }
 }
 
+mod cap;
 #[cfg(test)]
 mod tests;
+
+use cap::{too_many_connections, track_connection, untrack_connection};

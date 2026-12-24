@@ -5,7 +5,8 @@
 //! See: docs/features/tray.md, docs/decisions.md ("A burst of tray changes is redrawn once per frame
 //! callback")
 
-use crate::shell::popup::{PopupBody, PopupClose};
+use crate::shell::popup::popup_body::PopupBody;
+use crate::shell::popup::popup_close::PopupClose;
 use crate::wayland::{App, eligible_for_frame};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::target::Target;

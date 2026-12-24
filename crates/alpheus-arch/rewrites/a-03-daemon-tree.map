@@ -4,6 +4,17 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# shell/: the popup's four small public types left `popup/mod.rs` for a file each (`popup_close.rs`, `input.rs`,
+# `menu_body.rs`, `popup_body.rs`; `OpenPopup` and `Keyboard` stay: their private fields are read by the folder's files);
+# `popup/verb/click.rs` holds `Click` and its resolution, `socket/glue/cap.rs` the cap on connections (both folders keep
+# their tests as children). The guards that read `popup/mod.rs` or the glue whole read every piece.
+[crates/alpheus-daemon/tests/guardrails_host.rs]
+assert!(!src("shell/popup/mod.rs").contains("POPUPS"), "the table of rows is gone"); => let popup = ["mod", "popup_close", "input", "menu_body", "popup_body"].map(|f| src(&format!("shell/popup/{f}.rs"))).concat(); assert!(!popup.contains("POPUPS"), "the table of rows is gone");
+[crates/alpheus-daemon/tests/guardrails_secret.rs]
+"shell/popup/mod.rs", => "shell/popup/mod.rs", "shell/popup/popup_close.rs", "shell/popup/input.rs", "shell/popup/menu_body.rs", "shell/popup/popup_body.rs",
+[crates/alpheus-daemon/tests/guardrails_shield.rs]
+"shell/socket/glue/mod.rs", => "shell/socket/glue/mod.rs", "shell/socket/glue/cap.rs",
+[]
 # features/launcher/: `host/action.rs`, `host/script_owner.rs` and `host/opened.rs` hold one public type each; the slot of
 # Open folder's pending call (`settle`, `cancel`) left `show/mod.rs` for `show/slot.rs` (`show/` keeps its tests as a
 # child: they read `ShowRun`'s private `watch`). The gdbus guard reads both files of `show/`.

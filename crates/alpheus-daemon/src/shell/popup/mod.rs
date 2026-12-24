@@ -42,7 +42,6 @@
 use crate::features::notify::Panel;
 use crate::features::tray::{Menu, MenuAction};
 use crate::wayland::{App, position_by};
-use alpheus_bar::input::actions::module_popup_of;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::input::wheel::Wheel;
 use alpheus_bar::layout::target::Target;
@@ -75,159 +74,6 @@ use alpheus_vocab::vocab::{Anchor, ModulePopup, Placement};
 
 /// `xdg_popup.reposition` exists from `xdg_wm_base` version 3.
 const REPOSITION_VERSION: u32 = 3;
-
-/// `size`: the box's logical px (`box_size`: cells and frame); `advance_logical`: a cell's width in
-/// logical px (the physical advance ÷ scale), the anchor rect's unit; `bar_height`: the bar's, the
-/// anchor rect's height. The anchor rect stays the icon's cells even near an edge: sliding the popup
-/// is the compositor's.
-pub fn placement(anchor: &Anchor, size: (u32, u32), advance_logical: f32, bar_height: u32) -> Placement {
-    let left = (f32::from(anchor.start) * advance_logical).floor() as i32;
-    let right = (f32::from(anchor.end.max(anchor.start + 1)) * advance_logical).ceil() as i32;
-    Placement {
-        anchor_x: left,
-        anchor_width: (right - left).max(1),
-        bar_height: bar_height.max(1) as i32,
-        width: (size.0 as i32).max(1),
-        height: (size.1 as i32).max(1),
-    }
-}
-
-/// A cell's width in logical px: the font's physical advance at `scale`, divided by it (scale 0
-/// treated as 1). The positioner speaks logical px; `Fonts::advance` is physical.
-pub(crate) fn logical_advance(advance_phys: f32, scale: i32) -> f32 {
-    advance_phys / scale.max(1) as f32
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PopupClose {
-    Escape,
-    /// A press on the bar itself while the popup is open (delivered to the bar, same client).
-    OutsideClick,
-    /// The compositor ended the grab (`xdg_popup.done`): a click elsewhere, or its own reasons.
-    Dismissed,
-    Activated,
-    OutputGone,
-    Replaced,
-    ItemGone,
-    Timeout,
-    /// Its item's `Menu` path moved under it (a duplicate registration):
-    /// never a real timeout, so it gets its own, honestly-named reason.
-    MenuMoved,
-    Launcher,
-    /// A tooltip: the pointer left its icon.
-    HoverEnded,
-    /// Its bar was re-placed for a new style (to or from floating): the popup's anchor and size no
-    /// longer match.
-    Restyled,
-    /// The media popup: no player left to show, or the connection hosting them went.
-    PlayerGone,
-    /// The quick panel: `alpheus-launch --quick` again.
-    Verb,
-    /// The privacy popup: every indicator went off, the off-delay passed.
-    NothingCaptured,
-    Error,
-}
-
-impl PopupClose {
-    /// For the log: `"popup closed (<text>)"`.
-    pub fn text(self) -> &'static str {
-        match self {
-            PopupClose::Escape => "escape",
-            PopupClose::OutsideClick => "outside click",
-            PopupClose::Dismissed => "dismissed",
-            PopupClose::Activated => "activated",
-            PopupClose::OutputGone => "output gone",
-            PopupClose::Replaced => "replaced",
-            PopupClose::ItemGone => "item gone",
-            PopupClose::Timeout => "timeout",
-            PopupClose::MenuMoved => "menu moved",
-            PopupClose::Launcher => "launcher",
-            PopupClose::HoverEnded => "hover ended",
-            PopupClose::Restyled => "restyled",
-            PopupClose::PlayerGone => "player gone",
-            PopupClose::Verb => "verb",
-            PopupClose::NothingCaptured => "nothing captured",
-            PopupClose::Error => "error",
-        }
-    }
-}
-
-/// Whether the compositor is Hyprland, from the interfaces it advertises: it alone has
-/// `hyprland_*` protocols.
-pub fn is_hyprland<'a>(mut interfaces: impl Iterator<Item = &'a str>) -> bool {
-    interfaces.any(|i| i.starts_with("hyprland_"))
-}
-
-/// Whether the bar's layer surface must go `Exclusive` while one of its popups grabs.
-///
-/// sway gives a grabbing popup of a layer surface no keyboard unless that layer
-/// surface is `Exclusive`. Hyprland is the other way round: it hands the grab the keyboard by
-/// itself, and before 0.56.2 (hyprwm/Hyprland#15729) an `Exclusive` layer surface swallows the
-/// hit test of its own popups, so every click inside the menu is taken for a click outside and
-/// ends the grab (`xdg_popup.done`) (seen on Hyprland 0.55.4, 2026-10-06).
-pub fn bar_exclusive_during_grab(on_hyprland: bool) -> bool {
-    !on_hyprland
-}
-
-/// How a popup takes input.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Input {
-    /// A tooltip: neither a grab nor the keyboard.
-    Tooltip,
-    /// Menus, the calendar, the media popup, the panels opened by a click: an xdg grab with the
-    /// press's serial, the keyboard, closed by a click elsewhere.
-    Grab,
-    /// The quick panel opened by `alpheus-launch --quick`: no press to grab with, so no grab; the
-    /// bar's layer surface goes `Exclusive` on every compositor, so the keys reach it.
-    Keys,
-}
-
-/// The tray menu an open popup holds. The view (`Menu`) is the tray feature's and no wider than
-/// the crate; this is the name a `pub` body may carry.
-pub struct MenuBody(pub(crate) Menu);
-
-/// What a popup shows: a tray item's menu, its hover tooltip, or one of the module popups
-/// (`ModulePopup`); dropped whole on close.
-pub enum PopupBody {
-    Menu(MenuBody),
-    /// The calendar: its month is `CalendarApp`'s.
-    Calendar,
-    /// One row of text.
-    Tooltip(String),
-    /// The media module's popup (title, time, buttons, players).
-    Media,
-    /// The notifications panel under the bell (the media card, the history, DND, Clear all).
-    Panel(Panel),
-    /// The quick settings panel, boxed: it is several times the other bodies' size.
-    Quick(Box<Quick>),
-    /// The ⏻ power menu.
-    Power,
-    /// The privacy popup: its rows are drawn from `Bar.privacy`, nothing kept here.
-    Privacy,
-    /// The resources popup: figures and graphs per item, `Monitor…`.
-    Resources,
-    /// The timer popup.
-    Timer,
-}
-
-impl PopupBody {
-    /// The module whose click opened this popup, if any.
-    pub fn module_popup(&self) -> Option<ModulePopup> {
-        match self {
-            PopupBody::Calendar => Some(ModulePopup::Calendar),
-            PopupBody::Media => Some(ModulePopup::Media),
-            PopupBody::Panel(_) => Some(ModulePopup::Panel),
-            PopupBody::Quick(_) => Some(ModulePopup::Quick),
-            PopupBody::Power => Some(ModulePopup::Power),
-            PopupBody::Privacy => Some(ModulePopup::Privacy),
-            PopupBody::Resources => Some(ModulePopup::Resources),
-            PopupBody::Timer => Some(ModulePopup::Timer),
-            PopupBody::Menu(_) | PopupBody::Tooltip(_) => None,
-        }
-    }
-}
-
-use alpheus_bar::input::popup_pointer::PopupPointer;
 
 /// Everything one open popup holds; dropped whole on close.
 pub struct OpenPopup {
@@ -268,6 +114,78 @@ pub struct OpenPopup {
     pub(crate) wheel: Wheel,
 }
 
+/// Who gets a key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum KeyTo {
+    Launcher,
+    Notes,
+    Popup,
+    Nobody,
+}
+
+/// The keyboard feature's state, one field of `App`: the keyboard while bound and what follows its keys.
+#[derive(Default)]
+pub(crate) struct Keyboard {
+    /// The keyboard, bound only while the launcher or a grabbing popup needs it.
+    device: Option<wl_keyboard::WlKeyboard>,
+    mods: Mods,
+    /// Keys down on `device` (`KeysDown`): it is never released while one is down on a
+    /// live focus (`release_decision`).
+    keys_down: KeysDown,
+    composing: keys::Composing,
+    /// The surface `device` entered, until its leave: alive or not decides whether a release waits.
+    focus: Option<wl_surface::WlSurface>,
+    /// `keyboard_release` was asked while a key was down: done at its release or a leave.
+    release_deferred: bool,
+    /// Released keyboards still held elsewhere (`retired`): dropped after a `dispatch`, never in one.
+    retired: alpheus_surface::retired::Retired<wl_keyboard::WlKeyboard>,
+    /// The key being handled is SCTK's repeat, not a press (the panel repeats the arrows only).
+    repeat: bool,
+    /// The last key's time (dbusmenu Event's timestamp).
+    time: u32,
+}
+
+/// `size`: the box's logical px (`box_size`: cells and frame); `advance_logical`: a cell's width in
+/// logical px (the physical advance ÷ scale), the anchor rect's unit; `bar_height`: the bar's, the
+/// anchor rect's height. The anchor rect stays the icon's cells even near an edge: sliding the popup
+/// is the compositor's.
+pub fn placement(anchor: &Anchor, size: (u32, u32), advance_logical: f32, bar_height: u32) -> Placement {
+    let left = (f32::from(anchor.start) * advance_logical).floor() as i32;
+    let right = (f32::from(anchor.end.max(anchor.start + 1)) * advance_logical).ceil() as i32;
+    Placement {
+        anchor_x: left,
+        anchor_width: (right - left).max(1),
+        bar_height: bar_height.max(1) as i32,
+        width: (size.0 as i32).max(1),
+        height: (size.1 as i32).max(1),
+    }
+}
+
+/// A cell's width in logical px: the font's physical advance at `scale`, divided by it (scale 0
+/// treated as 1). The positioner speaks logical px; `Fonts::advance` is physical.
+pub(crate) fn logical_advance(advance_phys: f32, scale: i32) -> f32 {
+    advance_phys / scale.max(1) as f32
+}
+
+/// Whether the compositor is Hyprland, from the interfaces it advertises: it alone has
+/// `hyprland_*` protocols.
+pub fn is_hyprland<'a>(mut interfaces: impl Iterator<Item = &'a str>) -> bool {
+    interfaces.any(|i| i.starts_with("hyprland_"))
+}
+
+/// Whether the bar's layer surface must go `Exclusive` while one of its popups grabs.
+///
+/// sway gives a grabbing popup of a layer surface no keyboard unless that layer
+/// surface is `Exclusive`. Hyprland is the other way round: it hands the grab the keyboard by
+/// itself, and before 0.56.2 (hyprwm/Hyprland#15729) an `Exclusive` layer surface swallows the
+/// hit test of its own popups, so every click inside the menu is taken for a click outside and
+/// ends the grab (`xdg_popup.done`) (seen on Hyprland 0.55.4, 2026-10-06).
+pub fn bar_exclusive_during_grab(on_hyprland: bool) -> bool {
+    !on_hyprland
+}
+
+use alpheus_bar::input::popup_pointer::PopupPointer;
+
 impl OpenPopup {
     pub(crate) fn wl_surface(&self) -> &wl_surface::WlSurface {
         self.popup.wl_surface()
@@ -277,15 +195,6 @@ impl OpenPopup {
     pub(crate) fn parent_surface(&self) -> &wl_surface::WlSurface {
         &self.parent
     }
-}
-
-/// Who gets a key.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum KeyTo {
-    Launcher,
-    Notes,
-    Popup,
-    Nobody,
 }
 
 /// The launcher first (it never coexists with a popup, but if it did, typing goes to it), then the
@@ -322,28 +231,6 @@ pub(crate) fn popup_key_of(event: &KeyEvent, mods: Mods, power: bool) -> Option<
         return Some(digit);
     }
     typed
-}
-
-/// The keyboard feature's state, one field of `App`: the keyboard while bound and what follows its keys.
-#[derive(Default)]
-pub(crate) struct Keyboard {
-    /// The keyboard, bound only while the launcher or a grabbing popup needs it.
-    device: Option<wl_keyboard::WlKeyboard>,
-    mods: Mods,
-    /// Keys down on `device` (`KeysDown`): it is never released while one is down on a
-    /// live focus (`release_decision`).
-    keys_down: KeysDown,
-    composing: keys::Composing,
-    /// The surface `device` entered, until its leave: alive or not decides whether a release waits.
-    focus: Option<wl_surface::WlSurface>,
-    /// `keyboard_release` was asked while a key was down: done at its release or a leave.
-    release_deferred: bool,
-    /// Released keyboards still held elsewhere (`retired`): dropped after a `dispatch`, never in one.
-    retired: alpheus_surface::retired::Retired<wl_keyboard::WlKeyboard>,
-    /// The key being handled is SCTK's repeat, not a press (the panel repeats the arrows only).
-    repeat: bool,
-    /// The last key's time (dbusmenu Event's timestamp).
-    time: u32,
 }
 
 impl App {
@@ -555,12 +442,20 @@ impl WindowHandler for App {
 
 mod applier;
 mod held;
+pub mod input;
 mod keyboard;
 mod kinds;
+pub mod menu_body;
 mod open;
+pub mod popup_body;
+pub mod popup_close;
 mod popups;
 #[cfg(test)]
 mod tests;
 mod verb;
 pub(crate) use popups::{Popups, popup_room};
 pub(crate) use verb::popup_verb;
+
+use input::Input;
+use popup_body::PopupBody;
+use popup_close::PopupClose;

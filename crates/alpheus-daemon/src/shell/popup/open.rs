@@ -6,6 +6,19 @@
 
 use super::*;
 
+/// What `popup_prepare` made: every part of opening a popup that can fail, kept (in
+/// `Popups::prepared`) until the host has closed what the ask excludes and `popup_show` uses it.
+pub(super) struct Prepared {
+    /// The bar the popup hangs from, an index of `surfaces`.
+    bar: usize,
+    input: Input,
+    serial: Option<u32>,
+    scale: i32,
+    placement: Placement,
+    pool: SlotPool,
+    positioner: XdgPositioner,
+}
+
 /// The positioner of a popup placed at `p`.
 fn new_positioner(xdg: &XdgShell, p: &Placement) -> Option<XdgPositioner> {
     let positioner = XdgPositioner::new(xdg).ok()?;
@@ -75,19 +88,6 @@ fn create_popup(
 /// keyboard without one, as `--quick` does.
 fn input_without_press(input: Input, pressed: bool) -> Input {
     if input == Input::Grab && !pressed { Input::Keys } else { input }
-}
-
-/// What `popup_prepare` made: every part of opening a popup that can fail, kept (in
-/// `Popups::prepared`) until the host has closed what the ask excludes and `popup_show` uses it.
-pub(super) struct Prepared {
-    /// The bar the popup hangs from, an index of `surfaces`.
-    bar: usize,
-    input: Input,
-    serial: Option<u32>,
-    scale: i32,
-    placement: Placement,
-    pool: SlotPool,
-    positioner: XdgPositioner,
 }
 
 impl App {

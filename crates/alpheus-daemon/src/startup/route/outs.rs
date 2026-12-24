@@ -19,7 +19,7 @@ use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
 use crate::features::shield::ShieldApp;
 use crate::features::wallpaper::Out as WallpaperOut;
-use crate::shell::popup::PopupClose;
+use crate::shell::popup::popup_close::PopupClose;
 use crate::startup::route::ask_shield;
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;

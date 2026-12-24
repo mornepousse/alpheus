@@ -6,7 +6,7 @@
 //! See: docs/features/quick-settings.md
 
 use crate::features::quick::wifi::starts_attempt;
-use crate::shell::popup::PopupBody;
+use crate::shell::popup::popup_body::PopupBody;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};

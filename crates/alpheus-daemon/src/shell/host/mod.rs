@@ -15,7 +15,9 @@
 //! - run an owner's call unguarded (`apply::refresh`).
 
 use crate::shell::overlay::CloseReason;
-use crate::shell::popup::{Input, PopupBody, PopupClose};
+use crate::shell::popup::input::Input;
+use crate::shell::popup::popup_body::PopupBody;
+use crate::shell::popup::popup_close::PopupClose;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_vocab::vocab::Anchor;
 
@@ -51,16 +53,6 @@ pub(crate) const MAX_STEPS: usize = 8;
 /// repaints or closes), and that is applied in the pass, not the next.
 pub(crate) const MAX_ROUNDS: usize = 3;
 
-/// `ask` refused, with what is left of its body.
-fn refusal(ask: OpenAsk, why: Refusal) -> Answer {
-    let asked = ask.asked();
-    let body = match ask {
-        OpenAsk::Popup(p) => p.into_body(),
-        OpenAsk::Overlay(_) => None,
-    };
-    Answer::Refused { asked, why, body }
-}
-
 /// The asks of a loop pass, one slot each: the last open ask wins, a repaint replaces a repaint.
 #[derive(Default)]
 pub(crate) struct Host {
@@ -76,6 +68,16 @@ pub(crate) struct Host {
     /// Something may need a step: an ask, a close, a repaint, or what is shown changed. `settle`
     /// runs nothing without it, so a pass that changed no surface never touches the host's code.
     dirty: bool,
+}
+
+/// `ask` refused, with what is left of its body.
+fn refusal(ask: OpenAsk, why: Refusal) -> Answer {
+    let asked = ask.asked();
+    let body = match ask {
+        OpenAsk::Popup(p) => p.into_body(),
+        OpenAsk::Overlay(_) => None,
+    };
+    Answer::Refused { asked, why, body }
 }
 
 impl Host {
