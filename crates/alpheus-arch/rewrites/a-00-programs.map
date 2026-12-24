@@ -13,6 +13,10 @@
 # buffers and the input region in `session/app/mod.rs`; PAM's calls in `auth/pam.rs`; the deadline in
 # `auth/child/children.rs`. Every test stays inline: the guards read a file's production part as what precedes its
 # `#[cfg(test)]`. The first pair is rustfmt's reflow of the secret's list, longer by its new path.
+# The merge with the foundation's tree (refactor/tidy-b): its pair for the control center's `mode/tests.rs`, scoped to
+# that file, read again where the test now is.
+[crates/alpheus/src/start/tests/ask.rs]
+use alpheus_common::launcher_ipc::{Request, RequestDecoder, encode_request}; => use alpheus_common::launcher_ipc::decode::RequestDecoder; use alpheus_common::launcher_ipc::encode::encode_request; use alpheus_common::launcher_ipc::request::Request;
 [crates/alpheus-lock/tests/guardrails.rs]
 for (name, text) in [("secret.rs", &secret), ("alpheus-common secret/buffer/mod.rs", &mod_rs), ("alpheus-common secret/buffer/page.rs", &page_rs)] { => for (name, text) in [("password/secret.rs", &secret), ("alpheus-common secret/buffer/mod.rs", &mod_rs), ("alpheus-common secret/buffer/page.rs", &page_rs),] {
 "session/mod.rs" => "session/app/mod.rs"
