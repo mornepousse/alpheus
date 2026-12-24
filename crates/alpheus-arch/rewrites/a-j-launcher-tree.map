@@ -1,0 +1,18 @@
+# The launcher's tree by role (2026-12-24), role by role; the newest pairs are added above the older ones.
+# This file's name sorts before `a-k-launcher-kit-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-i-…`).
+#
+# `files/`, the recent files: `actions/` became `files/row_action.rs` and `files/action_row.rs`, `files/rank/` the file
+# `files/rank.rs`, and `files/preview/mod.rs` a list over `thumb.rs`, `preview_content.rs`, `preview_state.rs`,
+# `preview_env.rs`, `job.rs`, `loaded.rs`, `started.rs`, `regular.rs` and `loader.rs`; the role's tests are in `files/tests/`.
+# Pure moves and cuts: a test's body changed only where it names a path.
+[crates/alpheus-launcher/src/]
+crate::actions::tests::launcher => crate::files::tests::action_row::launcher
+crate::actions::row_actions => crate::files::action_row::row_actions
+crate::actions::RowAction => crate::files::row_action::RowAction
+# The daemon's guards that named the preview's one file: the loader's thread is in `loader.rs`, and the guard on the
+# pure parts reads the other eight files of the folder too (`PREVIEW_PURE`, tests/support/launcher_lists.rs).
+[crates/alpheus-daemon/tests/guardrails_launcher.rs crates/alpheus-daemon/tests/guardrails.rs]
+"alpheus-launcher/files/preview/mod.rs" => "alpheus-launcher/files/preview/loader.rs"
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+for name in list { => for name in list.into_iter().chain(PREVIEW_PURE.iter().copied()) {
