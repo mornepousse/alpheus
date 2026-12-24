@@ -2,6 +2,15 @@
 # This file's name sorts before `a-k-launcher-kit-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-i-…`).
 #
+# The one-drawing guard (`the_launcher_box_has_one_drawing`) reads the view where it is: `view/mod.rs` became a list, so
+# the guard reads every production file directly in `view/`, joined (`view_files`), and the panel's `drawn` in
+# `view/panel/launcher.rs`. Same assertions, same reach: what was absent from `mod.rs` is absent from all of them.
+[crates/alpheus-daemon/tests/launcher_one_drawing.rs]
+code(&std::fs::read_to_string(view_dir().join("mod.rs")).unwrap()) => code(&view_files())
+view_dir().join("panel/launcher/mod.rs") => view_dir().join("panel/launcher.rs")
+one source, `panel/launcher/mod.rs` => one source, `panel/launcher.rs`
+[]
+#
 # `tools/`, its last three folders and the role's re-exports. `panel/mod.rs` keeps `Panel`, `nav/mod.rs` `ToolsState`
 # (its `steps.rs` and its tests read its private fields) and `catalog/mod.rs` `Catalog` and what builds it; every other
 # public type has its file (`catalog/builtin/` holds `Builtin`, its action, the table and the known states). The tests

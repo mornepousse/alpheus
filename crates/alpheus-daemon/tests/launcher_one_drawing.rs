@@ -10,6 +10,16 @@ fn view_dir() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-launcher/src/view")
 }
 
+/// The production files directly in `view/`, joined in name order: what `view/mod.rs` held before it
+/// became a list of them (the folders below, `panel/`, `sheet/` and `tests/`, are not read here).
+fn view_files() -> String {
+    let mut files: Vec<_> = std::fs::read_dir(view_dir()).unwrap().flatten().map(|e| e.path()).collect();
+    files.retain(|p| p.is_file() && p.extension().is_some_and(|e| e == "rs"));
+    files.sort();
+    assert!(files.len() >= 9, "the view's files were found: {}", files.len());
+    files.iter().map(|p| std::fs::read_to_string(p).unwrap()).collect::<Vec<_>>().join("\n")
+}
+
 /// `text` without its comment lines.
 fn code(text: &str) -> String {
     text.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n")
@@ -24,7 +34,7 @@ fn body<'a>(code: &'a str, signature: &str) -> &'a str {
 
 #[test]
 fn the_launcher_box_has_one_drawing() {
-    let view = code(&std::fs::read_to_string(view_dir().join("mod.rs")).unwrap());
+    let view = code(&view_files());
     for gone in ["fn input_row(", "fn modes_row(", "fn help_text(", "fn clips_help(", "fn processes_help(", "fn layout(", "fn mode_spans("]
     {
         assert!(!view.contains(gone), "{gone} is the list view's: it is deleted");
@@ -33,7 +43,7 @@ fn the_launcher_box_has_one_drawing() {
     assert!(render.contains("panel::launcher_render(l, b, glyphs)"), "{render}");
     // The list view's rows are the Tools mode's alone: `drawn` is every mode but Tools, its branch
     // returns the panel's sheet, so a list path for another mode would have to sit before it.
-    let panel = code(&std::fs::read_to_string(view_dir().join("panel/launcher/mod.rs")).unwrap());
+    let panel = code(&std::fs::read_to_string(view_dir().join("panel/launcher.rs")).unwrap());
     assert!(body(&panel, "pub(in crate::view) fn drawn(").contains("l.mode != Mode::Tools"), "`drawn` is every mode but Tools");
     let drawn = render.find("panel::launcher_drawn(l)").expect("the panel's branch");
     for list in ["result_row(", "tools_chip("] {
@@ -46,5 +56,5 @@ fn the_launcher_box_has_one_drawing() {
     assert!(body(&view, "pub fn edge(").contains("Edge::Shapes"), "every launcher box is drawn in shapes");
     assert!(!body(&view, "pub fn edge(").contains("Edge::Text"), "no box measures its frame to letters");
     assert!(!view.contains("pub panel: bool") && !view.contains("b.panel"), "no second kind of box to tell the drawings apart");
-    assert!(!view_dir().join("preview.rs").exists(), "the card's text has one source, `panel/launcher/mod.rs`");
+    assert!(!view_dir().join("preview.rs").exists(), "the card's text has one source, `panel/launcher.rs`");
 }
