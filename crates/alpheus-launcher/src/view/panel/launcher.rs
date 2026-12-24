@@ -4,10 +4,11 @@
 //!
 //! See: docs/features/launcher.md ("How it is built").
 
+use super::chips::hit_sheet;
 use super::launcher_cards::{act, app_card, calc_card, clip_card, command_card, muted, proc_card, tool_card, window_card};
 use super::launcher_items::{proc_item, symbol_item};
 use super::launcher_text::{CLIPBOARD_PLACEHOLDER, PROCESSES_PLACEHOLDER, empty, hints, prefix_placeholder};
-use super::{files, hit_sheet, pane_lines, render_sheet};
+use super::{files, pane_lines, render_sheet};
 use crate::files::action_row::row_actions;
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;

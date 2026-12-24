@@ -7,35 +7,39 @@
 use crate::state::launcher::Launcher;
 use crate::tools::panel::page::panel_page;
 use crate::view::box_layout::{BoxLayout, TOOLS_INSET, blank};
-use crate::view::click::Click;
 use crate::view::hints::{capsule, key_hints};
 use crate::view::icons::SEARCH_ICON;
 use crate::view::render::ring_shape;
 use crate::view::sheet::Sheet;
 use crate::view::sheet::card::Card;
 use crate::view::sheet::field::Field;
-use crate::view::sheet::item::Item;
 use crate::view::sheet::look::Look;
 use crate::view::sheet::sheet_row::SheetRow;
-use crate::view::sheet::tile::Tile;
-use crate::view::sheet::trail::Trail;
 use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::tint::Tint;
-use alpheus_bar::layout::grid::truncate::{truncate, truncate_middle};
+use alpheus_bar::layout::grid::truncate::truncate;
 use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list::{EIGHTHS, tail, wrap};
 use alpheus_common::launcher_ipc::scrub::wipe;
 use std::borrow::Cow;
+mod card_actions;
+pub(super) mod chips;
 pub mod files;
 pub(super) mod launcher;
 mod launcher_cards;
 mod launcher_items;
 mod launcher_text;
 mod layout;
+mod list_row;
+pub(super) mod tab_fit;
 #[cfg(test)]
 mod tests;
 pub(super) mod tools;
+
+use card_actions::draw_actions;
+use list_row::{cut_to, draw_label, item_row, push_tile};
+use tab_fit::strip;
 
 /// The rows around the panes: the ring's two, the search field, a blank row (the P1 render's gap),
 /// the tabs, the line under them, the line over the footer, the footer.
@@ -45,8 +49,6 @@ pub(super) const CHROME_ROWS: u16 = 8;
 pub(super) const PANE_ROWS: u16 = 22;
 /// The narrowest list and card side by side: below, the list takes the box alone.
 const SPLIT_COLUMNS: u16 = 80;
-/// The widest a tab's name is drawn.
-const TAB_MAX: u16 = 20;
 /// The most lines a description takes in the card.
 const CARD_DESCRIPTION_LINES: usize = 3;
 /// The cells a switch takes at a tool's right, its gap included.
@@ -85,14 +87,6 @@ pub(super) struct Geometry {
 /// cut off at the left and at the right.
 pub(super) struct Strip<'a> {
     pub(super) tabs: Vec<(usize, u16, u16, Cow<'a, str>)>,
-    cut_left: bool,
-    cut_right: bool,
-}
-
-/// The chips a row's line shows: each drawn chip's index, first column, width and text; whether
-/// chips are cut off at the left and at the right.
-struct ChipLine<'a> {
-    chips: Vec<(usize, u16, u16, Cow<'a, str>)>,
     cut_left: bool,
     cut_right: bool,
 }
@@ -294,36 +288,6 @@ pub(in crate::view) fn cut_at_item(text: &str, room: u16) -> &str {
     kept
 }
 
-/// The strip in box `b`: a pill per tab from the left; when they do not fit, it starts as far
-/// right as the open tab needs, two cells kept at each cut end for its mark (at the left only
-/// once it starts past the first tab).
-pub(super) fn strip<'a>(names: &[Cow<'a, str>], active: usize, b: &BoxLayout) -> Strip<'a> {
-    // A borrowed name stays borrowed: only one wider than `TAB_MAX`, cut, is a new string.
-    let shown = |name: &Cow<'a, str>| if text_width(name) <= TAB_MAX { name.clone() } else { Cow::Owned(truncate(name, TAB_MAX)) };
-    let widths: Vec<u16> = names.iter().map(|name| text_width(&shown(name)) + 2).collect();
-    let (start, end) = (1 + TOOLS_INSET, b.columns.saturating_sub(1 + TOOLS_INSET));
-    let span = |from: usize, to: usize| widths[from..=to].iter().map(|w| w + 1).sum::<u16>().saturating_sub(1);
-    let last = widths.len().saturating_sub(1);
-    let cut = !widths.is_empty() && span(0, last) > end.saturating_sub(start);
-    let to = if cut { end.saturating_sub(2) } else { end };
-    let from = |first: usize| if first > 0 { start + 2 } else { start };
-    let (mut first, active) = (0, active.min(last));
-    while cut && first < active && span(first, active) > to.saturating_sub(from(first)) {
-        first += 1;
-    }
-    let mut x = from(first);
-    let mut tabs = Vec::new();
-    for (i, (name, w)) in names.iter().zip(widths).enumerate().skip(first) {
-        if x + w > to {
-            break;
-        }
-        tabs.push((i, x, w, shown(name)));
-        x += w + 1;
-    }
-    let drawn = tabs.last().map_or(first, |(i, ..)| i + 1);
-    Strip { tabs, cut_left: first > 0, cut_right: drawn < names.len() }
-}
-
 /// The tab strip on row `y`: a pill per tab of `names`, the `active` one filled, `‹` and `›` at
 /// the cut ends.
 pub(super) fn tab_strip(
@@ -347,161 +311,6 @@ pub(super) fn tab_strip(
     }
     if s.cut_right {
         g.write(end.saturating_sub(1), end, "›", Style::MUTED);
-    }
-}
-
-/// A section label from the list pane's first column `list.0`: dim capitals, after `dot`'s hue's
-/// dot when there is one.
-pub(super) fn draw_label(dot: Option<Tint>, text: &str, list: (u16, u16), g: &mut Grid) {
-    let mut x = list.0;
-    if let Some(fg) = dot {
-        x = g.write(x, list.1, "●", Style { fg, bg: Tint::Bg, bold: false }) + 1;
-    }
-    g.write(x, list.1, &truncate(text, list.1.saturating_sub(x + 1)), Style::MUTED);
-}
-
-/// An item on rows `y` and `y + 1` (`y` alone without a description: no tile, its name from the
-/// tile's column): its tile (`push_tile`), its name (the matched characters in
-/// the accent), its description dim below, or its fixed choices as chips, the picked one filled;
-/// at the right of the first line its letter's capsule, its switch (the slot kept from the first
-/// frame for an item with a state), `›` when it opens a level.
-fn item_row(item: &Item, selected: bool, y: usize, (list, look): ((u16, u16), Look), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
-    let lines = item.lines();
-    if selected {
-        // Under the tile and the capsule, listed before them.
-        shapes.push(ring_shape(y, list.0, list.1.saturating_sub(list.0), u16::try_from(lines).unwrap_or(1), ShapeKind::Band));
-    }
-    let tile = list.0 + look.inset();
-    if let Some(t) = item.tile.as_ref().filter(|_| lines == 2) {
-        push_tile(t, y, tile, look.tile_columns(), shapes);
-    }
-    // From the right: the letter's capsule (its cells kept whether it shows), the switch, `›`.
-    let t = &item.trail;
-    let mut right = right_edge(t, list);
-    if let Some(c) = t.letter {
-        capsule(&mut grid[y], shapes, y, right, right + LETTER_CELLS, &c.to_string(), ShapeKind::Chip(Tint::Pill));
-    }
-    if let Some(state) = t.switch {
-        right = right.saturating_sub(SWITCH_CELLS);
-        if let Some(on) = state {
-            shapes.push(ring_shape(y, right, 2, 1, ShapeKind::Switch(on)));
-        }
-    }
-    if t.chevron {
-        right = right.saturating_sub(2);
-        grid[y].write(right, right + 1, "›", Style::MUTED);
-    }
-    if let Some(note) = &t.note {
-        let note = truncate(note, right.saturating_sub(tile) / 3);
-        let from = right.saturating_sub(text_width(&note));
-        grid[y].write(from, right, &note, Style::MUTED);
-        right = from.saturating_sub(1);
-    }
-    let (x, stop) = (if lines == 2 { list.0 + 5 } else { tile + 1 }, right.saturating_sub(1));
-    let room = stop.saturating_sub(x);
-    if item.marks.is_empty() {
-        grid[y].write(x, stop, &truncate(&item.name, room), item.name_style);
-    } else {
-        marked(&mut grid[y], x, stop, &item.name, item.marks);
-    }
-    if let Some((chips, picked)) = t.chips {
-        chip_line(&mut grid[y + 1], shapes, y + 1, chip_columns(t, list), chips, picked);
-        return;
-    }
-    if let Some(text) = &item.description {
-        grid[y + 1].write(x, stop, &cut_to(text, room, item.path), Style::MUTED);
-    }
-}
-
-/// Where an item's first line's right-hand parts end, before its switch and its `›`: the letter's
-/// capsule starts here, its cells kept when the item is `keyed`.
-fn right_edge(t: &Trail, list: (u16, u16)) -> u16 {
-    list.1.saturating_sub(1 + if t.keyed { LETTER_CELLS } else { 0 })
-}
-
-/// A `width` x 2 tile on rows `y` and `y + 1` from column `x`, its cells left blank: its glyph in its
-/// hue, which the painter centres in the shape (a cell cannot hold a glyph between two rows, nor
-/// a wide one in one cell); the fallback drawn instead when no loaded face has the glyph.
-fn push_tile(t: &Tile, y: usize, x: u16, width: u16, shapes: &mut Vec<Shape>) {
-    shapes.push(Shape { glyph: Some((t.glyph, t.fallback, t.tint)), ..ring_shape(y, x, width, 2, ShapeKind::Tile) });
-}
-
-/// `text` cut to `room` cells: at its end, or in its middle when it is a path.
-fn cut_to(text: &str, room: u16, path: bool) -> String {
-    if path { truncate_middle(text, room) } else { truncate(text, room) }
-}
-
-/// The columns a row's chips take in the list pane `list`: from past its tile to before its switch
-/// and its letter's capsule (a row with chips shows no `›`), as `item_row` lays them out.
-fn chip_columns(t: &Trail, list: (u16, u16)) -> (u16, u16) {
-    let mut right = right_edge(t, list);
-    if t.switch.is_some() {
-        right = right.saturating_sub(SWITCH_CELLS);
-    }
-    (list.0 + 5, right.saturating_sub(1))
-}
-
-/// `name` from column `x`, cut before `stop`, the characters at `marks` (character positions) in
-/// the accent. The column after it.
-fn marked(g: &mut Grid, x: u16, stop: u16, name: &str, marks: &[u32]) -> u16 {
-    let shown = truncate(name, stop.saturating_sub(x));
-    // A cut name ends with `…`, which matched nothing.
-    let whole = shown.chars().count().saturating_sub(usize::from(shown != name));
-    let mut x = x;
-    let mut buf = [0; 4];
-    for (i, c) in shown.chars().enumerate() {
-        let hit = i < whole && u32::try_from(i).is_ok_and(|i| marks.binary_search(&i).is_ok());
-        x = g.write(x, stop, c.encode_utf8(&mut buf), if hit { Style::ACCENT } else { Style::NORMAL });
-    }
-    x
-}
-
-/// A row's fixed choices as chips within `columns`, one blank cell apart: the line starts at the
-/// first chip, or as far right as the picked one needs to show; when they do not all fit, two
-/// cells are kept at each cut end for its mark (at the left only once the line starts further right).
-fn chip_layout<'a>((start, stop): (u16, u16), list: &'a [String], picked: Option<usize>) -> ChipLine<'a> {
-    let room = stop.saturating_sub(start);
-    // A chip never wider than the line, its cut marks kept; one that fits is borrowed.
-    let most = room.saturating_sub(6);
-    let words: Vec<Cow<'a, str>> =
-        list.iter().map(|c| if text_width(c) <= most { Cow::Borrowed(c.as_str()) } else { Cow::Owned(truncate(c, most)) }).collect();
-    let widths: Vec<u16> = words.iter().map(|w| text_width(w) + 2).collect();
-    let span = |from: usize, to: usize| widths.get(from..=to).map_or(0, |w| w.iter().map(|w| w + 1).sum::<u16>().saturating_sub(1));
-    let cut = span(0, widths.len().saturating_sub(1)) > room;
-    let to = if cut { stop.saturating_sub(2) } else { stop };
-    let anchor = picked.unwrap_or(0);
-    let mut first = 0;
-    while first < anchor && span(first, anchor) > to.saturating_sub(start + 2) {
-        first += 1;
-    }
-    let mut x = if first > 0 { start + 2 } else { start };
-    let mut chips = Vec::new();
-    let n = words.len();
-    for (i, (word, w)) in words.into_iter().zip(widths).enumerate().skip(first) {
-        if x + w > to {
-            break;
-        }
-        chips.push((i, x, w, word));
-        x += w + 1;
-    }
-    let drawn = chips.last().map_or(first, |(i, ..)| i + 1);
-    ChipLine { chips, cut_left: first > 0, cut_right: drawn < n }
-}
-
-/// A row's fixed choices as chips on row `y` within `columns` (`chip_layout`), the picked one
-/// filled, `‹` and `›` at the cut ends, as on the tab strip.
-fn chip_line(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, (start, stop): (u16, u16), list: &[String], picked: Option<usize>) {
-    let line = chip_layout((start, stop), list, picked);
-    for (i, x, w, word) in &line.chips {
-        let on = Some(*i) == picked;
-        shapes.push(ring_shape(y, *x, *w, 1, ShapeKind::Chip(if on { Tint::AccentContainer } else { Tint::Pill })));
-        g.write(x + 1, x + w - 1, word, if on { ON_ACCENT } else { Style::NORMAL });
-    }
-    if line.cut_left {
-        g.write(start, start + 1, "‹", Style::MUTED);
-    }
-    if line.cut_right {
-        g.write(stop.saturating_sub(1), stop, "›", Style::MUTED);
     }
 }
 
@@ -592,72 +401,4 @@ pub(super) fn draw_card(
         y += 1;
         put(grid, &mut y, last, Style::MUTED);
     }
-}
-
-/// The card's action lines from row `y` on: the picked one banded, its keys in capsules at the right.
-/// The row under the last line, or None when the card ran out of room.
-fn draw_actions(
-    card: &Card,
-    columns: (u16, u16),
-    (grid, base): (&mut [Grid], usize),
-    shapes: &mut Vec<Shape>,
-    ((x, end), (mut y, bottom)): ((u16, u16), (usize, usize)),
-) -> Option<usize> {
-    for (i, action) in card.actions.iter().enumerate() {
-        if y >= bottom {
-            return None;
-        }
-        if card.picked == Some(i) {
-            shapes.push(ring_shape(y, columns.0 + 1, columns.1.saturating_sub(columns.0 + 2), 1, ShapeKind::Band));
-        }
-        let mut kx = end;
-        for key in action.keys.iter().rev().flatten() {
-            kx = kx.saturating_sub(text_width(key) + 2);
-            capsule(&mut grid[y - base], shapes, y, kx, kx + text_width(key) + 2, key, ShapeKind::Chip(Tint::Selection));
-            kx = kx.saturating_sub(1);
-        }
-        grid[y - base].write(x, kx, &truncate(&action.label, kx.saturating_sub(x + 1)), Style::NORMAL);
-        y += 1;
-    }
-    Some(y)
-}
-
-/// Cell (column, row) of the panel → what it hits: a tab of the strip, a chip of a row, or an
-/// item (its two lines are its result).
-pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
-    tools::sheet(l).map_or(Click::Inside, |s| hit_sheet(&s, b, column, row, eighth))
-}
-
-/// `hit` on the sheet `s`: the press at `eighth` of ring row `row` lands on the row the painter
-/// drew there (`layout`'s nudges), so a click in a gap between tools, or in the half row a lift
-/// leaves, hits nothing.
-pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
-    let g = geometry(b);
-    let y8 = usize::from(row) * EIGHTHS as usize + usize::from(eighth);
-    if let Some(tabs) = g.tabs
-        && layout::covers(tabs, 1, layout::row_nudge(s.look, usize::from(b.rows), tabs), y8)
-    {
-        return strip(&s.tabs, s.open_tab.unwrap_or(0), b)
-            .tabs
-            .iter()
-            .find(|(_, x, w, _)| (*x..x + w).contains(&column))
-            .map_or(Click::Inside, |(i, ..)| Click::Tab(*i));
-    }
-    if !(g.list.0..g.list.1).contains(&column) {
-        return Click::Inside;
-    }
-    let Some((found, SheetRow::Item(item))) =
-        layout::list(s, &g).into_iter().find(|p| p.item && layout::covers(p.slot, p.cells, p.nudge, y8)).map(|p| (p, &s.rows[p.index]))
-    else {
-        return Click::Inside;
-    };
-    // The second line of a row with chips: the chip under the pointer, if any.
-    if layout::covers(found.slot + 1, 1, found.nudge, y8)
-        && let Some((chips, picked)) = item.trail.chips
-        && let Some((k, ..)) =
-            chip_layout(chip_columns(&item.trail, g.list), chips, picked).chips.iter().find(|(_, x, w, _)| (*x..x + w).contains(&column))
-    {
-        return Click::Chip(s.first + found.tool, *k);
-    }
-    Click::Result(s.first + found.tool)
 }

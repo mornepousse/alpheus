@@ -285,7 +285,7 @@ pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Click {
     let g = panel::geometry(b);
     let row = usize::from(row);
     if Some(row) == g.tabs && binds.groups.len() > 1 {
-        return panel::strip(&tab_names(binds), t.bind_tab(), b)
+        return panel::tab_fit::strip(&tab_names(binds), t.bind_tab(), b)
             .tabs
             .iter()
             .find(|(_, x, w, _)| (*x..x + w).contains(&column))

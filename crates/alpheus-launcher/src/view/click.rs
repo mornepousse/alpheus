@@ -24,7 +24,7 @@ pub fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Op
         return None;
     }
     if l.mode == Mode::Tools && panel::tools::shown(l) {
-        return Some(panel::hit(l, b, column, row, eighth));
+        return Some(panel::chips::hit(l, b, column, row, eighth));
     }
     if l.mode == Mode::Tools && binds::shown(l) {
         return Some(binds::hit(l, b, column, row));
