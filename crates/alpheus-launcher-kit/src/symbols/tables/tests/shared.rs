@@ -1,7 +1,7 @@
 //! What the table generators share: CLDR's annotations, the line writers, the wrapper's header.
 
 use super::pinned::pinned;
-use crate::symbols::fold;
+use crate::symbols::fold::fold;
 use crate::symbols::line::{self, Line};
 use std::collections::HashMap;
 use std::fmt::Write as _;
