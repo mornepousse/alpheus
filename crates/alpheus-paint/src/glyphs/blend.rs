@@ -47,10 +47,10 @@ pub fn blit(px: &mut [u8], width: u32, rows: (u32, u32), origin: (i32, i32), ima
             continue;
         }
         let start = (y as usize * width as usize + left) * 4;
-        let dst = px[start..start + (last - first) * 4].chunks_exact_mut(4);
+        let dst = px[start..start + (last - first) * 4].as_chunks_mut::<4>().0.iter_mut();
         let src = &image.data[(j * w + first) * per..(j * w + last) * per];
         if per == 4 {
-            for (d, s) in dst.zip(src.chunks_exact(4)) {
+            for (d, s) in dst.zip(src.as_chunks::<4>().0) {
                 composite(d, [s[2], s[1], s[0]], s[3]);
             }
         } else {

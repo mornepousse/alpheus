@@ -26,8 +26,7 @@ impl Lcg {
 fn image(rng: &mut Lcg, content: SwashContent) -> SwashImage {
     let (w, h) = (1 + rng.next() % 12, 1 + rng.next() % 12);
     let per = if content == SwashContent::Mask { 1 } else { 4 };
-    let mut image = SwashImage::default();
-    image.content = content;
+    let mut image = SwashImage { content, ..SwashImage::default() };
     image.placement.left = (rng.next() % 9) as i32 - 4;
     image.placement.top = (rng.next() % 9) as i32 - 4;
     image.placement.width = w;
@@ -93,12 +92,12 @@ fn bench_blit_against_blend() {
         let runs = 20_000;
         let start = std::time::Instant::now();
         for n in 0..runs {
-            per_pixel(&mut buffer, width, (0, height), ((n % 200) as i32, 8), &image, tint);
+            per_pixel(&mut buffer, width, (0, height), (n % 200, 8), &image, tint);
         }
         let old = start.elapsed();
         let start = std::time::Instant::now();
         for n in 0..runs {
-            blit(&mut buffer, width, (0, height), ((n % 200) as i32, 8), &image, tint);
+            blit(&mut buffer, width, (0, height), (n % 200, 8), &image, tint);
         }
         println!("{content:?} {side}px: per pixel {old:?}, blit {:?}", start.elapsed());
         std::hint::black_box(&buffer);
