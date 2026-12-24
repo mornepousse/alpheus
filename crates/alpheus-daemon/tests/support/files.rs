@@ -609,12 +609,32 @@ pub fn camera_texts(files: &[(PathBuf, String)]) -> Vec<(&'static str, String)> 
 
 /// The resources popup's files, which `the_resources_popup_has_no_panicking_path` reads: the model and the glue.
 #[allow(dead_code)]
-pub const RESOURCES_FILES: [&str; 3] = ["alpheus-popups/resources/mod.rs", "features/resources/mod.rs", "features/resources/app.rs"];
+pub const RESOURCES_FILES: [&str; 8] = [
+    "alpheus-popups/resources/mod.rs",
+    "alpheus-popups/resources/figure.rs",
+    "alpheus-popups/resources/layout.rs",
+    "alpheus-popups/resources/popup.rs",
+    "alpheus-popups/resources/resources_action.rs",
+    "alpheus-popups/resources/series.rs",
+    "features/resources/mod.rs",
+    "features/resources/app.rs",
+];
 
 /// The power menu's files, which `the_power_menu_has_no_panicking_path` reads: the model and the glue.
 #[allow(dead_code)]
-pub const POWER_FILES: [&str; 4] =
-    ["alpheus-popups/power/mod.rs", "features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"];
+pub const POWER_FILES: [&str; 11] = [
+    "alpheus-popups/power/mod.rs",
+    "alpheus-popups/power/countdown.rs",
+    "alpheus-popups/power/keys.rs",
+    "alpheus-popups/power/menu.rs",
+    "alpheus-popups/power/power_action.rs",
+    "alpheus-popups/power/power_entry.rs",
+    "alpheus-popups/power/power_row.rs",
+    "alpheus-popups/power/refusals.rs",
+    "features/power/mod.rs",
+    "features/power/app.rs",
+    "features/power/power_app.rs",
+];
 
 #[cfg(test)]
 mod tests {

@@ -40,7 +40,7 @@ use alpheus_launcher::{matching::Mode, run::Launch, run::perform};
 use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
 use alpheus_launcher_kit::sources::{Entries, SourceEntry};
 use alpheus_launcher_kit::{history::History, scan::Catalog};
-use alpheus_popups::power::{Power, PowerAction, PowerEntry};
+use alpheus_popups::power::{menu::Power, power_action::PowerAction, power_entry::PowerEntry};
 use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
 use alpheus_session_bus::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
 use alpheus_session_bus::session_bus::{
@@ -3510,7 +3510,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(spawn.contains("entry.command(&self.bar.config)") && spawn.contains("spawn_session("), "{spawn}");
     // The command `power_spawn` hands on is the row's own and nothing else: a fixed row's `[quick]`
     // command, a user row's `run` (nothing past the rows), in exactly two arms.
-    let power_mod = src("alpheus-popups/power/mod.rs");
+    let power_mod = src("alpheus-popups/power/power_entry.rs");
     let command = function_body(&power_mod, "pub fn command(self, c: &BarConfig) -> &[String]");
     assert!(command.contains("PowerEntry::Session(s) => s.command(&c.quick),"), "{command}");
     assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),"), "{command}");
