@@ -4,13 +4,15 @@
 //! Never: log, or show an offer's types or text.
 //! See: docs/decisions.md ("One file names the clipboard protocol, and only it sets the selection")
 
+use crate::features::clipboard::offer_data::OfferData;
+use crate::features::clipboard::reading::Reading;
+use crate::features::clipboard::slot::{Slot, replace_and_remove};
 use crate::wayland::App;
 use crate::wayland::binder::Binder;
 use alpheus_base::sys::calls::set_nonblocking;
 use alpheus_common::launcher_ipc::scrub::wipe;
 use alpheus_launcher_kit::clipboard::offer::ReadBuffer;
-use alpheus_launcher_kit::clipboard::offer::mime::{MARKER, SENSITIVE, TEXT_TYPES, own_offer_types};
-use alpheus_launcher_kit::clipboard::offer::step::{Step, step};
+use alpheus_launcher_kit::clipboard::offer::mime::{TEXT_TYPES, own_offer_types};
 use smithay_client_toolkit::data_device_manager::ReadPipe;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::client::backend::ObjectId;
@@ -28,30 +30,14 @@ use smithay_client_toolkit::reexports::protocols_wlr::data_control::v1::client::
     zwlr_data_control_offer_v1::{self, ZwlrDataControlOfferV1},
     zwlr_data_control_source_v1::{self, ZwlrDataControlSourceV1},
 };
-use std::io::{ErrorKind, Read, Write};
+use std::io::Write;
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
 use std::os::unix::net::UnixStream;
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
-/// An offer announcing more types than this has the rest ignored.
-const MAX_TYPES: usize = 64;
 /// The wlr manager version asked for: 2 would bring the primary selection, which nothing reads.
 const WLR_VERSION: u32 = 1;
-
-/// The types an offer announced so far, kept on its proxy as they arrive. No `Debug`: a type list
-/// is never printed.
-#[derive(Default)]
-pub(crate) struct OfferData(Mutex<Announced>);
-
-/// The kept types (at most `MAX_TYPES`) and, apart from that cap, the first password hint and
-/// whether the own marker came: a hint announced late is never lost to the cap.
-#[derive(Default)]
-struct Announced {
-    types: Vec<String>,
-    hint: Option<&'static str>,
-    own: bool,
-}
 
 pub(crate) const EXT_NAME: &str = "ext-data-control-v1";
 
@@ -59,60 +45,6 @@ pub(crate) const EXT_NAME: &str = "ext-data-control-v1";
 /// for when it was bound: the next `bind` takes it again instead of binding a proxy that would
 /// stay for the life of the connection.
 static KEPT_WLR: Mutex<Option<(u32, ZwlrDataControlManagerV1)>> = Mutex::new(None);
-
-impl OfferData {
-    fn push(&self, mime: String) {
-        let mut a = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if a.hint.is_none() {
-            a.hint = SENSITIVE.into_iter().find(|s| *s == mime);
-        }
-        a.own |= mime == MARKER;
-        if a.types.len() < MAX_TYPES {
-            a.types.push(mime);
-        }
-    }
-
-    /// The kept types, plus the hint and the marker when the cap dropped them.
-    fn types(&self) -> Vec<String> {
-        let a = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        let mut types = a.types.clone();
-        if let Some(h) = a.hint.filter(|h| !types.iter().any(|t| t == h)) {
-            types.push(h.to_string());
-        }
-        if a.own && !types.iter().any(|t| t == MARKER) {
-            types.push(MARKER.to_string());
-        }
-        types
-    }
-}
-
-/// One slot holding at most one value: a new one hands the old back, so it can be torn down and
-/// two are never pending.
-pub(crate) struct Slot<T>(Option<T>);
-
-impl<T> Default for Slot<T> {
-    fn default() -> Self {
-        Slot(None)
-    }
-}
-
-impl<T> Slot<T> {
-    pub(crate) fn replace(&mut self, new: T) -> Option<T> {
-        self.0.replace(new)
-    }
-
-    pub(crate) fn take(&mut self) -> Option<T> {
-        self.0.take()
-    }
-
-    pub(crate) fn get(&self) -> Option<&T> {
-        self.0.as_ref()
-    }
-
-    pub(crate) fn get_mut(&mut self) -> Option<&mut T> {
-        self.0.as_mut()
-    }
-}
 
 /// The offer of the current selection, whichever protocol brought it. A clone is a handle on the
 /// same proxy: whoever destroys it ends it for all.
@@ -168,15 +100,6 @@ enum SourceProxy {
 pub(crate) struct OwnSource {
     source: SourceProxy,
     text: String,
-}
-
-/// The pending read: its loop source, what it has so far and when it started (the deadline).
-pub(crate) struct Reading {
-    pub(crate) token: RegistrationToken,
-    pub(crate) buffer: ReadBuffer,
-    pub(crate) started: Instant,
-    /// Which read this is: a source of an older one that still wakes is ignored.
-    pub(crate) generation: u64,
 }
 
 pub(crate) struct Control {
@@ -356,34 +279,6 @@ impl Control {
     }
 }
 
-/// Puts `new` in the slot; the read it replaces, if any, is handed to `remove` (its loop source
-/// goes), so two sources never feed one buffer.
-pub(crate) fn replace_and_remove<T>(slot: &mut Slot<T>, new: T, remove: impl FnOnce(T)) {
-    if let Some(old) = slot.replace(new) {
-        remove(old);
-    }
-}
-
-/// Whether a wake-up from the source of `generation` belongs to the pending read.
-pub(crate) fn is_current(pending: Option<u64>, generation: u64) -> bool {
-    pending == Some(generation)
-}
-
-/// One 4 KiB read per wake-up (the pipe is level-triggered): the step the loop takes next.
-pub(crate) fn read_once(file: &mut impl Read, buffer: &mut ReadBuffer) -> Step {
-    let mut chunk = [0u8; 4096];
-    let read = loop {
-        match file.read(&mut chunk) {
-            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
-            other => break other,
-        }
-    };
-    let step = step(read, &chunk, buffer);
-    chunk.fill(0);
-    std::hint::black_box(&mut chunk);
-    step
-}
-
 /// Asks `offer` for `mime` on a fresh pipe watched on the loop: its token and generation.
 /// The offer is left to its owner. The loop handle exists before any device does: seat events
 /// (SCTK's `new_capability`) run only in dispatch, after startup stored it.
@@ -504,6 +399,8 @@ data_control_family!(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alpheus_launcher_kit::clipboard::offer::mime::MARKER;
+    use std::io::ErrorKind;
 
     #[test]
     fn a_kept_manager_is_taken_again_only_for_the_version_it_was_bound_for() {
@@ -581,33 +478,5 @@ mod tests {
         let mut out = Failing { calls: 0, kind: ErrorKind::BrokenPipe };
         serve("UTF8_STRING", "x", &mut out);
         assert_eq!(out.calls, 1, "a closed reader is not retried either");
-    }
-
-    #[test]
-    fn a_password_hint_past_the_type_cap_is_still_seen() {
-        use alpheus_launcher_kit::clipboard::offer::{skip::Skip, verdict::Verdict, verdict::verdict};
-        let data = OfferData::default();
-        for i in 0..MAX_TYPES {
-            data.push(format!("application/x-filler-{i}"));
-        }
-        data.push("text/plain".to_string());
-        data.push("x-kde-passwordManagerHint".to_string());
-        let types = data.types();
-        assert!(types.len() <= MAX_TYPES + 2, "still bounded");
-        assert_eq!(verdict(types.iter().map(String::as_str), false), Verdict::Skip(Skip::Sensitive));
-        let data = OfferData::default();
-        for i in 0..MAX_TYPES {
-            data.push(format!("application/x-filler-{i}"));
-        }
-        data.push(MARKER.to_string());
-        let types = data.types();
-        assert_eq!(verdict(types.iter().map(String::as_str), false), Verdict::Skip(Skip::Own));
-    }
-
-    #[test]
-    fn a_stale_source_is_not_current() {
-        assert!(is_current(Some(3), 3));
-        assert!(!is_current(Some(3), 2));
-        assert!(!is_current(None, 3));
     }
 }

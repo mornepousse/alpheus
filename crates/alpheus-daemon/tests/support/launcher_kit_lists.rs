@@ -18,6 +18,9 @@ pub const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &[
     "features/clipboard/control.rs",
     "features/clipboard/device.rs",
     "features/clipboard/mod.rs",
+    "features/clipboard/offer_data.rs",
+    "features/clipboard/reading.rs",
+    "features/clipboard/slot.rs",
     "alpheus-launcher-kit/clipboard/mod.rs",
 ];
 

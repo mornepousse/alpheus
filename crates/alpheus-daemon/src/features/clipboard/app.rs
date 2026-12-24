@@ -1,8 +1,9 @@
 //! The clipboard history on `App` (docs/features/clipboard.md): the control, the history, the read
 //! deadline and the episode flags. Logs fixed words only: never a text, a length, a type or a count.
 
-use crate::features::clipboard::control::{self, Offer, Reading, is_current, read_once};
+use crate::features::clipboard::control::{self, Offer};
 use crate::features::clipboard::device::{ClipMove, DataDevice, clipboard_move, read_deadline};
+use crate::features::clipboard::reading::{Reading, is_current, read_once};
 use crate::wayland::App;
 use crate::wayland::binder::Binder;
 use alpheus_base::log::write as log;

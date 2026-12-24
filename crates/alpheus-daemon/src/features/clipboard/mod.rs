@@ -4,6 +4,9 @@
 pub(crate) mod app;
 pub(crate) mod control;
 pub(crate) mod device;
+mod offer_data;
+mod reading;
+mod slot;
 
 pub(crate) use app::{clear_verb, start_line};
 
