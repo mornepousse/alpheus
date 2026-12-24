@@ -4014,11 +4014,11 @@ fn the_selector_model_is_pure_and_cannot_panic() {
     let t = &files::CAPTURES_SELECT.map(captures_file).concat();
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime"] {
-        assert!(!production.contains(p), "{p} in alpheus-captures/model/select.rs's production code");
+        assert!(!production.contains(p), "{p} in alpheus-captures/select/'s production code");
     }
     for code in production_code_without_comments(t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in alpheus-captures/model/select.rs's production code");
+            panic!("{why} in alpheus-captures/select/'s production code");
         }
     }
 }
@@ -4056,7 +4056,7 @@ fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
     // The step that follows the round trip is the only other way to a grab.
     let settled = function_body(&app, "fn event(");
     assert!(settled.contains("flow.settled("), "the round trip's answer is what lets the flow go on");
-    let flow = production_code_without_comments(&captures_file("alpheus-captures/model/mod.rs"));
+    let flow = production_code_without_comments(&captures_file("alpheus-captures/steps/flow/mod.rs"));
     assert!(function_body(&flow, "pub fn selected(").contains("Step::Settle"), "a selection waits");
     assert!(!function_body(&flow, "pub fn selected(").contains("Step::Grab"), "and never grabs in the same turn");
     // A whole screen waits too: it is asked as a menu may be closing.
@@ -4089,7 +4089,7 @@ fn the_capture_worker_always_mails_its_ending() {
     assert!(function_body(&app, "fn capture_tool_ended(").contains("self.capture_deliver(Work::Annotated("));
     assert!(function_body(&app, "fn capture_encode(").contains("self.capture_deliver(Work::Image {"));
     assert!(function_body(&app, "fn capture_copy_value(").contains("self.capture_deliver(Work::Text("));
-    let deliver = production_code_without_comments(&captures_file("alpheus-captures/model/deliver/mod.rs"));
+    let deliver = production_code_without_comments(&captures_file("alpheus-captures/output/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("catch_unwind("), "a panic in the job is caught");
 }
 
@@ -4108,7 +4108,7 @@ fn an_annotated_image_the_worker_never_runs_is_removed() {
     assert!(named < first && first < early, "removed before the early return");
     let unstarted = deliver_fn.find("if started.is_err() {").expect("the thread that cannot start");
     assert!(deliver_fn[unstarted..].contains(remove), "removed when the thread cannot start");
-    let deliver = production_code_without_comments(&captures_file("alpheus-captures/model/deliver/mod.rs"));
+    let deliver = production_code_without_comments(&captures_file("alpheus-captures/output/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("remove_unrun(d.temp_dir, owned.as_deref());"), "and on a panic");
 }
 
@@ -4119,7 +4119,7 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let code = production_code_without_comments(&t);
-        if name != "alpheus-captures/model/encode.rs" && name != "alpheus-captures/model/deliver/mod.rs" {
+        if name != "alpheus-captures/pixels/encode.rs" && name != "alpheus-captures/output/deliver.rs" {
             assert!(!code.contains("encode_png("), "{name} encodes a PNG");
         }
     }
@@ -4127,7 +4127,7 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     assert!(app.contains(".name(\"alpheus-capture\".into())"), "the worker is named");
     assert!(app.contains("run(exec.as_ref(), work"), "the frame is encoded in the worker's closure");
     assert_eq!(app.matches("Work::Image {").count(), 1, "the frame becomes the worker's work in one place");
-    let deliver = production_code_without_comments(&captures_file("alpheus-captures/model/deliver/mod.rs"));
+    let deliver = production_code_without_comments(&captures_file("alpheus-captures/output/deliver.rs"));
     assert!(deliver.contains("run_with_stdin_file("));
     assert!(deliver.contains("catch_unwind("), "a panic in the worker ends the capture as a failure");
     for p in ["spawn_with_input(", ".spawn(", "Command::new", ".run(", ".capture("] {
@@ -4925,11 +4925,11 @@ fn the_picker_model_is_pure_and_cannot_panic() {
     let production = production_code(&t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime", "std::fs", "std::env"]
     {
-        assert!(!production.contains(p), "{p} in alpheus-captures/model/pick.rs's production code");
+        assert!(!production.contains(p), "{p} in alpheus-captures/pick/'s production code");
     }
     for code in production_code_without_comments(&t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in alpheus-captures/model/pick.rs's production code");
+            panic!("{why} in alpheus-captures/pick/'s production code");
         }
     }
 }
@@ -5068,7 +5068,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
     for later in ["stop_running()", "drop(core.state)"] {
         assert!(captures < shut.find(later).expect(later), "the recording ends before {later}");
     }
-    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(alpheus_captures::model::record::LIVE.load("));
+    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(alpheus_captures::output::record::LIVE.load("));
     let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(
         function_body(&app, "pub(crate) fn capture_shutdown(").contains("capture_guarded(\"shutdown\""),

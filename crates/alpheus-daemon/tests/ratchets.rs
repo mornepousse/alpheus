@@ -68,7 +68,7 @@ const APP_FIELDS: usize = 36;
 const APP_METHODS: usize = 326;
 /// `pub mod` and `pub(crate) mod` items at the top level of the features' `mod.rs` files (33), and
 /// the modules of the features' crates that the daemon's production code reaches from outside the
-/// feature's own glue (3: `media::popup`, `captures::model::record`, `launcher::files::preview`).
+/// feature's own glue (3: `media::popup`, `captures::output::record`, `launcher::files::preview`).
 /// 2026-12-23: 49 at the end of wave F counted the modules a `mod.rs` re-exported from its crate
 /// (16); with the re-exports gone 33 saw none of the crates. A crate's own `pub mod`s are not the
 /// measure: its boundary makes `pub` what was private to the feature (55 of them).
