@@ -225,5 +225,5 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 - `alpheus-settings` (600): tidied; its map is to write (`MAPPED`).
 - `alpheus-launcher` (11200): tidied; its map is to write (`MAPPED`).
 - `alpheus-center` (18000): tidied; its map is to write (`MAPPED`).
-- `alpheus-common` (19400): to do.
+- `alpheus-common` (19400): tidied; its map is to write (`MAPPED`).
 - `alpheus-daemon` (32200): tidied; its map is to write (`MAPPED`).
