@@ -2,7 +2,9 @@ use crate::sound::pipewire::bt::{MAX_BT_DEVICES, MAX_PROFILES};
 use crate::sound::pipewire::follow::{follow, follow_tapped};
 use crate::sound::pipewire::sound::{LABEL_MAX, MAX_SINKS, to_volume};
 use crate::sound::pipewire::wire::params::Params;
+use crate::sound::pipewire::frame::Arrays;
 use crate::sound::pipewire::*;
+use std::time::Instant;
 
 const INITIAL: &str = include_str!("../../../../tests/fixtures/pw-dump-initial.json");
 const DELTAS: &str = include_str!("../../../../tests/fixtures/pw-dump-deltas.json");
@@ -987,4 +989,36 @@ fn bounds_8_devices_32_profiles() {
     let long: Vec<P<'_>> = names.iter().enumerate().map(|(i, n)| (i as u32, n.as_str(), 1, "yes")).collect();
     apply_all(&mut m, &[device(100, "bluez5", &long, 1)]);
     assert_eq!(m.profiles(100), MAX_PROFILES);
+}
+
+/// A dump the size of a workstation's first array (about 600 KB), parsed the old way (a
+/// reader, one byte at a time) and the new (the framed array, from a slice). Prints the times.
+#[test]
+#[ignore = "benchmark"]
+fn parsing_a_whole_graph_from_a_reader_or_from_a_slice() {
+    let one = include_str!("../../../../tests/fixtures/pw-dump-initial.json").trim();
+    let body = &one[1..one.len() - 1];
+    let text = format!("[{}]", vec![body; 65].join(","));
+    let (rounds, mut old, mut new) = (20, Vec::new(), Vec::new());
+    for _ in 0..rounds {
+        let t = Instant::now();
+        let n = serde_json::Deserializer::from_reader(io::BufReader::new(text.as_bytes())).into_iter::<Vec<Object>>().count();
+        old.push(t.elapsed());
+        let t = Instant::now();
+        let mut arrays = Arrays::new(io::BufReader::new(text.as_bytes()));
+        let array = arrays.next_array().unwrap().unwrap();
+        let batch = serde_json::from_slice::<Vec<Object>>(array).unwrap();
+        new.push(t.elapsed());
+        assert!(n == 1 && batch.len() > 100);
+    }
+    old.sort();
+    new.sort();
+    println!(
+        "{} KB: reader median {:?} (min {:?}), slice median {:?} (min {:?})",
+        text.len() / 1000,
+        old[rounds / 2],
+        old[0],
+        new[rounds / 2],
+        new[0]
+    );
 }
