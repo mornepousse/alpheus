@@ -17,13 +17,15 @@
 use crate::features::notify::BubbleCtx;
 use crate::features::notify::NoticeOwner;
 use crate::features::notify::Notifications;
-use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
+use crate::features::notify::bubbles::{self, BubbleBox};
 use crate::wayland::{App, pick_buffer};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
 use alpheus_compositor::state::compositor_state::CompositorState as CompositorFeed;
-use alpheus_notify::notify::CloseReason;
+use alpheus_notify::notify::activation::{self, Activation, DEFAULT_ACTION};
+use alpheus_notify::notify::close_reason::CloseReason;
+use alpheus_notify::notify::notice_tabs;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::output::OutputState;
@@ -158,10 +160,10 @@ impl App {
         let own = self.notifications().is_some_and(|n| n.center().is_own(id));
         let owner = self.bus.notify_mut().clicked(id, own);
         self.notify_act(|n| {
-            let what = bubbles::activation(bubbles::find(n.center(), id), revision);
+            let what = activation::activation(activation::find(n.center(), id), revision);
             invoked = what.invokes();
             // Read before the click: invoking closes the notice, and its tag with it.
-            tab = bubbles::click_action(n.center(), id, revision, &open_tab);
+            tab = notice_tabs::click_action(n.center(), id, revision, &open_tab);
             n.act(|c| match what {
                 Activation::Invoke { .. } => c.invoke(id, revision, DEFAULT_ACTION, now),
                 Activation::Dismiss => c.close(id, CloseReason::Dismissed, now),
@@ -528,7 +530,7 @@ mod tests {
         use alpheus_session_bus::session_bus::codec::Reply;
         use alpheus_vocab::vocab::{Incoming, Urgency};
         let mut out = FakeOutbox::default();
-        let mut n = Notifications::start(&mut out, alpheus_notify::notify::Center::new(&Default::default(), false));
+        let mut n = Notifications::start(&mut out, alpheus_notify::notify::center::Center::new(&Default::default(), false));
         if held {
             n.answer(out.calls[0].0, Ok(Reply::RequestName(1)));
         }

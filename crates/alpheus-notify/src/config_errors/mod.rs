@@ -1,0 +1,19 @@
+//! Configuration errors said on screen, once (docs/features/bar.md, "When a file is wrong"):
+//! an invalid `bar.toml` (or its `[voice]` section left from a removed feature, the file kept) in
+//! one bubble when the daemon's own server first holds the name, and a bar
+//! click whose command could not start in one bubble per module and button.
+//!
+//! Never:
+//! - put a command, a program or an argument in a bubble: the click's reason is the error's kind word;
+//! - repeat a click's bubble while the same click keeps failing: a start forgets it;
+//! - keep anything beyond the warning and the clicks already said: no timer, no watch.
+
+pub mod config_errors_app;
+mod out;
+
+// What the daemon names from outside the feature's own glue (the root's routes, the start).
+pub use config_errors_app::ConfigErrorsApp;
+pub use out::Out;
+
+#[cfg(test)]
+mod tests;

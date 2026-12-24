@@ -1,19 +1,18 @@
-//! Configuration errors said on screen, once (docs/features/bar.md, "When a file is wrong"):
-//! an invalid `bar.toml` (or its `[voice]` section left from a removed feature, the file kept) in
-//! one bubble when the daemon's own server first holds the name, and a bar
-//! click whose command could not start in one bubble per module and button.
-//!
-//! Never:
-//! - put a command, a program or an argument in a bubble: the click's reason is the error's kind word;
-//! - repeat a click's bubble while the same click keeps failing: a start forgets it;
-//! - keep anything beyond the warning and the clicks already said: no timer, no watch.
+//! `ConfigErrorsApp`, what is still to be said of the configuration's errors, and what was.
 
+use crate::config_errors::out::Out;
 use alpheus_bar::input::button::Button;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 
-mod out;
-pub use out::Out;
+/// The bar.toml notice's last line: how a fixed file is applied (the Tools menu's Reload).
+const FIXED: &str = "Fix it, then Reload the bar (Tools)";
+
+/// The bar.toml notice's title when the file is wrong: nothing of it is in use.
+const IGNORED_TITLE: &str = "bar.toml ignored, defaults in use";
+
+/// Its title when the file is kept without a section of a removed feature (`[voice]`).
+const KEPT_TITLE: &str = "bar.toml: a section is ignored";
 
 /// What is still to be said, and what was.
 #[derive(Debug, Default)]
@@ -23,14 +22,6 @@ pub struct ConfigErrorsApp {
     /// The clicks whose failure was said and has not started since.
     said: Vec<(ModuleId, Button)>,
 }
-
-/// The bar.toml notice's last line: how a fixed file is applied (the Tools menu's Reload).
-const FIXED: &str = "Fix it, then Reload the bar (Tools)";
-
-/// The bar.toml notice's title when the file is wrong: nothing of it is in use.
-const IGNORED_TITLE: &str = "bar.toml ignored, defaults in use";
-/// Its title when the file is kept without a section of a removed feature (`[voice]`).
-const KEPT_TITLE: &str = "bar.toml: a section is ignored";
 
 impl ConfigErrorsApp {
     pub fn new(bar_toml_warning: Option<String>) -> Self {
@@ -105,6 +96,3 @@ fn bubble(summary: String, body: String) -> Incoming {
         tag: None,
     }
 }
-
-#[cfg(test)]
-mod tests;

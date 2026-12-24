@@ -1,58 +1,8 @@
-//! The captive portal (`docs/features/bar.md`, the network module): one `Wi-Fi login needed` bubble per portal
-//! episode, whose click opens the login page. A pure machine fed by the `NetState` the network
-//! reader already produces; the wiring that carries out its orders is in `app.rs`.
-//!
-//! Never: open anything without the click, read or keep an SSID, a password or a link's name (the
-//! URL is NetworkManager's own check address, kept only while in portal state), log the URL.
-//!
-//! See: docs/features/network.md.
+//! `Portal`, the machine that gives one bubble per portal episode.
 
-use alpheus_sources::network::link::Link;
-use alpheus_sources::network::net_state::NetState;
-use alpheus_sources::network::reach::Reach;
-use alpheus_sources::session::clamp::action;
-use alpheus_vocab::vocab::{Incoming, Urgency};
-
-#[cfg(test)]
-mod tests;
-
+use crate::portal::{login::login_url, order::Order};
 use alpheus_config::modules::network_config::NetworkConfig;
-
-/// The address opened when NetworkManager reported no usable check URI.
-pub const FALLBACK_URL: &str = "http://nmcheck.gnome.org/check_network_status.txt";
-
-/// The page to open: the check URI, else `FALLBACK_URL`.
-pub fn login_url(uri: Option<&str>) -> &str {
-    uri.unwrap_or(FALLBACK_URL)
-}
-
-/// The notice of an episode: normal, until it is answered (`expire_ms: 0`), with one action, the
-/// `default` one (a click on the bubble).
-pub fn bubble(wifi: bool) -> Incoming {
-    Incoming {
-        app_name: "alpheus".into(),
-        replaces_id: 0,
-        summary: if wifi { "Wi-Fi login needed" } else { "Network login needed" }.into(),
-        body: "Click to open the login page".into(),
-        actions: action("default", "Open").into_iter().collect(),
-        urgency: Urgency::Normal,
-        expire_ms: 0,
-        desktop_entry: None,
-        category: None,
-        transient: false,
-        resident: false,
-        tag: Some("portal".into()),
-    }
-}
-
-/// What the machine asks of its wiring.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Order {
-    /// Show the episode's bubble; `wifi`: the primary link is a Wi-Fi.
-    Bubble { wifi: bool },
-    /// Close the bubble with this id: the portal is over.
-    Close(u32),
-}
+use alpheus_sources::network::{link::Link, net_state::NetState, reach::Reach};
 
 /// The portal state of the network: which episode it is in, and whether its bubble was given.
 #[derive(Debug)]

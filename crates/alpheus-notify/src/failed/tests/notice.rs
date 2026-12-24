@@ -1,8 +1,12 @@
 //! Tests of the failed-units model (`mod.rs`): the total of the two counts, when the notice goes
 //! and what it says. No bus, no clock, no daemon.
 
-use super::*;
-use alpheus_bar::state::failed::failed_total as total;
+use crate::failed::{
+    notice::{Notice, incoming},
+    out::Out,
+};
+use alpheus_bar::state::failed::{Failed, failed_total as total};
+use alpheus_vocab::vocab::{FAILED_TAG, Urgency};
 
 /// The two managers' counts, each possibly unknown.
 fn counts(system: Option<u32>, user: Option<u32>) -> Failed {

@@ -1,8 +1,10 @@
 //! A change of the control center's notification keys reaching a running `Center`
 //! (`Center::reconfigure`): what the next bubble, the stack and the history do with it.
 
-use super::{center, history, note, shown};
-use crate::notify::Center;
+use crate::notify::center::{
+    Center,
+    tests::support::{center, history, note, shown},
+};
 use alpheus_config::notify::{notifications_config::NotificationsConfig, notify_rule::NotifyRule, rule_action::RuleAction};
 use alpheus_vocab::vocab::Incoming;
 use std::time::{Duration, Instant};

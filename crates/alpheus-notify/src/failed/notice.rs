@@ -1,11 +1,6 @@
-//! The failed-units module's pure half: the total of the two managers' counts, and the notice's rule.
-//!
-//! Never: read a bus, a file or a clock, or start anything; it only works on the counts it is handed.
-//! See: docs/features/failed.md, docs/decisions.md ("A source that is down is not a state", "The
-//!   failed-units notice waits for both managers")
+//! `Notice`, when the failed units' notice goes and what it says.
 
-#[cfg(test)]
-use alpheus_bar::state::failed::Failed;
+use crate::failed::out::Out;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_sources::session::clamp::action;
 use alpheus_vocab::vocab::{FAILED_TAG, Incoming, Urgency};
@@ -28,14 +23,6 @@ pub struct Notice {
     /// The user manager has answered once (or will never: no session bus, `user_units = false`).
     /// Before both have, the total is half of what it will be, and the first notice would carry it.
     user_seen: bool,
-}
-
-/// What the notice answered: a bubble for the service, or nothing.
-#[must_use]
-#[derive(Debug)]
-pub enum Out {
-    Nothing,
-    Notice(Box<Incoming>),
 }
 
 impl Notice {
@@ -113,6 +100,3 @@ pub fn incoming(n: u32) -> Incoming {
         tag: Some(FAILED_TAG.into()),
     }
 }
-
-#[cfg(test)]
-mod tests;

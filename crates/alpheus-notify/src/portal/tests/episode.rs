@@ -1,8 +1,13 @@
-use super::*;
-use alpheus_config::bar::bar_config::BarConfig;
-use alpheus_sources::network::link::Link;
-use alpheus_sources::network::net_state::NetState;
-use alpheus_sources::network::reach::Reach;
+//! Tests of the portal's machine: one bubble per episode, the click, the login command and the bubble's words.
+
+use crate::portal::{
+    episode::Portal,
+    login::{FALLBACK_URL, bubble},
+    order::Order,
+};
+use alpheus_config::{bar::bar_config::BarConfig, modules::network_config::NetworkConfig};
+use alpheus_sources::network::{link::Link, net_state::NetState, reach::Reach};
+use alpheus_vocab::vocab::Urgency;
 
 const URL: &str = "http://check.example/test";
 

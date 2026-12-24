@@ -532,7 +532,7 @@ fn the_warning_minute_is_still_sampled_every_few_seconds() {
 fn a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off() {
     use alpheus_config::notify::notifications_config::NotificationsConfig;
 
-    use alpheus_notify::notify::Center;
+    use alpheus_notify::notify::center::Center;
     use alpheus_vocab::vocab::Incoming;
     use std::time::Instant;
     let now = Instant::now();

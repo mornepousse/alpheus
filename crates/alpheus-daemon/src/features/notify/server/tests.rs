@@ -3,7 +3,7 @@
 
 use crate::features::notify::Notifications;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
-use alpheus_notify::notify::{Center, CloseReason};
+use alpheus_notify::notify::{center::Center, close_reason::CloseReason};
 use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
 use alpheus_session_bus::session_bus::bus::{self, Message};
 use alpheus_session_bus::session_bus::codec::{Reply, Signal};

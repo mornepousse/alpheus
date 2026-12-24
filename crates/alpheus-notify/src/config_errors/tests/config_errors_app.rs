@@ -1,4 +1,9 @@
-use super::*;
+//! Tests of the configuration errors' bubbles: said once, kept while not served, one per click.
+
+use crate::config_errors::{config_errors_app::ConfigErrorsApp, out::Out};
+use alpheus_bar::input::button::Button;
+use alpheus_config::bar::module_id::ModuleId;
+use alpheus_vocab::vocab::Incoming;
 
 /// The bubble an answer says, None for nothing.
 fn check(out: Out) -> Option<Incoming> {
