@@ -176,7 +176,9 @@ A feature is two halves in two crates.
   bus and never `App`: the daemon is above it, so the compiler refuses.
 - **The glue** is the feature's folder in the daemon, `crates/alpheus-daemon/src/features/<name>/`:
   the files that name `App`, Wayland, the loop or the socket. It holds the feature's object in
-  one field of `App`, feeds it and carries out what it answers.
+  one field of `App`, feeds it and carries out what it answers. A feature whose glue is one file
+  is that file, `crates/alpheus-daemon/src/features/<name>.rs`, not a folder of one `mod.rs`
+  (`features/config_errors.rs`); the ratchets read either as the feature's entry file.
 
 **Leaves do not name each other.** Between crates the manifest says so. Inside a family crate
 (`alpheus-popups`, `alpheus-status`, `alpheus-notify`, `alpheus-shield`, `alpheus-settings`) the
@@ -629,7 +631,7 @@ checked". Their figures only go down.
 | [Calendar](features/calendar.md) | `crates/alpheus-popups/src/calendar/` | `features/calendar/` |
 | [Captures](features/captures.md) | `crates/alpheus-captures/src/` | `features/captures/` |
 | [Clipboard](features/clipboard.md) | `crates/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
-| Configuration errors | `crates/alpheus-notify/src/config_errors/` | `features/config_errors/` |
+| Configuration errors | `crates/alpheus-notify/src/config_errors/` | `features/config_errors.rs` |
 | [Control center](features/control-center.md) (its terminal window) | `crates/alpheus-settings/src/center/` | `features/center/` |
 | [Displays](features/displays.md) | `crates/alpheus-displays/src/` | `features/displays/` |
 | Do not disturb | `crates/alpheus-notify/src/dnd.rs` | `features/dnd/` |
