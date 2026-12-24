@@ -194,7 +194,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
    `PopupBody` is exhaustive, so the compiler names each place to fill. They are the click on the
    module and the close in `crates/alpheus-daemon/src/shell/popup/kinds.rs` (the timer's call
    `timer_toggle` and `timer_closed`), and the key and the pointer in `popup_key` and
-   `popup_pointer` (`crates/alpheus-daemon/src/shell/popup/mod.rs`), which give the event to the
+   `popup_pointer` (`crates/alpheus-daemon/src/shell/popup/pointer.rs`), which give the event to the
    model and carry out the action it answers (`timer_action`). The toggle does not open a surface:
    it asks the host, which opens it after the dispatch; the guardrail
    `the_module_popups_ask_the_host_and_the_table_is_gone`
