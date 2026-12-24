@@ -126,6 +126,8 @@ fn check_reports_the_total_and_the_burst_together() {
     assert!(message.contains("of CPU, over its budget") && message.contains("a burst of"), "{message}");
 }
 
+#[path = "cpu/bar_damage.rs"]
+mod bar_damage;
 #[path = "cpu/displays.rs"]
 mod displays;
 #[path = "cpu/launcher.rs"]
