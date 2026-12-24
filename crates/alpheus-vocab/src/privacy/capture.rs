@@ -2,7 +2,7 @@
 //!
 //! See: docs/features/privacy.md
 
-use super::Indicator;
+use super::indicator::Indicator;
 
 // The glyphs are Material Design icons of the Nerd Font: microphone, camera and monitor_screenshot.
 pub const MIC: char = '\u{f036c}';

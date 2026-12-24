@@ -2,7 +2,7 @@
 //!
 //! See: docs/features/bar.md
 
-use super::ModulePopup;
+use super::module_popup::ModulePopup;
 
 /// What a popup is, for the rules between kinds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
