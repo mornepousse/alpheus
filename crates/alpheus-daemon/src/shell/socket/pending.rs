@@ -9,8 +9,6 @@ use std::os::fd::{AsFd, AsRawFd, BorrowedFd};
 use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
-pub mod conn;
-
 /// A dmenu client waiting for its answer.
 pub struct Pending {
     stream: UnixStream,
@@ -41,7 +39,7 @@ fn send_within(stream: &UnixStream, bytes: &[u8], limit: Duration) -> io::Result
 /// Sends the reply (bounded), then shuts the connection down both ways: the
 /// client must see EOF now, not whenever the caller happens to drop its
 /// last handle to this fd (see the module doc).
-fn finish(stream: UnixStream, r: &Reply) {
+pub(super) fn finish(stream: UnixStream, r: &Reply) {
     let mut bytes = encode_reply(r);
     if let Err(e) = send_within(&stream, &bytes, REPLY_TIMEOUT) {
         log(&format!("launcher socket: reply not delivered: {word}", word = alpheus_base::log::error_word(&e)));
@@ -54,6 +52,11 @@ fn finish(stream: UnixStream, r: &Reply) {
 }
 
 impl Pending {
+    /// A client kept for its answer.
+    pub(super) fn new(stream: UnixStream) -> Pending {
+        Pending { stream }
+    }
+
     pub fn fd(&self) -> BorrowedFd<'_> {
         self.stream.as_fd()
     }

@@ -1,6 +1,6 @@
 //! `Server`, the launcher's listening socket: bound owner-only, its peers checked by uid.
 
-use super::Conn;
+use super::conn::Conn;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::RequestDecoder;
 use std::io;
@@ -104,7 +104,7 @@ impl Server {
         }
         // accept4(2) does not pass O_NONBLOCK on to the new socket.
         stream.set_nonblocking(true)?;
-        Ok(Some(Conn { stream, decoder: RequestDecoder::new(), accepted_at: Instant::now(), received: 0 }))
+        Ok(Some(Conn::new(stream, RequestDecoder::new(), Instant::now(), 0)))
     }
 }
 

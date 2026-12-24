@@ -16,7 +16,7 @@ use crate::shell::debounce::TOGGLE_DEBOUNCE;
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::guard::guarded;
 use crate::shell::overlay::CloseReason;
-use crate::shell::socket::pending::conn::Conn;
+use crate::shell::socket::conn::Conn;
 use crate::wayland::App;
 use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;

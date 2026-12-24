@@ -1,6 +1,6 @@
 //! `Conn`, one accepted connection of the launcher socket, read without blocking.
 
-use super::{Pending, finish};
+use super::pending::{Pending, finish};
 use crate::shell::socket::limits::REQUEST_DEADLINE;
 use crate::shell::socket::progress::Progress;
 use alpheus_common::launcher_ipc::{IpcError, Reply, RequestDecoder};
@@ -8,8 +8,6 @@ use std::io::{self, Read};
 use std::os::fd::{AsFd, BorrowedFd};
 use std::os::unix::net::UnixStream;
 use std::time::Instant;
-
-pub mod server;
 
 /// Bytes asked of the kernel per read; the decoder enforces the real limits.
 const CHUNK: usize = 16 * 1024;
@@ -37,6 +35,11 @@ fn describe(e: &IpcError) -> String {
 }
 
 impl Conn {
+    /// A connection just accepted, nothing read yet.
+    pub(super) fn new(stream: UnixStream, decoder: RequestDecoder, accepted_at: Instant, received: usize) -> Conn {
+        Conn { stream, decoder, accepted_at, received }
+    }
+
     pub fn fd(&self) -> BorrowedFd<'_> {
         self.stream.as_fd()
     }
@@ -85,7 +88,7 @@ impl Conn {
 
     /// Keeps the connection for a dmenu answer.
     pub fn into_pending(self) -> Pending {
-        Pending { stream: self.stream }
+        Pending::new(self.stream)
     }
 
     /// A Conn and the client's end, for unit tests (no listening socket, no
