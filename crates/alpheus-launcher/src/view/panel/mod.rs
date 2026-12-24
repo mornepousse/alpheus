@@ -29,6 +29,9 @@ use alpheus_common::launcher_ipc::scrub::wipe;
 use std::borrow::Cow;
 pub mod files;
 pub(super) mod launcher;
+mod launcher_cards;
+mod launcher_items;
+mod launcher_text;
 mod layout;
 #[cfg(test)]
 mod tests;

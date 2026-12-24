@@ -11,6 +11,7 @@ use crate::view::glyph_check::GlyphCheck;
 use crate::view::icons::{PIN_ICON, SEARCH_ICON};
 use crate::view::panel::Launcher;
 use crate::view::panel::launcher::*;
+use crate::view::panel::launcher_text::{empty, hints};
 use crate::view::panel::{fit, pane_lines};
 use crate::view::render::render_with;
 use crate::view::tests::panel::draw_in;

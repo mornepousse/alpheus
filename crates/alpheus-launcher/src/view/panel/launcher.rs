@@ -4,24 +4,23 @@
 //!
 //! See: docs/features/launcher.md ("How it is built").
 
-use super::{ITEM_SEPARATOR, files, hit_sheet, pane_lines, render_sheet};
+use super::launcher_cards::{act, app_card, calc_card, clip_card, command_card, muted, proc_card, tool_card, window_card};
+use super::launcher_items::{proc_item, symbol_item};
+use super::launcher_text::{CLIPBOARD_PLACEHOLDER, PROCESSES_PLACEHOLDER, empty, hints, prefix_placeholder};
+use super::{files, hit_sheet, pane_lines, render_sheet};
 use crate::files::action_row::row_actions;
 use crate::matching::mode::Mode;
-use crate::matching::program::{command_path, exec_program};
 use crate::matching::source::Source;
-use crate::prefix::{self, Prefix, search_url};
+use crate::prefix::search_url;
 use crate::state::launcher::Launcher;
-use crate::tools::nav::row_id::RowId;
 use crate::tools::nav::trail::Trail as ToolTrail;
 use crate::view::box_layout::BoxLayout;
 use crate::view::click::Click;
 use crate::view::glyph_check::{AllDrawn, GlyphCheck};
-use crate::view::hints::Hint;
 use crate::view::icons::{CALC_ICON, COMMAND_ICON, PIN_ICON, SEARCH_ICON};
-use crate::view::rows::{calc_text, memory_text, more_lines, window_title};
+use crate::view::rows::{calc_text, more_lines, window_title};
 use crate::view::sheet::Sheet;
 use crate::view::sheet::card::Card;
-use crate::view::sheet::card_action::CardAction;
 use crate::view::sheet::field::Field;
 use crate::view::sheet::item::Item;
 use crate::view::sheet::look::Look;
@@ -30,49 +29,14 @@ use crate::view::sheet::tile::Tile;
 use crate::view::sheet::trail::Trail;
 use alpheus_bar::layout::grid::hue::Hue;
 use alpheus_bar::layout::grid::style::Style;
-use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::layout::grid::tint::Tint;
 use alpheus_bar::layout::icons;
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_launcher_kit::processes::sig::Sig;
 use alpheus_launcher_kit::symbols;
-use alpheus_launcher_kit::symbols::row::Row;
-use alpheus_launcher_kit::symbols::set::Set;
-use alpheus_paint::glyphs::shaped_glyph::is_ignorable;
 use std::borrow::Cow;
 
-const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const FOCUS_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const RUN_HINTS: [Hint; 3] = [(&["⏎"], "Run"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-// Where Ctrl+Enter differs from Enter, the footer says how (choose/mod.rs, `secondary`).
-const DETACH_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "Detached"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const SHELL_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "In terminal"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const CALC_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Copy all"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const CALC_BARE_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Copy all"), (&["Esc"], "Close")];
-const OPEN_ACTIONS_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["→"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const WEB_HINTS: [Hint; 3] = [(&["⏎"], "Search"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const COPY_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const MODE_CLOSE_HINTS: [Hint; 2] = [(&["Tab"], "Mode"), (&["Esc"], "Close")];
-// The menus with no modes row.
-const CHOOSE_HINTS: [Hint; 2] = [(&["⏎"], "Choose"), (&["Esc"], "Cancel")];
-const SWITCH_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Next"), (&["Esc"], "Close")];
-/// With Quick Look on, Esc closes the preview first: it goes back to the list.
-const PREVIEW_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Back")];
-const OPEN_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const COPY_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
-const COPY_BARE_LIST_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Ctrl", "K"], "Actions"), (&["Esc"], "Close")];
-const COPY_BARE_HINTS: [Hint; 2] = [(&["⏎"], "Copy"), (&["Esc"], "Close")];
-const CLIP_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Pin"), (&["Del"], "Forget"), (&["Esc"], "Close")];
-const PROC_HINTS: [Hint; 3] = [(&["⏎"], "Quit"), (&["Ctrl", "⏎"], "Force kill"), (&["Esc"], "Close")];
-/// A force kill asked: Enter again does it, any other key cancels.
-const PROC_ASK_HINTS: [Hint; 2] = [(&["⏎"], "Force kill"), (&["Any key"], "Cancel")];
-const CLOSE_HINTS: [Hint; 1] = [(&["Esc"], "Close")];
 /// The glyph of an app's or a window's tile when no loaded face has its own.
 const FALLBACK: char = icons::GENERIC;
-/// The history mode's empty input line (a bare `"` in All lists everything instead).
-const CLIPBOARD_PLACEHOLDER: &str = "type to filter the clipboard history";
-/// The kill list's empty input line.
-const PROCESSES_PLACEHOLDER: &str = "type to filter the processes";
 
 /// Whether the launcher's panel draws `l`: every mode but the Tools menu, which has its own sheet.
 pub(in crate::view) fn drawn(l: &Launcher) -> bool {
@@ -161,166 +125,6 @@ pub(in crate::view) fn sheet<'a>(l: &'a Launcher, page: usize, glyphs: &mut dyn 
         (Some(recall), _) => files::recall_sheet(recall, s),
         (None, Some(list)) => files::action_sheet(l, list, s),
         (None, None) => s,
-    }
-}
-
-/// The All mode's empty field: each prefix that works, as configured, then the calculator, so the
-/// prefixes are found without reading the docs (docs/features/launcher.md, "What the box says").
-fn prefix_placeholder(l: &Launcher) -> String {
-    let p = &l.config.prefixes;
-    let items = [
-        l.config.search_enabled().then(|| "? web".to_string()),
-        Some(": symbols".to_string()),
-        (!p.tools.is_empty()).then(|| format!("{} tools", p.tools.trim_end())),
-        (!p.files.is_empty() && l.config.files.recent_files > 0).then(|| format!("{} files", p.files.trim_end())),
-        Some("$ shell".to_string()),
-        l.clipboard_claimed().then(|| "\" clipboard".to_string()),
-        Some(format!("{} commands", p.commands.trim_end())),
-        Some("2+2 maths".to_string()),
-    ];
-    items.into_iter().flatten().collect::<Vec<_>>().join(ITEM_SEPARATOR)
-}
-
-/// The footer's keys: what Enter does with the selected row, then the keys around it.
-pub(super) fn hints(l: &Launcher) -> &'static [Hint] {
-    let tabs = l.has_modes();
-    let copies = !l.config.copy.is_empty();
-    let source = l.selected_hit().map(|h| h.source);
-    // Ctrl+K lists what a file or a symbol can do, when it can do anything.
-    let listed = source.is_some_and(|s| !row_actions(l, s).is_empty());
-    match (l.mode, source) {
-        (_, Some(Source::File(_))) if listed && tabs && l.preview.as_ref().is_some_and(|p| p.on) => &PREVIEW_HINTS,
-        (_, Some(Source::File(_))) if listed && tabs => &OPEN_LIST_HINTS,
-        (_, Some(Source::Symbol(_))) if listed && copies => {
-            if tabs {
-                &COPY_LIST_HINTS
-            } else {
-                &COPY_BARE_LIST_HINTS
-            }
-        }
-        (Mode::Processes, _) if l.proc_question() => &PROC_ASK_HINTS,
-        (Mode::Processes, Some(_)) => &PROC_HINTS,
-        (_, Some(Source::Clip(_))) => &CLIP_HINTS,
-        (Mode::Script, Some(_)) => &CHOOSE_HINTS,
-        // Enter picks the text typed when no line matches.
-        (Mode::Script, None) if !l.query.is_empty() => &CHOOSE_HINTS,
-        (_, Some(Source::Window(_))) if l.is_switcher() => &SWITCH_HINTS,
-        (_, Some(Source::Window(_))) => &FOCUS_HINTS,
-        (Mode::Commands, Some(Source::Command(_) | Source::Shell)) => &DETACH_HINTS,
-        (_, Some(Source::Shell)) => &SHELL_HINTS,
-        (_, Some(Source::Command(_))) => &RUN_HINTS,
-        (_, Some(Source::Calc)) if copies => {
-            if tabs {
-                &CALC_HINTS
-            } else {
-                &CALC_BARE_HINTS
-            }
-        }
-        (_, Some(Source::Symbol(_))) if copies => {
-            if tabs {
-                &COPY_HINTS
-            } else {
-                &COPY_BARE_HINTS
-            }
-        }
-        (_, Some(Source::Search)) => &WEB_HINTS,
-        (_, Some(Source::App(i))) if tabs && has_actions(l, i) => &OPEN_ACTIONS_HINTS,
-        (_, Some(_)) if tabs => &OPEN_HINTS,
-        _ if tabs => &MODE_CLOSE_HINTS,
-        _ => &CLOSE_HINTS,
-    }
-}
-
-fn has_actions(l: &Launcher, app: usize) -> bool {
-    l.catalog.as_ref().and_then(|c| c.apps.get(app)).is_some_and(|e| !e.actions.is_empty())
-}
-
-/// What the empty list says: one line per mode, as the list view did; nothing under `--password`
-/// (there is no list to be empty).
-pub(super) fn empty(l: &Launcher) -> &'static str {
-    if l.password {
-        return "";
-    }
-    match l.mode {
-        _ if let Some((p, text)) = l.prefixed() => {
-            if text.is_empty() {
-                prefix::hint(p)
-            } else {
-                "no match"
-            }
-        }
-        Mode::All
-            if l.query.trim() == "\""
-                && let Some(off) = prefix::off_hint(l.clipboard) =>
-        {
-            off
-        }
-        Mode::Calc => "type an expression",
-        Mode::Clipboard if l.query.trim().is_empty() => prefix::hint(Prefix::Clipboard),
-        Mode::Processes if l.procs.is_empty() => "no process",
-        Mode::Files if l.recent.as_ref().is_some_and(Vec::is_empty) && l.query.trim().is_empty() => "no recent files · GTK apps list them",
-        Mode::Files if l.recent.is_none() => "scanning…",
-        _ if l.is_switcher() => "no window open",
-        _ if l.catalog.is_none() && !l.is_script() => "scanning…",
-        _ => "no match",
-    }
-}
-
-/// What a symbol row says it is.
-fn set_label(set: Set) -> &'static str {
-    match set {
-        Set::Emoji => "emoji",
-        Set::Unicode => "symbol",
-        Set::Nerd => "nerd font",
-    }
-}
-
-/// A symbol row: no tile, the symbol then the name in the language that matched (laid out so that
-/// the names of narrow and wide symbols start in one column), what it is, and for a Unicode symbol
-/// its code point in `note`. A symbol the fonts lack dims its name and shows its first code point
-/// whatever its set, then ` …` when it has more.
-fn symbol_item<'a>(
-    row: Row,
-    (note, name_style): (&mut Option<Cow<'a, str>>, &mut Style),
-    glyphs: &mut dyn GlyphCheck,
-) -> (Option<Tile>, Cow<'a, str>, Option<Cow<'a, str>>) {
-    let Some(l) = symbols::lookup::shown(row) else { return (None, Cow::Borrowed(""), None) };
-    let gap = if text_width(l.symbol) >= 2 { "  " } else { "   " };
-    let missing = !glyphs.has_glyphs(l.symbol);
-    if row.set != Set::Emoji || missing {
-        // Variation selectors, joiners and skin tones are not code points of their own to show.
-        let more = if l.symbol.chars().filter(|&c| !is_ignorable(c)).nth(1).is_some() { " …" } else { "" };
-        let code = l.symbol.chars().next().map_or(0, u32::from);
-        // A Nerd row names the icon set after its code point: the id's second segment (`nf-md-heart`).
-        let icon_set = if row.set == Set::Nerd { l.name.split('-').nth(1).map(|s| format!(" {s}")) } else { None };
-        *note = Some(Cow::Owned(format!("U+{code:04X}{more}{}", icon_set.unwrap_or_default())));
-    }
-    if missing {
-        *name_style = Style::MUTED;
-    }
-    (None, Cow::Owned(format!("{}{gap}{}", l.symbol, l.name)), Some(set_label(row.set).into()))
-}
-
-/// A kill-list row: the name over the pid and memory; the question, or the mark of a signal sent.
-fn proc_item<'a>(
-    l: &'a Launcher,
-    i: usize,
-    (note, name_style): (&mut Option<Cow<'a, str>>, &mut Style),
-) -> (Option<Tile>, Cow<'a, str>, Option<Cow<'a, str>>) {
-    match l.procs.get(i) {
-        Some(p) if l.proc_question_key() == Some((p.pid, p.start)) => {
-            *name_style = Style::WARN;
-            (None, Cow::Owned(format!("Force kill {}? Enter again", p.name)), None)
-        }
-        Some(p) => {
-            // A process that was sent a signal stays listed, dim, until the next read.
-            if let Some(sig) = l.proc_mark(p.pid) {
-                *name_style = Style::MUTED;
-                *note = Some(if sig == Sig::Kill { "killed" } else { "asked to quit" }.into());
-            }
-            (None, Cow::Borrowed(&p.name[..]), Some(Cow::Owned(format!("{} · {}", p.pid, memory_text(p.rss_kb)))))
-        }
-        None => (None, Cow::Borrowed(""), None),
     }
 }
 
@@ -415,121 +219,6 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
 /// What the `?`, `$` prefix's row was typed after it.
 fn typed(l: &Launcher) -> &str {
     l.prefixed().map_or("", |(_, t)| t)
-}
-
-fn muted(t: Cow<'_, str>) -> (Cow<'_, str>, Style) {
-    (t, Style::MUTED)
-}
-
-fn act(label: &'static str, keys: &[&'static str]) -> CardAction<'static> {
-    let key = |i: usize| keys.get(i).map(|k| Cow::Borrowed(*k));
-    CardAction { label: Cow::Borrowed(label), keys: [key(0), key(1), key(2)] }
-}
-
-/// The card of a clipboard history row, or of its Clear row.
-fn clip_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()> {
-    match source {
-        Source::Clip(i) => {
-            let clip = l.clips.get(i)?;
-            c.title = Cow::Borrowed("Clipboard");
-            c.description = Some(&clip.preview);
-            c.actions.push(act("Copy", &["⏎"]));
-            c.actions.push(act("Pin", &["Ctrl", "⏎"]));
-            c.actions.push(act("Forget", &["Del"]));
-        }
-        _ => {
-            c.title = Cow::Borrowed("Forget every copy");
-            c.lines.push(muted("pinned ones stay".into()));
-            c.actions.push(act("Clear", &["⏎"]));
-        }
-    }
-    Some(())
-}
-
-/// The card of a selected `App` source.
-fn app_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize) -> Option<()> {
-    let e = l.catalog.as_ref()?.apps.get(i)?;
-    c.tile = tile(icons::glyph(&e.id), source);
-    c.title = Cow::Borrowed(&e.name);
-    c.lines.extend(e.generic_name.as_deref().map(|g| muted(g.into())));
-    c.lines.extend(exec_program(&e.exec).map(|p| muted(format!("exec: {p}").into())));
-    c.description = e.comment.as_deref();
-    c.actions.push(act("Open", &["⏎"]));
-    c.picked = (!e.actions.is_empty()).then(|| l.card_action());
-    // Ctrl+Enter runs the first one (`Launcher::secondary`).
-    c.actions.extend(e.actions.iter().enumerate().map(|(k, a)| CardAction {
-        label: Cow::Borrowed(&a.name),
-        keys: [(k == 0).then_some(Cow::Borrowed("Ctrl")), (k == 0).then_some(Cow::Borrowed("⏎")), None],
-    }));
-    Some(())
-}
-
-/// The card of a selected `Window` source.
-fn window_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize) -> Option<()> {
-    let w = l.windows.get(i)?;
-    c.tile = tile(icons::glyph(&w.class), source);
-    c.title = Cow::Borrowed(window_title(w));
-    c.lines.push(muted(Cow::Borrowed(&w.class[..])));
-    c.lines.push(muted(format!("window · workspace {}", w.workspace).into()));
-    c.actions.push(act("Focus", &["⏎"]));
-    Some(())
-}
-
-/// The card of a selected `Command` source.
-fn command_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize) -> Option<()> {
-    let name = l.catalog.as_ref()?.commands.get(i)?;
-    c.tile = tile(COMMAND_ICON, source);
-    c.title = Cow::Borrowed(name);
-    let path = command_path(&l.path_dirs, name).map(|p| p.display().to_string()).unwrap_or_else(|| "command on $PATH".into());
-    c.lines.push(muted(path.into()));
-    c.actions.push(act("Run in terminal", &["⏎"]));
-    c.actions.push(act("Run in background", &["Ctrl", "⏎"]));
-    Some(())
-}
-
-/// The card of a selected `Calc` source.
-fn calc_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()> {
-    c.tile = tile(CALC_ICON, source);
-    c.title = Cow::Borrowed(l.query.trim());
-    if l.calc.is_some() {
-        c.lines.push((calc_text(l).into(), if matches!(l.calc, Some(Err(_))) { Style::ERROR } else { Style::NORMAL }));
-    }
-    if !l.config.copy.is_empty() {
-        c.actions.push(act("Copy", &["⏎"]));
-        c.actions.push(act("Copy expression", &["Ctrl", "⏎"]));
-    }
-    Some(())
-}
-
-/// The card of a selected `Tool` source.
-fn tool_card<'a>(l: &'a Launcher, c: &mut Card<'a>, i: usize) -> Option<()> {
-    let row = l.tool_rows().get(i)?;
-    c.title = Cow::Borrowed(&row.text);
-    if let ToolTrail::Category(cat) = &row.trail
-        && !cat.is_empty()
-    {
-        c.lines.push(muted(Cow::Borrowed(cat)));
-    }
-    // A binding is shown, never run, and a dim tool with no place to turn it on only says why: no
-    // key to tell.
-    let placeless = match row.id {
-        RowId::Entry(e) => l.tools().and_then(|t| t.catalog.entries.get(e)?.blocked.as_ref()).is_some_and(|b| b.tab().is_none()),
-        _ => false,
-    };
-    if !matches!(row.id, RowId::Bind(_)) && !placeless {
-        c.actions.push(act("Open", &["⏎"]));
-    }
-    Some(())
-}
-
-/// The card of a selected `Proc` source.
-fn proc_card<'a>(l: &'a Launcher, c: &mut Card<'a>, i: usize) -> Option<()> {
-    let p = l.procs.get(i)?;
-    c.title = Cow::Borrowed(&p.name);
-    c.lines.extend(Some(&p.cmdline).filter(|c| !c.is_empty()).map(|c| muted(Cow::Borrowed(&c[..]))));
-    c.actions.push(act("Quit", &["⏎"]));
-    c.actions.push(act("Force kill", &["Ctrl", "⏎"]));
-    Some(())
 }
 
 /// The card of the selected `source`: what it is, then what Enter and the other keys do with it.
