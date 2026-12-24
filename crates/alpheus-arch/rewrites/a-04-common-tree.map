@@ -4,6 +4,17 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `diagnostics/` (2026-12-24): `query.rs` is `query/` (`JournalQuery` in its `mod.rs`; `Scope`, `Priority` and `Preset` a
+# file each), the report's row types and `HostFacts` have their files under `report/`, and the parsers' tests are in
+# `diagnostics/tests/`, one folder deeper than the fixtures they include. An import of two names that now live in two
+# files is two statements: that pair comes first.
+[crates/alpheus-center/src/run/tests/]
+use crate::diagnostics::query::{JournalQuery, Preset}; => use crate::diagnostics::query::JournalQuery; use crate::diagnostics::query::preset::Preset;
+[crates/alpheus-common/src/diagnostics/tests/]
+"../../tests/fixtures/ => "../../../tests/fixtures/
+[]
+diagnostics::query::Preset => diagnostics::query::preset::Preset
+diagnostics::report::HostFacts => diagnostics::report::host::HostFacts
 # `config/` (2026-12-24): `power_menu.rs`, `retired.rs` and `toggle_state.rs` join the settings read from the user's files;
 # `config.toml`'s types are in `config/center/`, one file each, and the power menu's row in `power_menu/entry.rs`.
 [crates/alpheus-daemon/tests/]

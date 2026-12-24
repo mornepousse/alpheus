@@ -13,8 +13,6 @@ pub const CROWDED: &[(&str, usize)] = &[
     ("crates/alpheus-common/src/backends/network/wifi.rs", 1),
     ("crates/alpheus-common/src/backends/power.rs", 3),
     ("crates/alpheus-common/src/backends/sound.rs", 1),
-    ("crates/alpheus-common/src/diagnostics/query.rs", 2),
-    ("crates/alpheus-common/src/diagnostics/report/mod.rs", 1),
     ("crates/alpheus-common/src/displays/geometry.rs", 2),
     ("crates/alpheus-common/src/displays/mod.rs", 3),
     ("crates/alpheus-common/src/displays/profiles/mod.rs", 1),

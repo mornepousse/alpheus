@@ -17,7 +17,6 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-common/src/backends/settings.rs", 205),
     ("crates/alpheus-common/src/backends/shield.rs", 93),
     ("crates/alpheus-common/src/backends/sound.rs", 90),
-    ("crates/alpheus-common/src/diagnostics/query.rs", 112),
     ("crates/alpheus-common/src/displays/geometry.rs", 219),
     ("crates/alpheus-common/src/displays/mod.rs", 140),
     ("crates/alpheus-common/src/displays/wire.rs", 184),
