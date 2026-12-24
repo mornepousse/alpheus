@@ -1,9 +1,10 @@
 //! Tests of the locker lookup (`lockscreen/mod.rs`): a synthetic `/proc` tree in a temporary folder.
 //! Nothing here reads the real `/proc`.
 
-use super::*;
+use crate::poweroff::lockscreen::{is_locker, locker_running};
 use alpheus_base::testing::TempDir;
 use std::fs;
+use std::path::Path;
 
 const ME: u32 = 1000;
 

@@ -8,7 +8,7 @@
 use crate::features::settings::Applied;
 use crate::wayland::App;
 use alpheus_common::settings::keys::Key;
-use alpheus_timer::model::Lengths;
+use alpheus_timer::focus::Lengths;
 
 pub(super) fn apply(app: &mut App, key: &'static Key) -> Applied {
     match key.path {

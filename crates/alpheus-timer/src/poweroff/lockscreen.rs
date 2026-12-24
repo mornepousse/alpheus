@@ -59,6 +59,3 @@ pub fn locker_running(root: &Path, uid: u32) -> bool {
 fn zombie(status: &str) -> bool {
     status.lines().find_map(|l| l.strip_prefix("State:")).is_some_and(|v| v.trim_start().starts_with('Z'))
 }
-
-#[cfg(test)]
-mod tests;

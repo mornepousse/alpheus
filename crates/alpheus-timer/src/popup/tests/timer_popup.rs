@@ -2,39 +2,19 @@
 //! and the wheel, the length steps of the Timer row, and the rows drawn. No window: the rows are
 //! read back as text and as style letters.
 
-use super::*;
-use crate::model::{Run, Timer};
-use alpheus_bar::layout::icons::BREAK;
-
-/// The same lengths as the model's tests: 25 minutes of work, 5 and 15 of break, 4 rounds.
-const L: Lengths = Lengths { work: 25 * MINUTE_MS, short: 5 * MINUTE_MS, long: 15 * MINUTE_MS, rounds: 4 };
-/// The instant every test starts from (Unix milliseconds).
-const T0: u64 = 1_000_000_000;
-
-/// Nothing runs.
-fn idle() -> Timer {
-    Timer::Idle { done: false }
-}
-
-/// A running countdown ending at `end`.
-fn running_countdown(end: u64, total: u64) -> Timer {
-    Timer::Countdown { run: Run::Running(end), total }
-}
-
-/// A running Pomodoro phase with a minute left.
-fn running_pomodoro(phase: Phase, round: u8) -> Timer {
-    Timer::Pomodoro { run: Run::Running(T0 + 60_000), phase, round }
-}
-
-/// A stopwatch that started at the test's start time.
-fn stopwatch() -> Timer {
-    Timer::Stopwatch { run: Run::Running(T0) }
-}
-
-/// A paused countdown: a minute left of two.
-fn paused() -> Timer {
-    Timer::Countdown { run: Run::Paused(60_000), total: 120_000 }
-}
+use super::support::{L, T0, idle, paused, running_countdown, running_pomodoro, stopwatch};
+use crate::focus::change::Change;
+use crate::focus::phase::Phase;
+use crate::focus::run::Run;
+use crate::focus::timer::Timer;
+use crate::popup::item::{Item, items, items_with};
+use crate::popup::timer_action::TimerAction;
+use crate::popup::timer_popup::{FIRST_ITEM_ROW, TimerPopup, WIDTH};
+use alpheus_bar::layout::icons::{BREAK, STOP, STOPWATCH};
+use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY};
+use alpheus_bar::widgets::boxed::Boxed;
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::{DONE, TIMER};
 
 /// The popup's rows as plain text, trailing spaces removed.
 fn row_texts(b: &Boxed) -> Vec<String> {
@@ -44,26 +24,6 @@ fn row_texts(b: &Boxed) -> Vec<String> {
 /// The popup `p` drawn for timer `t` at the test's start time.
 fn rows(p: &TimerPopup, t: &Timer) -> Boxed {
     p.render(t, &L, T0)
-}
-
-#[test]
-fn the_items_follow_the_state() {
-    use Item::*;
-    assert_eq!(items(&idle()), [Countdown, Pomodoro, Stopwatch]);
-    assert_eq!(items(&Timer::Idle { done: true }), [Countdown, Pomodoro, Stopwatch]);
-    assert_eq!(items(&running_countdown(T0 + 1000, 1000)), [Pause, Add, Stop]);
-    assert_eq!(items(&paused()), [Resume, Add, Stop]);
-    assert_eq!(items(&running_pomodoro(Phase::Work, 1)), [Pause, Skip, Stop]);
-    assert_eq!(items(&stopwatch()), [Pause, Stop]);
-}
-
-#[test]
-fn step_minutes_steps_one_then_five() {
-    for (from, delta, to) in
-        [(1, -1, 1), (9, 1, 10), (10, 1, 15), (10, -1, 9), (15, -1, 10), (12, -1, 10), (12, 1, 15), (180, 1, 180), (9, 3, 20)]
-    {
-        assert_eq!(step_minutes(from, delta), to, "{from} {delta:+}");
-    }
 }
 
 #[test]

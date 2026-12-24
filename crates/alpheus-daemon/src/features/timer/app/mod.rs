@@ -31,13 +31,26 @@ use alpheus_common::paths;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_notify::notify::CloseReason;
 use alpheus_surface::deadline::DeadlineTimer;
-use alpheus_timer::model::popup::{TimerAction, TimerPopup};
-use alpheus_timer::model::shutdown::{self, Shutdown, ShutdownChoice, ShutdownStep};
-use alpheus_timer::model::steps::{
-    Dropped, LoadCtx, boot_time_secs, change_line, change_step, deferral_after, effects, end_line, hold_after, load, poweroff_end,
-    shutdown_refusal, shutdown_step, spawn_poweroff, spawn_sound, step, warning_waits,
-};
-use alpheus_timer::model::{Change, End, Lengths, Timer as Model, chip_with_shutdown, incoming, length_text, lockscreen};
+use alpheus_timer::focus::change::Change;
+use alpheus_timer::focus::chip::chip_with_shutdown;
+use alpheus_timer::focus::end::{End, incoming};
+use alpheus_timer::focus::lengths::Lengths;
+use alpheus_timer::focus::text::length_text;
+use alpheus_timer::focus::timer::Timer as Model;
+use alpheus_timer::popup::timer_action::TimerAction;
+use alpheus_timer::popup::timer_popup::TimerPopup;
+use alpheus_timer::poweroff::lockscreen;
+use alpheus_timer::poweroff::shutdown::{self, Shutdown};
+use alpheus_timer::poweroff::shutdown_choice::ShutdownChoice;
+use alpheus_timer::poweroff::shutdown_step::ShutdownStep;
+use alpheus_timer::steps::dropped::Dropped;
+use alpheus_timer::steps::due::{change_step, step};
+use alpheus_timer::steps::effects::{effects, spawn_sound};
+use alpheus_timer::steps::hold::hold_after;
+use alpheus_timer::steps::lines::{change_line, end_line};
+use alpheus_timer::steps::load_ctx::{LoadCtx, boot_time_secs};
+use alpheus_timer::steps::loaded::load;
+use alpheus_timer::steps::power_off::{deferral_after, poweroff_end, shutdown_refusal, shutdown_step, spawn_poweroff, warning_waits};
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use std::time::{Duration, Instant};

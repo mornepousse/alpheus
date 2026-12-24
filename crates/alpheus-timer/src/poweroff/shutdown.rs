@@ -9,9 +9,10 @@
 //! docs/decisions.md ("A scheduled shutdown always warns a minute before, even when its time has
 //! passed").
 
-use super::{MINUTE_MS, SAVED_AHEAD_MS, countdown_tick, num};
-use alpheus_bar::launch::shutdown::{SHUTDOWN_CANCEL, minutes_text};
-use alpheus_config::panels::timer_config::SHUTDOWN_DURATIONS;
+use crate::focus::saved::{SAVED_AHEAD_MS, num};
+use crate::focus::timer::MINUTE_MS;
+use crate::poweroff::shutdown_choice::ShutdownChoice;
+use alpheus_bar::launch::shutdown::minutes_text;
 use alpheus_sources::session::clamp::action;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use std::time::Duration;
@@ -19,6 +20,15 @@ use std::time::Duration;
 /// The warning comes this long before the end, and the power off is never sooner than this after
 /// a warning.
 pub const WARN_MS: u64 = MINUTE_MS;
+
+/// The slack the warning's bookkeeping allows: a deadline that fires this late, or a wall clock
+/// that moved this much against the monotonic one, is still the same warning.
+pub const STALE_MS: u64 = 5_000;
+
+/// How far the wall clock may run ahead of the monotonic one since a warning before it counts as a
+/// sleep: a second. A sleep of 3 s just before the end must not power the machine off the moment it
+/// wakes, so this is tighter than `STALE_MS`; a timer's jitter and a clock's slewing are far below it.
+pub const SLEEP_MS: u64 = 1_000;
 
 /// The shutdown scheduled: the moment the machine powers off, as a wall-clock time. A wall-clock
 /// end, never a monotonic one, so the time a laptop spends asleep counts.
@@ -29,15 +39,6 @@ pub struct Shutdown {
     /// at load by comparing this with the boot time: the state directory outlives a reboot.
     pub set: u64,
 }
-
-/// The slack the warning's bookkeeping allows: a deadline that fires this late, or a wall clock
-/// that moved this much against the monotonic one, is still the same warning.
-pub const STALE_MS: u64 = 5_000;
-
-/// How far the wall clock may run ahead of the monotonic one since a warning before it counts as a
-/// sleep: a second. A sleep of 3 s just before the end must not power the machine off the moment it
-/// wakes, so this is tighter than `STALE_MS`; a timer's jitter and a clock's slewing are far below it.
-pub const SLEEP_MS: u64 = 1_000;
 
 /// Whether the warning given at wall-clock time `warned` still counts at `now`.
 ///
@@ -54,21 +55,6 @@ pub fn warning_holds(s: &Shutdown, warned: Option<u64>, mono_elapsed: Duration, 
     }
     let mono_ms = u64::try_from(mono_elapsed.as_millis()).unwrap_or(u64::MAX);
     now - w <= mono_ms.saturating_add(SLEEP_MS)
-}
-
-/// What is due: the warning (given at `at`), or the power off.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ShutdownStep {
-    Warn { at: u64 },
-    PowerOff,
-}
-
-/// What the Tools menu, a verb or the popup asks of the shutdown.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ShutdownChoice {
-    Cancel,
-    /// Power off after this many milliseconds, replacing any shutdown pending.
-    After(u64),
 }
 
 /// The shutdown after `choice` at `now`.
@@ -121,52 +107,6 @@ impl Shutdown {
     }
 }
 
-/// The next moment the shutdown has a step, and the step due now.
-///
-/// Not warned: the warning is due from a minute before the end, and it is due at once, even when
-/// the end is long past (the caller then moves the end with `warned_at`). Warned: the power off is
-/// due from the end. Never a power off before the warning.
-pub fn next(s: &Shutdown, now: u64, warned: bool) -> (Option<u64>, Option<ShutdownStep>) {
-    if warned {
-        if now >= s.end {
-            return (None, Some(ShutdownStep::PowerOff));
-        }
-        return (Some(s.end), None);
-    }
-    let warn_at = s.end.saturating_sub(WARN_MS);
-    if now >= warn_at {
-        // The warning is due now. What comes after it is the end `warned_at` gives.
-        return (Some(s.warned_at(now).end), Some(ShutdownStep::Warn { at: now }));
-    }
-    (Some(warn_at), None)
-}
-
-/// How often the lock is looked at while the warning's minute runs: a lock that starts and ends
-/// inside the minute would otherwise go unseen, and the user would be powered off with a few
-/// seconds of warning at the end of it. Twelve looks a minute, only during that minute.
-pub const LOCK_SAMPLE_MS: u64 = 5_000;
-
-/// The next instant the wiring must look at the shutdown: a step, the chip's next minute, and, while
-/// the warning's minute runs, the next look at the lock. None once the power off is due (nothing
-/// left to wait for).
-pub fn wake(s: &Shutdown, now: u64, warned: bool) -> Option<u64> {
-    let (step, _) = next(s, now, warned);
-    // The chip's text changes when the time left falls to one minute fewer. Past the end there is
-    // nothing to show, and the step alone decides.
-    let tick = (now < s.end).then(|| countdown_tick(s.end, now, MINUTE_MS));
-    let sample = (warned && now < s.end).then(|| now.saturating_add(LOCK_SAMPLE_MS));
-    [step, tick, sample].into_iter().flatten().min()
-}
-
-/// What a chosen label asks for: the cancel (whatever time it carries) or a duration; None for any
-/// other text.
-pub fn choice_of(label: &str) -> Option<ShutdownChoice> {
-    if label.starts_with(SHUTDOWN_CANCEL) {
-        return Some(ShutdownChoice::Cancel);
-    }
-    SHUTDOWN_DURATIONS.iter().find(|(l, _)| *l == label).map(|(_, minutes)| ShutdownChoice::After(minutes * MINUTE_MS))
-}
-
 /// The notice that comes a minute before the power off: critical, so it stays until it is
 /// answered, with one action, which is the `default` one (a click on the notice): Cancel.
 pub fn warning() -> Incoming {
@@ -208,6 +148,3 @@ pub fn failure() -> Incoming {
         tag: Some("shutdown-failed".into()),
     }
 }
-
-#[cfg(test)]
-mod tests;

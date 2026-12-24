@@ -8,10 +8,17 @@
 //! See: docs/features/timer.md, and
 //! docs/decisions.md ("The popup lists what the state allows").
 
-use crate::model::{Change, Lengths, MINUTE_MS, Phase, Timer as Model, clock_text};
+use crate::focus::change::Change;
+use crate::focus::lengths::Lengths;
+use crate::focus::phase::Phase;
+use crate::focus::text::clock_text;
+use crate::focus::timer::{MINUTE_MS, Timer as Model};
+use crate::popup::item::{Item, item_face, items, items_with};
+use crate::popup::minutes::{MINUTES_MAX, step_minutes};
+use crate::popup::timer_action::TimerAction;
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
-use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT};
+use alpheus_bar::layout::segments::glyphs::PAUSE;
 use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_bar::widgets::list;
 use alpheus_bar::widgets::row::{self, Row};
@@ -22,86 +29,6 @@ use alpheus_vocab::vocab::{DONE, TIMER};
 pub const WIDTH: u16 = 26;
 /// Content row 0 is the status and row 1 a separator, so the actions start at row 2.
 pub const FIRST_ITEM_ROW: u16 = 2;
-use alpheus_bar::layout::icons::{PLUS, STOP};
-
-/// The longest countdown the popup's Timer row can be set to, in minutes (the shortest is 1).
-const MINUTES_MAX: u32 = 180;
-
-/// One action the popup can offer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Item {
-    Countdown,
-    Pomodoro,
-    Stopwatch,
-    Pause,
-    Resume,
-    Add,
-    Skip,
-    Stop,
-    /// Cancels the scheduled shutdown (the timer is not touched).
-    CancelShutdown,
-}
-
-/// The actions the state offers, top to bottom.
-///
-/// An idle timer offers the three ways to start one. A timer that runs or is paused offers
-/// Pause (when running) or Resume (when paused), then what only its kind has (Add 1 min for a
-/// countdown, Skip for a Pomodoro), then Stop.
-pub fn items(t: &Model) -> Vec<Item> {
-    items_with(t, false)
-}
-
-/// The actions the state offers, and a last row that cancels the scheduled shutdown while one is
-/// pending (`shutdown`).
-pub fn items_with(t: &Model, shutdown: bool) -> Vec<Item> {
-    let toggle = if t.running() { Item::Pause } else { Item::Resume };
-    let mut rows = match t {
-        Model::Idle { .. } => vec![Item::Countdown, Item::Pomodoro, Item::Stopwatch],
-        Model::Countdown { .. } => vec![toggle, Item::Add, Item::Stop],
-        Model::Pomodoro { .. } => vec![toggle, Item::Skip, Item::Stop],
-        Model::Stopwatch { .. } => vec![toggle, Item::Stop],
-    };
-    if shutdown {
-        rows.push(Item::CancelShutdown);
-    }
-    rows
-}
-
-/// The countdown row's length, in minutes, moved by `delta` steps (negative goes down). A step is
-/// one minute below 10 and five minutes from 10 up, within 1 to 180. From 12, up goes to 15 and
-/// down goes to 10: above 10 the steps land on multiples of five.
-pub fn step_minutes(m: u32, delta: i32) -> u32 {
-    let mut m = m.clamp(1, MINUTES_MAX);
-    for _ in 0..delta.unsigned_abs() {
-        let stepped = if delta > 0 { step_up(m) } else { step_down(m) };
-        m = stepped.clamp(1, MINUTES_MAX);
-    }
-    m
-}
-
-/// One step up: +1 below 10, else the next multiple of five.
-fn step_up(m: u32) -> u32 {
-    if m < 10 { m + 1 } else { (m / 5 + 1) * 5 }
-}
-
-/// One step down: -1 up to 10, else the multiple of five below.
-fn step_down(m: u32) -> u32 {
-    if m <= 10 { m - 1 } else { (m - 1) / 5 * 5 }
-}
-
-/// What a key, the pointer or the wheel asks of the wiring.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TimerAction {
-    /// Nothing happened.
-    Nothing,
-    /// Only what is shown changed (the selection, the length): draw the popup again.
-    Redraw,
-    Close,
-    /// Make this change to the timer.
-    Do(Change),
-    /// Cancel the scheduled shutdown.
-    CancelShutdown,
-}
 
 /// The open popup's own state: which action is selected and the length of the Timer row.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -273,21 +200,6 @@ impl TimerPopup {
     }
 }
 
-/// An action's glyph and label.
-fn item_face(item: Item) -> (char, &'static str) {
-    match item {
-        Item::Countdown => (TIMER, "Timer"),
-        Item::Pomodoro => (WORK, "Pomodoro"),
-        Item::Stopwatch => (STOPWATCH, "Stopwatch"),
-        Item::Pause => (PAUSE, "Pause"),
-        Item::Resume => (PLAY, "Resume"),
-        Item::Add => (PLUS, "Add 1 min"),
-        Item::Skip => (SKIP_NEXT, "Skip"),
-        Item::Stop => (STOP, "Stop"),
-        Item::CancelShutdown => (STOP, "Cancel shutdown"),
-    }
-}
-
 /// The status row: glyph, text, right-hand caption and style. Paused is all muted, done is warn.
 fn status_of(t: &Model, l: &Lengths, now: u64) -> (char, String, String, Style) {
     // The time left as a clock, rounded up to a whole second (a countdown that has 0.4 s left
@@ -311,6 +223,3 @@ fn status_of(t: &Model, l: &Lengths, now: u64) -> (char, String, String, Style) 
     // A paused timer shows the pause glyph and is muted (dim) all along the row.
     if t.paused_now() { (PAUSE, text, caption, Style::MUTED) } else { (mode_glyph, text, caption, Style::NORMAL) }
 }
-
-#[cfg(test)]
-mod tests;

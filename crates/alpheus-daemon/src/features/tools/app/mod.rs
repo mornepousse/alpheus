@@ -44,7 +44,7 @@ use alpheus_launcher::tools::nav::{Counts, Job, StateJob};
 use alpheus_launcher::tools::read::{self, JobEvent};
 use alpheus_launcher_kit::scan::ScanEnv;
 use alpheus_surface::deadline::DeadlineTimer;
-use alpheus_timer::model::ShutdownChoice;
+use alpheus_timer::poweroff::ShutdownChoice;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -670,7 +670,7 @@ impl App {
             self.wallpaper_apply(wallpaper, choice, true);
             return;
         }
-        let verb = match (b.action, alpheus_timer::model::choice_of(choice)) {
+        let verb = match (b.action, alpheus_timer::poweroff::choice_of(choice)) {
             (BuiltinAction::Shutdown, Some(ShutdownChoice::Cancel)) => TimerVerb::ShutdownCancel,
             (BuiltinAction::Shutdown, Some(ShutdownChoice::After(ms))) => {
                 // At most 3 h: far inside a u32 of seconds.

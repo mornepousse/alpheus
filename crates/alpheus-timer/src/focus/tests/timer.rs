@@ -2,24 +2,15 @@
 //! state file's line and the notification texts. No clock, no file, no daemon: each test passes
 //! the time it wants.
 
-use super::*;
-use alpheus_config::panels::timer_idle::TimerIdle;
-use alpheus_vocab::vocab::Urgency;
-
-/// Lengths used by every test: 25 minutes of work, 5 of short break, 15 of long break, 4 rounds.
-const L: Lengths = Lengths { work: 25 * MINUTE_MS, short: 5 * MINUTE_MS, long: 15 * MINUTE_MS, rounds: 4 };
-/// The instant every test starts from (Unix milliseconds); any time works, none is special.
-const T0: u64 = 1_000_000_000;
-
-/// A countdown of `total` milliseconds that is running and ends at `end`.
-fn running_countdown(end: u64, total: u64) -> Timer {
-    Timer::Countdown { run: Run::Running(end), total }
-}
-
-/// A Pomodoro phase that is running and ends at `end`.
-fn running_pomodoro(end: u64, phase: Phase, round: u8) -> Timer {
-    Timer::Pomodoro { run: Run::Running(end), phase, round }
-}
+use super::support::{L, T0, running_countdown, running_pomodoro, shutdown_in};
+use crate::focus::change::Change;
+use crate::focus::end::End;
+use crate::focus::lengths::Lengths;
+use crate::focus::phase::Phase;
+use crate::focus::run::Run;
+use crate::focus::saved::saved_pair;
+use crate::focus::timer::{MAX_MS, MINUTE_MS, SECOND_MS, Timer};
+use alpheus_config::panels::timer_config::TimerConfig;
 
 #[test]
 fn a_countdown_starts_pauses_resumes_takes_a_minute_and_stops() {
@@ -201,12 +192,6 @@ fn the_time_left_is_clamped_and_each_kind_has_its_word() {
 }
 
 #[test]
-fn lengths_come_from_the_config() {
-    let c = TimerConfig { work: 50, short_break: 10, long_break: 30, rounds: 3, ..Default::default() };
-    assert_eq!(Lengths::of(&c), Lengths { work: 50 * MINUTE_MS, short: 10 * MINUTE_MS, long: 30 * MINUTE_MS, rounds: 3 });
-}
-
-#[test]
 fn next_change_follows_the_chip_or_the_seconds() {
     let e = T0 + 1_500_000;
     let c = running_countdown(e, 1_500_000);
@@ -227,194 +212,6 @@ fn next_change_follows_the_chip_or_the_seconds() {
     assert_eq!(s.next_change(T0 + MAX_MS - 10, true), Some(T0 + MAX_MS));
     assert_eq!(s.next_change(T0 + MAX_MS + 1, true), Some(T0 + MAX_MS + 1));
     assert_eq!(running_pomodoro(e, Phase::Work, 1).next_change(T0, false), Some(e - 24 * MINUTE_MS));
-}
-
-/// What the chip shows at `now` (idle chip as a glyph): its glyph, text and look.
-fn chip_parts(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLook)> {
-    // The text is leaked into a static to keep the table below short.
-    t.chip(now, TimerIdle::Glyph).map(|c| (c.glyph, c.text.map(|s| &*Box::leak(s.into_boxed_str())), c.look))
-}
-
-#[test]
-fn the_chip_reads_minutes() {
-    let left = |ms: u64| running_countdown(T0 + ms, 4_000_000);
-    assert_eq!(chip_parts(left(1_500_000), T0), Some((TIMER, Some("25m"), ChipLook::Running)));
-    assert_eq!(chip_parts(left(1_440_001), T0), Some((TIMER, Some("25m"), ChipLook::Running)));
-    assert_eq!(chip_parts(left(1_440_000), T0), Some((TIMER, Some("24m"), ChipLook::Running)));
-    assert_eq!(chip_parts(left(1), T0), Some((TIMER, Some("1m"), ChipLook::Running)));
-    assert_eq!(chip_parts(left(3_900_000), T0), Some((TIMER, Some("1h05"), ChipLook::Running)));
-    assert_eq!(chip_parts(running_pomodoro(T0 + 900_000, Phase::ShortBreak, 1), T0), Some((BREAK, Some("15m"), ChipLook::Running)));
-    assert_eq!(chip_parts(running_pomodoro(T0 + 900_000, Phase::LongBreak, 4), T0), Some((BREAK, Some("15m"), ChipLook::Running)));
-    assert_eq!(chip_parts(running_pomodoro(T0 + 900_000, Phase::Work, 1), T0), Some((WORK, Some("15m"), ChipLook::Running)));
-    let sw = Timer::Stopwatch { run: Run::Running(T0) };
-    assert_eq!(chip_parts(sw, T0 + 59_999), Some((STOPWATCH, Some("0m"), ChipLook::Running)));
-    assert_eq!(chip_parts(sw, T0 + 720_000), Some((STOPWATCH, Some("12m"), ChipLook::Running)));
-    let p = Timer::Countdown { run: Run::Paused(1_440_000), total: 1_500_000 };
-    assert_eq!(chip_parts(p, T0), Some((PAUSE, Some("24m"), ChipLook::Paused)));
-    let ps = Timer::Stopwatch { run: Run::Paused(720_000) };
-    assert_eq!(chip_parts(ps, T0), Some((PAUSE, Some("12m"), ChipLook::Paused)));
-    let idle = Timer::Idle { done: false };
-    assert_eq!(idle.chip(T0, TimerIdle::Glyph), Some(TimerChip { glyph: TIMER, text: None, look: ChipLook::Idle }));
-    assert_eq!(idle.chip(T0, TimerIdle::Hidden), None);
-    let done = TimerChip { glyph: DONE, text: Some("done".into()), look: ChipLook::Done };
-    for i in [TimerIdle::Glyph, TimerIdle::Hidden] {
-        assert_eq!(Timer::Idle { done: true }.chip(T0, i), Some(done.clone()));
-    }
-    // Hidden only hides the idle chip.
-    assert!(left(60_000).chip(T0, TimerIdle::Hidden).is_some());
-}
-
-#[test]
-fn minutes_clock_and_length_texts_read_as_written() {
-    for (m, s) in [(0, "0m"), (59, "59m"), (60, "1h00"), (65, "1h05"), (1440, "24h00")] {
-        assert_eq!(minutes_text(m), s);
-    }
-    for (c, s) in [(0, "0:00"), (5, "0:05"), (1453, "24:13"), (3723, "1:02:03")] {
-        assert_eq!(clock_text(c), s);
-    }
-    for (ms, s) in [(1_500_000, "25 min"), (45_000, "45 s"), (90_000, "1 min 30 s")] {
-        assert_eq!(length_text(ms), s);
-    }
-}
-
-/// One timer of every kind, running and paused, for the state file's round trip.
-fn a_timer_in_every_state() -> Vec<Timer> {
-    use Phase::*;
-    let mut v = vec![
-        running_countdown(T0 + 1_500_000, 1_500_000),
-        Timer::Countdown { run: Run::Paused(1_440_000), total: 1_500_000 },
-        Timer::Stopwatch { run: Run::Running(T0 - 5_000) },
-        Timer::Stopwatch { run: Run::Paused(61_000) },
-    ];
-    for (phase, round) in [(Work, 1), (ShortBreak, 12), (LongBreak, 4)] {
-        v.push(running_pomodoro(T0 + 60_000, phase, round));
-        v.push(Timer::Pomodoro { run: Run::Paused(60_000), phase, round });
-    }
-    v
-}
-
-#[test]
-fn the_saved_line_round_trips() {
-    for t in a_timer_in_every_state() {
-        let line = t.saved().expect("saved");
-        assert!(!line.contains('\n'), "one line: {line}");
-        assert_eq!(Timer::parse_saved(&line, T0), Some(t), "{line}");
-        assert_eq!(Timer::parse_saved(&format!("{line}\n"), T0), Some(t), "with its newline");
-    }
-    assert_eq!(Timer::Idle { done: false }.saved(), None);
-    assert_eq!(Timer::Idle { done: true }.saved(), None);
-    assert_eq!(running_countdown(T0 + 5, 7).saved().as_deref(), Some(&*format!("countdown running {} 7", T0 + 5)));
-    assert_eq!(running_pomodoro(9, Phase::ShortBreak, 2).saved().as_deref(), Some("pomodoro running 9 short 2"));
-    assert_eq!(Timer::Stopwatch { run: Run::Paused(3) }.saved().as_deref(), Some("stopwatch paused 3"));
-}
-
-#[test]
-fn parse_saved_refuses_what_is_out_of_bounds() {
-    // 25 hours: the furthest a running end may be from now and still be believed.
-    let h25 = 25 * 3_600_000;
-    let bad = [
-        format!("countdown running {} 1000", T0 + h25 + 1),
-        "countdown paused 2000 1000".to_string(),
-        "countdown paused 999 999".to_string(),
-        format!("countdown running {} {}", T0 + 5, MAX_MS + 1),
-        "countdown paused 1000 1000 extra".to_string(),
-        "countdown paused 1000".to_string(),
-        "countdown sleeping 1000 1000".to_string(),
-        "pomodoro paused 1000 nap 1".to_string(),
-        format!("pomodoro running {} work 13", T0 + 1000),
-        format!("pomodoro running {} work 0", T0 + 1000),
-        format!("pomodoro running {} work", T0 + 1000),
-        format!("pomodoro running {} work 1", T0 + h25 + 1),
-        format!("pomodoro paused {} work 1", MAX_MS + 1),
-        format!("stopwatch paused {}", MAX_MS + 1),
-        "stopwatch running 5 extra".to_string(),
-        "".to_string(),
-        "done".to_string(),
-        "countdown running x 1000".to_string(),
-        "countdown running +5 1000".to_string(),
-        "countdown running -5 1000".to_string(),
-        "countdown running 99999999999999999999999 1000".to_string(),
-        "idle".to_string(),
-    ];
-    for b in bad {
-        assert_eq!(Timer::parse_saved(&b, T0), None, "{b}");
-    }
-    // A stopwatch started "in the future" (the clock stepped back) is clamped to now, not dropped.
-    for ahead in [T0 + 1, T0 + 3_600_000] {
-        assert_eq!(
-            Timer::parse_saved(&format!("stopwatch running {ahead}"), T0),
-            Some(Timer::Stopwatch { run: Run::Running(T0) }),
-            "{ahead}"
-        );
-    }
-    // The bounds themselves are accepted.
-    let good = [
-        format!("countdown running {} {}", T0 + h25, MAX_MS),
-        format!("countdown running {} 1000", T0 - 5_000),
-        format!("stopwatch running {T0}"),
-        format!("stopwatch paused {MAX_MS}"),
-        "countdown paused 1000 1000".to_string(),
-    ];
-    for g in good {
-        assert!(Timer::parse_saved(&g, T0).is_some(), "{g}");
-    }
-}
-
-#[test]
-fn the_notifications_say_what_ended() {
-    let n = |e| incoming(e, &L);
-    let same = |i: &Incoming| {
-        assert_eq!((i.urgency, i.tag.as_deref(), i.app_name.as_str()), (Urgency::Normal, Some("timer"), "alpheus"));
-        assert_eq!((i.expire_ms, i.replaces_id, i.category.as_deref()), (-1, 0, None));
-        assert!(i.actions.is_empty() && !i.transient && !i.resident);
-    };
-    let c = n(End::Countdown { total: 1_500_000 }).unwrap();
-    assert_eq!((c.summary.as_str(), c.body.as_str()), ("Timer done", "25 min"));
-    same(&c);
-    let w = n(End::WorkDone { next: Phase::ShortBreak }).unwrap();
-    assert_eq!((w.summary.as_str(), w.body.as_str()), ("Break time", "Short break \u{b7} 5 min"));
-    same(&w);
-    let w = n(End::WorkDone { next: Phase::LongBreak }).unwrap();
-    assert_eq!(w.body, "Long break \u{b7} 15 min");
-    let b = n(End::BreakDone { round: 2 }).unwrap();
-    assert_eq!((b.summary.as_str(), b.body.as_str()), ("Back to work", "Round 2 of 4 \u{b7} 25 min"));
-    same(&b);
-    let s = n(End::SetDone { rounds: 4 }).unwrap();
-    assert_eq!((s.summary.as_str(), s.body.as_str()), ("Pomodoro done", "4 rounds"));
-    same(&s);
-    assert_eq!(n(End::SetDone { rounds: 1 }).unwrap().body, "1 round");
-    assert_eq!(n(End::StopwatchCap), None);
-}
-
-/// The shutdown chip's own time: ends `minutes` from `T0`.
-fn shutdown_in(minutes: u64) -> Shutdown {
-    Shutdown { end: T0 + minutes * MINUTE_MS, set: T0 }
-}
-
-#[test]
-fn the_chip_shows_the_shutdown_before_the_timer() {
-    let s = shutdown_in(80);
-    let c = running_countdown(T0 + 25 * MINUTE_MS, 30 * MINUTE_MS).chip(T0, TimerIdle::Glyph);
-    let both = chip_with_shutdown(c, Some(&s), T0).expect("a chip");
-    assert_eq!(format!("{} {}", both.glyph, both.text.as_deref().unwrap_or("")), format!("\u{23fb} 1h20 \u{b7} {TIMER} 25m"));
-    assert_eq!(both.look, ChipLook::Running);
-    // An idle timer adds nothing: the shutdown alone.
-    let idle = Timer::Idle { done: false }.chip(T0, TimerIdle::Glyph);
-    let alone = chip_with_shutdown(idle, Some(&s), T0).expect("a chip");
-    assert_eq!((alone.glyph, alone.text.as_deref()), ('\u{23fb}', Some("1h20")));
-    // Even a hidden idle chip shows a pending shutdown.
-    assert!(chip_with_shutdown(None, Some(&s), T0).is_some());
-    // A paused timer keeps its pause glyph in the second part.
-    let p = Timer::Countdown { run: Run::Paused(60_000), total: 120_000 }.chip(T0, TimerIdle::Glyph);
-    assert_eq!(chip_with_shutdown(p, Some(&s), T0).and_then(|c| c.text).as_deref(), Some(&*format!("1h20 \u{b7} {PAUSE} 1m")));
-    // No shutdown: the timer's chip as it was.
-    let c = running_countdown(T0 + 25 * MINUTE_MS, 30 * MINUTE_MS).chip(T0, TimerIdle::Glyph);
-    assert_eq!(chip_with_shutdown(c.clone(), None, T0), c);
-    // The warn colour only in the last minute.
-    let late = chip_with_shutdown(None, Some(&s), s.end - 30_000).expect("a chip");
-    assert_eq!(late.look, ChipLook::Warn);
-    let early = chip_with_shutdown(None, Some(&s), s.end - 61_000).expect("a chip");
-    assert_eq!(early.look, ChipLook::Running);
 }
 
 #[test]
@@ -442,49 +239,6 @@ fn a_timer_change_never_touches_the_shutdown() {
     let running = running_countdown(T0 + 60_000, 60_000);
     let text = saved_pair(&running, None).expect("saved");
     assert_eq!(Timer::parse_pair(&text, T0), Some((running, None)));
-}
-
-#[test]
-fn the_state_file_round_trips_both() {
-    let s = shutdown_in(80);
-    for t in a_timer_in_every_state() {
-        let text = saved_pair(&t, Some(&s)).expect("saved");
-        assert_eq!(text.lines().count(), 2, "{text}");
-        assert_eq!(Timer::parse_pair(&text, T0), Some((t, Some(s))), "{text}");
-        assert_eq!(Timer::parse_pair(&format!("{text}\n"), T0), Some((t, Some(s))), "with its newline");
-        // The shutdown first reads the same.
-        let swapped: Vec<&str> = text.lines().rev().collect();
-        assert_eq!(Timer::parse_pair(&swapped.join("\n"), T0), Some((t, Some(s))));
-    }
-    let idle = Timer::Idle { done: false };
-    assert_eq!(saved_pair(&idle, Some(&s)), Some(s.saved()), "the shutdown alone");
-    assert_eq!(Timer::parse_pair(&s.saved(), T0), Some((idle, Some(s))));
-    assert_eq!(saved_pair(&idle, None), None, "nothing to keep: the file goes");
-    assert_eq!(saved_pair(&Timer::Idle { done: true }, None), None);
-}
-
-#[test]
-fn an_old_state_file_loads_without_a_shutdown() {
-    for t in a_timer_in_every_state() {
-        let line = t.saved().expect("saved");
-        assert_eq!(Timer::parse_pair(&line, T0), Some((t, None)), "{line}");
-    }
-}
-
-#[test]
-fn a_hostile_pair_is_refused_whole() {
-    let line = running_countdown(T0 + 5, 7).saved().expect("saved");
-    for bad in [
-        String::new(),
-        "shutdown".to_string(),
-        format!("{line}\n{line}"),
-        format!("shutdown {T0}\nshutdown {T0}"),
-        format!("{line}\nshutdown x"),
-        format!("{line}\nshutdown {T0}\n{line}"),
-        format!("{line}\nrubbish"),
-    ] {
-        assert_eq!(Timer::parse_pair(&bad, T0), None, "{bad:?}");
-    }
 }
 
 #[test]
