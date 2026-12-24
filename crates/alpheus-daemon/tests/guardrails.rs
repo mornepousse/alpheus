@@ -14,6 +14,8 @@
 mod code;
 #[path = "support/dbus_lists.rs"]
 mod dbus_lists;
+#[path = "support/osd_lists.rs"]
+mod osd_lists;
 #[path = "support/quick_lists.rs"]
 mod quick_lists;
 #[path = "support/thread_lists.rs"]
@@ -23,6 +25,7 @@ use code::{
     without_comments,
 };
 use dbus_lists::DBUS_FILES;
+use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 
@@ -2324,16 +2327,6 @@ fn the_notification_server_has_no_panicking_path() {
     let end = bus.find("pub fn session_address").expect("the builders end before session_address");
     assert!(!panics(&bus[start..end]), "a panicking call in bus.rs's notification builders");
 }
-
-/// The OSD's three files, each checked by the guardrails below; every entry must name a file
-/// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const OSD_FILES: &[&str] = &[
-    "alpheus-status/osd/mod.rs",
-    "features/osd/mod.rs",
-    "features/osd/app/mod.rs",
-    "features/osd/app/surface.rs",
-    "alpheus-sources/backlight.rs",
-];
 
 /// The OSD reads sysfs and shows, nothing else. Its three files
 /// write no file, create nothing, change no permission, make no raw system call (no `libc::`, no
