@@ -17,6 +17,9 @@ use code::{both_bodies, call_texts, function_body, panicking_index, production_c
 #[path = "support/files.rs"]
 mod files;
 use files::{assert_listed, assert_moved_listed};
+#[path = "support/launcher_lists.rs"]
+mod launcher_lists;
+use launcher_lists::PREVIEW_PURE;
 
 /// The text of one production file, by its name: its path under the daemon's `src/`, or
 /// `<crate>/<path under its src/>` for a file of a moved crate (`alpheus-launcher-kit/calc/mod.rs`).
@@ -184,10 +187,10 @@ fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
         "alpheus-launcher-kit/files/xbel.rs",
         "alpheus-launcher-kit/files/mounts.rs",
         "alpheus-launcher-kit/files/md5.rs",
-        "alpheus-launcher/files/preview/mod.rs",
+        "alpheus-launcher/files/preview/loader.rs",
         "alpheus-launcher/queries/mod.rs",
     ];
-    for name in list {
+    for name in list.into_iter().chain(PREVIEW_PURE.iter().copied()) {
         let production = production_code(&file(name));
         for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
@@ -687,7 +690,7 @@ fn the_draw_is_skipped_only_when_the_rows_and_the_thumbnail_are_unchanged() {
 /// after the running flag was taken, and nothing else in the launcher's folder starts a thread.
 #[test]
 fn the_preview_loader_starts_only_behind_its_running_flag() {
-    let prod = production_code_without_comments(&file("alpheus-launcher/files/preview/mod.rs"));
+    let prod = production_code_without_comments(&file("alpheus-launcher/files/preview/loader.rs"));
     let body = function_body(&prod, "fn spawn_with(");
     let flag = body.find("LOADER_RUNNING.swap(true").expect("the flag is taken first");
     let spawn = body.find("thread::Builder").expect("the loader is spawned here");
@@ -700,7 +703,7 @@ fn the_preview_loader_starts_only_behind_its_running_flag() {
         if !files::is_of(&name, "features/launcher") {
             continue;
         }
-        if name == "alpheus-launcher/files/preview/mod.rs" || files::is_test_file(&p) {
+        if name == "alpheus-launcher/files/preview/loader.rs" || files::is_test_file(&p) {
             continue;
         }
         let code = production_code(&text);
