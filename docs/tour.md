@@ -77,7 +77,7 @@ The result is a `PowerState`, stored in `SystemState::battery`.
 
 ## 4. Publish only if something changed
 
-`publish_if_changed` (`crates/alpheus-sources-dbus/src/session/connected.rs`) compares the new
+`publish_if_changed` (`crates/alpheus-sources-dbus/src/session/publish_gate.rs`) compares the new
 `SystemState` with the last one published and
 calls `publish` only when they differ. A signal that leaves the battery as it was (UPower sends a
 few) stops here: the loop is never woken. 54 % to 53 % differs, so it goes on. `publish` is the
