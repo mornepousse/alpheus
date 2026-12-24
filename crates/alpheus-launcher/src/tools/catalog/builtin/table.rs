@@ -2,7 +2,7 @@
 
 use crate::tools::catalog::builtin::builtin_action::BuiltinAction;
 use crate::tools::catalog::builtin::{Builtin, b};
-use alpheus_common::diagnostics::query::Preset;
+use alpheus_common::diagnostics::query::preset::Preset;
 use alpheus_common::launcher_ipc::{CaptureVerb, PopupVerb, QuickVerb};
 use alpheus_config::panels::toggle::Toggle;
 

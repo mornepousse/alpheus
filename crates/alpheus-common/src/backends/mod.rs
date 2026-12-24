@@ -197,8 +197,11 @@ impl Backends {
         b.kbd = Arc::new(SysKbd::new(exec.clone(), runtime_dir.join("no-leds"), true));
         b.airplane = Arc::new(SysAirplane::new(exec.clone(), runtime_dir.join("no-rfkill"), true));
         b.notifications = Arc::new(DaemonDnd::new(runtime_dir.join("no-state"), crate::launcher_ipc::socket_path(&runtime_dir)));
-        b.diagnostics =
-            Arc::new(SystemdTools::for_tests(exec, vec![runtime_dir.join("no-journal")], crate::diagnostics::report::HostFacts::default()));
+        b.diagnostics = Arc::new(SystemdTools::for_tests(
+            exec,
+            vec![runtime_dir.join("no-journal")],
+            crate::diagnostics::report::host::HostFacts::default(),
+        ));
         b
     }
 }

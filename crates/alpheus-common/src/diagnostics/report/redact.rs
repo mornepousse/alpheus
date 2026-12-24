@@ -11,6 +11,10 @@ pub(super) const MIN_NAME: usize = 3;
 const COMMON_DIRS: [&str; 18] =
     ["dev", "run", "etc", "usr", "var", "bin", "sbin", "sys", "proc", "tmp", "opt", "srv", "mnt", "lib", "boot", "home", "nix", "root"];
 
+/// Last labels of a systemd unit name.
+const UNIT_SUFFIXES: [&str; 11] =
+    ["service", "socket", "mount", "timer", "target", "device", "scope", "slice", "path", "swap", "automount"];
+
 /// What is replaced, and by what: exact strings first (the longest first), then the shapes.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Redactions {
@@ -433,10 +437,6 @@ fn ipv6(s: &[char]) -> Option<usize> {
                 && (tail.is_some() || non_empty.iter().any(|g| g.len() >= 3))));
     ok.then_some(n)
 }
-
-/// Last labels of a systemd unit name.
-const UNIT_SUFFIXES: [&str; 11] =
-    ["service", "socket", "mount", "timer", "target", "device", "scope", "slice", "path", "swap", "automount"];
 
 fn redact_emails(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();

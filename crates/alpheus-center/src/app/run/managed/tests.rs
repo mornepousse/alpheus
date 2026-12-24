@@ -1,6 +1,6 @@
 use super::*;
 use crate::app::testing::ready_app;
-use crate::diagnostics::query::Preset;
+use crate::diagnostics::query::preset::Preset;
 use crate::run::tools::hand_over::open;
 use crate::run::tools::launcher::Launcher;
 use crate::run::tools::screen::Screen;

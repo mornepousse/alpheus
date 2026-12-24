@@ -16,8 +16,14 @@ use crate::diagnostics::crashes::{self, Crash};
 use crate::diagnostics::env;
 use crate::diagnostics::journal::{self, Entry};
 use crate::diagnostics::names::valid_unit;
-use crate::diagnostics::query::{JournalQuery, Scope, journal_args};
-use crate::diagnostics::report::{self, HostFacts, ReportCrash, ReportError, ReportInputs, ReportLoop, ReportUnit};
+use crate::diagnostics::query::scope::Scope;
+use crate::diagnostics::query::{JournalQuery, journal_args};
+use crate::diagnostics::report::crash::ReportCrash;
+use crate::diagnostics::report::error::ReportError;
+use crate::diagnostics::report::host::HostFacts;
+use crate::diagnostics::report::restart_loop::ReportLoop;
+use crate::diagnostics::report::unit::ReportUnit;
+use crate::diagnostics::report::{self, ReportInputs};
 use crate::diagnostics::show::{self, Restarts};
 use crate::diagnostics::units::{self, FailedUnit};
 use crate::exec::{CaptureEnd, CaptureLimits, ExecError, Executor, MAX_INPUT};
@@ -276,7 +282,7 @@ impl Diagnostics for SystemdTools {
         let systemd = self.systemd_version().ok().map(|l| l.strip_prefix("systemd ").unwrap_or(&l).to_string()).unwrap_or_default();
         let now = crate::local_time::unix_secs();
         let inputs = ReportInputs {
-            when: report::utc_stamp(now),
+            when: report::utc::utc_stamp(now),
             alpheus: env!("CARGO_PKG_VERSION").to_string(),
             systemd,
             kernel: facts.kernel.clone(),
@@ -290,7 +296,7 @@ impl Diagnostics for SystemdTools {
             crashes: crashes.map(|v| {
                 v.into_iter()
                     .map(|c| ReportCrash {
-                        time: report::utc_month_day(c.time_us / 1_000_000),
+                        time: report::utc::utc_month_day(c.time_us / 1_000_000),
                         exe: c.exe_name,
                         signal: crashes::signal_name(c.signal).to_string(),
                     })
@@ -299,7 +305,7 @@ impl Diagnostics for SystemdTools {
             errors: errors.map(|r| {
                 r.entries
                     .into_iter()
-                    .map(|e| ReportError { time: report::utc_clock(e.time_us / 1_000_000), ident: e.ident, message: e.message })
+                    .map(|e| ReportError { time: report::utc::utc_clock(e.time_us / 1_000_000), ident: e.ident, message: e.message })
                     .collect()
             }),
         };
@@ -394,7 +400,7 @@ impl DaemonPoke for SocketPoke {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diagnostics::query::Preset;
+    use crate::diagnostics::query::preset::Preset;
     use crate::exec::Captured;
     use crate::exec::fake::FakeExecutor;
 
@@ -598,7 +604,7 @@ mod tests {
 
     #[test]
     fn the_report_is_built_from_the_reads_and_redacted() {
-        use crate::diagnostics::report::HostFacts;
+        use crate::diagnostics::report::host::HostFacts;
         let (f, t) = tools();
         let facts = HostFacts {
             kernel: "6.18.2".into(),

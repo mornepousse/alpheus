@@ -565,7 +565,7 @@ fn the_usb_events_run_the_fixed_script_in_the_held_terminal() {
 
 #[test]
 fn a_preset_asks_the_managed_window_even_with_open_tab_set() {
-    use alpheus_common::diagnostics::query::Preset;
+    use alpheus_common::diagnostics::query::preset::Preset;
     let bin = Bin::new("preset", &["alpheus"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();

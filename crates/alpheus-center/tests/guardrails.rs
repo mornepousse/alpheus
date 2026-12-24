@@ -58,7 +58,9 @@ fn systemctl_line_is_allowed(line: &str) -> bool {
 /// The diagnostics backend's reads and actions, all of them, on the fake executor.
 fn exercise_diagnostics(b: &Backends) {
     use alpheus_center::backends::UnitAction;
-    use alpheus_center::diagnostics::query::{JournalQuery, Preset, Scope};
+    use alpheus_center::diagnostics::query::JournalQuery;
+    use alpheus_center::diagnostics::query::preset::Preset;
+    use alpheus_center::diagnostics::query::scope::Scope;
     for scope in [Scope::System, Scope::User] {
         let _ = b.diagnostics.failed(scope);
         let _ = b.diagnostics.restarts(scope, 3);

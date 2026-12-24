@@ -21,7 +21,7 @@ use super::App;
 use super::diagnostics::DiagItem;
 use crate::backends::{Backends, Displays, SessionCommands};
 use crate::config::center::Config;
-use crate::diagnostics::query::Preset;
+use crate::diagnostics::query::preset::Preset;
 use crate::displays::profiles;
 use crate::exec::SystemExecutor;
 use crate::input::keymap::Keymap;
@@ -437,7 +437,7 @@ mod tests {
 
     #[test]
     fn parse_options_accepts_a_preset_with_the_diagnostics_tab() {
-        use crate::diagnostics::query::Preset;
+        use crate::diagnostics::query::preset::Preset;
         let want = Ok(opts(Tab::Diagnostics, Some(Preset::Usb)));
         assert_eq!(parse_options(&args(&["--tab", "diagnostics", "--preset", "usb"])), want);
         assert_eq!(parse_options(&args(&["--preset=usb", "--tab=diag"])), want, "the order does not matter");
@@ -473,7 +473,7 @@ mod tests {
 
     #[test]
     fn a_preset_opens_its_journal_on_the_diagnostics_tab() {
-        use crate::diagnostics::query::Preset;
+        use crate::diagnostics::query::preset::Preset;
         let dir = alpheus_common::temp_path::TempPath::new("run-preset");
         let mut a = build_app(&dir, Tab::Diagnostics, Instant::now());
         open_preset(&mut a, Preset::OutOfMemory);

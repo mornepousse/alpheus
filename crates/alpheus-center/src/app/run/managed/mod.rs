@@ -14,7 +14,7 @@
 use super::{Flow, Front};
 use crate::app::App;
 use crate::backends::Displays;
-use crate::diagnostics::query::Preset;
+use crate::diagnostics::query::preset::Preset;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::intent::external::External;

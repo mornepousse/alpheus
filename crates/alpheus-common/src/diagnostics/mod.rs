@@ -21,3 +21,6 @@ pub mod query;
 pub mod report;
 pub mod show;
 pub mod units;
+
+#[cfg(test)]
+mod tests;

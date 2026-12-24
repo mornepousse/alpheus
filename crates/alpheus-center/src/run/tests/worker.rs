@@ -2,7 +2,7 @@
 //! is merged, and that the spawned thread answers every request. Fake backends, no real tool.
 
 use crate::backends::{BackendError, Backends, DndState, NodeRef, PokeAnswer, PowerAction, UnitAction};
-use crate::diagnostics::query::Scope;
+use crate::diagnostics::query::scope::Scope;
 use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
 use crate::exec::fake::FakeExecutor;
@@ -254,7 +254,8 @@ fn a_repeated_diag_read_is_made_once_and_the_order_is_kept() {
 
 #[test]
 fn a_newer_journal_read_replaces_a_queued_one() {
-    use crate::diagnostics::query::{JournalQuery, Preset};
+    use crate::diagnostics::query::JournalQuery;
+    use crate::diagnostics::query::preset::Preset;
     let q = |preset, n| Request::Diag(DiagRead::Journal(JournalQuery::new(preset, n)));
     let (r, dropped) =
         coalesce(vec![q(Preset::Live, 100), Request::Diag(DiagRead::Crashes), q(Preset::ErrorsThisBoot, 200), q(Preset::Live, 300)]);

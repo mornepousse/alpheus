@@ -130,7 +130,7 @@ pub fn diag_app(problems: bool) -> App {
     use crate::app::diagnostics::{CompositorHealth, HealthRead, WaylandHealth};
     use crate::backends::PokeAnswer;
     use crate::diagnostics::crashes::Crash;
-    use crate::diagnostics::query::Scope;
+    use crate::diagnostics::query::scope::Scope;
     use crate::diagnostics::show::Restarts;
     use crate::diagnostics::units::FailedUnit;
     use crate::run::worker::diag_read::DiagRead;

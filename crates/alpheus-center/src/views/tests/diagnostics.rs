@@ -6,7 +6,7 @@ use crate::app::App;
 use crate::app::diagnostics::{DiagItem, View};
 use crate::app::testing::{diag_app, ready_app};
 use crate::backends::UnitAction;
-use crate::diagnostics::query::Scope;
+use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::units::FailedUnit;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;

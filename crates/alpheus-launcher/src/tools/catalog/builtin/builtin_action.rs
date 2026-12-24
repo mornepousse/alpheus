@@ -1,6 +1,6 @@
 //! `BuiltinAction`, what a built-in tool does.
 
-use alpheus_common::diagnostics::query::Preset;
+use alpheus_common::diagnostics::query::preset::Preset;
 use alpheus_common::launcher_ipc::{CaptureVerb, PopupVerb, QuickVerb};
 use alpheus_config::panels::toggle::Toggle;
 

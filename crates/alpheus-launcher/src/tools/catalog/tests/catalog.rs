@@ -659,7 +659,7 @@ fn an_empty_usb_reset_hides_it() {
 
 #[test]
 fn every_preset_has_a_builtin_and_a_slug_that_round_trips() {
-    use alpheus_common::diagnostics::query::Preset;
+    use alpheus_common::diagnostics::query::preset::Preset;
     for p in Preset::ALL {
         assert_eq!(Preset::from_slug(p.slug()), Some(p));
         let id = format!("diag.preset.{}", p.slug());

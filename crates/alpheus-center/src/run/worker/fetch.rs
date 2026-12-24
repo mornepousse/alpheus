@@ -2,7 +2,7 @@
 
 use crate::app::diagnostics::health;
 use crate::backends::{BResult, BackendError, Backends};
-use crate::diagnostics::query::Scope;
+use crate::diagnostics::query::scope::Scope;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
 use crate::run::worker::domain::Domain;

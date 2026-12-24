@@ -26,7 +26,9 @@ use crate::backends::{BResult, BackendError, CheckResult, PokeAnswer, UnitAction
 use crate::config::center::check::Check;
 use crate::diagnostics::crashes::Crash;
 use crate::diagnostics::names::valid_unit;
-use crate::diagnostics::query::{JournalQuery, Preset, Scope};
+use crate::diagnostics::query::JournalQuery;
+use crate::diagnostics::query::preset::Preset;
+use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
 use crate::run::worker::diag_read::DiagRead;

@@ -9,7 +9,7 @@ use crate::app::Panel;
 use crate::app::SaveDialog;
 use crate::app::settings;
 use crate::backends::UnitAction;
-use crate::diagnostics::query::Scope;
+use crate::diagnostics::query::scope::Scope;
 use crate::state::overlay::confirm::Confirm;
 use crate::state::overlay::palette::Palette;
 
