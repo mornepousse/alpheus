@@ -220,7 +220,8 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 - `alpheus-timer` (1500): tidied; its map is to write (`MAPPED`).
 - `alpheus-displays` (1000): tidied; its map is to write (`MAPPED`).
 - `alpheus-polkit` (800): tidied; its map is to write (`MAPPED`).
-- `alpheus-vocab` (500), `alpheus` (200): to do.
+- `alpheus-vocab` (500): to do.
+- `alpheus` (200): tidied; its map is to write (`MAPPED`).
 - `alpheus-keyring-prompt` (1800): tidied; its map is to write (`MAPPED`).
 - `alpheus-polkit-prompt` (900): tidied; its map is to write (`MAPPED`).
 - `alpheus-pinentry` (900): tidied; its map is to write (`MAPPED`).
