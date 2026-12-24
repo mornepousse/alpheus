@@ -2743,11 +2743,11 @@ Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_ne
 
 ### The data-control device has one owner
 
-The clipboard history needs the compositor's data-control device, and a seat takes one. It lives in `features/clipboard/device/mod.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `features/clipboard/control.rs` is still the only file that names the protocol. The device exists only while the history asks for it (`[clipboard] enabled`); with the history off nothing is bound, nothing is stored and nothing is read on a selection change. The wlr protocol is always asked at version 1, and the primary selection is never read.
+The clipboard history needs the compositor's data-control device, and a seat takes one. It lives in `features/clipboard/device.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `features/clipboard/control.rs` is still the only file that names the protocol. The device exists only while the history asks for it (`[clipboard] enabled`); with the history off nothing is bound, nothing is stored and nothing is read on a selection change. The wlr protocol is always asked at version 1, and the primary selection is never read.
 
 Why one owner: one device per seat, one place naming the protocol, and the history's privacy rules (the sensitive hint, the own marker, the password quiet window, the 256 KiB cap) stay in one place. Voice was the device's second asker until it was removed; the owner stays as it is.
 
-Date: 2026-12-15 · Source: tests `clipboard_off_drops_clipboard_app_and_its_history` and `clipboard_on_binds_the_clipboard_protocol_with_an_empty_history` (`features/clipboard/device/tests.rs`)
+Date: 2026-12-15 · Source: tests `clipboard_off_drops_clipboard_app_and_its_history` and `clipboard_on_binds_the_clipboard_protocol_with_an_empty_history` (`features/clipboard/tests/device.rs`)
 
 ### A picked symbol is recorded in the history
 

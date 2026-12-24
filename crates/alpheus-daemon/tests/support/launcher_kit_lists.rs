@@ -16,7 +16,7 @@ pub const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &[
     "alpheus-launcher-kit/clipboard/offer/step.rs",
     "alpheus-launcher-kit/clipboard/offer/verdict.rs",
     "features/clipboard/control.rs",
-    "features/clipboard/device/mod.rs",
+    "features/clipboard/device.rs",
     "features/clipboard/mod.rs",
     "alpheus-launcher-kit/clipboard/mod.rs",
 ];

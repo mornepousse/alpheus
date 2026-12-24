@@ -1,6 +1,8 @@
 //! The tests of the data-control device's owner.
 
-use super::*;
+use crate::features::clipboard::device::{ClipMove, clipboard_move, read_deadline, refinish};
+use alpheus_launcher_kit::clipboard::offer::READ_DEADLINE;
+use std::time::Instant;
 
 #[test]
 fn a_finished_device_is_remade_once_until_a_seat_event() {

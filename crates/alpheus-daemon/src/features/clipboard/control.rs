@@ -52,6 +52,13 @@ struct Announced {
     own: bool,
 }
 
+pub(crate) const EXT_NAME: &str = "ext-data-control-v1";
+
+/// A wlr manager that cannot be destroyed (version 1 has no destructor), with the version asked
+/// for when it was bound: the next `bind` takes it again instead of binding a proxy that would
+/// stay for the life of the connection.
+static KEPT_WLR: Mutex<Option<(u32, ZwlrDataControlManagerV1)>> = Mutex::new(None);
+
 impl OfferData {
     fn push(&self, mime: String) {
         let mut a = self.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -149,6 +156,39 @@ enum Device {
     Wlr(ZwlrDataControlDeviceV1),
 }
 
+/// The daemon's own source, whichever protocol made it.
+enum SourceProxy {
+    Ext(ExtDataControlSourceV1),
+    Wlr(ZwlrDataControlSourceV1),
+}
+
+/// A history entry put back on the clipboard: the source and the text it serves. Dropping it
+/// destroys the source and wipes the text. No `Debug`: the text is never printed.
+pub(crate) struct OwnSource {
+    source: SourceProxy,
+    text: String,
+}
+
+/// The pending read: its loop source, what it has so far and when it started (the deadline).
+pub(crate) struct Reading {
+    pub(crate) token: RegistrationToken,
+    pub(crate) buffer: ReadBuffer,
+    pub(crate) started: Instant,
+    /// Which read this is: a source of an older one that still wakes is ignored.
+    pub(crate) generation: u64,
+}
+
+pub(crate) struct Control {
+    manager: Manager,
+    /// The wlr version `bind` asked for (what a kept manager is matched on).
+    asked: u32,
+    device: Option<Device>,
+    pub(crate) reading: Slot<Reading>,
+    next_generation: u64,
+    /// The entry last put back on the clipboard, while its source lives.
+    pub(crate) own: Option<OwnSource>,
+}
+
 /// Whether an event's proxy is the live device. wayland-client still delivers the queued events
 /// of a proxy destroyed afterwards (a seat removed, a device finished), so a handler acts only
 /// on the current device's.
@@ -172,12 +212,6 @@ impl Device {
     }
 }
 
-/// The daemon's own source, whichever protocol made it.
-enum SourceProxy {
-    Ext(ExtDataControlSourceV1),
-    Wlr(ZwlrDataControlSourceV1),
-}
-
 impl SourceProxy {
     fn id(&self) -> ObjectId {
         match self {
@@ -199,13 +233,6 @@ impl SourceProxy {
             SourceProxy::Wlr(s) => s.destroy(),
         }
     }
-}
-
-/// A history entry put back on the clipboard: the source and the text it serves. Dropping it
-/// destroys the source and wipes the text. No `Debug`: the text is never printed.
-pub(crate) struct OwnSource {
-    source: SourceProxy,
-    text: String,
 }
 
 impl OwnSource {
@@ -238,33 +265,6 @@ pub(crate) fn serve(mime: &str, text: &str, out: &mut impl Write) {
         let _ = out.write(text.as_bytes());
     }
 }
-
-/// The pending read: its loop source, what it has so far and when it started (the deadline).
-pub(crate) struct Reading {
-    pub(crate) token: RegistrationToken,
-    pub(crate) buffer: ReadBuffer,
-    pub(crate) started: Instant,
-    /// Which read this is: a source of an older one that still wakes is ignored.
-    pub(crate) generation: u64,
-}
-
-pub(crate) struct Control {
-    manager: Manager,
-    /// The wlr version `bind` asked for (what a kept manager is matched on).
-    asked: u32,
-    device: Option<Device>,
-    pub(crate) reading: Slot<Reading>,
-    next_generation: u64,
-    /// The entry last put back on the clipboard, while its source lives.
-    pub(crate) own: Option<OwnSource>,
-}
-
-pub(crate) const EXT_NAME: &str = "ext-data-control-v1";
-
-/// A wlr manager that cannot be destroyed (version 1 has no destructor), with the version asked
-/// for when it was bound: the next `bind` takes it again instead of binding a proxy that would
-/// stay for the life of the connection.
-static KEPT_WLR: Mutex<Option<(u32, ZwlrDataControlManagerV1)>> = Mutex::new(None);
 
 /// The kept manager when it was bound for `asked`; otherwise it stays where it is.
 fn reuse<T>(slot: &mut Option<(u32, T)>, asked: u32) -> Option<T> {

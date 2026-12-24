@@ -1194,7 +1194,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/dnd/app/mod.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
-        ("features/clipboard/device/mod.rs", "Timer::", 1),
+        ("features/clipboard/device.rs", "Timer::", 1),
         // The pad's save, armed only while it is open and edited (quick notes), built in `NotesApp::new`.
         ("features/notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for

@@ -29,6 +29,16 @@ pub(crate) struct ClipboardApp {
     pub(crate) quiet: PasswordQuiet,
 }
 
+pub(crate) const NOT_AVAILABLE: &str = "the clipboard is not available";
+
+/// Destroys what it holds when dropped, unless it was handed on: a panic between the moment an
+/// offer is taken and the moment it is read or skipped still destroys the offer.
+pub(crate) trait Destroy {
+    fn destroy(&self);
+}
+
+pub(crate) struct DestroyOnDrop<T: Destroy>(Option<T>);
+
 /// A read stored a text: the error episodes end. A refused read (oversize, blank, not UTF-8)
 /// proves nothing about the pipe, so it leaves them standing.
 pub(crate) fn episodes_end(stored: bool, timed_out_logged: &mut bool, failed_logged: &mut bool) {
@@ -67,8 +77,6 @@ fn apply_edit(history: &mut History, edit: &ClipEdit) -> bool {
     }
 }
 
-pub(crate) const NOT_AVAILABLE: &str = "the clipboard is not available";
-
 /// Enter on entry `id`: `own` makes its text the selection; only a copy that succeeded moves the
 /// entry to the front (a failed one must not reorder the history).
 fn copy_entry(history: &mut History, id: u64, own: impl FnOnce(&str) -> bool) -> Result<(), String> {
@@ -95,19 +103,11 @@ fn verb_reply(enabled: bool, history: Option<&mut History>, request: &Request) -
     }
 }
 
-/// Destroys what it holds when dropped, unless it was handed on: a panic between the moment an
-/// offer is taken and the moment it is read or skipped still destroys the offer.
-pub(crate) trait Destroy {
-    fn destroy(&self);
-}
-
 impl Destroy for Offer {
     fn destroy(&self) {
         Offer::destroy(self);
     }
 }
-
-pub(crate) struct DestroyOnDrop<T: Destroy>(Option<T>);
 
 impl<T: Destroy> DestroyOnDrop<T> {
     pub(crate) fn new(value: T) -> Self {

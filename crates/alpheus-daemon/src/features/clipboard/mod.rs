@@ -6,3 +6,6 @@ pub(crate) mod control;
 pub(crate) mod device;
 
 pub(crate) use app::{clear_verb, start_line};
+
+#[cfg(test)]
+mod tests;

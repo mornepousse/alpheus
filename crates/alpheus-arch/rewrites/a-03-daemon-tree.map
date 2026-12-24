@@ -4,6 +4,8 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/clipboard/: `device/mod.rs` is `device.rs`, its tests `clipboard/tests/device.rs`.
+("features/clipboard/device/mod.rs", "Timer::", 1) => ("features/clipboard/device.rs", "Timer::", 1)
 # features/auto/: the three test files of `app/` are `app/tests/` (`app.rs`, `headset.rs`, `shield.rs`); the night light's
 # row, body and verb left `app/night/mod.rs` for `app/night/request.rs`, the ramp's writer left `gamma/mod.rs` for
 # `gamma/ramp.rs` (both folders keep their tests as children: they read private fields). The no-timer guard reads both

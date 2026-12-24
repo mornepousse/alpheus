@@ -21,6 +21,16 @@ pub(crate) struct DataDevice {
     refinished: bool,
 }
 
+/// What a change of `[clipboard] enabled` does to the device and the history.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ClipMove {
+    Keep,
+    /// It was off: the data-control manager is bound, the history starts empty.
+    Bind,
+    /// It is off now: the device, the manager and the history go.
+    Drop,
+}
+
 /// A `finished` device is made again once, then only after a seat event: a compositor that
 /// finishes each new device cannot loop us. True when this `finished` may re-attach.
 pub(crate) fn refinish(refinished: &mut bool) -> bool {
@@ -30,16 +40,6 @@ pub(crate) fn refinish(refinished: &mut bool) -> bool {
 /// The read's deadline, if a read started at `started`.
 pub(crate) fn read_deadline(started: Option<Instant>) -> Option<Instant> {
     started.map(|t| t + READ_DEADLINE)
-}
-
-/// What a change of `[clipboard] enabled` does to the device and the history.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ClipMove {
-    Keep,
-    /// It was off: the data-control manager is bound, the history starts empty.
-    Bind,
-    /// It is off now: the device, the manager and the history go.
-    Drop,
 }
 
 /// From whether the device is `bound` to what `[clipboard] enabled` asks.
@@ -104,6 +104,3 @@ impl DataDevice {
         self.timer.fired();
     }
 }
-
-#[cfg(test)]
-mod tests;
