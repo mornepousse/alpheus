@@ -270,7 +270,7 @@ d(){fnl => d(){#[expect(clippy::unnecessary_wraps,reason="a`statfs`stand-in:ther
 n(){fnl => n(){#[expect(clippy::unnecessary_wraps,reason="a`statfs`stand-in:thereader's`Option`signature")]fnl
 s(){fnl => s(){#[expect(clippy::unnecessary_wraps,reason="a`statfs`stand-in:thereader's`Option`signature")]fnl
 ; => ;#[expect(clippy::unnecessary_wraps,reason="a`statfs`stand-in:thereader's`Option`signature")]
-[crates/alpheus-sources/src/sound/pipewire/tests.rs]
+[crates/alpheus-sources/src/sound/pipewire/tests.rs crates/alpheus-sources/src/sound/pipewire/tests/]
 letmuted=r#"[{"id":123,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo"},"params":{"Props":[{"channelVolumes":[1.0,1.0],"mute":true}]}}}]"#;structOpenAtTheEnd<'a>{data:&'a[u8],tap:&'aSoundTap,open:Option<SoundState>,}implReadforOpenAtTheEnd<'_>{fnread(&mutself,buf:&mut[u8])->io::Result<usize>{ifself.data.is_empty()&&self.open.is_none(){self.open=Some(self.tap.open());}self.data.read(buf)}} => structOpenAtTheEnd<'a>{data:&'a[u8],tap:&'aSoundTap,open:Option<SoundState>,}implReadforOpenAtTheEnd<'_>{fnread(&mutself,buf:&mut[u8])->io::Result<usize>{ifself.data.is_empty()&&self.open.is_none(){self.open=Some(self.tap.open());}self.data.read(buf)}}letmuted=r#"[{"id":123,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Source","node.name":"alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo"},"params":{"Props":[{"channelVolumes":[1.0,1.0],"mute":true}]}}}]"#;
 nodes.push_str(&format!( => let_=write!(nodes,
 +i));}n => +i);}n
