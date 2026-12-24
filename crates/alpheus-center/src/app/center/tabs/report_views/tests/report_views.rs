@@ -2,9 +2,10 @@
 //! text held, scrolling, and when Enter or a click copies.
 
 use crate::app::center::App;
-use crate::app::center::tabs::diagnostics::DiagItem;
-use crate::app::center::tabs::diagnostics::View;
-use crate::app::center::tabs::report_views::{BootView, wrap_rows};
+use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
+use crate::app::center::tabs::diagnostics::view::View;
+use crate::app::center::tabs::report_views::boot_view::BootView;
+use crate::app::center::tabs::report_views::wrap_rows;
 use crate::backends::error::BackendError;
 use crate::config::center::Config;
 use crate::diagnostics::analyze::Blame;

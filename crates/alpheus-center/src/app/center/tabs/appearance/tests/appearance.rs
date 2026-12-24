@@ -3,7 +3,8 @@
 //! Each test uses its own temporary config directory.
 
 use crate::app::center::App;
-use crate::app::center::tabs::appearance::{Focus, colors_label};
+use crate::app::center::tabs::appearance::colors_label;
+use crate::app::center::tabs::appearance::focus::Focus;
 use crate::app::center::testing::*;
 use crate::look::theme::Theme;
 use crate::state::intent::action::Action;

@@ -14,6 +14,8 @@ use std::ffi::OsStr;
 use std::path::Path;
 use std::time::Instant;
 
+const NO_EDITOR: &str = "set $EDITOR to edit";
+
 /// What the front runs in the window, and which tab reads again when it ends.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Foreground {
@@ -45,8 +47,6 @@ impl App {
         self.push_refresh(f.tab.read_domains(&self.session), now);
     }
 }
-
-const NO_EDITOR: &str = "set $EDITOR to edit";
 
 /// The command that edits `path`: `$VISUAL`, else `$EDITOR`, split on ASCII whitespace
 /// (`code --wait` works), the path last and whole. A variable that is absent or blank is skipped;

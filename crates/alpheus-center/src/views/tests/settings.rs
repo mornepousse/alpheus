@@ -2,8 +2,9 @@
 //! wide body with the page rail, the text box with a refusal, the restart question, no daemon.
 
 use crate::app::center::App;
+use crate::app::center::tabs::settings::TextEdit;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::app::center::tabs::settings::testing::{app, body, set};
-use crate::app::center::tabs::settings::{SettingItem, TextEdit};
 use crate::backends::daemon::{NOT_RUNNING, OLDER};
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;

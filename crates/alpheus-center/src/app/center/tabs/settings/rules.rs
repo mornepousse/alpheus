@@ -11,13 +11,21 @@
 
 use super::rows::unquote;
 use crate::app::center::App;
-use crate::app::center::tabs::settings::SettingItem;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::state::item::Item;
 use alpheus_common::wire::settings::quote;
 
 /// The rules key's path, and how many rules the daemon keeps.
 pub const KEY: &str = "notifications.rules";
 pub const MAX: usize = 32;
+
+/// The actions `←`/`→` go through, and the urgencies `Enter` cycles.
+const ACTIONS: [Option<&str>; 3] = [None, Some("mute"), Some("drop")];
+
+const URGENCIES: [Option<&str>; 4] = [None, Some("low"), Some("normal"), Some("critical")];
+
+/// Words of the rows' hint, under the selected rule.
+pub const HINT: &str = "←/→ action · Enter urgency · x deletes · Shift+↑/↓ moves";
 
 /// One `[[notifications.rules]]` entry as the daemon words it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -123,10 +131,6 @@ pub fn appended(raw: &str, app: &str) -> String {
     value(&rules)
 }
 
-/// The actions `←`/`→` go through, and the urgencies `Enter` cycles.
-const ACTIONS: [Option<&str>; 3] = [None, Some("mute"), Some("drop")];
-const URGENCIES: [Option<&str>; 4] = [None, Some("low"), Some("normal"), Some("critical")];
-
 /// `rule` with its action moved `dir` places; None at an end, or when the rule would be empty.
 fn acted(rule: &Rule, dir: i8) -> Option<Rule> {
     let at = ACTIONS.iter().position(|a| *a == rule.action.as_deref())?;
@@ -215,6 +219,3 @@ pub(super) fn focus_last(app: &mut App) {
         app.focus = i;
     }
 }
-
-/// Words of the rows' hint, under the selected rule.
-pub const HINT: &str = "←/→ action · Enter urgency · x deletes · Shift+↑/↓ moves";

@@ -67,7 +67,7 @@ fn the_health_read_sees_only_the_environment_it_is_given() {
     // session running the tests has.
     let Update::Health(h) = fetch(&b, Domain::Health) else { panic!("not a health read") };
     assert!(h.compositor.is_none(), "{h:?}");
-    assert_eq!(h.wayland, crate::app::center::tabs::diagnostics::WaylandHealth::Unset);
+    assert_eq!(h.wayland, crate::app::center::tabs::diagnostics::wayland_health::WaylandHealth::Unset);
     // A given one is used, and a socket that is not there answers no.
     let env = |k: &str| (k == "SWAYSOCK").then(|| OsString::from("/nonexistent/alpheus-test.sock"));
     let Update::Health(h) = fetch_with(&b, Domain::Health, &env) else { panic!("not a health read") };

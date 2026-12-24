@@ -8,7 +8,7 @@
 //!
 //! See: docs/cli.md (the TTY rule), docs/features/control-center.md.
 
-use alpheus_center::app::center::run::{Options, parse_options};
+use alpheus_center::app::center::run::options::{Options, parse_options};
 use alpheus_center::state::tab::Tab;
 use alpheus_common::config::terminals::Terminals;
 use alpheus_common::config::terminals::window::window_argv;

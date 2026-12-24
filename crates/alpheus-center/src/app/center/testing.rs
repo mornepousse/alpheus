@@ -130,7 +130,9 @@ pub fn ready_app() -> App {
 /// The Diag tab filled with anonymised data: all good, or with problems (a stale environment,
 /// failed units of both managers, a loop, a crash). Its reads are taken.
 pub fn diag_app(problems: bool) -> App {
-    use crate::app::center::tabs::diagnostics::{CompositorHealth, HealthRead, WaylandHealth};
+    use crate::app::center::tabs::diagnostics::compositor_health::CompositorHealth;
+    use crate::app::center::tabs::diagnostics::health_read::HealthRead;
+    use crate::app::center::tabs::diagnostics::wayland_health::WaylandHealth;
     use crate::backends::PokeAnswer;
     use crate::diagnostics::crashes::Crash;
     use crate::diagnostics::query::scope::Scope;

@@ -18,7 +18,8 @@
 pub(super) mod preview;
 
 use crate::app::center::App;
-use crate::app::center::tabs::appearance::{Focus, STYLES, colors_label, mode_label, style_label};
+use crate::app::center::tabs::appearance::focus::Focus;
+use crate::app::center::tabs::appearance::{STYLES, colors_label, mode_label, style_label};
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::ui::draw::{put, truncate};

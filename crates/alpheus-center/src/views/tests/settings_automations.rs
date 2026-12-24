@@ -1,7 +1,7 @@
 //! The Automations page as a snapshot: the night light group open on its hours, a saved power
 //! saver, a charge limit left alone, and a timer that is not there.
 
-use crate::app::center::tabs::settings::SettingItem;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::app::center::tabs::settings::testing::{app, body, set};
 use crate::state::item::Item;
 use crate::ui::testing::draw;

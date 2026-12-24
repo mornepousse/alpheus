@@ -3,7 +3,8 @@
 //! a snapshot.
 
 use crate::app::center::App;
-use crate::app::center::tabs::diagnostics::{DiagItem, View};
+use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
+use crate::app::center::tabs::diagnostics::view::View;
 use crate::app::center::testing::{diag_app, ready_app};
 use crate::backends::UnitAction;
 use crate::diagnostics::query::scope::Scope;

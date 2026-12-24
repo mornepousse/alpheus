@@ -2,7 +2,7 @@
 //! commands are launched; nothing talks to the compositor directly, and
 //! nothing touches turning displays off.
 
-use alpheus_center::app::center::tabs::settings::SettingsOp;
+use alpheus_center::app::center::tabs::settings::settings_op::SettingsOp;
 use alpheus_center::backends::set::Backends;
 use alpheus_center::backends::{NodeRef, PowerAction, WifiEnterOwned};
 use alpheus_center::displays::plan::Plan;

@@ -1,10 +1,10 @@
 //! The tests of the program's loop (`run/mod.rs`): a turn, the close, the options.
 
 use crate::app::center::App;
-use crate::app::center::run::{
-    CLOSE_WAIT, Flow, Front, Options, backends_for, build_app, close, launcher, open_preset, parse_options, revert_on_close, should_exit,
-    turn,
-};
+use crate::app::center::run::flow::{Flow, turn};
+use crate::app::center::run::front::Front;
+use crate::app::center::run::options::{Options, parse_options};
+use crate::app::center::run::{CLOSE_WAIT, backends_for, build_app, close, launcher, open_preset, revert_on_close, should_exit};
 use crate::app::center::testing::ready_app;
 use crate::backends::SessionCommands;
 use crate::backends::set::Backends;
@@ -124,7 +124,7 @@ fn a_preset_opens_its_journal_on_the_diagnostics_tab() {
     let dir = alpheus_common::temp_path::TempPath::new("run-preset");
     let mut a = build_app(&dir, Tab::Diagnostics, Instant::now());
     open_preset(&mut a, Preset::OutOfMemory);
-    let crate::app::center::tabs::diagnostics::View::Journal(j) = &a.diag.view else { panic!("the journal is open") };
+    let crate::app::center::tabs::diagnostics::view::View::Journal(j) = &a.diag.view else { panic!("the journal is open") };
     assert_eq!(j.query.preset, Preset::OutOfMemory);
 }
 

@@ -2,7 +2,7 @@
 //! button and the wrapping of a long line.
 
 use crate::app::center::App;
-use crate::app::center::tabs::diagnostics::DiagItem;
+use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
 use crate::app::center::testing::diag_app;
 use crate::backends::error::BackendError;
 use crate::diagnostics::analyze::Blame;

@@ -22,7 +22,10 @@
 //!
 //! See: docs/features/themes.md, docs/features/control-center.md.
 
+pub mod focus;
+
 use crate::app::center::App;
+use crate::app::center::tabs::appearance::focus::Focus;
 use crate::look::entry::{Entry, WALLPAPER, entries};
 use crate::look::theme::Theme;
 use crate::look::theme_file::{falls_back, write_settings};
@@ -39,100 +42,9 @@ use alpheus_common::theme::{Mode, Roles};
 use std::path::PathBuf;
 use std::time::Instant;
 
-/// The Appearance tab has no focusable items: its cursor and its rows are its own (`Focus`).
-pub(in crate::app) fn items() -> Vec<Item> {
-    Vec::new()
-}
-
-/// How a mode setting reads on its chip.
-pub fn mode_label(m: ModeSetting) -> &'static str {
-    match m {
-        ModeSetting::Auto => "Auto",
-        ModeSetting::Dark => "Dark",
-        ModeSetting::Light => "Light",
-    }
-}
-
-/// How a module-colours setting reads on its chip.
-pub fn colors_label(m: ModuleColors) -> &'static str {
-    match m {
-        ModuleColors::None => "None",
-        ModuleColors::Icons => "Icons",
-        ModuleColors::Full => "Full",
-        ModuleColors::Pills => "Pills",
-    }
-}
-
 /// The bar styles, in display order. theme.toml's value for a style is
 /// `BarStyle::name()`: no second table to keep in step.
 pub const STYLES: [BarStyle; 23] = BarStyle::ALL;
-
-/// How a bar style reads on its chip: its name in title case, the hyphen a space.
-pub fn style_label(s: BarStyle) -> &'static str {
-    match s {
-        BarStyle::Flat => "Flat",
-        BarStyle::Underline => "Underline",
-        BarStyle::Powerline => "Powerline",
-        BarStyle::PowerlineRound => "Powerline round",
-        BarStyle::Floating => "Floating",
-        BarStyle::Ghost => "Ghost",
-        BarStyle::Gradient => "Gradient",
-        BarStyle::Stripe => "Stripe",
-        BarStyle::Halo => "Halo",
-        BarStyle::Fade => "Fade",
-        BarStyle::Raised => "Raised",
-        BarStyle::Capsules => "Capsules",
-        BarStyle::Rails => "Rails",
-        BarStyle::Wells => "Wells",
-        BarStyle::Chips => "Chips",
-        BarStyle::Dots => "Dots",
-        BarStyle::Brackets => "Brackets",
-        BarStyle::Dividers => "Dividers",
-        BarStyle::Islands => "Islands",
-        BarStyle::FloatIslands => "Float islands",
-        BarStyle::Wings => "Wings",
-        BarStyle::Tab => "Tab",
-        BarStyle::Notch => "Notch",
-    }
-}
-
-/// Where the keyboard focus is: the theme list or one of the setting rows below it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Focus {
-    #[default]
-    List,
-    Mode,
-    Colors,
-    Style,
-    /// The opacity slider, under `ghost` only.
-    Opacity,
-    /// The `Show as TOML` line, when a theme key is saved.
-    Toml,
-}
-
-impl Focus {
-    /// The row below, stopping on the last one (a row that is not shown is skipped by the caller).
-    pub fn next(self) -> Focus {
-        match self {
-            Focus::List => Focus::Mode,
-            Focus::Mode => Focus::Colors,
-            Focus::Colors => Focus::Style,
-            Focus::Style => Focus::Opacity,
-            Focus::Opacity | Focus::Toml => Focus::Toml,
-        }
-    }
-
-    /// The row above, stopping on the list.
-    pub fn prev(self) -> Focus {
-        match self {
-            Focus::List | Focus::Mode => Focus::List,
-            Focus::Colors => Focus::Mode,
-            Focus::Style => Focus::Colors,
-            Focus::Opacity => Focus::Style,
-            Focus::Toml => Focus::Opacity,
-        }
-    }
-}
 
 /// The tab's state: the theme list and its cursor, the settings chosen (previewed) and the ones in
 /// effect (what `theme.toml` says), and the preview's roles. Empty until the tab is first shown.
@@ -175,6 +87,68 @@ pub struct AppearanceTab {
     auto_mode: Mode,
     /// The wallpaper's roles for one mode, read once per mode.
     wallpaper: Option<(Mode, Roles, Option<String>)>,
+}
+
+/// What one Enter writes to theme.toml: a value per setting that has the focus or differs from the
+/// one in effect.
+struct Dirty {
+    theme: Option<&'static str>,
+    mode: Option<&'static str>,
+    colors: Option<&'static str>,
+    style: Option<&'static str>,
+}
+
+/// The Appearance tab has no focusable items: its cursor and its rows are its own (`Focus`).
+pub(in crate::app) fn items() -> Vec<Item> {
+    Vec::new()
+}
+
+/// How a mode setting reads on its chip.
+pub fn mode_label(m: ModeSetting) -> &'static str {
+    match m {
+        ModeSetting::Auto => "Auto",
+        ModeSetting::Dark => "Dark",
+        ModeSetting::Light => "Light",
+    }
+}
+
+/// How a module-colours setting reads on its chip.
+pub fn colors_label(m: ModuleColors) -> &'static str {
+    match m {
+        ModuleColors::None => "None",
+        ModuleColors::Icons => "Icons",
+        ModuleColors::Full => "Full",
+        ModuleColors::Pills => "Pills",
+    }
+}
+
+/// How a bar style reads on its chip: its name in title case, the hyphen a space.
+pub fn style_label(s: BarStyle) -> &'static str {
+    match s {
+        BarStyle::Flat => "Flat",
+        BarStyle::Underline => "Underline",
+        BarStyle::Powerline => "Powerline",
+        BarStyle::PowerlineRound => "Powerline round",
+        BarStyle::Floating => "Floating",
+        BarStyle::Ghost => "Ghost",
+        BarStyle::Gradient => "Gradient",
+        BarStyle::Stripe => "Stripe",
+        BarStyle::Halo => "Halo",
+        BarStyle::Fade => "Fade",
+        BarStyle::Raised => "Raised",
+        BarStyle::Capsules => "Capsules",
+        BarStyle::Rails => "Rails",
+        BarStyle::Wells => "Wells",
+        BarStyle::Chips => "Chips",
+        BarStyle::Dots => "Dots",
+        BarStyle::Brackets => "Brackets",
+        BarStyle::Dividers => "Dividers",
+        BarStyle::Islands => "Islands",
+        BarStyle::FloatIslands => "Float islands",
+        BarStyle::Wings => "Wings",
+        BarStyle::Tab => "Tab",
+        BarStyle::Notch => "Notch",
+    }
 }
 
 impl Default for AppearanceTab {
@@ -443,15 +417,6 @@ impl App {
 mod saved;
 
 pub(crate) use saved::focused_path;
-
-/// What one Enter writes to theme.toml: a value per setting that has the focus or differs from the
-/// one in effect.
-struct Dirty {
-    theme: Option<&'static str>,
-    mode: Option<&'static str>,
-    colors: Option<&'static str>,
-    style: Option<&'static str>,
-}
 
 impl Dirty {
     /// The `(key, value)` lines to write, in theme.toml's order.

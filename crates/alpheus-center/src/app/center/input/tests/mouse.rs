@@ -196,7 +196,7 @@ fn palette_with_the_mouse() {
 
 // ── Appearance tab ───────────────────────────────────────────────
 
-use crate::app::center::tabs::appearance::Focus;
+use crate::app::center::tabs::appearance::focus::Focus;
 use crate::app::center::tabs::appearance::tests::appearance::open;
 use alpheus_common::theme::settings::ModeSetting;
 

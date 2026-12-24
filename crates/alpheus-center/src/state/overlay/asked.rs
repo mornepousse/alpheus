@@ -20,7 +20,7 @@ pub enum Asked {
     ResetPage(alpheus_common::settings::keys::page::Page),
     /// A reset that restarts the daemon (a key's or a page's), and why (the daemon's phrase).
     Reset {
-        target: settings::ResetTarget,
+        target: settings::reset_target::ResetTarget,
         reason: String,
     },
 }

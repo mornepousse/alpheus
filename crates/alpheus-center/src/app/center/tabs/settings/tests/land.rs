@@ -1,7 +1,7 @@
 //! The palette lists every setting by its label and lands on its row.
 
 use super::super::testing::{app, body};
-use crate::app::center::tabs::settings::SettingItem;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::state::intent::command::{Command, palette_entries};
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;

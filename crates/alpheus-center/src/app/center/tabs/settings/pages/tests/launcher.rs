@@ -1,6 +1,6 @@
 use crate::app::center::App;
-use crate::app::center::tabs::settings::SettingItem;
-use crate::app::center::tabs::settings::SettingsOp;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::app::center::tabs::settings::testing::{app, body, rig, set};
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;

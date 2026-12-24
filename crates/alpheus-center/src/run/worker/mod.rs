@@ -50,7 +50,7 @@ pub fn respond(b: &Backends, op: Op) -> Update {
     match op {
         Op::FailedRefresh => Update::Poke(b.poke.failed_refresh()),
         Op::Settings(op) if op.answers() => {
-            let r = settings::ask(&*b.settings, &op).map_err(|e| e.to_string());
+            let r = settings::settings_answer::ask(&*b.settings, &op).map_err(|e| e.to_string());
             Update::SettingsAnswer(op, r)
         }
         op => {

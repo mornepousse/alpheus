@@ -2,10 +2,11 @@
 //! the buffer's limit, scrolling, the filter and the unit picker.
 
 use crate::app::center::App;
-use crate::app::center::tabs::diagnostics::DiagItem;
-use crate::app::center::tabs::diagnostics::View;
-use crate::app::center::tabs::journal::Scroll;
-use crate::app::center::tabs::journal::{JournalView, Load, MAX_ENTRIES};
+use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
+use crate::app::center::tabs::diagnostics::view::View;
+use crate::app::center::tabs::journal::load::Load;
+use crate::app::center::tabs::journal::scroll::Scroll;
+use crate::app::center::tabs::journal::{JournalView, MAX_ENTRIES};
 use crate::backends::JournalRead;
 use crate::backends::error::BackendError;
 use crate::config::center::Config;

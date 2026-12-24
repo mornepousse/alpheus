@@ -63,9 +63,13 @@ use run::foreground;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 pub use tabs::appearance::AppearanceTab;
-pub use tabs::diagnostics::{DiagItem, DiagnosticsTab};
-pub use tabs::displays::{DisplaysTab, KEEP_DELAY, Keep, Panel, PanelField, PlaceChoice, SaveDialog, Trial};
-pub use tabs::settings::{SettingItem, SettingsTab};
+pub use tabs::diagnostics::DiagnosticsTab;
+pub use tabs::diagnostics::diag_item::DiagItem;
+pub use tabs::displays::keep::Keep;
+pub use tabs::displays::trial::Trial;
+pub use tabs::displays::{DisplaysTab, KEEP_DELAY, Panel, PanelField, PlaceChoice, SaveDialog};
+pub use tabs::settings::SettingsTab;
+pub use tabs::settings::setting_item::SettingItem;
 use tabs::{appearance, bluetooth, diagnostics, displays, home, network, power, sound};
 
 /// Slider step (-/+ keys, scroll wheel).
@@ -342,7 +346,7 @@ impl App {
                 self.displays.queued_profile = None;
             }
             if self.tab == Tab::Diagnostics {
-                self.diag.view = diagnostics::View::Overview; // a view does not wait behind another tab
+                self.diag.view = diagnostics::view::View::Overview; // a view does not wait behind another tab
             }
             self.tab = t;
             self.focus = 0;

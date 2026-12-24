@@ -1,6 +1,7 @@
 use super::super::super::testing::{app, body, set};
-use super::super::super::{SettingItem, SettingsOp};
 use crate::app::center::App;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::state::item::Item;

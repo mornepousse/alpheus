@@ -11,10 +11,12 @@
 //!
 //! See: docs/features/themes.md, docs/features/control-center.md (Appearance).
 
-use super::{Dirty, Focus};
+use super::Dirty;
 use crate::app::center::App;
+use crate::app::center::tabs::appearance::focus::Focus;
 use crate::app::center::tabs::settings::TomlView;
-use crate::app::center::tabs::settings::{RowView, SettingsOp, row_view, step};
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
+use crate::app::center::tabs::settings::{RowView, row_view, step};
 use crate::look::entry::Entry;
 use crate::run::worker::op::Op;
 use crate::state::loadable::Loadable;

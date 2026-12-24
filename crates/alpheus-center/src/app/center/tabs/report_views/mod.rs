@@ -13,10 +13,12 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::diagnostics::View;
+pub mod boot_read;
+pub mod boot_view;
+
 use crate::app::center::App;
-use crate::backends::result::BResult;
-use crate::diagnostics::analyze::Blame;
+use crate::app::center::tabs::diagnostics::view::View;
+use crate::app::center::tabs::report_views::boot_view::BootView;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
 use crate::run::worker::op::Op;
@@ -38,18 +40,6 @@ const DEFAULT_WIDTH: usize = 80;
 
 /// A page, until the view has been drawn once and knows its height.
 const DEFAULT_PAGE: usize = 10;
-
-/// The slowest units and the critical chain, each as the worker read them.
-pub type BootRead = (BResult<Vec<Blame>>, BResult<Vec<String>>);
-
-/// The boot report: what the worker read, and where the view is scrolled to.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct BootView {
-    /// None while the worker reads.
-    pub read: Option<BootRead>,
-    pub scroll: usize,
-    pub page: Cell<usize>,
-}
 
 /// The bug report: its text once built, when it arrived, and where the view is scrolled to.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -86,23 +76,6 @@ pub fn wrap_rows(text: &str, width: usize) -> Vec<String> {
         rows.push(row);
     }
     rows
-}
-
-impl BootView {
-    /// The lines the view takes: both lists (an error counts as one line each) and three more for
-    /// the headings; none before the read has come.
-    pub fn lines(&self) -> usize {
-        let Some((blame, chain)) = &self.read else { return 0 };
-        let blame_lines = match blame {
-            Ok(units) => units.len(),
-            Err(_) => 1,
-        };
-        let chain_lines = match chain {
-            Ok(lines) => lines.len(),
-            Err(_) => 1,
-        };
-        blame_lines + chain_lines + 3
-    }
 }
 
 impl ReportView {

@@ -14,8 +14,12 @@
 
 use super::home::local_time::LocalTime;
 use crate::app::center::App;
-use crate::app::center::tabs::diagnostics::{View, middle_cut};
-use crate::app::center::tabs::journal::{JournalView, Load, Picker, Scroll};
+use crate::app::center::tabs::diagnostics::middle_cut;
+use crate::app::center::tabs::diagnostics::view::View;
+use crate::app::center::tabs::journal::JournalView;
+use crate::app::center::tabs::journal::load::Load;
+use crate::app::center::tabs::journal::picker::Picker;
+use crate::app::center::tabs::journal::scroll::Scroll;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::priority::Priority;
 use crate::diagnostics::query::scope::Scope;

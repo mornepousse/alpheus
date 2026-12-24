@@ -3,11 +3,15 @@
 //! never runs: its answers are the `Update`s the tests hand to the `App`.
 
 use crate::app::center::App;
-use crate::app::center::tabs::diagnostics::View;
-use crate::app::center::tabs::diagnostics::{
-    CompositorHealth, DiagItem, HealthInputs, HealthRead, HealthRow, Section, WaylandHealth, health, health_rows, health_summary,
-    unit_question_cut, wayland_health,
-};
+use crate::app::center::tabs::diagnostics::compositor_health::CompositorHealth;
+use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
+use crate::app::center::tabs::diagnostics::health_inputs::{HealthInputs, health_rows, health_summary};
+use crate::app::center::tabs::diagnostics::health_read::{HealthRead, health};
+use crate::app::center::tabs::diagnostics::health_row::HealthRow;
+use crate::app::center::tabs::diagnostics::section::Section;
+use crate::app::center::tabs::diagnostics::unit_question_cut;
+use crate::app::center::tabs::diagnostics::view::View;
+use crate::app::center::tabs::diagnostics::wayland_health::{WaylandHealth, wayland_health};
 use crate::app::center::tabs::journal::JournalView;
 use crate::app::center::testing::ready_app;
 use crate::backends::DaemonPoke;

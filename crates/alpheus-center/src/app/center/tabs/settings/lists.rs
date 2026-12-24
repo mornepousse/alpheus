@@ -14,8 +14,9 @@
 //! See: docs/features/settings.md, docs/features/control-center.md (Settings), docs/keys.md.
 
 use super::rows::list_of;
-use super::{SettingItem, edit, night, picker, rules};
+use super::{edit, night, picker, rules};
 use crate::app::center::App;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::state::item::Item;
 use alpheus_common::settings::keys::widget::Widget;
 use alpheus_common::settings::keys::{Key, key};

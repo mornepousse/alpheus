@@ -1,6 +1,6 @@
 //! The reads: one domain, or one Diag read, read through the backends.
 
-use crate::app::center::tabs::diagnostics::health;
+use crate::app::center::tabs::diagnostics::health_read::health;
 use crate::backends::error::BackendError;
 use crate::backends::result::BResult;
 use crate::backends::set::Backends;

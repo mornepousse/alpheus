@@ -22,6 +22,8 @@
 //! docs/features/control-center.md.
 
 use crate::app::center::App;
+use crate::app::center::tabs::displays::keep::Keep;
+use crate::app::center::tabs::displays::trial::Trial;
 use crate::backends::result::BResult;
 use crate::displays::geometry::{Align, GeoError, Placement, Relation, Screen, deduce, logical_size, resolve};
 use crate::displays::mode::Mode;
@@ -39,30 +41,29 @@ use crate::state::overlay::Overlay;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+pub mod keep;
 mod night;
 mod panel;
+mod panel_field;
+mod place_choice;
 mod placement;
+mod save_dialog;
+pub mod trial;
 pub use night::night_text;
 pub(in crate::app) use night::{night_adjust, night_done};
-pub use panel::{Panel, PanelField, PlaceChoice, SaveDialog};
+pub use panel::Panel;
+pub use panel_field::PanelField;
+pub use place_choice::PlaceChoice;
 use placement::*;
 pub use placement::{panel_fields, place_label, placement_labels};
-
-/// The focusable items of the Displays tab: the profile bar, one row per output, then the night
-/// light's row when the daemon has one.
-pub(in crate::app) fn items(app: &App) -> Vec<Item> {
-    let outputs = app.outputs().iter().map(|o| Item::Output(o.name.clone()));
-    std::iter::once(Item::DisplayProfiles).chain(outputs).chain(night::present(app).then_some(Item::NightLight)).collect()
-}
+pub use save_dialog::SaveDialog;
 
 /// Delay before the daemon rolls back to the previous settings.
 pub const KEEP_DELAY: Duration = Duration::from_secs(15);
+
 /// How long a profile picked from the palette waits for the tab to unlock: one watchdog and a
 /// refresh. Past that it is dropped, never applied unasked much later.
 pub const QUEUED_PROFILE_WAIT: Duration = Duration::from_secs(10);
-
-// The tab's words for the daemon's status (the daemon's own, as it answers them in an error).
-use alpheus_common::displays::wire::{ERROR_NO_MANAGER as NO_MANAGER, ERROR_NO_TRIAL as NO_TRIAL, ERROR_OFF as OFF};
 
 /// The tab's state outside the outputs it reads (those are in `App::data.displays`).
 #[derive(Debug, Default)]
@@ -96,28 +97,15 @@ pub struct DisplaysTab {
     pub night_note: Option<String>,
 }
 
-/// A trial in progress: applied (or being applied), not kept yet.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Trial {
-    pub title: String,
-    pub plan: Plan,
-    pub summary: Vec<String>,
-    /// "Bravo missing, ignored".
-    pub notes: Vec<String>,
-    /// The plan touches a DisplayLink output.
-    pub displaylink: bool,
-    /// End of the countdown, on the tab's own clock, brought forward by the daemon's
-    /// `seconds left`; `None` until the daemon has answered the try.
-    pub deadline: Option<Instant>,
-    /// Remaining seconds shown.
-    pub remaining: u64,
+/// The focusable items of the Displays tab: the profile bar, one row per output, then the night
+/// light's row when the daemon has one.
+pub(in crate::app) fn items(app: &App) -> Vec<Item> {
+    let outputs = app.outputs().iter().map(|o| Item::Output(o.name.clone()));
+    std::iter::once(Item::DisplayProfiles).chain(outputs).chain(night::present(app).then_some(Item::NightLight)).collect()
 }
 
-/// The "Keep these settings?" dialog. The focus starts on Cancel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Keep {
-    pub keep_focused: bool,
-}
+// The tab's words for the daemon's status (the daemon's own, as it answers them in an error).
+use alpheus_common::displays::wire::{ERROR_NO_MANAGER as NO_MANAGER, ERROR_NO_TRIAL as NO_TRIAL, ERROR_OFF as OFF};
 
 impl App {
     /// Outputs read so far (empty until something is read).

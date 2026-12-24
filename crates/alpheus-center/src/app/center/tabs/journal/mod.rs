@@ -14,14 +14,22 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::diagnostics::View;
+pub mod held;
+pub mod load;
+pub mod picker;
+pub mod scroll;
+
 use crate::app::center::App;
+use crate::app::center::tabs::diagnostics::view::View;
+use crate::app::center::tabs::journal::held::Held;
+use crate::app::center::tabs::journal::load::Load;
+use crate::app::center::tabs::journal::picker::Picker;
+use crate::app::center::tabs::journal::scroll::Scroll;
 use crate::backends::JournalRead;
 use crate::backends::result::BResult;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::JournalQuery;
 use crate::diagnostics::query::preset::Preset;
-use crate::diagnostics::query::scope::Scope;
 use crate::fuzzy;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
@@ -37,72 +45,11 @@ use std::time::{Duration, Instant};
 pub const MAX_ENTRIES: usize = 2000;
 /// A follow read is asked this long after the previous one ended.
 pub const POLL: Duration = Duration::from_secs(1);
-/// The wall clock, in seconds since the epoch.
-pub(in crate::app) fn wall_secs() -> u64 {
-    alpheus_common::local_time::unix_secs()
-}
-
 /// How far the wheel moves, in entries.
 const WHEEL: usize = 3;
+
 /// A page, until the view has been drawn once and knows its height.
 const DEFAULT_PAGE: usize = 10;
-
-/// Where the entries are shown from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Scroll {
-    /// The newest entry is at the bottom, and stays there as entries come.
-    Tail,
-    /// Paused: this many of the shown entries lie below the screen.
-    At(usize),
-}
-
-/// How the last read ended.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Load {
-    /// Nothing asked yet (the picker is open and no unit chosen).
-    Idle,
-    /// The first read of this query is out.
-    Reading,
-    Ready,
-    Failed(String),
-}
-
-/// One entry held, with its text folded once for the local filter.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Held {
-    pub entry: Entry,
-    haystack: String,
-}
-
-impl Held {
-    fn new(entry: Entry) -> Held {
-        let haystack = fuzzy::fold_str(&format!("{} {} {}", entry.message, entry.ident, entry.unit));
-        Held { entry, haystack }
-    }
-}
-
-/// The unit picker: the loaded services of both managers, filtered as one types.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Picker {
-    /// None until the list has been read.
-    pub units: Option<Vec<(Scope, String)>>,
-    pub error: Option<String>,
-    pub query: String,
-    pub selected: usize,
-}
-
-impl Picker {
-    fn new() -> Picker {
-        Picker { units: None, error: None, query: String::new(), selected: 0 }
-    }
-
-    /// The units matching the query, best first.
-    pub fn matches(&self) -> Vec<&(Scope, String)> {
-        let Some(units) = &self.units else { return Vec::new() };
-        let labels: Vec<&str> = units.iter().map(|(_, u)| u.as_str()).collect();
-        fuzzy::rank(&self.query, &labels).into_iter().map(|i| &units[i]).collect()
-    }
-}
 
 /// The journal view: what was asked, what is held, and where the reading stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -159,12 +106,6 @@ impl JournalView {
             first_cut: false,
             page: Cell::new(DEFAULT_PAGE),
         }
-    }
-
-    /// Whether the entry passes the text filter (a substring of message, identifier or unit, case
-    /// and accents folded).
-    fn passes(&self, h: &Held, needle: &str) -> bool {
-        needle.is_empty() || h.haystack.contains(needle)
     }
 
     /// The filter, folded once for a whole pass over the entries.
@@ -243,6 +184,11 @@ impl JournalView {
         }
         self.set_offset(0);
     }
+}
+
+/// The wall clock, in seconds since the epoch.
+pub(in crate::app) fn wall_secs() -> u64 {
+    alpheus_common::local_time::unix_secs()
 }
 
 impl App {

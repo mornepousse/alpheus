@@ -1,6 +1,6 @@
 //! `Op`, one action the worker runs, and the domains it touches.
 
-use crate::app::center::tabs::settings::SettingsOp;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::backends::{NodeRef, PowerAction, UnitAction, WifiEnterOwned};
 use crate::displays::plan::Plan;
 use crate::run::worker::domain::Domain;

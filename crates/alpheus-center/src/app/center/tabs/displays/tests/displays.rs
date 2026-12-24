@@ -3,9 +3,13 @@
 //! The daemon is never reached: its answers are the `Update`s the tests hand to the `App`.
 
 use crate::app::center::App;
-use crate::app::center::tabs::displays::panel::{Panel, PanelField, PlaceChoice, SaveDialog};
+use crate::app::center::tabs::displays::KEEP_DELAY;
+use crate::app::center::tabs::displays::keep::Keep;
+use crate::app::center::tabs::displays::panel::Panel;
+use crate::app::center::tabs::displays::panel_field::PanelField;
+use crate::app::center::tabs::displays::place_choice::PlaceChoice;
 use crate::app::center::tabs::displays::placement::{kept_in_place, panel_fields, placement_labels, rightmost, screens_as_is};
-use crate::app::center::tabs::displays::{KEEP_DELAY, Keep};
+use crate::app::center::tabs::displays::save_dialog::SaveDialog;
 use crate::app::center::testing::{ready, ready_app};
 use crate::backends::error::BackendError;
 use crate::displays::active::Active;

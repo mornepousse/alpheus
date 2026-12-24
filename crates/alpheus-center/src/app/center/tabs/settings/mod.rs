@@ -21,18 +21,29 @@ mod lists;
 mod night;
 mod pages;
 mod picker;
+pub mod reset_target;
 mod rows;
 mod rules;
+pub mod setting_item;
+pub mod settings_answer;
+pub mod settings_op;
 
-pub use edit::{Target as EditTarget, TextEdit, TomlView};
+pub use edit::TextEdit;
+pub use edit::target::Target as EditTarget;
+pub use edit::toml_view::TomlView;
 pub use lists::{Entry, moved, words_value};
 pub use picker::AppPicker;
 pub use rows::{RowView, chooser_next, row_view, step};
 pub use rules::{HINT as RULES_HINT, KEY as RULES_KEY, MAX as RULES_MAX, count as rule_count};
 
 use crate::app::center::App;
+use crate::app::center::tabs::settings::reset_target::ResetTarget;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
+use crate::app::center::tabs::settings::settings_answer::SettingsAnswer;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
+use crate::backends::Verdict;
+use crate::backends::daemon::NOT_RUNNING;
 use crate::backends::result::BResult;
-use crate::backends::{SettingsControl, Verdict, daemon::NOT_RUNNING};
 use crate::run::worker::op::Op;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;
@@ -51,83 +62,6 @@ use std::time::{Duration, Instant};
 
 /// How long after a confirmed restart the tab reads the daemon again.
 const REREAD_AFTER: Duration = Duration::from_secs(2);
-
-/// A change, a reset or a question for the daemon. The key is the table's own (`&'static`), so a
-/// request can only name a key the table lists.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SettingsOp {
-    Set {
-        key: &'static str,
-        value: String,
-    },
-    /// Would this value pass, and would it restart the daemon? Nothing changes.
-    Check {
-        key: &'static str,
-        value: String,
-    },
-    Reset(&'static str),
-    ResetPage(Page),
-    /// Would this reset restart the daemon? Nothing changes.
-    CheckReset(&'static str),
-    CheckResetPage(Page),
-    /// The page's saved lines, in the user file's words.
-    Toml(Page),
-    /// The apps of the notification history, newest first.
-    Apps,
-}
-
-impl SettingsOp {
-    /// Whether the daemon's answer is more than done.
-    pub fn answers(&self) -> bool {
-        matches!(
-            self,
-            SettingsOp::Check { .. } | SettingsOp::CheckReset(_) | SettingsOp::CheckResetPage(_) | SettingsOp::Toml(_) | SettingsOp::Apps
-        )
-    }
-}
-
-/// What a question brings back.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SettingsAnswer {
-    Done,
-    Verdict(Verdict),
-    Text(String),
-    Apps(Vec<String>),
-}
-
-/// Asks the daemon (the worker's side).
-pub fn ask(c: &dyn SettingsControl, op: &SettingsOp) -> BResult<SettingsAnswer> {
-    Ok(match op {
-        SettingsOp::Set { key, value } => c.set(key, value).map(|()| SettingsAnswer::Done)?,
-        SettingsOp::Check { key, value } => SettingsAnswer::Verdict(c.check(key, value)?),
-        SettingsOp::Reset(key) => c.reset(key).map(|()| SettingsAnswer::Done)?,
-        SettingsOp::ResetPage(page) => c.reset_page(*page).map(|()| SettingsAnswer::Done)?,
-        SettingsOp::CheckReset(key) => SettingsAnswer::Verdict(c.check_reset(key)?),
-        SettingsOp::CheckResetPage(page) => SettingsAnswer::Verdict(c.check_reset_page(*page)?),
-        SettingsOp::Toml(page) => SettingsAnswer::Text(c.toml(*page)?),
-        SettingsOp::Apps => SettingsAnswer::Apps(c.apps()?),
-    })
-}
-
-/// What a reset that restarts the daemon resets.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ResetTarget {
-    Key(&'static str),
-    Page(Page),
-}
-
-/// A focusable row of the tab.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SettingItem {
-    /// A key's own row, by its path.
-    Row(&'static str),
-    /// One entry of a list row (a word of a fixed list, a string of a free one), by position.
-    Entry(&'static str, usize),
-    /// `Add…` under a free list.
-    Add(&'static str),
-    ResetPage,
-    ShowToml,
-}
 
 /// What the tab remembers: the page, the daemon's last reply and the rows drawn from it.
 #[derive(Debug, Clone, PartialEq)]

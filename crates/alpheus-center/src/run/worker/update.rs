@@ -1,7 +1,8 @@
 //! `Update`, what the worker answers.
 
-use crate::app::center::tabs::diagnostics::HealthRead;
-use crate::app::center::tabs::settings::{SettingsAnswer, SettingsOp};
+use crate::app::center::tabs::diagnostics::health_read::HealthRead;
+use crate::app::center::tabs::settings::settings_answer::SettingsAnswer;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::backends::result::BResult;
 use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, PokeAnswer, Profiles, Volume, VpnProfile, WifiNetwork};
 use crate::diagnostics::query::scope::Scope;

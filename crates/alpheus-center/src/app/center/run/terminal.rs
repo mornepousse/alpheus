@@ -5,8 +5,10 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::{Front, TURN, launcher, managed, process_env};
+use super::{control, launcher, process_env};
 use crate::app::center::App;
+use crate::app::center::run::flow::TURN;
+use crate::app::center::run::front::Front;
 use crate::run::tools::crossterm_screen::CrosstermScreen;
 use crate::run::tools::hand_over;
 use crate::ui;
@@ -20,7 +22,7 @@ pub(super) struct TerminalFront<'a> {
     pub(super) terminal: &'a mut DefaultTerminal,
     pub(super) hits: ui::hit_map::HitMap,
     /// The daemon's control socket and busy lock, for a managed window.
-    pub(super) control: Option<managed::Control>,
+    pub(super) control: Option<control::Control>,
 }
 
 impl Front for TerminalFront<'_> {
@@ -35,7 +37,7 @@ impl Front for TerminalFront<'_> {
             // The `while_busy` wrapping and the launcher passed here (`launcher`, not a bare
             // `ProcessLauncher::new(None)`) are not covered by a test: they need this real front.
             let r =
-                managed::while_busy(self.control.as_ref(), || hand_over::open(&mut CrosstermScreen, &mut launcher(&process_env()), &argv));
+                control::while_busy(self.control.as_ref(), || hand_over::open(&mut CrosstermScreen, &mut launcher(&process_env()), &argv));
             self.terminal.clear()?;
             app.external_done(ext, r, Instant::now());
             return Ok(true);
@@ -46,7 +48,7 @@ impl Front for TerminalFront<'_> {
             let argv = App::system_unit_argv(&job);
             let intro = App::system_unit_intro(&job);
             // Same: the `while_busy` wrapping and the launcher passed here are not covered by a test.
-            let r = managed::while_busy(self.control.as_ref(), || {
+            let r = control::while_busy(self.control.as_ref(), || {
                 hand_over::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &argv, &intro)
             });
             self.terminal.clear()?;
@@ -55,7 +57,7 @@ impl Front for TerminalFront<'_> {
         }
         if let Some(f) = app.take_foreground() {
             // Same: the `while_busy` wrapping and the launcher passed here are not covered by a test.
-            let r = managed::while_busy(self.control.as_ref(), || match &f.intro {
+            let r = control::while_busy(self.control.as_ref(), || match &f.intro {
                 Some(intro) => hand_over::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &f.argv, intro),
                 None => hand_over::open(&mut CrosstermScreen, &mut launcher(&process_env()), &f.argv),
             });

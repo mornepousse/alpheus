@@ -2,8 +2,9 @@
 
 use crate::app::center::App;
 use crate::app::center::tabs::settings::lists::{self, FEATURES};
+use crate::app::center::tabs::settings::setting_item::SettingItem;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::app::center::tabs::settings::testing::{app, body, set};
-use crate::app::center::tabs::settings::{SettingItem, SettingsOp};
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::state::item::Item;

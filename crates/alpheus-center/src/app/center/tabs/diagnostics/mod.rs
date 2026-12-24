@@ -21,9 +21,22 @@
 //!
 //! See: docs/features/control-center.md.
 
+pub mod compositor_health;
+pub mod diag_item;
+pub mod health_inputs;
+pub mod health_read;
+pub mod health_row;
+pub mod section;
+pub mod view;
+pub mod wayland_health;
+
+use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
+use crate::app::center::tabs::diagnostics::health_inputs::{HealthInputs, health_rows};
+use crate::app::center::tabs::diagnostics::health_read::HealthRead;
+use crate::app::center::tabs::diagnostics::health_row::HealthRow;
+use crate::app::center::tabs::diagnostics::section::Section;
+use crate::app::center::tabs::diagnostics::view::View;
 use crate::app::center::{App, TOAST_TTL};
-use crate::backends::error::BackendError;
-use crate::backends::result::BResult;
 use crate::backends::{CheckResult, PokeAnswer, UnitAction};
 use crate::config::center::check::Check;
 use crate::diagnostics::crashes::Crash;
@@ -42,69 +55,12 @@ use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
 use crate::state::toast::Toast;
-use alpheus_common::process::compositor;
 use alpheus_common::text::clean_line;
-use std::ffi::OsString;
-use std::os::unix::fs::FileTypeExt;
-use std::os::unix::net::UnixStream;
-use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-/// A list read again and again: the last good one is kept when a read fails, with its error, so a
-/// broken tool never shows a stale list dressed as fresh (the view draws the error above it).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Section<T> {
-    /// None until a read has succeeded.
-    pub items: Option<Vec<T>>,
-    pub error: Option<BackendError>,
-}
-
-impl<T> Default for Section<T> {
-    fn default() -> Self {
-        Section { items: None, error: None }
-    }
-}
-
-impl<T> Section<T> {
-    /// Keeps a successful read, or keeps the last good list and remembers why this read failed.
-    pub fn set(&mut self, r: BResult<Vec<T>>) {
-        match r {
-            Ok(v) => {
-                self.items = Some(v);
-                self.error = None;
-            }
-            Err(e) => self.error = Some(e),
-        }
-    }
-
-    /// The last good list (empty before the first one).
-    pub fn list(&self) -> &[T] {
-        self.items.as_deref().unwrap_or(&[])
-    }
-
-    /// The tool is not installed: the section says so and has no selectable row.
-    pub fn missing(&self) -> bool {
-        matches!(self.error, Some(BackendError::Missing { .. }))
-    }
-
-    /// Nothing has been read yet, and nothing has failed.
-    pub fn loading(&self) -> bool {
-        self.items.is_none() && self.error.is_none()
-    }
-}
-
 pub use super::journal::JournalView;
-pub use super::report_views::{BootView, ReportView};
-
-/// What the tab is showing: the overview, or a view opened from one of its rows.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum View {
-    #[default]
-    Overview,
-    Journal(Box<JournalView>),
-    Boot(BootView),
-    Report(ReportView),
-}
+pub use super::report_views::ReportView;
+pub use crate::app::center::tabs::report_views::boot_view::BootView;
 
 /// What the Diag tab keeps: the last good list of each section, the checks and the health read, and
 /// which view is open.
@@ -128,20 +84,6 @@ pub struct DiagnosticsTab {
     /// A key or a click has moved the selection since the view was shown: until then the row that
     /// is focused by default is not "already selected", so a first click only selects it.
     pub(in crate::app) touched: bool,
-}
-
-/// One focusable row of the overview, in display order.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum DiagItem {
-    /// A failing Session health row (index into `App::health_rows`): focusable to read its fix.
-    HealthRow(usize),
-    Failed(Scope, String),
-    Loop(Scope, String),
-    /// Index into the crashes.
-    Crash(usize),
-    Boot,
-    Preset(Preset),
-    Report,
 }
 
 /// `s` cut to `max` characters in the middle (`head…tail`): a unit's end (`-a.service`) is what tells
@@ -198,192 +140,6 @@ impl DiagnosticsTab {
             | DiagResult::BootReport { .. }
             | DiagResult::Report(_) => {}
         }
-    }
-}
-
-/// How the session's Wayland socket looks from here.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum WaylandHealth {
-    Unset,
-    /// Set to this name, but no socket there.
-    Missing(String),
-    Reachable(String),
-}
-
-/// The compositor of this session and whether its IPC socket accepts a connection.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CompositorHealth {
-    pub name: &'static str,
-    /// The environment variable that names it (`SWAYSOCK`…).
-    pub var: &'static str,
-    pub answers: bool,
-}
-
-/// What the worker found for the cheap health checks.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HealthRead {
-    /// None: no compositor variable is set.
-    pub compositor: Option<CompositorHealth>,
-    pub wayland: WaylandHealth,
-    /// The systemd user environment's `WAYLAND_DISPLAY` and compositor variable, nothing else.
-    pub systemd_env: BResult<Vec<(String, String)>>,
-    /// The same two as the TUI's own environment has them.
-    pub own_env: Vec<(String, String)>,
-}
-
-/// Connects to `path` and closes at once: nothing is ever written to a compositor.
-fn socket_answers(path: &Path) -> bool {
-    UnixStream::connect(path).is_ok()
-}
-
-/// Whether `WAYLAND_DISPLAY` is set and names a socket: an absolute path as it is, a name inside
-/// `XDG_RUNTIME_DIR`. `var` gives the environment (the process's own, in the worker).
-fn wayland_health(var: &dyn Fn(&str) -> Option<OsString>) -> WaylandHealth {
-    let name = match var("WAYLAND_DISPLAY") {
-        Some(name) if !name.is_empty() => name,
-        _ => return WaylandHealth::Unset,
-    };
-    let shown = clean_line(&name.to_string_lossy(), 64);
-    let path = if Path::new(&name).is_absolute() {
-        PathBuf::from(&name)
-    } else {
-        match var("XDG_RUNTIME_DIR") {
-            Some(dir) if !dir.is_empty() => PathBuf::from(dir).join(&name),
-            _ => return WaylandHealth::Missing(shown),
-        }
-    };
-    match std::fs::metadata(path) {
-        Ok(m) if m.file_type().is_socket() => WaylandHealth::Reachable(shown),
-        _ => WaylandHealth::Missing(shown),
-    }
-}
-
-/// The cheap checks, read from the environment `var` gives (the process's own, in the worker).
-pub fn health(b: &crate::backends::set::Backends, var: &dyn Fn(&str) -> Option<OsString>) -> HealthRead {
-    let detected = compositor::detect(var);
-    let comp = detected.as_ref().map(|c| {
-        let (name, v) = c.name();
-        CompositorHealth { name, var: v, answers: socket_answers(&c.ipc_socket()) }
-    });
-    let mut names = vec!["WAYLAND_DISPLAY"];
-    if let Some(c) = &comp {
-        names.push(c.var);
-    }
-    let mut own_env = Vec::new();
-    for name in &names {
-        if let Some(value) = var(name)
-            && !value.is_empty()
-        {
-            own_env.push((name.to_string(), clean_line(&value.to_string_lossy(), 256)));
-        }
-    }
-    HealthRead { compositor: comp, wayland: wayland_health(var), systemd_env: b.diagnostics.session_env(&names), own_env }
-}
-
-/// One line of the Session health section.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HealthRow {
-    pub ok: bool,
-    pub text: String,
-    /// What would fix it, shown and never run.
-    pub fix: Option<String>,
-}
-
-/// What the Session health rows are made from.
-pub struct HealthInputs<'a> {
-    pub read: Option<&'a HealthRead>,
-    pub failed_user: &'a Section<FailedUnit>,
-    pub daemon: Option<&'a PokeAnswer>,
-    /// The declared checks and their last outcomes (none until read).
-    pub checks: &'a [(Check, Option<CheckResult>)],
-}
-
-/// One health row.
-fn row(ok: bool, text: impl Into<String>, fix: Option<String>) -> HealthRow {
-    HealthRow { ok, text: text.into(), fix }
-}
-
-/// The Session health rows, in order: the compositor, `WAYLAND_DISPLAY`, the systemd user
-/// environment, the failed user units, the daemon, then the declared checks. A check whose answer
-/// has not come yet has no row.
-pub fn health_rows(i: &HealthInputs) -> Vec<HealthRow> {
-    let mut rows = Vec::new();
-    if let Some(h) = i.read {
-        session_rows(&mut rows, h);
-    }
-    match (&i.failed_user.items, &i.failed_user.error) {
-        (Some(v), _) if v.is_empty() => rows.push(row(true, "no failed user unit", None)),
-        (Some(v), _) => rows.push(row(false, format!("{} failed user unit{}", v.len(), if v.len() == 1 { "" } else { "s" }), None)),
-        (None, Some(e)) => rows.push(row(false, format!("failed user units unreadable: {e}"), None)),
-        (None, None) => {}
-    }
-    match i.daemon {
-        None => {}
-        Some(PokeAnswer::Done) => rows.push(row(true, "the alpheus daemon answers", None)),
-        Some(PokeAnswer::Unreachable(_)) => rows.push(row(false, "the alpheus daemon does not answer", None)),
-    }
-    for (check, result) in i.checks {
-        let Some(r) = result else { continue };
-        let name = clean_line(&check.name, 40);
-        let fix = check.fix.as_ref().map(|f| clean_line(f, 200));
-        rows.push(if r.ok {
-            row(true, name, None)
-        } else if r.detail.is_empty() {
-            row(false, name, fix)
-        } else {
-            row(false, format!("{name}: {}", r.detail), fix)
-        });
-    }
-    rows
-}
-
-/// The rows of one health read: the compositor, `WAYLAND_DISPLAY`, the systemd user environment.
-fn session_rows(rows: &mut Vec<HealthRow>, h: &HealthRead) {
-    rows.push(match &h.compositor {
-        None => row(false, "no compositor detected: outside a session?", None),
-        Some(c) if c.answers => row(true, format!("{} answers", c.name), None),
-        Some(c) => row(false, format!("{} does not answer", c.name), None),
-    });
-    rows.push(match &h.wayland {
-        WaylandHealth::Unset => row(false, "WAYLAND_DISPLAY is not set", None),
-        WaylandHealth::Missing(n) => row(false, format!("WAYLAND_DISPLAY {n}: no such socket"), None),
-        WaylandHealth::Reachable(n) => row(true, format!("WAYLAND_DISPLAY {n} reachable"), None),
-    });
-    match &h.systemd_env {
-        Err(e) => rows.push(row(false, format!("systemd user environment unreadable: {e}"), None)),
-        Ok(theirs) => env_rows(rows, h, theirs),
-    }
-}
-
-/// One row per variable of this session that systemd's user environment lacks or has differently,
-/// or one ok row when they all match.
-fn env_rows(rows: &mut Vec<HealthRow>, h: &HealthRead, theirs: &[(String, String)]) {
-    let before = rows.len();
-    for (name, ours) in &h.own_env {
-        let fix = Some(format!("systemctl --user import-environment {name}"));
-        // The compositor variable's value is a path or a signature: only its name is shown.
-        let plain = name == "WAYLAND_DISPLAY";
-        match theirs.iter().find(|(n, _)| n == name) {
-            Some((_, v)) if v == ours => {}
-            Some((_, v)) if plain => {
-                rows.push(row(false, format!("systemd --user has {name}={v} (this session: {ours})"), fix));
-            }
-            None if plain => rows.push(row(false, format!("systemd --user has no {name} (this session: {ours})"), fix)),
-            Some(_) => rows.push(row(false, format!("systemd --user has a different {name}"), fix)),
-            None => rows.push(row(false, format!("systemd --user has no {name}"), fix)),
-        }
-    }
-    if rows.len() == before {
-        rows.push(row(true, "systemd --user environment matches this session", None));
-    }
-}
-
-/// "✓ all good" or "✗ N problems".
-pub fn health_summary(rows: &[HealthRow]) -> String {
-    match rows.iter().filter(|r| !r.ok).count() {
-        0 => "✓ all good".into(),
-        1 => "✗ 1 problem".into(),
-        n => format!("✗ {n} problems"),
     }
 }
 

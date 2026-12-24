@@ -1,8 +1,9 @@
 //! Tests of the Settings tab: its pages, its rows, its boxes and its questions, over `FakeSettings`.
 
 use crate::app::center::App;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::app::center::tabs::settings::testing::{app, body, pump, rig, set};
-use crate::app::center::tabs::settings::{SettingItem, SettingsOp};
 use crate::backends::Verdict;
 use crate::backends::daemon::NOT_RUNNING;
 use crate::run::worker::domain::Domain;

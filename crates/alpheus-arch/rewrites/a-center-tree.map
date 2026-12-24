@@ -3,7 +3,12 @@
 # answers, the foreground command). A folder that held one module and its tests is a file, its tests a file of the subject's `tests/`.
 # A body that named an item under `app` names it under `app/center`; the pairs that name one item come before the general ones, and
 # the two that name files follow the tests' own move (a fixture six folders up, the one file that reads the environment).
+# The cuts by type come first: a body that named `View`, `WaylandHealth` or the text box's `Target` by its path names the type's own file.
+[crates/alpheus-center/src/app/center/tabs/settings/tests/picker.rs]
+edit::Target::Add => edit::target::Target::Add
 [crates/alpheus-center/]
+crate::app::diagnostics::View::Journal => crate::app::center::tabs::diagnostics::view::View::Journal
+crate::app::diagnostics::WaylandHealth::Unset => crate::app::center::tabs::diagnostics::wayland_health::WaylandHealth::Unset
 crate::app::displays::tests::recorded_outputs => crate::app::center::tabs::displays::tests::displays::recorded_outputs
 crate::app::appearance::tests::to_row => crate::app::center::tabs::appearance::tests::appearance::to_row
 super::rows(&b) => crate::app::center::tabs::settings::pages::notifications::rows(&b)

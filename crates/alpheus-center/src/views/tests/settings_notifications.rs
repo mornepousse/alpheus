@@ -1,8 +1,9 @@
 //! The Notifications page as snapshots: its rows with the rules list open, and the rules' picker.
 
 use crate::app::center::App;
+use crate::app::center::tabs::settings::AppPicker;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::app::center::tabs::settings::testing::{app, body, set};
-use crate::app::center::tabs::settings::{AppPicker, SettingItem};
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;

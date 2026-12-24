@@ -8,8 +8,9 @@
 //!
 //! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
-use super::{SettingsOp, edit, rules};
+use super::{edit, rules};
 use crate::app::center::App;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::run::worker::op::Op;
 use crate::state::intent::action::Action;
 use crate::state::overlay::Overlay;

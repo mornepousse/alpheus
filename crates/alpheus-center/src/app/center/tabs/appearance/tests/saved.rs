@@ -3,7 +3,7 @@
 //! Show as TOML. The daemon is `FakeSettings`; the files are in each test's own directory.
 
 use crate::app::center::App;
-use crate::app::center::tabs::appearance::Focus;
+use crate::app::center::tabs::appearance::focus::Focus;
 use crate::app::center::tabs::appearance::tests::appearance::{open, to_row};
 use crate::app::center::tabs::settings::testing::{body, pump, set};
 use crate::backends::daemon::NOT_RUNNING;

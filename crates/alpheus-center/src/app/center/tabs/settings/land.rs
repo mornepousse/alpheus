@@ -1,8 +1,8 @@
 //! The palette's settings: every key is an entry named by its label, and choosing one opens the
 //! tab on its page with the cursor on its row.
 
-use super::SettingItem;
 use crate::app::center::App;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::state::item::Item;
 use crate::state::tab::Tab;
 use alpheus_common::settings::keys::key;

@@ -4,7 +4,9 @@
 use super::super::testing::{app, body, pump, rig, set};
 use super::super::*;
 use crate::app::center::App;
-use crate::app::center::tabs::settings::{SettingsOp, edit};
+use crate::app::center::tabs::settings::edit;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::run::worker::op::Op;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
@@ -111,7 +113,7 @@ fn other_opens_the_text_box() {
     key_(&mut a, KeyCode::Down);
     key_(&mut a, KeyCode::Enter);
     let Overlay::SettingText(t) = &a.overlay else { panic!("the text box opens") };
-    assert_eq!((t.key.path, t.target, t.text.as_str()), (RULES, edit::Target::Add, ""));
+    assert_eq!((t.key.path, t.target, t.text.as_str()), (RULES, edit::target::Target::Add, ""));
     for c in "Example Mail".chars() {
         key_(&mut a, KeyCode::Char(c));
     }

@@ -1,6 +1,7 @@
 use crate::app::center::App;
-use crate::app::center::run::Front;
-use crate::app::center::run::managed::{Control, Then, apply, run_loop, while_busy};
+use crate::app::center::run::control::{Control, while_busy};
+use crate::app::center::run::front::Front;
+use crate::app::center::run::managed::{Then, apply, run_loop};
 use crate::app::center::testing::ready_app;
 use crate::diagnostics::query::preset::Preset;
 use crate::run::tools::hand_over::open;
@@ -27,7 +28,7 @@ fn show_switches_tab_and_opens_the_preset() {
     let mut a = ready_app();
     a.show(Tab::Home, Some(Then::Preset(Preset::Usb)), Instant::now());
     assert_eq!(a.tab, Tab::Diagnostics);
-    let crate::app::center::tabs::diagnostics::View::Journal(j) = &a.diag.view else { panic!("the journal is open") };
+    let crate::app::center::tabs::diagnostics::view::View::Journal(j) = &a.diag.view else { panic!("the journal is open") };
     assert_eq!(j.query.preset, Preset::Usb);
     a.show(Tab::Sound, None, Instant::now());
     assert_eq!(a.tab, Tab::Sound);
@@ -71,7 +72,7 @@ fn an_unknown_word_changes_nothing() {
 fn a_preset_word_opens_its_journal() {
     let mut a = ready_app();
     apply(&mut a, &show("diagnostics", Some(CenterThen::Preset("oom".into()))), Instant::now());
-    let crate::app::center::tabs::diagnostics::View::Journal(j) = &a.diag.view else { panic!("the journal is open") };
+    let crate::app::center::tabs::diagnostics::view::View::Journal(j) = &a.diag.view else { panic!("the journal is open") };
     assert_eq!(j.query.preset, Preset::OutOfMemory);
 }
 

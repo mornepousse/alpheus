@@ -14,7 +14,8 @@ pub use picker::app_picker;
 
 use crate::app::center::App;
 use crate::app::center::tabs::report_views::wrap_rows;
-use crate::app::center::tabs::settings::{RowView, SettingItem, TextEdit, TomlView, page_noun};
+use crate::app::center::tabs::settings::setting_item::SettingItem;
+use crate::app::center::tabs::settings::{RowView, TextEdit, TomlView, page_noun};
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;

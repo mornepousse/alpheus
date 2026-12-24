@@ -2,34 +2,11 @@
 //!
 //! See: docs/features/displays.md.
 
+use crate::app::center::tabs::displays::panel_field::PanelField;
+use crate::app::center::tabs::displays::place_choice::PlaceChoice;
 use crate::displays::geometry::align::Align;
-use crate::displays::geometry::relation::Relation;
 use crate::displays::mode::Mode;
 use crate::displays::scale::Scale;
-
-/// A field of the settings panel, from the top: `Mode`, `Scale`, `Rotation`, `Place`, `Cancel` and
-/// `Apply` are always shown, `Reference` and `Align` only while the placement is relative to another
-/// screen (`panel_fields`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum PanelField {
-    Mode,
-    Scale,
-    Rotation,
-    Place,
-    Reference,
-    Align,
-    Cancel,
-    Apply,
-}
-
-/// Placement chosen in the panel. `Free`: current position, not
-/// reproducible through a relation (offered only in that case).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlaceChoice {
-    Free,
-    Origin,
-    Rel(Relation),
-}
 
 /// Settings panel for an output: draft sent by "Apply".
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,12 +25,4 @@ pub struct Panel {
     pub free: Option<(i32, i32)>,
     /// Mode search in progress ("/").
     pub query: Option<String>,
-}
-
-/// "Save current": name entry, then confirmation if it already exists.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct SaveDialog {
-    pub name: String,
-    pub replace: bool,
-    pub yes_focused: bool,
 }

@@ -9,9 +9,14 @@
 //!
 //! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
+pub(super) mod target;
+pub(super) mod toml_view;
+
 use super::night::{self, Field};
-use super::{SettingsOp, lists, rows, rules};
+use super::{lists, rows, rules};
 use crate::app::center::App;
+use crate::app::center::tabs::settings::edit::target::Target;
+use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::run::worker::op::Op;
 use crate::state::intent::action::Action;
 use crate::state::overlay::Overlay;
@@ -20,19 +25,6 @@ use alpheus_common::settings::keys::class::Class;
 use alpheus_common::wire::settings::quote;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::{Duration, Instant};
-
-/// What the box is changing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Target {
-    /// The whole value of a text or a path.
-    Value,
-    /// One entry of a free list.
-    Entry(usize),
-    /// A new entry of a free list.
-    Add,
-    /// One field of the night light's group.
-    Night(Field),
-}
 
 /// The text box.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,15 +36,6 @@ pub struct TextEdit {
     pub target: Target,
     /// Sent, and not answered yet.
     pub waiting: bool,
-}
-
-/// Show as TOML: what the daemon prints for the page, and where the view is scrolled to.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct TomlView {
-    /// None while the daemon answers.
-    pub text: Option<String>,
-    pub shown_at: Option<Instant>,
-    pub scroll: usize,
 }
 
 /// Enter on `[ Copy ]` is ignored for this long after the text appears (an Enter typed ahead).
