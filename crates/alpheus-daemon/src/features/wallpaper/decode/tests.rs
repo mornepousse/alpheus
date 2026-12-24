@@ -1,5 +1,8 @@
 //! The tests of the wallpaper's decoder.
 
+use super::format::Format;
+use super::from_jpeg::{MAX_SEGMENTS, coefficient_bytes, frame_sampling, jpeg_target};
+use super::image::{Image, cover, cover_request};
 use super::*;
 use alpheus_base::files::testing::TempDir;
 use std::path::PathBuf;

@@ -75,13 +75,13 @@ autostart; for any other session, its own autostart.
 - `features/wallpaper/mod.rs`, pure: `fill` (the element `{file}` of `then` replaced whole), `next_after`.
   It names what lives below it: the configuration and its checks (`alpheus-config/wallpaper.rs`), the folder's
   listing and the name guard (`alpheus-base/files/images.rs`: `list`, `resolve_dir`, `is_image_name`; `is_plain_name`).
-- `features/wallpaper/decode/mod.rs`, pure: `decode(path, sizes, under, deliver)` opens the file, refuses
+- `features/wallpaper/decode/`, pure: `decode(path, sizes, under, deliver)` opens the file, refuses
   anything that is not a regular file (`fstat` of the opened file: a FIFO swapped in after the
   listing would block the thread), decodes through `png` or `jpeg-decoder` under the limits above,
   and hands `deliver` one frame per size: the size and a `fill` that scales the image cover-and-crop
   with bilinear taps (`cover_into`) straight into the buffer it is given. The decoded image is
   dropped after the last frame.
-- `features/wallpaper/job/mod.rs`, pure: the scheduler (`missing_sizes`: the physical sizes an output set still
+- `features/wallpaper/job/`, pure: the scheduler (`missing_sizes`: the physical sizes an output set still
   needs, deduplicated; one thread at a time, the latest request wins, stale generations dropped).
 - `features/wallpaper/surface.rs`: one `Layer::Background` surface per output (namespace `alpheus-wallpaper`,
   anchored on all edges, exclusive zone -1, no keyboard, empty input region), painted with the

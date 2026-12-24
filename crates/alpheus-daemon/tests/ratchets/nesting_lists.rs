@@ -33,7 +33,7 @@ pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/quick/spawn.rs::log_spawn", 5),
     ("crates/alpheus-shield/src/shield/usb/line.rs::tokens", 6),
     ("crates/alpheus-daemon/src/features/wallpaper/app/mod.rs::dir_changed", 5),
-    ("crates/alpheus-daemon/src/features/wallpaper/decode/mod.rs::frame_sampling", 5),
+    ("crates/alpheus-daemon/src/features/wallpaper/decode/from_jpeg.rs::frame_sampling", 5),
     ("crates/alpheus-bar/src/paint/painter.rs::cell_backgrounds", 5),
     ("crates/alpheus-bar/src/paint/decorations.rs::icon_inks", 5),
     ("crates/alpheus-bar/src/paint/decorations.rs::dots", 5),

@@ -2,13 +2,16 @@
 //! the folder's next name for `--wallpaper next`, the decode thread's body and what a set's ending
 //! leads to. No process runs: a `FakeExecutor` plays `then`.
 
+use super::choice::Choice;
 use super::*;
+use crate::features::wallpaper::decode::Deliver;
 use alpheus_bar::launch::run::RunContext;
 use alpheus_base::files::state_file::{read_wallpaper, save_wallpaper};
 use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;
 use std::os::unix::fs::PermissionsExt;
+use std::sync::mpsc::Receiver;
 
 fn argv(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()

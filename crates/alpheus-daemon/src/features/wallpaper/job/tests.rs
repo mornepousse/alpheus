@@ -1,6 +1,9 @@
 //! The tests of the wallpaper's scheduler.
 
+use super::purpose::{after, repair};
+use super::view::{View, missing_sizes, refresh_wanted, sizes_to_paint, stranded};
 use super::*;
+use crate::features::wallpaper::decode::size::Size;
 
 fn set(name: &str) -> Intent {
     Intent { name: name.into(), purpose: Purpose::Set { run_then: true, remember: true } }

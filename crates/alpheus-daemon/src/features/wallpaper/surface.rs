@@ -4,7 +4,7 @@
 //! name or a path.
 //! See: docs/features/wallpaper.md ("How it is built")
 
-use super::decode::Size;
+use super::decode::size::Size;
 use crate::wayland::App;
 use smithay_client_toolkit::compositor::{CompositorState, Region};
 use smithay_client_toolkit::globals::ProvidesBoundGlobal;
@@ -35,14 +35,24 @@ pub(crate) struct Backdrop {
     pub shown: Option<(Size, Box<str>)>,
 }
 
+/// A buffer nobody listens to: `wl_buffer.release` is of no use to a pool dropped at once.
+struct Unwatched;
+
+/// One frame's pool and buffer, shared by every backdrop of its size and dropped as soon as the
+/// last one has committed it (swaybg's order): nothing of the image stays resident. Made on the
+/// decode thread, which draws into the pool's own pages: the loop thread only attaches it.
+pub struct Frame {
+    // Dropped after `buffer` is destroyed (below), never before.
+    _pool: RawPool,
+    buffer: WlBuffer,
+    size: Size,
+}
+
 /// The buffer size of a surface of `logical` size at an integer `scale` (never below 1).
 pub(crate) fn buffer_size((w, h): Size, scale: i32) -> Size {
     let s = scale.max(1) as u32;
     (w.saturating_mul(s), h.saturating_mul(s))
 }
-
-/// A buffer nobody listens to: `wl_buffer.release` is of no use to a pool dropped at once.
-struct Unwatched;
 
 impl ObjectData for Unwatched {
     fn event(self: Arc<Self>, _: &Backend, _: Message<ObjectId, OwnedFd>) -> Option<Arc<dyn ObjectData>> {
@@ -116,16 +126,6 @@ impl Backdrop {
         surface.damage_buffer(0, 0, w as i32, h as i32);
         self.layer.commit();
     }
-}
-
-/// One frame's pool and buffer, shared by every backdrop of its size and dropped as soon as the
-/// last one has committed it (swaybg's order): nothing of the image stays resident. Made on the
-/// decode thread, which draws into the pool's own pages: the loop thread only attaches it.
-pub struct Frame {
-    // Dropped after `buffer` is destroyed (below), never before.
-    _pool: RawPool,
-    buffer: WlBuffer,
-    size: Size,
 }
 
 /// The byte length of a pool of `size` XRGB8888 pixels. `wl_shm.create_pool` takes an i32 (sctk

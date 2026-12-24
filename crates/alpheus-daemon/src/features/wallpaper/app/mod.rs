@@ -5,16 +5,25 @@
 //! name, the folder or a size; start a process but `then`.
 //! See: docs/features/wallpaper.md ("How it is built")
 
-use super::decode::{Deliver, Refused, Size, decode};
-use super::job::{Intent, Job, Purpose, View, after, refresh_wanted, repair, sizes_to_paint, stranded};
+mod choice;
+mod thread;
+
+use super::decode::decode;
+use super::decode::refused::Refused;
+use super::decode::size::Size;
+use super::fill;
+use super::job::Job;
+use super::job::intent::Intent;
+use super::job::purpose::{Purpose, after, repair};
+use super::job::view::{View, refresh_wanted, sizes_to_paint, stranded};
 use super::surface::{Backdrop, Frame};
-use super::{fill, next_after};
+use crate::features::wallpaper::app::choice::{DirChange, Start, dir_change, home, next_choice, start_choice, startable_name};
+use crate::features::wallpaper::app::thread::run_thread;
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_bar::launch::run::{self, RunContext};
-use alpheus_base::files::images::{MAX_FILES, is_image_name, list, resolve_dir};
-use alpheus_base::files::state_file::is_plain_name;
-use alpheus_base::files::state_file::{read_wallpaper, save_wallpaper};
+use alpheus_base::files::images::resolve_dir;
+use alpheus_base::files::state_file::save_wallpaper;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -28,9 +37,8 @@ use smithay_client_toolkit::reexports::client::protocol::{wl_output::WlOutput, w
 use smithay_client_toolkit::registry::SimpleGlobal;
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shm::Shm;
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::mpsc::{SyncSender, sync_channel};
 
 /// What reaches the loop from the decode thread.
 pub enum WallpaperMail {
@@ -252,6 +260,14 @@ impl Wallpaper {
     }
 }
 
+/// What followed a set that worked: whether the name was saved (None: not asked) and whether
+/// `then` started (None: no `then`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Outcome {
+    pub saved: Option<bool>,
+    pub then: Option<bool>,
+}
+
 /// What a backdrop shows, for the job's scheduling: its buffer size and the frame on screen.
 fn view_of(size: Option<Size>, shown: &Option<(Size, Box<str>)>) -> View<'_> {
     View { size, shown: shown.as_ref().map(|(size, name)| (*size, &**name)) }
@@ -262,86 +278,6 @@ pub(crate) fn wants_backdrops(on: bool) -> bool {
     on
 }
 
-/// A name the daemon applies on its own, and whether `then` follows it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Choice {
-    pub name: String,
-    pub run_then: bool,
-}
-
-/// What the start does about the remembered name.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Start {
-    /// Nothing remembered, or the feature is off, or the file is gone: quiet.
-    Nothing,
-    /// A file of the folder that is not a listed image (a name left in the folder, such as a `.webp`).
-    /// The name stays on disk; one word says why the colour shows.
-    Unlisted,
-    Apply(Choice),
-}
-
-/// The name to apply at start: with the feature on and `remember` set, the remembered name when it
-/// is still an image file of the folder. `then` does not follow (the colour files it writes are
-/// already there). Off, nothing is read.
-pub(crate) fn start_choice(w: &WallpaperConfig, state_dir: &Path, home: Option<&Path>) -> Start {
-    if !w.enabled() || !w.remember {
-        return Start::Nothing;
-    }
-    let Some(dir) = resolve_dir(&w.dir, home) else { return Start::Nothing };
-    // `read_wallpaper` refuses a name with a `/`, `..` or NUL: the join stays in the folder.
-    let Some(name) = read_wallpaper(state_dir) else { return Start::Nothing };
-    // Checked here too so that a remembered file since removed is skipped quietly instead of
-    // logged at every login.
-    if !std::fs::metadata(dir.join(&name)).is_ok_and(|m| m.is_file()) {
-        return Start::Nothing;
-    }
-    if is_image_name(&name) { Start::Apply(Choice { name, run_then: false }) } else { Start::Unlisted }
-}
-
-/// The name for `--wallpaper next`: the folder's name after the current one (the first when none,
-/// or when it is no longer listed), with `then`. The current one is `last`, the name the running
-/// daemon last applied; before any, the remembered name (none with `remember = false`). Memory
-/// first: a save that failed leaves a stale name on disk, on which every `next` would land again.
-/// Err: the fixed words of the reply.
-pub(crate) fn next_choice(w: &WallpaperConfig, state_dir: &Path, home: Option<&Path>, last: Option<&str>) -> Result<Choice, &'static str> {
-    if !w.enabled() {
-        return Err("wallpaper is off");
-    }
-    let dir = resolve_dir(&w.dir, home).ok_or("the folder cannot be read")?;
-    let listing = list(&dir, MAX_FILES).map_err(|_| "the folder cannot be read")?;
-    let current = last.map(str::to_owned).or_else(|| w.remember.then(|| read_wallpaper(state_dir)).flatten());
-    let name = next_after(&listing.names, current.as_deref()).ok_or("no image in the folder")?;
-    Ok(Choice { name: name.to_string(), run_then: true })
-}
-
-/// What a change of `[wallpaper] dir` asks of the backdrops.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum DirChange {
-    /// No folder any more: the backdrops go.
-    Drop,
-    /// A folder: the outputs get their backdrops, and what the start does with the remembered name,
-    /// looked up in this folder.
-    Show(Start),
-}
-
-/// What `w` (the configuration with the change in) asks of the backdrops.
-pub(crate) fn dir_change(w: &WallpaperConfig, state_dir: &Path, home: Option<&Path>) -> DirChange {
-    if w.enabled() { DirChange::Show(start_choice(w, state_dir, home)) } else { DirChange::Drop }
-}
-
-/// The home a `~/` folder resolves against: `$HOME` when absolute.
-fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute())
-}
-
-/// What followed a set that worked: whether the name was saved (None: not asked) and whether
-/// `then` started (None: no `then`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Outcome {
-    pub saved: Option<bool>,
-    pub then: Option<bool>,
-}
-
 /// After a set that worked: the name saved under `state_dir` when `save`, then `then` (empty: none)
 /// filled with `file` and started in its scope (`run::launch`, fire and forget).
 pub(crate) fn apply_outcome(ctx: &RunContext, state_dir: &Path, name: &str, file: &Path, then: &[String], save: bool) -> Outcome {
@@ -350,48 +286,9 @@ pub(crate) fn apply_outcome(ctx: &RunContext, state_dir: &Path, name: &str, file
     Outcome { saved, then }
 }
 
-/// Whether `name` may start a decode: a plain image name of the folder (no `/`, never `.` or `..`,
-/// no NUL, a listed extension), so the path joined to the folder never leaves it.
-fn startable_name(name: &str) -> bool {
-    is_plain_name(name) && is_image_name(name)
-}
-
 /// The indexes of the backdrops whose configured buffer size is `size` (None: not configured yet).
 fn backdrops_for(sizes: &[Option<Size>], size: Size) -> Vec<usize> {
     sizes.iter().enumerate().filter(|(_, s)| **s == Some(size)).map(|(i, _)| i).collect()
-}
-
-/// Sends `Done` when dropped, whatever way the thread leaves: no path out of it leaves `Job`
-/// running.
-struct Ending<'a, S: Fn(WallpaperMail) -> bool> {
-    send: &'a S,
-    generation: u64,
-    outcome: Result<(), Refused>,
-}
-
-impl<S: Fn(WallpaperMail) -> bool> Drop for Ending<'_, S> {
-    fn drop(&mut self) {
-        let _ = (self.send)(WallpaperMail::Done { generation: self.generation, outcome: self.outcome });
-    }
-}
-
-/// A frame's pool made and drawn, on the thread that calls it.
-type MakeFrame<'a> = &'a dyn Fn(Size, &dyn Fn(&mut [u8])) -> Option<Frame>;
-
-/// The thread's body: `body` (the decode) delivers each frame, made by `make` here and sent through
-/// the mail, and waits for the loop's go on `gate` (a dropped sender ends it). A panic of `body` is
-/// `NotAnImage`.
-fn run_thread<S, B>(send: &S, make: MakeFrame, generation: u64, gate: &Receiver<()>, body: B)
-where
-    S: Fn(WallpaperMail) -> bool,
-    B: FnOnce(&mut Deliver) -> Result<(), Refused>,
-{
-    let mut ending = Ending { send, generation, outcome: Err(Refused::NotAnImage) };
-    let mut deliver = |size, fill: &dyn Fn(&mut [u8])| {
-        let frame = make(size, fill);
-        send(WallpaperMail::Frame { generation, size, frame }) && gate.recv().is_ok()
-    };
-    ending.outcome = catch_unwind(AssertUnwindSafe(|| body(&mut deliver))).unwrap_or(Err(Refused::NotAnImage));
 }
 
 impl App {
