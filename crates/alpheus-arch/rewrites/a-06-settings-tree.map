@@ -1,0 +1,6 @@
+# The settings family's tree (2026-12-24): alpheus-settings keeps its two leaves, `center/` and `settings/`, and each
+# `mod.rs` is a list. `center/mod.rs` is cut into `seen.rs`, `step.rs`, `press.rs` and `argv.rs`. `Saved` and the place of
+# a key leave `settings/file.rs` for `settings/saved.rs`; `settings/class/`, a folder of one module and its tests, is
+# `settings/class.rs`. The tests are in each leaf's `tests/` folder, one file per file tested.
+# Pure moves and cuts. No test's body names a path that changed (the tests' `use` lines are not hashed), so this map
+# has no pair. Its name sorts before the older maps': a pair added here is undone first.
