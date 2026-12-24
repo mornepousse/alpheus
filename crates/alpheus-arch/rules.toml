@@ -376,11 +376,11 @@ id = "R-43"
 text = "A hostile tray item or menu is capped (`RegisterStatusNotifierItem` size, dbusmenu depth) (WS)"
 pins = [
     "suite:crates/alpheus-daemon/tests/tray_private_bus.rs",
-    "test:crates/alpheus-session-bus/src/session_bus/watcher.rs::an_oversized_registration_is_answered_but_never_kept",
-    "test:crates/alpheus-session-bus/src/session_bus/codec/tests.rs::layout_bounded_to_500_entries_and_depth_8",
-    "test:crates/alpheus-session-bus/src/session_bus/codec/tests.rs::graft_and_patch_keep_the_bounds",
-    "test:crates/alpheus-session-bus/src/session_bus/host/tests.rs::one_owner_holds_at_most_16_items",
-    "test:crates/alpheus-session-bus/src/session_bus/host/tests.rs::the_65th_item_is_refused",
+    "test:crates/alpheus-session-bus/src/tray/tests/watcher.rs::an_oversized_registration_is_answered_but_never_kept",
+    "test:crates/alpheus-session-bus/src/codec/tests/decoding.rs::layout_bounded_to_500_entries_and_depth_8",
+    "test:crates/alpheus-session-bus/src/codec/tests/decoding.rs::graft_and_patch_keep_the_bounds",
+    "test:crates/alpheus-session-bus/src/tray/items/tests/host.rs::one_owner_holds_at_most_16_items",
+    "test:crates/alpheus-session-bus/src/tray/items/tests/host.rs::the_65th_item_is_refused",
 ]
 
 [[rule]]
