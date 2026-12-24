@@ -6,8 +6,8 @@ privacy indicators, the on-screen display's pill.
 - Layer: L5, a leaf. It may name L0 to L4, never another leaf, never the daemon
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: bar, base, common, compositor, config, sources, surface,
   vocab.
-- Read first: `crates/alpheus-status/src/lib.rs`, `crates/alpheus-status/src/battery/mod.rs`,
-  `crates/alpheus-status/src/media/mod.rs`.
+- Read first: `crates/alpheus-status/src/lib.rs`, `crates/alpheus-status/src/battery/battery_alerts.rs`,
+  `crates/alpheus-status/src/media/title.rs`.
 - Its glue (the files that name `App`, Wayland, the loop, the socket): `crates/alpheus-daemon/src/features/battery/`,
   `crates/alpheus-daemon/src/features/media/`, `crates/alpheus-daemon/src/features/privacy/`,
   `crates/alpheus-daemon/src/features/osd/`.
@@ -15,7 +15,7 @@ privacy indicators, the on-screen display's pill.
 
 ## Tests
 
-- Its own: a `tests.rs` in `media/`, `media/popup/`, `osd/` and `privacy/`; the battery's are inline in `battery/mod.rs`.
+- Its own: a `tests/` folder in `battery/`, `media/`, `osd/` and `privacy/`, one file per file tested.
 - Guards that read its files: `the_media_files_have_no_panicking_path`, `the_privacy_module_has_no_panicking_path`
   (`crates/alpheus-daemon/tests/guardrails.rs`).
 - Judge (`cargo test -q -p alpheus-arch`): `the_graph_only_depends_down`, `every_crate_is_classified`;

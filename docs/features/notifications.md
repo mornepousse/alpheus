@@ -139,7 +139,7 @@ glue, the server and the surfaces are `crates/alpheus-daemon/src/features/notify
   `notifications_verb` answers the two verbs, and `failed_deliver` and
   `shield_notice` hand a notice to the server only while it serves.
 - `crates/alpheus-notify/src/dnd.rs`: do-not-disturb as a pure model (`Dnd`, the three forms of the state file).
-- `crates/alpheus-status/src/battery/alert.rs`: the alerts as a pure model (`BatteryAlerts`, `alert_notification`); `features/battery/app/mod.rs`
+- `crates/alpheus-status/src/battery/battery_alerts.rs`: the alerts as a pure model (`BatteryAlerts`, `alert_notification`); `features/battery/app/mod.rs`
   feeds it (`battery_feed`, `battery_deliver`) and hands an alert to the server only while it serves.
 - `bubbles.rs` (the crate): the pure layout of the bubbles (rows, spans, the hit map, the click rule).
 - `text.rs` (the crate): the text rules, the caps, the markup, the cleaners, the glyph of a category.
@@ -189,7 +189,7 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
 - `the_notification_rules_log_nothing`: `features/notify/mod.rs` and `crates/alpheus-notify/src/notify/text.rs` write no log line, so a rule never names an app
   or a text.
 - `the_tray_spawns_no_thread`: `features/notify/mod.rs`, `crates/alpheus-notify/src/notify/text.rs`, `app.rs`, `dnd.rs`, `bubbles.rs`,
-  `bubbles_surface.rs` and `panel.rs` (and `crates/alpheus-status/src/battery/alert.rs`) start no thread and run no command (`panel_app.rs` is not on its
+  `bubbles_surface.rs` and `panel.rs` (and `crates/alpheus-status/src/battery/battery_alerts.rs`) start no thread and run no command (`panel_app.rs` is not on its
   list).
 - `every_dnd_change_goes_through_dnd_apply`, `the_dnd_tick_fires_before_checking` and
   `the_clock_rechecks_a_timed_dnd`: one path for the flag, a timer's callback clears its own record before

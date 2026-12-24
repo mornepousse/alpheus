@@ -169,7 +169,7 @@ reads the backlight once and calls `osd_show` with `Pill::Brightness`.
   `Layer::Overlay`.
 - `nothing_resident_while_the_launcher_is_closed`: the hide timer is the only one `crates/alpheus-daemon/src/features/osd/app/surface.rs`
   builds.
-- The unit tests in `crates/alpheus-status/src/osd/tests.rs` pin the trigger rules at their boundaries (the grace's exact end,
+- The unit tests in `crates/alpheus-status/src/osd/tests/` pin the trigger rules at their boundaries (the grace's exact end,
   the microphone on a flip only, the name card), the pill's rows and the backlight's parsing. The
   headless tests (`osd_a_volume_change_shows_the_pill_bottom_centre_then_it_goes`,
   `osd_the_start_up_state_shows_nothing`, `osd_a_held_key_keeps_one_pill_up_until_the_last_change`,

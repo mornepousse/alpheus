@@ -124,10 +124,10 @@ rule goes off and the tick with it.
   the notification panel's, name `media_closed`, which drops the `Seeked` rule and the tick.
 - `nothing_resident_while_the_launcher_is_closed`: counts the timers the daemon builds, so the media
   tick cannot be joined by another unnoticed.
-- `the_media_files_have_no_panicking_path`: the production code of `features/media/mod.rs`, `crates/alpheus-status/src/media/popup/mod.rs`
+- `the_media_files_have_no_panicking_path`: the production code of `features/media/mod.rs`, the files of `crates/alpheus-status/src/media/`
   and `features/media/app.rs` has no `.unwrap()`, `.expect(`, `panic!(`, `unreachable!(` or indexing by a
   constant, `i` or `..n`.
-- The unit tests of `features/media/tests.rs` and `crates/alpheus-status/src/media/popup/tests.rs` pin the model and the popup's rows,
+- The unit tests of `features/media/tests.rs` and `crates/alpheus-status/src/media/tests/popup.rs` pin the model and the popup's rows,
   keys and tick, with hostile players (an unknown status, a length sent as a string, an empty artist
   list, a 100 KB title, a newline in a title, a 17th player). `tests/media_private_bus.rs` runs the
   consumer against fake players on a private bus; the headless tests
