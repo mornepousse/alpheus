@@ -53,10 +53,20 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use layout::{
-    history_path_for, layout_within, open_layout, open_panel_for_open, open_path_dirs, pool_failure_order, reply_on_close, resized_layout,
-};
+use closing::reply_on_close;
+use layout::{layout_within, open_layout, open_panel_for_open, resized_layout};
 use open::{OpenTarget, activate, launcher_pool_failed, launcher_refused, open_box, open_geometry, open_target, reset_script_path};
+use opening::{history_path_for, open_path_dirs, pool_failure_order};
+use out::Out;
+
+pub(super) mod closing;
+pub(super) mod draw;
+mod events;
+pub(super) mod layout;
+mod open;
+pub(super) mod opening;
+pub(super) mod out;
+mod outcome;
 
 const NAMESPACE: &str = "alpheus-launcher";
 const SCRIM_NAMESPACE: &str = "alpheus-launcher-scrim";
@@ -351,12 +361,5 @@ impl App {
     }
 }
 
-pub(super) mod draw;
-mod events;
-pub(super) mod layout;
-mod open;
-pub(super) mod out;
-mod outcome;
-use out::Out;
 #[cfg(test)]
 mod tests;
