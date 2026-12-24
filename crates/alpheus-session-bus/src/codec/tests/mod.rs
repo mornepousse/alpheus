@@ -1,3 +1,3 @@
-//! The codec's tests, one file per file tested.
+//! The codec's tests, in one file: a body is built once and read as a reply, a signal or a call.
 
-mod reply;
+mod decoding;
