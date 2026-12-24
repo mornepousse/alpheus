@@ -118,15 +118,6 @@ pub struct OpenPopup {
     pub(crate) wheel: Wheel,
 }
 
-/// Who gets a key.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum KeyTo {
-    Launcher,
-    Notes,
-    Popup,
-    Nobody,
-}
-
 /// The keyboard feature's state, one field of `App`: the keyboard while bound and what follows its keys.
 #[derive(Default)]
 pub(crate) struct Keyboard {
@@ -149,47 +140,6 @@ pub(crate) struct Keyboard {
     time: u32,
 }
 
-/// `size`: the box's logical px (`box_size`: cells and frame); `advance_logical`: a cell's width in
-/// logical px (the physical advance ÷ scale), the anchor rect's unit; `bar_height`: the bar's, the
-/// anchor rect's height. The anchor rect stays the icon's cells even near an edge: sliding the popup
-/// is the compositor's.
-pub fn placement(anchor: &Anchor, size: (u32, u32), advance_logical: f32, bar_height: u32) -> Placement {
-    let left = (f32::from(anchor.start) * advance_logical).floor() as i32;
-    let right = (f32::from(anchor.end.max(anchor.start + 1)) * advance_logical).ceil() as i32;
-    Placement {
-        anchor_x: left,
-        anchor_width: (right - left).max(1),
-        bar_height: bar_height.max(1) as i32,
-        width: (size.0 as i32).max(1),
-        height: (size.1 as i32).max(1),
-    }
-}
-
-/// A cell's width in logical px: the font's physical advance at `scale`, divided by it (scale 0
-/// treated as 1). The positioner speaks logical px; `Fonts::advance` is physical.
-pub(crate) fn logical_advance(advance_phys: f32, scale: i32) -> f32 {
-    advance_phys / scale.max(1) as f32
-}
-
-/// Whether the compositor is Hyprland, from the interfaces it advertises: it alone has
-/// `hyprland_*` protocols.
-pub fn is_hyprland<'a>(mut interfaces: impl Iterator<Item = &'a str>) -> bool {
-    interfaces.any(|i| i.starts_with("hyprland_"))
-}
-
-/// Whether the bar's layer surface must go `Exclusive` while one of its popups grabs.
-///
-/// sway gives a grabbing popup of a layer surface no keyboard unless that layer
-/// surface is `Exclusive`. Hyprland is the other way round: it hands the grab the keyboard by
-/// itself, and before 0.56.2 (hyprwm/Hyprland#15729) an `Exclusive` layer surface swallows the
-/// hit test of its own popups, so every click inside the menu is taken for a click outside and
-/// ends the grab (`xdg_popup.done`) (seen on Hyprland 0.55.4, 2026-10-06).
-pub fn bar_exclusive_during_grab(on_hyprland: bool) -> bool {
-    !on_hyprland
-}
-
-use alpheus_bar::input::popup_pointer::PopupPointer;
-
 impl OpenPopup {
     pub(crate) fn wl_surface(&self) -> &wl_surface::WlSurface {
         self.popup.wl_surface()
@@ -199,42 +149,6 @@ impl OpenPopup {
     pub(crate) fn parent_surface(&self) -> &wl_surface::WlSurface {
         &self.parent
     }
-}
-
-/// The launcher first (it never coexists with a popup, but if it did, typing goes to it), then the
-/// quick notepad (never open with the launcher either), then a grabbing popup; a tooltip never
-/// takes keys.
-pub(crate) fn key_to(launcher_open: bool, notes_open: bool, grabbing_popup: bool) -> KeyTo {
-    if launcher_open {
-        KeyTo::Launcher
-    } else if notes_open {
-        KeyTo::Notes
-    } else if grabbing_popup {
-        KeyTo::Popup
-    } else {
-        KeyTo::Nobody
-    }
-}
-
-/// The key a grabbing popup gets for `event`: the typed one (`keys::translate::translate`), except that in the
-/// power menu (`power`) a top-row key that types no character, or one that is not an ASCII letter or
-/// digit, is read by its position (`power::position_digit`), so AZERTY's `&` is 1 without Shift. A
-/// named key (an arrow, Enter, Escape) keeps its meaning and a typed ASCII letter or digit is that
-/// character, whatever code it came on: a virtual keyboard (wtype, squeekboard) numbers its keys as
-/// it likes, and a letter read as a row could run Log out at once. Top rows type punctuation or
-/// accented letters (AZERTY, Bépo, Czech, programmer Dvorak), so "A digit picks a power row" (docs/decisions.md) holds.
-pub(crate) fn popup_key_of(event: &KeyEvent, mods: Mods, power: bool) -> Option<Key> {
-    let typed = keys::translate::translate(event.keysym, event.utf8.as_deref(), mods, event.raw_code).and_then(Key::for_popup);
-    let by_position = power
-        && match typed {
-            None => true,
-            Some(Key::Char(c)) => !c.is_ascii_alphanumeric(),
-            Some(_) => false,
-        };
-    if by_position && let Some(digit) = alpheus_popups::power::position_digit(event.raw_code, mods) {
-        return Some(digit);
-    }
-    typed
 }
 
 impl App {
@@ -355,60 +269,6 @@ impl App {
         }
     }
 
-    /// The pointer on the popup, at `cell` (column, row) of its rows; None: in the frame's margin,
-    /// where no cell is.
-    pub(crate) fn popup_pointer(&mut self, cell: Option<(u16, u16)>, kind: PopupPointer) {
-        let Some(body) = self.popup.body() else { return };
-        match body {
-            // One entry per row: the column never matters.
-            PopupBody::Menu(_) => {
-                let content = cell.map(|(_, row)| row);
-                let action = match (kind, content) {
-                    (PopupPointer::Motion, Some(r)) => self.menu_with(|m, l| m.hover(r, l)),
-                    (PopupPointer::Press(Button::Left), Some(r)) => self.menu_with(|m, l| m.press(r, l)),
-                    (PopupPointer::Scroll(steps), _) => self.menu_with(|m, l| m.scroll(steps, l)),
-                    _ => MenuAction::Nothing,
-                };
-                // The popup's OWN last press, never the
-                // bar's `last_press` — that one is the click that asked the popup to open (a
-                // right click, say), not necessarily the one running an entry inside it.
-                self.menu_action(action, self.popup.press_time());
-            }
-            // A press on the tooltip dismisses it (nothing in it is clickable).
-            PopupBody::Tooltip(_) => {
-                if let PopupPointer::Press(_) = kind {
-                    self.popup_close(PopupClose::HoverEnded);
-                }
-            }
-            PopupBody::Calendar => {
-                let out = self.calendar.pointer(kind);
-                self.popup.calendar_out(out);
-            }
-            PopupBody::Media => {
-                let action = self.media.pointer(self.bus.media().map(|m| m.players()), cell, kind);
-                self.media_action(action);
-            }
-            PopupBody::Panel(_) => self.panel_pointer(cell, kind),
-            PopupBody::Quick(_) => {
-                let out = self.quick_pointer(cell, kind);
-                self.map_quick(out);
-            }
-            PopupBody::Power => {
-                let action = self.power.pointer(cell, kind, Instant::now());
-                self.power_action(action);
-            }
-            PopupBody::Privacy => {}
-            PopupBody::Resources => {
-                let action = self.resources.pointer(cell, kind, &self.bar.config.resources);
-                self.resources_action(action);
-            }
-            PopupBody::Timer => {
-                let action = self.timer.pointer(cell, kind);
-                self.timer_action(action);
-            }
-        }
-    }
-
     /// The popup's parent bar surface goes (output unplugged, surface closed): the popup goes
     /// first — compared by surface IDENTITY, never by `anchor.output`
     /// or a bar's `name`, both of which can go stale (see `popup_close`).
@@ -447,16 +307,23 @@ impl WindowHandler for App {
 mod applier;
 mod held;
 pub mod input;
+mod key_route;
 mod keyboard;
 mod kinds;
 pub mod menu_body;
 mod open;
+pub(crate) mod place;
+mod pointer;
 pub mod popup_body;
 pub mod popup_close;
 pub(crate) mod popups;
 #[cfg(test)]
 mod tests;
 pub(crate) mod verb;
+use key_route::{KeyTo, key_to, popup_key_of};
+#[cfg(test)]
+use place::hyprland::{bar_exclusive_during_grab, is_hyprland};
+use place::placement::{logical_advance, placement};
 use popups::Popups;
 
 use input::Input;

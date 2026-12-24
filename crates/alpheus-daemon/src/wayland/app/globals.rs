@@ -38,8 +38,8 @@ impl ProvidesRegistryState for App {
 /// globals), never of the environment: an inherited HYPRLAND_INSTANCE_SIGNATURE would mistake sway
 /// for Hyprland.
 pub(in crate::wayland) fn exclusive_during_grab(globals: &GlobalList) -> bool {
-    crate::shell::popup::bar_exclusive_during_grab(
-        globals.contents().with_list(|l| crate::shell::popup::is_hyprland(l.iter().map(|g| g.interface.as_str()))),
+    crate::shell::popup::place::hyprland::bar_exclusive_during_grab(
+        globals.contents().with_list(|l| crate::shell::popup::place::hyprland::is_hyprland(l.iter().map(|g| g.interface.as_str()))),
     )
 }
 
