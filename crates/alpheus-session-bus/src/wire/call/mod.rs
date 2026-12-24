@@ -122,7 +122,7 @@ pub enum Call {
 
 impl Call {
     // one row per call: the table of the allowlist.
-    #[allow(clippy::match_same_arms)]
+    #[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
     pub fn method(&self) -> Method {
         match self {
             Call::Get { .. } => Method::Get,

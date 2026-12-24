@@ -1,7 +1,7 @@
 //! What the golden tests share (harness §3): where the goldens live, the record switch, the
 //! placeholders and the line diff. A judge file: `crates/alpheus-arch/golden/` is the judge's.
 
-#![allow(dead_code)]
+#![allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};

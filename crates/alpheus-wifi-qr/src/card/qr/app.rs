@@ -23,8 +23,7 @@ pub const CLOSE_AFTER: Duration = Duration::from_secs(120);
 pub const NAMESPACE: &str = "alpheus-wifi-qr";
 
 /// Nothing (the active Wi-Fi connection), or `--uuid <uuid>` with a uuid nmcli may be given.
-// The one failure is "usage": main logs a fixed word and exits 2, there is nothing to carry.
-#[allow(clippy::result_unit_err)]
+#[expect(clippy::result_unit_err, reason = "the one failure is usage: main logs a fixed word and exits 2")]
 pub fn parse_args(mut args: impl Iterator<Item = OsString>) -> Result<Option<String>, ()> {
     let Some(flag) = args.next() else { return Ok(None) };
     if flag != "--uuid" {

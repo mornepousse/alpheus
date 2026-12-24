@@ -31,7 +31,7 @@ pub trait GridPaint {
     /// its rounded corners stays transparent). Rows that do not fit are not painted. The surface is
     /// `roles.popup_bg`, the lines `roles.border_over(popup_bg)`, the frame the same or `roles.urgent`
     /// (`frame_ink`).
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn paint_boxed<T>(
         &mut self,
         b: &Boxed<T>,

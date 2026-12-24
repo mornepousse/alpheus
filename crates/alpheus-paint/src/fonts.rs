@@ -251,7 +251,7 @@ impl Fonts {
     }
 
     /// `ch` in `ink` from `x0`, its pixels kept to the buffer's rows [rows.0, rows.1).
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     pub fn glyph(&mut self, ch: char, bold: bool, x0: f32, ink: Rgb, px: &mut [u8], width: u32, rows: (u32, u32)) {
         // Bounded memory: past the ceiling, we start over from an empty
         // cache (the shown glyphs are rasterized again, once).

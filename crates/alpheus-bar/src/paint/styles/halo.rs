@@ -26,7 +26,7 @@ pub(crate) fn glow_alpha(d: f32, reach: f32) -> f32 {
 /// Moves a bar painted `inner_w` × `inner_h` (the band, then its shadow) from the buffer's top-left
 /// corner to `inset` px from its top and sides, in a buffer `width` × `height` (`width` =
 /// `inner_w` + 2 `inset`, `height` = `inner_h` + `inset`), then clears the room and draws the glow.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn place(
     masks: &mut MaskCache,
     px: &mut [u8],

@@ -634,7 +634,7 @@ impl Wifi {
     /// starts followed; the password field for a new secured one; `More…` chosen for one the panel
     /// does not handle. One attempt at a time: only `More…` goes on meanwhile.
     // one row per kind of network: each case reads on its own.
-    #[allow(clippy::match_same_arms)]
+    #[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
     fn enter(&mut self, config: &QuickConfig, n: &Network, now: Instant) -> QuickAction {
         let kind = self.kind(n);
         if self.attempt.is_some() && kind != Kind::Unsupported {

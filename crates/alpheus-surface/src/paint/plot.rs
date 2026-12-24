@@ -13,7 +13,7 @@ pub const BODY_ALPHA: u16 = 40;
 /// (`width` x `height`), clipped to the buffer. The baseline takes the bottom `stroke` rows of the
 /// area and the bodies stand on it. Point `i` of `n` covers `[W*i/n, W*(i+1)/n)` columns, so the
 /// blocks tile the width exactly; only exact colours are written (crisp at any scale).
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub fn plot(
     px: &mut [u8],
     width: u32,

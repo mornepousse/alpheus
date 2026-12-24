@@ -84,7 +84,7 @@ pub(crate) fn bands(shape: Shape, groups: &[Group], split: u16, centred: bool) -
 /// Edges pass of the split shapes, over the cell backgrounds and under the glyphs, over the whole
 /// surface (`height` = band + shadow): the pills blocks rounded, the gaps between bands cleared,
 /// each band's corners rounded, then each band's shadow.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn edges(
     masks: &mut MaskCache,
     px: &mut [u8],

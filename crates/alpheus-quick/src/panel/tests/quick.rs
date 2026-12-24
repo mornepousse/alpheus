@@ -1244,7 +1244,7 @@ fn the_headset_row_shows_under_the_volume_only_with_a_headset() {
 /// stops this file compiling until it is listed here, and listed, its table row must exist.
 macro_rules! rows {
     ($($variant:ident => $index:expr),* $(,)?) => {
-        #[allow(dead_code)]
+        #[expect(dead_code, reason = "never called: its match makes a new `Row` fail to compile")]
         fn row_of(r: Row) -> usize {
             match r {
                 $(Row::$variant => $index),*

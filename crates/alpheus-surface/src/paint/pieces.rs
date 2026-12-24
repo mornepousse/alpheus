@@ -19,13 +19,12 @@ use alpheus_paint::pixels::rect;
 pub trait Pieces {
     /// Fills the backgrounds `fill` picks, cell by cell: `Fill::Whole` over the band's whole
     /// height, `Fill::Within` cut to its own x span and rows. The one loop under every policy.
-    #[allow(clippy::too_many_arguments)]
     fn fill_cells<T>(&self, grid: &Grid<T>, px: &mut [u8], width: u32, height: u32, x0: u32, fill: impl FnMut(usize, &Cell) -> Fill);
 
     /// `grid`'s glyphs. A glyph inside one of the `on` blocks (pills) takes the block's ink (its
     /// muted ink for a muted cell) unless its cell is in a state (`in_state`). Under
     /// `underline`, the active workspace's text is `accent` (`underlined`).
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn glyphs<T>(
         &mut self,
         grid: &Grid<T>,

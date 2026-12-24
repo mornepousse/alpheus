@@ -44,7 +44,7 @@ fn ring(painted: Px, ink: Px, outside: Px, outer: u8, inner: u8) -> Px {
 ///
 /// A mask larger than half the block draws no corner (callers fit it: `fitted_radius`). Pixels
 /// beyond the buffer are skipped, never wrapped.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub fn round_block(
     px: &mut [u8],
     width: u32,
@@ -61,7 +61,7 @@ pub fn round_block(
 /// `round_block` with only the corners `corners` rounded (top left, top right, bottom left, bottom
 /// right); the others stay square. Meant without a border: its straight strokes assume four
 /// rounded corners.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub fn round_corners(
     px: &mut [u8],
     width: u32,

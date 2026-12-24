@@ -118,7 +118,7 @@ pub(super) fn wrapper(
 
 /// `wrapper` for data under another licence: `notice` is the paragraph (lines joined by `\n`)
 /// that says where the licence text is.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "each part of a generated table's header")]
 pub(super) fn wrapper_noticing(
     generator: &str,
     sources: &[Source],

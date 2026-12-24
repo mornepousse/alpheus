@@ -24,12 +24,12 @@ pub(super) trait BoxPieces {
     /// `grid`'s cells in a band `height` px tall, the first one `x0` px from the band's left edge:
     /// the cell backgrounds that differ from the surface's (`base`), then the glyphs (`glyphs`, with
     /// the pills inks `on`). The band's own background is the caller's.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn paint_cells<T>(&mut self, grid: &Grid<T>, roles: &Roles, base: Rgb, px: &mut [u8], width: u32, height: u32, x0: u32, on: &[OnBlock]);
 
     /// The backgrounds of `grid`'s cells that differ from the surface's (`base`), each over the
     /// band's whole height: a bar's flat look and every boxed surface.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn flat_backgrounds<T>(&self, grid: &Grid<T>, roles: &Roles, base: Rgb, px: &mut [u8], width: u32, height: u32, x0: u32);
 
     /// `ch` in `ink`, its inked pixels centred in x ∈ [x.0, x.1) × y ∈ [y.0, y.1) (a tile's glyph,
@@ -37,12 +37,12 @@ pub(super) trait BoxPieces {
     /// size, or the text's when that would not fit inside the tile's ring with a pixel to spare.
     /// Its pixels are read twice from the glyph cache, once to measure them and once to blend
     /// them. Whether it inked anything: a character no loaded face has draws nothing.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn centred_glyph(&mut self, ch: char, x: (u32, u32), y: (u32, u32), ink: Rgb, px: &mut [u8], width: u32, height: u32) -> bool;
 
     /// Fills x ∈ [x.0, x.1) × y ∈ [y.0, y.1), cut to `clip` (x and y spans), with `fill` and
     /// rounds its corners (`radius` logical px, fitted to its size) onto the colour its top left pixel had before.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn rounded(
         &mut self,
         px: &mut [u8],
@@ -61,7 +61,7 @@ pub(super) trait BoxPieces {
     /// fill: `cell_backgrounds` paints no `Tint::Bg` cell, so the shape stays behind it, and a
     /// glyph in `Tint::Bg` is cut in the shape's colour. A cell with a background of its own
     /// cuts its glyph in that background, shape or not.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn boxed_glyphs<T>(
         &mut self,
         b: &Boxed<T>,

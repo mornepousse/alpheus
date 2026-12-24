@@ -90,7 +90,7 @@ fn around(roles: &Roles, bg: &Background) -> Rgb {
 
 /// Background pass, after the band's fill: wells' lighter band, then every group's block, and
 /// under chips the square of each icon.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background, cells: &[Cell]) {
     if let Some(g) = hovered(bg) {
         fill_px(px, width, band, block_x(g, advance), island_y(band, scale), opaque(roles.pill_bg));
@@ -185,7 +185,7 @@ pub(crate) fn icon_inks(cells: &[Cell], roles: &Roles, bg: &Background) -> ([OnB
 /// Edges pass, over the cell backgrounds and under the glyphs: capsules' and wells' blocks
 /// rounded against the band (and the wells' inner shadow inside them), rails' lines and brackets'
 /// strokes.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn edges(
     masks: &mut MaskCache,
     px: &mut [u8],
@@ -239,7 +239,7 @@ fn hovered<'a>(bg: &Background<'a>) -> Option<&'a Group> {
 
 /// Dividers: a hairline in the free cell between two adjacent groups, and the hovered group's
 /// block rounded against the band.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 fn dividers(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
     let e = scale.max(1) as u32;
     if band > 2 * DIVIDER_INSET * e {
@@ -264,7 +264,7 @@ fn dividers(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: 
 
 /// Dots: a disc in each hued group's icon cell, in the group's hue or, for an icon in a state, its
 /// colour (states win over hues); the glyph itself is hidden by `icon_inks`.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 fn dots(
     masks: &mut MaskCache,
     px: &mut [u8],
@@ -319,7 +319,7 @@ fn rails(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: 
 }
 
 /// Brackets: a `(` in the free cell before each group and a `)` in the one after it.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 fn brackets(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
     let rows = centred(band, scale, BRACKET_HEIGHT);
     let mask = masks.get(BRACKET_RADIUS, scale);
@@ -336,7 +336,7 @@ fn brackets(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: 
 
 /// One bracket whose vertical stroke is the `mask.stroke` px column at `x`: the stroke between the
 /// two arcs, an arc at each end bending toward the group (right for `(`, left for `)`).
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 fn bracket(px: &mut [u8], width: u32, band: u32, x: u32, rows: (u32, u32), mask: &CornerMask, ink: Px, closing: bool) {
     let (s, r) = (mask.stroke, mask.radius);
     if rows.1.saturating_sub(rows.0) < 2 * r {
@@ -358,7 +358,7 @@ fn bracket(px: &mut [u8], width: u32, band: u32, x: u32, rows: (u32, u32), mask:
 }
 
 /// Capsules', wells' and chips' blocks.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 fn blocks(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
     let e = scale.max(1) as u32;
     let radius = island_radius(band / e);
@@ -379,7 +379,7 @@ fn blocks(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i3
 /// `rows` rows of black from `top` down over a block spanning `x`, alpha falling linearly from
 /// `WELL_SHADE_ALPHA` to 0 and scaled by `cover(cx, cy)` (the corner mask's coverage) within `r`
 /// px of the block's sides, so a rounded corner is not shaded outside its arc.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 fn shade(px: &mut [u8], width: u32, band: u32, x: (u32, u32), top: u32, rows: u32, r: u32, cover: impl Fn(u32, u32) -> u8) {
     for k in 0..rows.min(band.saturating_sub(top)) {
         let alpha = WELL_SHADE_ALPHA * (1.0 - k as f32 / rows as f32);

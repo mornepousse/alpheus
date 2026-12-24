@@ -2,7 +2,6 @@
 //! outputs, its virtual keyboard and pointer, screenshots, and the small owners (`GroupChild`,
 //! `TempDir`) that keep a test from leaving anything behind. It uses nothing of the daemon, so
 //! another test crate can include this file by `#[path]`.
-#![allow(dead_code)]
 
 use smithay_client_toolkit::reexports::client::globals::{GlobalListContents, registry_queue_init};
 use smithay_client_toolkit::reexports::client::protocol::{wl_pointer, wl_registry, wl_seat};

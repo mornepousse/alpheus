@@ -15,7 +15,7 @@
 //! has only ever run on a NixOS workstation; a non-NixOS contributor
 //! hitting `coreutils_dir`'s assertions should read them as "this harness
 //! doesn't know your distribution's layout yet", not as a daemon bug.
-#![allow(dead_code)]
+#![allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 
 mod network_manager;
 mod sway;
@@ -1052,7 +1052,6 @@ impl PrivateBus {
     }
 
     /// Makes `name` activatable: the bus runs `exec` (absolute, no arguments) to start it.
-    #[allow(dead_code)]
     pub fn add_service(&self, name: &str, exec: &Path) {
         let text = format!("[D-BUS Service]\nName={name}\nExec={}\n", exec.display());
         fs::write(self.directory.join("services").join(format!("{name}.service")), text).unwrap();

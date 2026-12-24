@@ -82,7 +82,7 @@ pub(crate) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
 
 /// The airplane row when every radio is held off by a kill switch: its label and `hard blocked`.
 // It takes more arguments than clippy's default limit allows.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub(crate) fn draw_hard_blocked(
     buf: &mut Buffer,
     body: Rect,
@@ -129,7 +129,7 @@ fn vpn_rows(items: &[Item], rows: &mut Vec<Row>) -> bool {
 
 /// Draws a row of this tab's own kinds of item: the label from `lx`, the state from `vx`.
 // It takes more arguments than clippy's default limit allows.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub(crate) fn draw_row(
     buf: &mut Buffer,
     body: Rect,

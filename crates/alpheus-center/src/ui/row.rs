@@ -148,7 +148,7 @@ fn rows(app: &App, map_rows: usize, rail: bool) -> Vec<Row> {
 /// Draws one item on row `y`, and records its regions (the row, a slider's bar, a chip). The
 /// kinds of item that belong to a tab's own file are drawn by that file.
 // It takes more arguments than clippy's default limit allows.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &App, label_w: u16, chrome: Chrome, hits: &mut HitMap) {
     let th = &app.theme;
     let focused = i == app.focus;
@@ -208,7 +208,7 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
 }
 
 /// A slider's row: its label, then the gauge (Rail) or the bar; the row and the bar are clickable.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 fn slider_row(
     buf: &mut Buffer,
     body: Rect,
@@ -232,7 +232,7 @@ fn slider_row(
 }
 
 /// A switch's row: its label, then the switch (Rail) or the toggle; the whole row is clickable.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 fn toggle_row(
     buf: &mut Buffer,
     body: Rect,
@@ -258,7 +258,7 @@ fn toggle_row(
 /// The values of the "Power profile" row: `…` while loading, the error, or one chip per profile
 /// (the active one filled), each clickable.
 // It takes more arguments than clippy's default limit allows.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 fn draw_profile_value(buf: &mut Buffer, body: Rect, vx: u16, y: u16, behind: Color, app: &App, hits: &mut HitMap, rail: bool) {
     let th = &app.theme;
     let (hue, line) = (tab_hue(th, app.tab), th.shape == Shape::Line);

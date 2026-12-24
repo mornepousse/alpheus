@@ -4,7 +4,7 @@
 //! the test's own runtime directory and compositor (or none). Not a module of `common` (whose
 //! `mod.rs` sits at its size ceiling): a test declares it next to `mod common;` with `#[path]`.
 
-#![allow(dead_code)]
+#![allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 
 use crate::common::GroupChild;
 use crate::common::polkit::{build_sibling, coreutils};

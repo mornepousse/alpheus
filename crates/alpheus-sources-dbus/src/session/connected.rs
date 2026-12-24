@@ -550,7 +550,7 @@ fn spoke(now: (PanelScope, u64), seen: &mut (PanelScope, u64)) -> bool {
 /// after each successful read of the count (never part of the published state). `charge`: the charge
 /// limit's keeper, only with `[battery] charge_limit` set (None: nothing of it runs); its `turn` runs
 /// after a battery read, on every poke and on a resume, before the publication.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "each domain's tap and callback, each optional on its own")]
 pub fn session(
     bus: &mut dyn Bus,
     domains: &[Domain],

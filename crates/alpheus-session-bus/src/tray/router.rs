@@ -265,7 +265,7 @@ impl Tray {
     /// notification name and the user manager's are theirs, never the host's). Every other
     /// NameOwnerChanged (the watcher's name, items' owners) goes on to the watcher.
     // one row per role: the state machine keeps its idle states spelled out.
-    #[allow(clippy::match_same_arms)]
+    #[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
     pub(crate) fn signal(&mut self, bus: &mut SessionBus, s: &Signal, sender: &str) -> BusOutput {
         match s {
             Signal::NameOwnerChanged { name, new, .. } if name == WATCHER_NAME => match self.role.clone() {

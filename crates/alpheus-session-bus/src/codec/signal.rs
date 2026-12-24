@@ -84,7 +84,7 @@ pub enum Signal {
 
 /// `m` decoded; `NameOwnerChanged` is believed from the bus driver only.
 // the unicast guards stay explicit before the broadcast rows, though they answer as the fallback does.
-#[allow(clippy::match_same_arms)]
+#[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
 pub fn signal(m: &Message) -> Signal {
     let text = |s: Option<String>| s.unwrap_or_default();
     let sender = text(m.sender().map(|s| s.to_string()));
@@ -176,7 +176,7 @@ fn service<'a>(it: &mut Iter<'a>) -> Option<&'a str> {
 }
 
 /// `a(ia{sv})a(ias)`, each list at most MAX_MENU_ENTRIES long.
-#[allow(clippy::type_complexity)]
+#[expect(clippy::type_complexity, reason = "a decoder's one-off pair of lists, named nowhere else")]
 fn properties_updated(it: &mut Iter<'_>) -> Option<(Vec<(i32, MenuProps)>, Vec<(i32, Vec<String>)>)> {
     if sig(it).as_deref() != Some("a(ia{sv})") {
         return None;

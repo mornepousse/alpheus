@@ -94,7 +94,7 @@ fn a_critical_box_takes_the_urgent_frame() {
 /// test's "日本語", not in JetBrainsMono Nerd Font Mono nor DejaVu Sans
 /// Mono) would draw a `.notdef` box here while the real, masked path
 /// draws nothing, and the two would never match.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 fn glyph_reshaped_every_time(p: &mut Fonts, ch: char, bold: bool, x0: f32, ink: Rgb, px: &mut [u8], width: u32, height: u32) {
     if p.cache.image_cache.len() >= MAX_CACHE {
         p.cache.image_cache.clear();

@@ -73,7 +73,7 @@ pub trait BarPaint {
     /// Under floating the bar's band is the surface minus its shadow rows (`placement::shadow_rows`):
     /// the text never reaches the shadow. Under `flat` it paints exactly what `paint` paints, byte
     /// for byte.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32);
 }
 
@@ -82,7 +82,7 @@ trait BarCells {
     /// The backgrounds of `grid`'s cells that differ from the surface's (`base`). A cell inside a
     /// block (`clip`) stays inside its x span and the block's `rows` [top, bottom); a cell on the
     /// bar itself takes the band's whole height.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn cell_backgrounds(
         &self,
         grid: &Grid,

@@ -24,7 +24,7 @@ struct Cols {
 
 /// An output's row: number and short name, connector (⚠ DisplayLink),
 /// on/off switch, mode, scale, placement.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub fn draw_output(buf: &mut Buffer, body: Rect, y: u16, i: usize, name: &str, focused: bool, app: &App, hits: &mut HitMap, rail: bool) {
     let th = &app.theme;
     let outs = app.outputs();

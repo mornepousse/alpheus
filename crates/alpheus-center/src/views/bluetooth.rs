@@ -55,7 +55,7 @@ pub(crate) fn rows(app: &App, rows: &mut Vec<Row>) {
 /// A paired device's row: the name, its address, and `connected` when it is. The classic layout
 /// writes the address in parentheses; under the rail the line starts with a glyph and the name is
 /// padded to 24.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub fn draw_device(buf: &mut Buffer, body: Rect, y: u16, i: usize, mac: &str, focused: bool, app: &App, hits: &mut HitMap, rail: bool) {
     let th = &app.theme;
     let Some((d, connected)) = devices(app).into_iter().find(|(d, _)| d.mac == mac) else { return };

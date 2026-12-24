@@ -36,7 +36,6 @@ const PAM_MAX_NUM_MSG: c_int = 32;
 struct PamMessage {
     msg_style: c_int,
     /// PAM's prompt text: never read (the style alone decides), part of the C layout.
-    #[allow(dead_code)]
     msg: *const c_char,
 }
 
@@ -44,7 +43,6 @@ struct PamMessage {
 struct PamResponse {
     resp: *mut c_char,
     /// Unused by Linux-PAM (always 0, from calloc), part of the C layout.
-    #[allow(dead_code)]
     resp_retcode: c_int,
 }
 
@@ -107,7 +105,7 @@ pub fn preflight(dirs: &[&std::path::Path]) -> Option<i32> {
 }
 
 // The visible-question arm is spelled out beside the catch-all so the rule reads in the code.
-#[allow(clippy::match_same_arms)]
+#[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
 fn answer(style: c_int) -> Answer {
     match style {
         PAM_PROMPT_ECHO_OFF => Answer::Password,

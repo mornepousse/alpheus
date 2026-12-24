@@ -96,7 +96,7 @@ pub(in crate::codec) fn props(it: &mut Iter<'_>, maps: bool) -> Option<Vec<(Stri
 
 /// PropertiesChanged's `sa{sv}as` for the Player interface: its changed properties and the names it
 /// invalidated (absent: none). Another interface → None.
-#[allow(clippy::type_complexity)]
+#[expect(clippy::type_complexity, reason = "a decoder's one-off pair of lists, named nowhere else")]
 pub(in crate::codec) fn player_props(it: &mut Iter<'_>) -> Option<(Vec<(String, Value)>, Vec<String>)> {
     if it.get::<&str>()? != MPRIS_PLAYER_INTERFACE {
         return None;

@@ -1076,7 +1076,7 @@ const LEFT_GROUP_FILE: &str = "ALPHEUS_TEST_LEFT_GROUP_FILE";
 /// It starts a helper in its group and a sleeper in a group of its own, joins that group, writes its
 /// pid and waits to be killed (ten seconds at most, should nobody).
 #[test]
-#[allow(clippy::zombie_processes)] // killed with this program (PDEATHSIG), which is killed by its handle
+#[expect(clippy::zombie_processes, reason = "killed with this program (PDEATHSIG), which is killed by its handle")]
 fn left_group_program_entry() {
     let Some(file) = std::env::var_os(LEFT_GROUP_FILE).map(std::path::PathBuf::from) else { return };
     let sleeper = |own_group: bool| {

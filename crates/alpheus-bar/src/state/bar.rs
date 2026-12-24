@@ -155,7 +155,7 @@ impl Bar {
 
     /// Applies a message; true if the display may have changed.
     // one row per message: the ones that change nothing stay spelled out, each with its reason.
-    #[allow(clippy::match_same_arms)]
+    #[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
     pub fn apply(&mut self, m: Msg) -> bool {
         match m {
             Msg::Compositor(e) => {

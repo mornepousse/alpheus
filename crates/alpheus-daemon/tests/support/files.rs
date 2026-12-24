@@ -27,7 +27,7 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
 /// Whether a file under a crate's `src/` is test code by its place: a `tests.rs`, or any file under
 /// a folder named `tests` (the judge's `every_tests_folder_is_declared_under_cfg_test` keeps
 /// production code out of such a folder). Only the path below the last `src` is read.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn is_test_file(path: &Path) -> bool {
     let parts: Vec<_> = path.components().map(|c| c.as_os_str()).collect();
     let below = parts.iter().rposition(|c| *c == "src").map_or(&parts[..], |at| &parts[at + 1..]);
@@ -46,7 +46,6 @@ pub fn is_test_file(path: &Path) -> bool {
 /// the sources the launcher lists, `calc/` to `symbols/`, and its last crate, `alpheus-launcher`: the launcher's pure half,
 /// `actions/` to `view/`): the guards that read
 /// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/bar/mod.rs`).
-#[allow(dead_code)]
 pub const MOVED: &[&str] = &[
     "alpheus-base",
     "alpheus-config",
@@ -72,7 +71,7 @@ pub const MOVED: &[&str] = &[
 
 /// Every `.rs` file of the daemon's `src/`, then every one of each `MOVED` crate's `src/`, with its
 /// text: what a guard over "every file of the daemon" reads. A missing or near-empty crate fails.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn daemon_files() -> Vec<(PathBuf, String)> {
     let daemon = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut found = files_under(&daemon.join("src"));
@@ -87,7 +86,7 @@ pub fn daemon_files() -> Vec<(PathBuf, String)> {
 
 /// The name of one of `daemon_files()`: its path under the daemon's `src/` (`sources/hypr.rs`), or
 /// `<crate>/<path under its src/>` (`alpheus-base/log.rs`). Any other path panics.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn daemon_path(p: &Path) -> String {
     let daemon = Path::new(env!("CARGO_MANIFEST_DIR"));
     if let Ok(rel) = p.strip_prefix(daemon.join("src")) {
@@ -105,7 +104,6 @@ pub fn daemon_path(p: &Path) -> String {
 /// (an empty one panics). Test code (`tests.rs`, a `tests/` folder) is not production code and is
 /// skipped. It is the other direction of a "this list names a file that does not exist" check: a
 /// new file in a guarded folder fails the guard until it is listed or excluded.
-#[allow(dead_code)]
 pub fn folder_fully_listed(list: &[&str], folder: &Path, excluded: &[(&str, &str)]) -> Vec<String> {
     for (name, reason) in excluded {
         assert!(!reason.trim().is_empty(), "the exclusion of {name} has no reason");
@@ -133,7 +131,6 @@ pub fn folder_fully_listed(list: &[&str], folder: &Path, excluded: &[(&str, &str
 
 /// `folder_fully_listed` as a guard: fails when `list` leaves out a production file of `folder`
 /// (below the daemon's `src/`) that `excluded` does not excuse.
-#[allow(dead_code)]
 pub fn assert_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
     let missing = folder_fully_listed(list, &Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(folder), excluded);
     assert!(missing.is_empty(), "{folder}/ holds files its list does not name: {missing:?}: list it or exclude it with a reason");
@@ -147,7 +144,7 @@ pub fn assert_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
 /// Whether the file `name` (as `daemon_path` writes it) is of the guarded folder `folder`: under it,
 /// or under one of the folders `LEFT` says its files went to. A guard that scans a folder by its
 /// prefix reads this, so the files that were folded elsewhere stay in its sight.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn is_of(name: &str, folder: &str) -> bool {
     let under = |dir: &str| name == dir || name.strip_prefix(dir).is_some_and(|rest| rest.starts_with('/'));
     under(folder) || LEFT.iter().filter(|(from, _)| *from == folder).any(|(_, went)| went.iter().any(|w| under(w)))
@@ -159,7 +156,6 @@ pub fn is_of(name: &str, folder: &str) -> bool {
 /// every file of `alpheus-timer`: a new file there fails the guard until it is listed or excluded,
 /// as it did when the model lived in the folder. A family whose files leave the daemon gets its
 /// row here in the commit that moves them.
-#[allow(dead_code)]
 pub const LEFT: &[(&str, &[&str])] = &[
     ("features/timer", &["alpheus-timer"]),
     ("features/notify", &["alpheus-notify"]),
@@ -194,7 +190,6 @@ pub const LEFT: &[(&str, &[&str])] = &[
 /// lists write them, `<crate>/<path under its src/>`, in `list` and in `excluded` alike. A model that
 /// moved to its crate keeps the guard its folder had in the daemon: a new file there fails until it
 /// is listed or excluded. A `folder` ending in `.rs` is one file: it must exist and be listed or excluded.
-#[allow(dead_code)]
 pub fn assert_moved_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
     let (krate, below) = folder.split_once('/').unwrap_or((folder, ""));
     assert!(MOVED.contains(&krate), "{krate} is not one of the moved crates");
@@ -216,7 +211,6 @@ pub fn assert_moved_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)
 
 /// `assert_listed` that gives the list back, so a loop can read `for name in listed("quick", &[], [..])`
 /// (the list last, so that `rustfmt` keeps a long one as it was written).
-#[allow(dead_code)]
 pub fn listed<'a, const N: usize>(folder: &str, excluded: &[(&str, &str)], list: [&'a str; N]) -> [&'a str; N] {
     assert_listed(&list, folder, excluded);
     list
@@ -224,7 +218,6 @@ pub fn listed<'a, const N: usize>(folder: &str, excluded: &[(&str, &str)], list:
 
 /// Whether the list entry `entry` names the file `name`: a folder entry (ending in `/`) names every
 /// file under it, any other entry names one file exactly.
-#[allow(dead_code)]
 pub fn entry_names(entry: &str, name: &str) -> bool {
     if entry.ends_with('/') { name.starts_with(entry) } else { name == entry }
 }
@@ -233,7 +226,6 @@ pub fn entry_names(entry: &str, name: &str) -> bool {
 /// entry must match exactly one of them, a folder entry (ending in `/`) at least one. A list that
 /// is checked by matching its entries against the files would otherwise skip a misspelt entry in
 /// silence, and the file it was meant for would stop being checked.
-#[allow(dead_code)]
 pub fn unmatched_entries<'a>(list: &[&'a str], names: &[String]) -> Vec<&'a str> {
     list.iter()
         .copied()
@@ -246,14 +238,14 @@ pub fn unmatched_entries<'a>(list: &[&'a str], names: &[String]) -> Vec<&'a str>
 
 /// Every production file of the daemon's `src/` with its path under it, and of `alpheus-base` as
 /// `alpheus-base/<path>` (the `tests.rs` files, the moved-out `#[cfg(test)] mod tests;` bodies, gone).
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn production_sources() -> Vec<(String, String)> {
     daemon_files().into_iter().filter(|(p, _)| !is_test_file(p)).map(|(p, t)| (daemon_path(&p), t)).collect()
 }
 
 /// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`; an
 /// unreadable one fails.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
     let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n));
     names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
@@ -261,7 +253,7 @@ pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
 
 /// The focus timer's production files that hold no panicking call (`the_timer_has_no_panicking_path`):
 /// the pure half in `alpheus-timer`, the glue in the daemon.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const TIMER_NO_PANIC: [&str; 34] = [
     "alpheus-timer/lib.rs",
     "alpheus-timer/focus/mod.rs",
@@ -301,7 +293,7 @@ pub const TIMER_NO_PANIC: [&str; 34] = [
 
 /// The timer's steps that `the_shutdown_is_wired_through_one_path` reads beside the glue: every file cut from
 /// `steps.rs`.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const TIMER_STEPS: [&str; 9] = [
     "alpheus-timer/steps/deadline.rs",
     "alpheus-timer/steps/dropped.rs",
@@ -316,7 +308,7 @@ pub const TIMER_STEPS: [&str; 9] = [
 
 /// The captures' production files that log fixed words only and hold no panicking call
 /// (`the_capture_logs_fixed_words_only`): the pure half in `alpheus-captures`, the glue in the daemon.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const CAPTURES_FIXED_WORDS: [&str; 59] = [
     "features/captures/app.rs",
     "alpheus-captures/output/deliver.rs",
@@ -381,7 +373,7 @@ pub const CAPTURES_FIXED_WORDS: [&str; 59] = [
 
 /// The captures' production files that never log at all (`the_capture_logs_fixed_words_only`): the worker, the
 /// protocol, the encoder and the pure files.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const CAPTURES_SILENT: [&str; 55] = [
     "alpheus-captures/output/deliver.rs",
     "alpheus-captures/output/delivery.rs",
@@ -442,7 +434,7 @@ pub const CAPTURES_SILENT: [&str; 55] = [
 
 /// The captures' production files that read no clock, no environment and no file, and start no thread
 /// (`the_capture_flow_and_paths_are_pure`).
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const CAPTURES_PURE: [&str; 55] = [
     "alpheus-captures/lib.rs",
     "alpheus-captures/output/mod.rs",
@@ -502,7 +494,7 @@ pub const CAPTURES_PURE: [&str; 55] = [
 ];
 
 /// The area selector's model, which `the_selector_model_is_pure_and_cannot_panic` reads.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const CAPTURES_SELECT: [&str; 6] = [
     "alpheus-captures/select/mod.rs",
     "alpheus-captures/select/selection.rs",
@@ -513,7 +505,7 @@ pub const CAPTURES_SELECT: [&str; 6] = [
 ];
 
 /// The colour picker's model, which `the_picker_model_is_pure_and_cannot_panic` reads.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const CAPTURES_PICK: [&str; 7] = [
     "alpheus-captures/pick/mod.rs",
     "alpheus-captures/pick/shot.rs",
@@ -527,7 +519,7 @@ pub const CAPTURES_PICK: [&str; 7] = [
 /// The notification server's production files that hold no panicking call
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
 /// daemon, the server and its codec on the session bus.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const NOTIFY_NO_PANIC: [&str; 58] = [
     "alpheus-notify/lib.rs",
     "alpheus-notify/config_errors/mod.rs",
@@ -591,17 +583,17 @@ pub const NOTIFY_NO_PANIC: [&str; 58] = [
 
 /// The Mango and Sway backends in `alpheus-compositor/src`
 /// (`the_mango_and_sway_backends_have_no_panicking_path`): each model's files and each session's.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const MANGO_AND_SWAY: [&str; 6] =
     ["models/mango/mod.rs", "models/mango/watch.rs", "models/sway/mod.rs", "models/sway/tree.rs", "sessions/mango.rs", "sessions/sway.rs"];
 
 /// The Hyprland session and its tests (`the_daemon_only_reads_from_the_compositor`): the only
 /// files that name the request socket.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const HYPR_SESSION: [&str; 2] = ["alpheus-compositor/sessions/hypr.rs", "alpheus-compositor/sessions/tests/hypr.rs"];
 
 /// The media files, which `the_media_files_have_no_panicking_path` reads: the glue and the model.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const MEDIA_FILES: [&str; 10] = [
     "alpheus-status/media/mod.rs",
     "alpheus-status/media/title.rs",
@@ -616,7 +608,7 @@ pub const MEDIA_FILES: [&str; 10] = [
 ];
 
 /// The privacy model, which `the_privacy_module_has_no_panicking_path` reads whole.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const PRIVACY_MODEL: [&str; 5] = [
     "alpheus-status/privacy/indicators.rs",
     "alpheus-status/privacy/holders.rs",
@@ -626,12 +618,12 @@ pub const PRIVACY_MODEL: [&str; 5] = [
 ];
 
 /// The camera's model, which the camera's guards read as one text.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const CAMERA_MODEL: [&str; 3] =
     ["alpheus-status/privacy/camera/mod.rs", "alpheus-status/privacy/camera/camera_watch.rs", "alpheus-status/privacy/camera/record.rs"];
 
 /// The camera's two texts among `files`, the model first and then its glue, each under the name the guards print.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn camera_texts(files: &[(PathBuf, String)]) -> Vec<(&'static str, String)> {
     let text = |name: &str| files.iter().find(|(p, _)| daemon_path(p) == name).unwrap_or_else(|| panic!("{name}")).1.as_str();
     vec![
@@ -641,7 +633,7 @@ pub fn camera_texts(files: &[(PathBuf, String)]) -> Vec<(&'static str, String)> 
 }
 
 /// The resources popup's files, which `the_resources_popup_has_no_panicking_path` reads: the model and the glue.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const RESOURCES_FILES: [&str; 8] = [
     "alpheus-popups/resources/mod.rs",
     "alpheus-popups/resources/figure.rs",
@@ -654,7 +646,7 @@ pub const RESOURCES_FILES: [&str; 8] = [
 ];
 
 /// The power menu's files, which `the_power_menu_has_no_panicking_path` reads: the model and the glue.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const POWER_FILES: [&str; 11] = [
     "alpheus-popups/power/mod.rs",
     "alpheus-popups/power/countdown.rs",
@@ -671,7 +663,7 @@ pub const POWER_FILES: [&str; 11] = [
 
 /// The notifications' files that write no log line, which `the_notification_rules_log_nothing` reads: the model in
 /// `alpheus-notify` and the glue that logs nothing.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const NOTIFY_SILENT: [&str; 38] = [
     "alpheus-notify/notify/mod.rs",
     "alpheus-notify/notify/activation.rs",

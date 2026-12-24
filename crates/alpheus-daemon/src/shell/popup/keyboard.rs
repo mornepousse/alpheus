@@ -218,7 +218,6 @@ impl Keyboard {
 }
 
 impl KeyboardHandler for App {
-    #[allow(clippy::too_many_arguments)]
     fn enter(
         &mut self,
         _: &Connection,
@@ -287,7 +286,6 @@ impl KeyboardHandler for App {
         self.keyboard_release();
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn update_modifiers(
         &mut self,
         _: &Connection,

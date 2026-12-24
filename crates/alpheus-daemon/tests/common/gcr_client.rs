@@ -4,7 +4,7 @@
 //! `common` (whose `mod.rs` sits at its size ceiling): a test declares it with `#[path]`, as the
 //! keyring crate's `private_bus.rs` does from its own crate.
 
-#![allow(dead_code)]
+#![allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 
 use alpheus_card::secret::Secret;
 use alpheus_keyring_prompt::wire::bus::{CALLBACK_IFACE, PROMPTER_IFACE, PROMPTER_PATH, SYSTEM_PROMPTER};

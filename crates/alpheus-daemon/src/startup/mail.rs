@@ -7,7 +7,6 @@ use alpheus_launcher_kit::sources::Entries;
 
 /// Mail received by the loop from the other threads. One is moved once per event: the bar's
 /// messages (the sound state with the open panel's headset among them) outweigh the rest.
-#[allow(clippy::large_enum_variant)]
 pub enum Mail {
     Bar(Msg),
     /// A finished scan: adopted by the open launcher if `generation` is its own, OR if it has no

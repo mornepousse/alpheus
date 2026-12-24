@@ -373,7 +373,7 @@ fn every_quick_command_stays_on_the_allowlist() {
     ];
     for c in &calls {
         // one row per allowed command.
-        #[allow(clippy::match_same_arms)]
+        #[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
         let ok = match c.split(' ').collect::<Vec<_>>().as_slice() {
             ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", n] => percent(n, 0),
             ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@" | "@DEFAULT_AUDIO_SOURCE@", "toggle"] => true,

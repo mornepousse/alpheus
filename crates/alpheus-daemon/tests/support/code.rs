@@ -380,7 +380,6 @@ pub fn production_code_without_comments(text: &str) -> String {
 /// text instead of stripping every test item. `text` must be comment-free
 /// (`production_code_without_comments`): a `fn ` or a brace in a comment would otherwise move both
 /// boundaries. `both_bodies` is the exception, and says why.
-#[allow(dead_code)]
 pub fn function_body<'a>(text: &'a str, signature: &str) -> &'a str {
     let at = text.find(signature).unwrap_or_else(|| panic!("{signature} not found"));
     let open = text[at..].find('{').map(|o| at + o).expect("a function has a body");
@@ -402,7 +401,6 @@ pub fn function_body<'a>(text: &'a str, signature: &str) -> &'a str {
 
 /// The text of each call of an `openers` name in `code` (`log(`, `note(`): from the name to its
 /// closing parenthesis. A longer name (`catalog(`) is not the call. Read comment-free code.
-#[allow(dead_code)]
 pub fn call_texts(code: &str, openers: &[&str]) -> Vec<String> {
     let mut out = Vec::new();
     for opener in openers {
@@ -427,7 +425,6 @@ pub fn call_texts(code: &str, openers: &[&str]) -> Vec<String> {
 
 /// The other direction of a placeholder allowlist: each entry of `list` is interpolated by at least
 /// one `openers` call in `code`, so a retired placeholder's permission does not stay open.
-#[allow(dead_code)]
 pub fn assert_placeholders_reached(list: &[&str], code: &str, openers: &[&str]) {
     let calls = call_texts(code, openers);
     for entry in list {
@@ -439,7 +436,7 @@ pub fn assert_placeholders_reached(list: &[&str], code: &str, openers: &[&str]) 
 /// are the code's) and the one `production_code` leaves, comments and all. A word list asserted on
 /// both is caught either way — by a token written in a comment, and by a comment's brace that would
 /// otherwise end the body early and hide the line that follows from the scan.
-#[allow(dead_code)]
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn both_bodies(text: &str, signature: &str) -> [String; 2] {
     [
         function_body(&production_code_without_comments(text), signature).to_string(),
@@ -450,7 +447,6 @@ pub fn both_bodies(text: &str, signature: &str) -> [String; 2] {
 /// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
 /// identifier character, `)`, `]`, `?`, `}` or a closing quote; attributes follow `#`, macros `!`,
 /// array types a space).
-#[allow(dead_code)]
 pub fn panicking_index(line: &str) -> Option<String> {
     let bytes = line.as_bytes();
     let mut open: Vec<usize> = Vec::new();
@@ -478,7 +474,6 @@ pub fn panicking_index(line: &str) -> Option<String> {
 
 /// Each `log(` call in `text`, whole: from `log(` to the end of its statement (its matching
 /// parenthesis, however many lines its arguments take).
-#[allow(dead_code)]
 pub fn log_calls(text: &str) -> Vec<&str> {
     let mut calls = Vec::new();
     for (at, _) in text.match_indices("log(") {

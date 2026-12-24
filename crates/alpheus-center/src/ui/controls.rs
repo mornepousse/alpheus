@@ -39,7 +39,7 @@ pub fn heading(buf: &mut Buffer, clip: Rect, x: u16, y: u16, text: &str, hue: Co
 
 /// `heading`, its rule running up to column `rule_end` (exclusive) instead of its usual length.
 // It takes more arguments than clippy's default limit allows.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub fn heading_to(buf: &mut Buffer, clip: Rect, x: u16, y: u16, text: &str, hue: Color, th: &Theme, rule_end: Option<u16>) {
     let w = put(buf, clip, x, y, &text.to_uppercase(), Style::default().fg(hue).add_modifier(Modifier::BOLD));
     let end = match rule_end {
@@ -55,7 +55,7 @@ pub fn heading_to(buf: &mut Buffer, clip: Rect, x: u16, y: u16, text: &str, hue:
 /// A thin line gauge with a knob, the value right of it. Returns the bar's rect (for clicks), or
 /// none when the room is too narrow for a bar (then only `"62 %"`).
 // It takes more arguments than clippy's default limit allows.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub fn gauge(buf: &mut Buffer, clip: Rect, x: u16, y: u16, v: &Loadable<u8>, muted: bool, th: &Theme, hue: Color) -> Option<Rect> {
     match v {
         Loadable::Loading => {
@@ -147,7 +147,7 @@ pub fn command_glyph(c: &Command) -> &'static str {
 /// A labelled button, every one of the same width; the focused one is filled with the hue.
 /// Returns the width drawn.
 // It takes more arguments than clippy's default limit allows.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub fn button(buf: &mut Buffer, clip: Rect, x: u16, y: u16, c: &Command, focused: bool, th: &Theme, hue: Color) -> u16 {
     let line = th.shape == Shape::Line;
     // Resting: the label in `fg` on `raised` (the data's 3.5:1), only the glyph in the hue, and only where

@@ -140,7 +140,7 @@ pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_INKS],
 ///
 /// The cell backgrounds then go in those rows only, and `round_islands` rounds and
 /// borders the blocks before the glyphs.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn background(px: &mut [u8], width: u32, height: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background, outside: Px) {
     fill_px(px, width, height, (0, width), (0, height), outside);
     let rows = island_y(height, scale);
@@ -152,7 +152,7 @@ pub(crate) fn background(px: &mut [u8], width: u32, height: u32, scale: i32, adv
 /// Edges pass of the block shapes (islands, the two bands, ...), over the cell backgrounds and under the glyphs (no
 /// glyph pixel is ever erased): each block's corners rounded to the island radius
 /// (cached mask per radius and scale), and a 1 logical px border in `border_over` its fill.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn round_islands(
     masks: &mut MaskCache,
     px: &mut [u8],

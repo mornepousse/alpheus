@@ -151,7 +151,7 @@ fn readable_now(s: &UnixStream) -> io::Result<bool> {
 /// the focus history; a workspace event (whole workspaces, never parsed) is only that cue. An
 /// `input` or `mode` event carries what it changes: into the model, no read.
 // The workspace event spelled out beside the arm for the events never subscribed to.
-#[allow(clippy::match_same_arms)]
+#[expect(clippy::match_same_arms, reason = "each arm names its own case, kept apart to be read")]
 fn follow(model: &mut Model, (kind, payload): (u32, Vec<u8>)) -> bool {
     match kind {
         WINDOW_EVENT => {

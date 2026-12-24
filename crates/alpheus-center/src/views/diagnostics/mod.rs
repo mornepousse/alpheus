@@ -149,7 +149,7 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 }
 
 /// "Restart mnt-data.mount (system)? …", with Cancel focused first.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
 pub fn unit_confirm(
     buf: &mut Buffer,
     area: Rect,

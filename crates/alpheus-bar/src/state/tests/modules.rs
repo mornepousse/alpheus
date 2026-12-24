@@ -10,7 +10,7 @@ use alpheus_vocab::popup::module_popup::ModulePopup;
 /// `ModuleId` stops this file compiling until it is listed here, and listed, its row must exist.
 macro_rules! rows {
     ($($variant:ident => $index:expr),* $(,)?) => {
-        #[allow(dead_code)]
+        #[expect(dead_code, reason = "never called: its match makes a new `ModuleId` fail to compile")]
         fn row_of(m: ModuleId) -> usize {
             match m {
                 $(ModuleId::$variant => $index),*

@@ -2,8 +2,7 @@
 
 use super::desktop_entry::DesktopEntry;
 
-// One short-lived value per file read: the size difference with `Mask` does not matter.
-#[allow(clippy::large_enum_variant)]
+#[expect(clippy::large_enum_variant, reason = "one short-lived value per file read")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Verdict {
     Show(DesktopEntry),

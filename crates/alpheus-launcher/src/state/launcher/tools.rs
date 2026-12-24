@@ -220,7 +220,6 @@ impl Launcher {
     /// The keys that mean something else in the Tools mode; the rest (editing, moving)
     /// is the common handling.
     // Left in a typed query is spelled out, so it never falls to a later arm.
-    #[allow(clippy::match_same_arms)]
     pub(super) fn apply_tools(&mut self, k: Key) -> Option<Outcome> {
         if self.letters_live()
             && let Key::Char(c) = k

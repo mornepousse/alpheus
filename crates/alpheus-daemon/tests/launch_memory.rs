@@ -92,7 +92,7 @@ struct Launch {
 
 impl Launch {
     fn spawn(binary: &PathBuf, sway: &Sway, args: &[&str], stdin: Option<&str>) -> Launch {
-        #[allow(clippy::zombie_processes)] // reaped by pid: `wait` or the drop (waitpid)
+        #[expect(clippy::zombie_processes, reason = "reaped by pid: `wait` or the drop (waitpid)")]
         let mut child = Command::new(binary)
             .args(args)
             .env_clear()

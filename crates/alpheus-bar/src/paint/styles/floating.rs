@@ -31,7 +31,7 @@ pub(crate) fn shadow_alpha(k: u32, rows: u32) -> f32 {
 
 /// Background pass, the band only: opaque `bar_bg`, and under pills each hued block a plain hue
 /// rectangle in the island rows (rounded by `edges`).
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background, cells: &[Cell]) {
     super::super::surfaces::fill(px, width, band, roles, bg);
     if pills(bg) {
@@ -48,7 +48,7 @@ pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advan
 /// - the pills blocks rounded against `bar_bg`;
 /// - the bar's ends rounded against transparency;
 /// - the shadow under it.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn edges(
     masks: &mut MaskCache,
     px: &mut [u8],
@@ -68,7 +68,7 @@ pub(crate) fn edges(
 
 /// Under pills, each hued block rounded against `bar_bg` (its hue rectangle is `background`'s).
 /// The decorations that draw every group's block round them themselves (`decorations::edges`).
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn pills_blocks(
     masks: &mut MaskCache,
     px: &mut [u8],
@@ -111,7 +111,7 @@ fn silhouette(x: u32, span: (u32, u32), mask: &CornerMask, round: [bool; 2]) -> 
 /// Rows [band, height) over `span`: premultiplied black at `shadow_alpha` (scaled to `peak` for its
 /// first row; 0: none), times the bar's silhouette. Every pixel of the span there is replaced:
 /// those rows hold nothing else.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
 pub(crate) fn shadow(px: &mut [u8], width: u32, height: u32, band: u32, span: (u32, u32), mask: &CornerMask, round: [bool; 2], peak: f32) {
     let rows = height.saturating_sub(band);
     for k in 0..rows {
