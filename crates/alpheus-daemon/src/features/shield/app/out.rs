@@ -5,7 +5,7 @@
 //! Never: grow a field into a `Vec` (a repeated step is merged: a publish twice is one publish).
 
 use super::step::Step;
-use crate::shell::socket::Pending;
+use crate::shell::socket::pending::Pending;
 use alpheus_shield::shield::notice_kind::NoticeKind;
 use alpheus_shield::shield::run::job::Job;
 use alpheus_shield::shield::state::edge::Edge;

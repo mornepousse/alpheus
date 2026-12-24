@@ -1,11 +1,15 @@
-//! The launcher socket, daemon side (src/shell/socket/mod.rs), against real
+//! The launcher socket, daemon side (src/shell/socket/pending/), against real
 //! clients on temporary sockets — never $XDG_RUNTIME_DIR, never the daemon.
 //! In tests/ rather than in socket.rs: the guardrails reject the text
 //! `UnixStream::connect` anywhere in src/ outside src/sources/ (test modules
 //! included), and these tests need a connecting client.
 
 use alpheus_common::launcher_ipc::{DmenuFlags, MAX_DMENU_BYTES, Reply, Request, decode_reply, encode_request};
-use alpheus_daemon::shell::socket::{Conn, Progress, REPLY_TIMEOUT, REQUEST_DEADLINE, Server};
+use alpheus_daemon::shell::socket::limits::REPLY_TIMEOUT;
+use alpheus_daemon::shell::socket::limits::REQUEST_DEADLINE;
+use alpheus_daemon::shell::socket::pending::conn::Conn;
+use alpheus_daemon::shell::socket::pending::conn::server::Server;
+use alpheus_daemon::shell::socket::progress::Progress;
 use std::io::{self, Read, Write};
 use std::net::Shutdown;
 use std::os::fd::{AsRawFd, BorrowedFd};

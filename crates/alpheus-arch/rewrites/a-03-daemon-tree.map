@@ -8,7 +8,9 @@
 # `pending/mod.rs` (`Pending`), `pending/conn/mod.rs` (`Conn`), `pending/conn/server.rs` (`Server`); `socket/mod.rs` is a
 # list. The guard that held the one bind call to `shell/socket/mod.rs` holds it to the file that holds `Server`, by its
 # name, and says that this file declares `Server`: same needle, same files read, still one call in the whole daemon
-# (owner's decision of 2026-12-24).
+# (owner's decision of 2026-12-24). The log guard's exception for the read error's reply names the file that holds `Conn`.
+[crates/alpheus-daemon/tests/guardrails.rs]
+("shell/socket/mod.rs", "read: {e}" => ("shell/socket/pending/conn/mod.rs", "read: {e}"
 [crates/alpheus-daemon/tests/guardrails_launcher.rs]
 assert_eq!(name, "shell/socket/mod.rs", "a listening socket bound in {name}"); => assert_eq!(name, "shell/socket/pending/conn/server.rs", "a listening socket bound in {name}"); assert!(prod.contains("pub struct Server {"), "the file that binds the socket holds `Server`");
 []

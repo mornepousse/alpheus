@@ -178,7 +178,7 @@ id = "R-21"
 text = "Socket limits, uid check, 2 s deadline, 200 ms reply, accept-error resume, `malloc_trim` (core §12)"
 pins = [
     "suite:crates/alpheus-daemon/tests/launcher_socket.rs",
-    "test:crates/alpheus-daemon/src/shell/socket/mod.rs::only_the_same_uid_is_allowed",
+    "test:crates/alpheus-daemon/src/shell/socket/pending/conn/server.rs::only_the_same_uid_is_allowed",
     "test:crates/alpheus-daemon/tests/launcher_socket.rs::bind_makes_an_owner_only_socket_removed_on_drop",
     "test:crates/alpheus-daemon/src/shell/socket/glue/tests.rs::only_a_large_dmenu_request_releases_memory_once_consumed",
 ]

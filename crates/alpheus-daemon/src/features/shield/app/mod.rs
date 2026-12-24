@@ -6,7 +6,7 @@
 //! See: docs/features/shield.md, docs/decisions.md ("A Shield switch succeeds when the flag reaches its
 //!   target")
 
-use crate::shell::socket::Pending;
+use crate::shell::socket::pending::Pending;
 use alpheus_config::commands::shield_config::ShieldConfig;
 use alpheus_shield::shield::state::Shield;
 use alpheus_shield::shield::state::reason::Reason;

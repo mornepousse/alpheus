@@ -1,6 +1,6 @@
 //! The cap on the connections in flight: the count and the refusal past `MAX_CONNECTIONS`.
 
-use crate::shell::socket::MAX_CONNECTIONS;
+use crate::shell::socket::limits::MAX_CONNECTIONS;
 use std::cell::Cell;
 
 /// Whether a newly accepted connection is refused for being the

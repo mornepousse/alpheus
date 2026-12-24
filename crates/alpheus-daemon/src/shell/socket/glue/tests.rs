@@ -1,5 +1,5 @@
 use super::*;
-use crate::shell::socket::MAX_CONNECTIONS;
+use crate::shell::socket::limits::MAX_CONNECTIONS;
 use alpheus_common::launcher_ipc::{
     CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, PopupVerb, QuickVerb, ShieldVerb, TimerVerb, WallpaperVerb,
 };

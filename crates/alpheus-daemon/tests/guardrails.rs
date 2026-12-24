@@ -4375,7 +4375,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ),
         ("alpheus-bar/launch/run.rs", "{program}: timed out", "the same"),
         ("alpheus-bar/launch/run.rs", "{program}: {m}", "the same"),
-        ("shell/socket/mod.rs", "read: {e}", "the reply to the launcher's client, not the log"),
+        ("shell/socket/pending/conn/mod.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/surface/open.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("alpheus-launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
         (

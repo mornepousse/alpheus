@@ -10,7 +10,8 @@
 
 use super::{ListFor, Out, ShieldApp, Waiter};
 use crate::shell::socket::glue::reply_guarded;
-use crate::shell::socket::{Conn, Pending};
+use crate::shell::socket::pending::Pending;
+use crate::shell::socket::pending::conn::Conn;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::wire::shield::{DEVICES_SHOWN, encode};

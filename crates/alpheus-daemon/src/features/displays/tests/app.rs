@@ -5,7 +5,7 @@ use crate::features::displays::app::{
     DisplayLinks, InvalidFile, Out, TryClient, execute, is_displaylink, read_profiles, read_profiles_with, taken, try_reply, unavailable,
     verb, verb_guarded,
 };
-use crate::shell::socket::Pending;
+use crate::shell::socket::pending::Pending;
 use alpheus_common::displays::wire::{Snapshot, Status};
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::temp_path::TempPath;

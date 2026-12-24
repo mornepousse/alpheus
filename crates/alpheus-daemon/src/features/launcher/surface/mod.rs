@@ -5,7 +5,7 @@
 use crate::features::launcher::host::script_owner::ScriptOwner;
 use crate::shell::host::OpenAsk;
 use crate::shell::overlay::CloseReason;
-use crate::shell::socket::Pending;
+use crate::shell::socket::pending::Pending;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::launch::run::RunContext;

@@ -10,7 +10,7 @@
 
 use crate::features::displays::wlr::Wlr;
 use crate::shell::guard::guarded;
-use crate::shell::socket::Pending;
+use crate::shell::socket::pending::Pending;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::displays::profiles::{self, Profile};
@@ -181,7 +181,7 @@ impl OutputsApp {
     pub(crate) fn answer(
         displays: Option<&mut OutputsApp>,
         request: &Request,
-        conn: crate::shell::socket::Conn,
+        conn: crate::shell::socket::pending::conn::Conn,
         qh: &QueueHandle<App>,
         wait: impl FnOnce(&mut OutputsApp, Pending),
         module_on: bool,

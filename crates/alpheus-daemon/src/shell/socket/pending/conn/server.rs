@@ -1,51 +1,19 @@
-//! The daemon's side of the launcher socket: owner-only (0600, the peer's uid checked), read without
-//! blocking, every request bounded by `launcher_ipc`'s limits and `REQUEST_DEADLINE`. Pure of calloop:
-//! `glue/mod.rs` registers the descriptors, `launcher/host` keeps a dmenu client's `Pending`.
-//!
-//! See: docs/features/launcher.md ("How it is built").
+//! `Server`, the launcher's listening socket: bound owner-only, its peers checked by uid.
 
+use super::Conn;
 use alpheus_base::log::write as log;
-use alpheus_common::launcher_ipc::{IpcError, Reply, Request, RequestDecoder, encode_reply, zero};
-use std::io::{self, Read, Write};
-use std::net::Shutdown;
+use alpheus_common::launcher_ipc::RequestDecoder;
+use std::io;
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
-
-pub mod glue;
-
-pub const REQUEST_DEADLINE: Duration = Duration::from_secs(2);
-pub const REPLY_TIMEOUT: Duration = Duration::from_millis(200);
-pub const MAX_CONNECTIONS: usize = 8;
-/// Bytes asked of the kernel per read; the decoder enforces the real limits.
-const CHUNK: usize = 16 * 1024;
+use std::time::Instant;
 
 /// Listening socket; Drop unlinks the file.
 pub struct Server {
     listener: UnixListener,
     path: PathBuf,
-}
-
-/// One accepted connection being read.
-pub struct Conn {
-    stream: UnixStream,
-    decoder: RequestDecoder,
-    accepted_at: Instant,
-    received: usize,
-}
-
-#[derive(Debug)]
-pub enum Progress {
-    Pending,
-    Ready(Request),
-    Failed(String),
-}
-
-/// A dmenu client waiting for its answer.
-pub struct Pending {
-    stream: UnixStream,
 }
 
 /// The socket is the user's: only their own processes may talk to it (not
@@ -66,57 +34,6 @@ fn peer_uid(stream: &UnixStream) -> io::Result<u32> {
         return Err(io::Error::last_os_error());
     }
     Ok(cred.uid)
-}
-
-fn describe(e: &IpcError) -> String {
-    match e {
-        IpcError::TooLarge(what) => format!("request too large ({what})"),
-        IpcError::Malformed(m) => format!("malformed request: {m}"),
-        // Unreachable today: `RequestDecoder::feed` never returns this
-        // variant (only `decode_reply`, the CLIENT's own decoder, does) —
-        // a truncated request simply reads as `Progress::Pending`, waiting
-        // for more bytes, until EOF turns it into `Malformed` above. Kept so
-        // the match stays exhaustive if `feed` ever learns to detect a
-        // truncated request itself.
-        IpcError::Truncated => "truncated request".to_string(),
-    }
-}
-
-/// Writes all of `bytes` within `limit` IN ALL (the write timeout is
-/// re-armed with what is left before each call), blocking.
-fn send_within(stream: &UnixStream, bytes: &[u8], limit: Duration) -> io::Result<()> {
-    stream.set_nonblocking(false)?;
-    let deadline = Instant::now() + limit;
-    let mut rest = bytes;
-    while !rest.is_empty() {
-        let left = deadline.saturating_duration_since(Instant::now());
-        if left.is_zero() {
-            return Err(io::Error::new(io::ErrorKind::TimedOut, "reply timed out"));
-        }
-        stream.set_write_timeout(Some(left))?;
-        match (&*stream).write(rest) {
-            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
-            Ok(n) => rest = &rest[n..],
-            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(())
-}
-
-/// Sends the reply (bounded), then shuts the connection down both ways: the
-/// client must see EOF now, not whenever the caller happens to drop its
-/// last handle to this fd (see the module doc).
-fn finish(stream: UnixStream, r: &Reply) {
-    let mut bytes = encode_reply(r);
-    if let Err(e) = send_within(&stream, &bytes, REPLY_TIMEOUT) {
-        log(&format!("launcher socket: reply not delivered: {word}", word = alpheus_base::log::error_word(&e)));
-    }
-    // A chosen text may be a `--password`: its encoded copy is overwritten before it is freed.
-    if matches!(r, Reply::Chosen(_)) {
-        zero(&mut bytes);
-    }
-    let _ = stream.shutdown(Shutdown::Both);
 }
 
 impl Server {
@@ -197,151 +114,14 @@ impl Drop for Server {
     }
 }
 
-impl Conn {
-    pub fn fd(&self) -> BorrowedFd<'_> {
-        self.stream.as_fd()
-    }
-
-    /// Reads what is available without blocking; EOF before a whole request → Failed.
-    pub fn read(&mut self) -> Progress {
-        let mut buf = [0u8; CHUNK];
-        loop {
-            match (&self.stream).read(&mut buf) {
-                Ok(0) => return Progress::Failed("connection closed before a whole request".to_string()),
-                Ok(n) => {
-                    self.received += n;
-                    match self.decoder.feed(&buf[..n]) {
-                        Ok(Some(r)) => return Progress::Ready(r),
-                        Ok(None) => {}
-                        Err(e) => return Progress::Failed(describe(&e)),
-                    }
-                }
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Progress::Pending,
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-                Err(e) => return Progress::Failed(format!("read: {e}")),
-            }
-        }
-    }
-
-    pub fn received(&self) -> usize {
-        self.received
-    }
-
-    /// When this connection was accepted: the latency the daemon logs
-    /// (open latency < 20 ms) starts here, not once the request
-    /// has been read — a slow or large request must count against the
-    /// budget too, not be hidden by starting the clock late.
-    pub fn accepted_at(&self) -> Instant {
-        self.accepted_at
-    }
-
-    pub fn expired(&self, now: Instant) -> bool {
-        now.saturating_duration_since(self.accepted_at) >= REQUEST_DEADLINE
-    }
-
-    /// Blocking write with REPLY_TIMEOUT, then shutdown; errors logged.
-    pub fn reply(self, r: &Reply) {
-        finish(self.stream, r);
-    }
-
-    /// Keeps the connection for a dmenu answer.
-    pub fn into_pending(self) -> Pending {
-        Pending { stream: self.stream }
-    }
-
-    /// A Conn and the client's end, for unit tests (no listening socket, no
-    /// `connect` — the guardrail that keeps every compositor connection in
-    /// `src/sources/` greps for that literal text anywhere in `src/`, so
-    /// test code here uses `UnixStream::pair` instead, like `Pending::pair`
-    /// below).
-    #[cfg(test)]
-    pub(crate) fn pair() -> (Conn, UnixStream) {
-        let (ours, theirs) = UnixStream::pair().expect("socketpair");
-        (Conn { stream: ours, decoder: RequestDecoder::new(), accepted_at: Instant::now(), received: 0 }, theirs)
-    }
-}
-
-impl Pending {
-    pub fn fd(&self) -> BorrowedFd<'_> {
-        self.stream.as_fd()
-    }
-
-    /// True once the client CLOSED its end: POLLHUP (both directions shut),
-    /// POLLERR or POLLNVAL. A half-close (`shutdown(SHUT_WR)` after sending,
-    /// which only raises POLLRDHUP and makes reads return 0) is NOT a
-    /// hang-up: that client still waits for its answer.
-    pub fn hung_up(&self) -> bool {
-        let mut fds = [libc::pollfd { fd: self.stream.as_raw_fd(), events: 0, revents: 0 }];
-        // Timeout 0: never blocks.
-        let ready = alpheus_base::sys::calls::poll(&mut fds, 0).is_ok_and(|r| r > 0);
-        let [p] = fds;
-        ready && p.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL) != 0
-    }
-
-    pub fn reply(self, r: &Reply) {
-        finish(self.stream, r);
-    }
-
-    /// A Pending and the client's end, for unit tests elsewhere in the crate
-    /// (surface.rs): no listening socket, no `connect`.
-    #[cfg(test)]
-    pub(crate) fn pair() -> (Pending, UnixStream) {
-        let (ours, theirs) = UnixStream::pair().expect("socketpair");
-        (Pending { stream: ours }, theirs)
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use std::io::Read;
+    use super::peer_allowed;
 
     #[test]
     fn only_the_same_uid_is_allowed() {
         assert!(peer_allowed(1000, 1000));
         assert!(!peer_allowed(0, 1000), "not even root: the socket is the user's");
         assert!(!peer_allowed(1001, 1000));
-    }
-
-    /// `accepted_at` must be the moment the connection was
-    /// taken, fixed from then on — not recomputed later (e.g. once the
-    /// request has been read). The daemon's open-latency log
-    /// relies on it covering "request accepted → first frame" in full,
-    /// including however long the read itself then takes.
-    #[test]
-    fn accepted_at_is_fixed_at_construction_not_recomputed_later() {
-        let (conn, _client) = Conn::pair();
-        let at = conn.accepted_at();
-        // Real time passes between construction and whenever something
-        // finally asks for `accepted_at` again.
-        std::thread::sleep(Duration::from_millis(5));
-        assert_eq!(conn.accepted_at(), at, "the same value every time, not Instant::now() recomputed on each call");
-        assert!(Instant::now() > at, "sanity: time actually did pass");
-    }
-
-    #[test]
-    fn pair_gives_a_pending_whose_peer_reads_the_reply() {
-        let (pending, mut peer) = Pending::pair();
-        pending.reply(&Reply::Cancelled);
-        let mut bytes = Vec::new();
-        peer.read_to_end(&mut bytes).unwrap();
-        assert_eq!(alpheus_common::launcher_ipc::decode_reply(&bytes).unwrap(), Reply::Cancelled);
-    }
-
-    /// The contract callers rely on: a reply closes the
-    /// connection right there, not whenever the last handle to the fd
-    /// happens to drop. Proven with a genuinely independent duplicate of
-    /// the server's fd kept alive past the call: with `close()`/`Drop`
-    /// alone (no reference count at zero), the peer would never see EOF
-    /// and this read would time out instead of completing.
-    #[test]
-    fn a_reply_closes_the_connection_even_if_another_handle_to_the_fd_is_still_open() {
-        let (pending, mut peer) = Pending::pair();
-        let _dup = pending.stream.try_clone().expect("dup the server's fd");
-        pending.reply(&Reply::Done);
-        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
-        let mut bytes = Vec::new();
-        peer.read_to_end(&mut bytes).expect("the client must see EOF (and so the full reply) despite the open duplicate");
-        assert_eq!(alpheus_common::launcher_ipc::decode_reply(&bytes).unwrap(), Reply::Done);
     }
 }
