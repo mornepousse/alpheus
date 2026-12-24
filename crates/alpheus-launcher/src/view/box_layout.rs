@@ -2,7 +2,7 @@
 
 use crate::view::panel;
 use alpheus_bar::layout::grid::Grid;
-use alpheus_paint::overlay::box_size;
+use alpheus_paint::overlay::cells::box_size;
 
 pub const BOX_COLUMNS: u16 = 60;
 /// The widest the Super+X panel's box is asked, its ring left out: 104 cells (about
@@ -106,6 +106,12 @@ pub(super) fn list_pane(b: &BoxLayout, end: u16) -> BoxLayout {
 
 /// The box's logical size: the layout's cells without the ring of one blank cell its numbers count
 /// (the ring of `BoxLayout`), plus the pixel frame's room around them.
-pub fn layout_size(layout: &BoxLayout, advance_phys: f32, row_height: u32, scale: i32, frame: &alpheus_paint::frame::Frame) -> (u32, u32) {
+pub fn layout_size(
+    layout: &BoxLayout,
+    advance_phys: f32,
+    row_height: u32,
+    scale: i32,
+    frame: &alpheus_paint::border::frame::Frame,
+) -> (u32, u32) {
     box_size(layout.columns.saturating_sub(2), layout.rows.saturating_sub(2), advance_phys, row_height, scale, frame)
 }

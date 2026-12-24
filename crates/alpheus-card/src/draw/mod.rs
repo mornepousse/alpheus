@@ -6,9 +6,9 @@
 //! See: docs/features/polkit.md.
 
 use alpheus_common::theme::{Rgb, Roles};
+use alpheus_paint::border::frame::draw_frame;
 use alpheus_paint::fonts::Fonts;
-use alpheus_paint::frame::draw_frame;
-use alpheus_paint::overlay::box_size;
+use alpheus_paint::overlay::cells::box_size;
 use alpheus_paint::pixels::{fill, rect};
 use unicode_width::UnicodeWidthChar;
 

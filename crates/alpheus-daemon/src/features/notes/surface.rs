@@ -20,10 +20,13 @@ use alpheus_notes::pad::model::{Notes, NotesOutcome};
 use alpheus_notes::pad::switch::{self, Moved, Opened};
 use alpheus_notes::pad::tabs::{self, TabMove};
 use alpheus_notes::pad::view::{self, NotesLayout};
+use alpheus_paint::border::frame::Frame;
+use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;
-use alpheus_paint::frame::{Frame, FrameInk};
-use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
-use alpheus_paint::overlay::{box_size, cell_under_fitted};
+use alpheus_paint::overlay::cells::{FALLBACK_OUTPUT_SIZE, output_cells};
+use alpheus_paint::overlay::cells::{box_size, cell_under_fitted};
+use alpheus_paint::overlay::redraw::{Redraw, plan_configure, plan_redraw, pool_size};
+use alpheus_paint::overlay::scrim::{Scrim, adds_scrim};
 use alpheus_surface::paint::GridPaint;
 use alpheus_vocab::vocab::OverlayKind;
 use smithay_client_toolkit::data_device_manager::data_device::DataDevice;
@@ -54,7 +57,7 @@ pub(super) fn notes_layout_size(layout: &NotesLayout, advance_phys: f32, row_hei
 pub(super) fn notes_layout_within(size: (u32, u32), advance: f32, row_height: u32, scale: i32, frame: &Frame) -> NotesLayout {
     let e = scale.max(1) as u32;
     let (extra_w, extra_h) = frame.extra();
-    let columns = alpheus_paint::overlay::columns((size.0 * e).saturating_sub(extra_w), advance);
+    let columns = alpheus_paint::overlay::cells::columns((size.0 * e).saturating_sub(extra_w), advance);
     let rows = ((size.1 * e).saturating_sub(extra_h)).checked_div(row_height).map_or(0, |r| r.min(u32::from(u16::MAX)) as u16);
     view::layout(columns.saturating_add(4), rows.saturating_add(2))
 }

@@ -10,7 +10,7 @@ use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::widgets::boxed::Edge;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_paint::frame::FrameInk;
+use alpheus_paint::border::frame_ink::FrameInk;
 
 /// `l` drawn in `b` and painted at `scale` with `roles`, in a surface sized as the host
 /// sizes it (`view::box_frame`, `view::layout_size`): the pixels (r, g, b), the width, the
@@ -21,7 +21,7 @@ pub(in crate::view) fn painted(
     b: &BoxLayout,
     scale: i32,
     roles: &Roles,
-) -> (Vec<Rgb>, u32, u32, alpheus_paint::frame::Frame) {
+) -> (Vec<Rgb>, u32, u32, alpheus_paint::border::frame::Frame) {
     painted_with(fonts, l, b, scale, roles, true)
 }
 
@@ -34,7 +34,7 @@ pub(in crate::view) fn painted_with(
     scale: i32,
     roles: &Roles,
     text: bool,
-) -> (Vec<Rgb>, u32, u32, alpheus_paint::frame::Frame) {
+) -> (Vec<Rgb>, u32, u32, alpheus_paint::border::frame::Frame) {
     use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
     use crate::view::box_layout::layout_size;

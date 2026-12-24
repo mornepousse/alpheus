@@ -12,7 +12,7 @@
 use super::blocks::fitted_radius;
 use super::floating::FLOAT_RADIUS;
 use alpheus_common::theme::Roles;
-use alpheus_paint::masks::MaskCache;
+use alpheus_paint::masks::mask_cache::MaskCache;
 use alpheus_paint::pixels::premultiplied;
 
 /// The glow's alpha right at the band's edge.

@@ -6,9 +6,9 @@ use super::color;
 use crate::boxed::{Boxed, Shape, ShapeKind};
 use crate::grid::{Hue, Tint};
 use alpheus_common::theme::{Rgb, Roles};
+use alpheus_paint::border::frame::{CHIP_INSET, Frame};
 use alpheus_paint::fonts::Fonts;
-use alpheus_paint::frame::{CHIP_INSET, Frame};
-use alpheus_paint::overlay::EIGHTHS;
+use alpheus_paint::overlay::cells::EIGHTHS;
 use alpheus_paint::pixels::{mix, pixel};
 
 /// Logical px radii of a box's shapes (`ShapeKind`): a card, a chip, the selection's band.

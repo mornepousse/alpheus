@@ -95,7 +95,7 @@ fn room(groups: &[Group], advance: f32, width: u32, from: usize, point: Point, u
 /// joint cells in the next block's fill, then the caps over all of it.
 pub(crate) fn background(px: &mut [u8], width: u32, height: u32, advance: f32, roles: &Roles, bg: &Background, split: u16) {
     fill_px(px, width, height, (0, width), (0, height), opaque(roles.bar_bg));
-    let columns = alpheus_paint::overlay::columns(width, advance);
+    let columns = alpheus_paint::overlay::cells::columns(width, advance);
     let fill_of = |i: usize| block_fill(roles, bg, &bg.groups[i], base(roles, bg.groups, i));
     for (i, g) in bg.groups.iter().enumerate() {
         fill_px(px, width, height, block_x(g, advance), (0, height), opaque(fill_of(i)));

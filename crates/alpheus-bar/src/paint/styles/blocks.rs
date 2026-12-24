@@ -13,7 +13,7 @@ use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_config::bar::module_id::ModuleId;
-use alpheus_paint::masks::MaskCache;
+use alpheus_paint::masks::mask_cache::MaskCache;
 use alpheus_paint::pixels::premultiplied;
 use alpheus_surface::paint::color;
 pub(crate) use alpheus_surface::paint::{CLEAR, OnBlock, Px, fitted_radius, in_state, over, round_block, round_corners};

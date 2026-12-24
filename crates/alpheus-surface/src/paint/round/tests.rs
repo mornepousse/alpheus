@@ -2,7 +2,7 @@
 
 use super::*;
 use alpheus_common::theme::Rgb;
-use alpheus_paint::masks::MaskCache;
+use alpheus_paint::masks::mask_cache::MaskCache;
 use alpheus_paint::pixels::premultiplied;
 
 #[test]

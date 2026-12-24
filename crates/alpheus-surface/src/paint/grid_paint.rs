@@ -7,8 +7,9 @@ use super::shapes::{paint_shapes, row_y};
 use crate::boxed::{Boxed, Edge};
 use crate::grid::{Grid, Tint};
 use alpheus_common::theme::Roles;
+use alpheus_paint::border::frame::{Frame, draw_frame};
+use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;
-use alpheus_paint::frame::{Frame, FrameInk, draw_frame};
 use alpheus_paint::pixels::{fill, rect};
 
 /// The grid painting a `Fonts` does: the bar's cells and the boxed surfaces' rows. A trait here

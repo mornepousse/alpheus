@@ -31,9 +31,11 @@ use alpheus_launcher::view::click::{Click, hit_cell};
 use alpheus_launcher::view::render::box_frame;
 use alpheus_launcher_kit::scan::scan_env::ScanEnv;
 use alpheus_launcher_kit::usage::history;
+use alpheus_paint::border::frame::Frame;
 use alpheus_paint::fonts::Fonts;
-use alpheus_paint::frame::Frame;
-use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, plan_configure, plan_redraw, pool_size};
+use alpheus_paint::overlay::cells::{FALLBACK_OUTPUT_SIZE, output_cells};
+use alpheus_paint::overlay::redraw::{Redraw, plan_configure, plan_redraw, pool_size};
+use alpheus_paint::overlay::scrim::{Scrim, adds_scrim};
 use alpheus_surface::keys;
 use alpheus_surface::paint::GridPaint;
 use alpheus_vocab::vocab::OverlayKind;
@@ -91,7 +93,7 @@ pub(crate) fn layout_within(
 ) -> BoxLayout {
     let e = scale.max(1) as u32;
     let (extra_w, extra_h) = frame.extra();
-    let columns = alpheus_paint::overlay::columns((size.0 * e).saturating_sub(extra_w), advance_phys);
+    let columns = alpheus_paint::overlay::cells::columns((size.0 * e).saturating_sub(extra_w), advance_phys);
     let rows = ((size.1 * e).saturating_sub(extra_h)).checked_div(row_height).map_or(0, |r| r.min(u32::from(u16::MAX)) as u16);
     match model.panel_size() {
         // The output's cap was applied when the box was asked: only the imposed cells bound it here.

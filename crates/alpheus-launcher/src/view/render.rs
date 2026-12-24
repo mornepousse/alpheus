@@ -13,7 +13,7 @@ use crate::view::sheet::look::Look;
 use crate::view::{binds, panel};
 use alpheus_bar::layout::grid::{Grid, Style, truncate};
 use alpheus_bar::widgets::boxed::{self, Boxed, Edge, Shape, ShapeKind};
-use alpheus_paint::frame::FrameInk;
+use alpheus_paint::border::frame_ink::FrameInk;
 
 /// The Tools search field's placeholder at the panel's root.
 pub(super) const TOOLS_PLACEHOLDER: &str = "Search tools";
@@ -123,6 +123,6 @@ pub fn snapshot(b: &Boxed) -> String {
 }
 
 /// The pixel frame `model`'s box is sized, hit and painted with (`edge`).
-pub fn box_frame(fonts: &mut alpheus_paint::fonts::Fonts, scale: i32, model: &Launcher) -> alpheus_paint::frame::Frame {
+pub fn box_frame(fonts: &mut alpheus_paint::fonts::Fonts, scale: i32, model: &Launcher) -> alpheus_paint::border::frame::Frame {
     alpheus_surface::paint::GridPaint::boxed_frame(fonts, scale, edge(model))
 }

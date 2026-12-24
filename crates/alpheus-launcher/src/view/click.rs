@@ -4,7 +4,7 @@ use crate::matching::mode::Mode;
 use crate::state::launcher::Launcher;
 use crate::view::box_layout::{BoxLayout, list_pane};
 use crate::view::{binds, panel};
-use alpheus_paint::overlay::cell_and_eighth_under_fitted;
+use alpheus_paint::overlay::cells::cell_and_eighth_under_fitted;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
@@ -51,7 +51,7 @@ pub fn hit_cell(
     scale: i32,
     advance_phys: f32,
     row_height: u32,
-    frame: &alpheus_paint::frame::Frame,
+    frame: &alpheus_paint::border::frame::Frame,
     layout: &BoxLayout,
     size: (u32, u32),
 ) -> Option<(u16, u16, u8)> {

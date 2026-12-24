@@ -19,7 +19,7 @@ use crate::layout::grid::{Group, GroupKind};
 use crate::paint::rect::Rect;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::Shape;
-use alpheus_paint::masks::MaskCache;
+use alpheus_paint::masks::mask_cache::MaskCache;
 
 /// One band of a split shape: the cells it spans (None: to the screen's edge), which corners are
 /// rounded (top left, top right, bottom left, bottom right), and whether it also reaches up to the

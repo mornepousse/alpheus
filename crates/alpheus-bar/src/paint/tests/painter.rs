@@ -834,7 +834,7 @@ fn the_inventory_leaves_out_a_font_not_named_after_the_family() {
     }
     std::fs::copy(fonts_root().join("DejaVuSansMono.ttf"), directory.join("zz-unrelated.ttf")).unwrap();
     let family = FontConfig::default().family;
-    let inventory = alpheus_paint::fonts::directory_inventory(&directory, &[family.as_str()]);
+    let inventory = alpheus_paint::glyphs::inventory::directory_inventory(&directory, &[family.as_str()]);
     assert_eq!(inventory.faces().count(), 2, "the decoy was parsed: {} faces", inventory.faces().count());
 }
 

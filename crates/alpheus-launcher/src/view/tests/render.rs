@@ -9,7 +9,7 @@ use crate::view::{binds, fit, model_rows, pane_lines, panel};
 use alpheus_bar::layout::grid::{Grid, Style, Tint};
 use alpheus_bar::widgets::boxed::{Boxed, Shape, ShapeKind};
 use alpheus_compositor::state::toplevel::Toplevel;
-use alpheus_paint::frame::FrameInk;
+use alpheus_paint::border::frame_ink::FrameInk;
 
 use alpheus_surface::keys::Key;
 

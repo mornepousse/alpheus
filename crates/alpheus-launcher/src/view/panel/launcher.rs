@@ -35,7 +35,7 @@ use alpheus_launcher_kit::processes::sig::Sig;
 use alpheus_launcher_kit::symbols;
 use alpheus_launcher_kit::symbols::row::Row;
 use alpheus_launcher_kit::symbols::set::Set;
-use alpheus_paint::fonts::is_ignorable;
+use alpheus_paint::glyphs::shaped_glyph::is_ignorable;
 use std::borrow::Cow;
 
 const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];

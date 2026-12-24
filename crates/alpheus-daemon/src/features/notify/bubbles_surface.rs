@@ -22,7 +22,7 @@ use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
 use alpheus_compositor::state::compositor_state::CompositorState as CompositorFeed;
 use alpheus_notify::notify::CloseReason;
-use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
+use alpheus_paint::overlay::redraw::{Redraw, plan_configure, plan_redraw};
 use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;

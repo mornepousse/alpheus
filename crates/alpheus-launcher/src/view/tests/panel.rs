@@ -581,7 +581,12 @@ fn a_launcher_card_keeps_its_stacked_layout() {
 
 /// The physical pixel columns and rows of `s`'s chip (before its inset) in a panel painted at
 /// `scale`, as the painter places them.
-fn chip_px(fonts: &alpheus_paint::fonts::Fonts, frame: &alpheus_paint::frame::Frame, s: &Shape, scale: i32) -> ((u32, u32), (u32, u32)) {
+fn chip_px(
+    fonts: &alpheus_paint::fonts::Fonts,
+    frame: &alpheus_paint::border::frame::Frame,
+    s: &Shape,
+    scale: i32,
+) -> ((u32, u32), (u32, u32)) {
     let rh = (DEFAULT_HEIGHT as i32 * scale) as u32;
     let y = |row: usize, nudge: i16| ((row as i32 * EIGHTHS + i32::from(nudge)) * rh as i32 / EIGHTHS) as u32 + frame.top;
     let (col, cols) = (usize::from(s.col), usize::from(s.width));
@@ -659,7 +664,7 @@ fn the_keybindings_field_and_tabs_have_a_ring() {
 fn the_field_s_ring_is_unbroken_past_its_capsules() {
     use alpheus_bar::widgets::boxed::ShapeKind;
     use alpheus_common::theme::presets::preset;
-    use alpheus_paint::frame::CHIP_INSET;
+    use alpheus_paint::border::frame::CHIP_INSET;
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for (theme, roles) in [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())] {
         for scale in [1i32, 2] {

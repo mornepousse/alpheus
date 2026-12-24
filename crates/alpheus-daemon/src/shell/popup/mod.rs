@@ -49,10 +49,10 @@ use alpheus_bar::layout::target::Target;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 #[cfg(test)]
-use alpheus_paint::frame::Frame;
-use alpheus_paint::frame::FrameInk;
+use alpheus_paint::border::frame::Frame;
+use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::overlay;
-use alpheus_paint::overlay::{box_size, cell_under_fitted};
+use alpheus_paint::overlay::cells::{box_size, cell_under_fitted};
 use alpheus_quick::panel::Quick;
 use alpheus_session_bus::codec::menu::layout::Layout;
 use alpheus_session_bus::tray::menu_session::MenuSession;

@@ -1,6 +1,6 @@
 //! Rounding a block's corners onto what lies outside it, in premultiplied ARGB8888 pixels.
 
-use alpheus_paint::masks::CornerMask;
+use alpheus_paint::masks::corner_mask::CornerMask;
 use alpheus_paint::pixels::fill_rect as fill_px;
 
 /// A premultiplied ARGB8888 pixel in wl_shm byte order: B, G, R, A.
