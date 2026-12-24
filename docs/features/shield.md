@@ -127,7 +127,7 @@ Files in `crates/alpheus-daemon/src/features/shield/`, and the parts of other fi
 - Elsewhere: `watch/watches/mod.rs` arms the flag's directory in the theme watch's inotify instance;
   `crates/alpheus-quick/src/details/shield/mod.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
   parent equals the configuration directory or its parent, into a warning and no Shield; `features/notify/app.rs`'s
-  `shield_notice` hands a notice to the server only while it serves; `features/hooks/app/mod.rs`'s `hooks_shield`
+  `shield_notice` hands a notice to the server only while it serves; `features/hooks/app.rs`'s `hooks_shield`
   feeds the hook.
 
 **One timer.** `ShieldApp` has one `DeadlineTimer`, armed only while a switch waits for its flag: 5 s

@@ -112,7 +112,7 @@ pub(crate) fn path_dirs(path: Option<&OsStr>) -> Vec<PathBuf> {
 
 /// Starts `argv` detached with `env` added to the inherited environment and the `unset` variables
 /// removed from it.
-fn start(exec: &dyn Executor, argv: &[String], env: &[(&str, &str)], unset: &[&str]) -> Result<(), ExecError> {
+pub(super) fn start(exec: &dyn Executor, argv: &[String], env: &[(&str, &str)], unset: &[&str]) -> Result<(), ExecError> {
     let Some((prog, args)) = argv.split_first() else { return Err(ExecError::Io("empty command".into())) };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     exec.spawn_with_env(prog, &args, env, unset)
@@ -207,6 +207,3 @@ impl App {
         h.fire(Event::Displays(profile.to_string()), &*self.exec);
     }
 }
-
-#[cfg(test)]
-mod tests;

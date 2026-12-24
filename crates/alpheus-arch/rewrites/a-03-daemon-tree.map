@@ -4,6 +4,21 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/hooks/: the model is cut by type (`hook_id.rs`, `event.rs`, `capture_kind.rs`, `bt_change.rs`, `fire.rs`,
+# `verdict.rs`, and the variables in `vars.rs`), `Hooks` stays in `mod.rs`; `app/` is `app.rs`; the tests are `tests/hooks.rs`
+# and `tests/app.rs`. The no-panic list names every piece; the older pair scoped to the test file's old path is repeated.
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+"features/hooks/mod.rs", "features/hooks/app/mod.rs", ]; => "features/hooks/mod.rs", "features/hooks/app.rs", "features/hooks/bt_change.rs", "features/hooks/capture_kind.rs", "features/hooks/event.rs", "features/hooks/fire.rs", "features/hooks/hook_id.rs", "features/hooks/vars.rs", "features/hooks/verdict.rs", ];
+[crates/alpheus-daemon/src/features/hooks/tests/hooks.rs]
+alpheus_status::privacy::Indicator => alpheus_vocab::vocab::Indicator
+[crates/alpheus-daemon/tests/guardrails.rs]
+features/hooks/app/mod.rs calls it once => features/hooks/app.rs calls it once
+"alpheus-base/sys/nonblocking.rs", "features/hooks/app/mod.rs"] => "alpheus-base/sys/nonblocking.rs", "features/hooks/app.rs"]
+relative_path(p) == "features/hooks/app/mod.rs") => relative_path(p) == "features/hooks/app.rs")
+text("features/hooks/app/mod.rs") => text("features/hooks/app.rs")
+[crates/alpheus-daemon/tests/guardrails_shield.rs]
+"features/hooks/app/mod.rs", => "features/hooks/app.rs",
+[]
 # features/tools/: `Scheduler`, `Commands` (with the argv of each built-in) and `Join` (with the catalog's context) left
 # `app/mod.rs` for `app/scheduler.rs`, `app/commands.rs` and `app/context.rs`; the spawn guard reads every file of `app/`.
 [crates/alpheus-daemon/tests/guardrails.rs]

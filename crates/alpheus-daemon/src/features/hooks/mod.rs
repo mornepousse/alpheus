@@ -13,20 +13,33 @@
 //! "A source that is down is not a state").
 
 use alpheus_bar::state::failed::Failed;
-use alpheus_bar::state::modules::needs::needs_of;
 use alpheus_bar::state::msg::Msg;
-use alpheus_base::text;
 use alpheus_common::theme::Mode;
-use alpheus_config::bar::needs::Needs;
-use alpheus_config::{bar::module_id::ModuleId, commands::hooks_config::HooksConfig, notify::osd_config::OsdConfig};
+use alpheus_config::commands::hooks_config::HooksConfig;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_vocab::vocab::Capture;
-use alpheus_vocab::vocab::{Battery, Charge, PowerState};
+use alpheus_vocab::vocab::{Charge, PowerState};
 use std::time::{Duration, Instant};
+
+mod bt_change;
+mod capture_kind;
+mod event;
+mod fire;
+mod hook_id;
+mod vars;
+mod verdict;
+
+use bt_change::BtChange;
+use capture_kind::CaptureKind;
+pub use event::Event;
+pub use fire::Fire;
+pub use hook_id::HookId;
+use vars::unset_for;
+pub use verdict::Verdict;
 
 /// How many events there are: the length of `HookId::ALL`.
 pub const COUNT: usize = 13;
@@ -39,367 +52,6 @@ pub const QUIET: Duration = Duration::from_secs(3);
 pub const BURST: u32 = 5;
 /// The time it takes the bucket of one event to give back one run.
 pub const REFILL: Duration = Duration::from_secs(3);
-/// The most bytes of a value handed to a hook (a device or profile name).
-pub const VALUE_MAX: usize = 255;
-
-/// The events a hook can be set on. Each one is a key of `[hooks]` (`HookId::key`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HookId {
-    Started,
-    ThemeMode,
-    Dnd,
-    BatteryCharge,
-    BatteryLevel,
-    PowerProfile,
-    Network,
-    Vpn,
-    Bluetooth,
-    Privacy,
-    Displays,
-    Shield,
-    FailedUnits,
-}
-
-impl HookId {
-    /// Every event, in the order of `HooksConfig::commands` (a test checks it).
-    pub const ALL: [HookId; COUNT] = [
-        HookId::Started,
-        HookId::ThemeMode,
-        HookId::Dnd,
-        HookId::BatteryCharge,
-        HookId::BatteryLevel,
-        HookId::PowerProfile,
-        HookId::Network,
-        HookId::Vpn,
-        HookId::Bluetooth,
-        HookId::Privacy,
-        HookId::Displays,
-        HookId::Shield,
-        HookId::FailedUnits,
-    ];
-
-    /// The `[hooks]` key.
-    pub fn key(self) -> &'static str {
-        match self {
-            HookId::Started => "started",
-            HookId::ThemeMode => "theme_mode",
-            HookId::Dnd => "dnd",
-            HookId::BatteryCharge => "battery_charge",
-            HookId::BatteryLevel => "battery_level",
-            HookId::PowerProfile => "power_profile",
-            HookId::Network => "network",
-            HookId::Vpn => "vpn",
-            HookId::Bluetooth => "bluetooth",
-            HookId::Privacy => "privacy",
-            HookId::Displays => "displays",
-            HookId::Shield => "shield",
-            HookId::FailedUnits => "failed_units",
-        }
-    }
-
-    /// Whether the configured `modules`, the OSD's kinds (`osd`) or `[shield]` read what this event
-    /// comes from. A hook never adds a source: an event nothing reads never fires. See
-    /// docs/decisions.md, "A hook never adds a source".
-    pub fn reads(self, modules: &[ModuleId], osd: &OsdConfig, shield_configured: bool) -> bool {
-        // A closure that captures `modules` and `osd`: `needs_of` works out what the modules and the
-        // OSD's kinds read.
-        let needs = || needs_of(modules, osd);
-        match self {
-            HookId::Started | HookId::ThemeMode => true,
-            HookId::Dnd => modules.contains(&ModuleId::Notifications),
-            HookId::BatteryCharge | HookId::BatteryLevel => needs().contains(Needs::BATTERY),
-            HookId::PowerProfile => needs().contains(Needs::POWER_PROFILE),
-            HookId::Network | HookId::Vpn => needs().contains(Needs::NETWORK),
-            HookId::Bluetooth => needs().contains(Needs::BLUETOOTH),
-            HookId::Privacy => modules.contains(&ModuleId::Privacy),
-            HookId::Displays => modules.contains(&ModuleId::Displays),
-            // The flag is watched by `ShieldApp`, which exists with a configured `[shield]` alone.
-            HookId::Shield => shield_configured,
-            HookId::FailedUnits => needs().contains(Needs::UNITS),
-        }
-    }
-
-    /// What the log says is missing when `reads` is false.
-    pub fn needs(self) -> &'static str {
-        match self {
-            HookId::Started | HookId::ThemeMode => "",
-            // Every path to `dnd_apply` needs the module: the bell, the quick panel's row (shown only
-            // with it), the verb and `dnd_while_sharing`.
-            HookId::Dnd => "notifications",
-            HookId::BatteryCharge | HookId::BatteryLevel => "battery",
-            HookId::PowerProfile => "quick",
-            HookId::Network | HookId::Vpn => "network or quick",
-            HookId::Bluetooth => "bluetooth or quick",
-            HookId::Privacy => "privacy",
-            HookId::Displays => "displays",
-            HookId::Shield => "[shield]",
-            HookId::FailedUnits => "failed",
-        }
-    }
-
-    /// The event's place in `ALL`, which is also its place in the arrays of `Hooks`.
-    fn index(self) -> usize {
-        self as usize
-    }
-}
-
-/// The three things the privacy indicators watch.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CaptureKind {
-    Microphone,
-    Camera,
-    Screen,
-}
-
-/// What changed about Bluetooth: the adapter, or one device.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BtChange {
-    On,
-    Off,
-    /// A device connected: its name.
-    Connected(String),
-    /// A device disconnected: its name.
-    Disconnected(String),
-}
-
-/// One change that may fire a hook, with the data its variables are made of.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Event {
-    Started,
-    ThemeMode(Mode),
-    Dnd(bool),
-    BatteryCharge(Battery),
-    BatteryLevel(Battery),
-    PowerProfile(Profile),
-    /// The primary connection's kind; None: offline.
-    Network(Option<Link>),
-    Vpn(bool),
-    Bluetooth(BtChange),
-    Privacy(CaptureKind, bool),
-    /// The applied profile's name.
-    Displays(String),
-    /// Shield mode turned on (true) or off.
-    Shield(bool),
-    /// The failed units' total changed; each manager's count when known.
-    FailedUnits {
-        total: u32,
-        system: Option<u32>,
-        user: Option<u32>,
-    },
-}
-
-/// Every variable a hook may be given. One an event does not set is removed from the hook's
-/// environment (`unset_for`), so an inherited one never passes for the event's.
-pub const VARS: [&str; 18] = [
-    "ALPHEUS_EVENT",
-    "ALPHEUS_MODE",
-    "ALPHEUS_DND",
-    "ALPHEUS_CHARGE",
-    "ALPHEUS_PERCENT",
-    "ALPHEUS_POWER_PROFILE",
-    "ALPHEUS_NETWORK",
-    "ALPHEUS_LINK",
-    "ALPHEUS_VPN",
-    "ALPHEUS_BLUETOOTH",
-    "ALPHEUS_DEVICE",
-    "ALPHEUS_CAPTURE",
-    "ALPHEUS_STATE",
-    "ALPHEUS_DISPLAY_PROFILE",
-    "ALPHEUS_SHIELD",
-    "ALPHEUS_FAILED",
-    "ALPHEUS_FAILED_SYSTEM",
-    "ALPHEUS_FAILED_USER",
-];
-
-/// The names of `VARS` that `env` does not set.
-pub fn unset_for(env: &[(&'static str, String)]) -> Vec<&'static str> {
-    let mut unset = Vec::new();
-    for var in VARS {
-        let is_set = env.iter().any(|(name, _)| *name == var);
-        if !is_set {
-            unset.push(var);
-        }
-    }
-    unset
-}
-
-/// Whether `s` is six hex pairs joined by `sep`.
-fn six_hex_pairs(s: &str, sep: char) -> bool {
-    let mut pairs = 0;
-    for part in s.split(sep) {
-        pairs += 1;
-        if part.len() != 2 || !part.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return false;
-        }
-    }
-    pairs == 6
-}
-
-/// Whether `s` is a Bluetooth address (six hex pairs joined by `:` or by `-`). An address is never
-/// handed to a hook: what a hook gets holds no address (docs/decisions.md, "A hook's data reaches it through the
-/// environment, never the arguments"), and a device with
-/// no name of its own is shown by its address.
-fn address_like(s: &str) -> bool {
-    six_hex_pairs(s, ':') || six_hex_pairs(s, '-')
-}
-
-/// `text::clean`, then at most `VALUE_MAX` bytes cut on a character boundary.
-pub fn clean_value(s: &str) -> String {
-    let mut value = text::clean(s);
-    if value.len() > VALUE_MAX {
-        // A cut in the middle of a character would not be valid text: step back to the start of
-        // that character. Index 0 is always a boundary, so this ends.
-        let mut end = VALUE_MAX;
-        while !value.is_char_boundary(end) {
-            end -= 1;
-        }
-        value.truncate(end);
-    }
-    value
-}
-
-/// The word a hook reads for a switch.
-fn on_off(on: bool) -> String {
-    if on { "on".to_string() } else { "off".to_string() }
-}
-
-/// The word a hook reads for a charge state.
-fn charge_word(c: Charge) -> &'static str {
-    match c {
-        Charge::Charging => "charging",
-        Charge::Discharging => "discharging",
-        Charge::Full => "full",
-        Charge::PendingCharge => "pending",
-        Charge::Unknown => "unknown",
-    }
-}
-
-/// Keeps `new` as the event's seed, and says whether it is a change: true only when a seed was
-/// already there and differs from `new`. The first value (no seed yet) is never a change.
-///
-/// It stores the seed whatever it answers, so callers put it last in an `&&`: the seed then moves
-/// only when the checks before it pass.
-///
-/// (The `<T: Copy + PartialEq>` after the name says: any type that can be copied and compared.)
-/// It is generic because six events (network, VPN, battery charge, battery level, power profile and
-/// theme mode) keep a seed of six different types and need this one comparison rule, instead of six
-/// copies of it.
-fn changed<T: Copy + PartialEq>(seed: &mut Option<T>, new: T) -> bool {
-    match seed.replace(new) {
-        Some(old) => old != new,
-        None => false,
-    }
-}
-
-impl Event {
-    /// Which hook this event runs.
-    pub fn id(&self) -> HookId {
-        match self {
-            Event::Started => HookId::Started,
-            Event::ThemeMode(_) => HookId::ThemeMode,
-            Event::Dnd(_) => HookId::Dnd,
-            Event::BatteryCharge(_) => HookId::BatteryCharge,
-            Event::BatteryLevel(_) => HookId::BatteryLevel,
-            Event::PowerProfile(_) => HookId::PowerProfile,
-            Event::Network(_) => HookId::Network,
-            Event::Vpn(_) => HookId::Vpn,
-            Event::Bluetooth(_) => HookId::Bluetooth,
-            Event::Privacy(..) => HookId::Privacy,
-            Event::Displays(_) => HookId::Displays,
-            Event::Shield(_) => HookId::Shield,
-            Event::FailedUnits { .. } => HookId::FailedUnits,
-        }
-    }
-
-    /// The variables the hook is given: `ALPHEUS_EVENT` first, then the event's own (the order of
-    /// the variables table in docs/features/hooks.md).
-    pub fn env(&self) -> Vec<(&'static str, String)> {
-        let mut env = vec![("ALPHEUS_EVENT", self.id().key().to_string())];
-        match self {
-            Event::Started => {}
-            Event::ThemeMode(m) => {
-                let word = if *m == Mode::Dark { "dark" } else { "light" };
-                env.push(("ALPHEUS_MODE", word.into()));
-            }
-            Event::Dnd(b) => env.push(("ALPHEUS_DND", on_off(*b))),
-            Event::BatteryCharge(b) | Event::BatteryLevel(b) => {
-                env.push(("ALPHEUS_CHARGE", charge_word(b.charge).into()));
-                env.push(("ALPHEUS_PERCENT", b.percent.to_string()));
-            }
-            Event::PowerProfile(p) => env.push(("ALPHEUS_POWER_PROFILE", p.name().into())),
-            Event::Network(link) => {
-                let online = if link.is_some() { "online" } else { "offline" };
-                env.push(("ALPHEUS_NETWORK", online.into()));
-                let word = match link {
-                    Some(Link::Wifi) => "wifi",
-                    Some(Link::Ethernet) => "ethernet",
-                    Some(Link::Vpn) => "vpn",
-                    Some(Link::Other) => "other",
-                    None => "none",
-                };
-                env.push(("ALPHEUS_LINK", word.into()));
-            }
-            Event::Vpn(b) => env.push(("ALPHEUS_VPN", on_off(*b))),
-            Event::Bluetooth(change) => {
-                // The device's name goes with a connection or a disconnection only.
-                let (word, device) = match change {
-                    BtChange::On => ("on", None),
-                    BtChange::Off => ("off", None),
-                    BtChange::Connected(n) => ("connected", Some(n)),
-                    BtChange::Disconnected(n) => ("disconnected", Some(n)),
-                };
-                env.push(("ALPHEUS_BLUETOOTH", word.into()));
-                if let Some(name) = device
-                    && !address_like(name)
-                {
-                    env.push(("ALPHEUS_DEVICE", clean_value(name)));
-                }
-            }
-            Event::Privacy(kind, b) => {
-                let word = match kind {
-                    CaptureKind::Microphone => "microphone",
-                    CaptureKind::Camera => "camera",
-                    CaptureKind::Screen => "screen",
-                };
-                env.push(("ALPHEUS_CAPTURE", word.into()));
-                env.push(("ALPHEUS_STATE", on_off(*b)));
-            }
-            Event::Displays(name) => env.push(("ALPHEUS_DISPLAY_PROFILE", clean_value(name))),
-            Event::Shield(b) => env.push(("ALPHEUS_SHIELD", on_off(*b))),
-            Event::FailedUnits { total, system, user } => {
-                env.push(("ALPHEUS_FAILED", total.to_string()));
-                // A manager's count is given only once that manager has answered.
-                if let Some(n) = system {
-                    env.push(("ALPHEUS_FAILED_SYSTEM", n.to_string()));
-                }
-                if let Some(n) = user {
-                    env.push(("ALPHEUS_FAILED_USER", n.to_string()));
-                }
-            }
-        }
-        env
-    }
-}
-
-/// What to run: the hook's argv and the event's variables.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Fire {
-    pub id: HookId,
-    pub argv: Vec<String>,
-    pub env: Vec<(&'static str, String)>,
-    /// The hook variables `env` leaves unset: removed from the inherited environment.
-    pub unset: Vec<&'static str>,
-}
-
-/// What `Hooks::fire` decides about one event.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Verdict {
-    Run(Fire),
-    /// The bucket ran dry: said once per episode, for one log line.
-    Throttled(HookId),
-    /// Nothing to do: no hook set, inside the quiet window, or already said to be throttled.
-    Dropped,
-}
 
 /// The token bucket of one event.
 #[derive(Debug, Clone, Copy)]
@@ -438,6 +90,23 @@ pub struct Hooks {
     /// The last count of each manager that was known, and the total last seen.
     failed: Failed,
     failed_total: Option<u32>,
+}
+
+/// Keeps `new` as the event's seed, and says whether it is a change: true only when a seed was
+/// already there and differs from `new`. The first value (no seed yet) is never a change.
+///
+/// It stores the seed whatever it answers, so callers put it last in an `&&`: the seed then moves
+/// only when the checks before it pass.
+///
+/// (The `<T: Copy + PartialEq>` after the name says: any type that can be copied and compared.)
+/// It is generic because six events (network, VPN, battery charge, battery level, power profile and
+/// theme mode) keep a seed of six different types and need this one comparison rule, instead of six
+/// copies of it.
+fn changed<T: Copy + PartialEq>(seed: &mut Option<T>, new: T) -> bool {
+    match seed.replace(new) {
+        Some(old) => old != new,
+        None => false,
+    }
 }
 
 impl Hooks {

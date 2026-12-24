@@ -3,7 +3,7 @@
 
 /// The features' own `mod.rs` files (their front doors) with bare `pub` items of their own (workspace path, count).
 pub const FACE_PUB: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/src/features/hooks/mod.rs", 29),
+    ("crates/alpheus-daemon/src/features/hooks/mod.rs", 13),
     ("crates/alpheus-daemon/src/features/settings/mod.rs", 5),
     ("crates/alpheus-daemon/src/features/wallpaper/mod.rs", 2),
 ];
@@ -154,8 +154,8 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-displays/src/model/head.rs", 13),
     ("crates/alpheus-displays/src/model/head_mode.rs", 4),
     ("crates/alpheus-displays/src/model/target.rs", 2),
-    ("crates/alpheus-daemon/src/features/hooks/app/mod.rs", 2),
-    ("crates/alpheus-daemon/src/features/hooks/mod.rs", 4),
+    ("crates/alpheus-daemon/src/features/hooks/app.rs", 2),
+    ("crates/alpheus-daemon/src/features/hooks/fire.rs", 4),
     ("crates/alpheus-launcher/src/files/action_row.rs", 3),
     ("crates/alpheus-launcher-kit/src/calc/answer.rs", 2),
     ("crates/alpheus-launcher-kit/src/calc/units.rs", 2),
@@ -432,6 +432,13 @@ pub const BARE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/wallpaper/job/mod.rs", 14),
     ("crates/alpheus-daemon/src/features/wallpaper/surface.rs", 2),
     ("crates/alpheus-daemon/src/features/quick/app/wifi_follow/mod.rs", 7),
+    ("crates/alpheus-daemon/src/features/hooks/bt_change.rs", 1),
+    ("crates/alpheus-daemon/src/features/hooks/capture_kind.rs", 1),
+    ("crates/alpheus-daemon/src/features/hooks/event.rs", 3),
+    ("crates/alpheus-daemon/src/features/hooks/fire.rs", 1),
+    ("crates/alpheus-daemon/src/features/hooks/hook_id.rs", 5),
+    ("crates/alpheus-daemon/src/features/hooks/vars.rs", 4),
+    ("crates/alpheus-daemon/src/features/hooks/verdict.rs", 1),
 ];
 
 /// Files whose non-private fields typed `crate::features::..` (a feature's object held by `App`)

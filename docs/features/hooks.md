@@ -98,18 +98,19 @@ one `Option` check.
 
 ## How it is built
 
-- `features/hooks/mod.rs`: the pure model. `HookId` (the thirteen events, their `[hooks]` keys, whether the
-  configured modules feed them), `Event` and its variables (`Event::env`), `Hooks` (the seeds, the
+- `features/hooks/mod.rs` and the files beside it: the pure model. `HookId` (`hook_id.rs`: the thirteen events, their
+  `[hooks]` keys, whether the configured modules feed them), `Event` and its variables (`event.rs`, `Event::env`; the
+  variables' names and cleaning in `vars.rs`), `Hooks` (`mod.rs`: the seeds, the
   quiet window and the buckets) and `Hooks::fire`, which says whether an event runs now
-  (`Verdict::Run`, `Throttled` or `Dropped`). It reads no clock (the caller passes the instant), no
+  (`verdict.rs`: `Verdict::Run`, `Throttled` or `Dropped`; `fire.rs`: what to run). It reads no clock (the caller passes the instant), no
   file, and starts nothing.
-- `features/hooks/app/mod.rs`: the wiring. The `hooks_*` methods on `App` hand what changed to the model, and
+- `features/hooks/app.rs`: the wiring. The `hooks_*` methods on `App` hand what changed to the model, and
   `hook_spawn` starts a `Fire`: the program is looked up on `$PATH` first, then run in a systemd user
   scope (`systemd-run --user --scope --quiet --collect --`), or bare when `systemd-run` is missing
   or when no user manager exists. The spawner is chosen once at start, as the launcher's is. A
   hook goes through `Executor::spawn_with_env`, the one way to give a child variables without a
   shell.
-- The tests sit next to each file (`features/hooks/tests.rs`, `features/hooks/app/tests.rs`) and in
+- The tests sit next to each file (`features/hooks/tests/hooks.rs`, `features/hooks/tests/app.rs`) and in
   `tests/headless_session/displays_hooks.rs` (the `hooks_*` tests).
 
 **The log.** Fixed words only: `hook: <event>` when one runs; `hook: <event> failed (<kind>)` with
@@ -130,14 +131,14 @@ and writes the log line. The other events come in their own way: `hooks_dnd` fro
 
 ## Rules it keeps
 
-- `hook_logs_carry_fixed_words_only` (`tests/guardrails.rs`): every log statement of `features/hooks/app/mod.rs`
+- `hook_logs_carry_fixed_words_only` (`tests/guardrails.rs`): every log statement of `features/hooks/app.rs`
   is a fixed word or a number, whole statements read.
-- `spawn_with_env_only_runs_hooks`: `spawn_with_env` is called from `features/hooks/app/mod.rs` in one place.
+- `spawn_with_env_only_runs_hooks`: `spawn_with_env` is called from `features/hooks/app.rs` in one place.
 - `hooks_start_after_the_launcher_socket_watch`, `hooks_read_a_message_before_the_privacy_feed` and
   `the_hooks_are_fed_where_state_changes`: where each event is fed from, and in which order.
-- `the_calculator_has_no_panicking_path` (it also covers `features/hooks/mod.rs` and `features/hooks/app/mod.rs`): no
+- `the_calculator_has_no_panicking_path` (it also covers every file of `features/hooks/`): no
   `unwrap`, `expect` or `panic!` in their production code.
-- `the_tray_spawns_no_thread`: `features/hooks/mod.rs` starts no thread, process or command.
+- `the_tray_spawns_no_thread`: `features/hooks/mod.rs` and the model's files start no thread, process or command.
 - The reasons are in [decisions.md](../decisions.md): "A hook fires on a change, never for the
   state at start", "A hook's data reaches it through the environment, never the arguments", "Each
   hook has a token bucket", "A hook never adds a source", "A hook runs in its own systemd scope",

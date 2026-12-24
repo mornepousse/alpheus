@@ -1,10 +1,17 @@
 //! Tests of the hooks' wiring (`app.rs`): how a hook is started (in a scope, detached, bare), what
 //! the start-up lines say, how a `$PATH` is split. They use `FakeExecutor`, never a real program.
 
-use super::*;
+use crate::features::hooks::app::{Failure, Spawned, hook_spawn, path_dirs, start_lines};
+use crate::features::hooks::{Fire, HookId, Hooks};
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::scope::Spawner;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_config::notify::osd_config::OsdConfig;
+use std::ffi::OsStr;
+use std::path::PathBuf;
+use std::time::Instant;
 
 /// The command line `systemd-run` is given before the hook's own, as the fake executor sees it.
 const SCOPE: &str = "systemd-run --user --scope --quiet --collect --";

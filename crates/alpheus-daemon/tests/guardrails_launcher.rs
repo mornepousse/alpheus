@@ -45,7 +45,14 @@ fn the_calculator_has_no_panicking_path() {
         "alpheus-launcher-kit/calc/evaluate.rs",
         "alpheus-launcher-kit/calc/units.rs",
         "features/hooks/mod.rs",
-        "features/hooks/app/mod.rs",
+        "features/hooks/app.rs",
+        "features/hooks/bt_change.rs",
+        "features/hooks/capture_kind.rs",
+        "features/hooks/event.rs",
+        "features/hooks/fire.rs",
+        "features/hooks/hook_id.rs",
+        "features/hooks/vars.rs",
+        "features/hooks/verdict.rs",
     ];
     assert_moved_listed(&list, "alpheus-launcher-kit/calc", &[]);
     assert_listed(&list, "features/hooks", &[]);

@@ -3829,8 +3829,8 @@ fn spawn_with_env_only_runs_hooks() {
         }
     }
     seen.sort();
-    // alpheus-base/sys/nonblocking.rs declares and delegates it (twice); features/hooks/app/mod.rs calls it once.
-    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["alpheus-base/sys/nonblocking.rs", "features/hooks/app/mod.rs"]);
+    // alpheus-base/sys/nonblocking.rs declares and delegates it (twice); features/hooks/app.rs calls it once.
+    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["alpheus-base/sys/nonblocking.rs", "features/hooks/app.rs"]);
     assert_eq!(seen[1].1, 1, "features/hooks/app.rs starts a hook in one place");
 }
 
@@ -3896,7 +3896,7 @@ fn log_statements_span_lines_and_ignore_a_semicolon_in_a_string() {
 #[test]
 fn hook_logs_carry_fixed_words_only() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/hooks/app/mod.rs").expect("app/mod.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/hooks/app.rs").expect("app/mod.rs").1;
     let production = production_code_without_comments(t);
     let statements = log_statements(&production);
     assert!(statements.len() >= 5, "the hook log statements were not found: {}", statements.len());
@@ -3942,7 +3942,7 @@ fn the_hooks_are_fed_where_state_changes() {
         let t = text(file);
         assert!(function_body(&t, signature).contains(call), "{signature} in {file} must call {call}");
     }
-    let app = text("features/hooks/app/mod.rs");
+    let app = text("features/hooks/app.rs");
     let mut checked = 0;
     for (at, _) in app.match_indices("pub(crate) fn hooks_") {
         let body = function_body(&app[at..], "pub(crate) fn hooks_");

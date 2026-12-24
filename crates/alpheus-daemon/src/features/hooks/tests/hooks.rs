@@ -2,11 +2,28 @@
 //! quiet window and the token bucket. No clock, no file, no daemon: each test passes the instant it
 //! wants.
 
-use super::*;
+use crate::features::hooks::bt_change::BtChange;
+use crate::features::hooks::capture_kind::CaptureKind;
+use crate::features::hooks::event::Event;
+use crate::features::hooks::fire::Fire;
+use crate::features::hooks::hook_id::HookId;
+use crate::features::hooks::vars::{VALUE_MAX, VARS, clean_value, unset_for};
+use crate::features::hooks::verdict::Verdict;
+use crate::features::hooks::{BURST, Hooks, QUIET, REFILL};
+use alpheus_bar::state::msg::Msg;
+use alpheus_common::theme::Mode;
 use alpheus_config::{commands::hooks_config::HooksConfig, notify::osd_config::OsdConfig};
 use alpheus_sources::bluetooth::bt_device::BtDevice;
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::link::Link;
+use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;
+use alpheus_sources::power::profile::Profile;
+use alpheus_sources::power::profile_state::ProfileState;
+use alpheus_vocab::vocab::Capture;
 use alpheus_vocab::vocab::Indicator;
+use alpheus_vocab::vocab::{Battery, Charge, PowerState};
+use std::time::{Duration, Instant};
 
 /// The `[hooks]` table with the given keys set, each to a command named after it.
 fn config_with(keys: &[&str]) -> HooksConfig {

@@ -17,7 +17,7 @@ pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/clipboard/device/mod.rs", 2),
     ("src/features/displays/app/mod.rs", 4),
     ("src/features/displays/wlr/mod.rs", 5),
-    ("src/features/hooks/app/mod.rs", 3),
+    ("src/features/hooks/app.rs", 3),
     ("src/features/launcher/host/mod.rs", 6),
     ("src/features/launcher/host/scan_mail.rs", 7),
     ("src/features/launcher/show/mod.rs", 6),

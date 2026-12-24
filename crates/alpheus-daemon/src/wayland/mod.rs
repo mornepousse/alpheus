@@ -297,7 +297,7 @@ pub struct App {
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::features::failed::Notice>,
-    /// The event hooks (hooks/app/mod.rs): None when `[hooks]` sets none.
+    /// The event hooks (hooks/app.rs): None when `[hooks]` sets none.
     pub(crate) hooks: Option<crate::features::hooks::app::HooksApp>,
     /// Shield mode (shield/app/mod.rs): None unless `[shield]` is configured.
     pub(crate) shield: Option<crate::features::shield::app::ShieldApp>,

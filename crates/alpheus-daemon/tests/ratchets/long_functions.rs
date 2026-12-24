@@ -12,7 +12,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/captures/pick_app/mod.rs", "paint", 66),
     ("crates/alpheus-compositor/src/models/hypr/model.rs", "apply", 66),
     ("crates/alpheus-compositor/src/models/mango/mod.rs", "state", 81),
-    ("crates/alpheus-daemon/src/features/hooks/mod.rs", "env", 66),
+    ("crates/alpheus-daemon/src/features/hooks/event.rs", "env", 66),
     ("crates/alpheus-launcher-kit/src/calc/evaluate.rs", "lex_number", 64),
     ("crates/alpheus-launcher-kit/src/desktop/parse.rs", "parse", 70),
     ("crates/alpheus-launcher-kit/src/desktop/exec_context.rs", "exec_argv", 77),

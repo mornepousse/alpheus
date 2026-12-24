@@ -115,7 +115,7 @@ fn the_shield_logs_name_nothing() {
         "features/launcher/host/mod.rs",
         "features/launcher/surface/mod.rs",
         "features/launcher/surface/open.rs",
-        "features/hooks/app/mod.rs",
+        "features/hooks/app.rs",
         "watch/app.rs",
         "watch/reload.rs",
         "watch/scan.rs",

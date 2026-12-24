@@ -127,7 +127,7 @@ pub(crate) const FEED_ORDER: [Feeder; 10] = [
 
 For `Msg::Battery` three of them matter.
 
-**The hooks feed.** The arm calls `HooksApp::on_message` (`features/hooks/app/mod.rs`), which
+**The hooks feed.** The arm calls `HooksApp::on_message` (`features/hooks/app.rs`), which
 calls `Hooks::on_msg` (`features/hooks/mod.rs`), the
 pure model. For `Msg::Battery(Some(PowerState { laptop: Some(b), .. }))` it compares the charge
 state and the percentage with the last ones seen, and returns `Event::BatteryCharge` or
@@ -219,7 +219,7 @@ woke, and `0` is the number of wake-ups until the next event.
 | dedupe | `session/connected.rs`: `publish_if_changed` | nothing published if equal |
 | to the loop | `startup/feed.rs`: `messages`; `startup/mod.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup/mod.rs`: `insert_core_sources`; `startup/route/mod.rs`: `App::on_bar_message`, `FEED_ORDER` | hooks, alerts, then the bar |
-| hooks | `features/hooks/app/mod.rs`: `HooksApp::on_message`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
+| hooks | `features/hooks/app.rs`: `HooksApp::on_message`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
 | alerts | `features/battery/app.rs`: `BatteryApp::on_reading`; `crates/alpheus-status/src/battery/battery_alerts.rs`: `BatteryAlerts::feed` | one per threshold, an `Out::Notice` the root posts |
 | state | `startup/feed.rs`: `on_message`, `dispatch_msg`; `crates/alpheus-bar/src/state/bar.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup/feed.rs`: `after_dispatch`; `wayland/mod.rs`: `redraw_all`; `wayland/surfaces.rs`: `draw` | once per loop pass |
