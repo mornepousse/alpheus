@@ -46,6 +46,7 @@ use crate::shell::socket::glue::{launcher_socket_outcome, watch_launcher_socket}
 use crate::shell::socket::server::Server;
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
+use alpheus_base::log::write as log;
 use alpheus_base::sys::clock::{self, LocalTime};
 use alpheus_base::sys::nonblocking::NonBlocking;
 use alpheus_common::exec::executor::Executor;
@@ -68,6 +69,18 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
+
+use build::build_app;
+use pass::{ending, main_loop};
+use read::load_settings;
+use start::{start_modules, start_sources};
+use stop::{exit_code, shut_down, shutdown_grace};
+
+mod build;
+mod pass;
+pub mod read;
+mod start;
+pub mod stop;
 
 static STOP: AtomicBool = AtomicBool::new(false);
 static FINISHED: AtomicBool = AtomicBool::new(false);
@@ -136,8 +149,6 @@ pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig, O
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper, warning)
 }
-
-use alpheus_base::log::write as log;
 
 pub fn run() -> Ending {
     // First: a panic anywhere, any thread, logs its place, never its message (private text).
@@ -328,17 +339,6 @@ fn start_guard(signals: libc::sigset_t, tx: channel::Sender<Mail>) -> bool {
     }
     true
 }
-
-mod build;
-mod pass;
-pub mod read;
-mod start;
-pub mod stop;
-use build::build_app;
-use pass::{ending, main_loop};
-use read::load_settings;
-use start::{start_modules, start_sources};
-use stop::{exit_code, shut_down, shutdown_grace};
 
 #[cfg(test)]
 mod tests;

@@ -31,7 +31,7 @@ fn wallpaper_over_saved(directory: &Path, settings: &crate::features::settings::
 /// The theme: theme.toml, the mode in effect (`portal`: the portal's word in mode
 /// auto, None before it answers or without one) and the colour files, through the shared resolver.
 /// Startup and every reload (`App::theme_changed`) go through `resolve_dir`. Warnings: one line each.
-pub fn theme(directory: &Path, saved: &ThemeSaved, portal: Option<Scheme>) -> (ThemeSettings, Roles, Vec<String>) {
+pub(super) fn theme(directory: &Path, saved: &ThemeSaved, portal: Option<Scheme>) -> (ThemeSettings, Roles, Vec<String>) {
     let (settings, resolved) = resolve_dir(directory, saved, || portal);
     let lines = resolved.lines();
     (settings, resolved.roles, lines)
