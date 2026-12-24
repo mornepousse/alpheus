@@ -3,7 +3,7 @@
 //! the headless tests); never in the production binary.
 
 use crate::auth::authenticator::Authenticator;
-use crate::auth::wire::Verdict;
+use crate::auth::verdict::Verdict;
 use std::time::Duration;
 
 pub const FAKE_PASSWORD: &str = "plover-Xyzzy-42";

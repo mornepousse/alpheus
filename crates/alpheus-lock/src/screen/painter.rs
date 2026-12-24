@@ -193,8 +193,7 @@ pub fn fill_rows(px: &mut [u8], w: u32, y0: u32, y1: u32, Rgb(r, g, b): Rgb) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::password::field::WRONG;
-    use crate::password::tone::Tone;
+    use crate::password::{field::WRONG, tone::Tone};
 
     fn painter() -> Painter {
         let (p, warnings) = Painter::new(Roles::default(), &FontConfig::default());

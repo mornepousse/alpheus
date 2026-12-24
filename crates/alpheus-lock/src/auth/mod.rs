@@ -2,8 +2,8 @@
 
 pub mod authenticator;
 pub mod child;
-pub mod decoder;
 pub mod expiry;
 pub mod pam;
 pub mod reap;
+pub mod verdict;
 pub mod wire;

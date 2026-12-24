@@ -12,7 +12,8 @@
 //! nothing typed in the field ever goes to a prompt that could echo it.
 
 use crate::auth::authenticator::Authenticator;
-use crate::auth::wire::{self, Verdict};
+use crate::auth::verdict::Verdict;
+use crate::auth::wire;
 use crate::password::secret::wipe_bytes;
 use alpheus_common::text;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};

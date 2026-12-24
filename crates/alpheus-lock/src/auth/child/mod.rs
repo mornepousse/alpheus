@@ -1,14 +1,15 @@
-//! `Link`, the parent's end of one authentication child, and the fork that makes one.
+//! `Link`, the parent's end of one authentication child; the fork that makes one, the child's loop.
 
 pub mod children;
 
 use crate::Hardening;
-use crate::auth::authenticator::{Authenticator, serve};
+use crate::auth::authenticator::Authenticator;
 use crate::auth::reap::Reap;
 use crate::auth::wire;
 use crate::log;
+use crate::password::secret::new_secret;
 use crate::process::harden;
-use std::io;
+use std::io::{self, Read, Write};
 use std::os::fd::{FromRawFd, IntoRawFd};
 use std::os::unix::net::UnixStream;
 
@@ -35,6 +36,27 @@ impl Link {
 
     pub fn pid(&self) -> libc::pid_t {
         self.pid
+    }
+}
+
+/// The child's loop: one attempt in, read straight into a locked Secret (no other copy), checked,
+/// the buffer wiped, one reply out. Returns at the parent's end (EOF) or on a malformed attempt:
+/// the parent then reads EOF and says "unavailable".
+pub fn serve<S: Read + Write, A: Authenticator>(stream: &mut S, auth: &mut A) {
+    let mut secret = new_secret();
+    loop {
+        let mut h = [0u8; 2];
+        if stream.read_exact(&mut h).is_err() {
+            return;
+        }
+        if secret.read_from(stream, usize::from(u16::from_le_bytes(h))).is_err() {
+            return;
+        }
+        let verdict = auth.check(secret.bytes());
+        secret.wipe();
+        if wire::reply(stream, &verdict).is_err() {
+            return;
+        }
     }
 }
 

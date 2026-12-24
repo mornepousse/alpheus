@@ -14,9 +14,9 @@
 //! connection dying or the compositor ending the lock all leave the session locked.
 
 use crate::auth::child::children::Children;
-use crate::auth::decoder::Decoder;
 use crate::auth::expiry::Expiry;
-use crate::auth::wire::Verdict;
+use crate::auth::verdict::Verdict;
+use crate::auth::wire::Decoder;
 use crate::log::write as log;
 use crate::password::action::Action;
 use crate::password::field::Field;

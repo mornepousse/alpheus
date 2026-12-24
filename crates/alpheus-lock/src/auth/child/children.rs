@@ -11,7 +11,7 @@
 //! A child that dies (a PAM module crashing) gives way to the spare once; with none left, the
 //! field says "Authentication unavailable" and the session stays locked.
 
-use super::{Link, fork_child, reap_now};
+use super::*;
 use crate::Hardening;
 use crate::auth::authenticator::Authenticator;
 use crate::auth::expiry::Expiry;
@@ -148,23 +148,18 @@ impl Drop for Children {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{SOCKET_FD, only_the_socket, stdio_open};
     use super::*;
-    use crate::auth::authenticator::serve;
-    use crate::auth::decoder;
-    use crate::auth::wire::{self, FAIL, OK, Verdict};
+    use crate::auth::verdict::Verdict;
+    use crate::auth::wire::{self, FAIL, OK};
     use crate::fake::{FAKE_EXPIRED, FAKE_EXPIRED_MESSAGE, FAKE_HANG};
     use crate::fake::{FAKE_PASSWORD, Fake};
     use crate::process::instance::{self, Instance};
-    use std::io::{Read, Write};
     use std::os::fd::AsRawFd;
-    use std::os::unix::net::UnixStream;
-    use std::time::{Duration, Instant};
 
     fn read_answer(link: &Link) -> Option<Verdict> {
         let mut r = link.reader().ok()?;
         r.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
-        let mut d = decoder::Decoder::new();
+        let mut d = wire::Decoder::new();
         loop {
             let mut b = [0u8; 1];
             r.read_exact(&mut b).ok()?;
@@ -235,7 +230,7 @@ mod tests {
         parent.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         let t = std::thread::spawn(move || serve(&mut child, &mut Fake));
         wire::send(&mut parent, FAKE_EXPIRED.as_bytes()).unwrap();
-        let mut d = decoder::Decoder::new();
+        let mut d = wire::Decoder::new();
         let got = loop {
             let mut b = [0u8; 1];
             parent.read_exact(&mut b).unwrap();
