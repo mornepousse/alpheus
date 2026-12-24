@@ -119,7 +119,7 @@ fn a_capture_that_ends_gives_up_its_frame_and_its_deadline() {
     assert!(function_body(&app, "fn capture_finish(").contains("capture_reset()"), "every ending resets");
     let frame = function_body(&app, "fn capture_frame(");
     assert!(frame.contains("generation != self.capture.flow.generation()"), "a late frame is told by its generation");
-    let screencopy = production_code_without_comments(&captures_file("features/captures/screencopy.rs"));
+    let screencopy = production_code_without_comments(&captures_file("features/captures/screencopy/frame_data/pending_frame/mod.rs"));
     assert!(function_body(&screencopy, "pub fn cancel(self)").contains(".destroy()"), "the frame object is destroyed");
 }
 

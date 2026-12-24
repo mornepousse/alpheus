@@ -1,22 +1,15 @@
-//! The only file that speaks `zwlr_screencopy_manager_v1`: one output captured into one shm buffer,
-//! handed over as a `Frame` (`frame`, the pure side: formats, crop, rotation).
-//!
-//! Never: capture anything but the output it is given, or more than once per `request`; keep a pool,
-//! a buffer or a pixel once the capture is answered; log a size, a format or an output name.
-//! See: docs/features/captures.md
+//! `FrameData`, the user data of one screencopy frame: the state of its capture, from the buffer the
+//! compositor announces to the one answer.
 
-use crate::wayland::App;
+use super::capture_done::CaptureDone;
+use super::capture_error::CaptureError;
 use alpheus_captures::pixels::format::Format;
 use alpheus_captures::pixels::frame::Frame;
-use alpheus_captures::pixels::transform::Transform;
 use smithay_client_toolkit::dispatch2::Dispatch2;
-use smithay_client_toolkit::reexports::client::globals::GlobalList;
-use smithay_client_toolkit::reexports::client::protocol::wl_output::{self, WlOutput};
 use smithay_client_toolkit::reexports::client::protocol::wl_shm;
-use smithay_client_toolkit::reexports::client::{Connection, Dispatch, Proxy, QueueHandle, WEnum, delegate_noop};
-use smithay_client_toolkit::reexports::protocols_wlr::screencopy::v1::client::{
-    zwlr_screencopy_frame_v1::{Event, Flags, ZwlrScreencopyFrameV1},
-    zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1,
+use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle, WEnum};
+use smithay_client_toolkit::reexports::protocols_wlr::screencopy::v1::client::zwlr_screencopy_frame_v1::{
+    Event, Flags, ZwlrScreencopyFrameV1,
 };
 use smithay_client_toolkit::shm::{
     Shm,
@@ -24,35 +17,12 @@ use smithay_client_toolkit::shm::{
 };
 use std::sync::Mutex;
 
+pub mod pending_frame;
+
 /// The widest or tallest capture taken (a compositor announcing more is refused).
 const MAX_SIDE: u32 = 16384;
 /// The most bytes one capture buffer may hold (256 MiB: an 8K by 8K output).
 const MAX_BYTES: u64 = 256 << 20;
-
-/// Why a capture gave no frame. Never carries text: the glue logs a fixed word.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CaptureError {
-    /// The compositor said `failed` (the output went away, a mode change, a refusal).
-    Failed,
-    /// No pixel format it offered is one we read, or the size it announced is absurd.
-    Unsupported,
-    /// The shared buffer could not be made.
-    Buffer,
-}
-
-/// What a capture's answer is handed to: called exactly once, on the daemon's thread, from the
-/// Wayland dispatch. The glue sends the result to its mail.
-pub type CaptureDone = Box<dyn FnOnce(Result<Frame, CaptureError>) + Send>;
-
-/// The bound screencopy manager. Binding it costs nothing at rest; absent, the captures are off.
-pub struct Screencopy {
-    manager: ZwlrScreencopyManagerV1,
-}
-
-/// A frame asked for and not yet answered. Cancelling it (a capture that gave up waiting) destroys the
-/// frame object and drops its answer and its buffer, so a late `ready` is never delivered; dropping
-/// it without cancelling leaves the request to answer as usual.
-pub struct PendingFrame(ZwlrScreencopyFrameV1);
 
 /// The user data of one frame: the state of its capture.
 pub struct FrameData(Mutex<Grab>);
@@ -75,21 +45,6 @@ struct Grab {
     y_invert: bool,
 }
 
-/// The protocol's transform as the frame's maths name it; a value this build does not know is read
-/// as no turn.
-pub(crate) fn transform_of(transform: wl_output::Transform) -> Transform {
-    match transform {
-        wl_output::Transform::_90 => Transform::_90,
-        wl_output::Transform::_180 => Transform::_180,
-        wl_output::Transform::_270 => Transform::_270,
-        wl_output::Transform::Flipped => Transform::Flipped,
-        wl_output::Transform::Flipped90 => Transform::Flipped90,
-        wl_output::Transform::Flipped180 => Transform::Flipped180,
-        wl_output::Transform::Flipped270 => Transform::Flipped270,
-        _ => Transform::Normal,
-    }
-}
-
 /// The shm side of a `Format`: what `wl_shm` calls it, if it is one we read.
 fn format_from_shm(f: wl_shm::Format) -> Option<Format> {
     match f {
@@ -110,49 +65,6 @@ fn format_to_shm(format: Format) -> wl_shm::Format {
         Format::Xbgr8888 => wl_shm::Format::Xbgr8888,
     }
 }
-
-impl Screencopy {
-    /// Binds the manager (versions 1 to 3); `None` when the compositor has none.
-    pub fn bind<D>(globals: &GlobalList, qh: &QueueHandle<D>) -> Option<Screencopy>
-    where
-        D: Dispatch<ZwlrScreencopyManagerV1, ()> + 'static,
-    {
-        let manager = globals.bind::<ZwlrScreencopyManagerV1, _, _>(qh, 1..=3, ()).ok()?;
-        Some(Screencopy { manager })
-    }
-
-    /// Asks for one frame of `output`, cursor not drawn. `done` is called once with the frame or
-    /// the error, unless the returned `PendingFrame` is cancelled first; `shm` only lends its
-    /// `wl_shm` to the frame's own pool.
-    pub fn request<D>(&self, output: &WlOutput, shm: &Shm, qh: &QueueHandle<D>, done: CaptureDone) -> PendingFrame
-    where
-        D: Dispatch<ZwlrScreencopyFrameV1, FrameData> + 'static,
-    {
-        let grab = Grab { shm: Shm::from(shm.wl_shm().clone()), done: Some(done), shape: None, held: None, y_invert: false };
-        PendingFrame(self.manager.capture_output(0, output, qh, FrameData(Mutex::new(grab))))
-    }
-}
-
-impl PendingFrame {
-    /// Gives the frame up: no answer will be delivered and the buffer goes with it.
-    pub fn cancel(self) {
-        if let Some(data) = self.0.data::<FrameData>() {
-            data.cancel();
-        }
-        self.0.destroy();
-    }
-}
-
-impl App {
-    /// Asks for one frame of `output`; None (and `done` never called) when the compositor has no
-    /// screencopy. The one capture at a time rule is the caller's.
-    pub fn capture_output(&self, output: &WlOutput, qh: &QueueHandle<App>, done: CaptureDone) -> Option<PendingFrame> {
-        self.screencopy.as_ref().map(|s| s.request(output, &self.shm, qh, done))
-    }
-}
-
-// The manager has no events.
-delegate_noop!(App: ignore ZwlrScreencopyManagerV1);
 
 // Any state with `delegate_dispatch2!` dispatches the frame's events here.
 impl<D> Dispatch2<ZwlrScreencopyFrameV1, D> for FrameData {

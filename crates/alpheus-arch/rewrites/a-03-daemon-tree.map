@@ -7,7 +7,10 @@
 # features/captures/screencopy/: the protocol's file had five public types and is a folder, one type a file
 # (`capture_error.rs`, `capture_done.rs`, `transform.rs`, `frame_data/mod.rs`, `frame_data/pending_frame/mod.rs`,
 # `frame_data/pending_frame/screencopy.rs`). The guard that held the protocol's names to that one file holds them to
-# that one folder: same needles, same files read, no other exception (owner's decision of 2026-12-24).
+# that one folder: same needles, same files read, no other exception (owner's decision of 2026-12-24). The guard that
+# read `cancel` reads it in the file that holds `PendingFrame`.
+[crates/alpheus-daemon/tests/guardrails_captures.rs]
+features/captures/screencopy.rs => features/captures/screencopy/frame_data/pending_frame/mod.rs
 [crates/alpheus-daemon/tests/guardrails.rs]
 assert_eq!(name, SCREENCOPY_PROTOCOL_FILE, "\"{token}\" outside the protocol file"); seen = true; } } } assert!(seen, "the protocol file names the protocol"); => assert!(name.starts_with(SCREENCOPY_PROTOCOL_FOLDER), "\"{token}\" outside the protocol folder: {name}"); seen = true; } } } assert!(seen, "the protocol folder names the protocol");
 []

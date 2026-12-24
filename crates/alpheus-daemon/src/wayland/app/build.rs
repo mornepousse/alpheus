@@ -33,7 +33,7 @@ struct Bindings {
     shm: Shm,
     pool: SlotPool,
     viewporter: Option<WpViewporter>,
-    screencopy: Option<crate::features::captures::screencopy::Screencopy>,
+    screencopy: Option<crate::features::captures::screencopy::frame_data::pending_frame::screencopy::Screencopy>,
     displays: Option<crate::features::displays::app::OutputsApp>,
     clipboard: Option<clip::ClipboardApp>,
     timer: crate::features::timer::app::TimerApp,
@@ -49,7 +49,7 @@ impl Bindings {
         // Optional: without it, the launcher has no click-outside scrim (logged at open).
         let viewporter = globals.bind::<WpViewporter, _, _>(qh, 1..=1, ()).ok();
         // Bound only as a global: nothing is allocated until a capture is asked for.
-        let screencopy = crate::features::captures::screencopy::Screencopy::bind(globals, qh);
+        let screencopy = crate::features::captures::screencopy::frame_data::pending_frame::screencopy::Screencopy::bind(globals, qh);
         // Only with the module: otherwise the global is not bound at all.
         let displays = bar
             .config

@@ -1,6 +1,6 @@
 //! What reaches the loop from a capture.
 
-use crate::features::captures::screencopy::CaptureError;
+use crate::features::captures::screencopy::capture_error::CaptureError;
 use alpheus_captures::pixels::frame::Frame;
 use alpheus_captures::steps::finish::Finish;
 
