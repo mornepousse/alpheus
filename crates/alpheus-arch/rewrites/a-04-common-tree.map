@@ -4,6 +4,23 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `displays/` (2026-12-24): the role's `mod.rs` is a list; `Mode`, `Scale`, `Active`, `Output`, `Step` and `Plan` have a
+# file each, `geometry.rs` and `wire.rs` are folders that keep their main type, and the profiles' screen, match and plan
+# have their files. An import whose names now live in several files is several statements: those pairs come first.
+[crates/alpheus-center/src/ui/tests/]
+use crate::displays::wire::{Snapshot, Status, TrialState}; => use crate::displays::wire::Snapshot; use crate::displays::wire::status::Status; use crate::displays::wire::trial_state::TrialState;
+[crates/alpheus-center/src/run/tests/]
+use crate::displays::Step; use crate::displays::wire::{Status, TrialState}; => use crate::displays::step::Step; use crate::displays::wire::status::Status; use crate::displays::wire::trial_state::TrialState;
+[crates/alpheus-common/src/launcher_ipc/]
+use crate::displays::wire::{Snapshot, Status, TrialEnd, TrialState, decode_snapshot, encode_snapshot}; => use crate::displays::wire::status::Status; use crate::displays::wire::trial_end::TrialEnd; use crate::displays::wire::trial_state::TrialState; use crate::displays::wire::{Snapshot, decode_snapshot, encode_snapshot};
+# Out of `mod tests`, rustfmt joins `short_names_test`'s list on one line and drops its trailing comma.
+[crates/alpheus-common/src/displays/tests/]
+SERIE0003", 1920, 1080, 1920, 0), ]; => SERIE0003", 1920, 1080, 1920, 0)];
+[]
+displays::Scale => displays::scale::Scale
+displays::Plan => displays::plan::Plan
+displays::geometry::Relation => displays::geometry::relation::Relation
+displays::geometry::Align => displays::geometry::align::Align
 # `diagnostics/` (2026-12-24): `query.rs` is `query/` (`JournalQuery` in its `mod.rs`; `Scope`, `Priority` and `Preset` a
 # file each), the report's row types and `HostFacts` have their files under `report/`, and the parsers' tests are in
 # `diagnostics/tests/`, one folder deeper than the fixtures they include. An import of two names that now live in two
