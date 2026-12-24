@@ -116,6 +116,26 @@ pub(crate) struct OpenPick {
     card: Vec<u8>,
 }
 
+/// How a draw went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Painted {
+    /// Drawn, or nothing to draw (unchanged, not configured, waiting for a buffer).
+    Done,
+    /// No buffer could be made.
+    Failed,
+}
+
+/// What a draw shows for a pointer: the frame's pixel under it (what a click copies) and the logical
+/// pixel the lens is placed by.
+type DrawKey = ((i64, i64), (i32, i32));
+
+/// What the overlay's card is drawn with: the fonts, the colours, the bar's height in pixels.
+struct PickInk<'a> {
+    fonts: &'a mut Fonts,
+    roles: &'a Roles,
+    height: u32,
+}
+
 /// The lens painted into `px` (premultiplied ARGB, `width` × `height` physical px): `cells` (row by
 /// row, `LENS` a side), each a square of `cell` px, its top left at (x0, y0), framed `border` px
 /// outside in `accent`; the centre cell outlined in white or black, whichever stands out from it.
@@ -197,19 +217,6 @@ pub(crate) fn damage(before: Option<Option<Area>>, committed: Option<Area>, draw
         Some(wiped) => union(union(wiped, committed), drawn),
     }
 }
-
-/// How a draw went.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Painted {
-    /// Drawn, or nothing to draw (unchanged, not configured, waiting for a buffer).
-    Done,
-    /// No buffer could be made.
-    Failed,
-}
-
-/// What a draw shows for a pointer: the frame's pixel under it (what a click copies) and the logical
-/// pixel the lens is placed by.
-type DrawKey = ((i64, i64), (i32, i32));
 
 /// The draw key of `pointer` (None before the pointer came): a redraw is skipped only while it stays
 /// the same, so the lens always shows the pixel a click would copy, whatever the scale.
@@ -415,13 +422,6 @@ impl OpenPick {
         }
         Painted::Done
     }
-}
-
-/// What the overlay's card is drawn with: the fonts, the colours, the bar's height in pixels.
-struct PickInk<'a> {
-    fonts: &'a mut Fonts,
-    roles: &'a Roles,
-    height: u32,
 }
 
 /// Paints the lens, the swatch and the colour card at the pointer into `px` (`w` by `h` pixels at

@@ -317,7 +317,7 @@ pub const TIMER_STEPS: [&str; 9] = [
 /// The captures' production files that log fixed words only and hold no panicking call
 /// (`the_capture_logs_fixed_words_only`): the pure half in `alpheus-captures`, the glue in the daemon.
 #[allow(dead_code)]
-pub const CAPTURES_FIXED_WORDS: [&str; 52] = [
+pub const CAPTURES_FIXED_WORDS: [&str; 53] = [
     "features/captures/app.rs",
     "alpheus-captures/output/deliver.rs",
     "alpheus-captures/output/delivery.rs",
@@ -361,6 +361,7 @@ pub const CAPTURES_FIXED_WORDS: [&str; 52] = [
     "alpheus-captures/pick/value.rs",
     "features/captures/pick_app/mod.rs",
     "features/captures/screencopy.rs",
+    "features/captures/capture_mail.rs",
     "alpheus-captures/select/selection.rs",
     "alpheus-captures/select/label.rs",
     "alpheus-captures/select/sel_input.rs",
@@ -375,7 +376,7 @@ pub const CAPTURES_FIXED_WORDS: [&str; 52] = [
 /// The captures' production files that never log at all (`the_capture_logs_fixed_words_only`): the worker, the
 /// protocol, the encoder and the pure files.
 #[allow(dead_code)]
-pub const CAPTURES_SILENT: [&str; 48] = [
+pub const CAPTURES_SILENT: [&str; 49] = [
     "alpheus-captures/output/deliver.rs",
     "alpheus-captures/output/delivery.rs",
     "alpheus-captures/lib.rs",
@@ -403,6 +404,7 @@ pub const CAPTURES_SILENT: [&str; 48] = [
     "features/captures/mod.rs",
     "alpheus-captures/output/paths.rs",
     "features/captures/screencopy.rs",
+    "features/captures/capture_mail.rs",
     "alpheus-captures/pixels/encode.rs",
     "alpheus-captures/pixels/frame.rs",
     "alpheus-captures/pixels/format.rs",
@@ -429,7 +431,7 @@ pub const CAPTURES_SILENT: [&str; 48] = [
 /// The captures' production files that read no clock, no environment and no file, and start no thread
 /// (`the_capture_flow_and_paths_are_pure`).
 #[allow(dead_code)]
-pub const CAPTURES_PURE: [&str; 48] = [
+pub const CAPTURES_PURE: [&str; 49] = [
     "alpheus-captures/lib.rs",
     "alpheus-captures/output/mod.rs",
     "alpheus-captures/pick/mod.rs",
@@ -467,6 +469,7 @@ pub const CAPTURES_PURE: [&str; 48] = [
     "alpheus-captures/pick/value.rs",
     "features/captures/pick_app/mod.rs",
     "features/captures/screencopy.rs",
+    "features/captures/capture_mail.rs",
     "alpheus-captures/select/selection.rs",
     "alpheus-captures/select/label.rs",
     "alpheus-captures/select/sel_input.rs",

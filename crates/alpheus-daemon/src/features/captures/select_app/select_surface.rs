@@ -31,6 +31,12 @@ pub(crate) enum SelectOut {
     },
 }
 
+/// The open selector, if any.
+#[derive(Default)]
+pub(crate) struct SelectSurface {
+    open: Option<OpenSelect>,
+}
+
 /// The close the model's state asks for; None while the selection goes on (a redraw).
 pub(super) fn verdict(state: SelState) -> Option<SelectClose> {
     match state {
@@ -38,12 +44,6 @@ pub(super) fn verdict(state: SelState) -> Option<SelectClose> {
         SelState::Done(rect) => Some(SelectClose::Done(rect)),
         SelState::Cancelled => Some(SelectClose::Cancelled),
     }
-}
-
-/// The open selector, if any.
-#[derive(Default)]
-pub(crate) struct SelectSurface {
-    open: Option<OpenSelect>,
 }
 
 impl SelectSurface {

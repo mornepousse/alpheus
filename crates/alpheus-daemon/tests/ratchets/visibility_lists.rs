@@ -407,8 +407,9 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
 
 /// Feature files, `mod.rs` aside, with bare `pub` items (workspace path, count).
 pub const BARE_PUB: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/src/features/captures/app.rs", 2),
+    ("crates/alpheus-daemon/src/features/captures/app.rs", 1),
     ("crates/alpheus-daemon/src/features/captures/screencopy.rs", 10),
+    ("crates/alpheus-daemon/src/features/captures/capture_mail.rs", 1),
     ("crates/alpheus-daemon/src/features/launcher/show/mod.rs", 3),
     ("crates/alpheus-daemon/src/features/launcher/host/mod.rs", 6),
     ("crates/alpheus-daemon/src/features/launcher/host/scan_mail.rs", 3),

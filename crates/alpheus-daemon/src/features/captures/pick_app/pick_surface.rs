@@ -31,6 +31,12 @@ pub(crate) enum PickOut {
     Dropped,
 }
 
+/// The open picker, if any.
+#[derive(Default)]
+pub(crate) struct PickSurface {
+    open: Option<OpenPick>,
+}
+
 /// The close the model's state asks for, the colour read by `colour_at` when one is picked; None
 /// while the picking goes on (a redraw).
 pub(super) fn verdict(state: PickState, colour_at: impl FnOnce((f64, f64)) -> alpheus_common::theme::Rgb) -> Option<PickClose> {
@@ -39,12 +45,6 @@ pub(super) fn verdict(state: PickState, colour_at: impl FnOnce((f64, f64)) -> al
         PickState::Picked(at) => Some(PickClose::Picked(colour_at(at))),
         PickState::Cancelled => Some(PickClose::Cancelled),
     }
-}
-
-/// The open picker, if any.
-#[derive(Default)]
-pub(crate) struct PickSurface {
-    open: Option<OpenPick>,
 }
 
 impl PickSurface {

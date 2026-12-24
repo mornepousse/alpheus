@@ -29,6 +29,52 @@ const MAX_SIDE: u32 = 16384;
 /// The most bytes one capture buffer may hold (256 MiB: an 8K by 8K output).
 const MAX_BYTES: u64 = 256 << 20;
 
+/// Why a capture gave no frame. Never carries text: the glue logs a fixed word.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CaptureError {
+    /// The compositor said `failed` (the output went away, a mode change, a refusal).
+    Failed,
+    /// No pixel format it offered is one we read, or the size it announced is absurd.
+    Unsupported,
+    /// The shared buffer could not be made.
+    Buffer,
+}
+
+/// What a capture's answer is handed to: called exactly once, on the daemon's thread, from the
+/// Wayland dispatch. The glue sends the result to its mail.
+pub type CaptureDone = Box<dyn FnOnce(Result<Frame, CaptureError>) + Send>;
+
+/// The bound screencopy manager. Binding it costs nothing at rest; absent, the captures are off.
+pub struct Screencopy {
+    manager: ZwlrScreencopyManagerV1,
+}
+
+/// A frame asked for and not yet answered. Cancelling it (a capture that gave up waiting) destroys the
+/// frame object and drops its answer and its buffer, so a late `ready` is never delivered; dropping
+/// it without cancelling leaves the request to answer as usual.
+pub struct PendingFrame(ZwlrScreencopyFrameV1);
+
+/// The user data of one frame: the state of its capture.
+pub struct FrameData(Mutex<Grab>);
+
+/// What the compositor announced for the buffer.
+struct Shape {
+    format: Format,
+    width: u32,
+    height: u32,
+    stride: u32,
+}
+
+struct Grab {
+    shm: Shm,
+    /// Taken at the answer, so it runs once.
+    done: Option<CaptureDone>,
+    shape: Option<Shape>,
+    /// The pool and buffer between `copy` and the answer.
+    held: Option<(SlotPool, Buffer)>,
+    y_invert: bool,
+}
+
 /// The protocol's transform as the frame's maths name it; a value this build does not know is read
 /// as no turn.
 pub(crate) fn transform_of(transform: wl_output::Transform) -> Transform {
@@ -65,26 +111,6 @@ fn format_to_shm(format: Format) -> wl_shm::Format {
     }
 }
 
-/// Why a capture gave no frame. Never carries text: the glue logs a fixed word.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CaptureError {
-    /// The compositor said `failed` (the output went away, a mode change, a refusal).
-    Failed,
-    /// No pixel format it offered is one we read, or the size it announced is absurd.
-    Unsupported,
-    /// The shared buffer could not be made.
-    Buffer,
-}
-
-/// What a capture's answer is handed to: called exactly once, on the daemon's thread, from the
-/// Wayland dispatch. The glue sends the result to its mail.
-pub type CaptureDone = Box<dyn FnOnce(Result<Frame, CaptureError>) + Send>;
-
-/// The bound screencopy manager. Binding it costs nothing at rest; absent, the captures are off.
-pub struct Screencopy {
-    manager: ZwlrScreencopyManagerV1,
-}
-
 impl Screencopy {
     /// Binds the manager (versions 1 to 3); `None` when the compositor has none.
     pub fn bind<D>(globals: &GlobalList, qh: &QueueHandle<D>) -> Option<Screencopy>
@@ -106,11 +132,6 @@ impl Screencopy {
         PendingFrame(self.manager.capture_output(0, output, qh, FrameData(Mutex::new(grab))))
     }
 }
-
-/// A frame asked for and not yet answered. Cancelling it (a capture that gave up waiting) destroys the
-/// frame object and drops its answer and its buffer, so a late `ready` is never delivered; dropping
-/// it without cancelling leaves the request to answer as usual.
-pub struct PendingFrame(ZwlrScreencopyFrameV1);
 
 impl PendingFrame {
     /// Gives the frame up: no answer will be delivered and the buffer goes with it.
@@ -138,27 +159,6 @@ impl<D> Dispatch2<ZwlrScreencopyFrameV1, D> for FrameData {
     fn event(&self, _: &mut D, frame: &ZwlrScreencopyFrameV1, event: Event, _: &Connection, _: &QueueHandle<D>) {
         self.handle(frame, event);
     }
-}
-
-/// The user data of one frame: the state of its capture.
-pub struct FrameData(Mutex<Grab>);
-
-/// What the compositor announced for the buffer.
-struct Shape {
-    format: Format,
-    width: u32,
-    height: u32,
-    stride: u32,
-}
-
-struct Grab {
-    shm: Shm,
-    /// Taken at the answer, so it runs once.
-    done: Option<CaptureDone>,
-    shape: Option<Shape>,
-    /// The pool and buffer between `copy` and the answer.
-    held: Option<(SlotPool, Buffer)>,
-    y_invert: bool,
 }
 
 impl Grab {

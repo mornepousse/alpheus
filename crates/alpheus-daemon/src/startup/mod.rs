@@ -135,7 +135,7 @@ pub enum Mail {
     /// A Shield worker's report.
     Shield(alpheus_shield::shield::ShieldMail),
     /// A capture's frame, or the worker's ending.
-    Capture(crate::features::captures::app::CaptureMail),
+    Capture(crate::features::captures::CaptureMail),
     Wallpaper(crate::features::wallpaper::app::WallpaperMail),
     Stop,
 }

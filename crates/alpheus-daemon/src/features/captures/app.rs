@@ -10,6 +10,7 @@
 
 use super::screencopy::{CaptureDone, CaptureError, PendingFrame, transform_of};
 use super::select_app::{focused_output, guarded};
+use crate::features::captures::capture_mail::CaptureMail;
 use crate::features::notify::Posting;
 use crate::startup::Mail;
 use crate::wayland::App;
@@ -57,14 +58,6 @@ use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 
-/// What reaches the loop from a capture: the compositor's frame, then the worker's ending.
-pub enum CaptureMail {
-    /// The frame of the capture numbered by the first field (`Flow::generation`).
-    Frame(u64, Result<Frame, CaptureError>),
-    /// The worker's ending of the capture numbered by the first field.
-    Delivered(u64, Finish),
-}
-
 /// Everything the captures keep on the `App`: the flow, and while one runs, its output and area.
 pub(crate) struct CaptureApp {
     flow: Flow,
@@ -107,6 +100,12 @@ enum Child {
     Recorder,
 }
 
+/// What a recording's notice is about, whatever capture ran since it started.
+const RECORD_JOB: Job = Job { scope: Scope::Screen, goal: Goal::Record };
+
+/// The user data of the round trip that waits for what just closed, with the capture it is for.
+pub struct Settled(pub u64);
+
 /// The external tool a goal hands its image to, if any.
 fn tool_of(goal: Goal) -> Option<Tool> {
     match goal {
@@ -115,9 +114,6 @@ fn tool_of(goal: Goal) -> Option<Tool> {
         Goal::Copy | Goal::Save | Goal::Record => None,
     }
 }
-
-/// What a recording's notice is about, whatever capture ran since it started.
-const RECORD_JOB: Job = Job { scope: Scope::Screen, goal: Goal::Record };
 
 impl CaptureApp {
     pub(crate) fn new() -> CaptureApp {
@@ -157,9 +153,6 @@ impl CaptureApp {
         self.output.clone()
     }
 }
-
-/// The user data of the round trip that waits for what just closed, with the capture it is for.
-pub struct Settled(pub u64);
 
 impl Dispatch2<WlCallback, App> for Settled {
     fn event(&self, app: &mut App, _: &WlCallback, event: wl_callback::Event, _: &Connection, _: &QueueHandle<App>) {

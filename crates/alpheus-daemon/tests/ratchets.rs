@@ -79,8 +79,9 @@ const FEATURE_PUB_MODS: usize = 36;
 /// naming its own crate is not counted. 2026-12-23: 48 at the end of wave F, of which 40 are into
 /// a glue; 40 was the count gone blind to the crates when the re-exports went, 53 the count with
 /// its sight back (it also sees four paths of `startup/` that named a crate before wave F's end and
-/// `quick`'s `wifi`, a feature of its own while re-exported), 48 after five of them took a front door.
-const DEEP_PATHS: usize = 48;
+/// `quick`'s `wifi`, a feature of its own while re-exported), 48 after five of them took a front door,
+/// 47 after the captures' mail took one.
+const DEEP_PATHS: usize = 47;
 /// `.rs` files at the root of the daemon's `src/`.
 const ROOT_FILES: usize = 4;
 
