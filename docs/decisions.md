@@ -956,7 +956,7 @@ The resident daemon, not the control center, speaks the compositor's output prot
 center must stay free of Wayland (a boundaries test), and a control center that dies mid-trial can no
 longer leave a broken layout, because the daemon reverts at the deadline.
 
-Date: 2026-10-30 · Source: test `the_trial_reverts_at_the_deadline_without_the_tui` (`crates/alpheus-displays/src/control/tests.rs`); guardrail `the_displays_are_restored_before_the_app_is_dropped`; the boundaries tests of alpheus-common and the control center (`the_tui_does_not_carry_wayland`, retargeted to `alpheus-center` when the surface arrived)
+Date: 2026-10-30 · Source: test `the_trial_reverts_at_the_deadline_without_the_tui` (`crates/alpheus-displays/src/control/controller/tests.rs`); guardrail `the_displays_are_restored_before_the_app_is_dropped`; the boundaries tests of alpheus-common and the control center (`the_tui_does_not_carry_wayland`, retargeted to `alpheus-center` when the surface arrived)
 
 ### displays.toml is read at each evaluation of the profiles, never watched
 

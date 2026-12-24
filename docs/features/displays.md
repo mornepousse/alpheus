@@ -70,7 +70,7 @@ and the verbs answer `displays are off in bar.toml`.
 
 ## How it is built
 
-The pure half is the crate `crates/alpheus-displays/` (`model/mod.rs`, `control/mod.rs`); the glue is in
+The pure half is the crate `crates/alpheus-displays/` (`model/`, `control/`); the glue is in
 `crates/alpheus-daemon/src/features/displays/` (`wlr/mod.rs`, `app/mod.rs`):
 
 - `wlr/mod.rs`: the only file that speaks the output protocol. It binds the manager, keeps the model of the
@@ -124,7 +124,7 @@ screen's identity and a profile file's errors are never logged" in [decisions.md
 - Unit tests: `displaylink_detection_reads_the_driver_link`,
   `a_driver_name_must_end_in_evdi_and_an_unreadable_name_is_not_displaylink`,
   `displays_toml_is_read_capped_from_a_regular_file_only`, and the verbs and the waiting client in
-  `features/displays/app/tests.rs`, the controller's in `crates/alpheus-displays/src/control/tests.rs`.
+  `features/displays/app/tests.rs`, the controller's in `crates/alpheus-displays/src/control/controller/tests.rs`.
 - The reasons are in [decisions.md](../decisions.md): "The displays are changed by the daemon, and its
   trial lives there", "displays.toml is read at each evaluation of the profiles, never watched", "A DisplayLink screen
   is told from the DRM directory, once per screen name".
