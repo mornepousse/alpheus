@@ -1,9 +1,9 @@
 //! Review renders of the Super+X panel: `superx-<theme>-<view>.png` at scale 2, for Ink dark and
 //! the default theme. `#[ignore]`d and inert unless `ALPHEUS_RENDER_DIR` names the folder to write
-//! into. Not a test of the panel: its pixel tests are in `panel_tests.rs` and `frame_tests.rs`.
+//! into. Not a test of the panel: its pixel tests are in `panel.rs` and `frame.rs`.
 
-use super::frame_tests::painted;
-use super::tests::{PINNED, panel_box, typed};
+use super::frame::painted;
+use super::render::{PINNED, panel_box, typed};
 use alpheus_bar::paint::testing::write_png;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::presets::preset;

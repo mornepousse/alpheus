@@ -19,7 +19,7 @@ impl OpenLauncher {
         }
         let e = self.scale.max(1);
         let row_height = height * e as u32;
-        let rows = view::render_with(&self.model, &self.layout, fonts);
+        let rows = view::render::render_with(&self.model, &self.layout, fonts);
         // The rows do not carry a thumbnail's pixels: a frame is skipped only if its thumbnail is on screen too.
         let thumbnail = self.model.thumbnail_id();
         if self.is_on_screen(&rows, thumbnail) {
@@ -44,7 +44,7 @@ impl OpenLauncher {
         };
         // A Tools question waiting for its second Enter turns the frame urgent; its row changes
         // with it, so the `last` check above never skips that frame.
-        fonts.paint_boxed(&rows, roles, px, w, h, row_height, e, view::frame_ink(&self.model));
+        fonts.paint_boxed(&rows, roles, px, w, h, row_height, e, view::render::frame_ink(&self.model));
         // Quick Look's thumbnail goes over the blank pane the card left under its title, inside the
         // frame the rows were laid in; the frame's rounded edge is drawn before, so it is never covered.
         if let Some(PreviewContent::Thumb(t)) = self.model.preview() {

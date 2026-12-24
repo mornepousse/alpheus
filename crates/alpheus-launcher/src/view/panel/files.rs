@@ -8,15 +8,29 @@ use crate::files::preview::preview_content::PreviewContent;
 use crate::matching::source::Source;
 use crate::state::action_list::ActionList;
 use crate::state::launcher::{Launcher, Recall};
-use crate::view::BoxLayout;
-use crate::view::Hint;
-use crate::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Trail};
+use crate::view::box_layout::BoxLayout;
+use crate::view::hints::Hint;
+use crate::view::sheet::Sheet;
+use crate::view::sheet::card::Card;
+use crate::view::sheet::card_action::CardAction;
+use crate::view::sheet::field::Field;
+use crate::view::sheet::item::Item;
+use crate::view::sheet::look::Look;
+use crate::view::sheet::sheet_row::SheetRow;
+use crate::view::sheet::trail::Trail;
 use alpheus_bar::layout::grid::Style;
 use alpheus_bar::layout::icons::{FILE_ICON, FOLDER_ICON};
 use alpheus_base::clock::LocalTime;
 use alpheus_launcher_kit::files::file_kind::FileKind;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::borrow::Cow;
+
+/// The most lines of a text head the card is given (the card draws as many as fit).
+const PREVIEW_LINES: usize = 64;
+/// The footer while Ctrl+K's list is open.
+const LIST_HINTS: [Hint; 2] = [(&["⏎"], "Run"), (&["Esc"], "Back")];
+/// The footer while the sheet of recent searches is open.
+const RECALL_HINTS: [Hint; 3] = [(&["⏎"], "Use"), (&["Del"], "Forget"), (&["Esc"], "Back")];
 
 /// The folder line: the home shown as `~`. It is cut to the room it has when drawn (`Item::path`,
 /// `Card::path`: the middle goes).
@@ -112,9 +126,6 @@ pub(in crate::view) fn file_card(l: &Launcher, file: usize) -> Option<Card<'_>> 
     Some(c)
 }
 
-/// The most lines of a text head the card is given (the card draws as many as fit).
-const PREVIEW_LINES: usize = 64;
-
 /// The card while Quick Look shows `file`: its name and folder, then the head of a text file, `no
 /// preview` and the facts when there is nothing to show, or nothing under the title for a thumbnail
 /// (the pane is left blank for `preview_cells`). No actions: Esc ends it.
@@ -185,9 +196,6 @@ pub fn preview_area(
     Some((px0, py0, px1.saturating_sub(px0), py1.saturating_sub(py0)))
 }
 
-/// The footer while Ctrl+K's list is open.
-const LIST_HINTS: [Hint; 2] = [(&["⏎"], "Run"), (&["Esc"], "Back")];
-
 /// Ctrl+K's open list in the place of the results: one line per action with its keys at the right
 /// (`Ctrl ⏎`), the action picked, and the row's card kept without its actions (the list is them).
 /// `base` is the sheet of the results, its field, tabs and layout kept.
@@ -220,9 +228,6 @@ pub(in crate::view) fn action_sheet<'a>(l: &'a Launcher, list: &ActionList, mut 
     base.letter_hints = None;
     base
 }
-
-/// The footer while the sheet of recent searches is open.
-const RECALL_HINTS: [Hint; 3] = [(&["⏎"], "Use"), (&["Del"], "Forget"), (&["Esc"], "Back")];
 
 /// Ctrl+R's sheet of recent searches in the place of the results: the field holds what was typed to
 /// narrow them, under the crumb `Recent searches`; one line per kept search, the picked one banded.
@@ -260,6 +265,3 @@ pub(in crate::view) fn card_action(row: ActionRow<'_>) -> CardAction<'_> {
     let key = |i: usize| row.keys.get(i).map(|k| Cow::Borrowed(*k));
     CardAction { keys: [key(0), key(1), key(2)], label: row.label }
 }
-
-#[cfg(test)]
-mod tests;

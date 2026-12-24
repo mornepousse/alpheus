@@ -1,6 +1,15 @@
-use super::*;
-
+use crate::matching::mode::Mode;
+use crate::matching::source::Source;
+use crate::state::launcher::Launcher;
+use crate::tools::RowId;
+use crate::view::box_layout::{BOX_COLUMNS, BoxLayout, blank, launcher_layout, panel_room, tools_layout};
+use crate::view::click::{Click, hit};
+use crate::view::render::{frame_ink, render, snapshot};
+use crate::view::{binds, fit, model_rows, pane_lines, panel};
+use alpheus_bar::layout::grid::{Grid, Style, Tint};
+use alpheus_bar::widgets::boxed::{Boxed, Shape, ShapeKind};
 use alpheus_compositor::state::toplevel::Toplevel;
+use alpheus_paint::frame::FrameInk;
 
 use alpheus_surface::keys::Key;
 
@@ -17,9 +26,9 @@ use alpheus_bar::widgets::list::{tail, wrap};
 
 use std::path::PathBuf;
 
-pub(super) const NOW: u64 = 1_800_000_000;
+pub(in crate::view) const NOW: u64 = 1_800_000_000;
 
-pub(super) fn app(id: &str, name: &str, generic: Option<&str>, exec: &str) -> DesktopEntry {
+pub(in crate::view) fn app(id: &str, name: &str, generic: Option<&str>, exec: &str) -> DesktopEntry {
     DesktopEntry {
         id: id.into(),
         path: PathBuf::from(format!("/usr/share/applications/{id}")),
@@ -35,7 +44,7 @@ pub(super) fn app(id: &str, name: &str, generic: Option<&str>, exec: &str) -> De
     }
 }
 
-pub(super) fn catalog() -> Catalog {
+pub(in crate::view) fn catalog() -> Catalog {
     let mut firefox = app("org.mozilla.firefox.desktop", "Firefox", Some("Web Browser"), "firefox %u");
     firefox.comment = Some("Browse the World Wide Web with a fast, private and free browser".into());
     firefox.actions = vec![
@@ -53,7 +62,7 @@ pub(super) fn catalog() -> Catalog {
     }
 }
 
-pub(super) fn windows() -> Vec<Toplevel> {
+pub(in crate::view) fn windows() -> Vec<Toplevel> {
     let w = |selector: &str, class: &str, title: &str, workspace: &str| Toplevel {
         selector: selector.into(),
         class: class.into(),
@@ -65,19 +74,19 @@ pub(super) fn windows() -> Vec<Toplevel> {
     vec![w("id:1", "Alacritty", "~/projects — zsh", "3"), w("id:2", "firefox", "Web page — Mozilla Firefox", "2")]
 }
 
-pub(super) fn launcher() -> Launcher {
+pub(in crate::view) fn launcher() -> Launcher {
     let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
     l.set_catalog(catalog());
     l
 }
 
-pub(super) fn keys(l: &mut Launcher, ks: &[Key]) {
+pub(in crate::view) fn keys(l: &mut Launcher, ks: &[Key]) {
     for k in ks {
         l.key(*k);
     }
 }
 
-pub(super) fn typed(l: &mut Launcher, text: &str) {
+pub(in crate::view) fn typed(l: &mut Launcher, text: &str) {
     for c in text.chars() {
         l.key(Key::Char(c));
     }
@@ -85,7 +94,7 @@ pub(super) fn typed(l: &mut Launcher, text: &str) {
 
 /// The Tools mode's list box on an output of `columns` × 40 cells, as the list view sized it
 /// (its snapshots are kept): no modes row, no preview, `rows` lines of results.
-pub(super) fn draw(l: &mut Launcher, columns: u16) -> (BoxLayout, Boxed) {
+pub(in crate::view) fn draw(l: &mut Launcher, columns: u16) -> (BoxLayout, Boxed) {
     let room = columns.saturating_sub(2);
     let width = if room >= 97 { 97 } else { room.min(60).max(24.min(columns)) };
     let list_rows = l.config.rows.min(36);
@@ -122,7 +131,7 @@ fn wrap_skips_zero_width_words() {
 /// `check` asserts this for every field its fixture makes hostile at once (window
 /// class/title/workspace, command names, action names, app name/generic name/comment, the
 /// dmenu prompt and its lines): one combinatorial test instead of one per field.
-pub(super) fn assert_no_raw_hostile_characters(rows: &Boxed) {
+pub(in crate::view) fn assert_no_raw_hostile_characters(rows: &Boxed) {
     const HOSTILE: [char; 6] = ['\n', '\r', '\t', '\u{202e}', '\u{200e}', '\u{2066}'];
     for r in &rows.rows {
         let t = r.text();
@@ -132,7 +141,7 @@ pub(super) fn assert_no_raw_hostile_characters(rows: &Boxed) {
 
 // ---- the clipboard history (clipboard history) ----
 
-pub(super) fn clip_row(
+pub(in crate::view) fn clip_row(
     id: u64,
     preview: &str,
     first: &str,
@@ -142,22 +151,22 @@ pub(super) fn clip_row(
     alpheus_launcher_kit::clipboard::history::clip_row::ClipRow { id, preview: preview.into(), first: first.into(), more_lines, pinned }
 }
 
-pub(super) fn clip_box(rows: Vec<alpheus_launcher_kit::clipboard::history::clip_row::ClipRow>) -> Launcher {
+pub(in crate::view) fn clip_box(rows: Vec<alpheus_launcher_kit::clipboard::history::clip_row::ClipRow>) -> Launcher {
     Launcher::for_clipboard(LauncherConfig::default(), rows)
 }
 
 #[test]
 fn the_card_wipes_its_text_temporaries_and_the_row_text_is_borrowed() {
-    let src = include_str!("panel/mod.rs");
+    let src = include_str!("../panel/mod.rs");
     let card = src.split("pub(super) fn draw_card(").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap();
     assert!(card.contains("wipe(&mut cut)") && card.contains("wipe(line)"), "the card must wipe a history row's text temporaries");
-    let src = include_str!("panel/launcher/mod.rs");
+    let src = include_str!("../panel/launcher.rs");
     assert!(src.contains("Cow::Borrowed(&c.first[..])"), "a history row's text is borrowed, never cloned");
 }
 
 // -- The Tools menu --
 
-pub(super) const TOOLS_CFG: &str = r#"
+pub(in crate::view) const TOOLS_CFG: &str = r#"
 [tools]
 builtins = false
 [[tools.category]]
@@ -190,14 +199,14 @@ icon = "L"
 run = ["x", "lock"]
 "#;
 
-pub(super) fn tools_box(text: &str) -> Launcher {
+pub(in crate::view) fn tools_box(text: &str) -> Launcher {
     use crate::tools::{Catalog, Context};
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
     Launcher::for_tools(config, catalog, History::empty(200), NOW)
 }
 
-pub(super) fn tool_text(rows: &Boxed) -> Vec<String> {
+pub(in crate::view) fn tool_text(rows: &Boxed) -> Vec<String> {
     rows.rows.iter().map(Grid::text).collect()
 }
 
@@ -356,7 +365,7 @@ fn a_click_on_a_tools_row_maps_to_it() {
 }
 
 /// Selects the row named `name` (the model's keys only).
-pub(super) fn select_row(l: &mut Launcher, name: &str) {
+pub(in crate::view) fn select_row(l: &mut Launcher, name: &str) {
     let at = (0..l.results.len())
         .find(|&i| matches!(l.results[i].source, Source::Tool(r) if l.tool_rows()[r].text == name))
         .unwrap_or_else(|| panic!("{name}"));
@@ -368,7 +377,7 @@ pub(super) fn select_row(l: &mut Launcher, name: &str) {
 
 // --- the kill list ---
 
-pub(super) fn kill_box() -> Launcher {
+pub(in crate::view) fn kill_box() -> Launcher {
     use alpheus_launcher_kit::processes::proc_row::ProcRow;
     let row = |pid, name: &str, cmdline: &str, rss_kb, cpu_pct| ProcRow {
         pid,
@@ -391,7 +400,7 @@ pub(super) fn kill_box() -> Launcher {
 // --- the Super+X panel's root (today's rows until the panel's own) ---
 
 /// Every built-in shown but "Stop recording".
-pub(super) fn every_builtin() -> crate::tools::Context<'static> {
+pub(in crate::view) fn every_builtin() -> crate::tools::Context<'static> {
     crate::tools::Context {
         quick: true,
         notifications: true,
@@ -420,17 +429,17 @@ pub(super) fn every_builtin() -> crate::tools::Context<'static> {
 
 /// A `--tools` open of `text`'s launcher.toml with every built-in, its panel opened in the room a
 /// 232×49 output leaves, and the box `tools_layout` sizes for it.
-pub(super) fn panel_box(text: &str) -> (Launcher, BoxLayout) {
+pub(in crate::view) fn panel_box(text: &str) -> (Launcher, BoxLayout) {
     panel_box_with(text, History::empty(200))
 }
 
 /// `panel_box` with `history` read at open (a Recent section).
-pub(super) fn panel_box_with(text: &str, history: History) -> (Launcher, BoxLayout) {
+pub(in crate::view) fn panel_box_with(text: &str, history: History) -> (Launcher, BoxLayout) {
     panel_box_under(text, history, &every_builtin())
 }
 
 /// `panel_box_with` under the context `c`.
-pub(super) fn panel_box_under(text: &str, history: History, c: &crate::tools::Context) -> (Launcher, BoxLayout) {
+pub(in crate::view) fn panel_box_under(text: &str, history: History, c: &crate::tools::Context) -> (Launcher, BoxLayout) {
     use crate::tools::Catalog;
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = Catalog::build(&config.tools, c, &mut |_| {});
@@ -443,20 +452,20 @@ pub(super) fn panel_box_under(text: &str, history: History, c: &crate::tools::Co
 }
 
 /// Wi-Fi and the USB reset pinned at the root, where their capsules show.
-pub(super) const PINNED: &str = "[tools]\nroot = [\"quick.wifi\", \"diag.usb_reset\"]\n";
+pub(in crate::view) const PINNED: &str = "[tools]\nroot = [\"quick.wifi\", \"diag.usb_reset\"]\n";
 
 /// The letter capsules on the list's rows: not the search field's, not the footer's.
-pub(super) fn capsules(b: &Boxed) -> Vec<&Shape> {
+pub(in crate::view) fn capsules(b: &Boxed) -> Vec<&Shape> {
     b.shapes
         .iter()
         .filter(|s| s.kind == ShapeKind::Chip(Tint::Pill) && s.width == 3 && s.rows == 1 && s.row > 0 && s.row + 1 < b.rows.len())
         .collect()
 }
 
-pub(super) use super::panel_tests::{MID, draw_in, render_checked};
+pub(in crate::view) use super::panel::{MID, draw_in, render_checked};
 
 /// The snapshot, the separators, then the shapes one per line.
-pub(super) fn snapshot_with_shapes(b: &Boxed) -> String {
+pub(in crate::view) fn snapshot_with_shapes(b: &Boxed) -> String {
     let shapes: Vec<String> = b
         .shapes
         .iter()
@@ -471,21 +480,21 @@ pub(super) fn snapshot_with_shapes(b: &Boxed) -> String {
 // --- the panel drawn (docs/features/tools-menu.md, "The command panel") ---
 
 /// The list pane's tool tiles: 2 × 3 pill chips (a card's tile is right of the list).
-pub(super) fn tiles(b: &Boxed) -> Vec<&Shape> {
+pub(in crate::view) fn tiles(b: &Boxed) -> Vec<&Shape> {
     b.shapes.iter().filter(|s| s.kind == ShapeKind::Tile).collect()
 }
 
-pub(super) fn switches(b: &Boxed) -> Vec<&Shape> {
+pub(in crate::view) fn switches(b: &Boxed) -> Vec<&Shape> {
     b.shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Switch(_))).collect()
 }
 
 /// The detail card's shape.
-pub(super) fn card(b: &Boxed) -> &Shape {
+pub(in crate::view) fn card(b: &Boxed) -> &Shape {
     b.shapes.iter().find(|s| s.kind == ShapeKind::Card).unwrap_or_else(|| panic!("a detail card: {}", snapshot_with_shapes(b)))
 }
 
 /// The text of the card's rows, cut to its columns.
-pub(super) fn card_text(b: &Boxed) -> Vec<String> {
+pub(in crate::view) fn card_text(b: &Boxed) -> Vec<String> {
     let c = card(b);
     b.rows[c.row..c.row + usize::from(c.rows)]
         .iter()
@@ -494,13 +503,13 @@ pub(super) fn card_text(b: &Boxed) -> Vec<String> {
 }
 
 /// The text of every row left of the detail card: the list pane and what is above and below it.
-pub(super) fn list_text(b: &Boxed) -> Vec<String> {
+pub(in crate::view) fn list_text(b: &Boxed) -> Vec<String> {
     let c = card(b);
     b.rows.iter().map(|r| r.text().chars().take(usize::from(c.col)).collect()).collect()
 }
 
 /// Selects the first row of the open tab showing `name`.
-pub(super) fn select_tool(l: &mut Launcher, name: &str) {
+pub(in crate::view) fn select_tool(l: &mut Launcher, name: &str) {
     let e = entry_named(l, name);
     let at = l.tools().unwrap().panel().unwrap().tools().position(|t| t == e).unwrap_or_else(|| panic!("{name} in the tab"));
     while l.selected != at {
@@ -510,7 +519,7 @@ pub(super) fn select_tool(l: &mut Launcher, name: &str) {
 
 /// The glyphs the tiles of `b` carry (the list's, then the card's), and whether every tile's cells
 /// are blank: the painter draws the glyph, centred in the shape.
-pub(super) fn tile_glyphs(b: &Boxed) -> (Vec<Option<char>>, bool) {
+pub(in crate::view) fn tile_glyphs(b: &Boxed) -> (Vec<Option<char>>, bool) {
     let tiles = tiles(b);
     let blank =
         tiles.iter().all(|t| b.rows[t.row..t.row + 2].iter().all(|r| r.text().chars().skip(usize::from(t.col)).take(3).all(|c| c == ' ')));
@@ -663,7 +672,7 @@ fn the_band_covers_both_lines_of_a_row() {
 }
 
 /// Sixteen user categories, one entry each.
-pub(super) fn many_categories() -> String {
+pub(in crate::view) fn many_categories() -> String {
     let mut text = String::from("[tools]\nbuiltins = false\n");
     for k in 0..16 {
         text.push_str(&format!("[[tools.category]]\nname = \"Category {k:02}\"\n"));
@@ -689,7 +698,7 @@ fn the_active_tab_stays_visible() {
     assert!(active.col + active.width <= b.columns - 2);
 }
 
-pub(super) const LATE_STATE_CFG: &str = r#"
+pub(in crate::view) const LATE_STATE_CFG: &str = r#"
 [tools]
 builtins = false
 [[tools.category]]
@@ -828,7 +837,7 @@ fn a_root_tool_shows_its_capsule_over_the_band() {
 }
 
 /// The catalog index of the entry named `name`.
-pub(super) fn entry_named(l: &Launcher, name: &str) -> usize {
+pub(in crate::view) fn entry_named(l: &Launcher, name: &str) -> usize {
     l.tools().unwrap().catalog.entries.iter().position(|e| e.name == name).unwrap()
 }
 
@@ -836,7 +845,7 @@ pub(super) fn entry_named(l: &Launcher, name: &str) -> usize {
 
 /// The rendered row and cell of `text`'s first character, the first time the list (left of the
 /// card) or the tab strip shows it.
-pub(super) fn find(rows: &Boxed, text: &str) -> (usize, usize) {
+pub(in crate::view) fn find(rows: &Boxed, text: &str) -> (usize, usize) {
     list_text(rows)
         .iter()
         .enumerate()
@@ -845,7 +854,7 @@ pub(super) fn find(rows: &Boxed, text: &str) -> (usize, usize) {
 }
 
 /// The chips on rendered row `y`, left to right: (picked, the text over them).
-pub(super) fn chips_on(rows: &Boxed, y: usize) -> Vec<(bool, String)> {
+pub(in crate::view) fn chips_on(rows: &Boxed, y: usize) -> Vec<(bool, String)> {
     let mut chips: Vec<&Shape> = rows
         .shapes
         .iter()
@@ -1046,7 +1055,7 @@ fn the_panel_box_fits_a_small_output() {
 #[test]
 fn a_narrow_panel_keeps_today_s_width() {
     assert_eq!(tools_layout(232, 49, (40, 30)).columns, BOX_COLUMNS, "never narrower than today's box");
-    assert_eq!(super::tools_box(BOX_COLUMNS + 10, 40, (40, 30)).columns, BOX_COLUMNS, "a refit floors the same");
+    assert_eq!(crate::view::box_layout::tools_box(BOX_COLUMNS + 10, 40, (40, 30)).columns, BOX_COLUMNS, "a refit floors the same");
     assert_eq!(tools_layout(50, 49, (40, 30)).columns, 45, "a narrow output still caps at 90 %");
 }
 
@@ -1120,7 +1129,7 @@ fn the_super_x_capsules_need_room_in_the_search_field() {
 // --- the panel's cleanup ---
 
 /// Opens the tab that lists `name`, from All.
-pub(super) fn tab_with(l: &mut Launcher, name: &str) {
+pub(in crate::view) fn tab_with(l: &mut Launcher, name: &str) {
     let e = entry_named(l, name);
     l.key(Key::Tab);
     while !l.tools().unwrap().panel().unwrap().tools().any(|t| t == e) {
@@ -1163,7 +1172,7 @@ fn the_pinned_hint_shows_on_a_category_tab() {
 }
 
 /// The rows of the list pane that hold a section label.
-pub(super) fn label_rows(rows: &Boxed) -> Vec<usize> {
+pub(in crate::view) fn label_rows(rows: &Boxed) -> Vec<usize> {
     list_text(rows).iter().enumerate().filter(|(_, t)| t.trim_start().starts_with('●')).map(|(y, _)| y).collect()
 }
 
@@ -1244,7 +1253,7 @@ fn a_click_on_a_chip_maps_to_it() {
 use crate::tools::{Bind, Binds};
 
 /// Invented bindings in three groups: General, Windows, Desktops.
-pub(super) fn three_groups() -> Binds {
+pub(in crate::view) fn three_groups() -> Binds {
     let bind = |combo: &str, description: &str, command: &str, group: usize, file: usize| Bind {
         combo: combo.into(),
         description: description.into(),
@@ -1272,12 +1281,12 @@ pub(super) fn three_groups() -> Binds {
 }
 
 /// The panel's box at the Keybindings level on `binds`, opened from its built-in.
-pub(super) fn binds_panel(binds: Binds) -> (Launcher, BoxLayout) {
+pub(in crate::view) fn binds_panel(binds: Binds) -> (Launcher, BoxLayout) {
     binds_panel_on(binds, 232)
 }
 
 /// `binds_panel` on an output `columns` cells wide (49 rows).
-pub(super) fn binds_panel_on(binds: Binds, columns: u16) -> (Launcher, BoxLayout) {
+pub(in crate::view) fn binds_panel_on(binds: Binds, columns: u16) -> (Launcher, BoxLayout) {
     use crate::tools::{BUILTINS, Catalog, EntryKind};
     let config = LauncherConfig::from_text("").unwrap();
     let catalog = Catalog::build(&config.tools, &every_builtin(), &mut |_| {});
@@ -1440,7 +1449,7 @@ fn a_click_on_a_bind_tab_opens_it() {
 }
 
 /// The first rendered row showing `text`.
-pub(super) fn rows_with(rows: &Boxed, text: &str) -> usize {
+pub(in crate::view) fn rows_with(rows: &Boxed, text: &str) -> usize {
     rows.rows.iter().position(|r| r.text().contains(text)).unwrap_or_else(|| panic!("{text}: {}", snapshot(rows)))
 }
 

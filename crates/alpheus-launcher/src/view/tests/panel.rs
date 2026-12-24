@@ -2,13 +2,25 @@
 //! card's own rows, and a click on the row drawn under the pointer. The panel's pieces and
 //! text are `tests.rs`'.
 
-use super::frame_tests::{painted, painted_with};
-use super::sheet::{Field, Item, Look, Sheet, SheetRow, Tile, Trail};
-use super::tests::{
+use super::frame::{painted, painted_with};
+use super::render::{
     PINNED, capsules, card, every_builtin, launcher, panel_box, panel_box_under, panel_box_with, snapshot_with_shapes, tiles, typed,
 };
-use super::*;
+use crate::state::launcher::Launcher;
 use crate::tools::ITEM_GAP;
+use crate::view::box_layout::{BoxLayout, blank, launcher_layout, panel_room, tools_layout};
+use crate::view::click::{Click, hit};
+use crate::view::render::{render, snapshot};
+use crate::view::sheet::Sheet;
+use crate::view::sheet::field::Field;
+use crate::view::sheet::item::Item;
+use crate::view::sheet::look::Look;
+use crate::view::sheet::sheet_row::SheetRow;
+use crate::view::sheet::tile::Tile;
+use crate::view::sheet::trail::Trail;
+use crate::view::{fit, panel};
+use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width};
+use alpheus_bar::widgets::boxed::{Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list::EIGHTHS;
 use alpheus_common::theme::Roles;
 use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
@@ -16,7 +28,7 @@ use alpheus_surface::keys::Key;
 use std::borrow::Cow;
 
 /// Renders `l` in `b`, every row as wide as the box less its ring.
-pub(super) fn render_checked(l: &Launcher, b: &BoxLayout) -> Boxed {
+pub(in crate::view) fn render_checked(l: &Launcher, b: &BoxLayout) -> Boxed {
     let rows = render(l, b);
     for (i, r) in rows.rows.iter().enumerate() {
         assert_eq!(r.width(), b.columns - 2, "row {i} of {}", snapshot(&rows));
@@ -26,7 +38,7 @@ pub(super) fn render_checked(l: &Launcher, b: &BoxLayout) -> Boxed {
 
 /// `render_checked` with the overlay's rows written over the rows at their slots, as the text of
 /// the panel reads: its snapshots and text helpers see the card where it is drawn.
-pub(super) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
+pub(in crate::view) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
     let mut rows = render_checked(l, b);
     for (slot, line) in std::mem::take(&mut rows.overlay) {
         for (x, c) in line.cells().iter().enumerate().filter(|(_, c)| c.ch != ' ' || c.style != Style::NORMAL) {
@@ -42,7 +54,7 @@ pub(super) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
 
 /// An eighth every drawn row of the panel covers, whatever its nudge (-4 to 3): a test that clicks
 /// a cell of the panel presses it there.
-pub(super) const MID: u8 = 3;
+pub(in crate::view) const MID: u8 = 3;
 
 /// The row's top, in eighths of a row from the box's first row, as the painter places it.
 fn top8(rows: &Boxed, row: usize) -> i32 {
@@ -354,7 +366,9 @@ fn a_chip_is_hit_on_its_nudged_row() {
 /// `hit_cell`, name the tool: at scale 1 (odd pixel arithmetic) and 2, home and scrolled to its end.
 #[test]
 fn every_drawn_tool_is_hit_where_it_is_painted() {
-    use crate::view::{box_frame, hit_cell, layout_size};
+    use crate::view::box_layout::layout_size;
+    use crate::view::click::hit_cell;
+    use crate::view::render::box_frame;
     use alpheus_surface::paint::row_y;
     let (mut fonts, _) = alpheus_paint::fonts::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
     for scale in [1_i32, 2] {
@@ -467,7 +481,7 @@ fn pinned_and_recent_start_at_the_categories_label_column() {
 /// A card of `title` and one dim line, with a tile, drawn by `draw_card` in `rows` rows of a
 /// 60-column grid from row 1, its card across columns 10..50.
 fn drawn_card(look: Look, title: &str, rows: usize) -> (Vec<Grid>, Vec<Shape>) {
-    use super::sheet::Card;
+    use crate::view::sheet::card::Card;
     let card = Card {
         tile: Some(Tile { glyph: 'x', fallback: 'x', tint: Tint::Fg }),
         title: Cow::Owned(title.to_string()),
@@ -610,7 +624,7 @@ fn the_field_and_each_tab_have_a_ring() {
 /// ring pixel stands out of the surface beside it (>= 1.5), in Ink and the default theme at both scales.
 #[test]
 fn the_keybindings_field_and_tabs_have_a_ring() {
-    use super::tests::{binds_panel, three_groups};
+    use super::render::{binds_panel, three_groups};
     use alpheus_bar::widgets::boxed::ShapeKind;
     use alpheus_common::theme::contrast::ratio;
     use alpheus_common::theme::presets::preset;

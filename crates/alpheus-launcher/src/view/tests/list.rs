@@ -1,10 +1,12 @@
 //! The Tools mode's own list (`[tools] panel = false`, a level below the panel, Mod+Space's `/`
 //! jump), the one list the launcher's box still draws outside the command panel.
 
-use super::frame_tests::painted;
-use super::tests::tools_box;
-use super::tests::*;
-use super::*;
+use super::frame::painted;
+use super::render::tools_box;
+use super::render::*;
+use crate::matching::mode::Mode;
+use crate::view::box_layout::{launcher_layout, tools_layout};
+use crate::view::render::{box_frame, edge, render};
 use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 

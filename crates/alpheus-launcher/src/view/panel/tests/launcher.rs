@@ -1,15 +1,22 @@
 //! The launcher's modes drawn as the command panel, on anonymised fixtures.
 
-use super::*;
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
 use crate::state::activation::Activation;
 use crate::state::outcome::Outcome;
 use crate::tools::Clip;
-use crate::view::tests::{
+use crate::view::box_layout::{BoxLayout, launcher_layout};
+use crate::view::click::{Click, hit};
+use crate::view::glyph_check::GlyphCheck;
+use crate::view::icons::{PIN_ICON, SEARCH_ICON};
+use crate::view::panel::Launcher;
+use crate::view::panel::launcher::*;
+use crate::view::render::render_with;
+use crate::view::tests::render::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
-use crate::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON, fit, hit, launcher_layout, render_with};
+use crate::view::{fit, pane_lines};
+use alpheus_bar::layout::grid::{Style, text_width};
 use alpheus_bar::widgets::boxed::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_compositor::state::toplevel::Toplevel;
@@ -640,7 +647,7 @@ fn the_footer_names_what_enter_does_for_each_source_and_fits_the_narrowest_box()
 #[test]
 fn a_tool_row_in_all_has_its_tools_glyph_as_a_tile() {
     use crate::tools::{Catalog, Context};
-    use crate::view::tests::TOOLS_CFG;
+    use crate::view::tests::render::TOOLS_CFG;
     let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
     let tools = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
     let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);

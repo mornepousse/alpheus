@@ -12,12 +12,21 @@ use crate::matching::source::Source;
 use crate::prefix::{self, Prefix, search_url};
 use crate::state::launcher::Launcher;
 use crate::tools::{RowId, Trail as ToolTrail};
+use crate::view::box_layout::BoxLayout;
+use crate::view::click::Click;
+use crate::view::glyph_check::{AllDrawn, GlyphCheck};
+use crate::view::hints::Hint;
+use crate::view::icons::{CALC_ICON, COMMAND_ICON, PIN_ICON, SEARCH_ICON};
 use crate::view::rows::{calc_text, memory_text, more_lines, window_title};
-use crate::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
-use crate::view::{
-    AllDrawn, BoxLayout, CALC_ICON, CLIPBOARD_PLACEHOLDER, COMMAND_ICON, Click, GlyphCheck, Hint, PIN_ICON, PROCESSES_PLACEHOLDER,
-    SEARCH_ICON,
-};
+use crate::view::sheet::Sheet;
+use crate::view::sheet::card::Card;
+use crate::view::sheet::card_action::CardAction;
+use crate::view::sheet::field::Field;
+use crate::view::sheet::item::Item;
+use crate::view::sheet::look::Look;
+use crate::view::sheet::sheet_row::SheetRow;
+use crate::view::sheet::tile::Tile;
+use crate::view::sheet::trail::Trail;
 use alpheus_bar::layout::grid::{Hue, Style, Tint, text_width};
 use alpheus_bar::layout::icons;
 use alpheus_bar::widgets::boxed::Boxed;
@@ -54,6 +63,12 @@ const PROC_HINTS: [Hint; 3] = [(&["⏎"], "Quit"), (&["Ctrl", "⏎"], "Force kil
 /// A force kill asked: Enter again does it, any other key cancels.
 const PROC_ASK_HINTS: [Hint; 2] = [(&["⏎"], "Force kill"), (&["Any key"], "Cancel")];
 const CLOSE_HINTS: [Hint; 1] = [(&["Esc"], "Close")];
+/// The glyph of an app's or a window's tile when no loaded face has its own.
+const FALLBACK: char = icons::GENERIC;
+/// The history mode's empty input line (a bare `"` in All lists everything instead).
+const CLIPBOARD_PLACEHOLDER: &str = "type to filter the clipboard history";
+/// The kill list's empty input line.
+const PROCESSES_PLACEHOLDER: &str = "type to filter the processes";
 
 /// Whether the launcher's panel draws `l`: every mode but the Tools menu, which has its own sheet.
 pub(in crate::view) fn drawn(l: &Launcher) -> bool {
@@ -87,9 +102,6 @@ fn row_lines(l: &Launcher) -> usize {
 pub(in crate::view) fn page(l: &Launcher, b: &BoxLayout) -> usize {
     (pane_lines(b) / row_lines(l)).clamp(1, usize::from(l.config.rows).max(1))
 }
-
-/// The glyph of an app's or a window's tile when no loaded face has its own.
-const FALLBACK: char = icons::GENERIC;
 
 /// The hue of a source's tile, as the Tools menu's categories have theirs.
 fn tint(source: Source) -> Tint {
@@ -166,7 +178,7 @@ fn prefix_placeholder(l: &Launcher) -> String {
 }
 
 /// The footer's keys: what Enter does with the selected row, then the keys around it.
-fn hints(l: &Launcher) -> &'static [Hint] {
+pub(super) fn hints(l: &Launcher) -> &'static [Hint] {
     let tabs = l.has_modes();
     let copies = !l.config.copy.is_empty();
     let source = l.selected_hit().map(|h| h.source);
@@ -221,7 +233,7 @@ fn has_actions(l: &Launcher, app: usize) -> bool {
 
 /// What the empty list says: one line per mode, as the list view did; nothing under `--password`
 /// (there is no list to be empty).
-fn empty(l: &Launcher) -> &'static str {
+pub(super) fn empty(l: &Launcher) -> &'static str {
     if l.password {
         return "";
     }
@@ -560,6 +572,3 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
     // Nothing to say beyond the title: no card.
     Some(c).filter(|c| !c.lines.is_empty() || c.description.is_some() || !c.actions.is_empty())
 }
-
-#[cfg(test)]
-mod tests;
