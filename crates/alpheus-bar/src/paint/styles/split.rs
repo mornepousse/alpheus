@@ -12,7 +12,7 @@
 //!
 //! See: docs/features/themes.md ("Bar styles").
 
-use super::super::Background;
+use super::super::background::Background;
 use super::blocks::{CLEAR, fill_px, fitted_radius, opaque, round_corners};
 use super::floating::{FLOAT_RADIUS, pills_blocks, shadow};
 use crate::layout::grid::{Group, GroupKind};

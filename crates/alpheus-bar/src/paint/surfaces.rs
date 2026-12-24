@@ -10,7 +10,7 @@
 //! The silhouette is `floating::edges`' corner mask; a pass never paints outside it. Nothing here
 //! allocates: colours are computed per column or row.
 
-use super::Background;
+use super::background::Background;
 use super::styles::blocks::{CLEAR, Px, fill_px, fitted_radius, opaque, over};
 use super::styles::floating::{FLOAT_RADIUS, SHADOW_ALPHA};
 use alpheus_common::theme::settings::Surface;

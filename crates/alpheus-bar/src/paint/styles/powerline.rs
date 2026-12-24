@@ -8,7 +8,7 @@
 //!   `Grid::split`) point right, from the free cell after them; right-side blocks
 //!   point left, from the free cell before them.
 
-use super::super::Background;
+use super::super::background::Background;
 use super::blocks::{Px, block_fill, block_x, fill_px, opaque, over};
 use crate::layout::grid::{Group, GroupKind};
 use crate::paint::background::cell_edge;

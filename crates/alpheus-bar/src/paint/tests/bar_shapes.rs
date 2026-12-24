@@ -5,6 +5,8 @@
 
 use super::super::*;
 use crate::layout::grid::{Grid, Group, GroupKind, Hue, Style};
+use crate::paint::background::Background;
+use crate::paint::bar_geometry::{BarGeometry, opaque_rects};
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};

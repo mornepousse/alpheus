@@ -4,6 +4,7 @@
 
 use super::super::*;
 use super::support::*;
+use crate::paint::background::Background;
 use alpheus_common::theme::settings::ModuleColors;
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 

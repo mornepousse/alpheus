@@ -25,7 +25,7 @@
 //! Capsules, wells and chips draw a block for every group, clip the cell backgrounds to it as `islands`
 //! does, and round it with the islands radius. Every length is whole logical px. Nothing allocates.
 
-use super::Background;
+use super::background::Background;
 use super::styles::blocks::{
     MAX_INKS, OnBlock, Px, block_fill, block_x, fill_px, fitted_radius, in_state, island_radius, island_y, on_fill, opaque, over,
     round_block,

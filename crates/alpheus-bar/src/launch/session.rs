@@ -20,7 +20,7 @@ use alpheus_config::panels::quick_config::QuickConfig;
 pub const LOCK: char = '\u{f033e}';
 pub const LOGOUT: char = '\u{f0343}';
 pub const REBOOT: char = '\u{f0709}';
-pub use crate::layout::icons::POWER;
+use crate::layout::icons::POWER;
 
 /// A session entry, in the order the quick panel's buttons and the power menu's rows show them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

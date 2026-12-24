@@ -12,7 +12,7 @@
 //! - The edge is anti-aliased by the signed distance to the ellipse, as `arrow_coverage` does for
 //!   the arrow.
 
-use super::super::Background;
+use super::super::background::Background;
 use super::blocks::{Px, block_fill, block_x, fill_px, opaque, over};
 use super::powerline::{Point, base, joints};
 use crate::layout::grid::Group;

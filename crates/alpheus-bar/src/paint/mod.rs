@@ -21,9 +21,6 @@ use crate::layout::grid::{CONT, Hue};
 use crate::layout::grid::{Grid, Group, Tint};
 #[cfg(test)]
 use crate::layout::placement::{band_inset, band_top};
-pub use crate::paint::background::Background;
-pub use crate::paint::bar_geometry::{BarGeometry, opaque_rects};
-pub use crate::paint::rect::Rect;
 #[cfg(test)]
 use crate::widgets::boxed::{Boxed, Edge, Graph, Shape, ShapeKind};
 #[cfg(test)]

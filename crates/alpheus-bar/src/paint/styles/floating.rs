@@ -7,7 +7,7 @@
 //! - the shadow is black, its alpha falling from 0.35 to 0 downward, following the bar's rounded
 //!   silhouette horizontally.
 
-use super::super::Background;
+use super::super::background::Background;
 use super::blocks::{CLEAR, block_fill, block_x, fill_px, fitted_radius, island_radius, island_y, opaque, pills, round_block};
 use crate::layout::grid::Cell;
 use alpheus_common::theme::Roles;

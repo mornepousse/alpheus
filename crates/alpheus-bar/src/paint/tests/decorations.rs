@@ -5,6 +5,7 @@ use super::super::*;
 use super::bar_shapes::{COLUMNS, Painted, background, fonts, two_blocks};
 use crate::layout::grid::{Grid, Hue, Style, Tint};
 use crate::layout::placement::Placement;
+use crate::paint::background::Background;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;

@@ -6,7 +6,7 @@
 //! premultiplied pixel helpers the powerline and floating passes share. Every pixel written here
 //! is premultiplied ARGB8888 (wl_shm: B, G, R, A).
 
-use super::super::Background;
+use super::super::background::Background;
 use crate::layout::grid::{Group, Tint};
 use crate::paint::background::cell_edge;
 use alpheus_common::theme::contrast::ratio;
