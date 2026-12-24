@@ -2,7 +2,7 @@
 //!
 //! A move out of `lib.rs`, kept verbatim: that file is near its ceiling.
 
-pub(super) const USAGE: &str = "\
+pub(crate) const USAGE: &str = "\
 Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [--password] [--visible N]
                       | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery] | --popup <module> | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
                       | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup

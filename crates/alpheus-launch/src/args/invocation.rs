@@ -1,0 +1,81 @@
+//! `Invocation`, what one command line asks for, and the request it sends.
+
+use super::end_arg::EndArg;
+use alpheus_common::launcher_ipc::{
+    CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, PopupVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb,
+};
+use alpheus_common::local_time::wall_clock;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Invocation {
+    Toggle,
+    Close,
+    Dmenu { prompt: Option<String>, flags: DmenuFlags },
+    Dnd(DndVerb, Option<EndArg>),
+    ClearNotifications,
+    FailedRefresh,
+    Osd(OsdVerb),
+    Quick(QuickVerb),
+    Popup(PopupVerb),
+    Center(CenterAsk),
+    Calc,
+    Windows,
+    Timer(TimerVerb),
+    Notes,
+    Clipboard,
+    ClipboardClear,
+    Tools,
+    Binds,
+    Kill,
+    Power,
+    Shield(ShieldVerb),
+    Capture(CaptureVerb),
+    Wallpaper(WallpaperVerb),
+    Help,
+}
+
+/// The request an invocation sends, `now` being the Unix time (for `--until`). Only the
+/// invocations that carry one: Help and Dmenu are `run`'s own.
+pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
+    Ok(match i {
+        Invocation::Toggle => Request::Toggle,
+        Invocation::Close => Request::Close,
+        Invocation::Dnd(v, None) => Request::Dnd(v),
+        Invocation::Dnd(_, Some(EndArg::For(secs))) => Request::DndOn(DndEnd::For(secs)),
+        Invocation::Dnd(_, Some(EndArg::Until(h, m))) => {
+            let at = wall_clock::next_local(h, m, now).ok_or("no such local time")?;
+            Request::DndOn(DndEnd::Until(u64::try_from(at).map_err(|_| "no such local time")?))
+        }
+        Invocation::ClearNotifications => Request::ClearNotifications,
+        Invocation::FailedRefresh => Request::FailedRefresh,
+        Invocation::Osd(v) => Request::Osd(v),
+        Invocation::Quick(v) => Request::Quick(v),
+        Invocation::Popup(v) => Request::Popup(v),
+        Invocation::Center(ask) => Request::Center(ask),
+        Invocation::Calc => Request::Calc,
+        Invocation::Windows => Request::Windows,
+        Invocation::Timer(v) => Request::Timer(v),
+        Invocation::Notes => Request::Notes,
+        Invocation::Clipboard => Request::Clipboard,
+        Invocation::ClipboardClear => Request::ClipboardClear,
+        Invocation::Tools => Request::Tools,
+        Invocation::Binds => Request::Binds,
+        Invocation::Kill => Request::Kill,
+        Invocation::Power => Request::Power,
+        Invocation::Shield(v) => Request::Shield(v),
+        Invocation::Capture(v) => Request::Capture(v),
+        Invocation::Wallpaper(v) => Request::Wallpaper(v),
+        Invocation::Help | Invocation::Dmenu { .. } => return Err("not a plain request".into()),
+    })
+}
+
+pub(super) fn choose(slot: &mut Option<Invocation>, i: Invocation) -> Result<(), String> {
+    if slot.is_some() {
+        return Err(
+            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
+                .into(),
+        );
+    }
+    *slot = Some(i);
+    Ok(())
+}

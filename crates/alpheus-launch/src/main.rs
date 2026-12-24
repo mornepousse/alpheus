@@ -8,7 +8,7 @@ use alpheus_common::paths::runtime_dir;
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let code = alpheus_launch::run(
+    let code = alpheus_launch::client::run::run(
         &args,
         &socket_path(&runtime_dir()),
         &mut std::io::stdin().lock(),

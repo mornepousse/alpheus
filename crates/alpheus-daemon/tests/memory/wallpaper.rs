@@ -55,7 +55,7 @@ fn start_session(name: &str, sizes: &[(u32, u32)], files: &[(&str, &[u8])], wall
 fn next(sway: &Sway, d: &Daemon, n: usize) {
     let (mut out, mut err) = (Vec::new(), Vec::new());
     let args = [OsString::from("--wallpaper"), OsString::from("next")];
-    let code = alpheus_launch::run(&args, &socket_path(&sway.runtime), &mut std::io::empty(), &mut out, &mut err);
+    let code = alpheus_launch::client::run::run(&args, &socket_path(&sway.runtime), &mut std::io::empty(), &mut out, &mut err);
     assert_eq!(code, 0, "{:?}", d.log());
     assert!(d.wait_for_count("wallpaper: applied", n, DELAY), "{:?}", d.log());
 }

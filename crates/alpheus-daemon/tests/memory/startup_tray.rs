@@ -190,7 +190,7 @@ fn launcher_threads_back_to_baseline() {
 /// PSS and its value 1 s after cancel — printed, no assertion (the budgets
 /// above already cover growth and the 6 MB open margin on a realistic
 /// catalog; this is the worst-case dmenu size, reported for docs/measurements.md).
-/// The request itself goes through `alpheus_launch::exchange` on its own
+/// The request itself goes through `alpheus_launch::client::client_error::exchange` on its own
 /// thread, exactly as the shipped client would send it; a typed Escape
 /// cancels it, as a person would.
 #[test]
@@ -204,7 +204,7 @@ fn large_dmenu_pss_is_reported() {
     let socket = socket_path(&sway.runtime);
     let lines: Vec<String> = (0..100_000).map(|i| format!("entry-{i}")).collect();
     let menu = std::thread::spawn(move || {
-        alpheus_launch::exchange(&socket, &Request::Dmenu { prompt: None, lines, flags: DmenuFlags::default() })
+        alpheus_launch::client::client_error::exchange(&socket, &Request::Dmenu { prompt: None, lines, flags: DmenuFlags::default() })
     });
     assert!(d.wait_for("launcher shown on", DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_secs(1)); // ranked and drawn

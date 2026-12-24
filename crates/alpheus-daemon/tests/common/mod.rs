@@ -500,7 +500,8 @@ pub fn spawn_daemon_with(sway: &Sway, o: &DaemonOptions) -> Daemon {
 
 /// One request on the daemon's launcher socket (this test's runtime dir).
 pub fn launcher(sway: &Sway, request: &Request) -> Reply {
-    alpheus_launch::exchange(&socket_path(&sway.runtime), request).unwrap_or_else(|e| panic!("launcher {request:?}: {e:?}"))
+    alpheus_launch::client::client_error::exchange(&socket_path(&sway.runtime), request)
+        .unwrap_or_else(|e| panic!("launcher {request:?}: {e:?}"))
 }
 
 /// `wl-copy` serving `text` as the selection of THIS test's headless sway, and nowhere else: the

@@ -6,7 +6,8 @@ use alpheus_common::launcher_ipc::{
     DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, QuickVerb, Reply, Request, RequestDecoder, ShieldVerb, TimerVerb,
     encode_reply, socket_path,
 };
-use alpheus_launch::{CLIENT_REPLY_TIMEOUT, EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE, run};
+use alpheus_launch::client::run::run;
+use alpheus_launch::{CLIENT_REPLY_TIMEOUT, EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE};
 use std::ffi::OsString;
 use std::io::{ErrorKind, Read, Write};
 use std::net::Shutdown;

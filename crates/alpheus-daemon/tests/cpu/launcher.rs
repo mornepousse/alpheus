@@ -56,7 +56,7 @@ fn launcher_dmenu_2000_lines_cpu() {
     let sampler = common::cpu::Sampler::start(d.pid());
     let t0 = Instant::now();
     let menu = std::thread::spawn(move || {
-        alpheus_launch::exchange(&socket, &Request::Dmenu { prompt: None, lines, flags: DmenuFlags::default() })
+        alpheus_launch::client::client_error::exchange(&socket, &Request::Dmenu { prompt: None, lines, flags: DmenuFlags::default() })
     });
     let wait = d.wait_for_since("launcher shown on", t0, DELAY);
     assert!(wait.is_some(), "{:?}", d.log());

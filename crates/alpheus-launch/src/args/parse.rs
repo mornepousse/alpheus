@@ -1,22 +1,11 @@
 //! The command line into an `Invocation`: the modes and the options around them, checked together.
 
-use super::{EndArg, IGNORED, Invocation, choose, ignored, set_end, set_prompt, set_visible, timer_arg, utf8, verb_arg, verb_option};
+use super::end_arg::{EndArg, set_end};
+use super::invocation::{Invocation, choose};
+use super::options::{IGNORED, ignored, set_prompt, set_visible, utf8, verb_arg, verb_option};
+use super::timer::timer_arg;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, DmenuFlags, DndVerb, OsdVerb, PopupVerb, QuickVerb, center_word_ok};
 use std::ffi::OsString;
-
-/// No argument or --toggle → Toggle; --close; --dmenu [--prompt TEXT | --prompt=TEXT | -p TEXT]
-/// [--index] [--password] [--placeholder TEXT] [--width N] [--lines N]; -h/--help. The last three
-/// are fuzzel's, accepted (also as `--name=value`) and ignored: nothing of them is sent. A dmenu
-/// option without --dmenu, unknown options, two modes, a second prompt → Err(usage message).
-/// `args` excludes the program name.
-pub fn parse_args(args: &[OsString]) -> Result<Invocation, String> {
-    let mut parsed = Parsed::default();
-    let mut it = args.iter().peekable();
-    while let Some(arg) = it.next() {
-        parsed.take(utf8(arg)?, &mut it)?;
-    }
-    parsed.finish()
-}
 
 /// The arguments' iterator: `parse_args` walks a slice, and the optional words need a peek.
 type Words<'a> = std::iter::Peekable<std::slice::Iter<'a, OsString>>;
@@ -33,6 +22,20 @@ struct Parsed {
     end: Option<(&'static str, EndArg)>,
     /// `--preset` / `--tool`, as typed (the first one's flag and its word).
     then: Option<(&'static str, CenterThen)>,
+}
+
+/// No argument or --toggle → Toggle; --close; --dmenu [--prompt TEXT | --prompt=TEXT | -p TEXT]
+/// [--index] [--password] [--placeholder TEXT] [--width N] [--lines N]; -h/--help. The last three
+/// are fuzzel's, accepted (also as `--name=value`) and ignored: nothing of them is sent. A dmenu
+/// option without --dmenu, unknown options, two modes, a second prompt → Err(usage message).
+/// `args` excludes the program name.
+pub fn parse_args(args: &[OsString]) -> Result<Invocation, String> {
+    let mut parsed = Parsed::default();
+    let mut it = args.iter().peekable();
+    while let Some(arg) = it.next() {
+        parsed.take(utf8(arg)?, &mut it)?;
+    }
+    parsed.finish()
 }
 
 impl Parsed {

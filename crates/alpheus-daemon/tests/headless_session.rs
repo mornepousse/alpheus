@@ -76,7 +76,8 @@ use alpheus_common::displays::wire::{self, Snapshot};
 use alpheus_common::launcher_ipc::{CaptureVerb, DmenuFlags, OsdVerb, Reply, Request, SettingsVerb, encode_request, socket_path};
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::presets::preset;
-use alpheus_launch::{EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE, run};
+use alpheus_launch::client::run::run;
+use alpheus_launch::{EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE};
 use alpheus_quick::panel::quick::{BAR, BAR_START};
 use common::bluez::{FakeBluez, device_path};
 use common::displays::{displays, output, outputs_snapshot, snapshot_until};
@@ -334,7 +335,7 @@ fn wait_for_file(path: &Path, timeout: Duration) {
     }
 }
 
-/// alpheus-launch's whole program (alpheus_launch::run) in a thread, as a
+/// alpheus-launch's whole program (alpheus_launch::client::run::run) in a thread, as a
 /// script runs it: (exit code, stdout, stderr).
 fn script(sway: &Sway, args: &[&str], stdin: &str) -> thread::JoinHandle<(i32, String, String)> {
     let socket = socket_path(&sway.runtime);
