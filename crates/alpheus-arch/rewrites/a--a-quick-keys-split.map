@@ -1,0 +1,5 @@
+# The quick panel's pointer handling left `keys.rs` for `pointer.rs` (2026-12-25): the no-panic and the
+# secret guards name the new file beside `keys.rs`.
+[crates/alpheus-daemon/tests/guardrails_quick_panic.rs crates/alpheus-daemon/tests/guardrails_secret.rs]
+"alpheus-quick/panel/quick/keys.rs", => "alpheus-quick/panel/quick/keys.rs", "alpheus-quick/panel/quick/pointer.rs",
+[]
