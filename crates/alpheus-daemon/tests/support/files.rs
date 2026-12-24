@@ -262,21 +262,57 @@ pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
 /// The focus timer's production files that hold no panicking call (`the_timer_has_no_panicking_path`):
 /// the pure half in `alpheus-timer`, the glue in the daemon.
 #[allow(dead_code)]
-pub const TIMER_NO_PANIC: [&str; 9] = [
+pub const TIMER_NO_PANIC: [&str; 34] = [
     "alpheus-timer/lib.rs",
-    "alpheus-timer/model/mod.rs",
+    "alpheus-timer/focus/mod.rs",
+    "alpheus-timer/focus/change.rs",
+    "alpheus-timer/focus/chip.rs",
+    "alpheus-timer/focus/end.rs",
+    "alpheus-timer/focus/lengths.rs",
+    "alpheus-timer/focus/phase.rs",
+    "alpheus-timer/focus/run.rs",
+    "alpheus-timer/focus/saved.rs",
+    "alpheus-timer/focus/text.rs",
+    "alpheus-timer/focus/timer.rs",
     "features/timer/mod.rs",
     "features/timer/app/mod.rs",
     "features/timer/app/state.rs",
-    "alpheus-timer/model/steps.rs",
-    "alpheus-timer/model/popup/mod.rs",
-    "alpheus-timer/model/shutdown/mod.rs",
-    "alpheus-timer/model/lockscreen/mod.rs",
+    "alpheus-timer/steps/mod.rs",
+    "alpheus-timer/steps/deadline.rs",
+    "alpheus-timer/steps/dropped.rs",
+    "alpheus-timer/steps/due.rs",
+    "alpheus-timer/steps/effects.rs",
+    "alpheus-timer/steps/hold.rs",
+    "alpheus-timer/steps/lines.rs",
+    "alpheus-timer/steps/load_ctx.rs",
+    "alpheus-timer/steps/loaded.rs",
+    "alpheus-timer/steps/power_off.rs",
+    "alpheus-timer/popup/mod.rs",
+    "alpheus-timer/popup/item.rs",
+    "alpheus-timer/popup/minutes.rs",
+    "alpheus-timer/popup/timer_action.rs",
+    "alpheus-timer/popup/timer_popup.rs",
+    "alpheus-timer/poweroff/mod.rs",
+    "alpheus-timer/poweroff/lockscreen.rs",
+    "alpheus-timer/poweroff/shutdown.rs",
+    "alpheus-timer/poweroff/shutdown_choice.rs",
+    "alpheus-timer/poweroff/shutdown_step.rs",
 ];
 
-/// The timer's steps that `the_shutdown_is_wired_through_one_path` reads beside the glue.
+/// The timer's steps that `the_shutdown_is_wired_through_one_path` reads beside the glue: every file cut from
+/// `steps.rs`.
 #[allow(dead_code)]
-pub const TIMER_STEPS: [&str; 1] = ["alpheus-timer/model/steps.rs"];
+pub const TIMER_STEPS: [&str; 9] = [
+    "alpheus-timer/steps/deadline.rs",
+    "alpheus-timer/steps/dropped.rs",
+    "alpheus-timer/steps/due.rs",
+    "alpheus-timer/steps/effects.rs",
+    "alpheus-timer/steps/hold.rs",
+    "alpheus-timer/steps/lines.rs",
+    "alpheus-timer/steps/load_ctx.rs",
+    "alpheus-timer/steps/loaded.rs",
+    "alpheus-timer/steps/power_off.rs",
+];
 
 /// The notification server's production files that hold no panicking call
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the

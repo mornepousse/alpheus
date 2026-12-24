@@ -156,7 +156,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         // control-center window's; this crate's executor wrapper only forwards it.
         if code.contains("spawn_watched_free(") {
             assert!(
-                ["alpheus-timer/model/steps.rs", "features/center/run.rs", "alpheus-base/nonblocking.rs"].contains(&name.as_str()),
+                ["alpheus-timer/steps/power_off.rs", "features/center/run.rs", "alpheus-base/nonblocking.rs"].contains(&name.as_str()),
                 "a free watched child in {name}"
             );
         }

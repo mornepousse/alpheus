@@ -3062,7 +3062,7 @@ fn the_shutdown_is_wired_through_one_path() {
     let watch = function_body(&app, "fn shutdown_watch(");
     assert!(watch.contains("Interest::READ") && !watch.contains(".wait_exit("), "a pidfd on the loop, never a wait: {watch}");
     // What the lookup reads is a process's name, the user's business: it logs nothing.
-    let lock = production_code_without_comments(&text_of("alpheus-timer/model/lockscreen/mod.rs"));
+    let lock = production_code_without_comments(&text_of("alpheus-timer/poweroff/lockscreen.rs"));
     for p in ["log(", "log::write", "println!", "dbg!"] {
         assert!(!lock.contains(p), "{p} in the lock lookup: it logs nothing");
     }
