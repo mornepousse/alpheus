@@ -4,6 +4,15 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `center_control/` (2026-12-24): the role's `mod.rs` is a list; the token and its paths, the request, the server, the busy
+# lock and the sender have a file each.
+[]
+center_control::dir( => center_control::token::dir(
+center_control::socket_path( => center_control::token::socket_path(
+center_control::busy_path( => center_control::token::busy_path(
+center_control::token_ok( => center_control::token::token_ok(
+center_control::is_busy( => center_control::busy::is_busy(
+center_control::send( => center_control::send::send(
 # `radios/` (2026-12-24): `quick_argv.rs` joins the readers whose rows it builds the commands of; the rfkill reader's
 # `Airplane` has its own file.
 [crates/alpheus-daemon/tests/]
