@@ -82,7 +82,7 @@ outright read the comments too — and fails on a forbidden pattern.
    (`crates/alpheus-sources-dbus/src/wire/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
    acting connection, `crates/alpheus-sources-dbus/src/bluetooth/bt_act/mod.rs`.
    **Architecture invariant:** the `dbus` crate is named only in the files of `DBUS_FILES` (the
-   system bus's four in `crates/alpheus-sources-dbus/src/wire/dbusrs_bus/`, `bt_act/mod.rs`, `crates/alpheus-sources-dbus/src/battery/charge/act/mod.rs` and four files of `session_bus/`) and the system
+   system bus's four in `crates/alpheus-sources-dbus/src/wire/dbusrs_bus/`, `bt_act/mod.rs`, `crates/alpheus-sources-dbus/src/battery/charge/act/mod.rs` and the session bus's in `crates/alpheus-session-bus/src/wire/`, `crates/alpheus-session-bus/src/codec/` and `crates/alpheus-session-bus/src/tray/watcher.rs`) and the system
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
@@ -423,7 +423,7 @@ callbacks (an output, a capability): they have no chain to replace.
 
 #### One session bus owner, one notification service
 
-- `SessionConn` (`session_bus/conn.rs`; `session_bus::bus::SessionBus` is the wire type it wraps)
+- `SessionConn` (`crates/alpheus-session-bus/src/conn/session_conn.rs`; `wire::session_bus::SessionBus` is the wire type it wraps)
   owns the session connection, whether or not the tray module is on: opened once, at the first
   client that needs it (`startup/bus/`, `open_bus`), never reconnected. Media, notifications,
   portal and failed units are clients; the tray is a client too (`router::Tray` holds no
@@ -633,12 +633,12 @@ checked". Their figures only go down.
 | [Control center](features/control-center.md) (its terminal window) | `crates/alpheus-settings/src/center/` | `features/center/` |
 | [Displays](features/displays.md) | `crates/alpheus-displays/src/` | `features/displays/` |
 | Do not disturb | `crates/alpheus-notify/src/dnd.rs` | `features/dnd/` |
-| [Failed units](features/failed.md) | `crates/alpheus-notify/src/failed/`, `crates/alpheus-sources-dbus/src/machine/units.rs`, `crates/alpheus-session-bus/src/session_bus/user_units/` | `features/failed/` |
+| [Failed units](features/failed.md) | `crates/alpheus-notify/src/failed/`, `crates/alpheus-sources-dbus/src/machine/units.rs`, `crates/alpheus-session-bus/src/follow/user_units.rs` | `features/failed/` |
 | [Hooks](features/hooks.md) | none: whole in the daemon | `features/hooks/` |
 | [Launcher](features/launcher.md) | `crates/alpheus-launcher/src/`, `crates/alpheus-launcher-kit/src/` | `features/launcher/`, `features/processes/` |
-| [Media](features/media.md) | `crates/alpheus-status/src/media/`, `crates/alpheus-session-bus/src/session_bus/mpris/` | `features/media/` |
+| [Media](features/media.md) | `crates/alpheus-status/src/media/`, `crates/alpheus-session-bus/src/follow/mpris/` | `features/media/` |
 | [Notes](features/notes.md) | `crates/alpheus-notes/src/pad/` | `features/notes/` |
-| [Notifications](features/notifications.md) | `crates/alpheus-notify/src/notify/`, `crates/alpheus-session-bus/src/session_bus/notifications/` | `features/notify/` |
+| [Notifications](features/notifications.md) | `crates/alpheus-notify/src/notify/`, `crates/alpheus-session-bus/src/notify/` | `features/notify/` |
 | [On-screen display](features/osd.md) | `crates/alpheus-status/src/osd/` | `features/osd/` |
 | [Portal](features/network.md) | `crates/alpheus-notify/src/portal/` | `features/portal/` |
 | [Power menu](features/power.md) | `crates/alpheus-popups/src/power/`, `crates/alpheus-sources-dbus/src/machine/power.rs` | `features/power/` |
@@ -649,7 +649,7 @@ checked". Their figures only go down.
 | [Shield](features/shield.md) | `crates/alpheus-shield/src/shield/` | `features/shield/` |
 | [Timer](features/timer.md) | `crates/alpheus-timer/src/model/` | `features/timer/` |
 | [Tools menu](features/tools-menu.md) | `crates/alpheus-launcher/src/tools/` | `features/tools/` |
-| [Tray](features/tray.md) | `crates/alpheus-session-bus/src/session_bus/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
+| [Tray](features/tray.md) | `crates/alpheus-session-bus/src/tray/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
 | [Wallpaper](features/wallpaper.md) | none: whole in the daemon | `features/wallpaper/` |
 
 ### Inside the root's folders
@@ -679,7 +679,7 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
   - `startup/bus/` is the daemon's side of the session bus: `BusApp` is the `bus` field of `App`,
     and `bus_output` tells the features what the connection delivered, in the order of `BUS_ORDER`
     (`startup/bus/order.rs`). The connection is `SessionConn`
-    (`crates/alpheus-session-bus/src/session_bus/conn.rs`), the one owner ("One session bus owner,
+    (`crates/alpheus-session-bus/src/conn/session_conn.rs`), the one owner ("One session bus owner,
     one notification service").
 - **`wayland/`** is `App` and the Wayland handlers (`wayland/mod.rs`). `wayland/surfaces.rs` places,
   drops and draws one bar surface per output; `wayland/surface_id.rs` is the one lookup that says

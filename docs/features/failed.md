@@ -78,7 +78,7 @@ The counts come from two places, joined in one total.
   count: it only tells the loop that the system count was read.
 - **The user manager's count** is read on the loop, as one more client of the session bus (the
   one connection the tray, the portal, media or notifications already opened, else one it
-  opens). `crates/alpheus-session-bus/src/session_bus/user_units/mod.rs` holds `UserUnits`, which asks for the owner's name, reads the property,
+  opens). `crates/alpheus-session-bus/src/follow/user_units.rs` holds `UserUnits`, which asks for the owner's name, reads the property,
   subscribes if wanted, and follows `NameOwnerChanged` and `PropertiesChanged`.
 - `features/failed/mod.rs` is the pure part: `total` (the sum), `Notice` (when the notice goes), `incoming`
   (the notification), `notice_wanted`.
@@ -89,7 +89,7 @@ The counts come from two places, joined in one total.
 `failed_after_bar` (`startup/route/outs.rs`), which reads the user count again; the answer comes back to `failed_user`, which
 tells the hooks, applies `Msg::UserUnits` to the bar and calls `failed_deliver(false)`, which asks `Notice::deliver` and posts the bubble it answers (`startup/route/outs.rs`).
 
-The tests are next to the files: `features/failed/tests.rs` (the model), `crates/alpheus-session-bus/src/session_bus/user_units/tests.rs` (the user
+The tests are next to the files: `features/failed/tests.rs` (the model), `crates/alpheus-session-bus/src/follow/tests/user_units.rs` (the user
 manager's count against a fake outbox), `tests/failed_private_bus.rs` (a private bus) and the
 `failed_*` tests of `tests/headless_session/failed_units.rs`.
 
@@ -97,10 +97,10 @@ manager's count against a fake outbox), `tests/failed_private_bus.rs` (a private
 
 - `the_user_manager_is_asked_for_one_property_and_subscribed_to` (`tests/guardrails.rs`): the
   only systemd call on the session bus is `Subscribe`; the count is one `Get` of one property,
-  never a `GetAll`; `crates/alpheus-session-bus/src/session_bus/user_units/mod.rs` names no dbus type and logs fixed words only.
+  never a `GetAll`; `crates/alpheus-session-bus/src/follow/user_units.rs` names no dbus type and logs fixed words only.
 - `no_acting_systemd1_method_in_the_daemon`: nothing under `crates/alpheus-sources-dbus/src/` or `features/` names a method that
   starts, stops, resets or changes anything of systemd's.
-- `the_tray_spawns_no_thread`: `crates/alpheus-session-bus/src/session_bus/user_units/mod.rs` starts no thread, process or command.
+- `the_tray_spawns_no_thread`: `crates/alpheus-session-bus/src/follow/user_units.rs` starts no thread, process or command.
 - No timer and no polling: the system count rides the D-Bus thread's own wait, the user count the
   session link's own descriptor (`at_rest_no_wakeups_with_failed_units`).
 - The reasons are in [decisions.md](../decisions.md): "A source that is down is not a state", "The

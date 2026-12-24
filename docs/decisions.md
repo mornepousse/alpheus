@@ -659,7 +659,7 @@ Date: 2026-10-09 · Source: test `each_pill_is_described_for_the_log`; `describe
 Pressing an icon asks for its menu, but nothing is drawn until the menu's first layout is back, and
 if it takes more than 2 s nothing is drawn at all. A half-built menu is never shown.
 
-Date: 2026-10-05 · Source: test `no_answer_within_2_s_closes` (`menu_session/tests.rs`); headless `a_menu_answering_after_2_s_is_not_shown` and `a_silent_menu_never_opens_and_leaves_nothing_pending`
+Date: 2026-10-05 · Source: test `no_answer_within_2_s_closes` (`crates/alpheus-session-bus/src/tray/tests/menu_session.rs`); headless `a_menu_answering_after_2_s_is_not_shown` and `a_silent_menu_never_opens_and_leaves_nothing_pending`
 
 ### A tray menu opens with its first entry selected
 
@@ -1726,7 +1726,7 @@ applications register again on their own. The watcher and host are written in-ho
 protocol is small and the crates evaluated block on every call, always fetch icon pixmaps and have no
 host-only fallback.
 
-Date: 2026-10-05 · Source: tests `request_name_only_ever_asks_the_watcher_name_without_replacing` (`session_bus/bus/tests.rs`), `nothing_is_served_while_another_watcher_owns_the_name` and `the_watcher_answers_what_clients_check` (`session_bus/watcher.rs`)
+Date: 2026-10-05 · Source: tests `request_name_only_ever_asks_the_watcher_name_without_replacing` (`crates/alpheus-session-bus/src/wire/tests/session_bus.rs`), `nothing_is_served_while_another_watcher_owns_the_name` and `the_watcher_answers_what_clients_check` (`crates/alpheus-session-bus/src/tray/tests/watcher.rs`)
 
 ### The tray asks one property at a time, never icon pixmaps, with a 2 s timeout
 
@@ -1736,7 +1736,7 @@ never `GetAll` (which would carry the icon pixmaps, hundreds of KB for Steam or 
 is optional and allowed to fail, and a failed one is not asked again until a signal names it. The icons
 are glyphs, so the pixmaps are never requested.
 
-Date: 2026-10-05 · Source: tests `each_property_is_one_get_never_getall` and `failed_properties_are_not_asked_again_until_a_signal_names_them` (`session_bus/host/tests.rs`), `tooltip_title_without_decoding_pixmaps` (`session_bus/codec/tests.rs`)
+Date: 2026-10-05 · Source: tests `each_property_is_one_get_never_getall` and `failed_properties_are_not_asked_again_until_a_signal_names_them` (`crates/alpheus-session-bus/src/tray/items/tests/host.rs`), `tooltip_title_without_decoding_pixmaps` (`crates/alpheus-session-bus/src/codec/tests/decoding.rs`)
 
 ### The clipboard history is off by default, kept in memory, and wiped when removed
 
@@ -2914,7 +2914,7 @@ by tag it gets a new entry under a fresh id, and a `CloseNotification` on them i
 warning's click also checks, before the click is applied, that the id is the shell's own notice, so a
 peer's entry never cancels the power off, and a peer's repeat never merges into one of the shell's.
 
-Date: 2026-12-17 · Source: tests in `session_bus/notifications/tests.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`crates/alpheus-notify/src/notify/tests/mod.rs`)
+Date: 2026-12-17 · Source: tests in `crates/alpheus-session-bus/src/notify/tests/notifications.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`crates/alpheus-notify/src/notify/tests/mod.rs`)
 
 ### A window's class never stands for its app
 
@@ -3009,7 +3009,7 @@ Date: 2026-12-22 · Source: `shell/host/tests.rs` (every sequence of up to four 
 
 ### One session bus, one fan-out
 
-`SessionConn` (`session_bus/conn.rs`) owns the one session-bus connection and every client on it (the tray's watcher, host and menu, the portal's follower, the media module, the notifications server, the failed-units count); `startup/bus/` opens it at the first client that needs it, with or without the tray module, and never reconnects it. One `bus_output` fans out what it delivers, in the order of `BUS_ORDER` (`startup/bus/order.rs`, test `bus_order_is_the_documented_order`). The old `Tray` and `SessionLink` each owned a connection and a fan-out (`tray_output`, `link_output`).
+`SessionConn` (`crates/alpheus-session-bus/src/conn/session_conn.rs`) owns the one session-bus connection and every client on it (the tray's watcher, host and menu, the portal's follower, the media module, the notifications server, the failed-units count); `startup/bus/` opens it at the first client that needs it, with or without the tray module, and never reconnects it. One `bus_output` fans out what it delivers, in the order of `BUS_ORDER` (`startup/bus/order.rs`, test `bus_order_is_the_documented_order`). The old `Tray` and `SessionLink` each owned a connection and a fan-out (`tray_output`, `link_output`).
 
 Behaviour changes of batch N1, each deliberate. A closed bus is handled first, as the link's fan-out did, not after the portal's mode as the tray's did: it drops the connection, so every later step (the icons, the menu, the refreshes) sees the final state; the only visible difference is the order of two log lines when a mode change and a close arrive in one batch. The log lines keep their words ("on the tray's session bus" when the tray module carries the connection, "on the bar's session bus" otherwise; the portal says nothing of a close the tray carried), because the headless suite reads them. The link's clients are now started like the tray's: their first calls are flushed and what the flush drained is routed at once, not left for the next read. A signal reaches the notifications server, then the media module, then the failed-units count (the tray's order; the link's put the count before the media, and the two claim disjoint signals). One timer and one deferred-idle claim serve the whole bus, where the tray and the link had one each. With the tray module on and its bus unavailable, nobody gets a bus, as before; with it off, the first client opens it, as before.
 

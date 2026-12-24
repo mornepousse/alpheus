@@ -70,17 +70,17 @@ defaults, as for every other table. `[clock] calendar` and `week_numbers` belong
 
 The tray is on a second D-Bus connection, to the **session** bus, non-blocking, whose file
 descriptor is a source of the bar's own event loop. It adds no thread. The pieces are in
-`crates/alpheus-session-bus/src/session_bus/` (`bus.rs`: the connection, the typed calls and their
-2 s timeouts; `codec/mod.rs`: replies and signals read in place, with bounds (`codec/signal.rs` the signals, `codec/menu.rs` the menu tree); `watcher.rs`: the
-`org.kde.StatusNotifierWatcher` object; `host.rs`: the items; `menu_session/mod.rs`: one menu's
-dbusmenu session; `router.rs`: `Tray`, which owns them all). This page is about the two files that
+`crates/alpheus-session-bus/src/` (`wire/`: the connection, the typed calls and their
+2 s timeouts; `codec/`: replies and signals read in place, with bounds (`codec/signal.rs` the signals, `codec/menu/` the menu tree); `tray/watcher.rs`: the
+`org.kde.StatusNotifierWatcher` object; `tray/items/`: the items and their host; `tray/menu_session.rs`: one menu's
+dbusmenu session; `tray/router.rs`: `Tray`, which owns them all). This page is about the two files that
 connect that to the bar, in `crates/alpheus-daemon/src/features/tray/`:
 
 - `bridge/mod.rs`: the tray's steps of the session bus's fan-out (the icons redrawn through
   `Msg::Tray`, a menu closed, asked for or changed; `bus_output` in `startup/bus/` runs them in
   the order of `BUS_ORDER`); `tray_sync` runs after every tray callback (the bus's idle callbacks
   and timer, and one frame callback); `tray_gesture_at` sends a click or wheel step to the item
-  under the pointer. The tray is a client of the one session connection (`session_bus/conn.rs`),
+  under the pointer. The tray is a client of the one session connection (`crates/alpheus-session-bus/src/conn/session_conn.rs`),
   which also carries the media, notification, portal and failed-units clients.
 - `menu_app/mod.rs`: `menu_requested` asks for a menu, `menu_layout_changed` opens its popup on the
   first layout and patches it afterwards, `menu_action` carries out what the user did, and
@@ -106,10 +106,10 @@ the match rule of the menu's session.
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `tray/` and `session_bus/` start no thread, process or command.
+- `the_tray_spawns_no_thread`: `tray/` and `crates/alpheus-session-bus/src/` start no thread, process or command.
 - `tray_d_bus_is_confined_and_allowlisted`: `dbus_crossroads` (no longer a dependency: the
-  watcher dispatches by hand) is used nowhere but `session_bus/watcher.rs`, every call under
-  `session_bus/` is built in `session_bus/bus/mod.rs` from a typed `Call`, the
+  watcher dispatches by hand) is used nowhere but `crates/alpheus-session-bus/src/tray/watcher.rs`, every call of
+  `crates/alpheus-session-bus/src/` is built in `crates/alpheus-session-bus/src/wire/messages.rs` from a typed `Call`, the
   list `TrayMethod::ALL` is pinned member by member, some tokens are forbidden (blocking calls,
   `REPLACE_EXISTING`, `ALLOW_REPLACEMENT`, libdbus's own session lookup), and `RequestName` asks for
   exactly two names: the watcher's, with `DO_NOT_QUEUE`, and the notification server's, with flags 0.
