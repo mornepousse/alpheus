@@ -308,6 +308,7 @@ fn the_tools_logs_are_fixed_words() {
             "alpheus-launcher/tools/read/job_event.rs",
             "alpheus-launcher/tools/read/spawn.rs",
             "features/tools/app/mod.rs",
+            "features/tools/app/reader.rs",
             "features/tools/join.rs",
         ],
     ) {

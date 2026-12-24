@@ -242,6 +242,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/tools/app/binds_disk.rs",
     "features/tools/app/commands.rs",
     "features/tools/app/context.rs",
+    "features/tools/app/reader.rs",
     "features/tools/app/scheduler.rs",
     "alpheus-quick/panel/more.rs",
     "features/quick/app/mod.rs",
