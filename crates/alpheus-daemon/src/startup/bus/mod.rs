@@ -33,6 +33,25 @@ use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, Post
 use std::path::PathBuf;
 use std::time::Instant;
 
+/// The session bus as `App` holds it: the connection, its timer and its bookkeeping.
+pub(crate) struct BusApp {
+    /// None before the first client opens it, after a failed attempt, and once the bus closed
+    /// (never reconnected).
+    conn: Option<SessionConn>,
+    /// Armed only while one of the connection's calls is pending (2 s); never at rest.
+    timer: DeadlineTimer,
+    /// `open_bus` already ran, successfully or not: never a second connection nor a second attempt.
+    tried: bool,
+    /// An idle callback is queued to route what a void call's flush drained (`take_deferred`).
+    deferred_queued: bool,
+    /// An idle callback is queued to route what waits in the bus's `ready` with no fd event to
+    /// announce it: answers a flush drained, or that the settle rounds left after a burst.
+    ready_queued: bool,
+    /// The door a notice goes through, and the one sync of a pass: with the connection whose server
+    /// it runs on.
+    notify: NotifyService,
+}
+
 /// A failure line of `open_bus`: the appearance's says the mode falls back to dark; the media
 /// module simply is not there.
 fn open_failed(who: BusUser, what: &str) -> String {
@@ -55,25 +74,6 @@ fn no_session_bus(e: &(dyn std::error::Error + 'static)) -> String {
 /// than `no_session_bus`, and a line of its own, so the log says which of the two failed.
 fn watch_fd_failed(e: &(dyn std::error::Error + 'static)) -> String {
     format!("connected, but could not watch the session bus's fd ({})", alpheus_base::log::error_word(e))
-}
-
-/// The session bus as `App` holds it: the connection, its timer and its bookkeeping.
-pub(crate) struct BusApp {
-    /// None before the first client opens it, after a failed attempt, and once the bus closed
-    /// (never reconnected).
-    conn: Option<SessionConn>,
-    /// Armed only while one of the connection's calls is pending (2 s); never at rest.
-    timer: DeadlineTimer,
-    /// `open_bus` already ran, successfully or not: never a second connection nor a second attempt.
-    tried: bool,
-    /// An idle callback is queued to route what a void call's flush drained (`take_deferred`).
-    deferred_queued: bool,
-    /// An idle callback is queued to route what waits in the bus's `ready` with no fd event to
-    /// announce it: answers a flush drained, or that the settle rounds left after a burst.
-    ready_queued: bool,
-    /// The door a notice goes through, and the one sync of a pass: with the connection whose server
-    /// it runs on.
-    notify: NotifyService,
 }
 
 impl BusApp {

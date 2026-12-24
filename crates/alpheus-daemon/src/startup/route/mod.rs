@@ -12,6 +12,7 @@ use super::*;
 use crate::features::battery::Out;
 use crate::features::notify::{NoticeOwner, Posting, serving};
 use crate::shell::guard::guarded;
+use crate::startup::windows_feed::note_compositor_message;
 use alpheus_notify::notify::CloseReason;
 use alpheus_notify::portal::{Order as PortalOrder, bubble};
 use std::time::Instant;

@@ -113,7 +113,7 @@ Target; no feature is fully one yet.
 
 ### Mail
 
-The `Mail` enum in `startup/mod.rs`: what the other threads send the event loop through one channel (a
+The `Mail` enum in `startup/mail.rs`: what the other threads send the event loop through one channel (a
 bar message, a finished launcher scan, a Shield result, ...). Each message is handled on the loop's
 thread.
 

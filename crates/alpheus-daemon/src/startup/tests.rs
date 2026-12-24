@@ -1,5 +1,6 @@
 use super::feed::messages;
 use super::*;
+use crate::startup::windows_feed::{WindowsFeed, note_compositor_message};
 use alpheus_common::backends::Volume;
 use alpheus_compositor::state::example::example;
 use alpheus_config::{bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_kind::OsdKind};

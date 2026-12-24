@@ -12,7 +12,7 @@ use crate::features::quick::Out as QuickOut;
 use crate::features::shield::{Out as ShieldOut, ShieldApp, Step};
 use crate::shell::guard::guarded;
 use crate::shell::popup::popup_body::PopupBody;
-use crate::startup::Mail;
+use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_shield::shield::{ERR_NOT_CONFIGURED, Edge, Job, ShieldMail, spawn_job};
 use std::time::Instant;

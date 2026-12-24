@@ -19,7 +19,7 @@
 
 use crate::features::notify::verb as notify_verb;
 use crate::features::tools;
-use crate::startup::Mail;
+use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::log::write as log;

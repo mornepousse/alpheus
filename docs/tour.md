@@ -91,7 +91,7 @@ That closure is built in `startup/mod.rs`, in `start_sources` (the call to
 `SystemState` into all eight `Msg` values (network, Bluetooth, battery, power profile, Wi-Fi,
 Bluetooth detail, VPN, failed units), `Msg::Battery(s.battery)` among them, plus the uplink's when
 it was read, and sends each as `Mail::Bar(msg)` on the
-calloop channel (`Mail` is defined in `startup/mod.rs`). Each receiver keeps only what differs from its
+calloop channel (`Mail` is defined in `startup/mail.rs`). Each receiver keeps only what differs from its
 last value (`set_if_changed`), so the seven others change nothing here. Sending on that channel is
 what wakes the event loop; this is the only wake-up the whole chain costs.
 
@@ -217,7 +217,7 @@ woke, and `0` is the number of wake-ups until the next event.
 | decode | `dbusrs_bus::messages::signal`, `signal.rs`: `Signal::domain`, `relevant` | names only, an allowlist |
 | read | `session/connected.rs`: `read`, `crates/alpheus-sources-dbus/src/battery/upower.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
 | dedupe | `session/connected.rs`: `publish_if_changed` | nothing published if equal |
-| to the loop | `startup/feed.rs`: `messages`; `startup/mod.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
+| to the loop | `startup/feed.rs`: `messages`; `startup/mail.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup/mod.rs`: `insert_core_sources`; `startup/route/mod.rs`: `App::on_bar_message`, `FEED_ORDER` | hooks, alerts, then the bar |
 | hooks | `features/hooks/app.rs`: `HooksApp::on_message`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
 | alerts | `features/battery/app.rs`: `BatteryApp::on_reading`; `crates/alpheus-status/src/battery/battery_alerts.rs`: `BatteryAlerts::feed` | one per threshold, an `Out::Notice` the root posts |

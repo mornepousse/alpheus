@@ -660,8 +660,8 @@ each crate's `AGENTS.md` names the files to read first and the tests that guard 
 
 - **`startup/`** assembles the daemon and owns the loop ([Entry points](#entry-points)). It is glue
   because it names the calloop loop and `App`.
-  - `startup/mod.rs` holds `Mail`, the one channel the other threads send the loop, and
-    `insert_core_sources`, whose callback matches each variant: `Mail::Bar` goes to
+  - `startup/mail.rs` holds `Mail`, the one channel the other threads send the loop, and
+    `startup/mod.rs` holds `insert_core_sources`, whose callback matches each variant: `Mail::Bar` goes to
     `App::on_bar_message`; the launcher's scan, the Tools reader, Shield's worker, the capture and
     wallpaper threads each reach their own feature; `Mail::Stop`, from the `guard` thread, ends the
     loop. The panic hook is installed before any thread starts

@@ -1,7 +1,7 @@
 //! The open launcher's scan, as mail: how the deliveries start and where each one lands.
 
 use super::{catalog_is_current, entries_are_current, takes_scan_deliveries};
-use crate::startup::Mail;
+use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_launcher::files::preview::job::Job;

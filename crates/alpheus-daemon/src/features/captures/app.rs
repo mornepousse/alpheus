@@ -12,7 +12,7 @@ use super::screencopy::{CaptureDone, CaptureError, PendingFrame, transform_of};
 use super::select_app::{focused_output, guarded};
 use crate::features::captures::capture_mail::CaptureMail;
 use crate::features::notify::Posting;
-use crate::startup::Mail;
+use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_base::sys::clock::LocalTime;

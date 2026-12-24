@@ -56,9 +56,6 @@ use alpheus_config::wallpaper::WallpaperConfig;
 use alpheus_config::{
     bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_config::OsdConfig,
 };
-use alpheus_launcher::tools::{Counts, StateJob};
-use alpheus_launcher_kit::scan::Catalog;
-use alpheus_launcher_kit::sources::Entries;
 use alpheus_paint::fonts::Fonts;
 use alpheus_sources::resources::reader;
 use alpheus_sources::resources::reader::roots::Roots;
@@ -88,56 +85,54 @@ static FINISHED: AtomicBool = AtomicBool::new(false);
 /// Grace period left for the loop to exit on its own after a signal.
 const GRACE: Duration = Duration::from_secs(1);
 
-/// Mail received by the loop from the other threads. One is moved once per event: the bar's
-/// messages (the sound state with the open panel's headset among them) outweigh the rest.
-#[allow(clippy::large_enum_variant)]
-pub enum Mail {
-    Bar(Msg),
-    /// A finished scan: adopted by the open launcher if `generation` is its own, OR if it has no
-    /// catalog of its own yet — a reopen racing a still-running scan
-    /// (`scan::catalog_is_current`); otherwise it is a stale scan, from a launcher already closed
-    /// or already fed, and is ignored. The generation alone is not the rule: it decides the common
-    /// case only.
-    Catalog {
-        generation: u64,
-        catalog: Catalog,
-    },
-    /// A finished source run, the same open's second delivery: adopted under the catalog's rule on an app launcher only.
-    Entries {
-        generation: u64,
-        entries: Entries,
-    },
-    Files(u64, Vec<alpheus_launcher_kit::files::RecentFile>), // the recent files: `host::launcher_files`
-    Preview(alpheus_launcher::files::preview::loaded::Loaded), // Quick Look's loader: `host::launcher_scan_mail`
-    /// One entry's `state`, read for the open Tools menu: adopted by the open
-    /// launcher with this generation only.
-    ToolState {
-        generation: u64,
-        entry: usize,
-        state: Option<bool>,
-    },
-    /// The states read is over: the entries it did not read (a waiting choices read stopped it), and
-    /// the reader's slot is free.
-    ToolStatesDone {
-        generation: u64,
-        unread: Vec<StateJob>,
-        counts: Counts,
-    },
-    /// A `choices_cmd`'s lines: adopted only by the open launcher whose generation and `token` match;
-    /// the reader's slot is free either way.
-    ToolChoices {
-        generation: u64,
-        token: u64,
-        entry: usize,
-        lines: Vec<String>,
-        failed: bool,
-    },
-    /// A Shield worker's report.
-    Shield(alpheus_shield::shield::ShieldMail),
-    /// A capture's frame, or the worker's ending.
-    Capture(crate::features::captures::CaptureMail),
-    Wallpaper(crate::features::wallpaper::app::WallpaperMail),
-    Stop,
+/// glibc's default mmap threshold, set explicitly so that it never moves (`limit_malloc_arenas`).
+#[cfg(target_env = "gnu")]
+const MMAP_THRESHOLD: libc::c_int = 128 * 1024;
+
+/// How `run` ended: the exit code, or the daemon starting itself again (`stop::exec_self`, from `main`,
+/// once everything `run` held is dropped).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ending {
+    Exit(i32),
+    Restart,
+}
+
+/// bar.toml and the theme, read once at start-up.
+struct Loaded {
+    config: BarConfig,
+    theme_settings: ThemeSettings,
+    roles: Roles,
+    theme_warnings: Vec<String>,
+    /// launcher.toml's `[wallpaper]`, applied once the loop exists.
+    wallpaper: WallpaperConfig,
+    /// The saved settings, already laid over `config`.
+    settings: crate::features::settings::SettingsApp,
+    /// bar.toml's own warning, for its bubble.
+    bar_warning: Option<String>,
+}
+
+/// What the configuration asks for, derived once before the config moves into the bar.
+struct Plan {
+    seconds: bool,
+    want: Wanted,
+    scope: Scope,
+    privacy: bool,
+    /// The compositor source reads the keyboard layout and mode.
+    keyboard: bool,
+    camera_roots: (PathBuf, PathBuf),
+    resources_config: ResourcesConfig,
+}
+
+/// The daemon's live parts after `build_app`. The field order is the drop order (the loop's handle,
+/// the loop, the queue handle, the connection, the sender, the app last); `shut_down` drops `state`
+/// explicitly first, before the final flush.
+struct Core {
+    handle: LoopHandle<'static, App>,
+    event_loop: EventLoop<'static, App>,
+    qh: QueueHandle<App>,
+    conn: Connection,
+    tx: channel::Sender<Mail>,
+    state: App,
 }
 
 /// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept for the
@@ -217,14 +212,6 @@ fn end_of_session(e: &(dyn std::error::Error + 'static)) -> bool {
         current = error.source();
     }
     false
-}
-
-/// How `run` ended: the exit code, or the daemon starting itself again (`stop::exec_self`, from `main`,
-/// once everything `run` held is dropped).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Ending {
-    Exit(i32),
-    Restart,
 }
 
 pub fn run() -> Ending {
@@ -316,24 +303,6 @@ fn limit_malloc_arenas() {
     }
 }
 
-/// glibc's default mmap threshold, set explicitly so that it never moves (`limit_malloc_arenas`).
-#[cfg(target_env = "gnu")]
-const MMAP_THRESHOLD: libc::c_int = 128 * 1024;
-
-/// bar.toml and the theme, read once at start-up.
-struct Loaded {
-    config: BarConfig,
-    theme_settings: ThemeSettings,
-    roles: Roles,
-    theme_warnings: Vec<String>,
-    /// launcher.toml's `[wallpaper]`, applied once the loop exists.
-    wallpaper: WallpaperConfig,
-    /// The saved settings, already laid over `config`.
-    settings: crate::features::settings::SettingsApp,
-    /// bar.toml's own warning, for its bubble.
-    bar_warning: Option<String>,
-}
-
 /// Reads bar.toml, the saved settings over it, and the theme (warnings logged, the theme line too).
 fn load_settings() -> Loaded {
     let config_dir = paths::config_dir();
@@ -352,18 +321,6 @@ fn load_settings() -> Loaded {
     Loaded { config, theme_settings, roles, theme_warnings, wallpaper, settings, bar_warning }
 }
 
-/// What the configuration asks for, derived once before the config moves into the bar.
-struct Plan {
-    seconds: bool,
-    want: Wanted,
-    scope: Scope,
-    privacy: bool,
-    /// The compositor source reads the keyboard layout and mode.
-    keyboard: bool,
-    camera_roots: (PathBuf, PathBuf),
-    resources_config: ResourcesConfig,
-}
-
 impl Plan {
     fn of(config: &BarConfig) -> Plan {
         Plan {
@@ -376,18 +333,6 @@ impl Plan {
             resources_config: config.resources.clone(),
         }
     }
-}
-
-/// The daemon's live parts after `build_app`. The field order is the drop order (the loop's handle,
-/// the loop, the queue handle, the connection, the sender, the app last); `shut_down` drops `state`
-/// explicitly first, before the final flush.
-struct Core {
-    handle: LoopHandle<'static, App>,
-    event_loop: EventLoop<'static, App>,
-    qh: QueueHandle<App>,
-    conn: Connection,
-    tx: channel::Sender<Mail>,
-    state: App,
 }
 
 /// Fonts, the Wayland connection, the app and its event loop, with the mail channel's two ends
@@ -740,15 +685,19 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
 
 pub(crate) mod bus;
 mod feed;
+pub mod mail;
 pub(crate) mod route;
 mod shield;
 mod stop;
 pub use stop::exec_self;
 use stop::{exit_code, shut_down, shutdown_grace};
 mod wanted;
+pub mod windows_feed;
 pub use feed::*;
+use mail::Mail;
 pub(crate) use shield::resolve_shield;
 pub use wanted::*;
+use windows_feed::after_dispatch_windows;
 #[cfg(test)]
 mod feed_tests;
 #[cfg(test)]

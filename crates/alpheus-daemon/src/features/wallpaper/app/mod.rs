@@ -19,7 +19,7 @@ use super::job::view::{View, refresh_wanted, sizes_to_paint, stranded};
 use super::surface::{Backdrop, Frame};
 use crate::features::wallpaper::app::choice::{DirChange, Start, dir_change, home, next_choice, start_choice, startable_name};
 use crate::features::wallpaper::app::thread::run_thread;
-use crate::startup::Mail;
+use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::files::images::resolve_dir;

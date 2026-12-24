@@ -35,7 +35,7 @@ use crate::shell::overlay::CloseReason;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;
-use crate::startup::Mail;
+use crate::startup::mail::Mail;
 use alpheus_bar::input::actions::bound::Bound;
 use alpheus_bar::input::actions::{self, Action};
 use alpheus_bar::input::button::{self, Button};
@@ -730,7 +730,7 @@ impl crate::startup::DeferredRedraw for App {
     }
 }
 
-impl crate::startup::WindowsFeed for App {
+impl crate::startup::windows_feed::WindowsFeed for App {
     fn windows_dirty_mut(&mut self) -> &mut bool {
         &mut self.windows_dirty
     }
