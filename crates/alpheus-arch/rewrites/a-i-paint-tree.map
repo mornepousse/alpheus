@@ -1,0 +1,14 @@
+# The paint crate's tree by role (2026-12-24): alpheus-paint keeps `fonts.rs` (`Fonts`), `memory.rs` and `pixels.rs` beside
+# `lib.rs`; what the fonts are made of went to `glyphs/` (`shaped_glyph.rs`, `inventory.rs`, `blend.rs`), the frame to
+# `border/` (`frame.rs`, `ink.rs`, `frame_ink.rs`), the masks to `masks/` (`corner_mask.rs`, `mask_cache.rs`), and the
+# overlay's module file became a list over `cells.rs`, `redraw.rs`, `repeat.rs`, `scrim.rs` and `scrim_fill.rs`. Pure moves
+# and cuts: a test's body changed only where it names a path. No re-export keeps an old path: a caller names the file that
+# owns the item.
+# This file's name sorts before `a-j-launcher-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-h-…`).
+alpheus_paint::fonts::directory_inventory => alpheus_paint::glyphs::inventory::directory_inventory
+alpheus_paint::frame::CHIP_INSET => alpheus_paint::border::frame::CHIP_INSET
+# The guard on the one keyboard binding reads the call as it is now spelled, through the file that owns it.
+[crates/alpheus-daemon/tests/guardrails.rs]
+overlay::keyboard_with_repeat => overlay::repeat::keyboard_with_repeat
+[]
