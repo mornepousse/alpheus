@@ -1,4 +1,6 @@
+use super::request::{body_of, night_body};
 use super::*;
+use alpheus_common::wire::night::NightBody;
 use alpheus_config::commands::place::Place;
 
 fn plan() -> NightPlan {

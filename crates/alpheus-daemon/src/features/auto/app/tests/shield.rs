@@ -2,20 +2,24 @@
 //! messages arrive in the order the daemon sees them (the uplink, then the flag's edge, then the
 //! command's report).
 
-use super::*;
+use crate::features::auto::app::{Ask, AutoApp, Ctx, carry_out};
 use crate::features::shield::Step;
 use crate::features::shield::app::ShieldApp;
 use crate::startup::route::ask_shield;
+use alpheus_bar::state::msg::Msg;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::temp_path::TempPath;
+use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::commands::shield_config::ShieldConfig;
+use alpheus_shield::auto::order::Order;
 use alpheus_shield::shield::run::run_job;
 use alpheus_shield::shield::run::shield_mail::ShieldMail;
 use alpheus_shield::shield::state::edge::Edge;
 use alpheus_shield::shield::state::finish::Finish;
 use alpheus_shield::shield::state::flag::read_flag;
 use alpheus_sources_dbus::nm::uplink::Uplink;
+use std::time::Instant;
 
 const UNTRUSTED: Uplink = Uplink::Wifi { id: 7, trusted: false };
 const TRUSTED: Uplink = Uplink::Wifi { id: 8, trusted: true };

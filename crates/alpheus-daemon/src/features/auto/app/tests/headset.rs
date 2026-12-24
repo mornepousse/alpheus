@@ -1,8 +1,10 @@
 //! The glue of smart audio: a sound message and real players (an `Mpris` over a fake outbox) through
 //! the machine, `carry_out` and the player control, as `auto_feed` and `map_auto` do.
 
-use super::*;
+use crate::features::auto::app::{Ask, AutoApp, Ctx, carry_out, hear};
+use alpheus_bar::state::msg::Msg;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::modules::media_config::MediaConfig;
 use alpheus_session_bus::codec::reply::Reply;
 use alpheus_session_bus::codec::signal::Signal;
@@ -10,9 +12,13 @@ use alpheus_session_bus::follow::mpris::Mpris;
 use alpheus_session_bus::wire::call::Call;
 use alpheus_session_bus::wire::call::call_id::CallId;
 use alpheus_session_bus::wire::messages::testing::FakeOutbox;
+use alpheus_shield::auto::headset::HeadsetPause;
+use alpheus_sources::session::players::Players;
 use alpheus_sources::sound::device_name::DeviceName;
 use alpheus_sources::sound::sound_state::SoundState;
+use alpheus_vocab::vocab::Control;
 use std::time::Duration;
+use std::time::Instant;
 
 const HEADSET: &str = "bluez_output.00_11_22_33_44_55.1";
 

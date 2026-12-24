@@ -24,7 +24,8 @@ use alpheus_vocab::vocab::{Incoming, Urgency};
 use std::time::Instant;
 
 mod night;
-pub(crate) use night::{auto_changed, night_request, night_row_now, night_tick, night_toggle_now};
+pub(crate) use night::request::{night_request, night_row_now};
+pub(crate) use night::{auto_changed, night_tick, night_toggle_now};
 
 /// What the machines read besides the message, read by the glue so that a machine never touches a file.
 #[derive(Debug, Default)]
@@ -154,6 +155,16 @@ impl AutoApp {
     }
 }
 
+/// What `carry_out` leaves to the root, in the order of the orders (`map_auto` delivers each): a
+/// bubble to give, a Shield switch to ask (its answer goes back to `AutoApp::shield_started`), a
+/// player's control to send.
+#[derive(Debug)]
+pub(crate) enum Ask {
+    Bubble(Incoming),
+    Shield(bool),
+    Player { unique: String, control: Control },
+}
+
 /// The context for `m`: the backlight is read for the profile message that judges a battery reading,
 /// and only when the reading can matter (`PowerSaver::wants_brightness`).
 pub(crate) fn ctx_for(auto: &AutoApp, config: &BarConfig, m: &Msg) -> Ctx {
@@ -214,16 +225,6 @@ impl AutoApp {
             Err(_) => self.shield_refused(),
         }
     }
-}
-
-/// What `carry_out` leaves to the root, in the order of the orders (`map_auto` delivers each): a
-/// bubble to give, a Shield switch to ask (its answer goes back to `AutoApp::shield_started`), a
-/// player's control to send.
-#[derive(Debug)]
-pub(crate) enum Ask {
-    Bubble(Incoming),
-    Shield(bool),
-    Player { unique: String, control: Control },
 }
 
 /// Spawns the commands of `orders` and returns what it leaves to the root: the bubbles to give, the
@@ -294,9 +295,5 @@ fn bubble(summary: String, body: String) -> Incoming {
     }
 }
 
-#[cfg(test)]
-mod headset_tests;
-#[cfg(test)]
-mod shield_tests;
 #[cfg(test)]
 mod tests;

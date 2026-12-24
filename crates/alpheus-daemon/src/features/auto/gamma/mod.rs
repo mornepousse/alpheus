@@ -8,18 +8,19 @@
 //! manager without the key; keep an unbounded list of outputs; name an output's make or model.
 //! See: docs/decisions.md ("Night light writes gamma, from one file"), docs/features/auto.md
 
-use super::night::{DAY_KELVIN, ramp_entry, whitepoint};
+mod ramp;
+
+use super::night::DAY_KELVIN;
 use crate::wayland::{App, Binder};
 use alpheus_base::log::write as log;
+use ramp::ramp_file;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
 use smithay_client_toolkit::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols_wlr::gamma_control::v1::client::{
     zwlr_gamma_control_manager_v1::ZwlrGammaControlManagerV1,
     zwlr_gamma_control_v1::{self, ZwlrGammaControlV1},
 };
-use std::fs::File;
-use std::io::{Seek, Write};
-use std::os::fd::{AsFd, FromRawFd};
+use std::os::fd::AsFd;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, Ordering};
 
@@ -216,30 +217,6 @@ impl Gamma {
             l.control.destroy();
         }
     }
-}
-
-/// The tables of `kelvin` in a memfd, read from its start (`MFD_CLOEXEC`: no child inherits it).
-fn ramp_file(size: u32, kelvin: u16) -> std::io::Result<File> {
-    // SAFETY: a plain syscall with a NUL-terminated name; the descriptor is checked and owned below.
-    let fd = unsafe { libc::memfd_create(c"alpheus-gamma".as_ptr(), libc::MFD_CLOEXEC) };
-    if fd < 0 {
-        return Err(std::io::Error::last_os_error());
-    }
-    // SAFETY: `fd` is a fresh descriptor nothing else owns.
-    let mut file = unsafe { File::from_raw_fd(fd) };
-    // One channel at a time through a stack buffer: no table of the whole ramp in memory.
-    let mut buf = [0_u8; 512];
-    for channel in whitepoint(kelvin) {
-        for first in (0..size).step_by(buf.len() / 2) {
-            let n = (size - first).min(buf.len() as u32 / 2);
-            for (k, out) in buf.as_chunks_mut::<2>().0.iter_mut().take(n as usize).enumerate() {
-                out.copy_from_slice(&ramp_entry(first + k as u32, size, channel).to_ne_bytes());
-            }
-            file.write_all(&buf[..n as usize * 2])?;
-        }
-    }
-    file.rewind()?;
-    Ok(file)
 }
 
 /// Is there at least one control, and has every one carried a `failed`? An output that refuses its

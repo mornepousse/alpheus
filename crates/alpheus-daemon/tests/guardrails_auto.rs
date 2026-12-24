@@ -221,7 +221,7 @@ fn the_gamma_global_is_bound_only_with_the_key() {
 fn the_night_light_has_no_timer_and_a_failed_control_refreshes_the_panel() {
     let files = source_files();
     let code = |name: &str| production_code_without_comments(&files.iter().find(|(p, _)| p == name).unwrap_or_else(|| panic!("{name}")).1);
-    let night = code("features/auto/app/night/mod.rs");
+    let night = code("features/auto/app/night/mod.rs") + &code("features/auto/app/night/request.rs");
     for token in ["Timer", "calloop", "loop_handle"] {
         assert!(!night.contains(token), "`{token}`: the light rides the clock's tick");
     }

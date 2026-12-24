@@ -1,13 +1,16 @@
-use super::*;
+use crate::features::auto::app::{Ask, AutoApp, Ctx, carry_out, ctx_for};
 use crate::startup::messages;
+use alpheus_bar::state::msg::Msg;
 use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
+use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources::resources::sample::Sample;
 use alpheus_sources_dbus::nm::uplink::Uplink;
 use alpheus_sources_dbus::session::system_state::SystemState;
+use alpheus_vocab::vocab::Incoming;
 use alpheus_vocab::vocab::NotifyView;
 use alpheus_vocab::vocab::{Battery, Charge, PowerState};
 

@@ -4,6 +4,19 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/auto/: the three test files of `app/` are `app/tests/` (`app.rs`, `headset.rs`, `shield.rs`); the night light's
+# row, body and verb left `app/night/mod.rs` for `app/night/request.rs`, the ramp's writer left `gamma/mod.rs` for
+# `gamma/ramp.rs` (both folders keep their tests as children: they read private fields). The no-timer guard reads both
+# night files; for the older pairs scoped to the test files' old paths, a pair gives the base text back directly.
+[crates/alpheus-daemon/tests/guardrails_auto.rs]
+let night = code("features/auto/app/night/mod.rs"); => let night = code("features/auto/app/night/mod.rs") + &code("features/auto/app/night/request.rs");
+[crates/alpheus-daemon/src/features/auto/app/tests/shield.rs]
+alpheus_shield::auto::ShieldAuto => alpheus_config::commands::shield_auto::ShieldAuto
+[crates/alpheus-daemon/src/features/auto/app/tests/app.rs]
+alpheus_notify::notify::NotifyView => alpheus_vocab::vocab::NotifyView
+[crates/alpheus-daemon/src/features/auto/app/tests/headset.rs]
+alpheus_status::media::Value => alpheus_sources::session::value::Value
+[]
 # features/displays/: `app/` and `wlr/` each held one module and its tests; they are `app.rs` and `wlr.rs`, their tests
 # `tests/app.rs` and `tests/wlr.rs`.
 features/displays/app/mod.rs => features/displays/app.rs
