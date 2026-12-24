@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::files::tests::rank::file;
-use crate::matching::Mode;
+use crate::matching::mode::Mode;
 use crate::view::tests::{NOW, assert_no_raw_hostile_characters, draw_in, snapshot_with_shapes, tool_text};
 use crate::view::{BoxLayout, fit, launcher_layout};
 use alpheus_base::clock::LocalTime;
@@ -140,7 +140,7 @@ fn the_folder_line_takes_the_room_there_is() {
 #[test]
 fn the_card_equals_the_action_list() {
     use crate::files::action_row::row_actions;
-    use crate::matching::Source;
+    use crate::matching::source::Source;
     let mut gone = file("/home/user/gone.txt", false);
     gone.missing = true;
     let (mut l, _) = files_box(vec![file("/home/user/a.txt", false), file("/home/user/Projects", true), gone]);

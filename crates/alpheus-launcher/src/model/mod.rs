@@ -4,7 +4,13 @@
 
 use crate::files::preview::preview_content::PreviewContent;
 use crate::files::preview::preview_state::PreviewState;
-use crate::matching::{Hit, Mode, Query, Ranker, Source, ToolHitRow, group_by_category, group_choices, holds_every_word};
+use crate::matching::hit::Hit;
+use crate::matching::mode::Mode;
+use crate::matching::query::Query;
+use crate::matching::ranker::Ranker;
+use crate::matching::source::Source;
+use crate::matching::tool_groups::{group_by_category, holds_every_word};
+use crate::matching::tool_hit_row::{ToolHitRow, group_choices};
 use crate::prefix::{self, Prefix, search_url};
 use crate::tools::{Binds, RECENT_MAX, group_hits, recent_entries};
 use crate::tools::{Catalog as ToolsCatalog, Clip};

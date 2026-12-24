@@ -1,7 +1,8 @@
 //! The time `Ranker::rank_symbols` takes for one keystroke over every table, Nerd included. It sits
 //! here and not in `tests/cpu/` because the daemon is a binary, so only a unit test reaches the ranker.
 
-use super::*;
+use crate::matching::ranker::Ranker;
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 /// The X230t runs the daemon about three times slower than pc-simu (`tests/common/cpu.rs`).

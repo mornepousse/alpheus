@@ -4,7 +4,7 @@
 //! See: docs/features/tools-menu.md ("The command panel").
 
 use super::{BoxLayout, draw_label, geometry};
-use crate::matching::Source;
+use crate::matching::source::Source;
 use crate::model::Launcher;
 use crate::tools::{Action, Label, Panel, PanelRow, Tab, actions};
 use crate::tools::{Choices, Entry, EntryKind, FOLDER};

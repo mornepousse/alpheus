@@ -1,8 +1,16 @@
-use super::*;
-use crate::matching::Ranker;
+use crate::matching::hit::Hit;
+use crate::matching::ranker::Ranker;
+use crate::matching::source::Source;
+use crate::matching::symbol_rank::{Tier, prefix_tier, rank, starts_a_word, words};
 use alpheus_launcher_kit::symbols;
+use alpheus_launcher_kit::symbols::line::{self};
 use alpheus_launcher_kit::symbols::lookup::line;
+use alpheus_launcher_kit::symbols::row::Row;
+use alpheus_launcher_kit::symbols::set::Set;
+use alpheus_launcher_kit::symbols::table::Table;
 use nucleo_matcher::Config;
+use nucleo_matcher::Matcher;
+use std::collections::HashMap;
 
 const EMOJI_EN: &str = "😂\tface with tears of joy\tlol|laugh|tears\t\tt\n🍭\tlollipop\tcandy|sweet\t\t\n🪷\tlotus leaf\tplant\t\t\n";
 const EMOJI_FR: &str = "😂\t\t\t\n🍭\t\t\t\n🪷\t\t\t\n";
@@ -250,6 +258,3 @@ fn a_small_limit_shows_the_head_of_the_whole_ranking() {
         }
     }
 }
-
-/// The alias test of the Nerd table, which needs the ranker: it reads the table as its own tests do.
-mod nerd_alias;

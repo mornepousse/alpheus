@@ -2,7 +2,9 @@
 //! kept by the tier of its best language (name prefix, then keywords prefix) and, only when no row
 //! reached a tier, by a fuzzy match. Pure: tables in, hits out, nothing can panic.
 
-use crate::matching::{Hit, SCORE_BUCKET, Source};
+use crate::matching::hit::Hit;
+use crate::matching::ranker::SCORE_BUCKET;
+use crate::matching::source::Source;
 use alpheus_launcher_kit::symbols::fold;
 use alpheus_launcher_kit::symbols::line::{self, Line};
 use alpheus_launcher_kit::symbols::row::Row;
@@ -13,11 +15,6 @@ use nucleo_matcher::{Matcher, Utf32Str};
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
-/// The words of a text: its runs of letters and digits.
-pub(super) fn words(text: &str) -> impl Iterator<Item = &str> {
-    text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty())
-}
-
 /// How a row matched: the order of the list (`Fuzzy` is last).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Tier {
@@ -26,10 +23,31 @@ pub(super) enum Tier {
     Fuzzy,
 }
 
+/// A row that matched, in one language, before it is sorted.
+struct Found {
+    tier: Tier,
+    /// The bytes of the name that matched: of two equal matches the shorter name is the tighter.
+    len: usize,
+    hit: Hit,
+}
+
+/// What a keystroke walks with: the folded needle's pattern and the matcher's buffer.
+struct Scan<'a> {
+    matcher: &'a mut Matcher,
+    pattern: Pattern,
+    words: Vec<&'a str>,
+    buf: Vec<char>,
+}
+
+/// The words of a text: its runs of letters and digits.
+pub(super) fn words(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty())
+}
+
 /// Whether a word of `text` starts with `n`: `n` occurs in `text` right after a character that is
 /// not a letter or a digit (or at its start). The same answer as walking the words, but a
 /// substring search skips most of a line without splitting it. An empty `n` is a prefix of any word.
-fn starts_a_word(text: &str, n: &str) -> bool {
+pub(super) fn starts_a_word(text: &str, n: &str) -> bool {
     let Some(first) = n.chars().next() else { return words(text).next().is_some() };
     let mut from = 0;
     while let Some(i) = text[from..].find(n) {
@@ -53,22 +71,6 @@ pub(super) fn prefix_tier(needle: &[&str], name: &str, keywords: &str) -> Option
     } else {
         None
     }
-}
-
-/// A row that matched, in one language, before it is sorted.
-struct Found {
-    tier: Tier,
-    /// The bytes of the name that matched: of two equal matches the shorter name is the tighter.
-    len: usize,
-    hit: Hit,
-}
-
-/// What a keystroke walks with: the folded needle's pattern and the matcher's buffer.
-struct Scan<'a> {
-    matcher: &'a mut Matcher,
-    pattern: Pattern,
-    words: Vec<&'a str>,
-    buf: Vec<char>,
 }
 
 impl Scan<'_> {
@@ -228,6 +230,3 @@ fn recents(tables: &[Table], limit: usize, frecency: &HashMap<&str, u32>) -> Vec
     hits.truncate(limit);
     hits
 }
-
-#[cfg(test)]
-mod tests;

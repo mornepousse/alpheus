@@ -5,7 +5,7 @@
 
 use crate::files::action_row::{ActionRow, row_actions};
 use crate::files::preview::preview_content::PreviewContent;
-use crate::matching::Source;
+use crate::matching::source::Source;
 use crate::model::{ActionList, Launcher, Recall};
 use crate::view::BoxLayout;
 use crate::view::Hint;

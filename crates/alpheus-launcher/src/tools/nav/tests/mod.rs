@@ -1,5 +1,6 @@
 use super::*;
-use crate::matching::{Mode, Source};
+use crate::matching::mode::Mode;
+use crate::matching::source::Source;
 use crate::model::{Activation, Launcher, Outcome};
 use crate::tools::catalog::{Catalog, Context};
 use alpheus_config::launcher::launcher_config::LauncherConfig;

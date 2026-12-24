@@ -6,7 +6,9 @@
 
 use super::{ITEM_SEPARATOR, files, hit_sheet, pane_lines, render_sheet};
 use crate::files::action_row::row_actions;
-use crate::matching::{Mode, Source, command_path, exec_program};
+use crate::matching::mode::Mode;
+use crate::matching::program::{command_path, exec_program};
+use crate::matching::source::Source;
 use crate::model::Launcher;
 use crate::prefix::{self, Prefix, search_url};
 use crate::tools::{RowId, Trail as ToolTrail};

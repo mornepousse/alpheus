@@ -16,7 +16,8 @@ mod sway;
 
 use super::nav::{RowId, ToolRow};
 use super::panel::{Label, PanelRow};
-use crate::matching::{Hit, Source};
+use crate::matching::hit::Hit;
+use crate::matching::source::Source;
 use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};

@@ -1,6 +1,8 @@
 //! Ranking the recent files: the Files mode's list.
 
-use crate::matching::{Hit, MAX_RESULTS, Ranker, Source};
+use crate::matching::hit::Hit;
+use crate::matching::ranker::{MAX_RESULTS, Ranker};
+use crate::matching::source::Source;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use nucleo_matcher::pattern::{CaseMatching, Normalization, Pattern};
 

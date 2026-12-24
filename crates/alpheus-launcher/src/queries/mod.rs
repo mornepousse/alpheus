@@ -14,7 +14,8 @@
 //!
 //! See: docs/features/launcher.md, docs/decisions.md ("The query history is opt-in").
 
-use crate::matching::{Mode, Source};
+use crate::matching::mode::Mode;
+use crate::matching::source::Source;
 use crate::model::{Activation, Origin};
 use alpheus_base::state_file::{PrivateRead, read_private, write_private};
 use std::io;

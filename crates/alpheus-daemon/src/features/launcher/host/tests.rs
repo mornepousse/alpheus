@@ -360,7 +360,7 @@ fn an_apps_open_keeps_its_deliveries_in_tools() {
     let mut m = Launcher::for_apps(config.clone(), Vec::new(), History::empty(200), 0);
     m.set_tools(Catalog::build(&config.tools, &Context::default(), &mut |_| {}));
     m.key(alpheus_surface::keys::Key::Char('/'));
-    assert_eq!(m.mode, alpheus_launcher::matching::Mode::Tools);
+    assert_eq!(m.mode, alpheus_launcher::matching::mode::Mode::Tools);
     assert!(takes_scan_deliveries(&m), "the jump keeps them");
     assert!(feeds_windows(Some(&m)));
     let only = Launcher::for_tools(config, catalog, History::empty(200), 0);

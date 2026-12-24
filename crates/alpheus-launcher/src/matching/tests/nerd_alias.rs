@@ -13,7 +13,8 @@ fn parsed(set: Set) -> Vec<Line<'static>> {
 /// `:nf euro` find the rows whose kept ids are `nf-fa-s15` and `nf-fa-eur`.
 #[test]
 fn a_dropped_id_is_found_as_an_alias() {
-    use crate::matching::{Ranker, Source};
+    use crate::matching::ranker::Ranker;
+    use crate::matching::source::Source;
     use std::collections::HashMap;
     for (needle, kept, alias) in [("nf bathtub", "nf-fa-s15", "nf-fa-bathtub"), ("nf euro", "nf-fa-eur", "nf-fa-euro")] {
         let line = parsed(EN).into_iter().find(|l| l.name == kept).unwrap_or_else(|| panic!("{kept} is no row"));

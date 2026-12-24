@@ -89,7 +89,7 @@ pub fn model_rows(l: &Launcher, b: &BoxLayout) -> usize {
     if l.panel_size().is_some() {
         let (capacity, gap) = panel_page(pane_lines(b));
         ((capacity + gap) / (2 * EIGHTHS as usize + gap)).max(1)
-    } else if l.mode == crate::matching::Mode::Tools {
+    } else if l.mode == crate::matching::mode::Mode::Tools {
         usize::from(b.list_rows)
     } else {
         launcher::page(l, b)

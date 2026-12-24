@@ -1,7 +1,7 @@
 //! The actions of a file row: one list, read by the card and by the keys.
 
 use super::row_action::RowAction;
-use crate::matching::Source;
+use crate::matching::source::Source;
 use crate::model::Launcher;
 use alpheus_launcher_kit::files::file_kind::FileKind;
 use alpheus_surface::keys::Key;

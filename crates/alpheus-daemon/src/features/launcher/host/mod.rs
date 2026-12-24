@@ -101,13 +101,13 @@ pub fn opened(model: &Launcher) -> Opened {
         Opened::Script
     } else if model.is_switcher() {
         Opened::Switcher
-    } else if model.mode == alpheus_launcher::matching::Mode::Clipboard {
+    } else if model.mode == alpheus_launcher::matching::mode::Mode::Clipboard {
         Opened::Clipboard
-    } else if model.mode == alpheus_launcher::matching::Mode::Processes {
+    } else if model.mode == alpheus_launcher::matching::mode::Mode::Processes {
         Opened::Processes
     } else if model.at_binds() {
         Opened::Binds
-    } else if model.mode == alpheus_launcher::matching::Mode::Tools {
+    } else if model.mode == alpheus_launcher::matching::mode::Mode::Tools {
         // A Mod+Space open that jumped in with `/` counts: `--tools` closes it.
         Opened::Tools
     } else {

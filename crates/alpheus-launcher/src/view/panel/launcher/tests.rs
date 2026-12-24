@@ -1,7 +1,8 @@
 //! The launcher's modes drawn as the command panel, on anonymised fixtures.
 
 use super::*;
-use crate::matching::{Mode, Source};
+use crate::matching::mode::Mode;
+use crate::matching::source::Source;
 use crate::model::{Activation, Outcome};
 use crate::tools::Clip;
 use crate::view::tests::{

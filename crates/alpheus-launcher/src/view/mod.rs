@@ -2,7 +2,8 @@
 //! list below its root drawn here. A `Grid` written only through `Grid::write`; the painter copies it,
 //! tests snapshot it. Numbers are in the coordinates of a one-cell ring, dropped by `render`.
 
-use crate::matching::{Mode, Source};
+use crate::matching::mode::Mode;
+use crate::matching::source::Source;
 use crate::model::{Launcher, Origin};
 use crate::tools::{RowId, ToolsState, Trail};
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate};

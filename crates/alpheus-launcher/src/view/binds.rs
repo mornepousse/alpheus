@@ -5,7 +5,7 @@
 
 use super::panel::{self, Geometry};
 use super::{BoxLayout, Click, Hint, TOOLS_INSET, blank, key_hints, ring_shape, tools_chip};
-use crate::matching::Source;
+use crate::matching::source::Source;
 use crate::model::Launcher;
 use crate::tools::Binds;
 use crate::tools::{Label, PanelRow, window};
