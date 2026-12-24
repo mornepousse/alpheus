@@ -50,7 +50,6 @@ use alpheus_config::modules::media_config::MediaConfig;
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::tray::gesture::Gesture;
 use alpheus_sources::session::tray::item_key::ItemKey;
-
 use std::io;
 use std::os::fd::OwnedFd;
 use std::path::PathBuf;

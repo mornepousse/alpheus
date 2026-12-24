@@ -1,9 +1,7 @@
 //! The values of a body, read in place and bounded: a variant, a list of strings, a dict of properties.
 
-use crate::wire::names::MPRIS_PLAYER_INTERFACE;
-
 use crate::wire::call::call_error::CallError;
-
+use crate::wire::names::MPRIS_PLAYER_INTERFACE;
 use alpheus_base::text::MAX_TEXT;
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.
 use alpheus_base::text::clean;

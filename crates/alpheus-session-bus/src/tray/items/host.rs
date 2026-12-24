@@ -18,6 +18,9 @@
 
 use crate::codec::reply::Reply;
 use crate::codec::signal::Signal;
+use crate::tray::items::Item;
+use crate::tray::items::changes::Changes;
+use crate::tray::items::service::{item_rule, owner_rule, split_service};
 use crate::tray::prop::Prop;
 use crate::wire::call::Call;
 use crate::wire::call::call_error::CallError;
@@ -30,12 +33,6 @@ use alpheus_base::text::clean;
 use alpheus_sources::session::tray::item_key::ItemKey;
 use std::collections::HashMap;
 use std::path::PathBuf;
-
-use crate::tray::items::Item;
-
-use crate::tray::items::changes::Changes;
-
-use crate::tray::items::service::{item_rule, owner_rule, split_service};
 
 /// What one of the host's calls was for.
 #[derive(Debug, Clone, PartialEq, Eq)]

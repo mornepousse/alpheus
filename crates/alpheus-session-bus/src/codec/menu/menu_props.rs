@@ -1,11 +1,9 @@
 //! `MenuProps`, the properties of one menu node, each present or absent.
 
+use crate::codec::label::label;
+use crate::codec::menu::toggle::Toggle;
 use alpheus_sources_dbus::wire::dbusrs_bus::replies::sig;
 use dbus::arg::{ArgType, Iter};
-
-use crate::codec::label::label;
-
-use crate::codec::menu::toggle::Toggle;
 
 /// The dbusmenu property names the tray reads (and resets).
 pub(in crate::codec) const MENU_PROPERTY_NAMES: [&str; 7] =

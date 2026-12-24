@@ -1,12 +1,9 @@
 //! `Incoming`, what the connection hands back when it is read.
 
 use crate::wire::Message;
-
 use crate::wire::call::Call;
-
-use crate::wire::call::call_id::CallId;
-
 use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
 
 /// What the connection delivers, in arrival order.
 #[derive(Debug)]

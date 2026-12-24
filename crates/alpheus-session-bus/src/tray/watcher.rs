@@ -15,6 +15,7 @@
 //! See: docs/features/tray.md ("How it is built").
 
 use crate::codec::reply::MAX_SERVICE;
+use crate::tray::introspection::{INTROSPECTION, ROOT_INTROSPECTION};
 use crate::tray::items::changes::Changes;
 use crate::wire::messages::refusal;
 use crate::wire::names::{WATCHER_INTERFACE, WATCHER_PATH};
@@ -22,8 +23,6 @@ use alpheus_sources_dbus::wire::names::PROPERTIES;
 use dbus::Message;
 use dbus::arg::{IterAppend, Variant};
 use dbus::strings::{ErrorName, Signature};
-
-use crate::tray::introspection::{INTROSPECTION, ROOT_INTROSPECTION};
 
 const PEER: &str = "org.freedesktop.DBus.Peer";
 const INTROSPECTABLE: &str = "org.freedesktop.DBus.Introspectable";

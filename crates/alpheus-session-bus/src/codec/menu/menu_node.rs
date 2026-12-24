@@ -1,8 +1,7 @@
 //! `MenuNode`, one node of a menu and what is below it.
 
-use crate::wire::names::MAX_MENU_DEPTH;
-
 use crate::codec::menu::menu_props::MenuProps;
+use crate::wire::names::MAX_MENU_DEPTH;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MenuNode {

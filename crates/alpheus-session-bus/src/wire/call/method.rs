@@ -1,8 +1,7 @@
 //! `Method`, the name of a call the allowlist holds.
 
-use crate::wire::names::{ITEM_INTERFACE, MENU_INTERFACE, MPRIS_PLAYER_INTERFACE, SETTINGS_INTERFACE, SYSTEMD_MANAGER, WATCHER_INTERFACE};
-
 use crate::wire::call::{DBUS, PROPERTIES};
+use crate::wire::names::{ITEM_INTERFACE, MENU_INTERFACE, MPRIS_PLAYER_INTERFACE, SETTINGS_INTERFACE, SYSTEMD_MANAGER, WATCHER_INTERFACE};
 
 /// The call allowlist: nothing else can be built.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

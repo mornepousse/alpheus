@@ -5,15 +5,12 @@ pub mod call_id;
 pub mod method;
 pub mod property;
 
+use crate::wire::call::method::Method;
+use crate::wire::call::property::Property;
 use crate::wire::names::{MPRIS_PATH, PORTAL_NAME, PORTAL_PATH, PROPERTIES_INTERFACE, SYSTEMD_PATH, WATCHER_PATH};
-
 use alpheus_sources::session::tray::orientation::Orientation;
 use alpheus_sources_dbus::wire::names::BUS_DRIVER;
 use alpheus_vocab::vocab::Control;
-
-use crate::wire::call::method::Method;
-
-use crate::wire::call::property::Property;
 
 pub(in crate::wire) const DBUS: &str = BUS_DRIVER;
 pub(in crate::wire) const DBUS_PATH: &str = "/org/freedesktop/DBus";

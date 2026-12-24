@@ -1,14 +1,13 @@
 //! `GestureOutcome`, what a click or a wheel turn on an item becomes.
 
 use crate::codec::reply::Reply;
+use crate::tray::items::host::Host;
 use crate::wire::call::Call;
 use crate::wire::call::call_error::CallError;
 use crate::wire::call::call_id::CallId;
 use crate::wire::outbox::Outbox;
 use alpheus_sources::session::tray::gesture::Gesture;
 use alpheus_sources::session::tray::item_key::ItemKey;
-
-use crate::tray::items::host::Host;
 
 /// What a gesture on a tray icon asks of the wiring.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

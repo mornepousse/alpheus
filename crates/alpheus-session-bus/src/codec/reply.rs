@@ -1,17 +1,15 @@
 //! `Reply`, the answer to a call, read by the call it answers.
 
+use crate::tray::prop::Prop;
+use crate::tray::prop_value::PropValue;
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::property::Property;
 use crate::wire::names::MAX_ITEMS;
 
-use crate::tray::prop::Prop;
-
-use crate::tray::prop_value::PropValue;
-
-use crate::wire::call::Call;
-
-use crate::wire::call::call_error::CallError;
-
-use crate::wire::call::property::Property;
-
+use crate::codec::menu::layout::{Layout, layout};
+use crate::codec::signal::color_scheme;
+use crate::codec::values::{bad, props, read, variant, variant_u32};
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.
 use alpheus_base::text::clean;
 use alpheus_sources::session::tray::status::Status;
@@ -21,12 +19,6 @@ use dbus::Message;
 use dbus::arg::{ArgType, Iter};
 use dbus::message::MessageType;
 use dbus::strings::Path;
-
-use crate::codec::values::{bad, props, read, variant, variant_u32};
-
-use crate::codec::signal::color_scheme;
-
-use crate::codec::menu::layout::{Layout, layout};
 
 /// Most names read from one `ListNames` reply or another watcher's list (a
 /// session has a few hundred; the rest is never allocated).

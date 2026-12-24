@@ -1,7 +1,6 @@
 //! `Outbox`, where a client of the connection puts its calls.
 
 use crate::wire::call::Call;
-
 use crate::wire::call::call_id::CallId;
 
 /// Where tray logic sends calls: the real `SessionBus`, or `FakeOutbox` in unit tests.

@@ -1,15 +1,13 @@
 //! `Inbound`, a call a client makes to the notification server, decoded and bounded.
 
+use crate::codec::values::{MAX_ENTRIES, integer};
 use crate::wire::names::{NOTIFICATIONS_INTERFACE, NOTIFICATIONS_PATH};
-
 use alpheus_sources::session::clamp;
 use alpheus_sources_dbus::wire::dbusrs_bus::replies::sig;
 use alpheus_vocab::vocab::{Action, Incoming, Urgency};
 use dbus::Message;
 use dbus::arg::{ArgType, Iter};
 use dbus::message::MessageType;
-
-use crate::codec::values::{MAX_ENTRIES, integer};
 
 /// Most (key, label) pairs read from Notify's `actions`: 200 actions cost 32 reads.
 pub const MAX_ACTION_PAIRS: usize = 32;

@@ -1,21 +1,16 @@
 //! The messages the connection sends: a `Call` as its one message, the server's replies and signals.
 
+use crate::wire::Message;
+use crate::wire::call::method::Method;
+use crate::wire::call::property::Property;
+use crate::wire::call::{Call, DBUS, MENU_PROPERTIES};
 use crate::wire::names::{
     APPEARANCE_NAMESPACE, CAPABILITIES, COLOR_SCHEME_KEY, ITEM_INTERFACE, MPRIS_INTERFACE, MPRIS_PLAYER_INTERFACE, NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_NAME, NOTIFICATIONS_PATH, PORTAL_NAME, SERVER_NAME, SERVER_VENDOR, SPEC_VERSION, SYSTEMD_MANAGER, WATCHER_INTERFACE,
     WATCHER_NAME,
 };
-
-use crate::wire::Message;
-
 use dbus::arg::Variant;
 use dbus::strings::ErrorName;
-
-use crate::wire::call::{Call, DBUS, MENU_PROPERTIES};
-
-use crate::wire::call::method::Method;
-
-use crate::wire::call::property::Property;
 
 pub const DBUS_NAME_FLAG_DO_NOT_QUEUE: u32 = 4;
 

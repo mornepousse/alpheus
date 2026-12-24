@@ -1,17 +1,12 @@
 //! `Layout`, a menu as an application sent it: its revision and its tree, bounded while decoding.
 
-use crate::wire::names::{MAX_MENU_DEPTH, MAX_MENU_ENTRIES};
-
+use crate::codec::menu::menu_node::MenuNode;
+use crate::codec::menu::menu_props::{MenuProps, menu_props};
+use crate::codec::values::{bad, read};
 use crate::wire::call::call_error::CallError;
-
+use crate::wire::names::{MAX_MENU_DEPTH, MAX_MENU_ENTRIES};
 use alpheus_sources_dbus::wire::dbusrs_bus::replies::sig;
 use dbus::arg::{ArgType, Iter};
-
-use crate::codec::values::{bad, read};
-
-use crate::codec::menu::menu_props::{MenuProps, menu_props};
-
-use crate::codec::menu::menu_node::MenuNode;
 
 /// One menu's tree, bounded: at most MAX_MENU_ENTRIES nodes (root excluded), depth ≤ MAX_MENU_DEPTH.
 #[derive(Debug, Clone, PartialEq, Eq)]
