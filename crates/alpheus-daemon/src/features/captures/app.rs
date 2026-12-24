@@ -8,7 +8,7 @@
 //! See: docs/features/captures.md, docs/decisions.md ("A capture waits for the selector's removal",
 //! "A capture never touches the clipboard unless it succeeded")
 
-use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, transform_of};
+use super::screencopy::{CaptureDone, CaptureError, PendingFrame, transform_of};
 use super::select_app::{focused_output, guarded};
 use crate::features::notify::Posting;
 use crate::startup::Mail;
@@ -22,6 +22,7 @@ use alpheus_captures::output::record::{LIVE, Recording, STOP_LIMIT};
 use alpheus_captures::output::tool_files::ToolFiles;
 use alpheus_captures::output::tools::{Tool, judge, start as start_tool};
 use alpheus_captures::pick::value::value_text;
+use alpheus_captures::pixels::frame::Frame;
 use alpheus_captures::pixels::frame::buffer_area;
 use alpheus_captures::pixels::rect::Rect;
 use alpheus_captures::pixels::transform::Transform;

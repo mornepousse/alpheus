@@ -6,8 +6,8 @@
 //! See: docs/features/captures.md
 
 use crate::wayland::App;
-pub use alpheus_captures::pixels::format::Format;
-pub use alpheus_captures::pixels::frame::{Frame, to_rgba};
+use alpheus_captures::pixels::format::Format;
+use alpheus_captures::pixels::frame::Frame;
 use alpheus_captures::pixels::transform::Transform;
 use smithay_client_toolkit::dispatch2::Dispatch2;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;

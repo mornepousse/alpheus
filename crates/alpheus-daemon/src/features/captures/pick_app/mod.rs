@@ -7,7 +7,6 @@
 //! See: docs/features/captures.md, docs/decisions.md ("A capture never touches the clipboard unless
 //! it succeeded")
 
-use super::screencopy::Frame;
 use super::screencopy::transform_of;
 use super::select_app::{fill_rect, guarded, lay_over};
 use crate::shell::host::OpenAsk;
@@ -21,6 +20,7 @@ use alpheus_captures::pick::pick_input::PickInput;
 use alpheus_captures::pick::picker::Picker;
 use alpheus_captures::pick::shot::Shot;
 use alpheus_captures::pick::value::{DEFAULT_FORMAT, value_text};
+use alpheus_captures::pixels::frame::Frame;
 use alpheus_captures::pixels::transform::Transform;
 use alpheus_captures::select::label::LABEL_GAP;
 use alpheus_captures::steps::pick_answer::PickAnswer;

@@ -6,8 +6,9 @@
 mod common;
 
 use alpheus_captures::pixels::encode::encode_png;
+use alpheus_captures::pixels::frame::{Frame, to_rgba};
 use alpheus_captures::pixels::rect::Rect;
-use alpheus_daemon::features::captures::screencopy::{CaptureError, Frame, Screencopy, to_rgba};
+use alpheus_daemon::features::captures::screencopy::{CaptureError, Screencopy};
 use alpheus_paint::memory::release_memory;
 use common::Sway;
 use smithay_client_toolkit::delegate_dispatch2;
