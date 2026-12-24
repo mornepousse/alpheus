@@ -37,7 +37,7 @@ fn polkit_files() -> Vec<(String, String)> {
 
 /// The files of `alpheus-common` these guards read: the password buffer and the hardening every card shares.
 fn common_files() -> Vec<(String, String)> {
-    ["secret/mod.rs", "secret/page.rs", "process/harden.rs"]
+    ["secret/buffer/mod.rs", "secret/buffer/page.rs", "process/harden.rs"]
         .into_iter()
         .map(|n| {
             let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n);
@@ -155,13 +155,13 @@ fn attributes_above<'a>(code: &'a str, item: &str) -> Vec<&'a str> {
 #[test]
 fn the_polkit_password_stays_in_its_buffer() {
     let files = polkit_files();
-    let secret = file(&files, "alpheus-common/secret/mod.rs");
+    let secret = file(&files, "alpheus-common/secret/buffer/mod.rs");
     for attr in attributes_above(secret, "pub struct Secret") {
         assert!(!attr.contains("Debug") && !attr.contains("Clone") && !attr.contains("Copy"), "Secret derives: {attr}");
     }
     // Secret and its private page are the secret's only structs: no derive of those traits anywhere
     // in the file.
-    let page = file(&files, "alpheus-common/secret/page.rs");
+    let page = file(&files, "alpheus-common/secret/buffer/page.rs");
     assert_eq!(secret.matches("struct ").count(), 1);
     assert_eq!(page.matches("struct ").count(), 1);
     assert!(page.contains("struct Page {"), "the buffer's page is the other struct");

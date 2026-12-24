@@ -4,6 +4,18 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `secret/` (2026-12-24): the role's `mod.rs` is a list; the buffer (`Secret`, `wipe_bytes`), its page and its tests
+# are `secret/buffer/{mod.rs, page.rs, tests.rs}`, whole: the tests read the buffer's private page and its `scrub`, and
+# the guards count the three `unsafe` blocks of one file. The guards read the same two files at their new paths; two
+# tests of the buffer start themselves again in a child by their own name, one module deeper.
+[crates/alpheus-common/src/secret/buffer/tests.rs]
+"secret::tests:: => "secret::buffer::tests::
+[crates/alpheus-lock/tests/guardrails.rs]
+(common("mod.rs"), common("page.rs")) => (common("buffer/mod.rs"), common("buffer/page.rs"))
+[crates/alpheus-daemon/tests/guardrails_polkit.rs crates/alpheus-daemon/tests/guardrails_wifi_qr.rs crates/alpheus-daemon/tests/guardrails_secret.rs crates/alpheus-lock/tests/guardrails.rs]
+secret/mod.rs => secret/buffer/mod.rs
+secret/page.rs => secret/buffer/page.rs
+[]
 # `backends/` (2026-12-24): the role's `mod.rs` is a list (`BackendError` in `error.rs`, `BResult` and the commands run
 # for one in `result.rs`, `Env` in `env.rs`, `Backends` in `set.rs`); each backend is a folder that keeps its trait in
 # `mod.rs` and gives its system type and its plain data a file each. The tests are in `backends/tests/`, one folder

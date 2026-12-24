@@ -162,9 +162,11 @@ fn the_secret_types_cannot_be_printed() {
     // The buffer itself is the common one: its file is scanned as well as the lock's.
     let common =
         |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret").join(n)).unwrap();
-    let (mod_rs, page_rs) = (common("mod.rs"), common("page.rs"));
+    let (mod_rs, page_rs) = (common("buffer/mod.rs"), common("buffer/page.rs"));
     let secret = file("secret.rs");
-    for (name, text) in [("secret.rs", &secret), ("alpheus-common secret/mod.rs", &mod_rs), ("alpheus-common secret/page.rs", &page_rs)] {
+    for (name, text) in
+        [("secret.rs", &secret), ("alpheus-common secret/buffer/mod.rs", &mod_rs), ("alpheus-common secret/buffer/page.rs", &page_rs)]
+    {
         assert!(!code(name, text).contains("Debug"), "{name} mentions Debug");
         assert!(!code(name, text).contains("Clone"), "a Secret is never copied: {name}");
     }

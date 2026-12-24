@@ -82,7 +82,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         }
     }
     // The buffer is the common one: pinned in `guardrails_polkit.rs` too; here, what the Wi-Fi password needs of it.
-    let common = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret/mod.rs")).unwrap();
+    let common = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret/buffer/mod.rs")).unwrap();
     let secret = production_code_without_comments(&common);
     assert_eq!(secret.matches("unsafe").count(), 3, "three unsafe blocks: the volatile write, mlock and munlock");
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));

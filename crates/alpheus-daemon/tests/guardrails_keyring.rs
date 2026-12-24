@@ -37,7 +37,7 @@ fn keyring_files() -> Vec<(String, String)> {
 
 /// The files of `alpheus-common` these guards read: the password buffer and the hardening every card shares.
 fn common_files() -> Vec<(String, String)> {
-    ["secret/mod.rs", "secret/page.rs", "process/harden.rs"]
+    ["secret/buffer/mod.rs", "secret/buffer/page.rs", "process/harden.rs"]
         .into_iter()
         .map(|n| {
             let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n);
