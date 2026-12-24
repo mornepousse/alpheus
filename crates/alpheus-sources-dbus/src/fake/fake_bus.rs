@@ -39,7 +39,7 @@ use alpheus_sources::network::saved::Saved;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 const NM_ROOT: &str = include_str!("../../tests/fixtures/dbus-nm-root.json");
 const NM_ACTIVE: [(u32, &str); 4] = [
@@ -171,6 +171,21 @@ impl FakeBus {
         b.devices = busctl::paths(UPOWER_LIST);
         b.bluez = busctl::objects(BLUEZ_OBJECTS);
         b
+    }
+
+    /// Moves the fake clock forward.
+    pub fn advance(&mut self, by: Duration) {
+        self.clock += by;
+    }
+
+    /// How many `Get`s of the count were made.
+    pub fn units_gets(&self) -> usize {
+        self.calls.iter().filter(|c| c.starts_with("Get ")).count()
+    }
+
+    /// How many `Subscribe`s were sent.
+    pub fn subscribes(&self) -> usize {
+        self.calls.iter().filter(|c| c.starts_with("Subscribe ")).count()
     }
 
     /// A call's destination must be a unique name (see the module comment).

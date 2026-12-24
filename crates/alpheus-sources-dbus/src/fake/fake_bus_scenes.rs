@@ -17,7 +17,6 @@ use crate::wire::props::busctl;
 use alpheus_sources::network::saved::Saved;
 use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
 use std::collections::BTreeMap;
-use std::time::Duration;
 
 /// Fictional: power-profiles-daemon's shape, made-up drivers and version.
 const POWER_PROFILES_JSON: &str = include_str!("../../tests/fixtures/dbus-powerprofiles.json");
@@ -61,21 +60,6 @@ impl FakeBus {
     pub fn with_systemd(&mut self, n: u32) {
         self.owners.insert(SYSTEMD1, SYSTEMD_OWNER);
         self.n_failed = n;
-    }
-
-    /// Moves the fake clock forward.
-    pub fn advance(&mut self, by: Duration) {
-        self.clock += by;
-    }
-
-    /// How many `Get`s of the count were made.
-    pub fn units_gets(&self) -> usize {
-        self.calls.iter().filter(|c| c.starts_with("Get ")).count()
-    }
-
-    /// How many `Subscribe`s were sent.
-    pub fn subscribes(&self) -> usize {
-        self.calls.iter().filter(|c| c.starts_with("Subscribe ")).count()
     }
 
     /// Synthesized around the recording (fictional networks): a wired device, then the Wi-Fi device
