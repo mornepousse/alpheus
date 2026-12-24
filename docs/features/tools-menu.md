@@ -389,7 +389,7 @@ The drawing is the launcher's view: `crates/alpheus-launcher/src/view/panel/mod.
 (search field, tab strip, the list beside the detail card, footer) and maps a click to a tab, a row
 or a chip; `crates/alpheus-launcher/src/view/binds.rs` draws the Keybindings level in the same box with the same pieces
 (the tab strip takes names, so the groups are its tabs) and maps a click to a tab or a binding;
-`view::tools_layout` sizes the box once per open. Its rounded parts are the painter's
+`view::box_layout::tools_layout` sizes the box once per open. Its rounded parts are the painter's
 shapes (`boxed::ShapeKind`: `Card` for the detail card, `Tile` for a tool's tile, `Chip` for a
 capsule, `Ringed` for the search field and the tabs (a chip inside the tile's ring), `Key` for the
 `Super` and `X` capsules inside a ringed field (inset so the ring passes them unbroken), `Band` for
@@ -533,12 +533,12 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `panel_off_keeps_today_s_root` (`state/launcher/tests/tools.rs`) pin when a letter acts;
   `enter_without_a_picked_chip_opens_the_choices`, `a_query_picks_the_matching_chip_of_each_entry`,
   `a_click_on_a_chip_picks_it_and_runs_nothing` and `a_click_on_a_picked_chip_selects_its_row` pin
-  that a choice runs only once the user picks it; `crates/alpheus-launcher/src/view/panel_tests.rs` pins the spacing (the
+  that a choice runs only once the user picks it; `crates/alpheus-launcher/src/view/tests/panel.rs` pins the spacing (the
   half row, the gap, the card's own rows, no ink under the footer's line, a letter reaching only the
   tools drawn), `the_launcher_s_modes_keep_every_nudge_at_zero` that the other modes keep today's drawing,
   `a_click_in_a_gap_hits_nothing` and `a_click_on_the_lower_half_of_a_tab_hits_it` the hit test,
   `the_list_starts_where_the_field_starts` and `the_panel_s_content_is_as_far_from_the_frame_on_every_side`
-  (`view/frame_tests.rs`) the equal margins, `the_field_and_each_tab_have_a_ring`,
+  (`view/tests/frame.rs`) the equal margins, `the_field_and_each_tab_have_a_ring`,
   `the_field_s_ring_is_unbroken_past_its_capsules` and `the_field_s_key_capsules_hold_their_descenders`
   the rings, and `the_card_s_title_sits_on_the_tile_s_rows`, `a_long_name_is_cut_beside_the_tile` and
   `a_short_card_draws_nothing_under_its_bottom` the card and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the

@@ -15,7 +15,7 @@ files, the Tools menu, the view.
 
 ## Tests
 
-- Its own: a `tests.rs` in each folder; `crates/alpheus-launcher/src/view/panel_tests.rs`.
+- Its own: a `tests.rs` in each folder; `crates/alpheus-launcher/src/view/tests/panel.rs`.
 - Guards that read its files: `every_file_of_the_launcher_crates_logs_fixed_words`
   (`crates/alpheus-daemon/tests/guardrails_launcher.rs`), `every_builtin_argv_stays_on_the_allowlist`
   (`crates/alpheus-daemon/tests/guardrails_tools.rs`).

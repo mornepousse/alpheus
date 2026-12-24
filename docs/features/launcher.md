@@ -353,7 +353,7 @@ freed at close.
   rows), `tools.rs` (the Tools mode and the binds level) and `processes.rs` (the kill list); their
   tests are in `state/launcher/tests/`.
 - `view.rs`: the box's size and its drawing entry points. Every mode is drawn as the command
-  panel's sheet: `view/panel/launcher/mod.rs` turns the model into a `Sheet` (the tabs, the two-line
+  panel's sheet: `view/panel/launcher.rs` turns the model into a `Sheet` (the tabs, the two-line
   rows, the card, the footer's keys) and `view/panel/mod.rs` draws it; `view/rows.rs` keeps the rows of
   the Tools mode's list below its panel's root.
 - `run/` (`perform.rs`, with the command lines in `argv.rs`; and `alpheus-bar`'s `run.rs` for the scope, `RunContext` and `launch` every feature shares; `run/launch.rs` holds `Launch`, that context with the launch history's path, which the bar does not know): the only place the launcher builds a command line. Apps start in their own systemd scope
