@@ -16,12 +16,14 @@
 pub(super) mod request;
 
 use super::AutoApp;
+use crate::features::auto::app::night::request::night_body;
 use crate::features::auto::gamma::Gamma;
 use crate::features::auto::night::local_minute::LocalMinute;
 use crate::features::auto::night::{DAY_KELVIN, NightLight, NightRow};
 use crate::wayland::App;
 use alpheus_base::sys::clock::{LocalTime, utc_offset_minutes};
-use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::launcher_ipc::{NightSet, Reply, Request};
+use alpheus_common::wire::night::encode;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::commands::night_light_config::NightLightConfig;
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -265,6 +267,26 @@ pub(crate) fn night_toggle_now(app: &mut App) {
     let qh = app.qh.clone();
     app.auto.night_toggle(epoch_now(), &qh);
     app.quick_refresh();
+}
+
+/// `night-light` and `night-light auto|on|off` (`shell/socket/glue/mod.rs`): the row from
+/// memory and the clock; a choice is taken as the row's own toggle is, and the open panel repainted.
+pub(crate) fn night_request(app: &mut App, request: &Request) -> Reply {
+    match request {
+        Request::NightLight => Reply::NightLight(encode(&night_body(&app.auto, epoch_now()))),
+        Request::NightLightSet(to) => {
+            let qh = app.qh.clone();
+            if !app.auto.night_present() {
+                return Reply::Error("night light is off".into());
+            }
+            if !app.auto.night_set(epoch_now(), *to, &qh) {
+                return Reply::Error("night light in use".into());
+            }
+            app.quick_refresh();
+            Reply::Done
+        }
+        _ => Reply::Error("unexpected request".into()),
+    }
 }
 
 #[cfg(test)]

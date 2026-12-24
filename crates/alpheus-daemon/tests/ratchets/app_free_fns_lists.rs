@@ -4,8 +4,7 @@
 /// Files holding a free function (not in an `impl`) whose parameters take `&App` or `&mut App`,
 /// sorted by path.
 pub const APP_FREE_FNS_BY_FILE: &[(&str, usize)] = &[
-    ("src/features/auto/app/night/mod.rs", 3),
-    ("src/features/auto/app/night/request.rs", 1),
+    ("src/features/auto/app/night/mod.rs", 4),
     ("src/features/battery/app.rs", 1),
     ("src/features/clipboard/app.rs", 2),
     ("src/features/clipboard/control.rs", 2),

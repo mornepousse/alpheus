@@ -3,8 +3,7 @@
 /// Lines that name `App` or `wayland` outside the glue, by file (daemon-relative path, lines),
 /// sorted by path. A row only goes down.
 pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
-    ("src/features/auto/app/night/mod.rs", 3),
-    ("src/features/auto/app/night/request.rs", 3),
+    ("src/features/auto/app/night/mod.rs", 4),
     ("src/features/auto/gamma/mod.rs", 2),
     ("src/features/battery/app.rs", 3),
     ("src/features/captures/app.rs", 7),

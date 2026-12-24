@@ -24,7 +24,8 @@ use alpheus_vocab::vocab::{Incoming, Urgency};
 use std::time::Instant;
 
 mod night;
-pub(crate) use night::request::{night_request, night_row_now};
+pub(crate) use night::night_request;
+pub(crate) use night::request::night_row_now;
 pub(crate) use night::{auto_changed, night_tick, night_toggle_now};
 
 /// What the machines read besides the message, read by the glue so that a machine never touches a file.
