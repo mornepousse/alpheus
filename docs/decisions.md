@@ -1207,7 +1207,7 @@ bubbles (their ids and revisions); closed again for the same stack, it stays clo
 changes, so there is never a create-and-close loop. A close followed in the same dispatch batch by an
 output going is that output's loss (an unplug) and does not spend the one reopen.
 
-Date: 2026-10-09 · Source: guardrail `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`; tests `a_compositor_close_reopens_once_per_stack` and `a_close_from_an_unplug_is_not_the_stacks_one_reopen` (`features/notify/bubbles_surface.rs`)
+Date: 2026-10-09 · Source: guardrail `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`; tests `a_compositor_close_reopens_once_per_stack` and `a_close_from_an_unplug_is_not_the_stacks_one_reopen` (`features/notify/closes.rs`)
 
 ### The bubbles move to the focused output only when the stack changes
 
