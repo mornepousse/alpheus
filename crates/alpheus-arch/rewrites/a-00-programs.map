@@ -3,6 +3,13 @@
 # re-export keeps an old path: a caller names the file that owns the item.
 # This file's name sorts before `a-03-daemon-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# alpheus-polkit: `polkitd/` is what is spoken with polkitd (`register.rs`, the dispatch `agent.rs`, `effect.rs`),
+# `process/` the processes (the prompt child `prompt/mod.rs` with `prompt/outcome.rs`; the resident, its driver
+# `resident/mod.rs` with the program, and its loop `resident/poll.rs`, a child that reads the driver's fields). The
+# prompt's file is whole, under a new path: the guards that hold its one `Command::new` and its two signal sites name it.
+[crates/alpheus-daemon/tests/guardrails_polkit.rs]
+"alpheus-polkit/prompt/mod.rs" => "alpheus-polkit/process/prompt/mod.rs"
+[]
 # alpheus-keyring-prompt: `card/` is the card and its program (`wire.rs`, `effect.rs`, `keyring.rs`, `before.rs`,
 # `labels.rs`, the driver `app/mod.rs` and its child `app/settle.rs`), `prompt/` the prompter's state (`caller.rs`,
 # `kind.rs`, `input.rs`, `answer.rs`, `out.rs`, `prompter.rs`, `variant.rs`, `props.rs`), `wire/` the bus and the

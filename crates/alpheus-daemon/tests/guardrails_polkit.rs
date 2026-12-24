@@ -216,11 +216,11 @@ fn the_polkit_password_stays_in_its_buffer() {
 fn the_polkit_request_never_goes_on_a_command_line() {
     let files = polkit_files();
     // The resident starts one process, the prompt, with no argument: the request is on its stdin.
-    let prompt = file(&files, "alpheus-polkit/prompt/mod.rs");
+    let prompt = file(&files, "alpheus-polkit/process/prompt/mod.rs");
     assert_eq!(prompt.matches("Command::new(").count(), 1);
     for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit/")) {
         assert!(!code.contains(".arg(") && !code.contains(".args(") && !code.contains(".env("), "{name} passes the prompt something");
-        if name != "alpheus-polkit/prompt/mod.rs" {
+        if name != "alpheus-polkit/process/prompt/mod.rs" {
             assert!(!code.contains("Command::new("), "{name} starts a process");
         }
     }
@@ -256,10 +256,10 @@ fn the_polkit_agent_kills_only_its_prompt() {
     // The resident has two signal sites, both in prompt/mod.rs and both on the pid a `Prompt` started:
     // `stop` (SIGTERM, on `self.pid`) and `end` (SIGKILL), which only `start`'s error path (the pid
     // it just spawned) and `Drop` (`self.pid`) call.
-    for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit/") && f != "alpheus-polkit/prompt/mod.rs") {
+    for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit/") && f != "alpheus-polkit/process/prompt/mod.rs") {
         assert!(!code.contains("kill"), "{name} signals something");
     }
-    let prompt = file(&files, "alpheus-polkit/prompt/mod.rs");
+    let prompt = file(&files, "alpheus-polkit/process/prompt/mod.rs");
     assert_eq!(prompt.matches("kill").count(), 2, "{prompt}");
     assert_eq!(calls(prompt, "libc::kill"), ["self.pid, libc::SIGTERM", "pid, libc::SIGKILL"]);
     assert!(body(prompt, "pub fn stop(").contains("libc::kill(self.pid, libc::SIGTERM)"));
