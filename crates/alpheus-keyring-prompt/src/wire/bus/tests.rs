@@ -1,7 +1,12 @@
-use super::*;
 use dbus::arg::{PropMap, RefArg, Variant as DVariant};
 use dbus::message::MessageType;
 use dbus::strings::BusName;
+use dbus::strings::ErrorName;
+
+use super::*;
+use crate::prompt::caller::Caller;
+use crate::prompt::kind::Kind;
+use crate::prompt::variant::Variant;
 
 const CLIENT: &str = ":1.7";
 const CALLBACK: &str = "/org/gnome/keyring/Prompt/p1";

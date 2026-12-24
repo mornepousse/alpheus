@@ -9,9 +9,7 @@
 //!
 //! See: docs/features/keyring-prompt.md.
 
-pub mod app;
-pub mod bus;
-pub mod exchange;
+pub mod card;
 pub mod log;
-pub mod prompter;
-pub mod props;
+pub mod prompt;
+pub mod wire;

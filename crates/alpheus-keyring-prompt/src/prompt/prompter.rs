@@ -27,72 +27,17 @@
 
 use std::collections::VecDeque;
 
-use crate::exchange::Exchange;
-use crate::props::{Props, Variant, reply_props};
+use crate::prompt::answer::Answer;
+use crate::prompt::caller::Caller;
+use crate::prompt::input::In;
+use crate::prompt::kind::Kind;
+use crate::prompt::out::Out;
+use crate::prompt::props::{Props, reply_props};
+use crate::prompt::variant::Variant;
+use crate::wire::exchange::Exchange;
 
 pub const FAILED: &str = "org.freedesktop.DBus.Error.Failed";
 pub const INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
-
-/// A prompt's callback: the caller's unique bus name and the object it exports.
-#[derive(Clone, PartialEq)]
-pub struct Caller {
-    pub name: String,
-    pub path: String,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind {
-    Password,
-    Confirm,
-}
-
-pub enum In {
-    Begin(Caller),
-    Perform {
-        caller: Caller,
-        kind: Kind,
-        changed: Vec<(String, Variant)>,
-        exchange: String,
-    },
-    Stop(Caller),
-    /// A unique name left the bus.
-    Vanished(String),
-    Answered(Answer),
-    TimedOut,
-}
-
-/// The card's answer; the typed bytes stay in the shell's field and come with `step`'s `secret`.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Answer {
-    Password,
-    Confirmed,
-    Cancelled,
-}
-
-pub enum Out {
-    /// `PromptReady(reply, props, exchange)` on the caller's callback; `reply` is `""`, `"yes"` or
-    /// `"no"`.
-    Ready {
-        to: Caller,
-        reply: &'static str,
-        props: Vec<(String, Variant)>,
-        exchange: String,
-    },
-    /// `PromptDone()` on the caller's callback.
-    Done(Caller),
-    /// The error reply of the method call just made.
-    Error {
-        to: Caller,
-        name: &'static str,
-    },
-    ShowCard,
-    UpdateCard,
-    HideCard,
-    ArmDeadline,
-    DisarmDeadline,
-    /// Nothing active and nobody waiting: the program may arm its exit.
-    Idle,
-}
 
 /// The active prompt: its own exchange and properties, as gcr creates one prompt per callback.
 struct Active {
@@ -103,16 +48,16 @@ struct Active {
     shown: bool,
 }
 
-impl Active {
-    fn new(caller: Caller) -> Active {
-        Active { caller, props: Props::default(), exchange: Exchange::new(), asking: None, shown: false }
-    }
-}
-
 #[derive(Default)]
 pub struct Prompter {
     active: Option<Active>,
     waiting: VecDeque<Caller>,
+}
+
+impl Active {
+    fn new(caller: Caller) -> Active {
+        Active { caller, props: Props::default(), exchange: Exchange::new(), asking: None, shown: false }
+    }
 }
 
 impl Prompter {
@@ -245,6 +190,3 @@ impl Prompter {
         Out::Ready { to: caller, reply: "", props: Vec::new(), exchange }
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -18,7 +18,7 @@ use alpheus_common::theme::Rgb;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::settings::resolve_dir;
-use alpheus_keyring_prompt::bus::SYSTEM_PROMPTER;
+use alpheus_keyring_prompt::wire::bus::SYSTEM_PROMPTER;
 use common::polkit::{build_sibling, coreutils, fake_script};
 use common::{GroupChild, Peer, Ppm, PrivateBus, Sway, TempDir, process_alive, wtype};
 use dbus::arg::{PropMap, RefArg, Variant};

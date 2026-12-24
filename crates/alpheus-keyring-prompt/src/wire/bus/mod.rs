@@ -32,13 +32,14 @@ use std::os::fd::RawFd;
 use std::time::Duration;
 
 use dbus::Message;
-use dbus::arg::{PropMap, RefArg, Variant as DVariant};
 use dbus::channel::{BusType, Channel};
 use dbus::message::MessageType;
-use dbus::strings::ErrorName;
 
-use crate::prompter::{Caller, In, Kind, Out};
-use crate::props::Variant;
+use self::calls::{bus_call, done_call, error_reply, owner_rule, ready_call};
+use self::connect_error::ConnectError;
+use self::decode::{Decoded, decode, failed_check, vanished};
+use crate::prompt::input::In;
+use crate::prompt::out::Out;
 
 pub const SYSTEM_PROMPTER: &str = "org.gnome.keyring.SystemPrompter";
 /// gcr's per-client name; served by the same object and the same queue (one card on screen: docs/features/keyring-prompt.md).
@@ -80,24 +81,6 @@ const INTROSPECTION: &str = concat!(
     "<method name=\"GetMachineId\"><arg type=\"s\" name=\"machine_uuid\" direction=\"out\"/></method>",
     "</interface></node>"
 );
-
-/// What one incoming message is to the prompter.
-enum Decoded {
-    /// A prompter call, answered by the `write` of its step.
-    In(In),
-    /// A call the bus layer answers itself: introspection, peer, unknown or malformed.
-    Reply(Message),
-    Ignore,
-}
-
-/// Why `connect` failed: the program logs one fixed word for each and exits.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ConnectError {
-    /// No bus to connect to, or it failed to answer.
-    NoBus,
-    /// A name is held by an owner that refuses replacement: another prompter runs.
-    NameTaken,
-}
 
 pub struct Bus {
     channel: Channel,
@@ -233,122 +216,9 @@ impl Bus {
     }
 }
 
-fn bus_call(member: &str) -> Message {
-    Message::new_method_call(DBUS, DBUS_PATH, DBUS, member).expect("fixed names are valid")
-}
-
-/// The match on one unique name leaving: nothing wakes the prompter for anyone else's names.
-fn owner_rule(name: &str) -> String {
-    format!("type='signal',sender='{DBUS}',interface='{DBUS}',member='NameOwnerChanged',arg0='{name}'")
-}
-
-/// The name whose owner the bus daemon says is gone. The sender is checked: a peer can unicast a
-/// forged signal.
-fn vanished(m: &Message) -> Option<String> {
-    let from_bus = m.msg_type() == MessageType::Signal
-        && m.sender().is_some_and(|s| &*s == DBUS)
-        && m.interface().is_some_and(|i| &*i == DBUS)
-        && m.member().is_some_and(|n| &*n == "NameOwnerChanged");
-    if !from_bus {
-        return None;
-    }
-    let (name, _, new) = m.read3::<&str, &str, &str>().ok()?;
-    new.is_empty().then(|| name.to_owned())
-}
-
-/// The caller whose owner check `m` fails, the check settled. Only the bus daemon answers a check:
-/// a peer can send a reply of its own with the right serial, which leaves the check pending.
-fn failed_check(checks: &mut HashMap<u32, String>, m: &Message) -> Option<String> {
-    let serial = m.get_reply_serial()?;
-    if !m.sender().is_some_and(|s| &*s == DBUS) || !checks.contains_key(&serial) {
-        return None;
-    }
-    let name = checks.remove(&serial);
-    name.filter(|_| m.msg_type() == MessageType::Error)
-}
-
-fn error_reply(call: &Message, name: &str, text: &std::ffi::CStr) -> Message {
-    let name = ErrorName::new(name).expect("fixed error names are valid");
-    call.error(&name, text)
-}
-
-fn decode(m: &Message) -> Decoded {
-    if m.msg_type() != MessageType::MethodCall {
-        return Decoded::Ignore;
-    }
-    let iface = m.interface();
-    let member = m.member();
-    let (iface, member) = (iface.as_deref(), member.as_deref().unwrap_or(""));
-    let at_prompter = m.path().is_some_and(|p| &*p == PROMPTER_PATH);
-    if iface == Some(INTROSPECTABLE) && member == "Introspect" {
-        if !at_prompter {
-            return Decoded::Reply(error_reply(m, UNKNOWN_OBJECT, c"Unknown object"));
-        }
-        return Decoded::Reply(m.method_return().append1(INTROSPECTION));
-    }
-    if iface == Some(PEER) {
-        return dbus::channel::default_reply(m).map_or(Decoded::Ignore, Decoded::Reply);
-    }
-    let ours = matches!(member, "BeginPrompting" | "PerformPrompt" | "StopPrompting") && iface.is_none_or(|i| i == PROMPTER_IFACE);
-    let Some(sender) = m.sender().filter(|_| ours && at_prompter) else {
-        return Decoded::Reply(error_reply(m, UNKNOWN_METHOD, c"Unknown method"));
-    };
-    let caller = |path: &dbus::Path| Caller { name: sender.to_string(), path: path.to_string() };
-    let invalid = || Decoded::Reply(error_reply(m, INVALID_ARGS, c"Invalid arguments"));
-    match member {
-        "BeginPrompting" => m.read1::<dbus::Path>().map_or_else(|_| invalid(), |p| Decoded::In(In::Begin(caller(&p)))),
-        "StopPrompting" => m.read1::<dbus::Path>().map_or_else(|_| invalid(), |p| Decoded::In(In::Stop(caller(&p)))),
-        _ => {
-            let Ok((path, kind, props, exchange)) = m.read4::<dbus::Path, &str, PropMap, &str>() else {
-                return invalid();
-            };
-            // gcr-system-prompter.c l. 936-942: "Invalid type argument".
-            let kind = match kind {
-                "password" => Kind::Password,
-                "confirm" => Kind::Confirm,
-                _ => return invalid(),
-            };
-            let changed = props.iter().filter_map(|(k, v)| Some((k.clone(), variant(&*v.0)?))).collect();
-            Decoded::In(In::Perform { caller: caller(&path), kind, changed, exchange: exchange.to_owned() })
-        }
-    }
-}
-
-/// A D-Bus value as a prompt property; the types no property takes are `None`.
-fn variant(v: &(dyn RefArg + 'static)) -> Option<Variant> {
-    let any = v.as_any();
-    if let Some(s) = v.as_str() {
-        return Some(Variant::Str(s.to_owned()));
-    }
-    any.downcast_ref::<bool>().map(|b| Variant::Bool(*b)).or_else(|| any.downcast_ref::<i32>().map(|i| Variant::Int(*i)))
-}
-
-fn callback_call(to: &Caller, member: &str) -> Option<Message> {
-    let mut m = Message::new_method_call(to.name.as_str(), to.path.as_str(), CALLBACK_IFACE, member).ok()?;
-    m.set_auto_start(false);
-    Some(m)
-}
-
-/// `PromptReady(reply, properties, exchange)` on the caller's callback.
-fn ready_call(to: &Caller, reply: &str, props: &[(String, Variant)], exchange: &str) -> Option<Message> {
-    let map: PropMap = props
-        .iter()
-        .map(|(k, v)| {
-            let value: Box<dyn RefArg> = match v {
-                Variant::Str(s) => Box::new(s.clone()),
-                Variant::Bool(b) => Box::new(*b),
-                Variant::Int(i) => Box::new(*i),
-            };
-            (k.clone(), DVariant(value))
-        })
-        .collect();
-    Some(callback_call(to, "PromptReady")?.append3(reply, map, exchange))
-}
-
-/// `PromptDone()` on the caller's callback.
-fn done_call(to: &Caller) -> Option<Message> {
-    callback_call(to, "PromptDone")
-}
+mod calls;
+pub mod connect_error;
+mod decode;
 
 #[cfg(test)]
 mod tests;

@@ -13,13 +13,7 @@
 //!
 //! See: docs/features/keyring-prompt.md.
 
-/// The values a prompt property takes; the bus layer converts D-Bus variants to these and back.
-#[derive(Clone, PartialEq)]
-pub enum Variant {
-    Str(String),
-    Bool(bool),
-    Int(i32),
-}
+use crate::prompt::variant::Variant;
 
 /// What the card shows for the active prompt. Empty texts are `None`, as gcr treats them.
 #[derive(Default)]
@@ -64,6 +58,3 @@ pub fn reply_props(password_strength: Option<i32>) -> Vec<(String, Variant)> {
     }
     props
 }
-
-#[cfg(test)]
-mod tests;

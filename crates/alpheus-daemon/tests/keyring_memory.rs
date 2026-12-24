@@ -13,7 +13,7 @@ mod common;
 #[path = "common/gcr_client.rs"]
 mod gcr_client;
 
-use alpheus_keyring_prompt::bus::SYSTEM_PROMPTER;
+use alpheus_keyring_prompt::wire::bus::SYSTEM_PROMPTER;
 use common::polkit::{build_sibling, coreutils};
 use common::{GroupChild, Peer, PrivateBus, Sway, cpu_ticks, process_alive};
 use gcr_client::{Client, props};

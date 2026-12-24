@@ -8,8 +8,12 @@ mod gcr_client;
 
 use gcr_client::{Client, bool_prop, bus_call, connect, field, int_prop, owner, props};
 
-use alpheus_keyring_prompt::bus::{Bus, CALLBACK_IFACE, ConnectError, PRIVATE_PROMPTER, PROMPTER_IFACE, PROMPTER_PATH, SYSTEM_PROMPTER};
-use alpheus_keyring_prompt::prompter::{Answer, In, Out, Prompter};
+use alpheus_keyring_prompt::prompt::answer::Answer;
+use alpheus_keyring_prompt::prompt::input::In;
+use alpheus_keyring_prompt::prompt::out::Out;
+use alpheus_keyring_prompt::prompt::prompter::Prompter;
+use alpheus_keyring_prompt::wire::bus::connect_error::ConnectError;
+use alpheus_keyring_prompt::wire::bus::{Bus, CALLBACK_IFACE, PRIVATE_PROMPTER, PROMPTER_IFACE, PROMPTER_PATH, SYSTEM_PROMPTER};
 use dbus::Message;
 use dbus::channel::Channel;
 use dbus::message::MessageType;

@@ -27,186 +27,46 @@ use std::os::fd::BorrowedFd;
 use std::time::{Duration, Instant};
 
 use alpheus_card::card::body::Body;
-use alpheus_card::card::text::plain;
 use alpheus_card::card::view::View;
 use alpheus_card::input::action::Action;
 use alpheus_card::input::field::Field;
 use alpheus_card::input::field::echo::Echo;
 use alpheus_card::input::field::notice::Notice;
 use alpheus_card::input::key::Key;
-use alpheus_card::screen::ask::Ask;
 use alpheus_card::screen::body_kind::BodyKind;
 use alpheus_card::screen::driver::Driver;
 use alpheus_card::screen::next::Next;
 use alpheus_card::screen::shell::{self, EXIT_FAILED, Shell};
-use alpheus_card::screen::turn::{Turn, ask_turn};
-use alpheus_common::theme::mode_file::runtime_from;
+use alpheus_card::screen::turn::Turn;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
-use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, RegistrationToken, channel};
+use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 
-use crate::bus::{Bus, ConnectError};
+use self::settle::{arm_idle, settle};
+use crate::card::before::Before;
+use crate::card::effect::Effect;
+use crate::card::keyring::Keyring;
+use crate::card::labels::{keys_of, title_of};
+use crate::card::wire::Wire;
 use crate::log::log;
-use crate::prompter::{Answer, In, Kind, Out, Prompter};
-use crate::props::Props;
+use crate::prompt::answer::Answer;
+use crate::prompt::input::In;
+use crate::prompt::kind::Kind;
+use crate::wire::bus::Bus;
+use crate::wire::bus::connect_error::ConnectError;
 
 /// The layer namespace of the card and its scrims.
 pub const NAMESPACE: &str = "alpheus-keyring-prompt";
-/// The title when the caller sends no `message`.
-pub const DEFAULT_TITLE: &str = "Unlock";
-/// gcr's own labels when the caller sends none.
-const DEFAULT_CONTINUE: &str = "Continue";
-const DEFAULT_CANCEL: &str = "Cancel";
 /// The field's prompts: gcr's dialog words.
 pub const PASSWORD_PROMPT: &str = "Password: ";
 pub const CONFIRM_PROMPT: &str = "Confirm: ";
 pub const MISMATCH: &str = "Passwords do not match";
 /// A prompt not answered this long after its `PerformPrompt` is answered "no", screen locked or not.
 pub const LIMIT: Duration = Duration::from_secs(5 * 60);
-/// How long the prompter stays with nobody calling before it exits; gnome-keyring calls again
-/// within milliseconds when a password was wrong, so a few seconds keep the card's process.
-pub const IDLE: Duration = Duration::from_secs(5);
 /// How long an answered card stays up for a retry (ruling R7, as the pinentry).
 pub const GRACE: Duration = Duration::from_secs(3);
 /// The limit in milliseconds, for the headless tests; read by debug builds only (ruling R2).
 const LIMIT_VAR: &str = "ALPHEUS_TEST_KEYRING_LIMIT_MS";
-
-/// `LIMIT`, or the test override in a debug build (at most `LIMIT`); a release build ignores it.
-pub fn limit_of(var: Option<&str>) -> Duration {
-    #[cfg(debug_assertions)]
-    if let Some(ms) = var.and_then(|v| v.parse().ok()) {
-        // Shortens only, so `Instant::now() + limit` cannot overflow.
-        return Duration::from_millis(ms).min(LIMIT);
-    }
-    let _ = var;
-    LIMIT
-}
-
-/// The bus as the program uses it; a fake in the tests.
-pub trait Wire {
-    fn read(&mut self) -> Vec<In>;
-    fn write(&mut self, out: &[Out]);
-}
-
-impl Wire for Bus {
-    fn read(&mut self) -> Vec<In> {
-        Bus::read(self)
-    }
-
-    fn write(&mut self, out: &[Out]) {
-        Bus::write(self, out);
-    }
-}
-
-/// What a step asks of the program, beyond the bus.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Effect {
-    Show,
-    Update,
-    Hide,
-    /// The asked card's deadline, at this instant.
-    Arm(Instant),
-    Disarm,
-    /// The queue is empty: arm the idle exit.
-    Idle,
-    /// A caller began: cancel the idle exit.
-    Busy,
-}
-
-/// The prompter and its bus, kept to the bus contract.
-pub struct Keyring<W: Wire> {
-    pub prompter: Prompter,
-    pub wire: W,
-    limit: Duration,
-}
-
-impl<W: Wire> Keyring<W> {
-    pub fn new(wire: W, limit: Duration) -> Keyring<W> {
-        Keyring { prompter: Prompter::new(), wire, limit }
-    }
-
-    /// Reads the bus until it holds nothing, each call stepped and written in order.
-    pub fn drain(&mut self, effects: &mut Vec<Effect>) {
-        loop {
-            let ins = self.wire.read();
-            if ins.is_empty() {
-                return;
-            }
-            let deadline = Instant::now() + self.limit;
-            for input in ins {
-                if matches!(input, In::Begin(_)) {
-                    effects.push(Effect::Busy);
-                }
-                let outs = self.prompter.step(input, None);
-                self.wire.write(&outs);
-                effects_of(&outs, deadline, effects);
-            }
-        }
-    }
-
-    /// The card's answer or the deadline (`secret`: the typed password, lent by the field), then
-    /// what the write pulled in.
-    pub fn answer(&mut self, input: In, secret: Option<&[u8]>, effects: &mut Vec<Effect>) {
-        let deadline = Instant::now() + self.limit;
-        let outs = self.prompter.step(input, secret);
-        self.wire.write(&outs);
-        effects_of(&outs, deadline, effects);
-        self.drain(effects);
-    }
-
-    /// Nothing active, so nobody waiting either.
-    fn idle(&self) -> bool {
-        self.prompter.props().is_none()
-    }
-}
-
-fn effects_of(outs: &[Out], deadline: Instant, effects: &mut Vec<Effect>) {
-    effects.extend(outs.iter().filter_map(|o| match o {
-        Out::ShowCard => Some(Effect::Show),
-        Out::UpdateCard => Some(Effect::Update),
-        Out::HideCard => Some(Effect::Hide),
-        Out::ArmDeadline => Some(Effect::Arm(deadline)),
-        Out::DisarmDeadline => Some(Effect::Disarm),
-        Out::Idle => Some(Effect::Idle),
-        Out::Ready { .. } | Out::Done(_) | Out::Error { .. } => None,
-    }));
-}
-
-/// What the program keeps before its first card: the idle exit, and the card a step asked for.
-pub struct Before {
-    pub idle_at: Option<Instant>,
-    pub deadline_at: Option<Instant>,
-    pub card: bool,
-}
-
-impl Before {
-    /// Started by the bus for a call on its way; with none coming, the program exits after `IDLE`.
-    pub fn new(now: Instant) -> Before {
-        Before { idle_at: Some(now + IDLE), deadline_at: None, card: false }
-    }
-
-    pub fn apply(&mut self, effect: Effect, now: Instant) {
-        match effect {
-            Effect::Show | Effect::Update => self.card = true,
-            Effect::Hide => self.card = false,
-            Effect::Arm(at) => self.deadline_at = Some(at),
-            Effect::Disarm => self.deadline_at = None,
-            Effect::Idle => self.idle_at = Some(now + IDLE),
-            Effect::Busy => self.idle_at = None,
-        }
-    }
-}
-
-pub fn title_of(props: &Props) -> &str {
-    props.message.as_deref().unwrap_or(DEFAULT_TITLE)
-}
-
-/// The key hints: Enter for the caller's continue label, Escape for its cancel label.
-pub fn keys_of(props: &Props) -> String {
-    let ok = plain(props.continue_label.as_deref().unwrap_or(DEFAULT_CONTINUE));
-    let cancel = plain(props.cancel_label.as_deref().unwrap_or(DEFAULT_CANCEL));
-    format!("⏎ {ok}  Esc {cancel}")
-}
 
 pub struct App<W: Wire + 'static> {
     /// Set once the shell is connected.
@@ -233,6 +93,13 @@ pub struct App<W: Wire + 'static> {
     waiting: Option<RegistrationToken>,
     /// Counts the waiters: a closing from an older one is stale.
     turn_asks: u64,
+}
+
+#[derive(Clone, Copy)]
+enum Token {
+    Deadline,
+    Grace,
+    Idle,
 }
 
 impl<W: Wire + 'static> App<W> {
@@ -328,13 +195,6 @@ impl<W: Wire + 'static> App<W> {
     }
 }
 
-#[derive(Clone, Copy)]
-enum Token {
-    Deadline,
-    Grace,
-    Idle,
-}
-
 impl<W: Wire + 'static> Driver for App<W> {
     fn view<'a>(&'a self, field: &'a Field) -> View<'a> {
         View {
@@ -402,161 +262,15 @@ impl<W: Wire + 'static> Driver for App<W> {
     }
 }
 
-/// Applies the effects the steps left, in order, with the whole shell at hand.
-fn settle<W: Wire + 'static>(shell: &mut Shell<App<W>>) {
-    while !shell.driver.effects.is_empty() {
-        let effects = std::mem::take(&mut shell.driver.effects);
-        for effect in effects {
-            match effect {
-                Effect::Show | Effect::Update => card(shell),
-                Effect::Hide => {
-                    shell.field.reset();
-                    shell.field.clear_notice();
-                    shell.driver.unmap();
-                    shell.hide();
-                }
-                Effect::Arm(at) => arm_deadline(shell, at),
-                Effect::Disarm => shell.driver.remove(Token::Deadline),
-                Effect::Idle => arm_idle(shell, Instant::now() + IDLE),
-                Effect::Busy => shell.driver.remove(Token::Idle),
-            }
-        }
+/// `LIMIT`, or the test override in a debug build (at most `LIMIT`); a release build ignores it.
+pub fn limit_of(var: Option<&str>) -> Duration {
+    #[cfg(debug_assertions)]
+    if let Some(ms) = var.and_then(|v| v.parse().ok()) {
+        // Shortens only, so `Instant::now() + limit` cannot overflow.
+        return Duration::from_millis(ms).min(LIMIT);
     }
-}
-
-/// A prompt asks: the card shows it (or the card on screen is updated) once the turn is ours.
-fn card<W: Wire + 'static>(shell: &mut Shell<App<W>>) {
-    let Shell { driver, field, .. } = shell;
-    if driver.asking().is_none() {
-        return;
-    }
-    driver.remove(Token::Grace);
-    driver.prepare(field);
-    driver.wanted = true;
-    if driver.may_show {
-        if shell.shown() {
-            shell.rearm();
-            shell.redraw();
-        } else {
-            shell.show();
-        }
-    } else if driver.waiting.is_none() {
-        ask_for_turn(shell);
-    }
-}
-
-fn arm_deadline<W: Wire + 'static>(shell: &mut Shell<App<W>>, at: Instant) {
-    let driver = &mut shell.driver;
-    driver.remove(Token::Deadline);
-    let inserted = driver.handle.as_ref().map(|h| {
-        h.insert_source(Timer::from_deadline(at), |_, _, shell: &mut Shell<App<W>>| {
-            shell.driver.deadline = None;
-            if shell.driver.asking().is_some() {
-                give_up(shell, In::TimedOut);
-            }
-            TimeoutAction::Drop
-        })
-    });
-    match inserted {
-        Some(Ok(token)) => driver.deadline = Some(token),
-        // Without its deadline a card could wait forever: it is answered "no" and hidden at once.
-        _ => {
-            log("no deadline");
-            give_up(shell, In::Answered(Answer::Cancelled));
-        }
-    }
-}
-
-/// The asked card ends without an answer (`input`: the deadline or a cancel): "no" goes to the
-/// caller, the field is wiped, and the card hides and lets go of its turn.
-fn give_up<W: Wire + 'static>(shell: &mut Shell<App<W>>, input: In) {
-    shell.driver.answer(input, None);
-    shell.field.reset();
-    shell.field.clear_notice();
-    shell.driver.unmap();
-    shell.hide();
-}
-
-fn arm_idle<W: Wire + 'static>(shell: &mut Shell<App<W>>, at: Instant) {
-    let driver = &mut shell.driver;
-    driver.remove(Token::Idle);
-    let inserted = driver.handle.as_ref().map(|h| {
-        h.insert_source(Timer::from_deadline(at), |_, _, shell: &mut Shell<App<W>>| {
-            shell.driver.idle = None;
-            // A call that came with the timer is served first: it cancels the exit.
-            if let Some(keyring) = shell.driver.keyring.as_mut() {
-                keyring.drain(&mut shell.driver.effects);
-            }
-            settle(shell);
-            if shell.driver.idle.is_none() && shell.driver.keyring.as_ref().is_some_and(Keyring::idle) {
-                shell.exit(0);
-            }
-            TimeoutAction::Drop
-        })
-    });
-    match inserted {
-        Some(Ok(token)) => driver.idle = Some(token),
-        _ => {
-            log("no idle timer");
-            shell.exit(0);
-        }
-    }
-}
-
-/// Asks for the card's turn; a turn that cannot be asked for does not keep the card from showing.
-fn ask_for_turn<W: Wire + 'static>(shell: &mut Shell<App<W>>) {
-    let Some(handle) = shell.driver.handle.clone() else { return };
-    let ask = shell.driver.turn_asks;
-    match runtime_from(|k| std::env::var_os(k)).map(|dir| ask_turn(&dir)) {
-        Some(Ok(Ask::Now(turn))) => turn_came(shell, ask, Some(turn)),
-        Some(Ok(Ask::Later(channel))) => {
-            let inserted = handle.insert_source(channel, move |event, _, shell: &mut Shell<App<W>>| match event {
-                channel::Event::Msg(turn) => turn_came(shell, ask, Some(turn)),
-                // The waiter failed without a turn (after a turn, its closing is stale).
-                channel::Event::Closed => {
-                    if shell.driver.turn_asks == ask {
-                        log("no card turn");
-                    }
-                    turn_came(shell, ask, None);
-                }
-            });
-            match inserted {
-                Ok(token) => shell.driver.waiting = Some(token),
-                Err(_) => {
-                    log("no card turn");
-                    turn_came(shell, ask, None);
-                }
-            }
-        }
-        _ => {
-            log("no card turn");
-            turn_came(shell, ask, None);
-        }
-    }
-}
-
-/// The turn of waiter number `ask` came (None: it could not be had, the card shows anyway). With
-/// no card wanted any more, the turn goes at once.
-fn turn_came<W: Wire + 'static>(shell: &mut Shell<App<W>>, ask: u64, turn: Option<Turn>) {
-    let driver = &mut shell.driver;
-    if driver.turn_asks != ask {
-        return;
-    }
-    driver.turn_asks += 1;
-    // The waiter has answered: its channel leaves the loop once this dispatch is over (not from
-    // inside its own callback).
-    if let (Some(token), Some(handle)) = (driver.waiting.take(), &driver.handle) {
-        let remover = handle.clone();
-        handle.insert_idle(move |_| remover.remove(token));
-    }
-    if !driver.wanted {
-        return;
-    }
-    driver.turn = turn;
-    driver.may_show = true;
-    if !shell.shown() {
-        shell.show();
-    }
+    let _ = var;
+    LIMIT
 }
 
 /// The program on the session bus.
@@ -649,6 +363,8 @@ fn with_card(event_loop: EventLoop<'static, Shell<App<Bus>>>, mut shell: Shell<A
     settle(&mut shell);
     shell::run(event_loop, shell)
 }
+
+mod settle;
 
 #[cfg(test)]
 mod tests;

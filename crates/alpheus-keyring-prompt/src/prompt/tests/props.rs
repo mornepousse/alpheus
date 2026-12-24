@@ -1,4 +1,5 @@
-use super::*;
+use crate::prompt::props::{Props, reply_props};
+use crate::prompt::variant::Variant;
 
 fn s(text: &str) -> Variant {
     Variant::Str(text.to_owned())

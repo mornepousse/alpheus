@@ -7,8 +7,8 @@
 #![allow(dead_code)]
 
 use alpheus_card::secret::Secret;
-use alpheus_keyring_prompt::bus::{CALLBACK_IFACE, PROMPTER_IFACE, PROMPTER_PATH, SYSTEM_PROMPTER};
-use alpheus_keyring_prompt::exchange::Exchange;
+use alpheus_keyring_prompt::wire::bus::{CALLBACK_IFACE, PROMPTER_IFACE, PROMPTER_PATH, SYSTEM_PROMPTER};
+use alpheus_keyring_prompt::wire::exchange::Exchange;
 use dbus::Message;
 use dbus::arg::{PropMap, RefArg, Variant};
 use dbus::channel::Channel;

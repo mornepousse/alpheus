@@ -36,7 +36,9 @@ use aes::cipher::{BlockDecrypt, BlockEncrypt, KeyInit};
 use alpheus_card::secret::{CAPACITY, Secret, wipe_bytes};
 use crypto_bigint::modular::{FixedMontyForm, FixedMontyParams};
 use crypto_bigint::{Odd, U1536};
-use sha2::{Digest, Sha256};
+
+use self::base64::{b64, unb64};
+use self::hkdf::hkdf_sha256;
 
 /// The prime's length in bytes: the length of a private key and of the padded shared secret.
 const LEN: usize = 192;
@@ -126,6 +128,14 @@ pub struct Exchange {
     /// The IV of the reference vector; random otherwise.
     #[cfg(test)]
     iv: Option<[u8; IV]>,
+}
+
+/// The fields of an `sx-aes-1` group, as GKeyFile reads them: blank lines and `#` comments
+/// skipped, spaces around `=` trimmed, keys in any order, the last of a repeated key kept.
+struct Fields<'a> {
+    public: Option<&'a str>,
+    secret: Option<&'a str>,
+    iv: Option<&'a str>,
 }
 
 impl Default for Exchange {
@@ -330,44 +340,6 @@ fn wipe_uint(value: &mut U1536) {
     compiler_fence(Ordering::SeqCst);
 }
 
-/// HKDF-SHA256 (RFC 5869) with no salt and no info, to at most one hash (32 bytes); all this
-/// exchange needs. An absent salt is a hash's length of zeros, as in egg_hkdf_perform.
-fn hkdf_sha256<const N: usize>(ikm: &[u8], okm: &mut Wiped<N>) {
-    const { assert!(N <= 32) };
-    let mut prk = Wiped([0u8; 32]);
-    hmac_sha256(&[0u8; 32], &[ikm], &mut prk);
-    let mut t1 = Wiped([0u8; 32]);
-    hmac_sha256(&prk.0, &[&[1]], &mut t1);
-    okm.0.copy_from_slice(&t1.0[..N]);
-}
-
-/// HMAC-SHA256 (RFC 2104) for a key of at most one block, over the concatenation of `parts`.
-/// The pads and the inner hash are wiped; the `Sha256` states, which hold the keyed block's
-/// compression, are not (sha2 does not wipe them): best effort.
-fn hmac_sha256(key: &[u8; 32], parts: &[&[u8]], out: &mut Wiped<32>) {
-    let mut pad = Wiped([0u8; 64]);
-    for (p, k) in pad.0.iter_mut().zip(key) {
-        *p = k ^ 0x36;
-    }
-    pad.0[32..].fill(0x36);
-    let mut inner = Sha256::new();
-    inner.update(&pad.0);
-    for part in parts {
-        inner.update(part);
-    }
-    let mut inner_hash = GenericArray::default();
-    inner.finalize_into(&mut inner_hash);
-    for (p, k) in pad.0.iter_mut().zip(key) {
-        *p = k ^ 0x5C;
-    }
-    pad.0[32..].fill(0x5C);
-    let mut outer = Sha256::new();
-    outer.update(&pad.0);
-    outer.update(inner_hash.as_slice());
-    wipe_bytes(&mut inner_hash);
-    outer.finalize_into(GenericArray::from_mut_slice(&mut out.0));
-}
-
 /// The kernel's random source, the one gcr's libgcrypt and GnuTLS draw from.
 fn random(buf: &mut [u8]) {
     let mut filled = 0;
@@ -383,14 +355,6 @@ fn random(buf: &mut [u8]) {
         }
         filled += n as usize;
     }
-}
-
-/// The fields of an `sx-aes-1` group, as GKeyFile reads them: blank lines and `#` comments
-/// skipped, spaces around `=` trimmed, keys in any order, the last of a repeated key kept.
-struct Fields<'a> {
-    public: Option<&'a str>,
-    secret: Option<&'a str>,
-    iv: Option<&'a str>,
 }
 
 fn parse(text: &str) -> Option<Fields<'_>> {
@@ -414,52 +378,8 @@ fn parse(text: &str) -> Option<Fields<'_>> {
     Some(fields)
 }
 
-const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/// Standard base64 with padding, as `g_base64_encode`.
-fn b64(data: &[u8]) -> String {
-    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
-    for chunk in data.chunks(3) {
-        let n = chunk.iter().enumerate().fold(0u32, |n, (i, &b)| n | u32::from(b) << (16 - 8 * i));
-        for i in 0..4 {
-            if i <= chunk.len() {
-                out.push(char::from(ALPHABET[(n >> (18 - 6 * i) & 63) as usize]));
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
-}
-
-/// Strict standard base64: whole quads, padding only at the end, no stray bits.
-fn unb64(text: &str) -> Option<Vec<u8>> {
-    let text = text.as_bytes();
-    if !text.len().is_multiple_of(4) {
-        return None;
-    }
-    let mut out = Vec::with_capacity(text.len() / 4 * 3);
-    for (q, quad) in text.as_chunks::<4>().0.iter().enumerate() {
-        let last = q == text.len() / 4 - 1;
-        let pads = quad.iter().rev().take_while(|&&c| c == b'=').count();
-        if pads > 2 || (pads > 0 && !last) {
-            return None;
-        }
-        let mut n = 0u32;
-        for &c in &quad[..4 - pads] {
-            let v = ALPHABET.iter().position(|&a| a == c)?;
-            n = n << 6 | v as u32;
-        }
-        n <<= 6 * pads as u32;
-        let bytes = [(n >> 16) as u8, (n >> 8) as u8, n as u8];
-        let keep = 3 - pads;
-        if bytes[keep..].iter().any(|&b| b != 0) {
-            return None;
-        }
-        out.extend_from_slice(&bytes[..keep]);
-    }
-    Some(out)
-}
+mod base64;
+mod hkdf;
 
 #[cfg(test)]
 mod tests;
