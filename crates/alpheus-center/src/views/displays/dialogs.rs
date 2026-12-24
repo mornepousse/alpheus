@@ -2,7 +2,8 @@
 
 use crate::app::displays::{panel_fields, place_label};
 use crate::app::{App, Keep, Panel, PanelField, PlaceChoice, SaveDialog};
-use crate::displays::{rotation_label, short_from_description, short_names};
+use crate::displays::active::rotation_label;
+use crate::displays::output::{short_from_description, short_names};
 use crate::ui::draw::{centered, put, truncate};
 use crate::ui::hit::Target;
 use crate::ui::hit_map::HitMap;

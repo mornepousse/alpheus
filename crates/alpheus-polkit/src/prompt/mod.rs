@@ -9,7 +9,7 @@
 //! See: docs/features/polkit.md.
 
 use crate::agent::PromptOutcome;
-use alpheus_common::polkit_request::{self, Request};
+use alpheus_common::polkit_request::{self, request::Request};
 use libc::c_int;
 use std::io::{self, Write};
 use std::os::fd::{AsFd, BorrowedFd, FromRawFd, OwnedFd};
@@ -40,7 +40,7 @@ impl Prompt {
         // The prompt reads its stdin first, so the write completes either way; a child that
         // already left only makes it fail, and its exit status says so.
         if let Some(mut stdin) = child.stdin.take() {
-            let _ = stdin.write_all(&polkit_request::encode(request));
+            let _ = stdin.write_all(&polkit_request::request::encode(request));
         }
         // `Child` is dropped without waiting; `reap` (or this struct's drop) waits on the pid.
         match pidfd_open(pid) {

@@ -1,3 +1,4 @@
+use super::host::*;
 use super::*;
 
 fn inputs() -> ReportInputs {

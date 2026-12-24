@@ -5,8 +5,10 @@
 
 use super::settings::SettingsOp;
 use super::{App, DiagItem, TOAST_TTL, bluetooth, displays, network};
-use crate::backends::{BResult, BackendError, UnitAction};
-use crate::diagnostics::query::Scope;
+use crate::backends::UnitAction;
+use crate::backends::error::BackendError;
+use crate::backends::result::BResult;
+use crate::diagnostics::query::scope::Scope;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;

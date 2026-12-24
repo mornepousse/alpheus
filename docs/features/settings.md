@@ -154,7 +154,7 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
 ## Rules it keeps
 
 - `slider_bounds_match_the_spec`, `each_page_has_its_keys_in_the_spec_order`, `no_out_of_scope_key`
-  (`alpheus-common/src/settings/keys/tests.rs`): the table is the spec's, and each bound is the bound
+  (`alpheus-common/src/settings/tests/keys.rs`): the table is the spec's, and each bound is the bound
   of the daemon's check.
 - `one_bad_saved_value_is_dropped_alone_and_kept_in_the_file`, `saved_over_file_over_default_per_key`,
   `an_unknown_key_is_ignored_and_counted_never_named`, `a_link_is_not_ours`,

@@ -3,14 +3,16 @@
 //! nothing touches turning displays off.
 
 use alpheus_center::app::settings::SettingsOp;
-use alpheus_center::backends::{Backends, NodeRef, PowerAction, WifiEnterOwned};
-use alpheus_center::displays::{Plan, Step};
+use alpheus_center::backends::set::Backends;
+use alpheus_center::backends::{NodeRef, PowerAction, WifiEnterOwned};
+use alpheus_center::displays::plan::Plan;
+use alpheus_center::displays::step::Step;
 use alpheus_center::exec::fake::FakeExecutor;
 use alpheus_center::run::worker::domain::Domain;
 use alpheus_center::run::worker::fetch::fetch;
 use alpheus_center::run::worker::op::Op;
 use alpheus_center::run::worker::perform::perform;
-use alpheus_common::settings::keys::Page;
+use alpheus_common::settings::keys::page::Page;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -31,7 +33,7 @@ const ALLOWED: [&str; 11] = [
 /// The bug report's clipboard program, read from the config's default rather than spelled here: the
 /// daemon's guardrail keeps its name out of every test file, so that no test can start it by hand.
 fn copy_program() -> String {
-    alpheus_center::config::DiagnosticsConfig::default().copy.remove(0)
+    alpheus_center::config::center::diagnostics::DiagnosticsConfig::default().copy.remove(0)
 }
 
 /// The only `systemctl` lines the TUI's executor may run: the two power actions, the
@@ -58,7 +60,9 @@ fn systemctl_line_is_allowed(line: &str) -> bool {
 /// The diagnostics backend's reads and actions, all of them, on the fake executor.
 fn exercise_diagnostics(b: &Backends) {
     use alpheus_center::backends::UnitAction;
-    use alpheus_center::diagnostics::query::{JournalQuery, Preset, Scope};
+    use alpheus_center::diagnostics::query::JournalQuery;
+    use alpheus_center::diagnostics::query::preset::Preset;
+    use alpheus_center::diagnostics::query::scope::Scope;
     for scope in [Scope::System, Scope::User] {
         let _ = b.diagnostics.failed(scope);
         let _ = b.diagnostics.restarts(scope, 3);
@@ -135,7 +139,7 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::WifiEnter(WifiEnterOwned::Saved { uuid: UUID.into() }),
         Op::WifiEnter(WifiEnterOwned::Open { ssid: "Example".into() }),
         Op::WifiRescan,
-        Op::WifiShare(vec![format!("/opt/alpheus/{}", alpheus_common::quick_argv::PROGRAM), "--uuid".into(), UUID.into()]),
+        Op::WifiShare(vec![format!("/opt/alpheus/{}", alpheus_common::radios::quick_argv::PROGRAM), "--uuid".into(), UUID.into()]),
         // The default configuration has no `[[power.entry]]` row: the refusal is the backend's.
         Op::PowerEntry(0),
         // The settings go to the daemon's socket (none here): they launch no command, whatever the key.
@@ -158,7 +162,7 @@ fn every_launched_command_is_on_the_allowlist() {
     for c in &calls {
         let prog = c.split(' ').next().unwrap();
         reached.insert(prog);
-        let share = prog.ends_with(&format!("/{}", alpheus_common::quick_argv::PROGRAM));
+        let share = prog.ends_with(&format!("/{}", alpheus_common::radios::quick_argv::PROGRAM));
         if share {
             assert_eq!(c, &format!("{prog} --uuid {UUID}"), "the QR program takes the connection's uuid only");
         }
@@ -480,7 +484,7 @@ fn only_the_real_worker_builds_the_system_backends() {
 #[test]
 fn the_control_center_starts_the_known_tools_only() {
     use alpheus_center::app::App;
-    use alpheus_center::config::Config;
+    use alpheus_center::config::center::Config;
     use alpheus_center::input::keymap::Keymap;
     use alpheus_center::look::theme::Theme;
     use alpheus_center::state::intent::external::External;

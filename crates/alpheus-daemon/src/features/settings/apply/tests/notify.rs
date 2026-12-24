@@ -1,7 +1,8 @@
 use crate::features::settings::apply::notify::{Way, way_in};
 use crate::features::settings::class::restarts;
 use alpheus_common::launcher_ipc::Reply;
-use alpheus_common::settings::keys::{self, Page};
+use alpheus_common::settings::keys;
+use alpheus_common::settings::keys::page::Page;
 use alpheus_config::bar::{
     bar_config::BarConfig,
     keys::set_key,

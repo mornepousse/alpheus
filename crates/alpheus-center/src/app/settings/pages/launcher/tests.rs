@@ -6,8 +6,10 @@ use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
-use alpheus_common::settings::keys::{Page, Widget, key};
-use alpheus_common::wire::settings::Origin;
+use alpheus_common::settings::keys::key;
+use alpheus_common::settings::keys::page::Page;
+use alpheus_common::settings::keys::widget::Widget;
+use alpheus_common::wire::settings::origin::Origin;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::Instant;
 

@@ -1,6 +1,6 @@
 //! `HeadMode`, one mode of a head: its size and its rate in millihertz.
 
-use alpheus_common::displays::Mode;
+use alpheus_common::displays::mode::Mode;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeadMode {

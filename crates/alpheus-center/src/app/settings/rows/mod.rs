@@ -8,8 +8,11 @@
 //!
 //! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
-use alpheus_common::settings::keys::{Key, Widget};
-use alpheus_common::wire::settings::{Origin, Row, quote};
+use alpheus_common::settings::keys::Key;
+use alpheus_common::settings::keys::widget::Widget;
+use alpheus_common::wire::settings::origin::Origin;
+use alpheus_common::wire::settings::quote;
+use alpheus_common::wire::settings::row::Row;
 
 /// One row of a page as the screen shows it. The tag says where the value comes from, the hint
 /// (under the selected row) what Reset goes back to, `dim` why the row is not live.

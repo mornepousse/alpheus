@@ -3,7 +3,7 @@
 use crate::app::App;
 use crate::app::diagnostics::{DiagItem, Section};
 use crate::diagnostics::crashes::signal_name;
-use crate::diagnostics::query::Scope;
+use crate::diagnostics::query::scope::Scope;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::views::diagnostics::{Idx, Kind, Ln, Seg, Tone, UNIT_W, cell, cell_mid, crash_time};
@@ -205,7 +205,7 @@ fn journal_lines(out: &mut Vec<Ln>, width: u16, idx: Idx) {
     let room = usize::from(width.saturating_sub(2));
     let mut row: Vec<(Option<usize>, String)> = Vec::new();
     let mut used = 0usize;
-    for p in crate::diagnostics::query::Preset::ALL {
+    for p in crate::diagnostics::query::preset::Preset::ALL {
         let label = format!(" {} ", p.label());
         let w = label.chars().count() + 2;
         if !row.is_empty() && used + w > room {

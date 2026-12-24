@@ -1,5 +1,5 @@
 use super::*;
-use alpheus_common::displays::wire::TrialState;
+use alpheus_common::displays::wire::trial_state::TrialState;
 use common::displays::outputs_snapshot;
 use common::drive::hotplug_profiles;
 use std::time::Instant;

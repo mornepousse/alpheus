@@ -3,7 +3,8 @@
 use crate::features::auto::app::AutoApp;
 use crate::features::auto::app::night::epoch_now;
 use crate::features::auto::night::NightRow;
-use alpheus_common::wire::night::{NightBody, NightState};
+use alpheus_common::wire::night::NightBody;
+use alpheus_common::wire::night::state::NightState;
 
 /// The native night light's row now; None without the gamma global.
 pub(crate) fn night_row_now(auto: &AutoApp) -> Option<NightRow> {

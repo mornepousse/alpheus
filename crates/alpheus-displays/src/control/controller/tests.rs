@@ -3,8 +3,10 @@
 use super::*;
 use crate::model::head_mode::HeadMode;
 use crate::model::target::KEEP;
+use alpheus_common::displays::active::Active;
+use alpheus_common::displays::mode::Mode;
 use alpheus_common::displays::profiles::parse;
-use alpheus_common::displays::{Active, Mode, Scale};
+use alpheus_common::displays::scale::Scale;
 use std::cell::Cell;
 use std::time::Duration;
 

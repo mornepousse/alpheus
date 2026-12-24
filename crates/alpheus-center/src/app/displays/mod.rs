@@ -22,11 +22,15 @@
 //! docs/features/control-center.md.
 
 use super::App;
-use crate::backends::{BResult, BackendError};
+use crate::backends::result::BResult;
 use crate::displays::geometry::{Align, GeoError, Placement, Relation, Screen, deduce, logical_size, resolve};
+use crate::displays::mode::Mode;
+use crate::displays::output::{Output, active_count, short_names};
+use crate::displays::plan::Plan;
 use crate::displays::profiles::{self, Profile, from_outputs, placed, plan_profile};
+use crate::displays::scale::Scale;
+use crate::displays::step::Step;
 use crate::displays::wire::{Snapshot, Status, TrialEnd, TrialState};
-use crate::displays::{Mode, Output, Plan, Scale, Step, active_count, short_names};
 use crate::run::worker::domain::Domain;
 use crate::run::worker::op::Op;
 use crate::state::item::Item;
@@ -300,7 +304,7 @@ impl App {
             }
             (Op::KeepDisplays, Ok(())) => self.inform("Displays: settings kept", now),
             // The daemon restarted: the trial it held is gone, nothing to keep or roll back.
-            (Op::KeepDisplays | Op::RevertDisplays, Err(BackendError::Daemon(e))) if e == NO_TRIAL => {
+            (Op::KeepDisplays | Op::RevertDisplays, Err(crate::backends::error::BackendError::Daemon(e))) if e == NO_TRIAL => {
                 self.inform("Displays: the daemon restarted; its trial ended", now);
             }
             (op, Err(e)) => {

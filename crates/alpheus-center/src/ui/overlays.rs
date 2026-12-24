@@ -189,7 +189,7 @@ fn confirm(buf: &mut Buffer, area: Rect, app: &App, c: &Confirm, hits: &mut HitM
 /// cursor's filled.
 fn dnd_durations(buf: &mut Buffer, area: Rect, app: &App, at: usize, hits: &mut HitMap) {
     use crate::app::home::dnd_end_hm;
-    use alpheus_common::dnd_choices::{CHOICES, label, marked};
+    use alpheus_common::dnd::choices::{CHOICES, label, marked};
     let th = &app.theme;
     let state = app.data.dnd.ready().copied();
     let mark = marked(state.map(|s| s.on), state.as_ref().and_then(dnd_end_hm), app.session.dnd_until);

@@ -2,9 +2,12 @@
 
 use super::*;
 use crate::backends::{AudioNode, Displays};
-use crate::displays::Step;
-use crate::displays::wire::{Snapshot, Status, TrialState};
-use alpheus_common::wire::night::{NightBody, NightState};
+use crate::displays::step::Step;
+use crate::displays::wire::Snapshot;
+use crate::displays::wire::status::Status;
+use crate::displays::wire::trial_state::TrialState;
+use alpheus_common::wire::night::NightBody;
+use alpheus_common::wire::night::state::NightState;
 use std::sync::Mutex;
 
 /// The daemon's displays, answered from memory: what the tab asks is recorded.
@@ -130,7 +133,7 @@ pub fn diag_app(problems: bool) -> App {
     use crate::app::diagnostics::{CompositorHealth, HealthRead, WaylandHealth};
     use crate::backends::PokeAnswer;
     use crate::diagnostics::crashes::Crash;
-    use crate::diagnostics::query::Scope;
+    use crate::diagnostics::query::scope::Scope;
     use crate::diagnostics::show::Restarts;
     use crate::diagnostics::units::FailedUnit;
     use crate::run::worker::diag_read::DiagRead;

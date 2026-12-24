@@ -7,8 +7,8 @@
 use super::{GRACE, Seen, Step, managed_argv, press};
 use alpheus_bar::launch::run::focus_argv;
 use alpheus_base::log::write as log;
-use alpheus_common::center_control::{self, Show};
-use alpheus_common::config::terminals::{TermColors, window_argv};
+use alpheus_common::center_control::{self, show::Show};
+use alpheus_common::config::terminals::window::{TermColors, window_argv};
 use alpheus_common::exec::{Executor, Watched};
 use alpheus_common::launcher_ipc::{CenterAsk, Reply};
 use alpheus_common::scope::{Spawner, wrap};
@@ -73,7 +73,7 @@ impl Center {
         self.reap(s.dir);
         let ours_pid = self.managed.as_ref().and_then(|m| m.child.as_ref()).and_then(|c| c.pid());
         let ours_alive = self.managed.as_mut().and_then(|m| m.child.as_mut()).is_some_and(|c| c.try_exit().is_none());
-        let busy = ours_alive && self.managed.as_ref().is_some_and(|m| center_control::is_busy(s.dir, &m.token));
+        let busy = ours_alive && self.managed.as_ref().is_some_and(|m| center_control::busy::is_busy(s.dir, &m.token));
         let young = self.managed.as_ref().is_some_and(|m| s.now.saturating_duration_since(m.started) < GRACE);
         match press(ask, &Seen { ours_alive, ours_pid, compositor, busy, young }) {
             Step::Start => return self.start(s, ask),
@@ -105,7 +105,7 @@ impl Center {
     /// Writes the tab (and tool) asked to the window's control socket, which never waits.
     fn show(&mut self, s: &Setup, ask: &CenterAsk) {
         let (Some(m), Some(tab)) = (self.managed.as_ref(), ask.tab.as_ref()) else { return };
-        if !center_control::send(s.dir, &m.token, &Show { tab: tab.clone(), then: ask.then.clone() }) {
+        if !center_control::send::send(s.dir, &m.token, &Show { tab: tab.clone(), then: ask.then.clone() }) {
             log("center: switch not delivered");
         }
     }
@@ -222,8 +222,8 @@ fn focus(s: &Setup, selector: &str) {
 }
 
 fn remove_files(dir: &Path, token: &str) {
-    let _ = std::fs::remove_file(center_control::socket_path(dir, token));
-    let _ = std::fs::remove_file(center_control::busy_path(dir, token));
+    let _ = std::fs::remove_file(center_control::token::socket_path(dir, token));
+    let _ = std::fs::remove_file(center_control::token::busy_path(dir, token));
 }
 
 #[cfg(test)]

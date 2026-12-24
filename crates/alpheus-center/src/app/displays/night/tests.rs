@@ -2,14 +2,15 @@
 
 use crate::app::App;
 use crate::app::testing::ready_app;
-use crate::backends::BackendError;
+use crate::backends::error::BackendError;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use alpheus_common::launcher_ipc::NightSet;
-use alpheus_common::wire::night::{NightBody, NightState};
+use alpheus_common::wire::night::NightBody;
+use alpheus_common::wire::night::state::NightState;
 use std::time::Instant;
 
 fn with(body: Loadable<NightBody>) -> App {

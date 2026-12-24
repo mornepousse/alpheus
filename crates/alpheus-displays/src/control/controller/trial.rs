@@ -3,7 +3,7 @@
 use super::place::{assign, now_target};
 use super::{Controller, Kept, Purpose, TRIAL, Trial, WATCHDOG};
 use crate::control::action::Action;
-use alpheus_common::displays::wire::TrialEnd;
+use alpheus_common::displays::wire::trial_end::TrialEnd;
 use std::time::Instant;
 
 impl Controller {

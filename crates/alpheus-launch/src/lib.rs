@@ -27,8 +27,8 @@ use alpheus_common::launcher_ipc::{
     PopupVerb, QuickVerb, REPLY_TIMEOUT, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb, WallpaperVerb,
     exchange_waiting, numbered_lines, wipe,
 };
-use alpheus_common::local_time;
-pub use alpheus_common::local_time::parse_clock;
+use alpheus_common::local_time::wall_clock;
+pub use alpheus_common::local_time::wall_clock::parse_clock;
 use std::ffi::OsString;
 use std::io::{ErrorKind, Read, Write};
 use std::path::Path;
@@ -132,7 +132,7 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::Dnd(v, None) => Request::Dnd(v),
         Invocation::Dnd(_, Some(EndArg::For(secs))) => Request::DndOn(DndEnd::For(secs)),
         Invocation::Dnd(_, Some(EndArg::Until(h, m))) => {
-            let at = local_time::next_local(h, m, now).ok_or("no such local time")?;
+            let at = wall_clock::next_local(h, m, now).ok_or("no such local time")?;
             Request::DndOn(DndEnd::Until(u64::try_from(at).map_err(|_| "no such local time")?))
         }
         Invocation::ClearNotifications => Request::ClearNotifications,
@@ -373,7 +373,7 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::Shield(_)
             | Invocation::Capture(_)
             | Invocation::Wallpaper(_)),
-        ) => match request_of(i, local_time::unix_secs() as i64) {
+        ) => match request_of(i, wall_clock::unix_secs() as i64) {
             Ok(request) => request,
             Err(m) => return fail(stderr, &m),
         },

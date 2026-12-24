@@ -6,13 +6,13 @@
 use crate::log;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-pub use alpheus_common::secret::wipe_bytes;
+pub use alpheus_common::secret::buffer::wipe_bytes;
 
 /// Bytes a password may take; the wire refuses anything longer (`wire::header`).
 pub const CAPACITY: usize = 1024;
 
 /// The password's buffer: a refused attempt is never sent cut short, a longer key is refused whole.
-pub type Secret = alpheus_common::secret::Secret<CAPACITY>;
+pub type Secret = alpheus_common::secret::buffer::Secret<CAPACITY>;
 
 /// Set once this process has said its buffer is not locked in memory.
 static REPORTED: AtomicBool = AtomicBool::new(false);

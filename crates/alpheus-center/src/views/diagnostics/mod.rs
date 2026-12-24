@@ -23,7 +23,7 @@ use super::report_views;
 use crate::app::App;
 use crate::app::diagnostics::{DiagItem, View, middle_cut, unit_question_cut};
 use crate::backends::UnitAction;
-use crate::diagnostics::query::Scope;
+use crate::diagnostics::query::scope::Scope;
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
 use crate::ui::draw::{centered, put, truncate};

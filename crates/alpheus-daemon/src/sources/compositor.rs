@@ -17,7 +17,7 @@
 //! ("Sources: what feeds the loop").
 
 use alpheus_base::log::write as log;
-use alpheus_common::compositor::{Compositor, VARIABLES, mango_socket};
+use alpheus_common::process::compositor::{Compositor, VARIABLES, mango_socket};
 use alpheus_compositor::sessions::{hypr, mango, niri, sway};
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_sources::supervise::source::spawn_source;

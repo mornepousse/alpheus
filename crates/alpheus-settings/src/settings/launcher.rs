@@ -3,8 +3,10 @@
 //! checked or the listing is asked for, as an open reads it, never on a period.
 
 use super::{file::inline, saved::Saved};
-use alpheus_common::settings::keys::{File, KEYS, Key};
-use alpheus_common::wire::settings::{Origin, Row};
+use alpheus_common::settings::keys::file::File;
+use alpheus_common::settings::keys::{KEYS, Key};
+use alpheus_common::wire::settings::origin::Origin;
+use alpheus_common::wire::settings::row::Row;
 use alpheus_config::launcher::{
     launcher_config::{LauncherConfig, config_path},
     skin_tone::SkinTone,

@@ -7,7 +7,8 @@ mod common;
 #[path = "common/locker.rs"]
 mod locker;
 
-use alpheus_common::polkit_request::{HelperPaths, Identity, Request, encode};
+use alpheus_common::polkit_request::request::{Request, encode};
+use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths};
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::settings::resolve_dir;

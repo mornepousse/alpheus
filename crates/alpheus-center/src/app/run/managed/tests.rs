@@ -1,10 +1,10 @@
 use super::*;
 use crate::app::testing::ready_app;
-use crate::diagnostics::query::Preset;
+use crate::diagnostics::query::preset::Preset;
 use crate::run::tools::hand_over::open;
 use crate::run::tools::launcher::Launcher;
 use crate::run::tools::screen::Screen;
-use alpheus_common::center_control::{self, Show};
+use alpheus_common::center_control::{self, show::Show};
 use alpheus_common::temp_path::TempPath;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -27,7 +27,7 @@ fn show_switches_tab_and_opens_the_preset() {
 
 #[test]
 fn a_settings_page_rides_on_the_tab_word() {
-    use alpheus_common::settings::keys::Page;
+    use alpheus_common::settings::keys::page::Page;
     let mut a = ready_app();
     apply(&mut a, &show("settings/notifications", None), Instant::now());
     assert_eq!((a.tab, a.settings.page), (Tab::Settings, Page::Notifications));
@@ -79,7 +79,7 @@ fn a_request_on_the_socket_is_applied_by_serve() {
     let dir = TempPath::dir("managed-serve");
     let control = Control::bind(&dir, "7-1").unwrap();
     let mut a = ready_app();
-    assert!(center_control::send(&dir, "7-1", &show("bluetooth", None)));
+    assert!(center_control::send::send(&dir, "7-1", &show("bluetooth", None)));
     control.serve(&mut a, Instant::now());
     assert_eq!(a.tab, Tab::Bluetooth);
 }
@@ -150,7 +150,7 @@ struct Spy<'a> {
 
 impl Launcher for Spy<'_> {
     fn run(&mut self, _: &[String]) -> Result<(), String> {
-        self.seen = Some(center_control::is_busy(self.dir, self.token));
+        self.seen = Some(center_control::busy::is_busy(self.dir, self.token));
         Ok(())
     }
 }
@@ -160,10 +160,10 @@ fn the_busy_lock_is_held_only_while_a_tool_runs() {
     let dir = TempPath::dir("managed-busy");
     let control = Control::bind(&dir, "7-2").unwrap();
     let mut spy = Spy { dir: &dir, token: "7-2", seen: None };
-    assert!(!center_control::is_busy(&dir, "7-2"), "free before");
+    assert!(!center_control::busy::is_busy(&dir, "7-2"), "free before");
     while_busy(Some(&control), || open(&mut NoScreen, &mut spy, &["tool".to_string()])).unwrap();
     assert_eq!(spy.seen, Some(true), "held while the tool runs");
-    assert!(!center_control::is_busy(&dir, "7-2"), "free after");
+    assert!(!center_control::busy::is_busy(&dir, "7-2"), "free after");
     // A window nobody manages holds nothing.
     let mut spy = Spy { dir: &dir, token: "7-2", seen: None };
     while_busy(None, || open(&mut NoScreen, &mut spy, &["tool".to_string()])).unwrap();

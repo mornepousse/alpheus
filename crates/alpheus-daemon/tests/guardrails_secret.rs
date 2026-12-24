@@ -86,7 +86,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         }
     }
     // The buffer is the common one: pinned in `guardrails_polkit.rs` too; here, what the Wi-Fi password needs of it.
-    let common = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret/mod.rs")).unwrap();
+    let common = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret/buffer/mod.rs")).unwrap();
     let secret = production_code_without_comments(&common);
     assert_eq!(secret.matches("unsafe").count(), 3, "three unsafe blocks: the volatile write, mlock and munlock");
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
@@ -102,8 +102,12 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
 /// Where a process may keep itself dumpable: the hardening itself, the lock's two files that pass
 /// it on and the lock's test binary. Anywhere else, `KeepDumpable` would let a program's memory
 /// (a password) be read by the user's other processes.
-const KEEP_DUMPABLE_HOMES: &[&str] =
-    &["alpheus-common/src/harden/", "alpheus-lock/src/lib.rs", "alpheus-lock/src/harden.rs", "alpheus-lock/src/bin/alpheus-lock-fake.rs"];
+const KEEP_DUMPABLE_HOMES: &[&str] = &[
+    "alpheus-common/src/process/harden.rs",
+    "alpheus-lock/src/lib.rs",
+    "alpheus-lock/src/harden.rs",
+    "alpheus-lock/src/bin/alpheus-lock-fake.rs",
+];
 
 /// The production files of every crate that name `KeepDumpable`, outside its homes.
 fn keep_dumpable_outside_its_homes(crates: &Path) -> Vec<String> {

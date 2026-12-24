@@ -19,9 +19,10 @@
 
 use super::App;
 use super::diagnostics::DiagItem;
-use crate::backends::{Backends, Displays, SessionCommands};
-use crate::config::Config;
-use crate::diagnostics::query::Preset;
+use crate::backends::set::Backends;
+use crate::backends::{Displays, SessionCommands};
+use crate::config::center::Config;
+use crate::diagnostics::query::preset::Preset;
 use crate::displays::profiles;
 use crate::exec::SystemExecutor;
 use crate::input::keymap::Keymap;
@@ -37,8 +38,8 @@ use crate::state::tab::Tab;
 use crate::ui;
 use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
-use alpheus_common::settings::keys::Page;
-use alpheus_common::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
+use alpheus_common::process::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
+use alpheus_common::settings::keys::page::Page;
 use alpheus_common::theme::saved::ThemeSaved;
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{DisableFocusChange, DisableMouseCapture, EnableFocusChange, EnableMouseCapture};
@@ -154,7 +155,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         } else if let Some(value) = option_value(args, &mut i, "--tool", "a tool name")? {
             tool = Some(External::from_slug(value).ok_or_else(|| unknown("tool", value, External::ALL.iter().map(|e| e.slug())))?);
         } else if let Some(value) = option_value(args, &mut i, "--managed", "a token")? {
-            if !center_control::token_ok(value) {
+            if !center_control::token::token_ok(value) {
                 return Err("--managed expects the daemon's token".to_string());
             }
             managed = Some(value.to_string());
@@ -220,7 +221,7 @@ pub fn build_app_in(dir: &Path, state: &Path, tab: Tab, now: Instant) -> App {
     let (display_profiles, w_displays) = profiles::load(&displays_toml);
     let mut app = App::with_session(config, theme, keymap, session, tab, now);
     app.displays.profiles = display_profiles;
-    app.wifi_share = alpheus_common::quick_argv::qr_program(std::env::current_exe(), Path::is_file);
+    app.wifi_share = alpheus_common::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file);
     app.displays.profiles_path = Some(displays_toml);
     // Unreadable or invalid file: saving would overwrite it without having
     // read it, so saving is refused until the file has been fixed.
@@ -291,7 +292,7 @@ pub fn run(options: Options) -> io::Result<()> {
         let mut terminal = ratatui::init(); // also installs terminal restoration on panic
         let _cleanup = Cleanup { exec };
         // A socket that cannot be bound leaves a window that works and is never asked anything.
-        let control = options.managed.as_deref().and_then(|t| managed::Control::bind(&center_control::dir(), t).ok());
+        let control = options.managed.as_deref().and_then(|t| managed::Control::bind(&center_control::token::dir(), t).ok());
         execute!(io::stdout(), EnableMouseCapture, EnableFocusChange)
             .and_then(|_| event_loop(&mut terminal, app, options.tool, control, &tx, &rx, &*displays))
     }; // Cleanup runs here
@@ -437,7 +438,7 @@ mod tests {
 
     #[test]
     fn parse_options_accepts_a_preset_with_the_diagnostics_tab() {
-        use crate::diagnostics::query::Preset;
+        use crate::diagnostics::query::preset::Preset;
         let want = Ok(opts(Tab::Diagnostics, Some(Preset::Usb)));
         assert_eq!(parse_options(&args(&["--tab", "diagnostics", "--preset", "usb"])), want);
         assert_eq!(parse_options(&args(&["--preset=usb", "--tab=diag"])), want, "the order does not matter");
@@ -473,7 +474,7 @@ mod tests {
 
     #[test]
     fn a_preset_opens_its_journal_on_the_diagnostics_tab() {
-        use crate::diagnostics::query::Preset;
+        use crate::diagnostics::query::preset::Preset;
         let dir = alpheus_common::temp_path::TempPath::new("run-preset");
         let mut a = build_app(&dir, Tab::Diagnostics, Instant::now());
         open_preset(&mut a, Preset::OutOfMemory);
@@ -540,7 +541,7 @@ mod tests {
         let bin = alpheus_common::temp_path::TempPath::dir("run-backends-session-bin");
         std::fs::write(bin.join("session-logout"), "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(bin.join("session-logout"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-        let path: alpheus_common::backends::Env = Arc::new({
+        let path: alpheus_common::backends::env::Env = Arc::new({
             let p = bin.as_os_str().to_owned();
             move |k| (k == "PATH").then(|| p.clone())
         });

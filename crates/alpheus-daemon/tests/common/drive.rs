@@ -7,7 +7,7 @@ use super::{
     Backend, Daemon, DaemonOptions, FakeAp, FakeHyprland, FakeNetworkManager, Peer, PrivateBus, PwDump, SIGNATURE, Sway, TempDir,
     binary_knows, daemon_binary, start_daemon_with, wait_until_executable,
 };
-use alpheus_common::displays::wire::TrialState;
+use alpheus_common::displays::wire::trial_state::TrialState;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 

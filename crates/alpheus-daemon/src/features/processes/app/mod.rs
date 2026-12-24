@@ -17,7 +17,7 @@ mod signaller;
 
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_common::compositor::Compositor;
+use alpheus_common::process::compositor::Compositor;
 use alpheus_launcher::state::Launcher;
 use alpheus_launcher_kit::processes::excluded::Excluded;
 use alpheus_launcher_kit::processes::proc_sample::ProcSample;
@@ -125,7 +125,7 @@ impl App {
     fn processes_excluded(&self) -> Excluded {
         // SAFETY: getsid(2) with 0 asks for our own session and takes no pointer.
         let leader = unsafe { libc::getsid(0) };
-        let compositor = alpheus_common::compositor::detect(|k| std::env::var_os(k));
+        let compositor = alpheus_common::process::compositor::detect(|k| std::env::var_os(k));
         let pid = compositor.as_ref().and_then(|c| alpheus_compositor::sessions::peer::peer_pid(&c.ipc_socket()));
         excluded_in(Path::new(REAL_PROC), std::process::id() as i32, leader, pid, compositor.as_ref().map(compositor_comm))
     }

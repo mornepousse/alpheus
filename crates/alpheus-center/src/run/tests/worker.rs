@@ -1,9 +1,11 @@
 //! Tests of the worker (`run/worker/`): what each domain reads, what each action runs, how a burst
 //! is merged, and that the spawned thread answers every request. Fake backends, no real tool.
 
-use crate::backends::{BackendError, Backends, DndState, NodeRef, PokeAnswer, PowerAction, UnitAction};
-use crate::diagnostics::query::Scope;
-use crate::displays::Plan;
+use crate::backends::error::BackendError;
+use crate::backends::set::Backends;
+use crate::backends::{DndState, NodeRef, PokeAnswer, PowerAction, UnitAction};
+use crate::diagnostics::query::scope::Scope;
+use crate::displays::plan::Plan;
 use crate::displays::wire::Snapshot;
 use crate::exec::fake::FakeExecutor;
 use crate::run::worker::diag_read::DiagRead;
@@ -124,8 +126,9 @@ fn a_burst_of_requests_is_coalesced() {
 #[test]
 fn displays_are_read_and_changed_through_the_daemon() {
     use crate::app::testing::FakeDisplays;
-    use crate::displays::Step;
-    use crate::displays::wire::{Status, TrialState};
+    use crate::displays::step::Step;
+    use crate::displays::wire::status::Status;
+    use crate::displays::wire::trial_state::TrialState;
     let f = Arc::new(FakeExecutor::new());
     let fake = Arc::new(FakeDisplays::default());
     let mut b = backends(&f);
@@ -254,7 +257,8 @@ fn a_repeated_diag_read_is_made_once_and_the_order_is_kept() {
 
 #[test]
 fn a_newer_journal_read_replaces_a_queued_one() {
-    use crate::diagnostics::query::{JournalQuery, Preset};
+    use crate::diagnostics::query::JournalQuery;
+    use crate::diagnostics::query::preset::Preset;
     let q = |preset, n| Request::Diag(DiagRead::Journal(JournalQuery::new(preset, n)));
     let (r, dropped) =
         coalesce(vec![q(Preset::Live, 100), Request::Diag(DiagRead::Crashes), q(Preset::ErrorsThisBoot, 200), q(Preset::Live, 300)]);
@@ -390,7 +394,8 @@ fn the_network_tab_reads_shield_last() {
 fn the_night_light_is_read_and_set_through_the_daemon_path() {
     use alpheus_common::backends::night::testing::FakeNightLight;
     use alpheus_common::launcher_ipc::NightSet;
-    use alpheus_common::wire::night::{NightBody, NightState};
+    use alpheus_common::wire::night::NightBody;
+    use alpheus_common::wire::night::state::NightState;
     let f = Arc::new(FakeExecutor::new());
     let mut b = backends(&f);
     let body = NightBody::On { state: NightState::OffUntil(450), in_use: false };

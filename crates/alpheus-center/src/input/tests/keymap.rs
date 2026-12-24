@@ -1,6 +1,6 @@
 //! Tests of `Keymap` (`input/keymap.rs`): the default keys, the Dvorak navigation, the labels and the overrides.
 
-use crate::config::KeysConfig;
+use crate::config::center::keys::KeysConfig;
 use crate::input::chord::Chord;
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;

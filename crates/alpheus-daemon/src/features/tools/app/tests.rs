@@ -4,10 +4,10 @@
 use super::commands::tab_argv;
 use super::*;
 use alpheus_bar::launch::run::{self, RunContext, launch};
-use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::process::compositor::Compositor;
 use alpheus_common::scope::Spawner;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
@@ -568,7 +568,7 @@ fn the_usb_events_run_the_fixed_script_in_the_held_terminal() {
 
 #[test]
 fn a_preset_asks_the_managed_window_even_with_open_tab_set() {
-    use alpheus_common::diagnostics::query::Preset;
+    use alpheus_common::diagnostics::query::preset::Preset;
     let bin = Bin::new("preset", &["alpheus"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
@@ -759,6 +759,6 @@ fn the_wifi_qr_entry_spawns_the_program_alone() {
     // The program is the one beside the running executable, with no argument and no PATH lookup.
     let (quick, dirs) = (QuickConfig::default(), Vec::new());
     let c = commands_with(&quick, &[], &[], &dirs);
-    let beside = alpheus_common::quick_argv::qr_path(std::env::current_exe()).and_then(|p| p.into_os_string().into_string().ok());
+    let beside = alpheus_common::radios::quick_argv::qr_path(std::env::current_exe()).and_then(|p| p.into_os_string().into_string().ok());
     assert_eq!(builtin_argv(builtin_by_id("wifi.qr"), &c), Ok(Some(vec![beside.expect("a path")])));
 }

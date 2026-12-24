@@ -8,3 +8,6 @@
 //! See: docs/features/settings.md, docs/features/control-center.md (the Settings tab).
 
 pub mod keys;
+
+#[cfg(test)]
+mod tests;

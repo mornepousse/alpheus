@@ -2,8 +2,10 @@
 //!
 //! See: docs/features/displays.md.
 
-use crate::displays::geometry::{Align, Relation};
-use crate::displays::{Mode, Scale};
+use crate::displays::geometry::align::Align;
+use crate::displays::geometry::relation::Relation;
+use crate::displays::mode::Mode;
+use crate::displays::scale::Scale;
 
 /// A field of the settings panel, from the top: `Mode`, `Scale`, `Rotation`, `Place`, `Cancel` and
 /// `Apply` are always shown, `Reference` and `Align` only while the placement is relative to another

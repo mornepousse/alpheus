@@ -1,10 +1,11 @@
 //! `[quick]` and `[power]`, with their checks.
 
 use crate::panels::toggle_config::ToggleConfig;
-pub use alpheus_common::power_menu::{
-    POWER_COUNTDOWN_MAX, POWER_ENTRIES_MAX, POWER_NAME_MAX, POWER_SLEEP_WORDS, PowerConfig, PowerEntryConfig, check_power, sleep_word,
+pub use alpheus_common::config::power_menu::{
+    POWER_COUNTDOWN_MAX, POWER_ENTRIES_MAX, POWER_NAME_MAX, POWER_SLEEP_WORDS, PowerConfig, check_power, entry::PowerEntryConfig,
+    sleep_word,
 };
-pub use alpheus_common::toggle_state::{StateForm, state_form};
+pub use alpheus_common::config::toggle_state::{StateForm, state_form};
 use serde::Deserialize;
 use std::path::PathBuf;
 
@@ -55,7 +56,7 @@ pub struct QuickConfig {
 impl QuickConfig {
     /// `dnd_until` as `(hour, minute)`; 8:00 for a text `check_quick` would have refused.
     pub fn dnd_until_hm(&self) -> (u32, u32) {
-        alpheus_common::local_time::parse_clock(&self.dnd_until).unwrap_or((8, 0))
+        alpheus_common::local_time::wall_clock::parse_clock(&self.dnd_until).unwrap_or((8, 0))
     }
 
     /// Whether any session entry (lock, logout, reboot, power off) has a command: the power button
@@ -121,7 +122,7 @@ pub(crate) fn check_quick(q: &QuickConfig) -> Result<(), String> {
             return Err(format!("{key}: an argument holds a NUL"));
         }
     }
-    if alpheus_common::local_time::parse_clock(&q.dnd_until).is_none() {
+    if alpheus_common::local_time::wall_clock::parse_clock(&q.dnd_until).is_none() {
         return Err(format!("quick.dnd_until: expected a local time HH:MM (0:00 to 23:59), not {:?}", q.dnd_until));
     }
     for (key, t) in [("quick.keep_awake", &q.keep_awake), ("quick.night_light", &q.night_light)] {

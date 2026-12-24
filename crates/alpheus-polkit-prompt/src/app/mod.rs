@@ -28,7 +28,7 @@ use alpheus_card::screen::driver::Driver;
 use alpheus_card::screen::next::Next;
 use alpheus_card::screen::shell::{self, Shell};
 use alpheus_card::screen::turn::{Turn, ask_turn};
-use alpheus_common::polkit_request::{self, Request};
+use alpheus_common::polkit_request::{self, request::Request};
 use alpheus_common::theme::mode_file::runtime_from;
 use smithay_client_toolkit::reexports::calloop::channel;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
@@ -56,7 +56,7 @@ pub fn read_request(r: &mut impl Read) -> Option<Request> {
     if bytes.len() > MAX_STDIN {
         return None;
     }
-    polkit_request::decode(&bytes).ok()
+    polkit_request::decode::decode(&bytes).ok()
 }
 
 struct Polkit {

@@ -1,7 +1,7 @@
 //! The launcher protocol's verbs: the do-not-disturb, OSD, capture, shield, quick, popup, wallpaper and
 //! timer enums, each with its words and its parsing.
 
-use crate::settings::keys::Page;
+use crate::settings::keys::page::Page;
 
 /// The shortest and longest timed do-not-disturb, in seconds (1 minute, 24 hours).
 pub const DND_MIN_SECS: u32 = 60;

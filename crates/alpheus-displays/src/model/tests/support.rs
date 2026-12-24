@@ -2,7 +2,10 @@
 
 use crate::model::head::Head;
 use crate::model::head_mode::HeadMode;
-use alpheus_common::displays::{Active, Mode, Scale, Step};
+use alpheus_common::displays::active::Active;
+use alpheus_common::displays::mode::Mode;
+use alpheus_common::displays::scale::Scale;
+use alpheus_common::displays::step::Step;
 
 pub(super) fn m(width: i32, height: i32, mhz: i32, preferred: bool) -> HeadMode {
     HeadMode { width, height, mhz, preferred }

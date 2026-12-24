@@ -5,8 +5,8 @@
 use super::super::tests::{open, to_row};
 use super::*;
 use crate::app::settings::testing::{body, pump, set};
-use crate::backends::Backends;
 use crate::backends::daemon::NOT_RUNNING;
+use crate::backends::set::Backends;
 use crate::backends::settings::FakeSettings;
 use crate::state::intent::action::Action;
 use crate::ui::testing::draw;

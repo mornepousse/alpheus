@@ -2,7 +2,7 @@
 
 use crate::app::App;
 use crate::app::displays::placement_labels;
-use crate::displays::{active_count, short_names};
+use crate::displays::output::{active_count, short_names};
 use crate::look::shape::Shape;
 use crate::ui::draw::{put, truncate};
 use crate::ui::hit::Target;

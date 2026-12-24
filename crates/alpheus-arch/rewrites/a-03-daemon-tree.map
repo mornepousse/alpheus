@@ -28,7 +28,7 @@ let code = production_code_without_comments(&file("features/launcher/show/mod.rs
 # build refuses): the two calls say `Key::Enter`.
 features/quick/app/wifi_follow/mod.rs => features/quick/app/wifi_follow.rs
 [crates/alpheus-daemon/src/features/quick/app/tests/app.rs]
-alpheus_quick::model::dnd::DndChoice => alpheus_common::dnd_choices::DndChoice
+alpheus_quick::model::dnd::DndChoice => alpheus_common::dnd::choices::DndChoice
 crate::keys::Key::Enter, false, now), QuickAction::Redraw); => Key::Enter, false, now), QuickAction::Redraw);
 q.key(&live, crate::keys::Key::Enter, false, now); => q.key(&live, Key::Enter, false, now);
 []

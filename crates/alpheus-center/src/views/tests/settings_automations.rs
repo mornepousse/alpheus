@@ -5,8 +5,8 @@ use crate::app::settings::SettingItem;
 use crate::app::settings::testing::{app, body, set};
 use crate::state::item::Item;
 use crate::ui::testing::draw;
-use alpheus_common::settings::keys::Page;
-use alpheus_common::wire::settings::Origin;
+use alpheus_common::settings::keys::page::Page;
+use alpheus_common::wire::settings::origin::Origin;
 
 #[test]
 fn settings_automations_page() {

@@ -3,9 +3,10 @@
 
 use super::*;
 use crate::app::diagnostics::DiagItem;
-use crate::backends::BackendError;
-use crate::config::Config;
-use crate::diagnostics::query::{Preset, Scope};
+use crate::backends::error::BackendError;
+use crate::config::center::Config;
+use crate::diagnostics::query::preset::Preset;
+use crate::diagnostics::query::scope::Scope;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
 use crate::run::worker::update::Update;

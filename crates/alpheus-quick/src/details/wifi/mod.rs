@@ -27,7 +27,7 @@ use alpheus_bar::widgets::list;
 use alpheus_base::text;
 use alpheus_common::backends::WifiSecurity;
 use alpheus_common::backends::network::{EnterKind, EnterView, enter_kind};
-use alpheus_common::quick_argv::{WifiEnter, wifi_enter_argv};
+use alpheus_common::radios::quick_argv::{WifiEnter, wifi_enter_argv};
 use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::network::portal_ask::PortalAsk;
 use alpheus_sources::network::wifi::access_point::AccessPoint;
@@ -52,7 +52,7 @@ pub mod pick;
 pub(super) mod rows;
 pub mod secret;
 
-use alpheus_common::quick_argv::share_argv;
+use alpheus_common::radios::quick_argv::share_argv;
 
 use attempt::Attempt;
 use field::Field;

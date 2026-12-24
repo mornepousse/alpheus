@@ -12,11 +12,12 @@
 //! See: docs/features/auto.md, docs/features/control-center.md.
 
 use super::super::App;
-use crate::backends::BResult;
+use crate::backends::result::BResult;
 use crate::run::worker::op::Op;
 use crate::state::loadable::Loadable;
 use alpheus_common::launcher_ipc::NightSet;
-use alpheus_common::wire::night::{NightBody, NightState};
+use alpheus_common::wire::night::NightBody;
+use alpheus_common::wire::night::state::NightState;
 use std::time::Instant;
 
 /// Is the row shown: the daemon has a light to drive.

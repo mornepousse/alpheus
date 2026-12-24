@@ -17,7 +17,8 @@ use super::rows::list_of;
 use super::{SettingItem, edit, night, picker, rules};
 use crate::app::App;
 use crate::state::item::Item;
-use alpheus_common::settings::keys::{Key, Widget, key};
+use alpheus_common::settings::keys::widget::Widget;
+use alpheus_common::settings::keys::{Key, key};
 use alpheus_common::wire::settings::list;
 
 /// The modules of `bar.toml` that draw no cell: features of the daemon listed with the others.

@@ -4,9 +4,11 @@
 //! resolver lays them (`ThemeSaved::lay_over`).
 
 use super::{file::inline, saved::Saved};
-use alpheus_common::settings::keys::{File, KEYS, Key};
+use alpheus_common::settings::keys::file::File;
+use alpheus_common::settings::keys::{KEYS, Key};
 use alpheus_common::theme::settings::{ThemeSettings, ThemeSource, apply_key, load_settings, load_settings_over};
-use alpheus_common::wire::settings::{Origin, Row};
+use alpheus_common::wire::settings::origin::Origin;
+use alpheus_common::wire::settings::row::Row;
 use std::path::Path;
 use toml::Value;
 

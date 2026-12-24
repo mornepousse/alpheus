@@ -401,7 +401,7 @@ fn parse_settings(words: &[&str]) -> Result<Header, IpcError> {
         crate::settings::keys::key(k).map(|k| k.path).ok_or_else(|| IpcError::Malformed(format!("unknown setting key {:?}", cut(k))))
     };
     let page = |p: &str| {
-        crate::settings::keys::Page::from_slug(p).ok_or_else(|| IpcError::Malformed(format!("unknown settings page {:?}", cut(p))))
+        crate::settings::keys::page::Page::from_slug(p).ok_or_else(|| IpcError::Malformed(format!("unknown settings page {:?}", cut(p))))
     };
     match words {
         [] => Ok(Header::Settings(SettingsVerb::List)),
@@ -414,7 +414,7 @@ fn parse_settings(words: &[&str]) -> Result<Header, IpcError> {
         [verb @ ("check" | "set"), k, len] => {
             let key = key(k)?;
             let body = number(len, "settings value length")?;
-            if body > crate::wire::MAX_LINE {
+            if body > crate::wire::lines::MAX_LINE {
                 return Err(IpcError::TooLarge("settings value"));
             }
             Ok(Header::SettingsValue { check: *verb == "check", key, body })

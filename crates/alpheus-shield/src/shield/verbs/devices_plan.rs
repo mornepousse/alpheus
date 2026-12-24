@@ -3,9 +3,9 @@
 use crate::shield::state::reason::Reason;
 use crate::shield::usb::Parsed;
 use crate::shield::verbs::verb_ctx::VerbCtx;
-use alpheus_common::wire::shield::BlockedDevice;
 use alpheus_common::wire::shield::DEVICES_SHOWN;
 use alpheus_common::wire::shield::ShieldBody;
+use alpheus_common::wire::shield::blocked_device::BlockedDevice;
 
 /// What the daemon does for `shield devices`, decided without side effects.
 #[derive(Debug, Clone, PartialEq, Eq)]

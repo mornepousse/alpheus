@@ -10,7 +10,7 @@
 //! docs/decisions.md ("The do-not-disturb file holds one of three forms", "The user's choice wins
 //! over a capture", "A timed do-not-disturb ends on the wall clock").
 
-use alpheus_common::dnd_file::Saved;
+use alpheus_common::dnd::file::Saved;
 use alpheus_common::launcher_ipc::DndVerb;
 
 /// The do-not-disturb state: on or off, its end (Unix seconds) when it is timed, and whether a

@@ -1,7 +1,7 @@
 //! `Saved`, the saved values, one table per file their keys are in, and the place of a key in its table.
 
 use alpheus_common::{
-    settings::keys::{File, KEYS, Key},
+    settings::keys::{KEYS, Key, file::File},
     theme::saved::ThemeSaved,
 };
 use toml::{Table, Value};

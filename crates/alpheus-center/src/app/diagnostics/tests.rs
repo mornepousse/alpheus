@@ -4,9 +4,11 @@
 
 use super::*;
 use crate::app::testing::ready_app;
-use crate::backends::{Backends, DaemonPoke};
-use crate::config::Config;
-use crate::diagnostics::query::{Preset, Scope};
+use crate::backends::DaemonPoke;
+use crate::backends::set::Backends;
+use crate::config::center::Config;
+use crate::diagnostics::query::preset::Preset;
+use crate::diagnostics::query::scope::Scope;
 use crate::exec::fake::FakeExecutor;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
@@ -470,7 +472,7 @@ mod overview {
     use super::*;
     use crate::app::testing::diag_app;
     use crate::diagnostics::crashes::Crash;
-    use crate::diagnostics::query::Priority;
+    use crate::diagnostics::query::priority::Priority;
     use crate::state::overlay::Overlay;
     use crate::ui::hit::Target;
     use crate::ui::hit_map::HitMap;

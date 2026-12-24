@@ -5,7 +5,8 @@
 
 use crate::bar::stale::Stale;
 use crate::launcher::launcher_config::LauncherConfig;
-use alpheus_common::settings::keys::{File, KEYS};
+use alpheus_common::settings::keys::KEYS;
+use alpheus_common::settings::keys::file::File;
 use std::path::Path;
 use toml::{Table, Value};
 

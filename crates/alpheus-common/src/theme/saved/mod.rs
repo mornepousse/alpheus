@@ -9,7 +9,8 @@
 //! - apply a saved value that theme.toml's checks refuse: it is dropped, with their words.
 
 use super::settings::{ThemeSettings, apply_key};
-use crate::settings::keys::{File, KEYS};
+use crate::settings::keys::KEYS;
+use crate::settings::keys::file::File;
 use std::io::Read;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;

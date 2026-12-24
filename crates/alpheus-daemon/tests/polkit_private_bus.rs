@@ -5,7 +5,7 @@
 
 mod common;
 
-use alpheus_common::polkit_request::{Identity, decode};
+use alpheus_common::polkit_request::{decode::decode, identity::Identity};
 use common::polkit::{AGENT_IFACE, AGENT_PATH, FakeAuthority, fake_prompt, fake_script, start_agent};
 use common::{GroupChild, Peer, PrivateBus, TempDir, process_alive, wait_for_pid_file};
 use dbus::Message;

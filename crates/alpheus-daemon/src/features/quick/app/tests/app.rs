@@ -14,7 +14,7 @@ use alpheus_bar::launch::run;
 use alpheus_bar::state::bar::Bar;
 use alpheus_bar::state::msg::Msg;
 use alpheus_common::backends::Volume;
-use alpheus_common::dnd_choices::dnd_request;
+use alpheus_common::dnd::choices::dnd_request;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::Request;
@@ -476,7 +476,7 @@ fn a_view_without_an_adapter_of_this_open_lets_the_connection_go() {
 
 #[test]
 fn a_do_not_disturb_choice_becomes_the_request_the_command_line_sends() {
-    use alpheus_common::dnd_choices::DndChoice;
+    use alpheus_common::dnd::choices::DndChoice;
 
     use alpheus_common::launcher_ipc::{DndEnd, DndVerb};
     let now = 1_800_000_000;
@@ -710,7 +710,7 @@ mod dnd_end {
 mod airplane_at_open {
     use crate::features::quick::app;
     use alpheus_bar::state::bar::Bar;
-    use alpheus_common::radios::rfkill::Airplane;
+    use alpheus_common::radios::rfkill::airplane::Airplane;
     use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::QuickConfig};
     use alpheus_quick::layout::row::{Row, shown};
     use alpheus_quick::panel::focus::Focus;

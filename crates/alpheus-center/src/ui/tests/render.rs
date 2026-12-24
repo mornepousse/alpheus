@@ -32,7 +32,7 @@ fn the_selected_tab_sits_on_selection_and_the_title_stays_accent() {
     assert_ne!(a.theme.selection, a.theme.accent, "the test bites only if the two differ");
 }
 use crate::backends::PowerAction;
-use crate::config::KeysConfig;
+use crate::config::center::keys::KeysConfig;
 use crate::state::item::slider_id::SliderId;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
@@ -272,12 +272,14 @@ fn last_screen_greyed_out() {
 #[test]
 fn daemon_absent_shows_its_message() {
     use crate::app::testing::FakeDisplays;
-    use crate::displays::wire::{Snapshot, Status, TrialState};
+    use crate::displays::wire::Snapshot;
+    use crate::displays::wire::status::Status;
+    use crate::displays::wire::trial_state::TrialState;
     use crate::run::worker::domain::Domain;
     use crate::run::worker::fetch::fetch;
     use std::sync::Arc;
     let dir = alpheus_common::temp_path::TempPath::new("ui-daemon-absent");
-    let mut b = crate::backends::Backends::system_isolated(Arc::new(crate::exec::fake::FakeExecutor::new()), dir.to_path_buf());
+    let mut b = crate::backends::set::Backends::system_isolated(Arc::new(crate::exec::fake::FakeExecutor::new()), dir.to_path_buf());
     let fake = Arc::new(FakeDisplays::default());
     b.displays = fake.clone();
     let off = |status| Ok(Snapshot { status, outputs: Vec::new(), trial: TrialState::None });
@@ -534,7 +536,7 @@ fn apply_greyed_out_if_refused() {
     };
     assert_eq!(fg(&a), a.theme.muted, "no change: greyed out");
     if let Overlay::Panel(p) = &mut a.overlay {
-        p.scale = crate::displays::Scale(1250);
+        p.scale = crate::displays::scale::Scale(1250);
     }
     assert_ne!(fg(&a), a.theme.muted, "valid setting: active");
 }

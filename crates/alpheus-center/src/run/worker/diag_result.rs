@@ -1,9 +1,10 @@
 //! `DiagResult`, what a Diag read gave.
 
-use crate::backends::{BResult, CheckResult, JournalRead};
+use crate::backends::result::BResult;
+use crate::backends::{CheckResult, JournalRead};
 use crate::diagnostics::analyze::Blame;
 use crate::diagnostics::crashes::Crash;
-use crate::diagnostics::query::Scope;
+use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::show::Restarts;
 
 /// The answer to a `DiagRead`, of the same shape.

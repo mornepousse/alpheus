@@ -1,0 +1,124 @@
+# The foundation's tree by role (2026-12-24, in progress): alpheus-common's loose root files go under the role each
+# belongs to and each role's tests under its `tests/` folder. First roles: `process/` (`harden`, `shutdown`, `terminal`,
+# `compositor`: what the process does to itself and learns of where it runs) and `dnd/` (`dnd_choices` -> `choices`,
+# `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
+# This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
+# newest. New pairs go above the older ones.
+# `secret/` (2026-12-24): the role's `mod.rs` is a list; the buffer (`Secret`, `wipe_bytes`), its page and its tests
+# are `secret/buffer/{mod.rs, page.rs, tests.rs}`, whole: the tests read the buffer's private page and its `scrub`, and
+# the guards count the three `unsafe` blocks of one file. The guards read the same two files at their new paths; two
+# tests of the buffer start themselves again in a child by their own name, one module deeper.
+[crates/alpheus-common/src/secret/buffer/tests.rs]
+"secret::tests:: => "secret::buffer::tests::
+[crates/alpheus-lock/tests/guardrails.rs]
+(common("mod.rs"), common("page.rs")) => (common("buffer/mod.rs"), common("buffer/page.rs"))
+[crates/alpheus-daemon/tests/guardrails_polkit.rs crates/alpheus-daemon/tests/guardrails_wifi_qr.rs crates/alpheus-daemon/tests/guardrails_secret.rs crates/alpheus-lock/tests/guardrails.rs]
+secret/mod.rs => secret/buffer/mod.rs
+secret/page.rs => secret/buffer/page.rs
+[]
+# `backends/` (2026-12-24): the role's `mod.rs` is a list (`BackendError` in `error.rs`, `BResult` and the commands run
+# for one in `result.rs`, `Env` in `env.rs`, `Backends` in `set.rs`); each backend is a folder that keeps its trait in
+# `mod.rs` and gives its system type and its plain data a file each. The tests are in `backends/tests/`, one folder
+# deeper than the fixtures the diagnostics' tests include. Out of `mod tests`, rustfmt joins two of their calls (each
+# loses a trailing comma) and wraps a third (it gains two).
+[crates/alpheus-common/src/backends/tests/diagnostics.rs]
+"../../tests/fixtures/ => "../../../tests/fixtures/
+stdout: b"[{".to_vec(), end: CaptureEnd::TimedOut }, ); => stdout: b"[{".to_vec(), end: CaptureEnd::TimedOut });
+"not-found"}]"#, ), ); => "not-found"}]"#), );
+multi-user.target @7.9s\n")); => multi-user.target @7.9s\n", ), );
+[]
+alpheus_common::backends::Env => alpheus_common::backends::env::Env
+crate::backends::Backends => crate::backends::set::Backends
+crate::backends::BackendError => crate::backends::error::BackendError
+# `settings/` (2026-12-24): `keys/mod.rs` keeps `Key`, the table and its lookups; `Page`, `File`, `Class` and `Widget`
+# have a file each under `keys/`, and the table's tests are `settings/tests/keys.rs`.
+settings::keys::Page => settings::keys::page::Page
+settings::keys::Widget => settings::keys::widget::Widget
+# `wire/` (2026-12-24): the role's `mod.rs` is a list (`Lines` and its cap in `lines.rs`, `Fields` and its cap in
+# `fields.rs`, the fixed words and the number in `value.rs`); each body keeps its `*Body` and codec in its folder's
+# `mod.rs` and `BatteryInfo`, `NightState`, `Origin`, `Row` and `BlockedDevice` have a file each. An import of two names
+# that now live in two files is two statements: that pair comes first.
+[crates/alpheus-center/src/run/tests/]
+use alpheus_common::wire::night::{NightBody, NightState}; => use alpheus_common::wire::night::NightBody; use alpheus_common::wire::night::state::NightState;
+[]
+wire::night::NightState => wire::night::state::NightState
+wire::settings::Origin => wire::settings::origin::Origin
+crate::wire::MAX_LINE => crate::wire::lines::MAX_LINE
+# `displays/` (2026-12-24): the role's `mod.rs` is a list; `Mode`, `Scale`, `Active`, `Output`, `Step` and `Plan` have a
+# file each, `geometry.rs` and `wire.rs` are folders that keep their main type, and the profiles' screen, match and plan
+# have their files. An import whose names now live in several files is several statements: those pairs come first.
+[crates/alpheus-center/src/ui/tests/]
+use crate::displays::wire::{Snapshot, Status, TrialState}; => use crate::displays::wire::Snapshot; use crate::displays::wire::status::Status; use crate::displays::wire::trial_state::TrialState;
+[crates/alpheus-center/src/run/tests/]
+use crate::displays::Step; use crate::displays::wire::{Status, TrialState}; => use crate::displays::step::Step; use crate::displays::wire::status::Status; use crate::displays::wire::trial_state::TrialState;
+[crates/alpheus-common/src/launcher_ipc/]
+use crate::displays::wire::{Snapshot, Status, TrialEnd, TrialState, decode_snapshot, encode_snapshot}; => use crate::displays::wire::status::Status; use crate::displays::wire::trial_end::TrialEnd; use crate::displays::wire::trial_state::TrialState; use crate::displays::wire::{Snapshot, decode_snapshot, encode_snapshot};
+# Out of `mod tests`, rustfmt joins `short_names_test`'s list on one line and drops its trailing comma.
+[crates/alpheus-common/src/displays/tests/]
+SERIE0003", 1920, 1080, 1920, 0), ]; => SERIE0003", 1920, 1080, 1920, 0)];
+[]
+displays::Scale => displays::scale::Scale
+displays::Plan => displays::plan::Plan
+displays::geometry::Relation => displays::geometry::relation::Relation
+displays::geometry::Align => displays::geometry::align::Align
+# `diagnostics/` (2026-12-24): `query.rs` is `query/` (`JournalQuery` in its `mod.rs`; `Scope`, `Priority` and `Preset` a
+# file each), the report's row types and `HostFacts` have their files under `report/`, and the parsers' tests are in
+# `diagnostics/tests/`, one folder deeper than the fixtures they include. An import of two names that now live in two
+# files is two statements: that pair comes first.
+[crates/alpheus-center/src/run/tests/]
+use crate::diagnostics::query::{JournalQuery, Preset}; => use crate::diagnostics::query::JournalQuery; use crate::diagnostics::query::preset::Preset;
+[crates/alpheus-common/src/diagnostics/tests/]
+"../../tests/fixtures/ => "../../../tests/fixtures/
+[]
+diagnostics::query::Preset => diagnostics::query::preset::Preset
+diagnostics::report::HostFacts => diagnostics::report::host::HostFacts
+# `config/` (2026-12-24): `power_menu.rs`, `retired.rs` and `toggle_state.rs` join the settings read from the user's files;
+# `config.toml`'s types are in `config/center/`, one file each, and the power menu's row in `power_menu/entry.rs`.
+[crates/alpheus-daemon/tests/]
+"toggle_state.rs" => "config/toggle_state.rs"
+# rustfmt wraps the longer list and gives it a trailing comma: the pair is the list's end.
+"power_menu.rs"]) => "config/power_menu/mod.rs", "config/power_menu/entry.rs", ])
+# Out of `mod tests`, rustfmt joins `partial_file`'s call on one line and drops its trailing comma.
+[crates/alpheus-common/src/config/tests/]
+palette = [\"ctrl+k\"]\n", ); => palette = [\"ctrl+k\"]\n");
+[]
+alpheus-common/src/retired.rs => alpheus-common/src/config/retired.rs
+crate::power_menu::PowerEntryConfig => crate::config::power_menu::entry::PowerEntryConfig
+crate::config::KeysConfig => crate::config::center::keys::KeysConfig
+alpheus_center::config::Config => alpheus_center::config::center::Config
+# `polkit_request/` (2026-12-24): the role's `mod.rs` is a list; the writer is in `request.rs`, the reader in `decode.rs`.
+[]
+polkit_request::encode( => polkit_request::request::encode(
+polkit_request::decode( => polkit_request::decode::decode(
+# `center_control/` (2026-12-24): the role's `mod.rs` is a list; the token and its paths, the request, the server, the busy
+# lock and the sender have a file each.
+[]
+center_control::dir( => center_control::token::dir(
+center_control::socket_path( => center_control::token::socket_path(
+center_control::busy_path( => center_control::token::busy_path(
+center_control::token_ok( => center_control::token::token_ok(
+center_control::is_busy( => center_control::busy::is_busy(
+center_control::send( => center_control::send::send(
+# `radios/` (2026-12-24): `quick_argv.rs` joins the readers whose rows it builds the commands of; the rfkill reader's
+# `Airplane` has its own file.
+[crates/alpheus-daemon/tests/]
+"quick_argv.rs" => "radios/quick_argv.rs"
+[]
+alpheus_common::quick_argv => alpheus_common::radios::quick_argv
+radios::rfkill::Airplane => radios::rfkill::airplane::Airplane
+[crates/alpheus-daemon/tests/]
+alpheus-common/harden/mod.rs => alpheus-common/process/harden.rs
+dnd_choices.rs => dnd/choices.rs
+dnd_file.rs => dnd/file.rs
+[crates/alpheus-arch/tests/]
+crates/alpheus-common/src/compositor.rs => crates/alpheus-common/src/process/compositor.rs
+[]
+local_time::next_local => local_time::wall_clock::next_local
+local_time::local_hm => local_time::wall_clock::local_hm
+local_time::parse_clock => local_time::wall_clock::parse_clock
+alpheus_common::dnd_choices => alpheus_common::dnd::choices
+alpheus_common::dnd_file => alpheus_common::dnd::file
+alpheus_common::compositor => alpheus_common::process::compositor
+alpheus_common::shutdown => alpheus_common::process::shutdown
+alpheus_common::terminal => alpheus_common::process::terminal
+alpheus_common::harden => alpheus_common::process::harden

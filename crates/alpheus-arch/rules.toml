@@ -52,7 +52,7 @@ id = "R-06"
 text = "Signals blocked before threads; the panic hook first (core §1)"
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::the_panic_hook_is_installed_before_anything_else",
-    "test:crates/alpheus-common/src/shutdown.rs::blocked_signal_awaited_by_the_watchdog_thread",
+    "test:crates/alpheus-common/src/process/tests/shutdown.rs::blocked_signal_awaited_by_the_watchdog_thread",
     "test:crates/alpheus-daemon/src/startup/tests.rs::exec_self_unblocks_the_signals_first",
     "test:crates/alpheus-arch/tests/it/rules/text.rs::boot_order_is_the_documented_order",
 ]

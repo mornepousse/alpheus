@@ -4,7 +4,7 @@
 
 use super::testing::*;
 use super::*;
-use crate::backends::BackendError;
+use crate::backends::error::BackendError;
 use crate::state::intent::command::palette_entries;
 use crate::state::overlay::palette::Palette;
 use crate::ui::hit_map::HitMap;
@@ -38,7 +38,7 @@ fn display_read_ignored_during_a_setting() {
     use crate::app::testing::ready;
     a.on_update(Update::Displays(Ok(ready(Vec::new()))), Instant::now());
     assert_eq!(a.data.displays, Loadable::Ready(Vec::new()));
-    a.send_op(Op::TryDisplays(crate::displays::Plan::default()));
+    a.send_op(Op::TryDisplays(crate::displays::plan::Plan::default()));
     a.on_update(Update::Displays(Ok(ready(crate::displays::testing::machine()))), Instant::now());
     assert_eq!(a.data.displays, Loadable::Ready(Vec::new()), "stale read ignored");
     a.on_update(Update::Displays(Err(BackendError::Daemon("the alpheus daemon is not running".into()))), Instant::now());

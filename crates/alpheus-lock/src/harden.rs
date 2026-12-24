@@ -1,7 +1,7 @@
 //! The lock's hardening, first thing at start, in the parent and in each authentication child: the
 //! common `apply`, with one line per protection that failed.
 
-use alpheus_common::harden::{Hardening, apply};
+use alpheus_common::process::harden::{Hardening, apply};
 use std::io;
 
 /// `apply`, with one line per protection that failed (logged by the caller; never fatal: a lock

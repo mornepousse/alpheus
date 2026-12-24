@@ -6,7 +6,7 @@ use crate::app::App;
 use crate::app::diagnostics::{DiagItem, View};
 use crate::app::testing::{diag_app, ready_app};
 use crate::backends::UnitAction;
-use crate::diagnostics::query::Scope;
+use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::units::FailedUnit;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;
@@ -123,7 +123,7 @@ fn the_cursor_scrolls_into_view() {
 
 #[test]
 fn a_missing_tool_says_so_and_has_no_selectable_row() {
-    use crate::backends::BackendError;
+    use crate::backends::error::BackendError;
     use crate::run::worker::diag_read::DiagRead;
     use crate::run::worker::diag_result::DiagResult;
     let mut a = diag_app(true);
@@ -137,7 +137,7 @@ fn a_missing_tool_says_so_and_has_no_selectable_row() {
 
 #[test]
 fn a_failed_read_dims_the_kept_list_under_its_error() {
-    use crate::backends::BackendError;
+    use crate::backends::error::BackendError;
     let mut a = diag_app(true);
     let t = Instant::now();
     a.on_update(Update::Failed(Scope::System, Err(BackendError::Timeout { tool: "systemctl".into() })), t);

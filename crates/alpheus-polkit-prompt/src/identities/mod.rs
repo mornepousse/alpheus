@@ -12,7 +12,7 @@
 //!
 //! See: docs/features/polkit.md.
 
-use alpheus_common::polkit_request::Identity;
+use alpheus_common::polkit_request::identity::Identity;
 use std::ffi::{CStr, CString};
 use std::ptr;
 

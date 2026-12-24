@@ -1,6 +1,6 @@
 //! The configuration wiki (`docs/wiki/`): every example loads with the loader of its file.
 
-use alpheus_common::config::Config;
+use alpheus_common::config::center::Config;
 use alpheus_common::theme::settings::parse_settings;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::launcher::launcher_config::LauncherConfig;

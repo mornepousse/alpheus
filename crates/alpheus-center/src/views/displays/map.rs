@@ -2,7 +2,7 @@
 
 use crate::app::App;
 use crate::displays::geometry::logical_size;
-use crate::displays::{Output, short_names};
+use crate::displays::output::{Output, short_names};
 use crate::ui::draw::{put, truncate};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;

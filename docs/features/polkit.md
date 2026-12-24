@@ -79,7 +79,7 @@ Two programs, two crates, so that neither links the other's stack.
   modules into the process that calls it; the resident must stay small), speaks polkit's helper
   protocol (the socket `/run/polkit/agent-helper.socket`, else the setuid helper), and exits.
 - **The request** (message, cookie, identities, helper paths) travels on the prompt's stdin, in the
-  format of `alpheus-common/src/polkit_request/mod.rs`: never on a command line, where `/proc` shows it.
+  format of `alpheus-common/src/polkit_request/request.rs`: never on a command line, where `/proc` shows it.
 - **The password** lives only in the prompt's `Secret`: a fixed buffer, `mlock`ed, wiped with
   volatile writes after each use and on drop; never a `String` of ours, never `Clone` or `Debug`.
   Each typed character still arrives as the `utf8` `String` of smithay-client-toolkit's key event:

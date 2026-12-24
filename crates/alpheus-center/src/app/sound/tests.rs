@@ -3,7 +3,7 @@
 use super::*;
 use crate::app::testing::ready_app;
 use crate::backends::NodeRef;
-use crate::config::KeysConfig;
+use crate::config::center::keys::KeysConfig;
 use crate::input::keymap::Keymap;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::op::Op;

@@ -6,7 +6,7 @@
 //! See: docs/features/keyring-prompt.md.
 
 use crate::log::log;
-use alpheus_common::harden::{Hardening, apply};
+use alpheus_common::process::harden::{Hardening, apply};
 
 /// `PR_SET_DUMPABLE` 0 (no core, and /proc and ptrace closed to the user's other processes) and
 /// `RLIMIT_CORE` 0; best effort. Called first thing in `main`, before any input is read.

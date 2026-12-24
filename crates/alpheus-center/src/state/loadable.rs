@@ -1,6 +1,6 @@
 //! `Loadable`, a value the worker may not have read yet.
 
-use crate::backends::BResult;
+use crate::backends::result::BResult;
 
 /// A value the worker may not have read yet: `Loading` before the first answer, `Ready` once read,
 /// `Failed` with the message the tab shows when the read failed.

@@ -314,7 +314,7 @@ Date: 2026-11-15 · Source: tests `a_hook_runs_in_a_systemd_scope`, `a_hook_runs
 The month title (`October 2026`) and the weekday initials (`Mo Tu We`) are in English, as the
 clock's text is.
 
-Date: 2026-10-05 · Source: test `the_day_and_month_names_are_english` (`alpheus-common/src/local_time/clock/tests.rs`)
+Date: 2026-10-05 · Source: test `the_day_and_month_names_are_english` (`alpheus-common/src/local_time/tests/clock.rs`)
 
 ### The calendar's first day comes from the locale, read at each open
 
@@ -1051,7 +1051,7 @@ answer) is not seen: `systemd-run` starts detached, the spawn returned Ok and no
 accepted, as for the launcher: the socket check makes it rare, and a synchronous wait would cost
 every start.
 
-Date: 2026-11-21 · Source: tests `a_built_in_that_spawns_runs_in_its_own_scope`, `the_glues_spawn_follows_the_runtime_dirs_systemd` and `builtin_argv_is_only_the_configured_command`; guardrail `the_tools_glue_spawns_only_through_launch`. Session commands: tests `a_missing_program_is_not_found_even_in_a_scope`, `a_program_starts_in_its_scope_or_bare_when_systemd_run_is_missing` (`alpheus-common/src/scope.rs`), `a_session_command_runs_in_its_own_scope_under_systemd` and `a_program_that_is_not_installed_is_reported_and_nothing_is_started` (`backends/power.rs`); guardrails `the_quick_panels_run_and_close_spawns_in_its_own_scope` and `the_session_commands_in_a_scope_are_still_on_the_allowlist`
+Date: 2026-11-21 · Source: tests `a_built_in_that_spawns_runs_in_its_own_scope`, `the_glues_spawn_follows_the_runtime_dirs_systemd` and `builtin_argv_is_only_the_configured_command`; guardrail `the_tools_glue_spawns_only_through_launch`. Session commands: tests `a_missing_program_is_not_found_even_in_a_scope`, `a_program_starts_in_its_scope_or_bare_when_systemd_run_is_missing` (`alpheus-common/src/scope.rs`), `a_session_command_runs_in_its_own_scope_under_systemd` and `a_program_that_is_not_installed_is_reported_and_nothing_is_started` (`backends/power/tests.rs`); guardrails `the_quick_panels_run_and_close_spawns_in_its_own_scope` and `the_session_commands_in_a_scope_are_still_on_the_allowlist`
 
 Status: awaiting confirmation at the trial
 
@@ -1162,7 +1162,7 @@ as off, `sharing` reads as off (a capture still running turns it back on when ev
 contents that cannot be read read as on, because an existing file was always "on". When what was read
 differs from what is saved, the file is rewritten or removed at once.
 
-Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`crates/alpheus-common/src/dnd_file.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
+Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`crates/alpheus-common/src/dnd/tests/file.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
 
 Status: awaiting confirmation at the trial
 
@@ -1352,7 +1352,7 @@ to connect rather than send a password cut short. What is not wiped: the per-key
 (the Wayland toolkit) creates for each typed key, and the `Key::Char` on the stack that carries
 each character to the panel.
 
-Date: 2026-10-11 · Source: tests `characters_are_counted_not_bytes`, `wipe_zeroes_every_byte` and `the_buffer_never_grows_past_its_capacity` (`alpheus-common/src/secret/tests.rs`); `the_password_is_handed_on_stdin_and_the_field_closes`; `Secret`
+Date: 2026-10-11 · Source: tests `characters_are_counted_not_bytes`, `wipe_zeroes_every_byte` and `the_buffer_never_grows_past_its_capacity` (`alpheus-common/src/secret/buffer/tests.rs`); `the_password_is_handed_on_stdin_and_the_field_closes`; `Secret`
 
 Status: awaiting confirmation at the trial: that `nmcli --ask` reads the password from a pipe is unverified until then
 
@@ -1449,7 +1449,7 @@ file whose existence cannot be told (any error but "not found") is unknown, and 
 the panel does not say "off" on a guess. The same rule holds for Shield: see "An unknown Shield
 state is never read as off".
 
-Date: 2026-10-11 · Source: tests `an_unreadable_file_state_is_unknown_never_off` and `a_file_state_is_on_while_it_exists_and_expands_the_runtime_dir_and_home` (`crates/alpheus-common/src/toggle_state.rs`); `state::read`
+Date: 2026-10-11 · Source: tests `an_unreadable_file_state_is_unknown_never_off` and `a_file_state_is_on_while_it_exists_and_expands_the_runtime_dir_and_home` (`crates/alpheus-common/src/config/tests/toggle_state.rs`); `state::read`
 
 Status: awaiting confirmation at the trial
 
@@ -1460,7 +1460,7 @@ The ● sits on `Off` when do-not-disturb is off, on `Until I turn it off` when 
 otherwise on nothing. The detail opens on the ● entry, else on `30 minutes`, also when the ● entry is
 `Off` (nothing to turn off). Why `30 minutes` is the fallback is not recorded.
 
-Date: 2026-11-15 · Source: tests `the_mark_sits_on_the_entry_the_state_matches` and `the_six_choices_and_their_labels` (`crates/alpheus-common/src/dnd_choices.rs`); `marked`, `DndDetail::open`
+Date: 2026-11-15 · Source: tests `the_mark_sits_on_the_entry_the_state_matches` and `the_six_choices_and_their_labels` (`crates/alpheus-common/src/dnd/tests/choices.rs`); `marked`, `DndDetail::open`
 
 Status: awaiting confirmation at the trial
 
@@ -2669,7 +2669,7 @@ invalid-file fallback with its warning. A silent alias with no end date is not a
 compatibility path for a state that only existed before v0.1.0 (the first public tag) is removed
 outright. Every key on a retired path is listed in `RETIRED_KEYS`.
 
-Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-common/src/retired.rs`)
+Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-common/src/config/retired.rs`, `alpheus-common/src/config/tests/retired.rs`)
 
 ### The charge limit goes through UPower, and alpheus reasserts it at start
 
@@ -2885,13 +2885,13 @@ Date: 2026-12-16 · Source: `exit_1_or_a_signal_runs_the_fallback`, `a_gdbus_tha
 
 Every row of the quick panel has a place in the control center, by one of two paths. What a tool answers (`wpctl`, `nmcli`, `rfkill`, sysfs) the control center reads itself through its worker, with the panel's own argv builders moved to `alpheus-common`: it needs no daemon. What only the daemon knows (the battery's limit and its one-shot, the night light, the shield's devices, the portal state) goes through one verb on the socket and one bounded line-based body in `alpheus-common/src/wire/`. A section of the second kind shows `the alpheus daemon is not running` without the daemon (as Displays does) and `the alpheus daemon is older than the control center; restart it` with an older one, while the tool rows keep working. Why not read the daemon's state files from the window: a second reader would drift from the first and would have to repeat the daemon's checks (a file that is not ours, a value outside its bounds); why not tools for everything: the daemon's state is not in any tool. The daemon gains no thread, timer or poll for it: each verb is a free function answering from memory, and a tab that is not shown is never read.
 
-Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/shield.rs` (`shield_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`)
+Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/tests/shield.rs` (`shield_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`)
 
 ### The control center has no Suspend button
 
 The control center's Power tab lists Lock, Log out, Reboot and Power off, and no Suspend: the button, `PowerAction::Suspend` and the `systemctl suspend` fallback are gone, and the center's test of allowed `systemctl` lines no longer names it. alpheus never handles sleep: the bar's menu and the quick panel have no suspend entry, and a `[[power.entry]]` row that names one is refused. The Suspend button was the one exception, on one surface only. The same change gives the three surfaces one question rule: Reboot and Power off ask (`Reboot?`, `Power off?`), Lock and Log out run at once.
 
-Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/tests.rs`)
+Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-common/src/backends/power/tests.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/tests.rs`)
 
 ### A confirmation card's Enter waits 0.4 s after the card has the keyboard
 
@@ -2981,7 +2981,7 @@ Date: 2026-12-18 · Source: tests `a_long_value_leaves_its_tag_whole` (`views/te
 
 The card (polkit, keyring, pinentry, Wi-Fi QR), the lock and the quick panel's Wi-Fi field each held their own copy of the same buffer, with three strengths: only the lock's and the card's sat on a page of their own, only the lock read a wire into it, only the panel's was not locked. `alpheus_common::secret::Secret<N>` is the strictest of them, generic over its capacity (at most one page, checked at compile time): `N` bytes on pages of their own, allocated aligned to the running kernel's page size and as long as whole pages (a 4 KiB x86 kernel or a 16 KiB Asahi one: a moved `Secret` moves a pointer, a dropped one never unlocks another's page; the cost is one page per buffer, 4 KiB or 16 KiB, locked), `mlock`ed best effort, wiped with volatile writes after each use and on drop, no `Clone`, no `Debug`, no `PartialEq`. Each program names its size: the card 510 (polkit's helper `fgets`), the lock 1 024 (its wire), the panel 256. The Wi-Fi panel's password is now locked in memory as the others are, a refusal changing nothing and logging nothing there; the lock still says once per process, in its own word, when it is refused. The panel's `Field` prints a fixed word for the password, ignores it in equality, and copies it only through `push`, into a page of its own.
 
-Date: 2026-12-21 · Source: tests `a_secret_owns_a_page_of_its_own`, `dropping_a_secret_leaves_the_other_locked`, `a_refused_mlock_never_stops_the_buffer` (`alpheus-common/src/secret/tests.rs`), `the_secret_types_cannot_be_printed` (`alpheus-lock/tests/guardrails.rs`), `the_polkit_password_stays_in_its_buffer`, `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`
+Date: 2026-12-21 · Source: tests `a_secret_owns_a_page_of_its_own`, `dropping_a_secret_leaves_the_other_locked`, `a_refused_mlock_never_stops_the_buffer` (`alpheus-common/src/secret/buffer/tests.rs`), `the_secret_types_cannot_be_printed` (`alpheus-lock/tests/guardrails.rs`), `the_polkit_password_stays_in_its_buffer`, `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`
 
 ### A released keyboard is retired, then dropped after the dispatch
 

@@ -13,7 +13,7 @@
 //!
 //! See: docs/features/control-center.md ("The default keymap").
 
-use crate::config::KeysConfig;
+use crate::config::center::keys::KeysConfig;
 use crate::input::chord::Chord;
 use crate::state::intent::action::Action;
 use ratatui::crossterm::event::KeyEvent;

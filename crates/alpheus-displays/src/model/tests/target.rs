@@ -4,7 +4,7 @@ use super::support::{head, m, sixty, step, want};
 use crate::model::head::to_output;
 use crate::model::head_mode::hz;
 use crate::model::target::{KEEP, Target, is_noop, targets};
-use alpheus_common::displays::Step;
+use alpheus_common::displays::step::Step;
 
 #[test]
 fn targets_keep_unmentioned_heads() {

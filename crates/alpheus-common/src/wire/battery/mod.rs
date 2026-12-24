@@ -2,22 +2,12 @@
 //! `limit none`), `one-shot on|off`, `can-one-shot yes|no`, `health <percent> [<cycles>]` (absent
 //! when unknown) and `on-mains yes|no|unknown`.
 
-use super::{Fields, Lines, number, on_off, word, yes_no};
+pub mod info;
 
-/// What the daemon last read of a battery that can take a charge limit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BatteryInfo {
-    /// The charge thresholds (start, end) in percent; None when none is set.
-    pub limit: Option<(u8, u8)>,
-    /// The one-shot full charge is on.
-    pub one_shot: bool,
-    /// The laptop can take the one-shot now (on mains, a limit set).
-    pub can_one_shot: bool,
-    /// The battery's health in percent, with its charge cycles when known.
-    pub health: Option<u8>,
-    pub cycles: Option<u32>,
-    pub on_mains: Option<bool>,
-}
+use crate::wire::fields::Fields;
+use crate::wire::lines::Lines;
+use crate::wire::value::{number, on_off, word, yes_no};
+use info::BatteryInfo;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BatteryBody {
@@ -103,6 +93,3 @@ fn health(v: &str) -> Result<(Option<u8>, Option<u32>), String> {
     };
     Ok((Some(number(p, 100)? as u8), cycles))
 }
-
-#[cfg(test)]
-mod tests;

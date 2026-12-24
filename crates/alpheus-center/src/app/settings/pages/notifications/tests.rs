@@ -1,6 +1,6 @@
 use super::super::super::testing::{body, set};
 use super::*;
-use alpheus_common::wire::settings::Origin;
+use alpheus_common::wire::settings::origin::Origin;
 
 fn paths(body: &SettingsBody) -> Vec<&'static str> {
     rows(body).iter().map(|r| r.key.path).collect()

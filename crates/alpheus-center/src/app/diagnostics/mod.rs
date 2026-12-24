@@ -22,11 +22,15 @@
 //! See: docs/features/control-center.md.
 
 use super::{App, TOAST_TTL};
-use crate::backends::{BResult, BackendError, CheckResult, PokeAnswer, UnitAction};
-use crate::config::Check;
+use crate::backends::error::BackendError;
+use crate::backends::result::BResult;
+use crate::backends::{CheckResult, PokeAnswer, UnitAction};
+use crate::config::center::check::Check;
 use crate::diagnostics::crashes::Crash;
 use crate::diagnostics::names::valid_unit;
-use crate::diagnostics::query::{JournalQuery, Preset, Scope};
+use crate::diagnostics::query::JournalQuery;
+use crate::diagnostics::query::preset::Preset;
+use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
 use crate::run::worker::diag_read::DiagRead;
@@ -38,7 +42,7 @@ use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
 use crate::state::toast::Toast;
-use alpheus_common::compositor;
+use alpheus_common::process::compositor;
 use alpheus_common::text::clean_line;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
@@ -255,7 +259,7 @@ fn wayland_health(var: &dyn Fn(&str) -> Option<OsString>) -> WaylandHealth {
 }
 
 /// The cheap checks, read from the environment `var` gives (the process's own, in the worker).
-pub fn health(b: &crate::backends::Backends, var: &dyn Fn(&str) -> Option<OsString>) -> HealthRead {
+pub fn health(b: &crate::backends::set::Backends, var: &dyn Fn(&str) -> Option<OsString>) -> HealthRead {
     let detected = compositor::detect(var);
     let comp = detected.as_ref().map(|c| {
         let (name, v) = c.name();

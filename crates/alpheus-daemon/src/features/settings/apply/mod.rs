@@ -4,7 +4,8 @@
 
 use super::applied::Applied;
 use crate::wayland::App;
-use alpheus_common::settings::keys::{Key, Page};
+use alpheus_common::settings::keys::Key;
+use alpheus_common::settings::keys::page::Page;
 
 mod auto;
 mod bar;

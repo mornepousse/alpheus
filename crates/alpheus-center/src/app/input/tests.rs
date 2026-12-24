@@ -315,7 +315,7 @@ fn panel_from_the_keyboard() {
     k(&mut a, KeyCode::Down);
     press(&mut a, KeyCode::Char('+'), KeyModifiers::SHIFT);
     let Overlay::Panel(p) = &a.overlay else { panic!() };
-    assert_eq!((p.field, p.scale), (PanelField::Scale, crate::displays::Scale(1250)));
+    assert_eq!((p.field, p.scale), (PanelField::Scale, crate::displays::scale::Scale(1250)));
     k(&mut a, KeyCode::Enter); // to Apply
     k(&mut a, KeyCode::Enter); // applies
     assert!(matches!(a.overlay, Overlay::Keep(_)));

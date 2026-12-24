@@ -2,7 +2,7 @@
 
 use crate::app::settings::SettingsOp;
 use crate::backends::{NodeRef, PowerAction, UnitAction, WifiEnterOwned};
-use crate::displays::Plan;
+use crate::displays::plan::Plan;
 use crate::run::worker::domain::Domain;
 use alpheus_common::launcher_ipc::DndEnd;
 use alpheus_common::launcher_ipc::NightSet;

@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::app::diagnostics::DiagItem;
-use crate::backends::BackendError;
-use crate::config::Config;
-use crate::diagnostics::query::Priority;
+use crate::backends::error::BackendError;
+use crate::config::center::Config;
+use crate::diagnostics::query::priority::Priority;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
 use ratatui::crossterm::event::{KeyEventKind, KeyEventState};
@@ -372,7 +372,7 @@ fn the_wheel_scrolls_the_view() {
 }
 
 fn with_keys(keys: &[(&str, &[&str])], t0: Instant) -> App {
-    let mut cfg = crate::config::KeysConfig::default();
+    let mut cfg = crate::config::center::keys::KeysConfig::default();
     for (action, chords) in keys {
         cfg.bindings.insert((*action).to_string(), chords.iter().map(|c| (*c).to_string()).collect());
     }

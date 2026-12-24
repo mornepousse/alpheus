@@ -45,9 +45,9 @@ mod updates;
 #[cfg(test)]
 use crate::backends::{AudioStatus, BtStatus, NetStatus, PowerAction, Profiles, Volume};
 use crate::backends::{DndState, NodeRef, SessionCommands, UnitAction, brightness};
-use crate::config::Config;
+use crate::config::center::Config;
 #[cfg(test)]
-use crate::displays::Output;
+use crate::displays::output::Output;
 use crate::fuzzy;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
@@ -618,7 +618,7 @@ impl App {
             ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
             ToggleId::Shield => network::shield::shield_loadable(&self.data.shield),
             ToggleId::NightLight => self.data.night_quick.map(|on| on.unwrap_or(false)),
-            ToggleId::Airplane => self.data.airplane.map(|a| *a == Some(alpheus_common::radios::rfkill::Airplane::On)),
+            ToggleId::Airplane => self.data.airplane.map(|a| *a == Some(alpheus_common::radios::rfkill::airplane::Airplane::On)),
         }
     }
 }

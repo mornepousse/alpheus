@@ -1,6 +1,6 @@
 use crate::sources::compositor::{describe, mango_path};
-use alpheus_common::compositor::detect;
-use alpheus_common::compositor::{Compositor, mango_socket};
+use alpheus_common::process::compositor::detect;
+use alpheus_common::process::compositor::{Compositor, mango_socket};
 use alpheus_compositor::sessions::{hypr, mango, niri, sway};
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_sources::supervise::backoff::Backoff;

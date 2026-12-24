@@ -16,9 +16,12 @@
 
 use super::App;
 use super::diagnostics::View;
-use crate::backends::{BResult, JournalRead};
+use crate::backends::JournalRead;
+use crate::backends::result::BResult;
 use crate::diagnostics::journal::Entry;
-use crate::diagnostics::query::{JournalQuery, Preset, Scope};
+use crate::diagnostics::query::JournalQuery;
+use crate::diagnostics::query::preset::Preset;
+use crate::diagnostics::query::scope::Scope;
 use crate::fuzzy;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
