@@ -12,6 +12,8 @@
 
 #[path = "support/code.rs"]
 mod code;
+#[path = "support/dbus_lists.rs"]
+mod dbus_lists;
 #[path = "support/quick_lists.rs"]
 mod quick_lists;
 #[path = "support/thread_lists.rs"]
@@ -20,6 +22,7 @@ use code::{
     assert_placeholders_reached, both_bodies, function_body, log_calls, panicking_index, production_code, production_code_without_comments,
     without_comments,
 };
+use dbus_lists::DBUS_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 
@@ -1435,18 +1438,6 @@ fn d_bus_is_confined_to_sources_and_read_only() {
     );
     assert!(LOGIN1_RULE.starts_with("type='signal',"), "{LOGIN1_RULE}");
 }
-
-/// The files that may name the `dbus` crate: the system bus's, the acting connections of Bluetooth
-/// (`bt_act/mod.rs`) and the charge limit (`features/battery/charge/act/mod.rs`), and the tray's four (connection, codec, watcher, router).
-const DBUS_FILES: [&str; 7] = [
-    "alpheus-sources-dbus/dbus/dbusrs_bus/mod.rs",
-    "alpheus-sources-dbus/dbus/bt_act/mod.rs",
-    "alpheus-sources-dbus/dbus/charge/act/mod.rs",
-    "alpheus-session-bus/session_bus/bus/mod.rs",
-    "alpheus-session-bus/session_bus/codec/mod.rs",
-    "alpheus-session-bus/session_bus/watcher.rs",
-    "alpheus-session-bus/session_bus/router.rs",
-];
 
 /// Bluetooth's acting connection: the
 /// only D-Bus file that changes anything, and only through the pinned
