@@ -331,13 +331,14 @@ impl App {
         }
         let (anchor, input) = match anchor {
             Some(a) => (a, Input::Grab),
-            None => match self.timer_anchor() {
-                Some(a) => (a, Input::Keys),
-                None => {
+            None => {
+                if let Some(a) = self.timer_anchor() {
+                    (a, Input::Keys)
+                } else {
                     log("timer: no bar to open under");
                     return;
                 }
-            },
+            }
         };
         // `Seen` is applied once the popup is open, and the rows and the chip are made again after
         // it. The place was read before, as said above.

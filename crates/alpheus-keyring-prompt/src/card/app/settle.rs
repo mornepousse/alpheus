@@ -73,13 +73,12 @@ fn arm_deadline<W: Wire + 'static>(shell: &mut Shell<App<W>>, at: Instant) {
             TimeoutAction::Drop
         })
     });
-    match inserted {
-        Some(Ok(token)) => driver.deadline = Some(token),
+    if let Some(Ok(token)) = inserted {
+        driver.deadline = Some(token);
+    } else {
         // Without its deadline a card could wait forever: it is answered "no" and hidden at once.
-        _ => {
-            log("no deadline");
-            give_up(shell, In::Answered(Answer::Cancelled));
-        }
+        log("no deadline");
+        give_up(shell, In::Answered(Answer::Cancelled));
     }
 }
 
@@ -110,12 +109,11 @@ pub(super) fn arm_idle<W: Wire + 'static>(shell: &mut Shell<App<W>>, at: Instant
             TimeoutAction::Drop
         })
     });
-    match inserted {
-        Some(Ok(token)) => driver.idle = Some(token),
-        _ => {
-            log("no idle timer");
-            shell.exit(0);
-        }
+    if let Some(Ok(token)) = inserted {
+        driver.idle = Some(token);
+    } else {
+        log("no idle timer");
+        shell.exit(0);
     }
 }
 
@@ -136,12 +134,11 @@ fn ask_for_turn<W: Wire + 'static>(shell: &mut Shell<App<W>>) {
                     turn_came(shell, ask, None);
                 }
             });
-            match inserted {
-                Ok(token) => shell.driver.waiting = Some(token),
-                Err(_) => {
-                    log("no card turn");
-                    turn_came(shell, ask, None);
-                }
+            if let Ok(token) = inserted {
+                shell.driver.waiting = Some(token);
+            } else {
+                log("no card turn");
+                turn_came(shell, ask, None);
             }
         }
         _ => {

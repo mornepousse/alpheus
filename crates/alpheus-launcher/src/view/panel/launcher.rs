@@ -428,20 +428,17 @@ fn act(label: &'static str, keys: &[&'static str]) -> CardAction<'static> {
 
 /// The card of a clipboard history row, or of its Clear row.
 fn clip_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()> {
-    match source {
-        Source::Clip(i) => {
-            let clip = l.clips.get(i)?;
-            c.title = Cow::Borrowed("Clipboard");
-            c.description = Some(&clip.preview);
-            c.actions.push(act("Copy", &["⏎"]));
-            c.actions.push(act("Pin", &["Ctrl", "⏎"]));
-            c.actions.push(act("Forget", &["Del"]));
-        }
-        _ => {
-            c.title = Cow::Borrowed("Forget every copy");
-            c.lines.push(muted("pinned ones stay".into()));
-            c.actions.push(act("Clear", &["⏎"]));
-        }
+    if let Source::Clip(i) = source {
+        let clip = l.clips.get(i)?;
+        c.title = Cow::Borrowed("Clipboard");
+        c.description = Some(&clip.preview);
+        c.actions.push(act("Copy", &["⏎"]));
+        c.actions.push(act("Pin", &["Ctrl", "⏎"]));
+        c.actions.push(act("Forget", &["Del"]));
+    } else {
+        c.title = Cow::Borrowed("Forget every copy");
+        c.lines.push(muted("pinned ones stay".into()));
+        c.actions.push(act("Clear", &["⏎"]));
     }
     Some(())
 }

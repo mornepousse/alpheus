@@ -165,14 +165,13 @@ pub(crate) fn resized_layout(
     scale: i32,
     frame: &Frame,
 ) -> (BoxLayout, (u32, u32)) {
-    match imposed {
-        Some(size) => (layout_within(size, model, advance_phys, row_height, scale, frame), size),
-        None => {
-            let (columns, rows) = output_cells(output_size.0, output_size.1, advance_phys, row_height, scale);
-            let layout = open_layout(columns, rows, model);
-            let size = layout_size(&layout, advance_phys, row_height, scale, frame);
-            (layout, size)
-        }
+    if let Some(size) = imposed {
+        (layout_within(size, model, advance_phys, row_height, scale, frame), size)
+    } else {
+        let (columns, rows) = output_cells(output_size.0, output_size.1, advance_phys, row_height, scale);
+        let layout = open_layout(columns, rows, model);
+        let size = layout_size(&layout, advance_phys, row_height, scale, frame);
+        (layout, size)
     }
 }
 

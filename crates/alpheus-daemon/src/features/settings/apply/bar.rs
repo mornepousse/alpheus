@@ -78,16 +78,13 @@ fn rebuild_fonts(app: &mut App) -> bool {
 /// The fonts `config` asks for, with empty caches. The face, the size and the height are all the
 /// rebuild reads, so a height change and a font change each cost one.
 pub(super) fn fresh_fonts(config: &BarConfig) -> Option<Fonts> {
-    match Fonts::load(&config.font, config.height) {
-        Ok((fonts, warning)) => {
-            if warning.is_some() {
-                crate::features::settings::font_replaced();
-            }
-            Some(fonts)
+    if let Ok((fonts, warning)) = Fonts::load(&config.font, config.height) {
+        if warning.is_some() {
+            crate::features::settings::font_replaced();
         }
-        Err(_) => {
-            crate::features::settings::fonts_not_rebuilt();
-            None
-        }
+        Some(fonts)
+    } else {
+        crate::features::settings::fonts_not_rebuilt();
+        None
     }
 }

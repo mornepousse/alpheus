@@ -330,13 +330,14 @@ impl App {
         }
         let (anchor, input) = match anchor {
             Some(a) => (a, Input::Grab),
-            None => match self.quick_anchor() {
-                Some(a) => (a, Input::Keys),
-                None => {
+            None => {
+                if let Some(a) = self.quick_anchor() {
+                    (a, Input::Keys)
+                } else {
                     log("quick: no bar to open under");
                     return Out::Nothing;
                 }
-            },
+            }
         };
         // `let ... else` takes the value out of the `Some`, or runs the block, which must leave the
         // function: no bar of that name, so no panel.
@@ -522,21 +523,18 @@ impl App {
     /// for their window sent, the due re-reads, then a refresh.
     pub(crate) fn quick_tick(app: &mut App, now: Instant) {
         app.quick.timer.fired();
-        let (mut due, device, kbd) = match app.popup.body_mut() {
-            // The devices' names only for a re-read that is due: no String cloned on the other ticks.
-            Some(PopupBody::Quick(q)) => {
-                let due = q.due(now);
-                let device = due.backlight.then(|| q.backlight.as_ref().map(|b| b.device.clone())).flatten();
-                let kbd = due.kbd.then(|| q.kbd.as_ref().map(|k| k.device.clone())).flatten();
-                (due, device, kbd)
+        // The devices' names only for a re-read that is due: no String cloned on the other ticks.
+        let (mut due, device, kbd) = if let Some(PopupBody::Quick(q)) = app.popup.body_mut() {
+            let due = q.due(now);
+            let device = due.backlight.then(|| q.backlight.as_ref().map(|b| b.device.clone())).flatten();
+            let kbd = due.kbd.then(|| q.kbd.as_ref().map(|k| k.device.clone())).flatten();
+            (due, device, kbd)
+        } else {
+            // No panel: a followed attempt's timeout.
+            if let Some(outcome) = app.quick.wifi_follow.as_mut().map(|f| f.due(now)) {
+                app.quick_follow(outcome);
             }
-            _ => {
-                // No panel: a followed attempt's timeout.
-                if let Some(outcome) = app.quick.wifi_follow.as_mut().map(|f| f.due(now)) {
-                    app.quick_follow(outcome);
-                }
-                return;
-            }
+            return;
         };
         for (what, why) in [("wifi", &due.wifi_failed), ("vpn", &due.vpn_failed)] {
             why.iter().for_each(|why| log(&format!("quick: {what} connection failed ({why})")));
@@ -671,17 +669,16 @@ fn quick_take_wifi(app: &mut App, open: Option<u64>, state: Option<WifiState>) {
     let now = Instant::now();
     let current = app.quick.wifi_tap.as_ref().map(|t| t.snapshot().1);
     let App { popup, bar, dnd, quick, auto, .. } = &mut *app;
-    let news = match popup.body_mut() {
-        Some(PopupBody::Quick(q)) => panel_wifi(q, &panel_live(bar, &dnd.model(), auto), open, state, current, now),
-        _ => {
-            // The follower's open is the one the tap still has (it never went Closed).
-            if open_current(open, current)
-                && let Some(outcome) = quick.wifi_follow.as_mut().map(|f| f.set_state(state))
-            {
-                app.quick_follow(outcome);
-            }
-            None
+    let news = if let Some(PopupBody::Quick(q)) = popup.body_mut() {
+        panel_wifi(q, &panel_live(bar, &dnd.model(), auto), open, state, current, now)
+    } else {
+        // The follower's open is the one the tap still has (it never went Closed).
+        if open_current(open, current)
+            && let Some(outcome) = quick.wifi_follow.as_mut().map(|f| f.set_state(state))
+        {
+            app.quick_follow(outcome);
         }
+        None
     };
     if let Some(news) = news {
         if let Some(why) = news.failed() {

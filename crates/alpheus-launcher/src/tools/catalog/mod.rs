@@ -236,21 +236,18 @@ fn build_categories(t: &ToolsConfig) -> Vec<Category> {
         .collect();
     let mut user_categories = 0;
     for u in &t.categories {
-        match categories.iter_mut().find(|k| k.name == u.name) {
-            // A user category of a built-in's name restyles it.
-            Some(k) => {
-                k.icon = icon_of(&u.icon).unwrap_or(k.icon);
-                k.order = u.order.unwrap_or(k.order);
-            }
-            None => {
-                categories.push(Category {
-                    name: u.name.clone(),
-                    icon: icon_of(&u.icon).unwrap_or(FOLDER),
-                    order: u.order.unwrap_or(DEFAULT_ORDER),
-                    hue: USER_HUES.get(user_categories % USER_HUES.len()).copied(),
-                });
-                user_categories += 1;
-            }
+        // A user category of a built-in's name restyles it.
+        if let Some(k) = categories.iter_mut().find(|k| k.name == u.name) {
+            k.icon = icon_of(&u.icon).unwrap_or(k.icon);
+            k.order = u.order.unwrap_or(k.order);
+        } else {
+            categories.push(Category {
+                name: u.name.clone(),
+                icon: icon_of(&u.icon).unwrap_or(FOLDER),
+                order: u.order.unwrap_or(DEFAULT_ORDER),
+                hue: USER_HUES.get(user_categories % USER_HUES.len()).copied(),
+            });
+            user_categories += 1;
         }
     }
     categories

@@ -99,13 +99,14 @@ fn unescape(raw: &str) -> String {
             continue;
         }
         match chars.next() {
-            Some(e) => match escaped(e, false) {
-                Some(x) => out.push(x),
-                None => {
+            Some(e) => {
+                if let Some(x) = escaped(e, false) {
+                    out.push(x);
+                } else {
                     out.push('\\');
                     out.push(e);
                 }
-            },
+            }
             None => out.push('\\'),
         }
     }
@@ -121,13 +122,14 @@ fn list(raw: &str) -> Vec<String> {
         match c {
             ';' => items.push(std::mem::take(&mut item)),
             '\\' => match chars.next() {
-                Some(e) => match escaped(e, true) {
-                    Some(x) => item.push(x),
-                    None => {
+                Some(e) => {
+                    if let Some(x) = escaped(e, true) {
+                        item.push(x);
+                    } else {
                         item.push('\\');
                         item.push(e);
                     }
-                },
+                }
                 None => item.push('\\'),
             },
             c => item.push(c),

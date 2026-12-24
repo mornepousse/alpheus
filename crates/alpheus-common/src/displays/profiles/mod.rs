@@ -144,12 +144,11 @@ fn assign(p: &Profile, outs: &[Output]) -> Assignment {
             [one] => Some(*one),
             _ => {
                 let hinted: Vec<usize> = fits.iter().copied().filter(|&i| s.connector.as_deref() == Some(outs[i].name.as_str())).collect();
-                match hinted.as_slice() {
-                    [one] => Some(*one),
-                    _ => {
-                        tied[k] = true;
-                        None
-                    }
+                if let [one] = hinted.as_slice() {
+                    Some(*one)
+                } else {
+                    tied[k] = true;
+                    None
                 }
             }
         };

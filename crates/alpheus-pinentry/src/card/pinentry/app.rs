@@ -182,16 +182,15 @@ fn begin(shell: &mut Shell<Pinentry>, ask: CardAsk) {
             TimeoutAction::Drop
         })
     });
-    match inserted {
-        Some(Ok(token)) => driver.deadline = Some(token),
+    if let Some(Ok(token)) = inserted {
+        driver.deadline = Some(token);
+    } else {
         // Without its deadline a card could wait forever: it is not shown.
-        _ => {
-            log("no deadline");
-            driver.send(ERR_CANCELLED);
-            let Shell { driver, field, .. } = shell;
-            driver.end_ask(field);
-            return;
-        }
+        log("no deadline");
+        driver.send(ERR_CANCELLED);
+        let Shell { driver, field, .. } = shell;
+        driver.end_ask(field);
+        return;
     }
     if shell.driver.may_show {
         if shell.shown() {
@@ -244,12 +243,11 @@ fn ask_for_turn(shell: &mut Shell<Pinentry>) {
                     turn_came(shell, ask, None);
                 }
             });
-            match inserted {
-                Ok(token) => shell.driver.waiting = Some(token),
-                Err(_) => {
-                    log("no card turn");
-                    turn_came(shell, ask, None);
-                }
+            if let Ok(token) = inserted {
+                shell.driver.waiting = Some(token);
+            } else {
+                log("no card turn");
+                turn_came(shell, ask, None);
             }
         }
         _ => {

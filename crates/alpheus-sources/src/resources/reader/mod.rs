@@ -282,17 +282,15 @@ impl Reader {
         // A named interface is borrowed: no allocation per tick; only a change of interface (or the
         // first reading) stores an owned name.
         let routed;
-        let iface: &str = match &self.net_interface {
-            Some(name) => name,
-            None => {
-                routed = std::fs::read_to_string(self.roots.root.join("proc/net/route")).ok().and_then(|t| default_route(&t));
-                match &routed {
-                    Some(name) => name,
-                    None => {
-                        self.net = None;
-                        return None;
-                    }
-                }
+        let iface: &str = if let Some(name) = &self.net_interface {
+            name
+        } else {
+            routed = std::fs::read_to_string(self.roots.root.join("proc/net/route")).ok().and_then(|t| default_route(&t));
+            if let Some(name) = &routed {
+                name
+            } else {
+                self.net = None;
+                return None;
             }
         };
         let counters = std::fs::read_to_string(self.roots.root.join("proc/net/dev")).ok().and_then(|t| net_counters(&t, iface));

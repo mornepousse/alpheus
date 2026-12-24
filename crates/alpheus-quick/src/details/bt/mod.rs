@@ -148,21 +148,20 @@ impl Bt {
     /// to `VALUE_CELLS`, `?` when nothing is left), else `on`, `off`, or `blocked` when rfkill holds
     /// the adapter off.
     pub fn value(&self, bt: &BtState) -> String {
-        match bt {
-            BtState::On { devices } => match devices.first() {
+        if let BtState::On { devices } = bt {
+            match devices.first() {
                 Some(d) => {
                     let name = text::clean(&d.name);
                     if name.trim().is_empty() { "?".into() } else { truncate(&name, VALUE_CELLS) }
                 }
                 None => "on".into(),
-            },
-            _ => {
-                let blocked = match self.adapter() {
-                    Some(a) => a.blocked,
-                    None => false,
-                };
-                if blocked { "blocked".into() } else { "off".into() }
             }
+        } else {
+            let blocked = match self.adapter() {
+                Some(a) => a.blocked,
+                None => false,
+            };
+            if blocked { "blocked".into() } else { "off".into() }
         }
     }
 
@@ -407,16 +406,13 @@ impl Bt {
             }
             _ => None,
         };
-        match next {
-            Some((step, call)) => {
-                let device = self.action.as_ref().and_then(|a| a.device.clone());
-                v.push(self.start(device, step, call, Some(now)));
-                (QuickAction::Bluetooth(v), None)
-            }
-            None => {
-                self.action = None;
-                (QuickAction::Redraw, None)
-            }
+        if let Some((step, call)) = next {
+            let device = self.action.as_ref().and_then(|a| a.device.clone());
+            v.push(self.start(device, step, call, Some(now)));
+            (QuickAction::Bluetooth(v), None)
+        } else {
+            self.action = None;
+            (QuickAction::Redraw, None)
         }
     }
 

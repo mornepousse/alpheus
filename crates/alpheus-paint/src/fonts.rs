@@ -144,15 +144,14 @@ impl Fonts {
         self.shapes.clear();
         let (t, h) = (self.size * e as f32, (self.height * e as u32) as f32);
         self.buffer.set_metrics_and_size(Metrics::new(t, h), None, Some(h));
-        self.advance = match self.advances.iter().find(|(scale, _)| *scale == e) {
-            Some((_, advance)) => *advance,
-            None => {
-                self.buffer.set_text("M", &attrs(&self.family, false), Shaping::Advanced, None);
-                self.buffer.shape_until_scroll(&mut self.fs, false);
-                let advance = self.buffer.layout_runs().flat_map(|r| r.glyphs.iter()).map(|g| g.w).next().unwrap_or(t * 0.6);
-                self.advances.push((e, advance));
-                advance
-            }
+        self.advance = if let Some((_, advance)) = self.advances.iter().find(|(scale, _)| *scale == e) {
+            *advance
+        } else {
+            self.buffer.set_text("M", &attrs(&self.family, false), Shaping::Advanced, None);
+            self.buffer.shape_until_scroll(&mut self.fs, false);
+            let advance = self.buffer.layout_runs().flat_map(|r| r.glyphs.iter()).map(|g| g.w).next().unwrap_or(t * 0.6);
+            self.advances.push((e, advance));
+            advance
         };
     }
 

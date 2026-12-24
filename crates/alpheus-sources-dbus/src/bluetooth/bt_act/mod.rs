@@ -293,24 +293,21 @@ impl BtAct {
             _ => None,
         };
         let queued = std::mem::take(&mut self.queued);
-        match owner {
-            Some(owner) => {
-                self.owner = Owner::Known(owner.clone());
-                // First: one connection's messages are handled in order, so BlueZ has the agent
-                // before any `Pair`.
-                self.registered = self.agent_manager(&owner, ActMethod::RegisterAgent);
-                let sent = self.registered || !queued.is_empty();
-                for call in queued {
-                    self.dispatch(call, &owner);
-                }
-                out.append(&mut self.ready);
-                sent
+        if let Some(owner) = owner {
+            self.owner = Owner::Known(owner.clone());
+            // First: one connection's messages are handled in order, so BlueZ has the agent
+            // before any `Pair`.
+            self.registered = self.agent_manager(&owner, ActMethod::RegisterAgent);
+            let sent = self.registered || !queued.is_empty();
+            for call in queued {
+                self.dispatch(call, &owner);
             }
-            None => {
-                self.owner = Owner::Absent;
-                out.extend(queued.into_iter().map(|call| BtEvent::Answer { call, result: Err(ActError::Gone) }));
-                false
-            }
+            out.append(&mut self.ready);
+            sent
+        } else {
+            self.owner = Owner::Absent;
+            out.extend(queued.into_iter().map(|call| BtEvent::Answer { call, result: Err(ActError::Gone) }));
+            false
         }
     }
 
@@ -323,15 +320,12 @@ impl BtAct {
             calls.push(call);
             return false;
         }
-        match name_owner().and_then(|m| self.post(m)) {
-            Some(serial) => {
-                self.rechecking = Some((serial, vec![call]));
-                true
-            }
-            None => {
-                out.push(BtEvent::Answer { call, result: Err(ActError::Gone) });
-                false
-            }
+        if let Some(serial) = name_owner().and_then(|m| self.post(m)) {
+            self.rechecking = Some((serial, vec![call]));
+            true
+        } else {
+            out.push(BtEvent::Answer { call, result: Err(ActError::Gone) });
+            false
         }
     }
 

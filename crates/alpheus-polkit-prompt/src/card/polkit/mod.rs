@@ -86,12 +86,11 @@ impl Polkit {
             shell.apply(next);
             Ok(if keep { PostAction::Continue } else { PostAction::Remove })
         });
-        match inserted {
-            Ok(token) => self.token = Some(token),
-            Err(_) => {
-                self.conv.end();
-                Self::unavailable(field);
-            }
+        if let Ok(token) = inserted {
+            self.token = Some(token);
+        } else {
+            self.conv.end();
+            Self::unavailable(field);
         }
     }
 
@@ -179,13 +178,12 @@ impl Driver for Polkit {
             }
             Action::Submit => {
                 field.clear_notice();
-                match self.conv.respond(field.secret()) {
-                    Ok(()) => field.submitted(),
-                    Err(_) => {
-                        self.stop_session();
-                        field.reset();
-                        Self::unavailable(field);
-                    }
+                if self.conv.respond(field.secret()).is_ok() {
+                    field.submitted();
+                } else {
+                    self.stop_session();
+                    field.reset();
+                    Self::unavailable(field);
                 }
                 Next::Redraw
             }

@@ -323,15 +323,12 @@ impl App {
     /// way to ask (no output, no connection) the frame is asked at once.
     fn capture_settle(&mut self) {
         let connection = self.capture.output.as_ref().and_then(|o| o.backend().upgrade()).map(Connection::from_backend);
-        match connection {
-            Some(connection) => {
-                connection.display().sync(&self.qh, Settled(self.capture.flow.generation()));
-                log("capture: waiting for the compositor");
-            }
-            None => {
-                let step = self.capture.flow.settled(self.capture.flow.generation());
-                self.capture_step(step);
-            }
+        if let Some(connection) = connection {
+            connection.display().sync(&self.qh, Settled(self.capture.flow.generation()));
+            log("capture: waiting for the compositor");
+        } else {
+            let step = self.capture.flow.settled(self.capture.flow.generation());
+            self.capture_step(step);
         }
     }
 
@@ -349,16 +346,13 @@ impl App {
             let _ = tx.send(Mail::Capture(CaptureMail::Frame(generation, result)));
         });
         let qh = self.qh.clone();
-        match self.capture_output(&output, &qh, done) {
-            Some(pending) => {
-                self.capture.pending = Some(pending);
-                self.capture.due = Some(Instant::now() + GRAB_LIMIT);
-                log("capture: frame asked");
-            }
-            None => {
-                let step = self.capture.flow.grabbed(generation, false);
-                self.capture_step(step);
-            }
+        if let Some(pending) = self.capture_output(&output, &qh, done) {
+            self.capture.pending = Some(pending);
+            self.capture.due = Some(Instant::now() + GRAB_LIMIT);
+            log("capture: frame asked");
+        } else {
+            let step = self.capture.flow.grabbed(generation, false);
+            self.capture_step(step);
         }
     }
 

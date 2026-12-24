@@ -158,16 +158,13 @@ impl QuickApp {
                 Ok(PostAction::Continue)
             })
         });
-        match inserted {
-            Some(Ok(token)) => {
-                self.bt_act = Some(act);
-                self.bt_source = Some(token);
-                true
-            }
-            _ => {
-                refused(popup, "event loop refused the source");
-                false
-            }
+        if let Some(Ok(token)) = inserted {
+            self.bt_act = Some(act);
+            self.bt_source = Some(token);
+            true
+        } else {
+            refused(popup, "event loop refused the source");
+            false
         }
     }
 

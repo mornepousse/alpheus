@@ -149,12 +149,11 @@ impl OsdApp {
             return Out::Nothing;
         }
         let cfg = &config.osd;
-        match backlight::level(&cfg.backlight_dir, &cfg.backlight) {
-            Some(p) => self.show(Pill::Brightness(p), now, config),
-            None => {
-                log("osd: no backlight device, nothing shown");
-                Out::Nothing
-            }
+        if let Some(p) = backlight::level(&cfg.backlight_dir, &cfg.backlight) {
+            self.show(Pill::Brightness(p), now, config)
+        } else {
+            log("osd: no backlight device, nothing shown");
+            Out::Nothing
         }
     }
 

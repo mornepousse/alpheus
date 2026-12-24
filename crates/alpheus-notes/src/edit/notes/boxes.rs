@@ -15,12 +15,11 @@ impl Notes {
     pub(super) fn toggle_line(&mut self, at: usize) -> NotesOutcome {
         let range = line_around(self.pad.text(), at);
         let line = self.pad.text().get(range.clone()).unwrap_or("");
-        let done = match box_of(line) {
-            Some(b) => self.pad.retype(range.start + b.start + 1, if b.ticked { ' ' } else { 'x' }),
-            None => {
-                let indent = line.len() - line.trim_start_matches(' ').len();
-                self.pad.insert_keeping(range.start + indent, &new_box())
-            }
+        let done = if let Some(b) = box_of(line) {
+            self.pad.retype(range.start + b.start + 1, if b.ticked { ' ' } else { 'x' })
+        } else {
+            let indent = line.len() - line.trim_start_matches(' ').len();
+            self.pad.insert_keeping(range.start + indent, &new_box())
         };
         if done {
             self.dirty = true;

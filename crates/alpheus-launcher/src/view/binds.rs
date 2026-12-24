@@ -150,14 +150,11 @@ pub(super) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
     let footer = rows.saturating_sub(2);
     if let Some(row) = grid.get_mut(footer) {
         let (start, end) = (1 + TOOLS_INSET, b.columns.saturating_sub(1 + TOOLS_INSET));
-        match &l.message {
-            Some(m) => {
-                row.write(start + 1, end, &truncate(m, end.saturating_sub(start + 1)), Style::ERROR);
-            }
-            None => {
-                let hints: &[Hint] = if binds.groups.len() > 1 { &HINTS } else { &HINTS_ONE_GROUP };
-                key_hints(row, &mut shapes, footer, start, end, hints);
-            }
+        if let Some(m) = &l.message {
+            row.write(start + 1, end, &truncate(m, end.saturating_sub(start + 1)), Style::ERROR);
+        } else {
+            let hints: &[Hint] = if binds.groups.len() > 1 { &HINTS } else { &HINTS_ONE_GROUP };
+            key_hints(row, &mut shapes, footer, start, end, hints);
         }
     }
     let mut boxed = boxed::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);

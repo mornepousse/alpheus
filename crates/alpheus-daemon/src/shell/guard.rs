@@ -5,12 +5,11 @@
 use alpheus_base::log::write as log;
 
 fn guarded_with<R>(what: &str, f: impl FnOnce() -> R, log: &mut dyn FnMut(&str)) -> Option<R> {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
-        Ok(r) => Some(r),
-        Err(_) => {
-            log(&format!("launcher error in {what}"));
-            None
-        }
+    if let Ok(r) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+        Some(r)
+    } else {
+        log(&format!("launcher error in {what}"));
+        None
     }
 }
 

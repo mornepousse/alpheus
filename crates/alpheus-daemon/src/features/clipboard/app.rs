@@ -236,14 +236,13 @@ impl App {
     /// Runs a clipboard entry point; a panic is logged as a fixed word (never its message, which
     /// can embed a copy), any pending read dropped, the bar goes on.
     pub(crate) fn clipboard_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(self))) {
-            Ok(r) => Some(r),
-            Err(_) => {
-                log(&format!("clipboard error in {what}"));
-                self.clipboard_stop_read();
-                self.clipboard_timer_sync();
-                None
-            }
+        if let Ok(r) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(self))) {
+            Some(r)
+        } else {
+            log(&format!("clipboard error in {what}"));
+            self.clipboard_stop_read();
+            self.clipboard_timer_sync();
+            None
         }
     }
 

@@ -64,15 +64,14 @@ fn set_one(text: &str, key: &str, value: &str) -> String {
         return out;
     }
     let after_key = lines[..header].iter().rposition(|l| is_key(l)).map(|i| i + 1);
-    let (pos, before_header) = match after_key {
-        Some(p) => (p, false),
-        None => {
-            let mut p = header;
-            while p > 0 && header < lines.len() && lines[p - 1].trim_start().starts_with('#') {
-                p -= 1;
-            }
-            (p, header < lines.len())
+    let (pos, before_header) = if let Some(p) = after_key {
+        (p, false)
+    } else {
+        let mut p = header;
+        while p > 0 && header < lines.len() && lines[p - 1].trim_start().starts_with('#') {
+            p -= 1;
         }
+        (p, header < lines.len())
     };
     let mut out = lines[..pos].concat();
     if !out.is_empty() && !out.ends_with('\n') {

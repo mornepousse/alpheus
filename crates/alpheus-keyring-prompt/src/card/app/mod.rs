@@ -300,15 +300,13 @@ pub fn serve(bus: Bus, limit: Duration) -> i32 {
             before.apply(effect, now);
         }
         if before.card {
-            match shell::connect(App::new(), NAMESPACE) {
-                Ok((event_loop, shell)) => return with_card(event_loop, shell, keyring, before),
-                // No compositor: the prompt is answered "no", as if cancelled, and the bus served on.
-                Err(_) => {
-                    keyring.answer(In::Answered(Answer::Cancelled), None, &mut effects);
-                    before.card = false;
-                    continue;
-                }
+            if let Ok((event_loop, shell)) = shell::connect(App::new(), NAMESPACE) {
+                return with_card(event_loop, shell, keyring, before);
             }
+            // No compositor: the prompt is answered "no", as if cancelled, and the bus served on.
+            keyring.answer(In::Answered(Answer::Cancelled), None, &mut effects);
+            before.card = false;
+            continue;
         }
         if !keyring.wire.connected() {
             log("bus lost");

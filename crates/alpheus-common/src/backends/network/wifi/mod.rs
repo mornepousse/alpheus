@@ -93,18 +93,15 @@ pub(super) fn parse_list(out: &str, saved: &[(String, Vec<u8>)]) -> BResult<Vec<
         let signal = f[2].trim().parse::<u8>().unwrap_or(0).min(100);
         let active = f[0].trim() == "*";
         let ssid = f[1].clone().into_bytes();
-        match v.iter_mut().find(|n| n.ssid == ssid) {
-            Some(n) => {
-                n.active |= active;
-                if signal > n.signal {
-                    n.signal = signal;
-                    n.security = security_of(&f[3]);
-                }
+        if let Some(n) = v.iter_mut().find(|n| n.ssid == ssid) {
+            n.active |= active;
+            if signal > n.signal {
+                n.signal = signal;
+                n.security = security_of(&f[3]);
             }
-            None => {
-                let saved = saved.iter().find(|(_, s)| *s == ssid).map(|(u, _)| u.clone());
-                v.push(WifiNetwork { ssid, signal, security: security_of(&f[3]), saved, active });
-            }
+        } else {
+            let saved = saved.iter().find(|(_, s)| *s == ssid).map(|(u, _)| u.clone());
+            v.push(WifiNetwork { ssid, signal, security: security_of(&f[3]), saved, active });
         }
     }
     v.sort_by(|a, b| {

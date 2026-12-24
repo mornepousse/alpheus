@@ -105,15 +105,12 @@ pub fn strip_markup(s: &str) -> String {
         out.push_str(&rest[..i]);
         let at = &rest[i..];
         if let Some(after) = at.strip_prefix('&') {
-            match ENTITIES.iter().find(|(name, _)| at.starts_with(*name)) {
-                Some((name, c)) => {
-                    out.push(*c);
-                    rest = &at[name.len()..];
-                }
-                None => {
-                    out.push('&');
-                    rest = after;
-                }
+            if let Some((name, c)) = ENTITIES.iter().find(|(name, _)| at.starts_with(*name)) {
+                out.push(*c);
+                rest = &at[name.len()..];
+            } else {
+                out.push('&');
+                rest = after;
             }
             continue;
         }

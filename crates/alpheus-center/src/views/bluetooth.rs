@@ -75,15 +75,12 @@ pub fn draw_device(buf: &mut Buffer, body: Rect, y: u16, i: usize, mac: &str, fo
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: switch Bluetooth,
 /// connect or disconnect the device under the cursor or open the pairing tool, and search the devices.
 pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Keymap) {
-    match app.focused() {
-        Some(Item::BtDevice(mac)) => {
-            let connected = devices(app).into_iter().any(|(d, c)| c && d.mac == mac);
-            pairs.push((km.label(Action::Activate), if connected { "Disconnect" } else { "Connect" }));
-        }
-        _ => {
-            pairs.push((km.label(Action::Toggle), "Toggle"));
-            pairs.push((km.label(Action::Activate), "Open"));
-        }
+    if let Some(Item::BtDevice(mac)) = app.focused() {
+        let connected = devices(app).into_iter().any(|(d, c)| c && d.mac == mac);
+        pairs.push((km.label(Action::Activate), if connected { "Disconnect" } else { "Connect" }));
+    } else {
+        pairs.push((km.label(Action::Toggle), "Toggle"));
+        pairs.push((km.label(Action::Activate), "Open"));
     }
     pairs.push((km.label(Action::Search), "Search"));
 }

@@ -151,16 +151,15 @@ impl Wallpaper {
     /// After a configure or a scale change: a set that waited for a backdrop starts, or the name
     /// shown is asked again for the sizes that lack it.
     pub(crate) fn refresh(&mut self) -> Out {
-        let intent = match self.waiting.take() {
-            Some(intent) => intent,
-            None => {
-                let last = self.last.clone();
-                if !refresh_wanted(last.as_deref(), &self.views(), self.job.busy()) {
-                    return Out::Nothing;
-                }
-                // Without a name yet the refresh reads it when it starts, behind the set running.
-                Intent { name: last.unwrap_or_default(), purpose: Purpose::Refresh }
+        let intent = if let Some(intent) = self.waiting.take() {
+            intent
+        } else {
+            let last = self.last.clone();
+            if !refresh_wanted(last.as_deref(), &self.views(), self.job.busy()) {
+                return Out::Nothing;
             }
+            // Without a name yet the refresh reads it when it starts, behind the set running.
+            Intent { name: last.unwrap_or_default(), purpose: Purpose::Refresh }
         };
         self.job.ask(intent).into()
     }

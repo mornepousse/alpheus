@@ -102,12 +102,11 @@ impl Recording {
     /// leave the file unplayable; the file is left as it is.
     pub fn end_at_shutdown(mut self, limit: Duration) -> Option<Finish> {
         self.child.interrupt();
-        match self.child.wait_exit(limit) {
-            Some(exit) => Some(self.finish(exit)),
-            None => {
-                self.child.release();
-                None
-            }
+        if let Some(exit) = self.child.wait_exit(limit) {
+            Some(self.finish(exit))
+        } else {
+            self.child.release();
+            None
         }
     }
 }
