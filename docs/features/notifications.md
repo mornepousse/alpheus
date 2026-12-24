@@ -131,9 +131,9 @@ The pure model is the crate `alpheus-notify` (`crates/alpheus-notify/src/notify/
 glue, the server and the surfaces are `crates/alpheus-daemon/src/features/notify/` (`app.rs`, `service/`,
 `server/`, `panel/`, `bubbles_surface.rs`). The files, and the parts of other files that carry it:
 
-- `crates/alpheus-notify/src/notify/mod.rs`: the pure model. `Incoming` (what a call gives), `Entry` (what the bubbles and the panel
-  see) and `Center`: ids, tags and revisions, `notify`, `close`, `invoke`, `expire`, `next_expiry`,
-  `bubbles`, `history`, the token buckets, the rules and the unread count. The tests are in `tests/` beside it.
+- `crates/alpheus-notify/src/notify/center/`: the pure model. `Incoming` (what a call gives), `Entry` (what the bubbles and the panel
+  see, `crates/alpheus-notify/src/notify/entry.rs`) and `Center`: ids, tags and revisions, `notify`, `close`, `invoke`, `expire`, `next_expiry`,
+  `bubbles`, `history`, the token buckets, the rules and the unread count. The tests are in its `tests/` folder.
 - `app.rs` (the glue): the wiring on the daemon's state. `start_notifications` picks where the server lives,
   `notify_view` gives the bell its view, `DndApp::apply` (`features/dnd/app`) is the one path for every do-not-disturb change, its answer mapped by `dnd_out` in `startup/route/outs.rs`,
   `notifications_verb` answers the two verbs, and `failed_deliver` and

@@ -5,7 +5,7 @@ failed-units notice, the captive portal, the configuration errors.
 
 - Layer: L5, a leaf. It may name L0 to L4, never another leaf, never the daemon
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: bar, base, common, config, sources, vocab.
-- Read first: `crates/alpheus-notify/src/lib.rs`, `crates/alpheus-notify/src/notify/mod.rs`,
+- Read first: `crates/alpheus-notify/src/lib.rs`, `crates/alpheus-notify/src/notify/center/mod.rs`,
   `crates/alpheus-notify/src/dnd.rs`.
 - Its glue (the files that name `App`, Wayland, the loop, the socket): `crates/alpheus-daemon/src/features/notify/`,
   `crates/alpheus-daemon/src/features/dnd/`, `crates/alpheus-daemon/src/features/failed/`,
@@ -14,7 +14,8 @@ failed-units notice, the captive portal, the configuration errors.
 
 ## Tests
 
-- Its own: `crates/alpheus-notify/src/notify/tests/`, a `tests.rs` in each folder.
+- Its own: a `tests/` folder in each leaf (`crates/alpheus-notify/src/notify/tests/`, and the centre's in
+  `crates/alpheus-notify/src/notify/center/tests/`); `crates/alpheus-notify/src/dnd.rs` ends with its own.
 - Guards that read its files: `the_notification_rules_log_nothing` (`crates/alpheus-daemon/tests/guardrails.rs`),
   `only_the_notify_service_posts_a_bubble` (`crates/alpheus-daemon/tests/guardrails_notify.rs`), `apps_never_logged`
   (`crates/alpheus-daemon/tests/guardrails_settings.rs`).

@@ -219,7 +219,7 @@ consumer answers in its own way:
 The bar's other modules do not keep their value: the network, Bluetooth and battery modules show
 `–` while their bus is out.
 
-Date: 2026-11-15 · Source: tests `a_source_down_is_not_a_state`, `the_sound_source_going_down_fires_nothing`, `the_compositor_going_down_keeps_only_the_screen` (`features/hooks/tests.rs`) and `an_unknown_total_changes_nothing` (`crates/alpheus-notify/src/failed/tests.rs`)
+Date: 2026-11-15 · Source: tests `a_source_down_is_not_a_state`, `the_sound_source_going_down_fires_nothing`, `the_compositor_going_down_keeps_only_the_screen` (`features/hooks/tests.rs`) and `an_unknown_total_changes_nothing` (`crates/alpheus-notify/src/failed/tests/notice.rs`)
 
 ### The failed-units count is pushed by a subscription, and read on triggers when it is off
 
@@ -2825,7 +2825,7 @@ when the Wi-Fi detail opens in portal or limited state, never on a timer. NixOS 
 `Connectivity` stays 0 there and the feature is silent; alpheus shows no hint (a nag at every start would
 be noise), the page gives the setting. The log line is `portal: open`, never the URL.
 
-Date: 2026-12-15 · Source: `the_portal_is_fed_from_three_places_and_spawns_only_on_a_click` (`crates/alpheus-daemon/tests/guardrails_network.rs`), `crates/alpheus-notify/src/portal/tests.rs`
+Date: 2026-12-15 · Source: `the_portal_is_fed_from_three_places_and_spawns_only_on_a_click` (`crates/alpheus-daemon/tests/guardrails_network.rs`), `crates/alpheus-notify/src/portal/tests/episode.rs`
 
 ### A closed tab is set aside, not deleted
 
@@ -2914,7 +2914,7 @@ by tag it gets a new entry under a fresh id, and a `CloseNotification` on them i
 warning's click also checks, before the click is applied, that the id is the shell's own notice, so a
 peer's entry never cancels the power off, and a peer's repeat never merges into one of the shell's.
 
-Date: 2026-12-17 · Source: tests in `session_bus/notifications/tests.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`crates/alpheus-notify/src/notify/tests/mod.rs`)
+Date: 2026-12-17 · Source: tests in `session_bus/notifications/tests.rs`, `a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off` (`features/timer/app/tests.rs`), `a_peers_repeat_never_merges_into_the_shells_own_notice` (`crates/alpheus-notify/src/notify/center/tests/intake.rs`)
 
 ### A window's class never stands for its app
 
