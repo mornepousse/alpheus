@@ -277,8 +277,8 @@ text = "Capture order and generation: the frame is asked only after the selector
 pins = [
     "test:crates/alpheus-daemon/tests/memory/shield_kill.rs::at_rest_no_wakeups_after_a_screen_capture",
     "test:crates/alpheus-daemon/tests/guardrails.rs::a_frame_is_asked_only_after_the_selectors_removal_is_settled",
-    "test:crates/alpheus-captures/src/model/tests.rs::a_selection_waits_for_the_compositor_before_the_frame_is_asked",
-    "test:crates/alpheus-captures/src/model/tests.rs::a_late_frame_from_an_old_generation_is_ignored",
+    "test:crates/alpheus-captures/src/steps/flow/tests.rs::a_selection_waits_for_the_compositor_before_the_frame_is_asked",
+    "test:crates/alpheus-captures/src/steps/flow/tests.rs::a_late_frame_from_an_old_generation_is_ignored",
 ]
 
 [[rule]]

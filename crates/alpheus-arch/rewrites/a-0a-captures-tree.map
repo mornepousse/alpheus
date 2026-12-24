@@ -1,0 +1,47 @@
+# The captures' tree by role (2026-12-24): alpheus-captures's one folder `model` becomes six roles. `request/` is what a
+# verb asks for (`scope.rs`, `goal.rs`, `job.rs`, `tools.rs`, `refusal.rs`, `plan.rs`) and `steps/` the flow and what it
+# takes and gives (`flow/mod.rs` with `flow/stage.rs`, `step.rs`, `selector_answer.rs`, `pick_answer.rs`, `tool_end.rs`,
+# `finish.rs`, `notice.rs`), both cut from `model/mod.rs`; `pixels/` holds `rect.rs` cut from it, `frame.rs`,
+# `transform.rs` and `format.rs` cut from `model/frame/mod.rs`, and `encode.rs`; `select/` is `model/select/mod.rs` cut
+# into `selection.rs`, `label.rs`, `sel_key.rs`, `sel_input.rs` and `sel_state.rs`; `pick/` is `model/pick/mod.rs` cut
+# into `shot.rs`, `lens.rs`, `value.rs`, `picker.rs`, `pick_input.rs` and `pick_state.rs`; `output/` holds `deliver.rs`
+# and `delivery.rs` cut from it, `paths.rs`, `record.rs`, `tools.rs` and `tool_files.rs` cut from it. The tests are in
+# each role's `tests/` folder, one file per file tested; the flow's stay its child (`steps/flow/tests.rs`).
+# Pure moves and cuts. This file's name sorts before the older maps': its pairs are undone first, and the older maps
+# then read the paths they wrote (`alpheus_captures::model::`, `alpheus-captures/model/...`).
+[crates/alpheus-captures/]
+# The picker's test names the area's maths and the rectangle by their paths; each has its own file.
+crate::model::frame::map_area(crate::model::Rect { => crate::pixels::transform::map_area(crate::pixels::rect::Rect {
+[crates/alpheus-daemon/src/startup/tests.rs]
+# The shutdown's grace is the recorder's stop limit, named in its file.
+alpheus_captures::model::record::STOP_LIMIT => alpheus_captures::output::record::STOP_LIMIT
+[crates/alpheus-daemon/src/features/captures/]
+# The picker's glue test took the frame's types through the screencopy glue's re-export; it names the owning files.
+use crate::features::captures::screencopy::{Format, Frame}; => use alpheus_captures::pixels::{format::Format, frame::Frame};
+use alpheus_captures::model::frame::Transform; => use alpheus_captures::pixels::transform::Transform;
+[crates/alpheus-daemon/tests/guardrails_captures.rs]
+# The three lists named ten files of the crate in the tests' bodies; the crate's are forty-three, and the lists are data
+# in `support/files.rs` (`CAPTURES_FIXED_WORDS`, `CAPTURES_SILENT`, `CAPTURES_PURE`). Every file of the crate is in the
+# first two; the third leaves out `output/deliver.rs`, `output/record.rs` and `output/tools.rs`, excused as before.
+&[], ["features/captures/app.rs", "alpheus-captures/model/deliver/mod.rs", "alpheus-captures/lib.rs", "alpheus-captures/model/mod.rs", "features/captures/mod.rs", "alpheus-captures/model/paths/mod.rs", "alpheus-captures/model/tools/mod.rs", "alpheus-captures/model/record/mod.rs", "alpheus-captures/model/encode.rs", "alpheus-captures/model/frame/mod.rs", "features/captures/lost.rs", "alpheus-captures/model/pick/mod.rs", "features/captures/pick_app/mod.rs", "features/captures/screencopy.rs", "alpheus-captures/model/select/mod.rs", "features/captures/select_app/mod.rs", "features/captures/select_app/open_select.rs", "features/captures/select_app/select_surface.rs", "features/captures/pick_app/pick_surface.rs",], ) { => &[], files::CAPTURES_FIXED_WORDS) {
+["alpheus-captures/model/deliver/mod.rs", "alpheus-captures/lib.rs", "alpheus-captures/model/mod.rs", "features/captures/mod.rs", "alpheus-captures/model/paths/mod.rs", "features/captures/screencopy.rs", "alpheus-captures/model/encode.rs", "alpheus-captures/model/frame/mod.rs", "features/captures/lost.rs", "alpheus-captures/model/pick/mod.rs", "alpheus-captures/model/tools/mod.rs", "alpheus-captures/model/record/mod.rs", "alpheus-captures/model/select/mod.rs", "features/captures/select_app/select_surface.rs", "features/captures/pick_app/pick_surface.rs",], ) { => files::CAPTURES_SILENT, ) {
+["alpheus-captures/lib.rs", "alpheus-captures/model/mod.rs", "features/captures/mod.rs", "alpheus-captures/model/paths/mod.rs", "alpheus-captures/model/encode.rs", "alpheus-captures/model/frame/mod.rs", "features/captures/lost.rs", "alpheus-captures/model/pick/mod.rs", "features/captures/pick_app/mod.rs", "features/captures/screencopy.rs", "alpheus-captures/model/select/mod.rs", "features/captures/select_app/mod.rs", "features/captures/select_app/open_select.rs", "features/captures/select_app/select_surface.rs", "features/captures/pick_app/pick_surface.rs",], ) { => files::CAPTURES_PURE, ) {
+# The one file that makes a `Shot`, the recorder, the tools and the worker, each at its new path.
+"alpheus-captures/model/pick/mod.rs" => "alpheus-captures/pick/shot.rs"
+"alpheus-captures/model/record/mod.rs" => "alpheus-captures/output/record.rs"
+"alpheus-captures/model/tools/mod.rs" => "alpheus-captures/output/tools.rs"
+"alpheus-captures/model/deliver/mod.rs" => "alpheus-captures/output/deliver.rs"
+[crates/alpheus-daemon/tests/guardrails.rs]
+# The selector's and the picker's purity guards each read one file; they read every file cut from it (`CAPTURES_SELECT`,
+# `CAPTURES_PICK`, in `support/files.rs`), and say the folder in their messages.
+let files = source_files(); let t = &files.iter().find(|(p, _)| relative_path(p) == "alpheus-captures/model/select/mod.rs").expect("select/mod.rs").1; => let t = &files::CAPTURES_SELECT.map(captures_file).concat();
+let t = captures_file("alpheus-captures/model/pick/mod.rs"); => let t = files::CAPTURES_PICK.map(captures_file).concat();
+in alpheus-captures/model/select.rs's production code => in alpheus-captures/select/'s production code
+in alpheus-captures/model/pick.rs's production code => in alpheus-captures/pick/'s production code
+# The worker and the encoder at their new paths, and the recorder's flag the shutdown reads.
+"alpheus-captures/model/deliver/mod.rs" => "alpheus-captures/output/deliver.rs"
+"alpheus-captures/model/encode.rs" => "alpheus-captures/pixels/encode.rs"
+# The settle guard reads the flow's two entry points in the flow's own file.
+"alpheus-captures/model/mod.rs" => "alpheus-captures/steps/flow/mod.rs"
+shutdown_grace(alpheus_captures::model::record::LIVE.load( => shutdown_grace(alpheus_captures::output::record::LIVE.load(
+[]
