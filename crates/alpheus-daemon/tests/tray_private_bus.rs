@@ -228,47 +228,8 @@ fn the_xdg_runtime_bus_socket_is_found() {
 // ---- The fakes themselves, driven by a plain Peer ----
 
 use alpheus_session_bus::wire::names::{DEFAULT_ITEM_PATH, ITEM_INTERFACE, MENU_INTERFACE, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
-use common::sni::{FakeItem, FakeMenu, FakeWatcher, Registration, Spec, Value};
+use common::sni::{FakeItem, FakeMenu, FakeWatcher, Registration, Spec, Value, add_match, ask, next_signal, property};
 use dbus::Message;
-
-/// `method` on `destination` at `path`, waited for at most `timeout`.
-fn ask(
-    peer: &Peer,
-    destination: &str,
-    path: &str,
-    interface: &str,
-    member: &str,
-    args: impl FnOnce(Message) -> Message,
-    timeout: Duration,
-) -> Result<Message, String> {
-    let m = args(Message::new_method_call(destination, path, interface, member).unwrap());
-    peer.channel.send_with_reply_and_block(m, timeout).map_err(|e| e.name().unwrap_or("").to_string())
-}
-
-fn property(peer: &Peer, destination: &str, path: &str, interface: &str, name: &str) -> Result<Message, String> {
-    ask(peer, destination, path, "org.freedesktop.DBus.Properties", "Get", |m| m.append2(interface, name), Duration::from_secs(2))
-}
-
-/// The next signal named `member` the peer receives (it must have a match rule for it).
-fn next_signal(peer: &Peer, member: &str, timeout: Duration) -> Option<Message> {
-    let end = Instant::now() + timeout;
-    while Instant::now() < end {
-        if let Ok(Some(m)) = peer.channel.blocking_pop_message(Duration::from_millis(20))
-            && m.msg_type() == dbus::message::MessageType::Signal
-            && m.member().as_deref() == Some(member)
-        {
-            return Some(m);
-        }
-    }
-    None
-}
-
-fn add_match(peer: &Peer, rule: &str) {
-    let m = Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "AddMatch")
-        .unwrap()
-        .append1(rule);
-    peer.call(m).unwrap();
-}
 
 #[test]
 #[ignore = "private dbus-daemon (nix develop)"]

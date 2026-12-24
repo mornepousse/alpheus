@@ -20,7 +20,6 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[];
 const TEST_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/tests/guardrails.rs", 5159),
     ("crates/alpheus-daemon/tests/common/mod.rs", 1791),
-    ("crates/alpheus-daemon/tests/tray_private_bus.rs", 1518),
 ];
 
 #[derive(Clone, Copy, PartialEq)]
