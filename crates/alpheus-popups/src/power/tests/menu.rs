@@ -1,108 +1,23 @@
-//! Tests of the power menu's model: the rows for every set of commands, the keys, the question
-//! and its expiry, hover and press. No clock (each test passes its instants), no command run.
+//! Tests of the open menu: the keys, the question, the pointer, the digits and the grid.
 
-use super::*;
-use alpheus_bar::launch::confirm::{CONFIRM, CONFIRM_AFTER};
-use alpheus_bar::launch::session::{LOCK, LOGOUT, POWER, REBOOT};
-use alpheus_bar::layout::segments::any_power_rows as any_rows;
-use alpheus_config::panels::quick_config::{PowerEntryConfig, QuickConfig};
-use std::time::Duration;
-
-/// All four commands set (Log out is empty by default).
-fn all_four_commands_set() -> BarConfig {
-    let mut c = BarConfig::default();
-    c.quick.logout = vec!["fake-logout".into()];
-    c
-}
-
-/// The text of each row, without its trailing blanks nor its capsule's digit (no label of
-/// these tests ends with a digit).
-fn row_texts(b: &Boxed) -> Vec<String> {
-    b.rows.iter().map(|g| g.text().trim_end().trim_end_matches(|c: char| c.is_ascii_digit()).trim_end().to_string()).collect()
-}
-
-/// The rows' entries, top to bottom.
-fn entries(p: &Power) -> Vec<PowerEntry> {
-    p.rows.iter().map(|r| r.entry).collect()
-}
-
-/// A user row named `name` running `fake-<name>`, asking first when `confirm`.
-fn user(name: &str, confirm: bool) -> PowerEntryConfig {
-    PowerEntryConfig { name: name.into(), icon: None, run: vec![format!("fake-{name}")], confirm, countdown: None }
-}
-
-/// The default `[quick]` rows and the user rows `entry`.
-fn with_rows(entry: Vec<PowerEntryConfig>) -> BarConfig {
-    let mut c = BarConfig::default();
-    c.power.entry = entry;
-    c
-}
-
-/// No `[power]`: the same rows as without the section, built from `session::configured`.
-#[test]
-fn power_defaults_change_nothing() {
-    let c = BarConfig::default();
-    let p = Power::new(&c).unwrap();
-    let want: Vec<PowerEntry> = session::configured(&c.quick).into_iter().map(PowerEntry::Session).collect();
-    assert_eq!(entries(&p), want);
-    for (r, s) in p.rows.iter().zip(session::configured(&c.quick)) {
-        assert_eq!((r.glyph, r.label.as_str(), r.asks, r.countdown), (s.glyph(), s.prompt(), s.asks(), 0));
-    }
-    assert_eq!(p.describe(), "lock reboot poweroff");
-}
-
-/// `builtins = false` hides the four fixed rows, whatever `[quick]` sets; with no user row
-/// there is no menu.
-#[test]
-fn builtins_false_hides_the_four_rows() {
-    let mut c = all_four_commands_set();
-    c.power.builtins = false;
-    assert_eq!(Power::new(&c), None, "no row: no menu");
-    assert!(!any_rows(&c));
-    c.power.entry = vec![user("quit", false)];
-    let p = Power::new(&c).unwrap();
-    assert_eq!(entries(&p), [PowerEntry::User(0)]);
-    assert!(any_rows(&c));
-    assert_eq!(p.describe(), "entry 1");
-}
-
-/// The user rows come after the fixed ones, in file order, with their glyph (`•` without an
-/// icon) and label; the question shows on the row that asks.
-#[test]
-fn user_rows_follow_the_fixed_ones_in_file_order() {
-    let mut second = user("Hold", true);
-    second.icon = Some("x".into());
-    let c = with_rows(vec![user("Quit", false), second]);
-    let p = Power::new(&c).unwrap();
-    assert_eq!(
-        entries(&p),
-        [
-            PowerEntry::Session(Session::Lock),
-            PowerEntry::Session(Session::Reboot),
-            PowerEntry::Session(Session::Poweroff),
-            PowerEntry::User(0),
-            PowerEntry::User(1)
-        ]
-    );
-    assert_eq!(row_texts(&p.render())[3..], [format!(" {USER_GLYPH} Quit"), " x Hold".to_string()]);
-    assert_eq!(p.describe(), "lock reboot poweroff entry 1 entry 2", "never a name");
-    assert_eq!((p.rows[3].asks, p.rows[4].asks), (false, true));
-    assert_eq!(PowerEntry::User(1).command(&c), ["fake-Hold"]);
-    assert_eq!(PowerEntry::User(2).command(&c), [] as [String; 0], "past the entries: nothing to run");
-    assert_eq!(PowerEntry::Session(Session::Lock).command(&c), c.quick.lock.as_slice());
-    assert_eq!((PowerEntry::User(1).word(), PowerEntry::Session(Session::Poweroff).word()), ("entry 2".into(), "power off".into()));
-}
-
-/// The global countdown goes to the rows that ask; a row's own overrides it, asking or not.
-#[test]
-fn countdowns_are_stored_per_row() {
-    let mut own = user("Own", false);
-    own.countdown = Some(7);
-    let mut c = with_rows(vec![user("Plain", false), user("Asks", true), own]);
-    c.power.countdown = 5;
-    let got: Vec<u8> = rows(&c).iter().map(|r| r.countdown).collect();
-    assert_eq!(got, [0, 5, 5, 0, 5, 7], "lock, reboot, power off, plain, asks, own");
-}
+use crate::power::{
+    menu::Power,
+    power_action::PowerAction,
+    power_entry::PowerEntry,
+    power_row::USER_GLYPH,
+    tests::support::{all_four_commands_set, digit, row_texts, user, with_rows},
+};
+use alpheus_bar::{
+    launch::{
+        confirm::{CONFIRM, CONFIRM_AFTER},
+        session::{POWER, REBOOT, Session},
+    },
+    layout::grid::Tint,
+    widgets::boxed::ShapeKind,
+};
+use alpheus_config::bar::bar_config::BarConfig;
+use alpheus_surface::keys::Key;
+use std::time::{Duration, Instant};
 
 /// A user row with `confirm` asks, ignores a second activation inside 0.4 s, and runs on one
 /// from 0.4 s to 3 s later; one without runs at once.
@@ -126,38 +41,6 @@ fn a_confirm_user_row_asks_then_confirms_0_4_to_3_s_later() {
     let mut p = Power::new(&c).unwrap();
     p.press(2, t);
     assert_eq!(p.press(4, t + CONFIRM_AFTER), PowerAction::Redraw, "power off's question is not this row's");
-}
-
-/// One row per entry whose command is set, for every combination, in the order Lock, Log out,
-/// Reboot, Power off; with all four empty there is no menu.
-#[test]
-fn the_rows_follow_the_commands_in_order_and_none_means_no_menu() {
-    let d = Power::new(&BarConfig::default()).expect("lock, reboot, power off by default");
-    assert_eq!(entries(&d), [Session::Lock, Session::Reboot, Session::Poweroff].map(PowerEntry::Session), "logout is empty by default");
-    assert_eq!(row_texts(&d.render()), [format!(" {LOCK} Lock"), format!(" {REBOOT} Reboot"), format!(" {POWER} Power off")]);
-    assert_eq!(d.describe(), "lock reboot poweroff");
-    assert_eq!(
-        row_texts(&Power::new(&all_four_commands_set()).unwrap().render())[1],
-        format!(" {LOGOUT} Log out"),
-        "log out once set, second"
-    );
-    for mask in 0..16u8 {
-        let set = |bit: u8| if mask & bit != 0 { vec!["fake".to_string()] } else { Vec::new() };
-        let quick = QuickConfig { lock: set(1), logout: set(2), reboot: set(4), poweroff: set(8), ..QuickConfig::default() };
-        let c = BarConfig { quick, ..BarConfig::default() };
-        let want: Vec<Session> = Session::ALL.into_iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, s)| s).collect();
-        let Some(p) = Power::new(&c) else {
-            assert_eq!(mask, 0, "only all four empty means no menu");
-            continue;
-        };
-        assert_eq!(entries(&p), want.iter().copied().map(PowerEntry::Session).collect::<Vec<_>>(), "mask {mask:04b}");
-        assert_eq!(any_rows(&c), mask != 0, "mask {mask:04b}");
-        let b = p.render();
-        assert_eq!(b.cells(), (p.width(), want.len() as u16), "mask {mask:04b}");
-        for (row, s) in row_texts(&b).iter().zip(&want) {
-            assert_eq!(*row, format!(" {} {}", s.glyph(), s.prompt()), "mask {mask:04b}");
-        }
-    }
 }
 
 #[test]
@@ -314,29 +197,6 @@ fn the_pointer_selects_and_presses_entries_only() {
     assert_eq!(p.press(0, t), PowerAction::RunAndClose(PowerEntry::Session(Session::Lock)), "a left press activates");
 }
 
-/// A digit key, pressed (not held).
-fn digit(p: &mut Power, d: char, at: Instant) -> PowerAction {
-    p.key(Key::Char(d), false, at)
-}
-
-/// The top row by position: evdev 2 to 10 are 1 to 9 whatever the layout types (AZERTY's `&`,
-/// Shift or not); 11 (`0`), 1 (Escape), the keypad's codes and a held Ctrl, Alt or Super are not.
-#[test]
-fn the_top_rows_keys_are_digits_by_position() {
-    let none = Mods::default();
-    for code in 2..=10u32 {
-        assert_eq!(position_digit(code, none), char::from_digit(code - 1, 10).map(Key::Char), "code {code}");
-    }
-    let shift = Mods { shift: true, ..none };
-    assert_eq!(position_digit(2, shift), Some(Key::Char('1')), "Shift does not matter");
-    for code in [0, 1, 11, 12, 16, 79, 80, 81] {
-        assert_eq!(position_digit(code, none), None, "code {code}");
-    }
-    for mods in [Mods { ctrl: true, ..none }, Mods { alt: true, ..none }, Mods { logo: true, ..none }] {
-        assert_eq!(position_digit(2, mods), None, "{mods:?}");
-    }
-}
-
 /// `1` on Lock, which does not ask: it runs at once.
 #[test]
 fn a_digit_runs_a_row_that_does_not_ask() {
@@ -465,167 +325,4 @@ fn power_menu_with_digits_snapshot() {
     let mut out: Vec<String> = b.rows.iter().map(|g| format!("{}\n{}", g.text(), g.styles())).collect();
     out.extend(b.shapes.iter().map(|s| format!("{s:?}")));
     insta::assert_snapshot!("power_menu_with_digits", out.join("\n"));
-}
-
-/// The default rows with a global countdown of `secs`.
-fn counting(secs: u8) -> BarConfig {
-    let mut c = BarConfig::default();
-    c.power.countdown = secs;
-    c
-}
-
-const SECOND: Duration = Duration::from_secs(1);
-
-/// Power off asked by `3`, then confirmed by `3` at `t + CONFIRM_AFTER`: the answer of the
-/// confirming press, and the instant it came.
-fn confirm_power_off(p: &mut Power, t: Instant) -> (PowerAction, Instant) {
-    assert_eq!(digit(p, '3', t), PowerAction::Redraw, "asked");
-    let at = t + CONFIRM_AFTER;
-    (digit(p, '3', at), at)
-}
-
-/// With `countdown = 5`, Power off's confirming activation starts the countdown instead of
-/// running: a redraw, 5 s left, the question gone, the row drawn as its countdown line in warn.
-#[test]
-fn the_confirming_activation_starts_the_countdown() {
-    let t = Instant::now();
-    let mut p = Power::new(&counting(5)).unwrap();
-    let (action, at) = confirm_power_off(&mut p, t);
-    assert_eq!(action, PowerAction::Redraw, "no RunAndClose");
-    let poweroff = PowerEntry::Session(Session::Poweroff);
-    assert_eq!(p.counting, Some(Countdown { entry: poweroff, ends: at + 5 * SECOND, left: 5 }));
-    assert_eq!(p.question, None);
-    let b = p.render();
-    assert_eq!(row_texts(&b)[2], format!(" {POWER} Power off in 5 s · Esc"));
-    assert_eq!(&b.rows[2].styles()[1..25], "w".repeat(24), "in warn, glyph to Esc");
-    assert_eq!(b.cells(), Power::new(&counting(5)).unwrap().render().cells(), "the popup keeps its size");
-    // Enter at once, as the same digit: the countdown is not the question, nothing runs.
-    assert_eq!(p.key(Key::Enter, false, at + CONFIRM_AFTER), PowerAction::Nothing);
-}
-
-/// The deadline is each whole second, then the end; `due` redraws as `left` falls and runs the
-/// row at the end, never before.
-#[test]
-fn the_countdown_steps_each_second_then_runs() {
-    let t = Instant::now();
-    let mut p = Power::new(&counting(5)).unwrap();
-    let (_, at) = confirm_power_off(&mut p, t);
-    for n in 1..5u32 {
-        assert_eq!(p.deadline(), Some(at + n * SECOND), "the {n}th second");
-        assert_eq!(p.due(at + n * SECOND - Duration::from_millis(1)), PowerAction::Nothing, "not yet");
-        assert_eq!(p.due(at + n * SECOND), PowerAction::Redraw);
-        assert_eq!(p.counting.map(|c| c.left), Some(5 - n as u8));
-    }
-    assert_eq!(row_texts(&p.render())[2], format!(" {POWER} Power off in 1 s · Esc"));
-    assert_eq!(p.deadline(), Some(at + 5 * SECOND), "then its end");
-    assert_eq!(p.due(at + 5 * SECOND - Duration::from_millis(1)), PowerAction::Nothing);
-    assert_eq!(p.due(at + 5 * SECOND), PowerAction::RunAndClose(PowerEntry::Session(Session::Poweroff)));
-    assert_eq!((p.counting, p.deadline()), (None, None), "and nothing left to wait for");
-    // A late tick (the loop was busy) still lands on the right second.
-    let mut p = Power::new(&counting(5)).unwrap();
-    let (_, at) = confirm_power_off(&mut p, t);
-    assert_eq!(p.due(at + 2 * SECOND + Duration::from_millis(300)), PowerAction::Redraw);
-    assert_eq!(p.counting.map(|c| c.left), Some(3));
-    assert_eq!(p.deadline(), Some(at + 3 * SECOND));
-    assert_eq!(p.due(at + 9 * SECOND), PowerAction::RunAndClose(PowerEntry::Session(Session::Poweroff)), "very late: runs");
-}
-
-/// Escape cancels the countdown and nothing runs, the menu stays (Power off drawn plain); a
-/// second Escape closes it.
-#[test]
-fn esc_cancels_the_countdown_and_runs_nothing() {
-    let t = Instant::now();
-    let mut p = Power::new(&counting(3)).unwrap();
-    let (_, at) = confirm_power_off(&mut p, t);
-    assert!(p.counting.is_some());
-    assert_eq!(p.key(Key::Escape, false, at + SECOND), PowerAction::Redraw, "cancelled, the menu open");
-    assert_eq!((p.counting, p.question, p.deadline()), (None, None, None));
-    assert_eq!(row_texts(&p.render())[2], format!(" {POWER} Power off"));
-    assert_eq!(p.due(at + 3 * SECOND), PowerAction::Nothing, "its end runs nothing");
-    assert_eq!(p.key(Key::Escape, false, at + SECOND), PowerAction::Close, "a second Escape closes");
-}
-
-/// Enter and Space, pressed or held, do nothing to a countdown; neither does a held key.
-#[test]
-fn enter_and_space_during_the_countdown_do_nothing() {
-    let t = Instant::now();
-    let mut p = Power::new(&counting(3)).unwrap();
-    let (_, at) = confirm_power_off(&mut p, t);
-    let running = p.counting;
-    for (k, repeat) in [(Key::Enter, false), (Key::Char(' '), false), (Key::Enter, true), (Key::Char('3'), true), (Key::Escape, true)] {
-        assert_eq!(p.key(k, repeat, at + SECOND), PowerAction::Nothing, "{k:?} repeat {repeat}");
-        assert_eq!(p.counting, running, "{k:?} repeat {repeat}");
-    }
-    assert_eq!(p.hover(2), PowerAction::Nothing, "hovering its own row keeps it");
-    assert_eq!(p.press(2, at + SECOND), PowerAction::Nothing, "so does a press on it");
-    assert_eq!(p.counting, running);
-}
-
-/// Any other key cancels it, and only cancels (the key does nothing else); so do a hover and a
-/// press on another row, the hover selecting that row, the press running nothing.
-#[test]
-fn any_other_key_or_a_hover_elsewhere_cancels_it() {
-    let t = Instant::now();
-    let start = || {
-        let mut p = Power::new(&counting(3)).unwrap();
-        let (_, at) = confirm_power_off(&mut p, t);
-        (p, at + SECOND)
-    };
-    for k in [Key::Up, Key::Down, Key::Tab, Key::Char('x'), Key::Char('1'), Key::Char('3'), Key::Left] {
-        let (mut p, now) = start();
-        assert_eq!(p.key(k, false, now), PowerAction::Redraw, "{k:?}");
-        assert_eq!((p.counting, p.question, p.selected), (None, None, Some(2)), "{k:?}: cancelled, nothing else");
-    }
-    let (mut p, _) = start();
-    assert_eq!(p.hover(0), PowerAction::Redraw);
-    assert_eq!((p.counting, p.selected), (None, Some(0)), "a hover elsewhere: cancelled, that row selected");
-    let (mut p, now) = start();
-    assert_eq!(p.press(0, now), PowerAction::Redraw, "a press elsewhere cancels and never runs Lock");
-    assert_eq!((p.counting, p.selected), (None, Some(0)));
-    assert_eq!(p.hover(9), PowerAction::Nothing, "past the rows: nothing");
-}
-
-/// A row's own countdown overrides the global one, and counts for a row that does not ask
-/// (at its first activation); a confirm row without its own takes the global one.
-#[test]
-fn a_rows_own_countdown_overrides_the_global_one() {
-    let t = Instant::now();
-    let mut own = user("Own", false);
-    own.countdown = Some(2);
-    let mut asks = user("Asks", true);
-    asks.countdown = Some(7);
-    let mut c = with_rows(vec![own, asks, user("Global", true)]);
-    c.power.countdown = 4;
-    let mut p = Power::new(&c).unwrap();
-    assert_eq!(digit(&mut p, '4', t), PowerAction::Redraw, "no question: its countdown at once");
-    assert_eq!(p.counting, Some(Countdown { entry: PowerEntry::User(0), ends: t + 2 * SECOND, left: 2 }));
-    let mut p = Power::new(&c).unwrap();
-    digit(&mut p, '5', t);
-    assert_eq!(digit(&mut p, '5', t + CONFIRM_AFTER), PowerAction::Redraw);
-    assert_eq!(p.counting.map(|c| (c.entry, c.left)), Some((PowerEntry::User(1), 7)), "its own 7 over the global 4");
-    let mut p = Power::new(&c).unwrap();
-    digit(&mut p, '6', t);
-    digit(&mut p, '6', t + CONFIRM_AFTER);
-    assert_eq!(p.counting.map(|c| (c.entry, c.left)), Some((PowerEntry::User(2), 4)), "the global one");
-    // A row's own 0 turns the global one off for it.
-    let mut zero = user("Zero", true);
-    zero.countdown = Some(0);
-    let mut c = with_rows(vec![zero]);
-    c.power.countdown = 4;
-    let mut p = Power::new(&c).unwrap();
-    digit(&mut p, '4', t);
-    assert_eq!(digit(&mut p, '4', t + CONFIRM_AFTER), PowerAction::RunAndClose(PowerEntry::User(0)));
-}
-
-/// `countdown = 0` (the default): the confirming activation runs at once.
-#[test]
-fn countdown_zero_runs_at_once() {
-    let t = Instant::now();
-    let mut p = Power::new(&counting(0)).unwrap();
-    let (action, _) = confirm_power_off(&mut p, t);
-    assert_eq!(action, PowerAction::RunAndClose(PowerEntry::Session(Session::Poweroff)));
-    assert_eq!((p.counting, p.deadline()), (None, None));
-    // Lock does not ask and has no countdown of its own: the global one leaves it alone.
-    let mut p = Power::new(&counting(5)).unwrap();
-    assert_eq!(digit(&mut p, '1', t), PowerAction::RunAndClose(PowerEntry::Session(Session::Lock)));
 }

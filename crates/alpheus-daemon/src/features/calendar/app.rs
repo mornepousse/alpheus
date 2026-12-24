@@ -13,7 +13,7 @@ use crate::shell::popup::PopupClose;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
-use alpheus_popups::calendar::Calendar;
+use alpheus_popups::calendar::popup::Calendar;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
 

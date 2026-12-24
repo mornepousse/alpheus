@@ -11,7 +11,7 @@ use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_config::bar::bar_config::BarConfig;
-use alpheus_popups::power::{Power, PowerAction, countdown_log};
+use alpheus_popups::power::{countdown::countdown_log, menu::Power, power_action::PowerAction};
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_surface::keys::Key;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;

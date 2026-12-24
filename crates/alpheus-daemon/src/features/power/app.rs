@@ -17,7 +17,7 @@ use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope;
 use alpheus_launcher_kit::scan::ScanEnv;
-use alpheus_popups::power::{Power, PowerAction, PowerEntry, power_open_refusal};
+use alpheus_popups::power::{menu::Power, power_action::PowerAction, power_entry::PowerEntry, refusals::power_open_refusal};
 use alpheus_vocab::vocab::PopupKind;
 use alpheus_vocab::vocab::{Anchor as PopupAnchor, ModulePopup};
 use std::path::{Path, PathBuf};
@@ -177,7 +177,7 @@ mod tests {
     use alpheus_bar::launch::session::Session;
     use alpheus_common::exec::{ExecError, fake::FakeExecutor};
     use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::PowerEntryConfig, panels::quick_config::QuickConfig};
-    use alpheus_popups::power::{countdown_log, power_refusal};
+    use alpheus_popups::power::{countdown::countdown_log, refusals::power_refusal};
 
     /// A directory holding the executable `programs`, and one without systemd's socket.
     fn bin(name: &str, programs: &[&str]) -> (alpheus_common::temp_path::TempPath, Vec<PathBuf>) {

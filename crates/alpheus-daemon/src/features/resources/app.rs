@@ -15,7 +15,7 @@ use alpheus_base::clock::LocalTime;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::Executor;
 use alpheus_config::modules::resources::ResourcesConfig;
-use alpheus_popups::resources::{ResourcesAction, ResourcesPopup};
+use alpheus_popups::resources::{popup::ResourcesPopup, resources_action::ResourcesAction};
 use alpheus_sources::resources::readings::Resources;
 use alpheus_sources::resources::sample::Sample;
 use alpheus_surface::keys::Key;
@@ -181,7 +181,7 @@ mod tests {
 
     #[test]
     fn only_a_press_on_the_monitor_row_runs_it() {
-        let on = alpheus_popups::resources::monitor_row(&ResourcesConfig::default());
+        let on = alpheus_popups::resources::layout::monitor_row(&ResourcesConfig::default());
         assert_eq!(check(true, &[], Some(on)), ResourcesAction::Monitor);
         assert_eq!(check(true, &[], Some(on + 3)), ResourcesAction::Nothing);
     }
