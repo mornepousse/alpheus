@@ -12,11 +12,11 @@ alpheus-config.workspace = true
 alpheus-base.workspace = true
 alpheus-common.workspace = true
 alpheus-paint.workspace = true
-libc.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+libc.workspace = true
 alpheus-base = { workspace = true, features = ["testing"] }
 alpheus-common = { workspace = true, features = ["testing"] }
 

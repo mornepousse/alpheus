@@ -21,9 +21,9 @@ alpheus-paint.workspace = true
 alpheus-sources.workspace = true
 alpheus-surface.workspace = true
 alpheus-vocab.workspace = true
-cosmic-text.workspace = true
 
 [dev-dependencies]
+cosmic-text.workspace = true
 alpheus-common = { workspace = true, features = ["testing"] }
 alpheus-compositor = { workspace = true, features = ["testing"] }
 insta.workspace = true

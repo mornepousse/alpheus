@@ -35,20 +35,16 @@ alpheus-base.workspace = true
 alpheus-common.workspace = true
 alpheus-paint.workspace = true
 alpheus-surface.workspace = true
-cosmic-text.workspace = true
-dbus.workspace = true
 libc.workspace = true
 png.workspace = true
 jpeg-decoder.workspace = true
-serde.workspace = true
-serde_json.workspace = true
 smithay-client-toolkit.workspace = true
 toml.workspace = true
-unicode-normalization.workspace = true
-unicode-width.workspace = true
 xkeysym.workspace = true
 
 [dev-dependencies]
+dbus.workspace = true
+serde_json.workspace = true
 jpeg-encoder.workspace = true
 sha2.workspace = true
 alpheus-base = { workspace = true, features = ["testing"] }
