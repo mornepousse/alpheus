@@ -1840,8 +1840,8 @@ The only new dependency of the captures is `png` with its default features off (
 `flate2` over `miniz_oxide`; no image-format zoo, no `image` crate): about 78 KB in the stripped
 daemon, measured back to back against the commit before it. A capture lives in its own shm pool,
 dropped the moment the compositor answers, so the bar's pool never grows by a screenshot and a cycle
-leaves the anonymous memory where it was. One file, `features/captures/screencopy.rs`, speaks the screencopy
-protocol.
+leaves the anonymous memory where it was. One folder, `features/captures/screencopy/` (one file until 2026-12-24),
+speaks the screencopy protocol.
 
 Date: 2026-11-24 · Source: tests `encode_png_round_trips_a_small_image`, `a_wrong_size_is_refused` (`crates/alpheus-captures/src/pixels/tests/encode.rs`), `a_capture_cycle_gives_its_memory_back` and `capture_output_returns_a_frame_of_the_output_size` (`tests/screencopy_headless.rs`), `screencopy_only_in_screencopy_rs` (`tests/guardrails.rs`)
 
@@ -1912,10 +1912,11 @@ Date: 2026-11-24 · Source: tests `a_pick_settles_grabs_the_screen_then_opens_th
 
 ### Only screencopy.rs names the capture protocol
 
-`zwlr_screencopy_manager_v1` is named in one file, `features/captures/screencopy.rs`, which captures one
+`zwlr_screencopy_manager_v1` is named in one place, `features/captures/screencopy/` (one file until 2026-12-24,
+since then a folder with one public type a file), which captures one
 output into its own short-lived shm pool and answers ready or failed; everything else of the
 captures sees a `Frame`. The external recorder speaks the protocol itself, in its own process: alpheus
-never records through it. A later move to `ext-image-copy-capture` then touches one file.
+never records through it. A later move to `ext-image-copy-capture` then touches one folder.
 
 Date: 2026-11-25 · Source: test `screencopy_only_in_screencopy_rs` (`tests/guardrails.rs`)
 
