@@ -51,7 +51,7 @@ fn a_tooltip_asks_last_and_is_withdrawn_with_its_pointer() {
     let pointer = src("wayland/pointer.rs");
     let fire = function_body(&pointer, "pub(crate) fn hover_fire(");
     assert!(fire.contains("app.popup.host().current().is_some()"), "a waiting ask is not replaced: {fire}");
-    let menu = src("features/tray/menu_app/mod.rs");
+    let menu = src("features/tray/menu_app.rs");
     let refused = function_body(&menu, "pub(crate) fn tooltip_refused(");
     assert!(refused.contains("tooltip_owner = None") && !refused.contains("Superseded"), "{refused}");
     let applier = src("shell/popup/applier.rs");

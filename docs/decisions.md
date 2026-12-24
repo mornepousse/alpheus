@@ -666,14 +666,14 @@ Date: 2026-10-05 · Source: test `no_answer_within_2_s_closes` (`crates/alpheus-
 The first selectable entry is selected before the popup is first drawn, so Enter or a key press has
 something to act on at once.
 
-Date: 2026-10-05 · Source: tests `arrows_skip_separators_and_disabled` and `relayout_keeps_selection_by_id` (`crates/alpheus-daemon/src/features/tray/menu/tests.rs`); headless `a_fake_apps_menu_opens_runs_an_item_and_closes`
+Date: 2026-10-05 · Source: tests `arrows_skip_separators_and_disabled` and `relayout_keeps_selection_by_id` (`crates/alpheus-daemon/src/features/tray/tests/menu.rs`); headless `a_fake_apps_menu_opens_runs_an_item_and_closes`
 
 ### A submenu opens in the same popup
 
 A submenu replaces the menu's current level inside the same popup (→ or Enter enters it, ← goes back
 one level), with the first row showing `◂ <parent label>`. No cascading popups are opened.
 
-Date: 2026-10-05 · Source: tests `submenu_level_with_its_header`, `enter_or_right_on_a_submenu_asks_for_it` and `left_goes_back_one_level_escape_closes` (`crates/alpheus-daemon/src/features/tray/menu/tests.rs`); headless `a_submenu_opens_with_right_and_back_with_left`
+Date: 2026-10-05 · Source: tests `submenu_level_with_its_header`, `enter_or_right_on_a_submenu_asks_for_it` and `left_goes_back_one_level_escape_closes` (`crates/alpheus-daemon/src/features/tray/tests/menu.rs`); headless `a_submenu_opens_with_right_and_back_with_left`
 
 ### A failed Activate opens the menu of the icon that was pressed
 
@@ -700,7 +700,7 @@ A compositor may deliver `xdg_popup.done` before the press that follows it reach
 after such a close, a press on the same icon that would have closed the menu (its opening button, or a
 right click) still only closes: it does not reopen what was just closed.
 
-Date: 2026-10-06 · Source: `RECENT_CLOSE_WINDOW` and `recently_closed` (`features/tray/menu_app/mod.rs`); headless `a_quick_right_click_after_closing_reopens_the_menu` (the case where the press itself closed the menu)
+Date: 2026-10-06 · Source: `RECENT_CLOSE_WINDOW` and `recently_closed` (`features/tray/menu_app.rs`); headless `a_quick_right_click_after_closing_reopens_the_menu` (the case where the press itself closed the menu)
 
 ### A late submenu graft is refused once the selection has moved
 
@@ -709,7 +709,7 @@ user has moved the selection, gone back, asked for another submenu or run an ent
 dropped. Steam and Electron send `LayoutUpdated` often enough that a late graft could otherwise jump
 into "More" long after the user looked elsewhere.
 
-Date: 2026-10-06 · Source: tests `a_submenu_fetch_grafts_only_while_still_selected` and `a_menu_already_asked_for_an_icon_is_not_asked_again` (`features/tray/menu_app/tests.rs`); `submenu_still_selected`
+Date: 2026-10-06 · Source: tests `a_submenu_fetch_grafts_only_while_still_selected` and `a_menu_already_asked_for_an_icon_is_not_asked_again` (`features/tray/tests/menu_app.rs`); `submenu_still_selected`
 
 ### A burst of tray changes is redrawn once per frame callback
 

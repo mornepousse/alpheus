@@ -14,3 +14,6 @@ pub mod menu_app;
 pub(crate) use app::TrayApp;
 pub(crate) use hover::{Hover, HoverChange, HoverKey, HoverRef, over, owner_gone, shown_text, tooltip_columns, tooltip_row, zone_moved};
 pub(crate) use menu::{Menu, MenuAction};
+
+#[cfg(test)]
+mod tests;

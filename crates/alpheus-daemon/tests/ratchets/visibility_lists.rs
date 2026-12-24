@@ -299,7 +299,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-timer/src/steps/hold.rs", 3),
     ("crates/alpheus-timer/src/steps/load_ctx.rs", 2),
     ("crates/alpheus-timer/src/steps/loaded.rs", 5),
-    ("crates/alpheus-daemon/src/features/tray/menu_app/mod.rs", 7),
+    ("crates/alpheus-daemon/src/features/tray/menu_app.rs", 7),
     ("crates/alpheus-daemon/src/features/wallpaper/app/mod.rs", 7),
     ("crates/alpheus-daemon/src/features/wallpaper/app/choice.rs", 2),
     ("crates/alpheus-config/src/wallpaper.rs", 4),

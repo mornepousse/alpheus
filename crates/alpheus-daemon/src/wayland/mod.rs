@@ -5,7 +5,7 @@
 //! tracked live. Nothing else is asked of the compositor. A screen is repainted only when its grid
 //! changes; the pointer's presses and the wheel become a click on a module's zone, which
 //! `actions` turns into a command or a popup. The tray's own session-bus callbacks live in
-//! `tray/bridge/mod.rs`, and the popups in `shell/popup/mod.rs`.
+//! `tray/bridge.rs`, and the popups in `shell/popup/mod.rs`.
 //!
 //! Never:
 //! - write to the compositor: the only writes in the daemon are the workspace command, an output
@@ -242,7 +242,7 @@ pub struct App {
     /// For the tray's frame requests, made outside any Wayland callback, and the bubbles' surface.
     pub(crate) qh: QueueHandle<App>,
     /// The tray while its session bus lives, the timer of its pending calls and its queued callbacks
-    /// (features/tray/app/mod.rs); no connection without the module, without a session bus, or once
+    /// (features/tray/app.rs); no connection without the module, without a session bus, or once
     /// the bus closed (never reconnected).
     pub(crate) tray: crate::features::tray::TrayApp,
     /// The one session-bus connection, its timer and its bookkeeping (startup/bus.rs).
@@ -329,7 +329,7 @@ pub struct App {
     pub(crate) privacy: crate::features::privacy::PrivacyApp,
     /// The camera devices' watch and scan state (privacy/camera_app.rs).
     pub(crate) camera: crate::features::privacy::camera_app::Camera,
-    /// The tray menus' and tooltip's state (tray/menu_app/mod.rs).
+    /// The tray menus' and tooltip's state (tray/menu_app.rs).
     pub(crate) menu: crate::features::tray::menu_app::TrayMenu,
     /// Raised by a `Msg::Compositor` message, consumed once per
     /// `dispatch()` pass (`startup::WindowsFeed`): an open launcher's windows

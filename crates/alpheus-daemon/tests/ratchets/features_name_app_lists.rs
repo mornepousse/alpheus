@@ -56,8 +56,8 @@ pub const APP_NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/timer/app/state.rs", 7),
     ("src/features/tools/app/mod.rs", 3),
     ("src/features/tools/join.rs", 3),
-    ("src/features/tray/bridge/mod.rs", 7),
-    ("src/features/tray/menu_app/mod.rs", 6),
+    ("src/features/tray/bridge.rs", 7),
+    ("src/features/tray/menu_app.rs", 6),
     ("src/features/wallpaper/app/mod.rs", 3),
 ];
 

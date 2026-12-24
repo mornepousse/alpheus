@@ -40,6 +40,3 @@ impl TrayApp {
         ours
     }
 }
-
-#[cfg(test)]
-mod tests;

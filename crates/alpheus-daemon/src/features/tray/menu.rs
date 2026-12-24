@@ -74,7 +74,7 @@ impl Default for Menu {
     }
 }
 
-fn selectable(n: &MenuNode) -> bool {
+pub(super) fn selectable(n: &MenuNode) -> bool {
     !n.is_separator() && n.is_enabled()
 }
 
@@ -87,7 +87,7 @@ fn entries_of(parent: i32, layout: &Layout) -> Vec<&MenuNode> {
 /// own entry — among `host`, the entries of the level it was entered from — is still visible (by
 /// construction of `host`) and selectable. The one predicate `enter` and `relayout` both use: the
 /// first refuses to push a level that fails it, the second pops one that no longer passes it.
-fn level_alive(parent: i32, host: &[&MenuNode], layout: &Layout) -> bool {
+pub(super) fn level_alive(parent: i32, host: &[&MenuNode], layout: &Layout) -> bool {
     let has_children = layout.node(parent).is_some_and(|n| n.children.iter().any(MenuNode::is_visible));
     has_children && host.iter().any(|e| e.id == parent && selectable(e))
 }
@@ -133,7 +133,7 @@ impl Menu {
     }
 
     /// Index of the selected entry in `entries`, if it is still there and selectable.
-    fn selected_index(&self, entries: &[&MenuNode]) -> Option<usize> {
+    pub(super) fn selected_index(&self, entries: &[&MenuNode]) -> Option<usize> {
         let id = self.level().selected?;
         entries.iter().position(|e| e.id == id && selectable(e))
     }
@@ -440,6 +440,3 @@ fn put_mark(rows: &mut [Grid], row: usize, columns: u16, mark: char) {
     };
     g.write(column, column + 1, &mark.to_string(), style);
 }
-
-#[cfg(test)]
-mod tests;

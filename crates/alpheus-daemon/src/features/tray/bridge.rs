@@ -88,7 +88,7 @@ impl App {
 /// The remembered press (`menu.last_icon`) if it is `key`'s, taken out of `last`. Whatever its key,
 /// the remembered press is spent by this call: a press for a different icon is stale too, since the
 /// answer that asked for `key` found it replaced.
-fn take_icon_for(last: &mut Option<(ItemKey, PopupAnchor, Button)>, key: &ItemKey) -> Option<(ItemKey, PopupAnchor, Button)> {
+pub(super) fn take_icon_for(last: &mut Option<(ItemKey, PopupAnchor, Button)>, key: &ItemKey) -> Option<(ItemKey, PopupAnchor, Button)> {
     match last.take() {
         Some(press) if press.0 == *key => Some(press),
         _ => None,
@@ -169,6 +169,3 @@ pub(crate) fn tray_menu_closed(app: &mut App, menu_path_changed: bool) {
         log(&format!("tray: menu not shown ({})", why.text()));
     }
 }
-
-#[cfg(test)]
-mod tests;

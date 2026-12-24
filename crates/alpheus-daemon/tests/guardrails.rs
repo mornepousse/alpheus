@@ -898,7 +898,7 @@ fn answers_left_by_the_settle_rounds_are_routed_from_an_idle() {
     assert!(body[idle.unwrap_or(0)..].contains("app.bus_readable()"), "the idle must read: {body}");
     let mpris_do = function_body(&bus, "pub(crate) fn mpris_do(");
     assert!(mpris_do.contains("self.bus_sync()"), "mpris_do ends in the sync: {mpris_do}");
-    let bridge = src("features/tray/bridge/mod.rs");
+    let bridge = src("features/tray/bridge.rs");
     let tray_sync = function_body(&bridge, "pub(crate) fn tray_sync(");
     assert!(tray_sync.contains("self.bus_sync()"), "tray_sync runs the bus's sync: {tray_sync}");
 }
@@ -913,7 +913,7 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let [menu_app, popup, surface] = ["features/tray/menu_app/mod.rs", "shell/popup/mod.rs", "features/launcher/surface/mod.rs"].map(src);
+    let [menu_app, popup, surface] = ["features/tray/menu_app.rs", "shell/popup/mod.rs", "features/launcher/surface/mod.rs"].map(src);
     let repaint = function_body(&menu_app, "fn menu_repaint(");
     assert!(!repaint.contains(".name =="), "menu_repaint must not find its bar by name: {repaint}");
     assert!(repaint.contains("position_by"), "menu_repaint must find its bar by the popup's parent surface: {repaint}");

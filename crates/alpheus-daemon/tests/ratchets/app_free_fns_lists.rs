@@ -31,7 +31,7 @@ pub const APP_FREE_FNS_BY_FILE: &[(&str, usize)] = &[
     ("src/features/settings/apply/theme.rs", 1),
     ("src/features/timer/app/mod.rs", 4),
     ("src/features/tools/join.rs", 4),
-    ("src/features/tray/bridge/mod.rs", 4),
+    ("src/features/tray/bridge.rs", 4),
     ("src/shell/popup/open.rs", 2),
     ("src/shell/popup/verb/mod.rs", 1),
     ("src/shell/socket/glue/mod.rs", 4),

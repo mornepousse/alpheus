@@ -4,6 +4,10 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/tray/: `app/`, `bridge/`, `menu/` and `menu_app/` are files, their tests `tray/tests/<name>.rs` (the menu's
+# four snapshots renamed with them).
+features/tray/bridge/mod.rs => features/tray/bridge.rs
+features/tray/menu_app/mod.rs => features/tray/menu_app.rs
 # features/clipboard/: `device/mod.rs` is `device.rs`, its tests `clipboard/tests/device.rs`.
 ("features/clipboard/device/mod.rs", "Timer::", 1) => ("features/clipboard/device.rs", "Timer::", 1)
 # features/auto/: the three test files of `app/` are `app/tests/` (`app.rs`, `headset.rs`, `shield.rs`); the night light's

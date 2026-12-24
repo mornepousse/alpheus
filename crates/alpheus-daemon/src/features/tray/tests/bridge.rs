@@ -1,6 +1,8 @@
-//! Tests of the tray's bridge (`bridge/mod.rs`): the remembered icon press that a menu answer uses up.
+//! Tests of the tray's bridge (`bridge.rs`): the remembered icon press that a menu answer uses up.
 
-use super::*;
+use crate::features::tray::bridge::take_icon_for;
+use alpheus_bar::input::button::Button;
+use alpheus_sources::session::tray::item_key::ItemKey;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
 
 /// The press remembered for an Activate answer is used up by the first answer that uses it. A

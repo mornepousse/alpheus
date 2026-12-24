@@ -76,13 +76,13 @@ descriptor is a source of the bar's own event loop. It adds no thread. The piece
 dbusmenu session; `tray/router.rs`: `Tray`, which owns them all). This page is about the two files that
 connect that to the bar, in `crates/alpheus-daemon/src/features/tray/`:
 
-- `bridge/mod.rs`: the tray's steps of the session bus's fan-out (the icons redrawn through
+- `bridge.rs`: the tray's steps of the session bus's fan-out (the icons redrawn through
   `Msg::Tray`, a menu closed, asked for or changed; `bus_output` in `startup/bus/` runs them in
   the order of `BUS_ORDER`); `tray_sync` runs after every tray callback (the bus's idle callbacks
   and timer, and one frame callback); `tray_gesture_at` sends a click or wheel step to the item
   under the pointer. The tray is a client of the one session connection (`crates/alpheus-session-bus/src/conn/session_conn.rs`),
   which also carries the media, notification, portal and failed-units clients.
-- `menu_app/mod.rs`: `menu_requested` asks for a menu, `menu_layout_changed` opens its popup on the
+- `menu_app.rs`: `menu_requested` asks for a menu, `menu_layout_changed` opens its popup on the
   first layout and patches it afterwards, `menu_action` carries out what the user did, and
   `menu_end` closes the session. `TrayMenu` is the state between those calls, one field of `App`.
 
@@ -121,7 +121,7 @@ the match rule of the menu's session.
   sources and keyboard bindings the daemon builds.
 - `the_tray_adds_no_thread` and `at_rest_no_wakeups_with_a_populated_tray` (release memory tests): no
   thread more, no wake-up at rest with a populated tray.
-- The unit tests of `features/tray/bridge/tests.rs` and `features/tray/menu_app/tests.rs` pin the three small rules
+- The unit tests of `features/tray/tests/bridge.rs` and `features/tray/tests/menu_app.rs` pin the three small rules
   that do not need a Wayland connection; the headless tests (for example
   `a_fake_apps_menu_opens_runs_an_item_and_closes`, `a_submenu_opens_with_right_and_back_with_left`,
   `steam_left_click_opens_the_menu`, `a_second_left_click_on_steams_icon_only_closes_its_menu`,

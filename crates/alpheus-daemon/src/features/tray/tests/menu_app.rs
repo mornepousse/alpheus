@@ -2,7 +2,8 @@
 //! grafting, and when a menu is already asked for. The rest of the menu is on `App` and is covered
 //! by the headless tests.
 
-use super::*;
+use crate::features::tray::menu_app::{already_requested, submenu_still_selected};
+use alpheus_sources::session::tray::item_key::ItemKey;
 
 /// A submenu fetch grafts only while the menu's current selection is still the one it was asked
 /// for.

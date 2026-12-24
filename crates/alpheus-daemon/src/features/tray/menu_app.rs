@@ -252,7 +252,7 @@ fn menu_of(body: Option<&mut PopupBody>) -> Option<&mut Menu> {
 /// `menu.target`). Asking again is then a no-op: a duplicate failed Activate (two quick left clicks
 /// on an item without an Activate of its own, such as Steam) must not close and reopen the session
 /// already under way.
-fn already_requested(asked_for: Option<&ItemKey>, key: &ItemKey) -> bool {
+pub(super) fn already_requested(asked_for: Option<&ItemKey>, key: &ItemKey) -> bool {
     asked_for == Some(key)
 }
 
@@ -260,12 +260,9 @@ fn already_requested(asked_for: Option<&ItemKey>, key: &ItemKey) -> bool {
 /// current selection is that very id when the layout arrives. Any other action in between clears
 /// `menu.submenu_wanted` itself (`menu_action`), but `relayout` can also move the selection without
 /// going through it (an entry dropped from the menu, say), so this is the last check before grafting.
-fn submenu_still_selected(wanted: Option<i32>, selected: Option<i32>) -> bool {
+pub(super) fn submenu_still_selected(wanted: Option<i32>, selected: Option<i32>) -> bool {
     wanted.is_some() && wanted == selected
 }
-
-#[cfg(test)]
-mod tests;
 
 impl TrayMenu {
     /// The host refused the tooltip (an overlay is shown, another ask outranks it, a later ask took

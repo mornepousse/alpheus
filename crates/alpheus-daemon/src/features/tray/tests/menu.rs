@@ -1,5 +1,11 @@
-use super::*;
+use crate::features::tray::menu::{MENU_MAX_COLUMNS, Menu, MenuAction};
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::widgets::boxed::Boxed;
+use alpheus_session_bus::codec::menu::layout::Layout;
+use alpheus_session_bus::codec::menu::menu_node::MenuNode;
 use alpheus_session_bus::codec::menu::menu_props::MenuProps;
+use alpheus_session_bus::codec::menu::toggle::Toggle;
+use alpheus_surface::keys::Key;
 
 fn node(id: i32, label: &str) -> MenuNode {
     MenuNode { id, props: MenuProps { label: Some(label.into()), ..MenuProps::default() }, children: Vec::new() }
