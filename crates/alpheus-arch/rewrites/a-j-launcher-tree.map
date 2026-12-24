@@ -2,6 +2,114 @@
 # This file's name sorts before `a-k-launcher-kit-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-i-…`).
 #
+# `tools/`, its last three folders and the role's re-exports. `panel/mod.rs` keeps `Panel`, `nav/mod.rs` `ToolsState`
+# (its `steps.rs` and its tests read its private fields) and `catalog/mod.rs` `Catalog` and what builds it; every other
+# public type has its file (`catalog/builtin/` holds `Builtin`, its action, the table and the known states). The tests
+# that sat in a `tests/mod.rs` are `tests/catalog.rs` and `tests/tools_state.rs`. `tools/mod.rs` re-exports only what
+# the daemon's other features name (`ToolAction`, `Counts`, `StateJob`): every other caller names the file.
+[crates/alpheus-launcher/src/ crates/alpheus-daemon/]
+use alpheus_launcher::tools::Subnet; use alpheus_launcher::tools::{BUILTINS, BuiltinAction}; => use alpheus_launcher::tools::catalog::builtin::builtin_action::BuiltinAction; use alpheus_launcher::tools::catalog::builtin::table::BUILTINS; use alpheus_launcher::tools::diag::subnet::Subnet;
+use alpheus_launcher::tools::{BUILTINS, BuiltinAction}; => use alpheus_launcher::tools::catalog::builtin::builtin_action::BuiltinAction; use alpheus_launcher::tools::catalog::builtin::table::BUILTINS;
+use alpheus_launcher::tools::{Catalog as ToolsCatalog, Context}; => use alpheus_launcher::tools::catalog::{Catalog as ToolsCatalog, context::Context};
+use alpheus_launcher::tools::{Catalog, Context}; => use alpheus_launcher::tools::catalog::Catalog; use alpheus_launcher::tools::catalog::context::Context;
+use crate::tools::{BUILTINS, Catalog, EntryKind}; => use crate::tools::catalog::Catalog; use crate::tools::catalog::builtin::table::BUILTINS; use crate::tools::catalog::entry_kind::EntryKind;
+use crate::tools::{BUILTINS, EntryKind}; => use crate::tools::catalog::builtin::table::BUILTINS; use crate::tools::catalog::entry_kind::EntryKind;
+use crate::tools::{Catalog as Tools, Context, Program}; => use crate::tools::catalog::Catalog as Tools; use crate::tools::catalog::context::Context; use crate::tools::catalog::program::Program;
+use crate::tools::{Catalog as ToolsCatalog, Context}; => use crate::tools::catalog::Catalog as ToolsCatalog; use crate::tools::catalog::context::Context;
+use crate::tools::{Catalog, Context}; => use crate::tools::catalog::Catalog; use crate::tools::catalog::context::Context;
+use crate::tools::{Label, PanelRow}; => use crate::tools::panel::label::Label; use crate::tools::panel::panel_row::PanelRow;
+use alpheus_launcher::tools::catalog::{Catalog, EntryKind}; => use alpheus_launcher::tools::catalog::Catalog; use alpheus_launcher::tools::catalog::entry_kind::EntryKind;
+use crate::tools::catalog::{Clip, Program}; => use crate::tools::catalog::clip::Clip; use crate::tools::catalog::program::Program;
+# Outside the role and the daemon's `features/tools`, a name was said through the role: `tools::Context`.
+[crates/alpheus-launcher/src/view/ crates/alpheus-launcher/src/state/ crates/alpheus-launcher/src/run/ crates/alpheus-launcher/src/matching/ crates/alpheus-launcher/src/files/ crates/alpheus-daemon/src/features/launcher/ crates/alpheus-daemon/tests/]
+tools::Bind => tools::binds::bind::Bind
+tools::Binds => tools::binds::Binds
+tools::group_hits => tools::binds::group_hits
+tools::Program => tools::catalog::program::Program
+tools::BUILTINS => tools::catalog::builtin::table::BUILTINS
+tools::BuiltinAction => tools::catalog::builtin::builtin_action::BuiltinAction
+tools::Catalog => tools::catalog::Catalog
+tools::Context => tools::catalog::context::Context
+tools::Choices => tools::catalog::choices::Choices
+tools::Clip => tools::catalog::clip::Clip
+tools::Entry => tools::catalog::entry::Entry
+tools::EntryKind => tools::catalog::entry_kind::EntryKind
+tools::FOLDER => tools::catalog::FOLDER
+tools::Subnet => tools::diag::subnet::Subnet
+tools::Counts => tools::nav::counts::Counts
+tools::Job => tools::nav::job::Job
+tools::Level => tools::nav::level::Level
+tools::RowId => tools::nav::row_id::RowId
+tools::StateJob => tools::nav::state_job::StateJob
+tools::Step => tools::nav::step::Step
+tools::ToolAction => tools::nav::tool_action::ToolAction
+tools::ToolRow => tools::nav::tool_row::ToolRow
+tools::ToolsState => tools::nav::ToolsState
+tools::Trail => tools::nav::trail::Trail
+tools::ITEM_GAP => tools::panel::page::ITEM_GAP
+tools::Action => tools::panel::action::Action
+tools::HEAD_LIFT => tools::panel::page::HEAD_LIFT
+tools::Label => tools::panel::label::Label
+tools::Panel => tools::panel::Panel
+tools::PanelRow => tools::panel::panel_row::PanelRow
+tools::RECENT_MAX => tools::panel::recent::RECENT_MAX
+tools::Tab => tools::panel::tab::Tab
+tools::actions => tools::panel::action::actions
+tools::pane_eighths => tools::panel::page::pane_eighths
+tools::panel_page => tools::panel::page::panel_page
+tools::recent_entries => tools::panel::recent::recent_entries
+tools::window => tools::panel::page::window
+tools::window_of => tools::panel::page::window_of
+# Inside them, through its folder: `catalog::Context`, `nav::RowId`, `panel::window`.
+[crates/alpheus-launcher/src/tools/ crates/alpheus-daemon/src/features/tools/]
+catalog::Program => catalog::program::Program
+catalog::Clip => catalog::clip::Clip
+catalog::Blocked => catalog::blocked::Blocked
+catalog::BuiltinAction => catalog::builtin::builtin_action::BuiltinAction
+catalog::Builtin => catalog::builtin::Builtin
+catalog::BUILTINS => catalog::builtin::table::BUILTINS
+catalog::drives_native_night => catalog::builtin::states::drives_native_night
+catalog::night_reply => catalog::builtin::states::night_reply
+catalog::known_builtin_states => catalog::builtin::states::known_builtin_states
+catalog::Context => catalog::context::Context
+catalog::Availability => catalog::availability::Availability
+catalog::availability => catalog::availability::availability
+catalog::shown => catalog::availability::shown
+catalog::EntryKind => catalog::entry_kind::EntryKind
+catalog::Choices => catalog::choices::Choices
+catalog::Entry => catalog::entry::Entry
+catalog::Category => catalog::category::Category
+catalog::Item => catalog::item::Item
+catalog::Flat => catalog::flat::Flat
+nav::StateJob => nav::state_job::StateJob
+nav::Counts => nav::counts::Counts
+nav::Job => nav::job::Job
+nav::Level => nav::level::Level
+nav::RowId => nav::row_id::RowId
+nav::Trail => nav::trail::Trail
+nav::ToolRow => nav::tool_row::ToolRow
+nav::ToolAction => nav::tool_action::ToolAction
+nav::Step => nav::step::Step
+panel::Tab => panel::tab::Tab
+panel::Label => panel::label::Label
+panel::PanelRow => panel::panel_row::PanelRow
+panel::Line => panel::line::Line
+panel::Slot => panel::slot::Slot
+panel::HEAD_LIFT => panel::page::HEAD_LIFT
+panel::ITEM_GAP => panel::page::ITEM_GAP
+panel::pane_eighths => panel::page::pane_eighths
+panel::panel_page => panel::page::panel_page
+panel::window => panel::page::window
+panel::window_of => panel::page::window_of
+panel::RECENT_MAX => panel::recent::RECENT_MAX
+panel::recent_entries => panel::recent::recent_entries
+panel::Action => panel::action::Action
+panel::actions => panel::action::actions
+# The pairs of `bar-tree.map` that read the navigation's tests where they were.
+[crates/alpheus-launcher/src/tools/nav/tests/tools_state.rs]
+session::expire( => confirm::expire(
+session::CONFIRM => confirm::CONFIRM
+#
 # `tools/`, its first three folders. `binds/mod.rs` keeps `Binds` and what lists it; `Dialect`, `Roots`, `Bind`, `Cut`,
 # `Files`, the bounds (`limits.rs`), the walk (`load.rs`) and `Parse` each have a file. `diag/mod.rs` and `read/mod.rs`
 # are lists: `scan.rs`, `argv.rs`, `subnet.rs`, `proc_subnet.rs`; `why.rs`, `job_event.rs` (with `run_job`), `spawn.rs`.
