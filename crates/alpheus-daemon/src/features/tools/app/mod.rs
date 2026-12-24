@@ -379,7 +379,7 @@ impl App {
             night: self.auto.night_present(),
         };
         let tools = &self.bar.config.captures;
-        let compositor = alpheus_common::compositor::detect(|k| std::env::var_os(k));
+        let compositor = alpheus_common::process::compositor::detect(|k| std::env::var_os(k));
         let mut c = Context {
             binds: binds_dialect(compositor.as_ref()).is_some(),
             captures: self.screencopy.is_some(),
@@ -708,7 +708,7 @@ impl App {
     pub(crate) fn tools_open_binds(&mut self, alone: bool) {
         let Some(open) = self.launcher.as_mut() else { return };
         let var = |k: &str| std::env::var_os(k);
-        let compositor = alpheus_common::compositor::detect(var);
+        let compositor = alpheus_common::process::compositor::detect(var);
         let files = RealFiles { home: var("HOME").map(PathBuf::from).filter(|h| h.is_absolute()) };
         let b = load_binds(compositor.as_ref(), var, &open.model.config.tools.binds_files, &files);
         binds::notes(&b, &mut |m| log(m));

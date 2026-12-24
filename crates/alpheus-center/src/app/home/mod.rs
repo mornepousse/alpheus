@@ -23,7 +23,7 @@ use crate::state::item::slider_id::SliderId;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
-use alpheus_common::dnd_choices::{CHOICES, dnd_request, marked};
+use alpheus_common::dnd::choices::{CHOICES, dnd_request, marked};
 use alpheus_common::launcher_ipc::{DndEnd, DndVerb, Request};
 use alpheus_common::local_time::local_hm;
 use alpheus_common::radios::kbd_backlight::Kbd;

@@ -1,4 +1,4 @@
-use super::*;
+use crate::process::terminal::*;
 
 #[test]
 fn a_terminal_needs_a_tty_on_both_streams_and_a_controlling_terminal() {

@@ -12,6 +12,9 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+/// The four variables, in detection order.
+pub const VARIABLES: [&str; 4] = ["SWAYSOCK", "HYPRLAND_INSTANCE_SIGNATURE", "MANGO_INSTANCE_SIGNATURE", "NIRI_SOCKET"];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Compositor {
     Sway { socket: PathBuf },
@@ -42,9 +45,6 @@ impl Compositor {
     }
 }
 
-/// The four variables, in detection order.
-pub const VARIABLES: [&str; 4] = ["SWAYSOCK", "HYPRLAND_INSTANCE_SIGNATURE", "MANGO_INSTANCE_SIGNATURE", "NIRI_SOCKET"];
-
 /// The usual session-script order, with niri last: SWAYSOCK,
 /// then HYPRLAND_INSTANCE_SIGNATURE, then MANGO_INSTANCE_SIGNATURE, then NIRI_SOCKET. An empty
 /// variable counts as unset; the first one set decides, and an unusable value gives no compositor
@@ -73,21 +73,4 @@ pub fn detect(var: impl Fn(&str) -> Option<OsString>) -> Option<Compositor> {
 /// compositor's pid: docs/decisions.md "Mango's socket path is read again at each session").
 pub fn mango_socket(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     var("MANGO_INSTANCE_SIGNATURE").filter(|v| !v.is_empty()).map(PathBuf::from).filter(|p| p.is_absolute())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn compositor_ipc_sockets() {
-        let sock = |p: &str| PathBuf::from(p);
-        assert_eq!(Compositor::Sway { socket: sock("/run/user/1000/sway.sock") }.ipc_socket(), sock("/run/user/1000/sway.sock"));
-        assert_eq!(Compositor::Mango { socket: sock("/run/user/1000/mango-1.sock") }.ipc_socket(), sock("/run/user/1000/mango-1.sock"));
-        assert_eq!(Compositor::Niri { socket: sock("/run/user/1000/niri.sock") }.ipc_socket(), sock("/run/user/1000/niri.sock"));
-        assert_eq!(
-            Compositor::Hyprland { directory: sock("/run/user/1000/hypr/abc") }.ipc_socket(),
-            sock("/run/user/1000/hypr/abc/.socket.sock")
-        );
-    }
 }

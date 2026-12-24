@@ -39,7 +39,7 @@ use crate::wayland::App;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
-use alpheus_common::dnd_choices::dnd_request;
+use alpheus_common::dnd::choices::dnd_request;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
 use alpheus_common::radios::rfkill::{self, Airplane};

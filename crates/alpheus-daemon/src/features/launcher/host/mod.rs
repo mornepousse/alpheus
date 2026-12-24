@@ -364,7 +364,8 @@ impl App {
         }
         // No dialect reads this compositor: said before `decide`, so nothing else open is replaced.
         if request == Request::Binds
-            && let Some(why) = crate::features::tools::binds_refusal(alpheus_common::compositor::detect(|k| std::env::var_os(k)).as_ref())
+            && let Some(why) =
+                crate::features::tools::binds_refusal(alpheus_common::process::compositor::detect(|k| std::env::var_os(k)).as_ref())
         {
             conn.reply(&Reply::Error(why.into()));
             return;

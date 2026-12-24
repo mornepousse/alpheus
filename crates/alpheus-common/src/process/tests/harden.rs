@@ -1,6 +1,6 @@
 //! Tests of `apply`, each in a forked child: the test process itself must stay dumpable.
 
-use super::*;
+use crate::process::harden::*;
 
 /// Runs `h` (or nothing) in a forked child and returns whether the child saw (not dumpable, core
 /// limit 0). Forked: other tests read /proc/self, which a hardened test process would close.

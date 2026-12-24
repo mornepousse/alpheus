@@ -31,6 +31,3 @@ fn has_controlling_terminal() -> bool {
         true
     }
 }
-
-#[cfg(test)]
-mod tests;

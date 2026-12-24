@@ -30,8 +30,8 @@ use std::marker::PhantomData;
 use std::time::{Duration, Instant};
 
 #[cfg(test)]
-use alpheus_common::compositor::detect;
-use alpheus_common::compositor::{Compositor, VARIABLES, mango_socket};
+use alpheus_common::process::compositor::detect;
+use alpheus_common::process::compositor::{Compositor, VARIABLES, mango_socket};
 #[cfg(test)]
 use alpheus_sources::supervise::backoff::Backoff;
 use alpheus_sources::supervise::source::spawn_source;

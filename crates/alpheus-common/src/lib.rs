@@ -14,30 +14,26 @@
 
 pub mod backends;
 pub mod center_control;
-pub mod compositor;
 pub mod config;
 pub mod diagnostics;
 pub mod displays;
-pub mod dnd_choices;
-pub mod dnd_file;
+pub mod dnd;
 pub mod exec;
-pub mod harden;
 pub mod launcher_ipc;
 pub mod local_time;
 pub mod path_dirs;
 pub mod paths;
 pub mod polkit_request;
 pub mod power_menu;
+pub mod process;
 pub mod quick_argv;
 pub mod radios;
 pub mod retired;
 pub mod scope;
 pub mod secret;
 pub mod settings;
-pub mod shutdown;
 #[cfg(any(test, feature = "testing"))]
 pub mod temp_path;
-pub mod terminal;
 pub mod text;
 pub mod theme;
 pub mod toggle_state;

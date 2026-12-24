@@ -35,6 +35,3 @@ pub fn apply(h: Hardening) -> (Option<i32>, Option<i32>) {
     };
     (core, dump)
 }
-
-#[cfg(test)]
-mod tests;

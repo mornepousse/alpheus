@@ -15,7 +15,7 @@
 
 use super::{BResult, BackendError};
 use crate::backends::displays::NOT_RUNNING;
-use crate::dnd_file::{DND_FILE, Saved, parse_saved};
+use crate::dnd::file::{DND_FILE, Saved, parse_saved};
 use crate::launcher_ipc::{DndEnd, DndVerb, Reply, Request, exchange_waiting};
 use std::io::{ErrorKind, Read};
 use std::path::PathBuf;

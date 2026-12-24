@@ -66,7 +66,7 @@ use alpheus_sources::sound::pipewire::scope::Scope;
 use alpheus_sources_dbus::wire::domain::Domain;
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
-use alpheus_common::{paths, shutdown};
+use alpheus_common::{paths, process::shutdown};
 use smithay_client_toolkit::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle, RegistrationToken, channel};
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
@@ -591,7 +591,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
 fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec: &Arc<dyn Executor>) {
     let want = &plan.want;
     let tx_compositor = tx.clone();
-    sources::start(alpheus_common::compositor::detect(|k| std::env::var_os(k)), plan.keyboard, move |e| {
+    sources::start(alpheus_common::process::compositor::detect(|k| std::env::var_os(k)), plan.keyboard, move |e| {
         tx_compositor.send(Mail::Bar(Msg::Compositor(e))).is_ok()
     });
     if want.sound {

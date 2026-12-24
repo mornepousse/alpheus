@@ -23,7 +23,7 @@ pub mod wire;
 use alpheus_common::paths;
 use instance::Instance;
 
-pub use alpheus_common::harden::Hardening;
+pub use alpheus_common::process::harden::Hardening;
 
 /// The whole locker; returns the process's exit code. `make` builds the
 /// authenticator inside each authentication child (`pam::Pam` in the locker, `fake::Fake` in the

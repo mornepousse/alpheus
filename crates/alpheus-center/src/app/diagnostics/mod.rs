@@ -38,7 +38,7 @@ use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
 use crate::state::toast::Toast;
-use alpheus_common::compositor;
+use alpheus_common::process::compositor;
 use alpheus_common::text::clean_line;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;

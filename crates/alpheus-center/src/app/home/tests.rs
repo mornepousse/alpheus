@@ -11,7 +11,7 @@ use crate::state::item::toggle_id::ToggleId;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
 use alpheus_common::backends::DndState;
-use alpheus_common::dnd_choices::CHOICES;
+use alpheus_common::dnd::choices::CHOICES;
 use alpheus_common::launcher_ipc::DndEnd;
 use alpheus_common::local_time::{local_hm, next_local};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};

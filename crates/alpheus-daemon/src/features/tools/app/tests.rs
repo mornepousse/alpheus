@@ -3,10 +3,10 @@
 
 use super::*;
 use alpheus_bar::launch::run::{self, RunContext, launch};
-use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::process::compositor::Compositor;
 use alpheus_common::scope::Spawner;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::launcher_config::LauncherConfig;

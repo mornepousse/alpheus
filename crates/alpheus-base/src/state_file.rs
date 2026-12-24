@@ -26,7 +26,7 @@ use std::path::Path;
 
 pub use alpheus_common::paths::dir_is_ours;
 
-pub use alpheus_common::dnd_file::DND_FILE;
+pub use alpheus_common::dnd::file::DND_FILE;
 
 /// The focus timer's file: one line, removed while the timer is idle.
 pub const TIMER_FILE: &str = "timer";

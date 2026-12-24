@@ -453,7 +453,7 @@ fn a_view_without_an_adapter_of_this_open_lets_the_connection_go() {
 
 #[test]
 fn a_do_not_disturb_choice_becomes_the_request_the_command_line_sends() {
-    use alpheus_common::dnd_choices::DndChoice;
+    use alpheus_common::dnd::choices::DndChoice;
 
     use alpheus_common::launcher_ipc::{DndEnd, DndVerb};
     let now = 1_800_000_000;
