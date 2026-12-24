@@ -333,7 +333,7 @@ fn runs(shot: &Ppm, colour: [u8; 3]) -> Vec<(u32, u32)> {
 fn keep_shot(sway: &Sway, output: &str, name: &str) {
     let Some(dir) = std::env::var_os("ALPHEUS_LOCK_SHOT_DIR") else { return };
     let path = std::path::Path::new(&dir).join(name);
-    let status = std::process::Command::new("grim")
+    let status = Command::new("grim")
         .env_clear()
         .env("PATH", std::env::var_os("PATH").unwrap_or_default())
         .env("XDG_RUNTIME_DIR", &sway.runtime)
