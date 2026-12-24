@@ -60,7 +60,7 @@ pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], 
     if let Some(backend) = app.registry().registry().backend().upgrade() {
         let _ = backend.flush();
     }
-    run::type_recorded(app.exec.as_ref(), (argv, text, record), at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t)));
+    run::typing::type_recorded(app.exec.as_ref(), (argv, text, record), at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t)));
 }
 
 /// Open folder: the box closes, then the file manager is asked (`show::start`).

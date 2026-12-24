@@ -1,14 +1,20 @@
 //! What a file row runs: Open in a scope, the copies on stdin, the user's actions as whole arguments,
 //! and never a line in `launcher-history`. Invented paths, a fake executor, stubs on a temporary `$PATH`.
 
-use super::*;
 use crate::files::tests::rank::file;
-use crate::model::FileAction;
+use crate::model::{Activation, FileAction, Launcher};
+use crate::run::argv::user_argv;
+use crate::run::done::Done;
+use crate::run::launch::Launch;
+use crate::run::perform::perform;
 use alpheus_bar::launch::run::RunContext;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
+use alpheus_launcher_kit::desktop::desktop_entry::DesktopEntry;
+use alpheus_launcher_kit::usage::history::History;
+use std::path::Path;
 
 const SCOPE: &str = "systemd-run --user --scope --quiet --collect --";
 const REPORT: &str = "/home/user/Documents/report.pdf";

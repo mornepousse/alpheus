@@ -1,0 +1,37 @@
+//! A picked symbol typed into the focused window once the box has closed, and recorded if it started.
+
+use alpheus_base::log::write as log;
+use alpheus_common::exec::Executor;
+use alpheus_launcher_kit::usage::history::History;
+use std::path::Path;
+
+/// Where the open's history lives, kept past the box's close: the file, its bound, the clock.
+pub type HistoryAt<'a> = Option<(&'a Path, usize, u64)>;
+
+/// Types `text` with `argv`, the symbol on its stdin and never its argv, once the box is gone
+/// (the focus is back on the window that gets the keys). No scope, no wait; a failure is a fixed
+/// line, and tells the caller so.
+pub fn type_text(exec: &dyn Executor, argv: &[String], text: &str) -> bool {
+    let Some((prog, args)) = argv.split_first() else { return false };
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let started = exec.spawn_with_input(prog, &args, &[text.as_bytes()]).is_ok();
+    if !started {
+        log("launcher: symbol not typed");
+    }
+    started
+}
+
+/// `type_text`, then the pick is recorded as a copy's is, but only once the command started: a
+/// failed typing leaves no entry. The box (and its in-memory history) is gone by now, so the file
+/// is read, one id added and written back.
+pub fn type_recorded(exec: &dyn Executor, (argv, text, record): (&[String], &str, &str), history: HistoryAt) {
+    if !type_text(exec, argv, text) {
+        return;
+    }
+    let Some((path, limit, now)) = history else { return };
+    let (mut h, _) = History::load(path, limit, now);
+    h.record(record, now);
+    if let Err(e) = h.save(path) {
+        log(&format!("launcher history not saved ({})", alpheus_base::log::error_word(&e)));
+    }
+}
