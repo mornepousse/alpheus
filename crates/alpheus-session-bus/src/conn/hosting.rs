@@ -1,5 +1,5 @@
 //! Where a session-bus client lives, decided purely: who opens the connection and who joins it.
-//! Lives under `session_bus` so the features that are clients depend downward, never on `startup`.
+//! Lives in this crate so the features that are clients depend downward, never on `startup`.
 //!
 //! See: docs/ARCHITECTURE.md ("One session bus owner").
 
@@ -27,14 +27,4 @@ pub fn host(wanted: bool, running: bool, tried: bool) -> Host {
     } else {
         Host::OwnBus
     }
-}
-
-/// Who opens the connection: its failure lines are that client's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BusUser {
-    Tray,
-    Appearance,
-    Media,
-    Notifications,
-    Failed,
 }

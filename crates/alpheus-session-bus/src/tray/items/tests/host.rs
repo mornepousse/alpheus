@@ -1,8 +1,25 @@
-use super::*;
-use crate::session_bus::WATCHER_NAME;
-use crate::session_bus::bus::Method;
-use crate::session_bus::bus::testing::FakeOutbox;
+use crate::codec::reply::Reply;
+use crate::codec::signal::Signal;
+use crate::tray::items::Item;
+use crate::tray::items::host::*;
+use crate::tray::items::service::{item_rule, owner_rule, split_service};
+use crate::tray::prop::Prop;
+use crate::tray::prop_set::PropSet;
+use crate::tray::prop_value::PropValue;
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::call::method::Method;
+use crate::wire::call::property::Property;
+use crate::wire::messages::testing::FakeOutbox;
+use crate::wire::names::DEFAULT_ITEM_PATH;
+use crate::wire::names::MAX_ITEMS;
+use crate::wire::names::MAX_ITEMS_PER_OWNER;
+use crate::wire::names::WATCHER_NAME;
+use alpheus_sources::session::tray::item_key::ItemKey;
+use alpheus_sources::session::tray::status::Status;
 use std::fs;
+use std::path::PathBuf;
 
 const NIMBUS: &str = "org.kde.StatusNotifierItem-4242-1";
 /// The daemon's own unique name, as `Host::new` would be given it — distinct from every

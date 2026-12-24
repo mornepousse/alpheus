@@ -7,14 +7,26 @@
 //!
 //! See: docs/features/themes.md (the mode and how it is followed).
 
-use super::bus::{Call, CallError, CallId, Outbox};
-use super::codec::Reply;
+use crate::codec::reply::Reply;
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::outbox::Outbox;
 use alpheus_base::log::write as log;
 use alpheus_common::theme::Mode;
 use alpheus_common::theme::settings::portal_mode;
 
 /// The one match rule: `SettingChanged` from whoever owns the portal's name, for color-scheme only.
 pub const SETTING_RULE: &str = "type='signal',sender='org.freedesktop.portal.Desktop',path='/org/freedesktop/portal/desktop',interface='org.freedesktop.portal.Settings',member='SettingChanged',arg0='org.freedesktop.appearance',arg1='color-scheme'";
+
+/// What the portal said about color-scheme, and the read still waiting for its answer.
+#[derive(Debug, Default)]
+pub struct Appearance {
+    /// The ReadOne in flight: None once answered, failed or timed out.
+    read: Option<CallId>,
+    /// The portal's last word; None until it speaks, and for good when it is absent.
+    portal: Option<Mode>,
+}
 
 fn name(m: Mode) -> &'static str {
     match m {
@@ -25,15 +37,6 @@ fn name(m: Mode) -> &'static str {
 
 fn why(e: &CallError) -> &'static str {
     e.word()
-}
-
-/// What the portal said about color-scheme, and the read still waiting for its answer.
-#[derive(Debug, Default)]
-pub struct Appearance {
-    /// The ReadOne in flight: None once answered, failed or timed out.
-    read: Option<CallId>,
-    /// The portal's last word; None until it speaks, and for good when it is absent.
-    portal: Option<Mode>,
 }
 
 impl Appearance {

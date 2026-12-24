@@ -1,6 +1,6 @@
 use super::*;
-use crate::session_bus::bus::Method;
-use crate::session_bus::bus::testing::FakeOutbox;
+use crate::wire::call::method::Method;
+use crate::wire::messages::testing::FakeOutbox;
 use alpheus_sources::session::players::status::Status;
 use alpheus_sources::session::value::Value;
 use std::cell::RefCell;

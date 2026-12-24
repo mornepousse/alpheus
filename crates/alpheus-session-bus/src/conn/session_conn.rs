@@ -10,7 +10,7 @@
 //! answers to whoever asked (by serial), signals to the client that claims them, incoming calls
 //! to the notifications server or the tray's watcher, or refused.
 //!
-//! Calls and decoding are the typed allowlist (`session_bus::bus`, `session_bus::codec`), so this
+//! Calls and decoding are the typed allowlist (`wire::call`, `codec`), so this
 //! file never names the dbus crate's calls. Never name a function `method_call` here: the
 //! guardrails count that substring.
 //!
@@ -24,16 +24,27 @@
 //! See: docs/features/media.md, docs/features/notifications.md, docs/features/themes.md,
 //! docs/features/failed.md, docs/features/tray.md, docs/ARCHITECTURE.md ("Threads").
 
-use super::appearance::Appearance;
-use super::bus::{CallError, CallId, Incoming, Message, SessionBus, refusal};
-use super::codec::{self, Reply, Signal};
-use super::host::Item;
-use super::menu_session::MenuSession;
-use super::mpris::{Mpris, ViewFn};
-use super::notifications::{self, NoCentre, Notifications};
-pub use super::output::BusOutput;
-use super::router::{Role, Tray};
-use super::user_units::UserUnits;
+use crate::codec;
+use crate::codec::reply::Reply;
+use crate::codec::signal::Signal;
+use crate::conn::bus_output::BusOutput;
+use crate::follow::appearance::Appearance;
+use crate::follow::mpris::Mpris;
+use crate::follow::mpris::view_fn::ViewFn;
+use crate::follow::user_units::UserUnits;
+use crate::notify::no_centre::NoCentre;
+use crate::notify::notifications;
+use crate::notify::notifications::Notifications;
+use crate::tray::items::Item;
+use crate::tray::menu_session::MenuSession;
+use crate::tray::role::Role;
+use crate::tray::router::Tray;
+use crate::wire::Message;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::incoming::Incoming;
+use crate::wire::messages::refusal;
+use crate::wire::session_bus::SessionBus;
 use alpheus_common::theme::Mode;
 use alpheus_config::modules::media_config::MediaConfig;
 use alpheus_sources::session::centre::Centre;
@@ -284,7 +295,7 @@ impl<C: Centre> SessionConn<C> {
         for i in incoming {
             match i {
                 Incoming::Answer { id, call, result } => {
-                    let result = result.and_then(|m| codec::reply(&call, &m));
+                    let result = result.and_then(|m| codec::reply::reply(&call, &m));
                     out.merge(self.answer(id, result));
                 }
                 Incoming::Signal(m) => out.merge(self.signal(&m)),
@@ -346,7 +357,7 @@ impl<C: Centre> SessionConn<C> {
     }
 
     fn signal(&mut self, m: &Message) -> BusOutput {
-        let s = codec::signal(m);
+        let s = codec::signal::signal(m);
         if let Signal::ColorScheme(value) = &s {
             return BusOutput { appearance: self.appearance.as_mut().and_then(|a| a.changed(*value)), ..BusOutput::default() };
         }

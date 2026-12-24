@@ -15,22 +15,17 @@
 //!
 //! See: docs/features/tray.md ("Menus"), docs/measurements.md (what a menu costs).
 
-use super::MENU_INTERFACE;
-use super::bus::{Call, CallError, CallId, Outbox};
-use super::codec::{Layout, MenuNode, Reply, Signal};
+use crate::codec::menu::layout::Layout;
+use crate::codec::menu::menu_node::MenuNode;
+use crate::codec::reply::Reply;
+use crate::codec::signal::Signal;
+use crate::tray::menu_update::MenuUpdate;
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::names::MENU_INTERFACE;
+use crate::wire::outbox::Outbox;
 use alpheus_sources::session::tray::item_key::ItemKey;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MenuUpdate {
-    Nothing,
-    Changed,
-    Close,
-}
-
-/// The rule that lets one menu's signals through: sender, path, MENU_INTERFACE.
-pub fn menu_rule(owner: &str, path: &str) -> String {
-    format!("type='signal',sender='{owner}',path='{path}',interface='{MENU_INTERFACE}'")
-}
 
 /// What one of the session's calls was for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,6 +49,11 @@ pub struct MenuSession {
     /// Parents a `LayoutUpdated` named since the last frame: re-read once per frame (`on_frame`),
     /// however many signals a storm sends, like the host's dirty item properties.
     dirty: Vec<i32>,
+}
+
+/// The rule that lets one menu's signals through: sender, path, MENU_INTERFACE.
+pub fn menu_rule(owner: &str, path: &str) -> String {
+    format!("type='signal',sender='{owner}',path='{path}',interface='{MENU_INTERFACE}'")
 }
 
 impl MenuSession {
@@ -255,6 +255,3 @@ impl MenuSession {
 fn below(top: &MenuNode, id: i32) -> Option<&MenuNode> {
     top.children.iter().find_map(|c| if c.id == id { Some(c) } else { below(c, id) })
 }
-
-#[cfg(test)]
-mod tests;

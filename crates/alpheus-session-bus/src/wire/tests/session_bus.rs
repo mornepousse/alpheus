@@ -1,6 +1,30 @@
-use super::testing::FakeOutbox;
-use super::*;
+use crate::tray::prop::Prop;
+use crate::wire::Message;
+use crate::wire::address::session_address;
+use crate::wire::address::*;
+use crate::wire::call::call_id::CallId;
+use crate::wire::call::method::Method;
+use crate::wire::call::property::Property;
+use crate::wire::call::{Call, DBUS, DBUS_PATH, MENU_PROPERTIES};
+use crate::wire::messages::testing::FakeOutbox;
+use crate::wire::messages::*;
+use crate::wire::messages::{DBUS_NAME_FLAG_DO_NOT_QUEUE, NOTIFICATIONS_NAME_FLAGS, message};
+use crate::wire::names::{
+    CAPABILITIES, ITEM_INTERFACE, MPRIS_INTERFACE, MPRIS_PATH, MPRIS_PLAYER_INTERFACE, NOTIFICATIONS_INTERFACE, NOTIFICATIONS_NAME,
+    NOTIFICATIONS_PATH, PROPERTIES_INTERFACE, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH,
+};
+use crate::wire::outbox::Outbox;
+use crate::wire::session_bus::*;
+use alpheus_sources::session::tray::orientation::Orientation;
+use alpheus_vocab::vocab::Control;
 use dbus::arg::ArgType;
+use dbus::arg::Variant;
+use dbus::message::MessageType;
+use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::io;
+use std::path::Path;
+use std::time::Instant;
 
 fn app(method: Method) -> Call {
     let (destination, path) = (":1.7".to_string(), "/StatusNotifierItem".to_string());
@@ -44,7 +68,11 @@ fn signatures(m: &Message) -> Vec<String> {
 
 #[test]
 fn read_one_reads_one_setting_of_the_portal() {
-    use crate::session_bus::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
+    use crate::wire::names::APPEARANCE_NAMESPACE;
+    use crate::wire::names::COLOR_SCHEME_KEY;
+    use crate::wire::names::PORTAL_NAME;
+    use crate::wire::names::PORTAL_PATH;
+    use crate::wire::names::SETTINGS_INTERFACE;
     let m = message(&Call::ReadOne);
     assert_eq!(
         (m.destination().as_deref(), m.path().as_deref(), m.interface().as_deref(), m.member().as_deref()),
@@ -383,7 +411,8 @@ fn session_gives_up_when_the_variable_fails_and_no_runtime_socket_exists() {
 /// never starting anything, never `GetAll` (its `Environment` may hold secrets).
 #[test]
 fn the_user_manager_is_asked_for_its_count_and_subscribed_to() {
-    use crate::session_bus::{SYSTEMD_MANAGER, SYSTEMD_PATH};
+    use crate::wire::names::SYSTEMD_MANAGER;
+    use crate::wire::names::SYSTEMD_PATH;
     let get = message(&Call::Get { destination: ":1.30".into(), path: SYSTEMD_PATH.into(), property: Property::NFailedUnits });
     assert_eq!(
         (get.destination().as_deref(), get.path().as_deref(), get.interface().as_deref(), get.member().as_deref()),

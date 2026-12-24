@@ -6,9 +6,17 @@
 //! See: docs/features/failed.md, docs/decisions.md ("The failed-units count is asked for one property,
 //!   never the whole interface")
 
-use crate::session_bus::bus::{Call, CallError, CallId, Outbox, Property};
-use crate::session_bus::codec::{Reply, Signal};
-use crate::session_bus::{SYSTEMD_NAME, SYSTEMD_OWNER_RULE, SYSTEMD_PATH, SYSTEMD_PROPERTIES_RULE};
+use crate::codec::reply::Reply;
+use crate::codec::signal::Signal;
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::call::property::Property;
+use crate::wire::names::SYSTEMD_NAME;
+use crate::wire::names::SYSTEMD_OWNER_RULE;
+use crate::wire::names::SYSTEMD_PATH;
+use crate::wire::names::SYSTEMD_PROPERTIES_RULE;
+use crate::wire::outbox::Outbox;
 use alpheus_base::log::write as log;
 
 /// What `Subscribe` answers when a client already subscribed (a `daemon-reexec` keeps it).
@@ -55,7 +63,7 @@ impl UserUnits {
         Self::start_logged(out, subscribe, log)
     }
 
-    fn start_logged(out: &mut impl Outbox, subscribe: bool, say: fn(&str)) -> UserUnits {
+    pub(super) fn start_logged(out: &mut impl Outbox, subscribe: bool, say: fn(&str)) -> UserUnits {
         out.send(Call::AddMatch { rule: SYSTEMD_OWNER_RULE.to_string() });
         out.send(Call::AddMatch { rule: SYSTEMD_PROPERTIES_RULE.to_string() });
         let mut u = UserUnits {
@@ -262,6 +270,3 @@ impl UserUnits {
         self.forget_owner();
     }
 }
-
-#[cfg(test)]
-mod tests;

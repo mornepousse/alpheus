@@ -1,9 +1,19 @@
 //! Tests of the user manager's count (`app.rs`): the calls it makes, what it keeps and the log
 //! lines it writes, against a fake outbox. No bus, no daemon.
 
-use super::*;
-use crate::session_bus::bus::Method;
-use crate::session_bus::bus::testing::FakeOutbox;
+use crate::codec::reply::Reply;
+use crate::codec::signal::Signal;
+use crate::follow::user_units::*;
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::call::method::Method;
+use crate::wire::call::property::Property;
+use crate::wire::messages::testing::FakeOutbox;
+use crate::wire::names::SYSTEMD_NAME;
+use crate::wire::names::SYSTEMD_OWNER_RULE;
+use crate::wire::names::SYSTEMD_PATH;
+use crate::wire::names::SYSTEMD_PROPERTIES_RULE;
 use std::cell::RefCell;
 
 thread_local! {

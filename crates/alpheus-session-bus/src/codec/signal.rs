@@ -1,7 +1,27 @@
 //! Signals the tray reads, reduced to `Signal`: what the watcher, the item, the menu, the bus
 //! driver and the settings portal send, each checked for its sender and its shape.
 
-use super::*;
+use crate::wire::names::{
+    APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, ITEM_INTERFACE, MAX_MENU_ENTRIES, MENU_INTERFACE, MPRIS_PATH, MPRIS_PLAYER_INTERFACE,
+    PORTAL_PATH, PROPERTIES_INTERFACE, SETTINGS_INTERFACE, SYSTEMD_MANAGER, SYSTEMD_PATH, WATCHER_INTERFACE,
+};
+
+use crate::tray::prop::Prop;
+
+use crate::tray::prop_set::PropSet;
+
+use alpheus_sources::session::tray::status::Status;
+use alpheus_sources::session::value::Value;
+use alpheus_sources_dbus::wire::dbusrs_bus::replies::sig;
+use alpheus_sources_dbus::wire::names::BUS_DRIVER;
+use dbus::Message;
+use dbus::arg::{ArgType, Iter};
+
+use crate::codec::values::player_props;
+
+use crate::codec::reply::MAX_SERVICE;
+
+use crate::codec::menu::menu_props::{MENU_PROPERTY_NAMES, MenuProps, menu_props};
 
 /// A received signal, reduced to what the tray reads.
 #[derive(Debug, Clone, PartialEq)]

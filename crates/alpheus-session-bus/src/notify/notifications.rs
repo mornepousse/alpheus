@@ -24,65 +24,25 @@
 //!
 //! See: docs/features/notifications.md ("The server"), docs/measurements.md.
 
-use super::bus::{self, Call, CallError, CallId, Message, Outbox, refusal};
-use super::codec::{self, Inbound, Reply, Signal};
-use super::{NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
+use crate::codec;
+use crate::codec::inbound::Inbound;
+use crate::codec::reply::Reply;
+use crate::codec::signal::Signal;
+use crate::wire::Message;
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::messages;
+use crate::wire::messages::refusal;
+use crate::wire::names::NOTIFICATIONS_NAME;
+use crate::wire::names::NOTIFICATIONS_PATH;
+use crate::wire::outbox::Outbox;
 use alpheus_base::clock::{LocalTime, local_minutes};
 use alpheus_base::log::write as log;
-use alpheus_vocab::vocab::{Incoming, NotifyView};
-use std::time::Instant;
-
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::wire::Wire;
-
-/// The centre of a connection that serves no notifications: it has no value, so such a connection
-/// cannot start the server.
-pub enum NoCentre {}
-
-impl Centre for NoCentre {
-    type Effect = Wire;
-
-    fn notify(&mut self, _: Incoming, _: Instant, _: u32) -> (u32, Vec<Wire>) {
-        match *self {}
-    }
-
-    fn close(&mut self, _: u32, _: Instant) -> Vec<Wire> {
-        match *self {}
-    }
-
-    fn hide_all(&mut self) {
-        match *self {}
-    }
-
-    fn view(&self, _: bool) -> NotifyView {
-        match *self {}
-    }
-
-    fn seen(&mut self) {
-        match *self {}
-    }
-
-    fn bubbles(&self) -> Vec<(u32, u32, bool)> {
-        match *self {}
-    }
-
-    fn next_expiry(&self) -> Option<Instant> {
-        match *self {}
-    }
-}
-
-/// Whether `call` is addressed to the Notifications object: the hosts route it here, before the
-/// watcher, whether the name is held or not.
-pub fn serves(call: &Message) -> bool {
-    call.path().is_some_and(|p| &*p == NOTIFICATIONS_PATH)
-}
-
-/// The local time in minutes since 1970 (`clock::local_minutes`), for "14:02" or "Oct 8": read
-/// for a Notify served, and when the bubbles or the panel are drawn.
-pub fn minute_now() -> u32 {
-    let (t, _) = LocalTime::now();
-    local_minutes(&t)
-}
+use alpheus_vocab::vocab::NotifyView;
+use std::time::Instant;
 
 pub struct Notifications<C: Centre> {
     center: C,
@@ -102,6 +62,19 @@ pub struct Notifications<C: Centre> {
     expiry: Option<Instant>,
     /// Something the bubbles depend on may have moved.
     bubbles_stale: bool,
+}
+
+/// Whether `call` is addressed to the Notifications object: the hosts route it here, before the
+/// watcher, whether the name is held or not.
+pub fn serves(call: &Message) -> bool {
+    call.path().is_some_and(|p| &*p == NOTIFICATIONS_PATH)
+}
+
+/// The local time in minutes since 1970 (`clock::local_minutes`), for "14:02" or "Oct 8": read
+/// for a Notify served, and when the bubbles or the panel are drawn.
+pub fn minute_now() -> u32 {
+    let (t, _) = LocalTime::now();
+    local_minutes(&t)
 }
 
 impl<C: Centre> Notifications<C> {
@@ -193,20 +166,20 @@ impl<C: Centre> Notifications<C> {
         if !self.held {
             return wanted.then(|| refusal(call));
         }
-        let reply = match codec::inbound(call) {
+        let reply = match codec::inbound::inbound(call) {
             Inbound::Notify(n) => {
                 // A critical demoted by a flood ends like any bubble: NotificationClosed (1).
                 let (id, effects) = self.center.notify(n, now, minute());
                 self.emit(effects);
-                bus::notify_reply(call, id)
+                messages::notify_reply(call, id)
             }
             Inbound::Close(id) => {
                 let effects = self.center.close(id, now);
                 self.emit(effects);
-                bus::empty_reply(call)
+                messages::empty_reply(call)
             }
-            Inbound::Capabilities => bus::capabilities_reply(call),
-            Inbound::ServerInfo => bus::server_info_reply(call),
+            Inbound::Capabilities => messages::capabilities_reply(call),
+            Inbound::ServerInfo => messages::server_info_reply(call),
             Inbound::Unknown => refusal(call),
         };
         wanted.then_some(reply)
@@ -216,8 +189,8 @@ impl<C: Centre> Notifications<C> {
     fn emit(&mut self, effects: Vec<Wire>) {
         if self.held {
             self.effects.extend(effects.into_iter().filter_map(|e| match e {
-                Wire::Closed(id, reason) => bus::closed_signal(id, reason),
-                Wire::Invoked(id, key) => bus::invoked_signal(id, &key),
+                Wire::Closed(id, reason) => messages::closed_signal(id, reason),
+                Wire::Invoked(id, key) => messages::invoked_signal(id, &key),
             }));
         }
         self.touched();
@@ -281,6 +254,3 @@ impl<C: Centre> Notifications<C> {
         self.held
     }
 }
-
-#[cfg(test)]
-mod tests;

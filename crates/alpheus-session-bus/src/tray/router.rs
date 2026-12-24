@@ -14,29 +14,34 @@
 //!
 //! See: docs/features/tray.md, docs/ARCHITECTURE.md ("Sources: what feeds the loop").
 
-use super::bus::{Call, CallError, CallId, Message, Outbox, Property, SessionBus};
-use super::codec::{Reply, Signal};
-use super::conn::BusOutput;
-use super::host::{Changes, GestureOutcome, Host, Item, owner_rule};
-use super::menu_session::{MenuSession, MenuUpdate};
-use super::watcher::Watcher;
-use super::{MAX_ITEMS, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
+use crate::codec::reply::Reply;
+use crate::codec::signal::Signal;
+use crate::conn::bus_output::BusOutput;
+use crate::tray::items::Item;
+use crate::tray::items::changes::Changes;
+use crate::tray::items::gestures::GestureOutcome;
+use crate::tray::items::host::Host;
+use crate::tray::items::service::owner_rule;
+use crate::tray::menu_session::MenuSession;
+use crate::tray::menu_update::MenuUpdate;
+use crate::tray::role::Role;
+use crate::tray::watcher::Watcher;
+use crate::wire::Message;
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::call::property::Property;
+use crate::wire::names::MAX_ITEMS;
+use crate::wire::names::WATCHER_INTERFACE;
+use crate::wire::names::WATCHER_NAME;
+use crate::wire::names::WATCHER_PATH;
+use crate::wire::outbox::Outbox;
+use crate::wire::session_bus::SessionBus;
 use alpheus_base::log::write as log;
 use alpheus_sources::session::tray::gesture::Gesture;
 use alpheus_sources::session::tray::item_key::ItemKey;
-
 use std::collections::HashMap;
 use std::path::PathBuf;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Role {
-    /// RequestName sent, no answer yet.
-    Starting,
-    /// We own WATCHER_NAME: watcher and host.
-    Watcher,
-    /// Another watcher (its unique name) owns it: host only, following its list and signals.
-    HostOnly { watcher: String },
-}
 
 /// The router's own calls, around the watcher's name. Not `Copy`: `Activate` carries
 /// the gesture's `ItemKey`.
@@ -56,11 +61,6 @@ enum Own {
     Activate(ItemKey),
 }
 
-/// The other watcher's signals, while we are a host only.
-fn watcher_rule(watcher: &str) -> String {
-    format!("type='signal',sender='{watcher}',interface='{WATCHER_INTERFACE}'")
-}
-
 pub struct Tray {
     watcher: Watcher,
     host: Host,
@@ -72,10 +72,15 @@ pub struct Tray {
     requesting: bool,
 }
 
+/// The other watcher's signals, while we are a host only.
+fn watcher_rule(watcher: &str) -> String {
+    format!("type='signal',sender='{watcher}',interface='{WATCHER_INTERFACE}'")
+}
+
 impl Tray {
     /// Starts on `bus`: RequestName (DO_NOT_QUEUE), the narrowed NameOwnerChanged rule for WATCHER_NAME,
     /// the host's inventory. Never blocks, never flushes: `SessionConn::start_tray` does.
-    pub(super) fn start(bus: &mut SessionBus, proc_root: PathBuf) -> Tray {
+    pub(crate) fn start(bus: &mut SessionBus, proc_root: PathBuf) -> Tray {
         let unique = bus.unique_name().to_string();
         let mut t = Tray {
             watcher: Watcher::new(),
@@ -105,7 +110,7 @@ impl Tray {
     }
 
     /// A frame callback: the host's dirty properties re-read.
-    pub(super) fn on_frame(&mut self, bus: &mut SessionBus) {
+    pub(crate) fn on_frame(&mut self, bus: &mut SessionBus) {
         self.host.on_frame(bus);
         if let Some(menu) = self.menu.as_mut() {
             menu.on_frame(bus);
@@ -127,7 +132,7 @@ impl Tray {
 
     /// Runs the gesture; `BusOutput::open_menu` at once (OpenMenu) or when Activate's answer is an
     /// error reply. The calls leave when the connection settles.
-    pub(super) fn gesture(&mut self, bus: &mut SessionBus, key: &ItemKey, g: Gesture, at: (i32, i32)) -> BusOutput {
+    pub(crate) fn gesture(&mut self, bus: &mut SessionBus, key: &ItemKey, g: Gesture, at: (i32, i32)) -> BusOutput {
         let mut out = BusOutput::default();
         match self.host.gesture(key, g, at, bus) {
             GestureOutcome::Nothing => {}
@@ -148,7 +153,7 @@ impl Tray {
     }
 
     /// The bus closed: serving stops and the host is cleared. True when the icons must be redrawn.
-    pub(super) fn closed(&mut self) -> bool {
+    pub(crate) fn closed(&mut self) -> bool {
         let changes = self.host.clear();
         self.watcher.set_serving(false);
         changes.redraw
@@ -158,7 +163,7 @@ impl Tray {
     /// duplicate registration re-read Menu and it changed or disappeared, host.rs: no
     /// StatusNotifierItem signal exists for Menu, so this is the only place that notices), then the
     /// host's changes and the watcher's publication.
-    pub(super) fn batch_end(&mut self, bus: &mut SessionBus) -> BusOutput {
+    pub(crate) fn batch_end(&mut self, bus: &mut SessionBus) -> BusOutput {
         let mut out = BusOutput::default();
         if let Some(m) = self.menu.as_ref() {
             let gone = self.host.item(&m.key).is_none();
@@ -188,7 +193,7 @@ impl Tray {
     }
 
     /// An answer the clients did not take: the host's, the menu's, or one of the tray's own calls.
-    pub(super) fn answer(&mut self, bus: &mut SessionBus, id: CallId, result: Result<Reply, CallError>) -> BusOutput {
+    pub(crate) fn answer(&mut self, bus: &mut SessionBus, id: CallId, result: Result<Reply, CallError>) -> BusOutput {
         if self.host.owns(id) {
             self.host.answer(id, result, bus);
             return BusOutput::default();
@@ -264,7 +269,7 @@ impl Tray {
     /// NameOwnerChanged (the watcher's name, items' owners) goes on to the watcher.
     // one row per role: the state machine keeps its idle states spelled out.
     #[allow(clippy::match_same_arms)]
-    pub(super) fn signal(&mut self, bus: &mut SessionBus, s: &Signal, sender: &str) -> BusOutput {
+    pub(crate) fn signal(&mut self, bus: &mut SessionBus, s: &Signal, sender: &str) -> BusOutput {
         match s {
             Signal::NameOwnerChanged { name, new, .. } if name == WATCHER_NAME => match self.role.clone() {
                 Role::Watcher => {}
@@ -313,7 +318,7 @@ impl Tray {
 
     /// Opens `key`'s menu session (closing any other: one menu at a time); false when the item is gone
     /// or has no Menu. The calls leave when the connection settles.
-    pub(super) fn open_menu(&mut self, bus: &mut SessionBus, key: &ItemKey) -> bool {
+    pub(crate) fn open_menu(&mut self, bus: &mut SessionBus, key: &ItemKey) -> bool {
         let Some(path) = self.host.item(key).and_then(|i| i.menu.clone()) else { return false };
         self.drop_menu(bus);
         self.menu = Some(MenuSession::open(key.clone(), path, bus));
@@ -325,19 +330,19 @@ impl Tray {
     }
 
     /// True when a menu is open (and the call was made).
-    pub(super) fn menu_submenu(&mut self, bus: &mut SessionBus, id: i32) -> bool {
+    pub(crate) fn menu_submenu(&mut self, bus: &mut SessionBus, id: i32) -> bool {
         let Some(menu) = self.menu.as_mut() else { return false };
         menu.fetch_submenu(id, bus);
         true
     }
 
-    pub(super) fn menu_click(&mut self, bus: &mut SessionBus, id: i32, timestamp: u32) -> bool {
+    pub(crate) fn menu_click(&mut self, bus: &mut SessionBus, id: i32, timestamp: u32) -> bool {
         let Some(menu) = self.menu.as_mut() else { return false };
         menu.click(id, timestamp, bus);
         true
     }
 
-    pub(super) fn close_menu(&mut self, bus: &mut SessionBus) -> bool {
+    pub(crate) fn close_menu(&mut self, bus: &mut SessionBus) -> bool {
         if self.menu.is_none() {
             return false;
         }
@@ -354,7 +359,7 @@ impl Tray {
 
     /// An incoming call the Notifications path did not take: served while we own the watcher's
     /// name, refused (never left unanswered) otherwise.
-    pub(super) fn inbound_call(&mut self, bus: &mut SessionBus, m: Message) {
+    pub(crate) fn inbound_call(&mut self, bus: &mut SessionBus, m: Message) {
         for r in self.watcher.handle(m) {
             bus.send_message(r);
         }

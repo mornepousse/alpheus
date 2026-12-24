@@ -1,6 +1,19 @@
-use super::*;
-use crate::session_bus::bus::testing::FakeOutbox;
-use crate::session_bus::{NOTIFICATIONS_INTERFACE, WATCHER_NAME};
+use crate::codec::reply::Reply;
+use crate::codec::signal::Signal;
+use crate::notify::notifications::*;
+use crate::wire::Message;
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::messages::testing::FakeOutbox;
+use crate::wire::names::NOTIFICATIONS_INTERFACE;
+use crate::wire::names::NOTIFICATIONS_NAME;
+use crate::wire::names::NOTIFICATIONS_PATH;
+use crate::wire::names::WATCHER_NAME;
+use alpheus_sources::session::centre::Centre;
+use alpheus_sources::session::wire::Wire;
+use alpheus_vocab::vocab::{Incoming, NotifyView};
+use std::time::Instant;
 
 /// A centre that decides nothing: these tests are about the name, the path and the replies. What
 /// the server does with a real centre is tested with it (`features/notify/server/tests.rs`).
@@ -107,7 +120,7 @@ fn a_held_server_answers_nothing_when_no_reply_is_wanted() {
 fn only_the_notifications_path_is_ours() {
     assert!(serves(&call("Notify")));
     let watcher =
-        Message::new_method_call(":1.1", crate::session_bus::WATCHER_PATH, crate::session_bus::WATCHER_INTERFACE, "Bogus").unwrap();
+        Message::new_method_call(":1.1", crate::wire::names::WATCHER_PATH, crate::wire::names::WATCHER_INTERFACE, "Bogus").unwrap();
     assert!(!serves(&watcher));
     let below = Message::new_method_call(":1.1", "/org/freedesktop/Notifications/x", NOTIFICATIONS_INTERFACE, "Notify").unwrap();
     assert!(!serves(&below), "only the object itself");

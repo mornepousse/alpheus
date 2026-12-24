@@ -20,12 +20,23 @@
 //! See: docs/features/media.md ("How it is built"), docs/features/notifications.md (the panel's
 //! card).
 
-pub use alpheus_sources::session::players;
+pub mod view_fn;
 
-use super::bus::{Call, CallError, CallId, Outbox};
-use super::codec::{Reply, Signal};
-use super::{MPRIS_OWNER_RULE, MPRIS_PROPERTIES_RULE, MPRIS_SEEKED_RULE};
+#[cfg(test)]
+mod tests;
+
+use crate::codec::reply::Reply;
+use crate::codec::signal::Signal;
+use crate::follow::mpris::view_fn::{ViewFn, no_view};
+use crate::wire::call::Call;
+use crate::wire::call::call_error::CallError;
+use crate::wire::call::call_id::CallId;
+use crate::wire::names::MPRIS_OWNER_RULE;
+use crate::wire::names::MPRIS_PROPERTIES_RULE;
+use crate::wire::names::MPRIS_SEEKED_RULE;
+use crate::wire::outbox::Outbox;
 use alpheus_config::modules::media_config::MediaConfig;
+pub use alpheus_sources::session::players;
 use alpheus_sources::session::value::Value;
 use alpheus_vocab::vocab::{Control, MediaView};
 use players::need::Need;
@@ -42,12 +53,6 @@ use std::time::Instant;
 const GONE: [&str; 3] =
     ["org.freedesktop.DBus.Error.ServiceUnknown", "org.freedesktop.DBus.Error.NoReply", "org.freedesktop.DBus.Error.UnknownMethod"];
 
-/// A unique name (":1.N"), the only kind of owner the consumer follows: a well-known name could
-/// change hands between two calls.
-fn is_unique(name: &str) -> bool {
-    name.starts_with(':')
-}
-
 /// What one of the consumer's calls was for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Ask {
@@ -63,16 +68,6 @@ enum Ask {
     Metadata(String),
     /// Get(Player, Position): the popup opened, or the track or status changed while it is open.
     Position(String),
-}
-
-/// Builds the bar's view of the players (`title_max` columns at most): the media feature's, given
-/// by whoever starts the consumer, so the bus decides nothing about what is shown.
-pub type ViewFn = fn(&Players, u16) -> Option<MediaView>;
-
-/// No builder given: no view. Under `cfg(test)` the media feature's own, so the base tests of this
-/// file keep reading the view they were written against (the mover gives them `with_view`).
-fn no_view(_: &Players, _: u16) -> Option<MediaView> {
-    None
 }
 
 pub struct Mpris {
@@ -101,6 +96,12 @@ pub struct Mpris {
     /// How many times `take_view_change` built the view (the tests' witness of `stale`).
     #[cfg(test)]
     built: usize,
+}
+
+/// A unique name (":1.N"), the only kind of owner the consumer follows: a well-known name could
+/// change hands between two calls.
+fn is_unique(name: &str) -> bool {
+    name.starts_with(':')
 }
 
 impl Mpris {
@@ -476,6 +477,3 @@ impl Mpris {
         Some(now)
     }
 }
-
-#[cfg(test)]
-mod tests;
