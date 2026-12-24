@@ -424,7 +424,7 @@ polls beside the bus). A state read for an earlier open is dropped.
 
 1. The bar's click handler finds which module was clicked. A left click on volume, network or
    Bluetooth reaches the quick panel's arm of the module popups (`shell/popup/kinds.rs`), which
-   calls `quick_toggle` (`features/quick/app/mod.rs`) and gives what it answers to `map_quick`.
+   calls `quick_toggle` (`features/quick/app/open.rs`) and gives what it answers to `map_quick`.
 2. Inside the popup, a key reaches `quick_key` and a pointer event `quick_pointer`, which hand it to
    the model through `quick_with` and get a `QuickAction` back.
 3. A verb arrives on the launcher's socket, and `shell/socket/glue/mod.rs` routes it to `quick_verb`,

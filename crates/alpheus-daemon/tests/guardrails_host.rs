@@ -169,7 +169,7 @@ fn the_panel_marks_read_only_after_it_opened() {
 /// itself, whatever refresh happens to follow.
 #[test]
 fn the_quick_panels_timer_follows_the_view_from_the_open() {
-    let (quick_app, applier) = (src("features/quick/app/mod.rs"), src("shell/popup/applier.rs"));
+    let (quick_app, applier) = (src("features/quick/app/act.rs"), src("shell/popup/applier.rs"));
     assert!(
         function_body(&applier, "pub(crate) fn route_answers(").contains("self.quick.timer_sync("),
         "the answer Opened syncs the timer"

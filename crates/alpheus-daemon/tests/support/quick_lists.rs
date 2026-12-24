@@ -1,6 +1,10 @@
 //! The list of `guardrails.rs`'s read-only guard of the quick panel: data only, kept out of the
 //! suite's file so that it stays under its size ceiling.
 
+/// The files of `features/quick/app/` that held its one `mod.rs` before the cut by subject (`out.rs`,
+/// `center.rs` and `wifi_follow.rs` aside), read as one text by the guards that read its functions.
+pub const QUICK_APP: [&str; 3] = ["features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs"];
+
 /// The quick panel's model and its state reader (`the_quick_model_and_its_state_reader_only_read`):
 /// the files that read and decide, and write nothing. Every entry must name a file that exists.
 pub const QUICK_MODEL_FILES: &[&str] = &[

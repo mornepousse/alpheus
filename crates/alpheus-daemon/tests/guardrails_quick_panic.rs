@@ -40,6 +40,8 @@ fn the_quick_panel_has_no_panicking_path() {
             "alpheus-quick/panel/quick_action.rs",
             "alpheus-quick/details/bt/input.rs",
             "features/quick/app/mod.rs",
+            "features/quick/app/act.rs",
+            "features/quick/app/open.rs",
             "features/quick/app/out.rs",
             "features/quick/app/center.rs",
             "alpheus-quick/panel/dnd_read.rs",

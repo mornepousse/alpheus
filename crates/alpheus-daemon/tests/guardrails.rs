@@ -33,7 +33,7 @@ use code::{
 use dbus_lists::DBUS_FILES;
 use launcher_kit_lists::{CLIPBOARD_NO_PANIC_NO_LOG, KILL_LIST_GLUE, KILL_LIST_PURE};
 use osd_lists::OSD_FILES;
-use quick_lists::QUICK_MODEL_FILES;
+use quick_lists::{QUICK_APP, QUICK_MODEL_FILES};
 use std::fmt::Write as _;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 use wallpaper_lists::WALLPAPER_PURE;
@@ -2512,6 +2512,8 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "features/quick",
         &[
             ("features/quick/app/mod.rs", w),
+            ("features/quick/app/act.rs", w),
+            ("features/quick/app/open.rs", w),
             ("features/quick/app/out.rs", "the asks the wiring hands the root: plain data, nothing is read or run"),
             ("features/quick/bt_app.rs", w),
             ("features/quick/spawn.rs", w),
@@ -2595,7 +2597,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, dnd_app) = (src("shell/popup/mod.rs"), src("features/quick/app/mod.rs"), src("startup/route/outs.rs"));
+    let (popup, quick_app, dnd_app) = (src("shell/popup/mod.rs"), QUICK_APP.map(src).concat(), src("startup/route/outs.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the arm's flush runs before the take, its `closed` once the body is dropped.
@@ -4542,7 +4544,7 @@ fn vpn_log_statements(text: &str) -> Vec<&str> {
 fn the_vpn_tap_follows_the_panel() {
     let files = source_files();
     let quick_app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app/mod.rs").expect("app/mod.rs").1,
+        &QUICK_APP.map(|n| files.iter().find(|(p, _)| relative_path(p) == n).expect("app/mod.rs").1.as_str()).concat(),
     );
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("VpnScope::Closed"), "{closed}");

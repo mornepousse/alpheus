@@ -65,6 +65,8 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "alpheus-quick/details/wifi/connect/typing.rs",
         "features/quick/app/wifi_follow.rs",
         "features/quick/app/mod.rs",
+        "features/quick/app/act.rs",
+        "features/quick/app/open.rs",
         "features/quick/spawn.rs",
         "alpheus-quick/layout/draw.rs",
         "shell/popup/mod.rs",

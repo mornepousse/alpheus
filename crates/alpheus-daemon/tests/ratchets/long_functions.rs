@@ -31,7 +31,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-notify/src/notify/center/intake.rs", "take_in", 78),
     ("crates/alpheus-surface/src/paint/grid_paint.rs", "paint_boxed", 68),
     ("crates/alpheus-surface/src/paint/shapes.rs", "paint_shapes", 71),
-    ("crates/alpheus-daemon/src/features/quick/app/mod.rs", "quick_tick", 66),
+    ("crates/alpheus-daemon/src/features/quick/app/act.rs", "quick_tick", 66),
     ("crates/alpheus-quick/src/panel/quick/keys.rs", "key", 65),
     ("crates/alpheus-quick/src/panel/quick/due.rs", "due", 71),
     ("crates/alpheus-popups/src/resources/figure.rs", "figure", 66),

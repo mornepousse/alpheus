@@ -108,6 +108,8 @@ fn the_shield_logs_name_nothing() {
     }
     for name in [
         "features/quick/app/mod.rs",
+        "features/quick/app/act.rs",
+        "features/quick/app/open.rs",
         "features/notify/app.rs",
         "features/dnd/app/mod.rs",
         "features/dnd/app/end.rs",
@@ -286,7 +288,7 @@ fn the_asks_of_the_panel_and_the_launcher_reach_shield_through_the_root() {
     let arm = &open[open.find("ScriptOwner::Shield(ids)").expect("the picker's arm")..];
     let arm = &arm[..arm.find("Out::ShieldPicked").expect("the ask")];
     assert!(arm.contains("launcher_close("), "the box is closed before the root asks Shield: {arm}");
-    let app = src("features/quick/app/mod.rs");
+    let app = ["features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs"].map(src).concat();
     for (f, out) in [
         ("pub(crate) fn quick_closed(", "Out::Forget"),
         ("pub(crate) fn quick_tick(", "Out::FailedDue"),
@@ -296,7 +298,10 @@ fn the_asks_of_the_panel_and_the_launcher_reach_shield_through_the_root() {
     }
     let action = function_body(&app, "pub(crate) fn quick_action(");
     assert!(action.contains("return Out::ToggleDnd") && action.contains("return Out::Shield(ask, self.bar.shield)"), "{action}");
-    let (quick_app, launcher_app) = (src("features/quick/app/mod.rs"), src("features/launcher/surface/open.rs"));
+    let (quick_app, launcher_app) = (
+        ["features/quick/app/mod.rs", "features/quick/app/act.rs", "features/quick/app/open.rs"].map(src).concat(),
+        src("features/launcher/surface/open.rs"),
+    );
     for (name, code) in [("quick/app/mod.rs", &quick_app), ("launcher/surface/open.rs", &launcher_app)] {
         assert!(
             !code.contains("self.shield.")
