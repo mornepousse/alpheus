@@ -627,7 +627,7 @@ checked". Their figures only go down.
 | [Bar](features/bar.md), [keyboard](features/keyboard.md), [themes](features/themes.md) | `crates/alpheus-bar/src/` | `wayland/`, `bar_pointer.rs`, `appearance/` |
 | Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/layout/battery.rs`, `crates/alpheus-quick/src/details/battery.rs`, `crates/alpheus-sources-dbus/src/dbus/charge/` | `features/battery/` |
 | [Calendar](features/calendar.md) | `crates/alpheus-popups/src/calendar/` | `features/calendar/` |
-| [Captures](features/captures.md) | `crates/alpheus-captures/src/model/` | `features/captures/` |
+| [Captures](features/captures.md) | `crates/alpheus-captures/src/` | `features/captures/` |
 | [Clipboard](features/clipboard.md) | `crates/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
 | Configuration errors | `crates/alpheus-notify/src/config_errors/` | `features/config_errors/` |
 | [Control center](features/control-center.md) (its terminal window) | `crates/alpheus-settings/src/center/` | `features/center/` |
