@@ -9,7 +9,7 @@ pub(super) mod script_owner;
 use crate::features::launcher::host::action::Action;
 use crate::features::launcher::host::opened::Opened;
 use crate::features::launcher::host::script_owner::ScriptOwner;
-use crate::features::launcher::surface::{history_path_for, reply_on_close};
+use crate::features::launcher::surface::layout::{history_path_for, reply_on_close};
 use crate::features::tools::clipboard_state;
 #[cfg(test)]
 use crate::shell::debounce::TOGGLE_DEBOUNCE;
