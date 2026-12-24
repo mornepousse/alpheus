@@ -272,7 +272,7 @@ daemon starts, focuses or closes the managed terminal window that runs `alpheus 
 tab or tool switch reaches that window on its control socket (`center_control`, served once per turn by
 `app/run/managed/mod.rs`).
 
-**`alpheus-launch`.** `crates/alpheus-launch/src/main.rs` calls `alpheus_launch::run` with the
+**`alpheus-launch`.** `crates/alpheus-launch/src/main.rs` calls `alpheus_launch::client::run::run` with the
 arguments, the socket path (`launcher_ipc::socket_path`) and the standard streams, and exits with
 its return code (see [`cli.md`](cli.md)).
 
