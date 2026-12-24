@@ -22,7 +22,7 @@ use crate::wayland::App;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_base::log::write as log;
 use alpheus_notify::notify::Center;
-use alpheus_session_bus::session_bus::mpris::Mpris;
+use alpheus_session_bus::follow::mpris::Mpris;
 use alpheus_sources::session::players::Players;
 use alpheus_status::media::MediaAction;
 use alpheus_surface::keys::Key;
@@ -55,7 +55,7 @@ impl App {
             bus.notifications().map(|n| {
                 let mut p = Panel::new(n.center(), players, room);
                 panel::scroll_into_view(&mut p, n.center(), players);
-                let rows = panel::rows(n.center(), players, &p, now, alpheus_session_bus::session_bus::notifications::minute_now());
+                let rows = panel::rows(n.center(), players, &p, now, alpheus_session_bus::notify::notifications::minute_now());
                 let card = panel::items(n.center(), players).first() == Some(&panel::Item::Card);
                 (p, rows, card)
             })
@@ -134,7 +134,7 @@ impl App {
                     let before = p.entries;
                     p.entries = n.center().history().count();
                     Some((
-                        panel::rows(n.center(), players, p, now, alpheus_session_bus::session_bus::notifications::minute_now()),
+                        panel::rows(n.center(), players, p, now, alpheus_session_bus::notify::notifications::minute_now()),
                         before,
                         p.entries,
                     ))

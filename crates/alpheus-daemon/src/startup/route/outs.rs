@@ -27,10 +27,10 @@ use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_notify::config_errors::Out as ConfigOut;
 use alpheus_notify::failed::{Notice, Out as FailedOut};
-use alpheus_session_bus::session_bus::bus::SessionBus;
-use alpheus_session_bus::session_bus::conn::BusOutput;
-use alpheus_session_bus::session_bus::hosting::BusUser;
-use alpheus_session_bus::session_bus::user_units::UserUnits;
+use alpheus_session_bus::conn::bus_output::BusOutput;
+use alpheus_session_bus::conn::bus_user::BusUser;
+use alpheus_session_bus::follow::user_units::UserUnits;
+use alpheus_session_bus::wire::session_bus::SessionBus;
 use alpheus_shield::auto::Order;
 use std::time::Instant;
 

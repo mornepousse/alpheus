@@ -68,11 +68,7 @@ fn signatures(m: &Message) -> Vec<String> {
 
 #[test]
 fn read_one_reads_one_setting_of_the_portal() {
-    use crate::wire::names::APPEARANCE_NAMESPACE;
-    use crate::wire::names::COLOR_SCHEME_KEY;
-    use crate::wire::names::PORTAL_NAME;
-    use crate::wire::names::PORTAL_PATH;
-    use crate::wire::names::SETTINGS_INTERFACE;
+    use crate::wire::names::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
     let m = message(&Call::ReadOne);
     assert_eq!(
         (m.destination().as_deref(), m.path().as_deref(), m.interface().as_deref(), m.member().as_deref()),
@@ -411,8 +407,7 @@ fn session_gives_up_when_the_variable_fails_and_no_runtime_socket_exists() {
 /// never starting anything, never `GetAll` (its `Environment` may hold secrets).
 #[test]
 fn the_user_manager_is_asked_for_its_count_and_subscribed_to() {
-    use crate::wire::names::SYSTEMD_MANAGER;
-    use crate::wire::names::SYSTEMD_PATH;
+    use crate::wire::names::{SYSTEMD_MANAGER, SYSTEMD_PATH};
     let get = message(&Call::Get { destination: ":1.30".into(), path: SYSTEMD_PATH.into(), property: Property::NFailedUnits });
     assert_eq!(
         (get.destination().as_deref(), get.path().as_deref(), get.interface().as_deref(), get.member().as_deref()),

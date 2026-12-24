@@ -10,10 +10,7 @@ use crate::wire::call::call_id::CallId;
 use crate::wire::call::method::Method;
 use crate::wire::call::property::Property;
 use crate::wire::messages::testing::FakeOutbox;
-use crate::wire::names::SYSTEMD_NAME;
-use crate::wire::names::SYSTEMD_OWNER_RULE;
-use crate::wire::names::SYSTEMD_PATH;
-use crate::wire::names::SYSTEMD_PROPERTIES_RULE;
+use crate::wire::names::{SYSTEMD_NAME, SYSTEMD_OWNER_RULE, SYSTEMD_PATH, SYSTEMD_PROPERTIES_RULE};
 use std::cell::RefCell;
 
 thread_local! {

@@ -1,5 +1,5 @@
 use super::*;
-use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
+use alpheus_session_bus::wire::messages::testing::FakeOutbox;
 
 #[test]
 fn the_rule_names_one_signal_of_the_portal_for_one_key() {

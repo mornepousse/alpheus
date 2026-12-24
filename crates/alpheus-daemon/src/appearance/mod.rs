@@ -27,21 +27,28 @@ use alpheus_base::state_file;
 use alpheus_common::theme::Mode;
 use alpheus_common::theme::mode_file::{MODE_DIR, MODE_FILE, mode_text};
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, effective_mode};
+use alpheus_session_bus::conn::bus_output::BusOutput;
+use alpheus_session_bus::conn::bus_user::BusUser;
+use alpheus_session_bus::conn::hosting::Host;
 #[cfg(test)]
-use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
-use alpheus_session_bus::session_bus::conn::BusOutput;
-use alpheus_session_bus::session_bus::hosting::{BusUser, Host};
+use alpheus_session_bus::follow::appearance::SETTING_RULE;
 use std::io;
 use std::path::Path;
 
 #[cfg(test)]
-use alpheus_session_bus::session_bus::appearance::Appearance;
+use alpheus_session_bus::codec::reply::Reply;
 #[cfg(test)]
-use alpheus_session_bus::session_bus::bus::{Call, CallError, CallId, Outbox};
+use alpheus_session_bus::follow::appearance::Appearance;
 #[cfg(test)]
-use alpheus_session_bus::session_bus::codec::Reply;
+use alpheus_session_bus::wire::call::Call;
 #[cfg(test)]
-use alpheus_session_bus::session_bus::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
+use alpheus_session_bus::wire::call::call_error::CallError;
+#[cfg(test)]
+use alpheus_session_bus::wire::call::call_id::CallId;
+#[cfg(test)]
+use alpheus_session_bus::wire::names::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE};
+#[cfg(test)]
+use alpheus_session_bus::wire::outbox::Outbox;
 
 /// The theme's state, one field of `App`: theme.toml as read, the portal's word, the config
 /// directory's watch and the mode file for the TUI. The roles stay a field of their own.

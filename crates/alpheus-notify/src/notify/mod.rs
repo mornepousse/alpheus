@@ -737,7 +737,7 @@ fn wire(effects: Vec<Effect>) -> Vec<Wire> {
     effects.into_iter().map(Wire::from).collect()
 }
 
-/// The centre is what the server on the bus is given to decide with (`session_bus::notifications`).
+/// The centre is what the server on the bus is given to decide with (`alpheus_session_bus::notify::notifications`).
 impl Centre for Center {
     type Effect = Effect;
 

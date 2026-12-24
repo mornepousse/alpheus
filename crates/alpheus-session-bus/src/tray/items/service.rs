@@ -1,7 +1,6 @@
 //! What an item registers under: its bus name and its object path, checked, and the match rules made of them.
 
-use crate::wire::names::DEFAULT_ITEM_PATH;
-use crate::wire::names::ITEM_INTERFACE;
+use crate::wire::names::{DEFAULT_ITEM_PATH, ITEM_INTERFACE};
 
 /// A D-Bus object path: "/" or "/a/b_c", nothing else (libdbus refuses to address anything else).
 pub(super) fn is_object_path(p: &str) -> bool {

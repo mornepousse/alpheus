@@ -1,8 +1,7 @@
 use crate::codec::reply::MAX_SERVICE;
 use crate::tray::items::changes::Changes;
 use crate::tray::watcher::*;
-use crate::wire::names::WATCHER_INTERFACE;
-use crate::wire::names::WATCHER_PATH;
+use crate::wire::names::{WATCHER_INTERFACE, WATCHER_PATH};
 use dbus::Message;
 use dbus::arg::Variant;
 use dbus::message::MessageType;

@@ -4,8 +4,8 @@
 use super::*;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
 use alpheus_notify::notify::Center;
-use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
-use alpheus_session_bus::session_bus::codec::Reply;
+use alpheus_session_bus::codec::reply::Reply;
+use alpheus_session_bus::wire::messages::testing::FakeOutbox;
 use alpheus_vocab::vocab::Urgency;
 
 fn note(summary: &str) -> Incoming {

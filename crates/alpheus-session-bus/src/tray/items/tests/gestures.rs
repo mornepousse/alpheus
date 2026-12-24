@@ -1,8 +1,7 @@
 use crate::codec::reply::Reply;
 use crate::tray::items::gestures::GestureOutcome;
 use crate::tray::prop::Prop;
-use crate::tray::tests::testing::Fake;
-use crate::tray::tests::testing::host;
+use crate::tray::tests::testing::{Fake, host};
 use crate::wire::call::Call;
 use crate::wire::call::call_error::CallError;
 use alpheus_sources::session::tray::gesture::Gesture;

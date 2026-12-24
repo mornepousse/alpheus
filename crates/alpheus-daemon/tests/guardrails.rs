@@ -47,9 +47,10 @@ use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
 use alpheus_launcher_kit::sources::{Entries, SourceEntry};
 use alpheus_launcher_kit::{history::History, scan::Catalog};
 use alpheus_popups::power::{Power, PowerAction, PowerEntry};
-use alpheus_session_bus::session_bus::appearance::SETTING_RULE;
-use alpheus_session_bus::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
-use alpheus_session_bus::session_bus::{
+use alpheus_session_bus::follow::appearance::SETTING_RULE;
+use alpheus_session_bus::wire::call::{Call, method::Method as TrayMethod};
+use alpheus_session_bus::wire::messages::{DBUS_NAME_FLAG_DO_NOT_QUEUE, NOTIFICATIONS_NAME_FLAGS, message};
+use alpheus_session_bus::wire::names::{
     APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, NOTIFICATIONS_NAME, PORTAL_NAME, PORTAL_PATH, SETTINGS_INTERFACE, SYSTEMD_MANAGER,
     SYSTEMD_NAME, SYSTEMD_PATH, WATCHER_NAME,
 };
@@ -1668,7 +1669,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     let get = message(&Call::Get {
         destination: ":1.9".into(),
         path: SYSTEMD_PATH.into(),
-        property: alpheus_session_bus::session_bus::bus::Property::NFailedUnits,
+        property: alpheus_session_bus::wire::call::property::Property::NFailedUnits,
     });
     assert_eq!(get.read2::<&str, &str>().unwrap(), (SYSTEMD_MANAGER, "NFailedUnits"), "one property");
     assert!(!get.get_auto_start(), "never starts the manager");

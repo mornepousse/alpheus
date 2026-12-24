@@ -12,10 +12,7 @@ use crate::wire::call::Call;
 use crate::wire::call::call_error::CallError;
 use crate::wire::call::call_id::CallId;
 use crate::wire::call::property::Property;
-use crate::wire::names::SYSTEMD_NAME;
-use crate::wire::names::SYSTEMD_OWNER_RULE;
-use crate::wire::names::SYSTEMD_PATH;
-use crate::wire::names::SYSTEMD_PROPERTIES_RULE;
+use crate::wire::names::{SYSTEMD_NAME, SYSTEMD_OWNER_RULE, SYSTEMD_PATH, SYSTEMD_PROPERTIES_RULE};
 use crate::wire::outbox::Outbox;
 use alpheus_base::log::write as log;
 

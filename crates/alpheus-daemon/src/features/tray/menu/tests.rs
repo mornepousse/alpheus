@@ -1,5 +1,5 @@
 use super::*;
-use alpheus_session_bus::session_bus::codec::MenuProps;
+use alpheus_session_bus::codec::menu::menu_props::MenuProps;
 
 fn node(id: i32, label: &str) -> MenuNode {
     MenuNode { id, props: MenuProps { label: Some(label.into()), ..MenuProps::default() }, children: Vec::new() }

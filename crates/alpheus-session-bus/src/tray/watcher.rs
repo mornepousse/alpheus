@@ -17,8 +17,7 @@
 use crate::codec::reply::MAX_SERVICE;
 use crate::tray::items::changes::Changes;
 use crate::wire::messages::refusal;
-use crate::wire::names::WATCHER_INTERFACE;
-use crate::wire::names::WATCHER_PATH;
+use crate::wire::names::{WATCHER_INTERFACE, WATCHER_PATH};
 use alpheus_sources_dbus::wire::names::PROPERTIES;
 use dbus::Message;
 use dbus::arg::{IterAppend, Variant};

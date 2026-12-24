@@ -14,10 +14,8 @@
 //! "The bubbles move to the focused output only when the stack changes", "A bubble's timeout starts
 //! when it first shows").
 
-use crate::features::notify::BubbleCtx;
-use crate::features::notify::NoticeOwner;
-use crate::features::notify::Notifications;
 use crate::features::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
+use crate::features::notify::{BubbleCtx, NoticeOwner, Notifications};
 use crate::wayland::{App, pick_buffer};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::feed::Feed;
@@ -308,7 +306,7 @@ impl App {
 fn stack_of(server: Option<&Notifications>, width: u16) -> Vec<BubbleBox> {
     server
         .filter(|n| n.held())
-        .map(|n| bubbles::stack(&n.center().bubbles(), width, alpheus_session_bus::session_bus::notifications::minute_now()))
+        .map(|n| bubbles::stack(&n.center().bubbles(), width, alpheus_session_bus::notify::notifications::minute_now()))
         .unwrap_or_default()
 }
 
@@ -524,8 +522,8 @@ mod tests {
     }
 
     fn served(held: bool) -> Notifications {
-        use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
-        use alpheus_session_bus::session_bus::codec::Reply;
+        use alpheus_session_bus::codec::reply::Reply;
+        use alpheus_session_bus::wire::messages::testing::FakeOutbox;
         use alpheus_vocab::vocab::{Incoming, Urgency};
         let mut out = FakeOutbox::default();
         let mut n = Notifications::start(&mut out, alpheus_notify::notify::Center::new(&Default::default(), false));
@@ -547,7 +545,7 @@ mod tests {
             tag: None,
         };
         n.act(|c| {
-            c.notify(note, Instant::now(), alpheus_session_bus::session_bus::notifications::minute_now());
+            c.notify(note, Instant::now(), alpheus_session_bus::notify::notifications::minute_now());
             c.take_effects()
         });
         n

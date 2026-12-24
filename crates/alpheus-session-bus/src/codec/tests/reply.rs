@@ -13,9 +13,7 @@ use crate::tray::prop_value::PropValue;
 use crate::wire::call::Call;
 use crate::wire::call::call_error::CallError;
 use crate::wire::call::property::Property;
-use crate::wire::names::DEFAULT_ITEM_PATH;
-use crate::wire::names::NOTIFICATIONS_NAME;
-use crate::wire::names::WATCHER_NAME;
+use crate::wire::names::{DEFAULT_ITEM_PATH, NOTIFICATIONS_NAME, WATCHER_NAME};
 use crate::wire::names::{
     ITEM_INTERFACE, MAX_MENU_DEPTH, MAX_MENU_ENTRIES, MENU_INTERFACE, MPRIS_PATH, MPRIS_PLAYER_INTERFACE, NOTIFICATIONS_INTERFACE,
     NOTIFICATIONS_PATH, PROPERTIES_INTERFACE, WATCHER_INTERFACE,
@@ -162,10 +160,7 @@ fn read_one_decodes_the_color_scheme_plain_or_nested() {
 
 #[test]
 fn setting_changed_is_read_for_color_scheme_only() {
-    use crate::wire::names::APPEARANCE_NAMESPACE;
-    use crate::wire::names::COLOR_SCHEME_KEY;
-    use crate::wire::names::PORTAL_PATH;
-    use crate::wire::names::SETTINGS_INTERFACE;
+    use crate::wire::names::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_PATH, SETTINGS_INTERFACE};
     let changed = |path: &str, ns: &str, key: &str, f: &dyn Fn(&mut IterAppend<'_>)| {
         signal_from(":1.4", path, SETTINGS_INTERFACE, "SettingChanged", |i| {
             i.append(ns);
@@ -191,10 +186,7 @@ fn setting_changed_is_read_for_color_scheme_only() {
 
 #[test]
 fn a_unicast_setting_changed_is_never_the_portals() {
-    use crate::wire::names::APPEARANCE_NAMESPACE;
-    use crate::wire::names::COLOR_SCHEME_KEY;
-    use crate::wire::names::PORTAL_PATH;
-    use crate::wire::names::SETTINGS_INTERFACE;
+    use crate::wire::names::{APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, PORTAL_PATH, SETTINGS_INTERFACE};
     let mut m = Message::new_signal(PORTAL_PATH, SETTINGS_INTERFACE, "SettingChanged").unwrap();
     m.set_sender(Some(":1.4".into()));
     let mut m = m.append3(APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY, Variant(2u32));
@@ -1194,9 +1186,7 @@ fn the_failed_count_is_one_u32_in_a_variant() {
 
 #[test]
 fn the_managers_properties_changed_is_the_units_signal_and_nothing_else() {
-    use crate::wire::names::PROPERTIES_INTERFACE;
-    use crate::wire::names::SYSTEMD_MANAGER;
-    use crate::wire::names::SYSTEMD_PATH;
+    use crate::wire::names::{PROPERTIES_INTERFACE, SYSTEMD_MANAGER, SYSTEMD_PATH};
     // Never decoded beyond the interface name: the dict may carry the Environment.
     let changed = |path: &str, interface: &str| {
         signal_from(":1.30", path, PROPERTIES_INTERFACE, "PropertiesChanged", |i| {

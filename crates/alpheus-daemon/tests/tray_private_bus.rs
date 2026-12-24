@@ -4,8 +4,15 @@
 
 mod common;
 
-use alpheus_session_bus::session_bus::Prop;
-use alpheus_session_bus::session_bus::bus::{Call, CallError, CallId, Incoming, Outbox, Property, SessionBus, TIMEOUT, session_address};
+use alpheus_session_bus::tray::prop::Prop;
+use alpheus_session_bus::wire::address::session_address;
+use alpheus_session_bus::wire::call::Call;
+use alpheus_session_bus::wire::call::call_error::CallError;
+use alpheus_session_bus::wire::call::call_id::CallId;
+use alpheus_session_bus::wire::call::property::Property;
+use alpheus_session_bus::wire::incoming::Incoming;
+use alpheus_session_bus::wire::outbox::Outbox;
+use alpheus_session_bus::wire::session_bus::{SessionBus, TIMEOUT};
 use common::{Peer, PrivateBus};
 use dbus::arg::Variant;
 use std::ffi::OsString;
@@ -220,7 +227,7 @@ fn the_xdg_runtime_bus_socket_is_found() {
 
 // ---- The fakes themselves, driven by a plain Peer ----
 
-use alpheus_session_bus::session_bus::{DEFAULT_ITEM_PATH, ITEM_INTERFACE, MENU_INTERFACE, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
+use alpheus_session_bus::wire::names::{DEFAULT_ITEM_PATH, ITEM_INTERFACE, MENU_INTERFACE, WATCHER_INTERFACE, WATCHER_NAME, WATCHER_PATH};
 use common::sni::{FakeItem, FakeMenu, FakeWatcher, Registration, Spec, Value};
 use dbus::Message;
 
@@ -683,9 +690,10 @@ fn an_icon_pixmap_value_is_available_though_never_read() {
 
 // ---- The watcher and the router ----
 
-use alpheus_session_bus::session_bus::conn::{BusOutput, SessionConn};
-use alpheus_session_bus::session_bus::host::Item;
-use alpheus_session_bus::session_bus::router::Role;
+use alpheus_session_bus::conn::bus_output::BusOutput;
+use alpheus_session_bus::conn::session_conn::SessionConn;
+use alpheus_session_bus::tray::items::Item;
+use alpheus_session_bus::tray::role::Role;
 use std::collections::HashSet;
 use std::os::fd::AsRawFd;
 use std::sync::atomic::{AtomicBool, Ordering};

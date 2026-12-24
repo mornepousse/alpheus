@@ -4,7 +4,7 @@
 //! at 256 characters, at most 8 artists.
 //!
 //! Never:
-//! - name D-Bus: `session_bus/codec/mod.rs` turns what a player sends into `alpheus-sources`'s `Value`;
+//! - name D-Bus: `alpheus-session-bus`'s `codec/values.rs` turns what a player sends into `alpheus-sources`'s `Value`;
 //! - read the clock: the caller passes `now` as an `Instant`, so a test can choose any time;
 //! - start a thread or a process, or write anything: the module never writes a player's volume,
 //!   never seeks, and never raises or launches a player.
