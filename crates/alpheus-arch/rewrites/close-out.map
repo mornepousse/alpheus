@@ -47,7 +47,7 @@ super::columns => alpheus_paint::overlay::columns
 alpheus_bar::run::Spawner => alpheus_common::scope::Spawner
 [crates/alpheus-daemon/tests/tray_private_bus.rs]
 alpheus_session_bus::session_bus::Gesture => alpheus_sources::tray::Gesture
-[crates/alpheus-daemon/src/features/tray/hover/mod.rs crates/alpheus-daemon/src/startup/bus/tests.rs]
+[crates/alpheus-daemon/src/features/tray/hover/mod.rs crates/alpheus-daemon/src/features/tray/hover/tests.rs crates/alpheus-daemon/src/startup/bus/tests.rs]
 alpheus_session_bus::session_bus::ItemKey => alpheus_sources::tray::ItemKey
 [crates/alpheus-daemon/src/startup/tests.rs]
 alpheus_bar::modules::Needs => alpheus_config::config::Needs

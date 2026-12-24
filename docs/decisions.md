@@ -2347,7 +2347,7 @@ tooltip may show them whole, cleaned and capped like any application text. A too
 taken when it shows and never refreshed while shown, and it is never logged. One top-level key,
 `tooltips`, turns every tooltip off, the tray's included; `[tray] tooltips = false` still does.
 
-Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guardrails.rs`), `the_network_tooltip_says_link_vpns_and_limits` (`input/tests/tooltips.rs`), `a_hostile_title_is_drawn_clean_and_capped`, `nothing_left_to_read_shows_no_tooltip` (`crates/alpheus-daemon/src/features/tray/hover/mod.rs`), `tray::no_hover_timer_where_none_may_arm` (`tests/headless_session/tray.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (decision 7)
+Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guardrails.rs`), `the_network_tooltip_says_link_vpns_and_limits` (`input/tests/tooltips.rs`), `a_hostile_title_is_drawn_clean_and_capped`, `nothing_left_to_read_shows_no_tooltip` (`crates/alpheus-daemon/src/features/tray/hover/tests.rs`), `tray::no_hover_timer_where_none_may_arm` (`tests/headless_session/tray.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (decision 7)
 
 ### Child tools run on the control center's own TTY; `terminal_hold` stays for the Tools menu's diagnostics
 

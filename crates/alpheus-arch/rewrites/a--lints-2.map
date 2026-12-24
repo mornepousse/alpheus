@@ -82,7 +82,7 @@ text.push_str(&format!("[[tools.entry]]\nname=\"e{i}\"\nrun=[\"x\"]\n{cat}") => 
 };letfiles=Counted{real:&real,reads:Default::default()};letb=load_binds(Some(& => };letfiles=Counted{real:&real,reads:RefCell::default()};letb=load_binds(Some(&
 );letfiles=Counted{real:&real,reads:Default::default()};letb=load_binds(Some(& => );letfiles=Counted{real:&real,reads:RefCell::default()};letb=load_binds(Some(&
 real:&real,reads:Default::default()};letn => real:&real,reads:RefCell::default()};letn
-[crates/alpheus-daemon/src/features/tray/hover/mod.rs]
+[crates/alpheus-daemon/src/features/tray/hover/mod.rs crates/alpheus-daemon/src/features/tray/hover/tests.rs]
 at(3 => Some(at(3)
 [crates/alpheus-daemon/src/features/wallpaper/tests.rs]
  => usestd::os::unix::ffi::OsStrExt;
