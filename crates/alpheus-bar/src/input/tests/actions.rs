@@ -203,7 +203,7 @@ fn a_bar_click_with_default_open_tab_opens_the_managed_window() {
     assert!(b.config.actions.open_tab.is_empty());
     assert_eq!(action(&b, "eDP-1", &v, Button::Left), center("sound"));
     assert_eq!(command(&b, "eDP-1", &v, Button::Left), None, "no command to run");
-    let mut set = b.clone();
+    let mut set = b;
     set.config.actions.open_tab = vec!["my-panel".into(), "{tab}".into()];
     assert_eq!(action(&set, "eDP-1", &v, Button::Left), act(&["my-panel", "sound"]), "a set open_tab runs as given");
 }

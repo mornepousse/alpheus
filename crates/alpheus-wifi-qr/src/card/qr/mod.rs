@@ -52,7 +52,7 @@ impl Qr {
             Read::Code { profile, payload, secret } => match code::encode(&payload) {
                 Some(picture) => {
                     qr.picture = Some(picture);
-                    qr.pairs.push(("Network", profile.ssid.clone()));
+                    qr.pairs.push(("Network", profile.ssid));
                     match secret.as_ref().and_then(|s| std::str::from_utf8(s.bytes()).ok()) {
                         Some(password) => qr.pairs.push(("Password", password.to_string())),
                         None => qr.message = OPEN,

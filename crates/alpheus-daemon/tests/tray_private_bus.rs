@@ -1212,8 +1212,7 @@ fn a_watcher_naming_us_in_its_list_or_signal_is_never_treated_as_an_item() {
     // and its own (failing) Gets remove it again before `items().len()` or `ready()` would ever
     // see it. `ever_saw_owner` catches it regardless of timing (see its doc comment on `Pump`).
     assert!(!pump.ever_saw_owner(&own), "never an item under our own unique name, not even transiently, from the list");
-    let own_signal =
-        Message::new_signal(WATCHER_PATH, WATCHER_INTERFACE, "StatusNotifierItemRegistered").unwrap().append1(own_entry.clone());
+    let own_signal = Message::new_signal(WATCHER_PATH, WATCHER_INTERFACE, "StatusNotifierItemRegistered").unwrap().append1(own_entry);
     second.channel.send(own_signal).unwrap();
     second.channel.flush();
     thread::sleep(Duration::from_millis(200));

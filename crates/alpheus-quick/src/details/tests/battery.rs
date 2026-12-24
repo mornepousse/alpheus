@@ -175,7 +175,7 @@ fn the_button_needs_the_key_the_limit_and_the_mains_or_the_one_shot() {
     assert_eq!(button(&detail_live(&on, Some(false), &p, &c)), None, "key false");
     let off_mains = on_battery(on.clone());
     assert_eq!(button(&detail_live(&off_mains, Some(true), &p, &c)), None, "on battery");
-    let unknown = PowerState { on_mains: None, ..on.clone() };
+    let unknown = PowerState { on_mains: None, ..on };
     assert_eq!(button(&detail_live(&unknown, Some(true), &p, &c)), None, "no line power device");
     let no_limit = laptop(Some(limit(false, Some(80), false)));
     assert_eq!(button(&detail_live(&no_limit, Some(true), &p, &c)), None, "limit off, no one-shot");
@@ -298,7 +298,7 @@ fn battery_body_follows_the_reading() {
     assert_eq!((i.limit, i.health, i.cycles, i.on_mains), (Some((75, 80)), Some(87), Some(277), Some(true)));
     assert!(i.can_one_shot && !i.one_shot);
     assert!(!info(battery_body(Some(&on_mains), None)).can_one_shot, "the key is not true");
-    let off_mains = PowerState { on_mains: Some(false), ..on_mains.clone() };
+    let off_mains = PowerState { on_mains: Some(false), ..on_mains };
     assert!(!info(battery_body(Some(&off_mains), Some(true))).can_one_shot, "off mains");
     let one_shot = laptop(Some(limit(false, Some(80), true)));
     let i = info(battery_body(Some(&one_shot), Some(true)));

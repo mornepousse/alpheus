@@ -140,7 +140,7 @@ mod rows {
         let all = items(&with_entries(true), &none);
         let fixed: Vec<Item> = PowerAction::ALL.iter().map(|p| Item::Button(Command::Power(*p))).collect();
         let tail = [row(0, "Example Backup"), row(1, "Example Wipe")];
-        assert_eq!(all, [fixed.clone(), tail.to_vec()].concat(), "file order, after the fixed buttons");
+        assert_eq!(all, [fixed, tail.to_vec()].concat(), "file order, after the fixed buttons");
         // `builtins = false` hides the menu's four rows.
         let own = items(&with_entries(false), &none);
         assert_eq!(own, tail.to_vec());

@@ -61,7 +61,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
         std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
     }
-    let dirs = [bin.clone()];
+    let dirs = [bin];
     let mut quick = QuickConfig::default();
     quick.keep_awake.toggle = vec!["keepawake".into(), "--flip".into()];
     quick.night_light.toggle = vec!["nightlight".into()];

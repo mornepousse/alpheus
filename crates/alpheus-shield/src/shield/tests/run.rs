@@ -82,7 +82,7 @@ fn the_worker_delivers_once_and_ends() {
     let fake = Arc::new(FakeExecutor::new());
     fake.capture_ok("fake-shield on", exited(0, ""));
     let (tx, rx) = mpsc::channel();
-    let handle = spawn_job(fake.clone(), Job::Switch(true), 9, argv(&["fake-shield", "on"]), move |m| tx.send(m).unwrap()).unwrap();
+    let handle = spawn_job(fake, Job::Switch(true), 9, argv(&["fake-shield", "on"]), move |m| tx.send(m).unwrap()).unwrap();
     assert_eq!(handle.thread().name(), Some("alpheus-shield"));
     handle.join().expect("the worker ends");
     let m = rx.try_recv().expect("one mail");

@@ -652,7 +652,7 @@ impl Served {
                 let menu = menu.unwrap();
                 let (parent, depth, names): (i32, i32, Vec<String>) = call.read3().ok()?;
                 let empty = menu.lazy && !self.built;
-                let children: Vec<Entry> = if empty { vec![] } else { menu.root.clone() };
+                let children: Vec<Entry> = if empty { vec![] } else { menu.root };
                 let root_props = vec![("children-display".to_string(), s("submenu"))];
                 let (props, kids) = if parent == 0 {
                     (root_props, children)

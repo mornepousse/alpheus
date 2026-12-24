@@ -120,7 +120,7 @@ fn has_file(l: &Launcher) -> bool {
 #[test]
 fn files_join_the_all_list_by_name_prefix_only() {
     let files = vec![file("/home/user/Documents/report.pdf", false), file("/home/user/oldfish.txt", false)];
-    let mut l = all_with_files(LauncherConfig::default(), files.clone());
+    let mut l = all_with_files(LauncherConfig::default(), files);
     assert!(!has_file(&l), "an empty query");
     typed(&mut l, "re");
     assert_eq!(paths(&l), ["/home/user/Documents/report.pdf"]);

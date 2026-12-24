@@ -44,7 +44,7 @@ fn exact_commands() {
     f.ok("bluetoothctl show", SHOW);
     f.ok("bluetoothctl devices Connected", DEVICES);
     f.ok("bluetoothctl power on", "Changing power on succeeded\n");
-    let b = BluetoothCtl::new(f.clone());
+    let b = BluetoothCtl::new(f);
     assert_eq!(b.status().unwrap().connected.len(), 1);
     b.set_power(true).unwrap();
 }

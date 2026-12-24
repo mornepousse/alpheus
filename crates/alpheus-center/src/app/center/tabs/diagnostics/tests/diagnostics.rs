@@ -377,7 +377,7 @@ fn the_compositor_socket_is_never_written() {
     });
     let exec = Arc::new(FakeExecutor::new());
     let backends = Backends::system_isolated(exec, dir.join("none"));
-    let sock_var = sock.clone();
+    let sock_var = sock;
     let var = move |k: &str| -> Option<OsString> { (k == "SWAYSOCK").then(|| sock_var.clone().into_os_string()) };
     let h = health(&backends, &var);
     assert_eq!(h.compositor, Some(CompositorHealth { name: "Sway", var: "SWAYSOCK", answers: true }));

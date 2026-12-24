@@ -947,7 +947,7 @@ fn the_quick_module_draws_its_glyph_only() {
         assert_eq!(plain(&a), plain(&b));
     }
     assert_eq!(ModuleId::Quick.spec().hue, None);
-    let mut off = with.clone();
+    let mut off = with;
     off.config.quick.glyph = String::new();
     assert_eq!(off.grid("HDMI-A-1", 100), without.grid("HDMI-A-1", 100), "an empty glyph: no cell, no gap");
 }

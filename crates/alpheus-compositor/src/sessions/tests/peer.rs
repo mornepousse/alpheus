@@ -56,7 +56,7 @@ fn a_wedged_compositor_never_blocks_the_caller() {
     let path = dir.join("wedged.sock");
     let _listener = wedged_listener(&path);
     let (tx, rx) = std::sync::mpsc::channel();
-    let probe = path.clone();
+    let probe = path;
     // On its own thread so that a blocking connect fails this test instead of hanging it.
     std::thread::spawn(move || {
         let _ = tx.send(peer_pid(&probe));

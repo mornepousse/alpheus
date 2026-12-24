@@ -50,7 +50,7 @@ fn exact_commands() {
     f.ok("nmcli -t radio wifi", "enabled\n");
     f.ok("nmcli -t -f NAME,TYPE,DEVICE connection show --active", ACTIVE);
     f.ok("nmcli radio wifi off", "");
-    let n = NmCli::new(f.clone());
+    let n = NmCli::new(f);
     let st = n.status().unwrap();
     assert!(st.wifi_enabled);
     assert_eq!(st.active.len(), 4);

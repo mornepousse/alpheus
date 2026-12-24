@@ -234,7 +234,7 @@ fn the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer() {
     let ctx = context(&bar, &launcher, true, join_answers(false, false, false));
     let catalog = Catalog::build(&launcher.tools, &ctx, &mut |_| {});
     // Reversed, so that the user's entry comes before the built-ins: it must be skipped, not end the walk.
-    let mut entries = catalog.entries.clone();
+    let mut entries = catalog.entries;
     entries.reverse();
     assert!(matches!(entries[0].kind, EntryKind::User(_)), "the user's entry is first");
     let position = |id: &str| {

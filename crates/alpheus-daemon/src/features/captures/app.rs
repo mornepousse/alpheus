@@ -601,7 +601,7 @@ impl App {
             ToolEnd::Failed => log("capture: tool failed"),
         }
         match self.capture.flow.tool_ended(run.generation, end) {
-            Step::CopyAnnotated => self.capture_deliver(Work::Annotated(run.files.output.clone())),
+            Step::CopyAnnotated => self.capture_deliver(Work::Annotated(run.files.output)),
             step => {
                 // Whatever is left of the run (an image nobody will copy) goes.
                 run.files.remove();

@@ -106,7 +106,7 @@ pub(crate) fn host(fakes: &[Fake]) -> (Host, FakeOutbox) {
     }
     // Our own unique name (never one of the fakes: they are registered as
     // ":1.100", ":1.101"…), as `Host::new` needs it.
-    let mut host = Host::new(root.clone(), ":1.0".into());
+    let mut host = Host::new(root, ":1.0".into());
     let mut out = FakeOutbox::default();
     for i in 0..fakes.len() {
         host.register("/StatusNotifierItem", &format!(":1.{}", 100 + i), &mut out);

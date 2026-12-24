@@ -874,7 +874,7 @@ fn the_detail_rechecks_once_in_portal_or_limited() {
         let a = w.open_detail();
         (w, a)
     };
-    assert_eq!(opened(true, true).1, QuickAction::RunEach(vec![rescan.clone(), check.clone()]));
+    assert_eq!(opened(true, true).1, QuickAction::RunEach(vec![rescan, check.clone()]));
     assert_eq!(opened(false, true).1, QuickAction::RunEach(vec![check]), "the radio off: the check alone");
     assert_eq!(opened(true, false).1, run(&["nmcli", "device", "wifi", "rescan"], "wifi rescan"), "today's rescan");
     assert_eq!(opened(false, false).1, QuickAction::Redraw, "today's repaint");
@@ -996,6 +996,6 @@ fn debug_never_shows_a_byte_and_a_test_copy_holds_the_same_bytes() {
     let field = Field { ap: ap("Bureau-Test", 70, Security::Open), secret, overflow: false, missing: None };
     let shown = format!("{field:?}");
     assert!(!shown.contains("fake-pass") && shown.contains("secret: \"…\""), "a fixed word, no byte: {shown}");
-    let copy = field.clone();
+    let copy = field;
     assert_eq!(copy.secret.bytes(), b"fake-pass");
 }

@@ -217,7 +217,7 @@ fn the_tab_is_available_under_sway() {
     assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays, Domain::NightAuto])]);
     let mut b = Backends::system_isolated(Arc::new(FakeExecutor::new()), dir.to_path_buf());
     let fake = Arc::new(FakeDisplays::default());
-    b.displays = fake.clone();
+    b.displays = fake;
     a.on_update(fetch(&b, Domain::Displays), Instant::now());
     assert_eq!(a.items().len(), 4, "the profile bar and three outputs: {:?}", a.items());
     a.toggle_output("HDMI-A-1", Instant::now());

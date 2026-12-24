@@ -203,7 +203,7 @@ fn a_viewport_sized_lock_surface_is_accepted() {
             }
         }
     }
-    let socket = external.clone().unwrap_or_else(|| {
+    let socket = external.unwrap_or_else(|| {
         let sway = sway.as_ref().unwrap();
         sway.runtime.join(&sway.wayland)
     });
@@ -234,7 +234,7 @@ fn a_viewport_sized_lock_surface_is_accepted() {
     let output = probe.outputs.outputs().next().expect("sway has an output");
     let surface = probe.compositor.create_surface(&qh);
     let lock_surface = lock.create_lock_surface(surface, &output, &qh);
-    probe.keep.push(Box::new(lock_surface.clone()));
+    probe.keep.push(Box::new(lock_surface));
 
     assert!(pump(&mut queue, &mut probe, |p| p.locked || p.finished), "sway never answered the lock");
     assert!(!probe.finished, "sway refused the lock");

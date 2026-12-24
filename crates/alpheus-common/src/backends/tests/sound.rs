@@ -62,7 +62,7 @@ fn exact_commands() {
     f.ok("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 0.65", "");
     f.ok("wpctl set-volume -l 1.0 64 1.00", "");
     f.ok("wpctl set-default 116", "");
-    let s = WpctlSound::new(f.clone());
+    let s = WpctlSound::new(f);
     assert_eq!(s.volume().unwrap().percent, 62);
     s.set_volume(NodeRef::DefaultSink, 65).unwrap();
     s.set_volume(NodeRef::Id(64), 150).unwrap(); // clamped to 100%

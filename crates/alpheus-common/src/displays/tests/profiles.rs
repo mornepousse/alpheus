@@ -341,7 +341,7 @@ fn a_reference_to_a_twin_needs_a_single_hinted_screen() {
     let mut tv = screen("Acme TV", None, 0);
     tv.placement = Placement::Relative { relation: Relation::RightOf, reference: twin.into(), align: Align::Start };
     // Both twins are in the profile: the reference cannot say which.
-    let both = profile("Both", vec![screen(twin, Some("DP-1"), 0), screen(twin, Some("DP-2"), 1920), tv.clone()]);
+    let both = profile("Both", vec![screen(twin, Some("DP-1"), 0), screen(twin, Some("DP-2"), 1920), tv]);
     assert_eq!(plan_profile(&both, &outs).unwrap_err(), "two screens look the same");
     // Absolute twins still get distinct ids and their own places.
     let abs = profile("Abs", vec![screen(twin, Some("DP-1"), 0), screen(twin, Some("DP-2"), 1920), screen("Acme TV", None, 3840)]);

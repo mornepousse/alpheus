@@ -135,7 +135,7 @@ fn the_real_subnet_reads_the_route_file_and_a_missing_one_is_none() {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("route");
     std::fs::write(&file, ROUTE).unwrap();
-    assert_eq!(ProcSubnet::at(file.clone()).default_v4(), Some("192.168.0.0/24".to_string()));
+    assert_eq!(ProcSubnet::at(file).default_v4(), Some("192.168.0.0/24".to_string()));
     assert_eq!(ProcSubnet::at(dir.join("absent")).default_v4(), None);
     let _ = std::fs::remove_dir_all(&dir);
 }

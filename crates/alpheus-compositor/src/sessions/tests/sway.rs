@@ -276,7 +276,7 @@ fn an_input_event_updates_the_layout_without_reading_the_tree() {
     f.push(&input_event("French"));
     let next = r.states.recv_timeout(DELAY).unwrap();
     assert_eq!(next.layout.as_deref(), Some("French"));
-    assert_eq!(CompositorState { layout: first.layout.clone(), ..next.clone() }, first, "only the layout changed");
+    assert_eq!(CompositorState { layout: first.layout.clone(), ..next }, first, "only the layout changed");
     std::thread::sleep(QUIET);
     assert_eq!(reads(&f, 3), before, "no read after an input event");
     f.push(&input_event("French"));

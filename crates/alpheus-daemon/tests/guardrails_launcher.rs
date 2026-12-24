@@ -640,7 +640,7 @@ fn the_query_history_logs_a_fixed_word() {
     let run = production_code_without_comments(&file("alpheus-launcher/run/perform.rs"));
     let outcome = production_code_without_comments(&file("features/launcher/surface/outcome.rs"));
     let paths = [
-        ("queries.rs", q.clone()),
+        ("queries.rs", q),
         ("run.rs record_query", function_body(&run, "fn record_query(").to_string()),
         ("outcome.rs recall", function_body(&outcome, "fn recall(").to_string()),
         ("outcome.rs forget_query", function_body(&outcome, "fn forget_query(").to_string()),

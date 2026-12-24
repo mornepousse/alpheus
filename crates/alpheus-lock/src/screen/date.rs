@@ -112,7 +112,7 @@ mod tests {
         let mut missing = d.clone();
         missing[3] = None;
         assert_eq!(line(&DAY, &choose("fr_FR.UTF-8", "UTF-8", missing, m.clone())), "Friday 9 October");
-        let mut odd = m.clone();
+        let mut odd = m;
         odd[9] = Some("oct\u{7}obre".into());
         assert_eq!(line(&DAY, &choose("fr_FR.UTF-8", "UTF-8", d, odd)), "Friday 9 October");
     }

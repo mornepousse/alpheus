@@ -263,7 +263,7 @@ fn an_item_added_and_removed_in_one_batch_is_neither_listed_nor_announced() {
     let mut w = Watcher::new();
     w.set_serving(true);
     let gone = ":1.9/StatusNotifierItem".to_string();
-    let both = Changes { redraw: false, registered: vec![gone.clone()], unregistered: vec![gone.clone()] };
+    let both = Changes { redraw: false, registered: vec![gone.clone()], unregistered: vec![gone] };
     assert!(w.publish(&both, &[]).is_empty(), "no Registered for an item that is already gone");
     assert!(get(&mut w, "RegisteredStatusNotifierItems").read1::<Variant<Vec<String>>>().unwrap().0.is_empty());
 }

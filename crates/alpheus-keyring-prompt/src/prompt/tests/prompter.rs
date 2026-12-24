@@ -176,8 +176,8 @@ fn same_caller_begin_twice_fails() {
     let (b, _) = Client::begin(&mut p, "B");
     let outs = p.step(In::Begin(b.caller.clone()), None);
     assert_eq!(tags(&outs), ["Error(org.freedesktop.DBus.Error.Failed) :1.B"]);
-    p.step(In::Stop(a.caller.clone()), None);
-    let outs = p.step(In::Stop(b.caller.clone()), None);
+    p.step(In::Stop(a.caller), None);
+    let outs = p.step(In::Stop(b.caller), None);
     assert_eq!(tags(&outs), ["Done :1.B", "Idle"]);
 }
 
@@ -203,12 +203,7 @@ fn a_bad_exchange_is_invalid_args_and_shows_nothing() {
     let mut p = Prompter::new();
     let (a, _) = Client::begin(&mut p, "A");
     let outs = p.step(
-        In::Perform {
-            caller: a.caller.clone(),
-            kind: Kind::Password,
-            changed: Vec::new(),
-            exchange: "[sx-aes-1]\npublic=AQ==\n".to_owned(),
-        },
+        In::Perform { caller: a.caller, kind: Kind::Password, changed: Vec::new(), exchange: "[sx-aes-1]\npublic=AQ==\n".to_owned() },
         None,
     );
     assert_eq!(tags(&outs), ["Error(org.freedesktop.DBus.Error.InvalidArgs) :1.A"]);
@@ -232,8 +227,8 @@ fn queued_vanishes_is_dropped() {
     let mut p = Prompter::new();
     let (a, _) = Client::begin(&mut p, "A");
     let (b, _) = Client::begin(&mut p, "B");
-    assert!(p.step(In::Vanished(b.caller.name.clone()), None).is_empty());
-    let outs = p.step(In::Stop(a.caller.clone()), None);
+    assert!(p.step(In::Vanished(b.caller.name), None).is_empty());
+    let outs = p.step(In::Stop(a.caller), None);
     assert_eq!(tags(&outs), ["Done :1.A", "Idle"]);
 }
 
@@ -244,7 +239,7 @@ fn a_vanished_name_takes_all_its_callbacks() {
     let (a, _) = Client::begin(&mut p, "A");
     let second = Caller { name: a.caller.name.clone(), path: "/org/gnome/keyring/Prompt/A2".into() };
     assert!(p.step(In::Begin(second), None).is_empty());
-    let outs = p.step(In::Vanished(a.caller.name.clone()), None);
+    let outs = p.step(In::Vanished(a.caller.name), None);
     assert_eq!(tags(&outs), ["Idle"]);
 }
 

@@ -23,7 +23,7 @@ fn exact_commands() {
     let f = Arc::new(FakeExecutor::new());
     f.ok("brightnessctl -m --class=backlight info", "intel_backlight,backlight,3879,20%,19393\n");
     f.ok("brightnessctl --class=backlight set 35%", "");
-    let b = BrightnessCtl::new(f.clone());
+    let b = BrightnessCtl::new(f);
     assert_eq!(b.get().unwrap(), 20);
     b.set(35).unwrap();
 }

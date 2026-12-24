@@ -88,7 +88,7 @@ fn the_cap_is_exactly_120_000_mhz() {
     assert_eq!(over_cap(&h), Some(0));
     assert_eq!(
         over_cap(&{
-            let mut x = h.clone();
+            let mut x = h;
             x.current = Some(0);
             x
         }),

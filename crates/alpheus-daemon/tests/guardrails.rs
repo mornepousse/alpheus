@@ -4718,7 +4718,7 @@ builtins = false
         std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
     }
-    let path_dirs = [bin.clone()];
+    let path_dirs = [bin];
     let configured = |argv: &[String]| -> Option<&'static str> {
         let a: Vec<&str> = argv.iter().map(String::as_str).collect();
         match a.as_slice() {

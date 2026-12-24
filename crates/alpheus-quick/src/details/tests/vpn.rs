@@ -149,8 +149,8 @@ fn space_takes_the_active_profile_down_else_brings_the_last_used_one_up() {
     // The first active in the detail's order (active, then by name): VPN-Test-1 before WG-Test.
     assert_eq!(three(&[(3, ACTIVATED), (1, ACTIVATING)]).toggle(t), run(&["nmcli", "connection", "down", "uuid", &uuid(1)], "vpn down"));
     // Ties and none: the first in the detail's order.
-    let tie = vpn(vec![profile(2, "b", VpnKind::Plugin, 0, false), profile(1, "a", VpnKind::Plugin, 0, false)], &[]);
-    assert_eq!(tie.clone().toggle(t), run(&["nmcli", "connection", "up", "uuid", &uuid(1)], "vpn up"));
+    let mut tie = vpn(vec![profile(2, "b", VpnKind::Plugin, 0, false), profile(1, "a", VpnKind::Plugin, 0, false)], &[]);
+    assert_eq!(tie.toggle(t), run(&["nmcli", "connection", "up", "uuid", &uuid(1)], "vpn up"));
     // During an attempt: nothing.
     let mut v = three(&[]);
     v.toggle(t);
@@ -383,7 +383,7 @@ fn the_detail_lines_are_the_header_the_profiles_and_more() {
     // Selection by identity.
     let listed = v.listed();
     assert!(v.is_selected(VpnProfile(0), &listed) && !v.is_selected(VpnProfile(1), &listed) && !v.is_selected(VpnMore, &listed));
-    let mut m = v.clone();
+    let mut m = v;
     m.pick = Pick::More;
     assert!(m.is_selected(VpnMore, &listed) && !m.is_selected(VpnProfile(0), &listed));
 }

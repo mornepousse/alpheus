@@ -89,7 +89,7 @@ fn every_request_in_every_state() {
         (Request::Close, Some(Clipboard), Action::Close(R::Close), done()),
         (Request::Calc, Some(Clipboard), Action::Close(R::Toggle), done()),
         (Request::Windows, Some(Clipboard), Action::OpenWindows, done()),
-        (dmenu(), Some(Clipboard), script.clone(), None),
+        (dmenu(), Some(Clipboard), script, None),
         (Request::Calc, None, Action::OpenCalc, done()),
         (Request::Calc, Some(Apps), Action::Close(R::Toggle), done()),
         (Request::Calc, Some(Script), Action::Close(R::Toggle), done()),

@@ -358,7 +358,7 @@ fn signals_carry_what_domain_needs() {
         (s.path.as_str(), s.member.as_str(), s.arg0.as_deref()),
         ("/org/bluez/hci0/dev_AA", "PropertiesChanged", Some("org.bluez.Device1"))
     );
-    let mut names = s.names.clone();
+    let mut names = s.names;
     names.sort();
     assert_eq!(names, ["Alias", "RSSI"]);
     let wake =

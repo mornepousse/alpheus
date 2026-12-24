@@ -433,7 +433,7 @@ impl Wifi {
     /// The field closes (dropped: its buffer wiped), the selection back on its network.
     fn close_field(&mut self) {
         if let Some(f) = self.field.take() {
-            self.pick = Pick::Network(f.ap.ssid.clone());
+            self.pick = Pick::Network(f.ap.ssid);
         }
     }
 

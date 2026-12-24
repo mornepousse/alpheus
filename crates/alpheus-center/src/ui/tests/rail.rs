@@ -283,7 +283,7 @@ fn two_faults_do_not_overwrite_each_other() {
 fn a_fault_wider_than_the_header_is_cut_with_an_ellipsis_keeping_its_start() {
     let mut a = ready_app();
     let long = format!("theme.toml: unknown theme \"nope\": {}", "x".repeat(130));
-    a.status.error = Some(long.clone());
+    a.status.error = Some(long);
     let row = draw(&a, 87, 26).0[1].clone();
     assert!(row.contains("✗ theme.toml: unknown theme"), "{row:?}");
     assert!(row.trim_end().ends_with('…'), "{row:?}");

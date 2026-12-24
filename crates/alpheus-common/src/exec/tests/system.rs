@@ -458,7 +458,7 @@ fn the_command_dies_with_the_thread_that_launched_it() {
     let _ = std::fs::remove_file(&f);
     let script = format!("echo $$ > {}; exec sleep 30", f.display());
     let e = Arc::new(exec());
-    let e2 = e.clone();
+    let e2 = e;
     let f2 = f.clone();
     let pid = std::thread::spawn(move || {
         let s = e2.stream("sh", &["-c", &script]).unwrap();
@@ -936,7 +936,7 @@ fn spawn_watched_names_a_missing_program_and_starts_nothing_after_closing() {
 fn a_watched_program_starts_with_no_blocked_signal() {
     let dir = scratch("sigblk");
     let out = dir.join("mask");
-    let mask_file = out.clone();
+    let mask_file = out;
     let exit = std::thread::spawn(move || {
         // SAFETY: as in `children_start_with_no_blocked_signal`: this test thread's mask only.
         unsafe {

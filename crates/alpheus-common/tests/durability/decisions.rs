@@ -228,7 +228,7 @@ mod tests {
     fn every_lead_in_makes_a_reference_and_the_case_does_not_matter() {
         let doc = "### A\n\nSee \"T1\", the rule of \"T2\", an entry \"T3\", those of \"T4\", (\"Title five\") and it\nfollows \"T6\"; follow \"T7\"; `docs/measurements.md`, \"M1\". A \"quoted\" word, ports of \"X\".\n\nSource: spec (\"S1\") and see \"S2\"\n";
         let got: Vec<String> = references(doc).into_iter().map(|(_, t, _)| t).collect();
-        let mut sorted = got.clone();
+        let mut sorted = got;
         sorted.sort();
         assert_eq!(sorted, ["M1", "T1", "T2", "T3", "T4", "T6", "T7", "Title five"]);
         let found = faults(doc, "", "# M\n### M1\n", &fns(&[]));

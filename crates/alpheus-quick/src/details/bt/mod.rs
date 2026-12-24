@@ -571,7 +571,7 @@ impl Bt {
                     self.discovering = false;
                 } else if self.open && !self.discovering {
                     self.discovering = true;
-                    v.push(BtOrder::Call(ActCall::StartDiscovery { adapter: a.path.clone() }));
+                    v.push(BtOrder::Call(ActCall::StartDiscovery { adapter: a.path }));
                 }
             }
             None => self.discovering = false,

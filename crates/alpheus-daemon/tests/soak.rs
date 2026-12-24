@@ -191,7 +191,7 @@ fn the_soak_bounds_bite() {
     let max = s(20, 8, 0, 10_000);
     let flat = vec![s(22, 8, 0, 10_000); CYCLES];
     assert!(faults(max, &flat).is_empty(), "within the allowance");
-    let mut grown = flat.clone();
+    let mut grown = flat;
     grown[CYCLES - 1] = s(25, 10, 1, 10_000 + 257);
     assert_eq!(faults(max, &grown).len(), 4, "{:?}", faults(max, &grown));
 }
