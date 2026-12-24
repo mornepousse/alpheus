@@ -359,7 +359,9 @@ freed at close.
 - `run/` (`perform.rs`, with the command lines in `argv.rs`; and `alpheus-bar`'s `run.rs` for the scope, `RunContext` and `launch` every feature shares; `run/launch.rs` holds `Launch`, that context with the launch history's path, which the bar does not know): the only place the launcher builds a command line. Apps start in their own systemd scope
   when a user manager exists, fully detached otherwise, and `Exec` is expanded per the Desktop Entry
   specification.
-- `shell/socket/mod.rs` and `shell/socket/glue/mod.rs`: the daemon's side of the launcher socket, owner-only (mode 0600
+- `shell/socket/` (`pending/conn/server.rs` the listener, `pending/conn/mod.rs` a connection being read,
+  `pending/mod.rs` a client waiting for its answer, `limits.rs`) and `shell/socket/glue/mod.rs`: the daemon's side of
+  the launcher socket, owner-only (mode 0600
   and the peer's uid checked), read without ever blocking, every request bounded, with the listener
   and each connection on the event loop and a deadline per request. The socket's path is only ever
   built by `launcher_ipc::socket_path`, so it cannot drift between the daemon and `alpheus-launch`.
