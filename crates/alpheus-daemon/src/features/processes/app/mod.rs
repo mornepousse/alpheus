@@ -17,10 +17,13 @@ use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::compositor::Compositor;
 use alpheus_launcher::model::Launcher;
-use alpheus_launcher_kit::processes::{
-    Excluded, MAX_PROCESSES, ProcSample, Sig, SignalError, Signaller, ancestors, rows as process_rows, send as send_signal,
-    snapshot as process_snapshot, start_time_in,
-};
+use alpheus_launcher_kit::processes::excluded::Excluded;
+use alpheus_launcher_kit::processes::proc_sample::ProcSample;
+use alpheus_launcher_kit::processes::rows::rows as process_rows;
+use alpheus_launcher_kit::processes::sig::Sig;
+use alpheus_launcher_kit::processes::signal_error::SignalError;
+use alpheus_launcher_kit::processes::signaller::{Signaller, send as send_signal};
+use alpheus_launcher_kit::processes::snapshot::{MAX_PROCESSES, ancestors, snapshot as process_snapshot, start_time_in};
 use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::cell::RefCell;

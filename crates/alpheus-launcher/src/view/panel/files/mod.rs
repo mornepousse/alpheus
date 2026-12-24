@@ -13,7 +13,8 @@ use crate::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, T
 use alpheus_bar::layout::grid::Style;
 use alpheus_bar::layout::icons::{FILE_ICON, FOLDER_ICON};
 use alpheus_base::clock::LocalTime;
-use alpheus_launcher_kit::files::{FileKind, RecentFile};
+use alpheus_launcher_kit::files::file_kind::FileKind;
+use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::borrow::Cow;
 
 /// The folder line: the home shown as `~`. It is cut to the room it has when drawn (`Item::path`,

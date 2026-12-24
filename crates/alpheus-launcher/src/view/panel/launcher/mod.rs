@@ -19,8 +19,10 @@ use crate::view::{
 use alpheus_bar::layout::grid::{Hue, Style, Tint, text_width};
 use alpheus_bar::layout::icons;
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_launcher_kit::processes::Sig;
-use alpheus_launcher_kit::symbols::{self, Row, Set};
+use alpheus_launcher_kit::processes::sig::Sig;
+use alpheus_launcher_kit::symbols;
+use alpheus_launcher_kit::symbols::row::Row;
+use alpheus_launcher_kit::symbols::set::Set;
 use alpheus_paint::fonts::is_ignorable;
 use std::borrow::Cow;
 
@@ -264,7 +266,7 @@ fn symbol_item<'a>(
     (note, name_style): (&mut Option<Cow<'a, str>>, &mut Style),
     glyphs: &mut dyn GlyphCheck,
 ) -> (Option<Tile>, Cow<'a, str>, Option<Cow<'a, str>>) {
-    let Some(l) = symbols::shown(row) else { return (None, Cow::Borrowed(""), None) };
+    let Some(l) = symbols::lookup::shown(row) else { return (None, Cow::Borrowed(""), None) };
     let gap = if text_width(l.symbol) >= 2 { "  " } else { "   " };
     let missing = !glyphs.has_glyphs(l.symbol);
     if row.set != Set::Emoji || missing {
@@ -535,7 +537,7 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Search", &["⏎"]));
         }
         Source::Symbol(row) => {
-            let shown = symbols::shown(row)?;
+            let shown = symbols::lookup::shown(row)?;
             c.title = Cow::Borrowed(shown.name);
             c.lines.push((Cow::Borrowed(shown.symbol), Style::NORMAL));
             c.actions = row_actions(l, source).into_iter().map(files::card_action).collect();

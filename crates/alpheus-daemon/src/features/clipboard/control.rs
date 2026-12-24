@@ -7,7 +7,9 @@
 use crate::wayland::{App, Binder};
 use alpheus_base::sys::set_nonblocking;
 use alpheus_common::launcher_ipc::wipe;
-use alpheus_launcher_kit::clipboard::offer::{MARKER, ReadBuffer, SENSITIVE, Step, TEXT_TYPES, own_offer_types, step};
+use alpheus_launcher_kit::clipboard::offer::ReadBuffer;
+use alpheus_launcher_kit::clipboard::offer::mime::{MARKER, SENSITIVE, TEXT_TYPES, own_offer_types};
+use alpheus_launcher_kit::clipboard::offer::step::{Step, step};
 use smithay_client_toolkit::data_device_manager::ReadPipe;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::client::backend::ObjectId;
@@ -582,7 +584,7 @@ mod tests {
 
     #[test]
     fn a_password_hint_past_the_type_cap_is_still_seen() {
-        use alpheus_launcher_kit::clipboard::offer::{Skip, Verdict, verdict};
+        use alpheus_launcher_kit::clipboard::offer::{skip::Skip, verdict::Verdict, verdict::verdict};
         let data = OfferData::default();
         for i in 0..MAX_TYPES {
             data.push(format!("application/x-filler-{i}"));

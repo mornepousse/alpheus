@@ -1,4 +1,6 @@
-use alpheus_launcher_kit::symbols::{Line, Set, rows};
+use alpheus_launcher_kit::symbols::line::Line;
+use alpheus_launcher_kit::symbols::lookup::rows;
+use alpheus_launcher_kit::symbols::set::Set;
 
 /// The Nerd table's English lines, as the tables' own tests read them.
 const EN: Set = Set::Nerd;
@@ -17,9 +19,9 @@ fn a_dropped_id_is_found_as_an_alias() {
         let line = parsed(EN).into_iter().find(|l| l.name == kept).unwrap_or_else(|| panic!("{kept} is no row"));
         assert!(line.keywords.split('|').any(|k| k == alias), "{kept} lacks {alias}: {line:?}");
         let hits = Ranker::new().rank_symbols(needle, 20, true, &HashMap::new());
-        let found = hits
-            .iter()
-            .any(|h| matches!(h.source, Source::Symbol(r) if alpheus_launcher_kit::symbols::shown(r).is_some_and(|l| l.name == kept)));
+        let found = hits.iter().any(
+            |h| matches!(h.source, Source::Symbol(r) if alpheus_launcher_kit::symbols::lookup::shown(r).is_some_and(|l| l.name == kept)),
+        );
         assert!(found, "{needle:?} does not list {kept}");
     }
 }

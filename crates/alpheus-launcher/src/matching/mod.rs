@@ -4,12 +4,15 @@
 
 use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_config::launcher::source_config::SourceConfig;
-use alpheus_launcher_kit::clipboard::history::ClipRow;
-use alpheus_launcher_kit::desktop::{DesktopEntry, ExecContext, exec_argv};
-use alpheus_launcher_kit::history::{History, source_id};
-use alpheus_launcher_kit::processes::ProcRow;
-use alpheus_launcher_kit::sources::SourceEntry;
-use alpheus_launcher_kit::symbols::{self, Row};
+use alpheus_launcher_kit::clipboard::history::clip_row::ClipRow;
+use alpheus_launcher_kit::desktop::desktop_entry::DesktopEntry;
+use alpheus_launcher_kit::desktop::exec_context::{ExecContext, exec_argv};
+use alpheus_launcher_kit::processes::proc_row::ProcRow;
+use alpheus_launcher_kit::sources::source_entry::SourceEntry;
+use alpheus_launcher_kit::symbols;
+use alpheus_launcher_kit::symbols::row::Row;
+use alpheus_launcher_kit::usage::history::History;
+use alpheus_launcher_kit::usage::keys::source_id;
 use nucleo_matcher::pattern::{AtomKind, CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
 use std::borrow::Cow;

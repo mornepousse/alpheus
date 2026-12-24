@@ -439,11 +439,11 @@ fn an_apps_open_offers_nerd_glyphs_by_the_bars_font() {
 }
 
 use super::scan_mail::{adopt_catalog, adopt_entries, adopt_files};
-use alpheus_launcher_kit::scan::Catalog;
-use alpheus_launcher_kit::sources::Entries;
+use alpheus_launcher_kit::scan::catalog::Catalog;
+use alpheus_launcher_kit::sources::entries::Entries;
 
-fn recent_file(name: &str) -> alpheus_launcher_kit::files::RecentFile {
-    use alpheus_launcher_kit::files::{FileKind, RecentFile};
+fn recent_file(name: &str) -> alpheus_launcher_kit::files::recent_file::RecentFile {
+    use alpheus_launcher_kit::files::{file_kind::FileKind, recent_file::RecentFile};
     RecentFile {
         path: format!("/home/user/{name}"),
         href: format!("file:///home/user/{name}"),

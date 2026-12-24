@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::actions::{RowAction, key_action, row_actions};
-use alpheus_launcher_kit::files::FileKind;
+use alpheus_launcher_kit::files::file_kind::FileKind;
 
 /// Ctrl+R's sheet: the kept searches (newest first), what was typed to narrow them, the one picked.
 /// The launcher's own query waits untouched under it.

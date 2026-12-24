@@ -626,11 +626,11 @@ fn history_keys() {
         format!("tool:user:{long_category}/Nix/{long_choice}")
     );
     for e in &cat.entries {
-        assert!(e.key.len() <= alpheus_launcher_kit::history::ID_MAX, "{}", e.key.len());
+        assert!(e.key.len() <= alpheus_launcher_kit::usage::keys::ID_MAX, "{}", e.key.len());
     }
     let nix = cat.entries.iter().position(|e| e.name == "Nix").unwrap();
-    assert!(cat.choice_key(nix, &long_choice).len() <= alpheus_launcher_kit::history::ID_MAX);
-    assert!(cat.entries.iter().any(|e| e.name == long_name && e.key.len() <= alpheus_launcher_kit::history::ID_MAX));
+    assert!(cat.choice_key(nix, &long_choice).len() <= alpheus_launcher_kit::usage::keys::ID_MAX);
+    assert!(cat.entries.iter().any(|e| e.name == long_name && e.key.len() <= alpheus_launcher_kit::usage::keys::ID_MAX));
 }
 
 #[test]

@@ -2,7 +2,7 @@
 
 use super::super::tests::{NOW, activate, app, catalog, launcher, sources, typed, windows};
 use super::*;
-use alpheus_launcher_kit::calc::Answer;
+use alpheus_launcher_kit::calc::answer::Answer;
 
 fn with_calculator_app() -> Launcher {
     let mut l = Launcher::for_apps(LauncherConfig::default(), vec![], History::empty(200), NOW);
@@ -191,7 +191,7 @@ fn a_colon_lists_emoji_and_copies() {
     assert!(!l.results.is_empty() && l.results.len() <= 5, "{:?}", sources(&l));
     assert!(l.results.iter().all(|h| matches!(h.source, Source::Symbol(_))), "{:?}", sources(&l));
     let Source::Symbol(row) = l.results[0].source else { unreachable!() };
-    assert_eq!(symbols::line(row).map(|l| l.symbol), Some("\u{2764}\u{fe0f}"));
+    assert_eq!(symbols::lookup::line(row).map(|l| l.symbol), Some("\u{2764}\u{fe0f}"));
     assert_eq!(
         l.key(Key::Enter),
         activate(Activation::Copy { text: "\u{2764}\u{fe0f}".into(), record: Some("sym:\u{2764}\u{fe0f}".into()) })
@@ -287,7 +287,7 @@ fn symbols_of(l: &Launcher) -> Vec<&'static str> {
     l.results
         .iter()
         .map(|h| match h.source {
-            Source::Symbol(row) => symbols::line(row).map_or("", |l| l.symbol),
+            Source::Symbol(row) => symbols::lookup::line(row).map_or("", |l| l.symbol),
             other => panic!("{other:?}"),
         })
         .collect()

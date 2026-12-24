@@ -6,10 +6,11 @@ use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_common::scope::Spawner;
 use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::SourceConfig};
-use alpheus_launcher_kit::desktop::DesktopAction;
-use alpheus_launcher_kit::history::History;
-use alpheus_launcher_kit::scan::Catalog;
-use alpheus_launcher_kit::sources::{Entries, SourceEntry};
+use alpheus_launcher_kit::desktop::desktop_action::DesktopAction;
+use alpheus_launcher_kit::scan::catalog::Catalog;
+use alpheus_launcher_kit::sources::entries::Entries;
+use alpheus_launcher_kit::sources::source_entry::SourceEntry;
+use alpheus_launcher_kit::usage::history::History;
 use std::path::PathBuf;
 
 const NOW: u64 = 1_800_000_000;

@@ -1,7 +1,8 @@
 use super::*;
 use alpheus_config::launcher::source_config::SourceConfig;
-use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
-use alpheus_launcher_kit::sources::SourceEntry;
+use alpheus_launcher_kit::desktop::desktop_action::DesktopAction;
+use alpheus_launcher_kit::desktop::desktop_entry::DesktopEntry;
+use alpheus_launcher_kit::sources::source_entry::SourceEntry;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 

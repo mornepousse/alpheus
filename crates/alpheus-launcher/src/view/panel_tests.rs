@@ -444,7 +444,8 @@ fn the_list_starts_where_the_field_starts() {
 /// Pinned and recent have a dot like a category, dim, and their words start at the same column.
 #[test]
 fn pinned_and_recent_start_at_the_categories_label_column() {
-    let history = alpheus_launcher_kit::history::History::parse("100\t1\ttool:builtin:emoji\n300\t1\ttool:builtin:timer\n", 200, 1_000);
+    let history =
+        alpheus_launcher_kit::usage::history::History::parse("100\t1\ttool:builtin:emoji\n300\t1\ttool:builtin:timer\n", 200, 1_000);
     let (l, b) = panel_box_with(PINNED, history);
     let rows = draw_in(&l, &b);
     let column = |word: &str| {
@@ -738,7 +739,7 @@ fn a_placeholder_is_cut_after_its_last_whole_item() {
 fn a_dim_tool_is_muted_and_says_why() {
     use crate::tools::Context;
     let (mut l, b) =
-        panel_box_under("", alpheus_launcher_kit::history::History::empty(200), &Context { wallpaper: false, ..every_builtin() });
+        panel_box_under("", alpheus_launcher_kit::usage::history::History::empty(200), &Context { wallpaper: false, ..every_builtin() });
     typed(&mut l, "wallpaper");
     let drawn = render_checked(&l, &b);
     let at = drawn.rows.iter().position(|r| r.text().contains(" Wallpaper ")).expect("the row");

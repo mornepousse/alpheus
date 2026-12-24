@@ -6,11 +6,12 @@ use alpheus_surface::keys::Key;
 
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 
-use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
+use alpheus_launcher_kit::desktop::desktop_action::DesktopAction;
+use alpheus_launcher_kit::desktop::desktop_entry::DesktopEntry;
 
-use alpheus_launcher_kit::history::History;
+use alpheus_launcher_kit::usage::history::History;
 
-use alpheus_launcher_kit::scan::Catalog;
+use alpheus_launcher_kit::scan::catalog::Catalog;
 
 use alpheus_bar::widgets::list::{tail, wrap};
 
@@ -137,11 +138,11 @@ pub(super) fn clip_row(
     first: &str,
     more_lines: usize,
     pinned: bool,
-) -> alpheus_launcher_kit::clipboard::history::ClipRow {
-    alpheus_launcher_kit::clipboard::history::ClipRow { id, preview: preview.into(), first: first.into(), more_lines, pinned }
+) -> alpheus_launcher_kit::clipboard::history::clip_row::ClipRow {
+    alpheus_launcher_kit::clipboard::history::clip_row::ClipRow { id, preview: preview.into(), first: first.into(), more_lines, pinned }
 }
 
-pub(super) fn clip_box(rows: Vec<alpheus_launcher_kit::clipboard::history::ClipRow>) -> Launcher {
+pub(super) fn clip_box(rows: Vec<alpheus_launcher_kit::clipboard::history::clip_row::ClipRow>) -> Launcher {
     Launcher::for_clipboard(LauncherConfig::default(), rows)
 }
 
@@ -368,7 +369,7 @@ pub(super) fn select_row(l: &mut Launcher, name: &str) {
 // --- the kill list ---
 
 pub(super) fn kill_box() -> Launcher {
-    use alpheus_launcher_kit::processes::ProcRow;
+    use alpheus_launcher_kit::processes::proc_row::ProcRow;
     let row = |pid, name: &str, cmdline: &str, rss_kb, cpu_pct| ProcRow {
         pid,
         start: 1,

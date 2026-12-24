@@ -12,11 +12,11 @@ use alpheus_bar::widgets::boxed::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_launcher_kit::clipboard::history::ClipRow;
-use alpheus_launcher_kit::desktop::DesktopAction;
-use alpheus_launcher_kit::history::History;
-use alpheus_launcher_kit::processes::ProcRow;
-use alpheus_launcher_kit::scan::Catalog;
+use alpheus_launcher_kit::clipboard::history::clip_row::ClipRow;
+use alpheus_launcher_kit::desktop::desktop_action::DesktopAction;
+use alpheus_launcher_kit::processes::proc_row::ProcRow;
+use alpheus_launcher_kit::scan::catalog::Catalog;
+use alpheus_launcher_kit::usage::history::History;
 use alpheus_surface::keys::Key;
 
 fn catalog() -> Catalog {
@@ -441,7 +441,7 @@ fn a_force_kill_question_replaces_the_row_and_the_footer() {
 
 #[test]
 fn a_signalled_row_is_dim_and_says_what_it_was_sent() {
-    use alpheus_launcher_kit::processes::Sig;
+    use alpheus_launcher_kit::processes::sig::Sig;
     let (mut l, b) = in_panel(kill_box());
     l.signal_result(4242, Sig::Term, Ok(()));
     l.signal_result(77, Sig::Kill, Ok(()));

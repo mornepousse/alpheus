@@ -8,7 +8,9 @@ use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_launcher::model::ClipEdit;
 use alpheus_launcher_kit::clipboard::history::History;
-use alpheus_launcher_kit::clipboard::offer::{PasswordQuiet, Step, Verdict, verdict};
+use alpheus_launcher_kit::clipboard::offer::password_quiet::PasswordQuiet;
+use alpheus_launcher_kit::clipboard::offer::step::Step;
+use alpheus_launcher_kit::clipboard::offer::verdict::{Verdict, verdict};
 use smithay_client_toolkit::reexports::calloop::PostAction;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::backend::ObjectId;
@@ -154,7 +156,7 @@ impl ClipboardApp {
     }
 
     /// The history's rows for a launcher open: a snapshot (previews only).
-    pub(crate) fn rows(&self) -> Vec<alpheus_launcher_kit::clipboard::history::ClipRow> {
+    pub(crate) fn rows(&self) -> Vec<alpheus_launcher_kit::clipboard::history::clip_row::ClipRow> {
         self.history.rows()
     }
 
@@ -459,16 +461,16 @@ mod tests {
 
     #[test]
     fn own_offer_is_never_read() {
-        use alpheus_launcher_kit::clipboard::offer::{Skip, own_offer_types};
+        use alpheus_launcher_kit::clipboard::offer::{mime::own_offer_types, skip::Skip};
         let types: Vec<&str> = own_offer_types().collect();
         assert_eq!(verdict(types.iter().copied(), false), Verdict::Skip(Skip::Own));
-        assert_eq!(types.last().copied(), Some(alpheus_launcher_kit::clipboard::offer::MARKER), "the marker is offered last");
+        assert_eq!(types.last().copied(), Some(alpheus_launcher_kit::clipboard::offer::mime::MARKER), "the marker is offered last");
         assert!(types.contains(&"text/plain;charset=utf-8"), "the text types are offered");
     }
 
     #[test]
     fn clipboard_edit_applies_pin_delete_clear() {
-        use alpheus_launcher_kit::clipboard::history::Pushed;
+        use alpheus_launcher_kit::clipboard::history::pushed::Pushed;
         let mut h = History::default();
         let id = |p: Pushed| match p {
             Pushed::Added(id) => id,
@@ -492,7 +494,7 @@ mod tests {
 
     #[test]
     fn a_failed_copy_does_not_reorder_the_history() {
-        use alpheus_launcher_kit::clipboard::history::Pushed;
+        use alpheus_launcher_kit::clipboard::history::pushed::Pushed;
         let mut h = History::default();
         let Pushed::Added(old) = h.push("old".into()) else { panic!() };
         h.push("new".into());
@@ -526,7 +528,7 @@ mod tests {
         history.push("one".into());
         history.push("two".into());
         let id = match history.push("kept".into()) {
-            alpheus_launcher_kit::clipboard::history::Pushed::Added(id) => id,
+            alpheus_launcher_kit::clipboard::history::pushed::Pushed::Added(id) => id,
             other => panic!("{other:?}"),
         };
         assert_eq!(history.toggle_pin(id), Ok(true));

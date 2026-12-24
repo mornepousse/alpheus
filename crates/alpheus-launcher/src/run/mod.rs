@@ -17,10 +17,13 @@ use alpheus_config::tools::{
     entry_config::EntryConfig,
     limits::{CHOICE_PLACEHOLDER, TEXT_PLACEHOLDER},
 };
-use alpheus_launcher_kit::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};
-use alpheus_launcher_kit::files::RecentFile;
-use alpheus_launcher_kit::history::{History, app_key, command_key, source_key};
-use alpheus_launcher_kit::sources::run_argv;
+use alpheus_launcher_kit::desktop::bad_exec::BadExec;
+use alpheus_launcher_kit::desktop::desktop_entry::DesktopEntry;
+use alpheus_launcher_kit::desktop::exec_context::{ExecContext, exec_argv};
+use alpheus_launcher_kit::files::recent_file::RecentFile;
+use alpheus_launcher_kit::sources::lines::run_argv;
+use alpheus_launcher_kit::usage::history::History;
+use alpheus_launcher_kit::usage::keys::{app_key, command_key, source_key};
 use std::path::Path;
 
 mod launch;

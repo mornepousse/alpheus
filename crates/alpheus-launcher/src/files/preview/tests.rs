@@ -2,7 +2,7 @@ use super::*;
 use crate::files::rank::tests::file;
 use crate::matching::{Mode, Source};
 use crate::model::Outcome;
-use alpheus_launcher_kit::files::FileFacts;
+use alpheus_launcher_kit::files::file_facts::FileFacts;
 use alpheus_surface::keys::Key;
 use std::ffi::OsString;
 use std::path::Path;

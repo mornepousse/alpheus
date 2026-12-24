@@ -167,7 +167,7 @@ fn a_row_that_left_the_list_is_refused() {
 fn recording(path: &Path, limit: usize) -> Launcher {
     let config = LauncherConfig::from_text(&format!("query_history = {limit}")).unwrap();
     let mut l = Launcher::for_apps(config, vec![], History::empty(200), 1_800_000_000);
-    l.set_catalog(alpheus_launcher_kit::scan::Catalog {
+    l.set_catalog(alpheus_launcher_kit::scan::catalog::Catalog {
         apps: vec![DesktopEntry {
             id: "fox.desktop".into(),
             path: "/usr/share/applications/fox.desktop".into(),

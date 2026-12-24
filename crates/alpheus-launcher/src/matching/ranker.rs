@@ -343,7 +343,7 @@ impl Ranker {
     /// the recent ones for a needle with no words, at most `limit`; the Nerd glyphs only when `nerd`.
     /// `frecency` is keyed by symbol.
     pub fn rank_symbols(&mut self, text: &str, limit: usize, nerd: bool, frecency: &HashMap<&str, u32>) -> Vec<Hit> {
-        let tables = symbols::tables();
+        let tables = symbols::lookup::tables();
         // The Nerd table is the last: left out, its pages are never read.
         let searched = if nerd { &tables[..] } else { &tables[..tables.len() - 1] };
         symbol_rank::rank(&mut self.matcher, text, searched, limit, frecency)

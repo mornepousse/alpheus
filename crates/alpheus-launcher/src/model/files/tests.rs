@@ -1,7 +1,7 @@
 use super::super::tests::{catalog, launcher, typed};
 use super::*;
 use crate::files::rank::tests::file;
-use alpheus_launcher_kit::files::RecentFile;
+use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::path::PathBuf;
 
 fn files_launcher(files: Vec<RecentFile>) -> Launcher {

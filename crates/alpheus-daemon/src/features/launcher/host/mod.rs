@@ -21,10 +21,12 @@ use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_config::launcher::launcher_config::read_config;
 use alpheus_launcher::model::{Launcher, Origin, Outcome};
 use alpheus_launcher::queries;
-use alpheus_launcher_kit::files::recent::RecentPlan;
-use alpheus_launcher_kit::history::History;
-use alpheus_launcher_kit::scan::{Catalog, ScanEnv, SourcePlan};
+use alpheus_launcher_kit::files::recent_plan::RecentPlan;
+use alpheus_launcher_kit::scan::catalog::Catalog;
+use alpheus_launcher_kit::scan::scan_env::ScanEnv;
+use alpheus_launcher_kit::scan::source_plan::SourcePlan;
 use alpheus_launcher_kit::symbols;
+use alpheus_launcher_kit::usage::history::History;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -233,7 +235,7 @@ pub(crate) fn scan_refusal_is_an_error(kind: io::ErrorKind, running_for: Option<
 /// Nerd Font (read at each open).
 fn apps_open_model(config: LauncherConfig, windows: Vec<Toplevel>, (history, now): (History, u64), font: &FontConfig) -> Launcher {
     let mut model = Launcher::for_apps(config, windows, history, now);
-    model.nerd = symbols::nerd_on(font);
+    model.nerd = symbols::lookup::nerd_on(font);
     model.home = std::env::var("HOME").ok().filter(|h| h.starts_with('/'));
     model
 }

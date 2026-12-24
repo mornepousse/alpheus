@@ -1,6 +1,7 @@
 use super::*;
 use crate::matching::Ranker;
 use alpheus_launcher_kit::symbols;
+use alpheus_launcher_kit::symbols::lookup::line;
 use nucleo_matcher::Config;
 
 const EMOJI_EN: &str = "😂\tface with tears of joy\tlol|laugh|tears\t\tt\n🍭\tlollipop\tcandy|sweet\t\t\n🪷\tlotus leaf\tplant\t\t\n";
@@ -143,7 +144,7 @@ fn a_bare_needle_lists_the_recent_symbols_by_frecency() {
 
 fn names(text: &str, limit: usize) -> Vec<&'static str> {
     let hits = Ranker::new().rank_symbols(text, limit, false, &HashMap::new());
-    hits.iter().filter_map(|h| symbols::shown(row(h))).map(|l| l.name).collect()
+    hits.iter().filter_map(|h| symbols::lookup::shown(row(h))).map(|l| l.name).collect()
 }
 
 #[test]

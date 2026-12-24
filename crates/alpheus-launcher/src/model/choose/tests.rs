@@ -2,7 +2,8 @@
 
 use super::super::tests::{NOW, activate, choose, launcher, sources, typed, windows};
 use super::*;
-use alpheus_launcher_kit::clipboard::history::{ClipRow, MAX_PINS};
+use alpheus_launcher_kit::clipboard::history::MAX_PINS;
+use alpheus_launcher_kit::clipboard::history::clip_row::ClipRow;
 use std::time::{Duration, Instant};
 
 #[test]

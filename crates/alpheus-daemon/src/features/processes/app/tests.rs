@@ -6,7 +6,7 @@ use alpheus_base::testing::TempDir;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::matching::Mode;
 use alpheus_launcher::model::Outcome;
-use alpheus_launcher_kit::processes::ProcRow;
+use alpheus_launcher_kit::processes::proc_row::ProcRow;
 use alpheus_surface::keys::Key;
 use std::cell::RefCell;
 
@@ -197,9 +197,9 @@ fn the_real_signaller_reads_start_times_and_finds_a_missing_process_gone() {
     // A pid that cannot exist is Gone: nothing is signalled, `send` never reaches `kill`.
     assert_eq!(signaller.start_time(i32::MAX), None);
     let nobody = Excluded { pids: Vec::new(), comms: Vec::new() };
-    assert_eq!(processes::send(&signaller, i32::MAX, 1, Sig::Kill, &nobody), Err(SignalError::Gone));
+    assert_eq!(processes::signaller::send(&signaller, i32::MAX, 1, Sig::Kill, &nobody), Err(SignalError::Gone));
     // A start time that is not ours: Reused, for this very process, and nothing is sent to it.
-    assert_eq!(processes::send(&signaller, own, first + 1, Sig::Kill, &nobody), Err(SignalError::Reused));
+    assert_eq!(processes::signaller::send(&signaller, own, first + 1, Sig::Kill, &nobody), Err(SignalError::Reused));
 }
 
 #[test]

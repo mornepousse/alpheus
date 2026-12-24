@@ -3,7 +3,7 @@ use crate::tools::nav::Counts;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{Captured, SystemExecutor};
-use alpheus_launcher_kit::sources::{LIST_DEADLINE, MAX_SOURCE_LINES};
+use alpheus_launcher_kit::sources::limits::{LIST_DEADLINE, MAX_SOURCE_LINES};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::mpsc;

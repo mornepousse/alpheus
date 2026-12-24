@@ -2,7 +2,7 @@
 
 use alpheus_common::scope::{Spawner, wrap};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_launcher_kit::files::RecentFile;
+use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::fmt::Write;
 
 /// `file://` plus the path, every byte percent-encoded except `A-Z a-z 0-9 - . _ ~ /`: the result

@@ -6,16 +6,19 @@ use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_launcher::files::preview::{Job, Loaded, PreviewEnv, Started, adopt, spawn_loader};
 use alpheus_launcher::model::Launcher;
-use alpheus_launcher_kit::files::RecentFile;
-use alpheus_launcher_kit::scan::{self, Catalog, ScanEnv, SourcePlan};
-use alpheus_launcher_kit::sources::Entries;
+use alpheus_launcher_kit::files::recent_file::RecentFile;
+use alpheus_launcher_kit::scan;
+use alpheus_launcher_kit::scan::catalog::Catalog;
+use alpheus_launcher_kit::scan::scan_env::ScanEnv;
+use alpheus_launcher_kit::scan::source_plan::SourcePlan;
+use alpheus_launcher_kit::sources::entries::Entries;
 use smithay_client_toolkit::reexports::calloop::channel;
 use std::io;
 
 /// Starts the scan of an open: its deliveries go to the loop as mail, tagged with `generation`.
 pub(super) fn start_scan(env: ScanEnv, plan: Option<SourcePlan>, tx: channel::Sender<Mail>, generation: u64) -> io::Result<()> {
     let (entries_tx, files_tx) = (tx.clone(), tx.clone());
-    scan::spawn_scan(
+    scan::spawn::spawn_scan(
         env,
         plan,
         move |catalog| {

@@ -2,7 +2,7 @@
 
 use crate::matching::Source;
 use crate::model::Launcher;
-use alpheus_launcher_kit::files::FileKind;
+use alpheus_launcher_kit::files::file_kind::FileKind;
 use alpheus_surface::keys::Key;
 use std::borrow::Cow;
 

@@ -7,7 +7,7 @@ use crate::view::tests::{NOW, assert_no_raw_hostile_characters, draw_in, snapsho
 use crate::view::{BoxLayout, fit, launcher_layout};
 use alpheus_base::clock::LocalTime;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_launcher_kit::history::History;
+use alpheus_launcher_kit::usage::history::History;
 use alpheus_surface::keys::Key;
 
 fn files_box(files: Vec<RecentFile>) -> (Launcher, BoxLayout) {
@@ -22,7 +22,7 @@ fn files_box(files: Vec<RecentFile>) -> (Launcher, BoxLayout) {
 }
 
 fn with_facts(mut f: RecentFile, size: u64, mtime: i64) -> RecentFile {
-    f.facts = Some(alpheus_launcher_kit::files::FileFacts { size, mtime });
+    f.facts = Some(alpheus_launcher_kit::files::file_facts::FileFacts { size, mtime });
     f
 }
 

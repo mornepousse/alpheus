@@ -106,7 +106,7 @@ impl Queries {
         }
         write_private(dir, name, text.as_bytes())?;
         // `write_private` clears its own temporary only: a dead process's would keep a forgotten query.
-        alpheus_launcher_kit::history::remove_stale_with_prefix(dir, &[".", name, "."].concat());
+        alpheus_launcher_kit::usage::history::stale::remove_stale_with_prefix(dir, &[".", name, "."].concat());
         Ok(())
     }
 }

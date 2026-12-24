@@ -11,9 +11,10 @@
 //! `docs/decisions.md`.
 
 use crate::model::Launcher;
+use alpheus_launcher_kit::files::file_kind::FileKind;
 use alpheus_launcher_kit::files::md5;
 use alpheus_launcher_kit::files::recent::{read_mounts, through_remote};
-use alpheus_launcher_kit::files::{FileKind, RecentFile};
+use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::cell::OnceCell;
 use std::ffi::OsString;
 use std::io::Read;

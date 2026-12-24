@@ -3,7 +3,11 @@
 //! reached a tier, by a fuzzy match. Pure: tables in, hits out, nothing can panic.
 
 use crate::matching::{Hit, SCORE_BUCKET, Source};
-use alpheus_launcher_kit::symbols::{Line, Row, Set, Table, fold, line};
+use alpheus_launcher_kit::symbols::fold;
+use alpheus_launcher_kit::symbols::line::{self, Line};
+use alpheus_launcher_kit::symbols::row::Row;
+use alpheus_launcher_kit::symbols::set::Set;
+use alpheus_launcher_kit::symbols::table::Table;
 use nucleo_matcher::pattern::{CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Matcher, Utf32Str};
 use std::cmp::Reverse;
