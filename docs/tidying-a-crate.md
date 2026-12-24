@@ -205,8 +205,9 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 - `alpheus-config` (3700): tidied; its map is to write (`MAPPED`).
 - `alpheus-sources-dbus` (6300), `alpheus-session-bus` (5900), `alpheus-lock` (4500),
   `alpheus-launcher-kit` (4000): to do, one per batch.
-- `alpheus-status` (2400), `alpheus-notes` (2200), `alpheus-notify` (1900), `alpheus-surface`
+- `alpheus-status` (2400), `alpheus-notify` (1900), `alpheus-surface`
   (1900), `alpheus-keyring-prompt` (1800), `alpheus-captures` (1800): to do.
+- `alpheus-notes` (2200): tidied; its map is to write (`MAPPED`).
 - `alpheus-card` (1700): tidied; its map is to write (`MAPPED`).
 - `alpheus-shield` (1600), `alpheus-base` (1600), `alpheus-paint` (1500), `alpheus-popups` (1400): to do.
 - `alpheus-timer` (1500): tidied; its map is to write (`MAPPED`).

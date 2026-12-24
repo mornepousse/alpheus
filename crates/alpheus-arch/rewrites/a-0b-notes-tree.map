@@ -1,0 +1,27 @@
+# The notes' tree by role (2026-12-24): alpheus-notes's one folder `pad` becomes five roles. `text/` is the buffer and
+# what is read from it (`pad.rs`, `fit.rs` and `clean.rs` cut from `pad/text/mod.rs`, `lines.rs`, `marks.rs` and
+# `box_at.rs` cut from it); `edit/` is the keys and the model (`keys.rs`, `motion.rs` cut from it, `notes.rs`,
+# `refusal.rs` and `notes_outcome.rs` cut from `pad/model/mod.rs`); `tabs/` is `pad/tabs/mod.rs` cut into `list.rs`,
+# `files.rs`, `name.rs`, `messages.rs`, `tab.rs` and `tab_move.rs`; `draw/` is `view.rs` and the title row's `row.rs`,
+# `span.rs` and `look.rs`, cut from the tabs; `disk/` holds `store.rs`, `keep.rs`, `fingerprint.rs` cut from it,
+# `switch.rs` and `moved.rs` cut from it. The tests are in each role's `tests/` folder, one file per file tested.
+# Pure moves and cuts. This file's name sorts before the older maps': its pairs are undone first, and the older maps
+# then read the paths they wrote (`crate::pad::`, `alpheus_notes::pad::`, `alpheus-notes/pad/...`).
+[crates/alpheus-notes/]
+# The model's and the wrap's tests name the cap by its path; it is the buffer's, in `text/pad.rs`.
+crate::pad::text::CAP => crate::text::pad::CAP
+[crates/alpheus-daemon/src/features/notes/]
+# The glue's tests name the refusal by its path; it has its own file.
+alpheus_notes::pad::model::Refusal => alpheus_notes::edit::refusal::Refusal
+[crates/alpheus-daemon/tests/guardrails_notes.rs]
+# The files that may name `Tabs`: the list itself, and the title row cut from it (`fit` and `laid_out` read the list).
+"alpheus-notes/pad/tabs/mod.rs", "alpheus-notes/pad/switch/mod.rs", => "alpheus-notes/tabs/list.rs", "alpheus-notes/draw/row.rs", "alpheus-notes/disk/switch.rs",
+# The glue's two files, the buffer that holds `splice`, the one file that calls the writers, and the view.
+"alpheus-notes/pad/keep.rs" => "alpheus-notes/disk/keep.rs"
+"alpheus-notes/pad/switch/mod.rs" => "alpheus-notes/disk/switch.rs"
+"alpheus-notes/pad/text/mod.rs" => "alpheus-notes/text/pad.rs"
+"alpheus-notes/pad/store/mod.rs" => "alpheus-notes/disk/store.rs"
+"alpheus-notes/pad/view/mod.rs" => "alpheus-notes/draw/view.rs"
+# The one file that spells a notes file's name, and holds `MAX_TABS` beside the nine names.
+"alpheus-notes/pad/tabs/mod.rs" => "alpheus-notes/tabs/files.rs"
+[]
