@@ -32,7 +32,7 @@ impl App {
     pub(crate) fn center_verb(&mut self, request: &Request) -> Reply {
         let Request::Center(ask) = request else { return Reply::Done };
         let (config, ..) = LauncherConfig::load_over(&config_path(&paths::config_dir()), &self.settings.saved.launcher);
-        let dir = center_control::dir();
+        let dir = center_control::token::dir();
         let r = &self.roles;
         let colors = Some(TermColors { background: r.popup_bg, foreground: r.fg, selection: r.selection });
         let setup = Setup {
@@ -70,6 +70,6 @@ impl App {
     /// The terminal's pidfd turned readable: it has ended. Its files go and the watch with this
     /// answer; a wake-up that finds it still running keeps the watch.
     fn center_ended(&mut self, name: &str) -> PostAction {
-        if self.center.ended(&center_control::dir(), name) { PostAction::Remove } else { PostAction::Continue }
+        if self.center.ended(&center_control::token::dir(), name) { PostAction::Remove } else { PostAction::Continue }
     }
 }

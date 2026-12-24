@@ -154,7 +154,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         } else if let Some(value) = option_value(args, &mut i, "--tool", "a tool name")? {
             tool = Some(External::from_slug(value).ok_or_else(|| unknown("tool", value, External::ALL.iter().map(|e| e.slug())))?);
         } else if let Some(value) = option_value(args, &mut i, "--managed", "a token")? {
-            if !center_control::token_ok(value) {
+            if !center_control::token::token_ok(value) {
                 return Err("--managed expects the daemon's token".to_string());
             }
             managed = Some(value.to_string());
@@ -291,7 +291,7 @@ pub fn run(options: Options) -> io::Result<()> {
         let mut terminal = ratatui::init(); // also installs terminal restoration on panic
         let _cleanup = Cleanup { exec };
         // A socket that cannot be bound leaves a window that works and is never asked anything.
-        let control = options.managed.as_deref().and_then(|t| managed::Control::bind(&center_control::dir(), t).ok());
+        let control = options.managed.as_deref().and_then(|t| managed::Control::bind(&center_control::token::dir(), t).ok());
         execute!(io::stdout(), EnableMouseCapture, EnableFocusChange)
             .and_then(|_| event_loop(&mut terminal, app, options.tool, control, &tx, &rx, &*displays))
     }; // Cleanup runs here

@@ -23,7 +23,7 @@ fn top_pid(selector: &str, focused: bool, pid: u32) -> Toplevel {
 
 // The glue: `Center` over a `FakeExecutor` whose children the test ends.
 
-use alpheus_common::center_control::{self, Busy, Server, Show};
+use alpheus_common::center_control::{self, busy::Busy, server::Server, show::Show};
 use alpheus_common::config::terminals::TermColors;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::Reply;
@@ -86,7 +86,7 @@ fn a_first_press_spawns_the_scoped_terminal() {
     assert!(line.starts_with("systemd-run --user --scope --quiet --collect -- foot --app-id=alpheus "), "{line}");
     assert!(line.contains(" -o colors-dark.background=010203 "), "{line}");
     let token = rig.token();
-    assert!(center_control::token_ok(&token), "{token}");
+    assert!(center_control::token::token_ok(&token), "{token}");
     assert!(line.ends_with(&format!(" -e alpheus --managed {token}")), "{line}");
     assert!(rig.center.exit_fd_to_watch().is_none(), "the fake gives no descriptor, nothing to watch");
 }
@@ -149,7 +149,7 @@ fn the_end_removes_the_token_files() {
     let mut rig = Rig::new("center-end", Spawner::Detached);
     rig.press(&ask(None), None);
     let token = rig.token();
-    let (sock, busy) = (center_control::socket_path(&rig.dir, &token), center_control::busy_path(&rig.dir, &token));
+    let (sock, busy) = (center_control::token::socket_path(&rig.dir, &token), center_control::token::busy_path(&rig.dir, &token));
     let _server = Server::bind(&rig.dir, &token).unwrap();
     drop(Busy::hold(&rig.dir, &token).unwrap());
     assert!(sock.exists() && busy.exists());
@@ -194,7 +194,7 @@ fn a_retired_terminal_is_reaped_when_it_ends() {
     let mut rig = Rig::new("center-reap", Spawner::Detached);
     start_two(&mut rig);
     let (old, new) = (rig.token_of(0), rig.token_of(1));
-    let files = (center_control::socket_path(&rig.dir, &old), center_control::busy_path(&rig.dir, &old));
+    let files = (center_control::token::socket_path(&rig.dir, &old), center_control::token::busy_path(&rig.dir, &old));
     let _server = Server::bind(&rig.dir, &old).unwrap();
     drop(Busy::hold(&rig.dir, &old).unwrap());
     assert!(!rig.center.ended(&rig.dir, &old), "it still runs");
