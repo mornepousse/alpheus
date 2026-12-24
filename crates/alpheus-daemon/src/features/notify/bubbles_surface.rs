@@ -16,7 +16,7 @@
 
 use crate::features::notify::bubbles::{self, BubbleBox};
 use crate::features::notify::{BubbleCtx, NoticeOwner, Notifications};
-use crate::wayland::{App, pick_buffer};
+use crate::wayland::{App, buffers::pick_buffer};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;

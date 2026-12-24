@@ -1,5 +1,5 @@
 use crate::features::auto::app::{Ask, AutoApp, Ctx, carry_out, ctx_for};
-use crate::startup::messages;
+use crate::startup::feed::messages;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::exec::fake::FakeExecutor;

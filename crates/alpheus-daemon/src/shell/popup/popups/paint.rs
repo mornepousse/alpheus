@@ -4,7 +4,7 @@
 //! See: docs/features/bar.md.
 
 use super::*;
-use crate::wayland::pick_buffer;
+use crate::wayland::buffers::pick_buffer;
 use alpheus_common::theme::Roles;
 use alpheus_paint::fonts::Fonts;
 

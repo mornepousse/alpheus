@@ -4,7 +4,7 @@ use alpheus_bar::state::bar::Bar;
 
 use crate::wayland::app::App;
 
-impl crate::startup::DeferredRedraw for App {
+impl crate::startup::feed::DeferredRedraw for App {
     fn bar_mut(&mut self) -> &mut Bar {
         &mut self.bar
     }

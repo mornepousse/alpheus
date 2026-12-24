@@ -6,7 +6,8 @@
 use crate::features::notes::app::NotesApp;
 use crate::shell::host::ask::OpenAsk;
 use crate::shell::overlay::{CloseReason, owns_surface};
-use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
+use crate::wayland::App;
+use crate::wayland::buffers::{Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::feed::Feed;
 use alpheus_bar::widgets::boxed::Boxed;

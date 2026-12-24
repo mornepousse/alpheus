@@ -7,7 +7,7 @@
 
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;
-use crate::wayland::{App, eligible_for_frame};
+use crate::wayland::{App, buffers::eligible_for_frame};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::target::Target;
 use alpheus_bar::paint;

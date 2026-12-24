@@ -6,7 +6,7 @@
 
 use super::select_surface::SelectOut;
 use super::{BORDER, SelectClose, lay_over, paint_dim};
-use crate::wayland::{Pick, any_buffer_free, pick_buffer_or_wait};
+use crate::wayland::buffers::{Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::{Grid, text_width};
 use alpheus_bar::widgets::boxed;

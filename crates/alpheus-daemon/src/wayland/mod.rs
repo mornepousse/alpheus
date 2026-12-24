@@ -31,10 +31,9 @@
 pub(crate) mod app;
 pub use app::App;
 pub(super) mod binder;
-mod buffers;
+pub(crate) mod buffers;
 pub(crate) mod find;
 pub(crate) mod input;
 pub(super) mod surface_id;
-pub(crate) use buffers::*;
 #[cfg(test)]
 mod tests;

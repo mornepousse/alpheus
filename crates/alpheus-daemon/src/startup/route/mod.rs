@@ -8,10 +8,10 @@
 //! See: docs/ARCHITECTURE.md ("The feed orders", I8), docs/decisions.md ("The feed order is one
 //! constant").
 
-use super::*;
 use crate::features::battery::Out;
 use crate::features::notify::{NoticeOwner, Posting, serving};
 use crate::shell::guard::guarded;
+use crate::startup::feed::on_message;
 use crate::startup::windows_feed::note_compositor_message;
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;

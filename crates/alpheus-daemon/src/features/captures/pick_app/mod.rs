@@ -10,7 +10,10 @@
 use super::screencopy::transform::transform_of;
 use super::select_app::{fill_rect, guarded, lay_over};
 use crate::shell::host::ask::OpenAsk;
-use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
+use crate::wayland::{
+    App,
+    buffers::{Pick, any_buffer_free, pick_buffer_or_wait},
+};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::{Grid, text_width};

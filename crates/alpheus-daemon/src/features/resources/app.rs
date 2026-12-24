@@ -8,7 +8,7 @@ use crate::shell::host::ask::OpenAsk;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;
-use crate::startup::on_message;
+use crate::startup::feed::on_message;
 use crate::wayland::App;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::state::msg::Msg;
