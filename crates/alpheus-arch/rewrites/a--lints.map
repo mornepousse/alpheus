@@ -1,0 +1,308 @@
+# The workspace's lint pass (2026-12-24): redundant_clone, or_fun_call, unchecked_time_subtraction and float_cmp
+# fixed in base tests' bodies (a clone dropped, an _else fallback, checked_sub(..).unwrap(), an #[expect] on
+# the function); the pairs restore each body's text before the pass. Sorts first: the newest edits.
+[crates/alpheus-arch/tests/it/reach.rs]
+let parent = file.parent().unwrap_or(Path::new("")).to_path_buf(); => let parent = file.parent().unwrap_or_else(|| Path::new("")).to_path_buf();
+[crates/alpheus-arch/tests/it/tripwires.rs]
+if let (Some(_), Some(q)) = (item.find("&str").or(item.find("&'static str")), item.find('"')) { => if let (Some(_), Some(q)) = (item.find("&str").or_else(|| item.find("&'static str")), item.find('"')) {
+[crates/alpheus-bar/src/input/tests/actions.rs]
+let mut set = b.clone(); => let mut set = b;
+[crates/alpheus-bar/src/input/tests/pointer.rs]
+ => #[expect(clippy::float_cmp, reason = "whole pixels minus a whole inset: exact in f64")]
+ => #[expect(clippy::float_cmp, reason = "whole pixels minus a whole inset: exact in f64")]
+[crates/alpheus-bar/src/launch/confirm.rs]
+ => /// A question with more than this still to run was asked under CONFIRM_AFTER ago: too soon. const TOO_SOON: Duration = CONFIRM.saturating_sub(CONFIRM_AFTER);
+# SKIPPED (holds =>) in crates/alpheus-bar/src/launch/confirm.rs: Some((c, until)) if *c == q && now < *until && until.saturating_duration_since(n
+[crates/alpheus-bar/src/launch/tests/confirm.rs]
+assert_eq!(activate(&mut q, s, t + CONFIRM_AFTER - MS), Activation::Wait, "just inside 0.4 s"); => assert_eq!(activate(&mut q, s, (t + CONFIRM_AFTER).checked_sub(MS).unwrap()), Activation::Wait, "just inside 0.4 s");
+assert_eq!(activate(&mut q, s, t + CONFIRM - MS), Activation::Run, "just inside 3 s"); => assert_eq!(activate(&mut q, s, (t + CONFIRM).checked_sub(MS).unwrap()), Activation::Run, "just inside 3 s");
+assert_eq!(ask(&mut q, "a", t + CONFIRM_AFTER - MS), Activation::Wait, "too soon"); => assert_eq!(ask(&mut q, "a", (t + CONFIRM_AFTER).checked_sub(MS).unwrap()), Activation::Wait, "too soon");
+assert!(!expire(&mut q, t + CONFIRM - MS)); => assert!(!expire(&mut q, (t + CONFIRM).checked_sub(MS).unwrap()));
+[crates/alpheus-bar/src/layout/tests/bar.rs]
+let mut off = with.clone(); => let mut off = with;
+[crates/alpheus-bar/src/paint/styles/floating.rs]
+ => #[expect(clippy::float_cmp, reason = "the first row's alpha is the constant 0.35 and an empty row's is 0.0: both set exactly")]
+[crates/alpheus-bar/src/paint/styles/powerline.rs]
+ => #[expect(clippy::float_cmp, reason = "at these sample points the coverage is 0, 1/2 or 1, exact in binary, and the symmetry is exact")]
+ => #[expect(clippy::float_cmp, reason = "a degenerate arrow returns the constant 0.0")]
+[crates/alpheus-bar/src/paint/styles/roundcaps.rs]
+ => #[expect(clippy::float_cmp, reason = "at these sample points the coverage is 0, 1/2 or 1, exact in binary, and the symmetry is exact")]
+ => #[expect(clippy::float_cmp, reason = "a degenerate cap returns the constant 0.0")]
+[crates/alpheus-bar/src/paint/tests/bar_shapes.rs]
+ => #[expect(clippy::float_cmp, reason = "the best ratio is computed by the same function on the same pair: identical bits are the claim")]
+ => #[expect(clippy::float_cmp, reason = "the best ratio is computed by the same function on the same pair: identical bits are the claim")]
+[crates/alpheus-bar/src/paint/tests/halo.rs]
+ => #[expect(clippy::float_cmp, reason = "inside and past its reach the glow is the constant 0.4 or 0.0")]
+[crates/alpheus-bar/src/paint/tests/joins.rs]
+let want = hue.map_or(opaque(roles.accent), |h| hue_fill(&roles, h)); => let want = hue.map_or_else(|| opaque(roles.accent), |h| hue_fill(&roles, h));
+[crates/alpheus-bar/src/paint/tests/painter.rs]
+ => #[expect(clippy::float_cmp, reason = "the memo hands back the advance shaping computed: identical bits are the claim")]
+[crates/alpheus-card/src/screen/tests/keys.rs]
+assert!(held(BodyKind::Confirm, &Key::Enter, false, Some(t), t + ARM_DELAY - Duration::from_millis(1))); => assert!(held(BodyKind::Confirm, &Key::Enter, false, Some(t), (t + ARM_DELAY).checked_sub(Duration::from_millis(1)).unwrap()));
+[crates/alpheus-center/src/app/center/run/tests/run.rs]
+b.displays = fake.clone(); => b.displays = fake;
+[crates/alpheus-center/src/app/center/tabs/diagnostics/tests/diagnostics.rs]
+let sock_var = sock.clone(); => let sock_var = sock;
+[crates/alpheus-center/src/app/center/tabs/tests/power.rs]
+assert_eq!(all, [fixed.clone(), tail.to_vec()].concat(), "file order, after the fixed buttons"); => assert_eq!(all, [fixed, tail.to_vec()].concat(), "file order, after the fixed buttons");
+[crates/alpheus-center/src/ui/tests/rail.rs]
+a.status.error = Some(long.clone()); => a.status.error = Some(long);
+# SKIPPED (holds =>) in crates/alpheus-center/src/views/appearance/preview/blocks.rs: (Decoration::RoundCaps, _) => Some(b.hue.unwrap_or(if i.is_multiple_of(2) { p.pi
+[crates/alpheus-center/src/views/tests/journal.rs]
+if let Some(x) = line.chars().position(|_| false).or(line.find(needle).map(|b| line[..b].chars().count())) { => if let Some(x) = line.chars().position(|_| false).or_else(|| line.find(needle).map(|b| line[..b].chars().count())) {
+[crates/alpheus-center/tests/first_render.rs]
+let (tx, _rx) = worker::spawn(Backends::system_isolated(exec, dir.clone())); => let (tx, _rx) = worker::spawn(Backends::system_isolated(exec, dir));
+let (tx, _rx) = worker::spawn(Backends::system_isolated(exec, dir.clone())); => let (tx, _rx) = worker::spawn(Backends::system_isolated(exec, dir));
+let (tx, _rx) = worker::spawn(Backends::system_isolated(exec, dir.clone())); => let (tx, _rx) = worker::spawn(Backends::system_isolated(exec, dir));
+let (tx, _rx) = worker::spawn(Backends::system_isolated(exec, dir.clone())); => let (tx, _rx) = worker::spawn(Backends::system_isolated(exec, dir));
+[crates/alpheus-common/src/backends/tests/bluetooth.rs]
+let b = BluetoothCtl::new(f.clone()); => let b = BluetoothCtl::new(f);
+[crates/alpheus-common/src/backends/tests/brightness.rs]
+let b = BrightnessCtl::new(f.clone()); => let b = BrightnessCtl::new(f);
+[crates/alpheus-common/src/backends/tests/network.rs]
+let n = NmCli::new(f.clone()); => let n = NmCli::new(f);
+[crates/alpheus-common/src/backends/tests/sound.rs]
+let s = WpctlSound::new(f.clone()); => let s = WpctlSound::new(f);
+[crates/alpheus-common/src/diagnostics/journal.rs]
+ident: clean_line(str_of("SYSLOG_IDENTIFIER").or(str_of("_COMM")).unwrap_or(""), 100), unit: clean_line(str_of("_SYSTEMD_UNIT").or(str_of("_SYSTEMD_USER_UNIT")).unwrap_or(""), 256), => ident: clean_line(str_of("SYSLOG_IDENTIFIER").or_else(|| str_of("_COMM")).unwrap_or(""), 100), unit: clean_line(str_of("_SYSTEMD_UNIT").or_else(|| str_of("_SYSTEMD_USER_UNIT")).unwrap_or(""), 256),
+[crates/alpheus-common/src/displays/tests/profiles.rs]
+let both = profile("Both", vec![screen(twin, Some("DP-1"), 0), screen(twin, Some("DP-2"), 1920), tv.clone()]); => let both = profile("Both", vec![screen(twin, Some("DP-1"), 0), screen(twin, Some("DP-2"), 1920), tv]);
+[crates/alpheus-common/src/exec/system.rs]
+let (mut out, mut err) = (child.stdout.take().expect("piped"), child.stderr.take().expect("piped")); => let (out, err) = (child.stdout.take().expect("piped"), child.stderr.take().expect("piped"));
+let (ended, out, err) = collect(pid, &mut out, &mut err, pidfd.as_ref(), Instant::now() + limit); => let (ended, out, err) = collect(pid, &out, &err, pidfd.as_ref(), Instant::now() + limit);
+out: &mut ChildStdout, err: &mut ChildStderr, => out: &ChildStdout, err: &ChildStderr,
+[crates/alpheus-common/src/exec/tests/system.rs]
+let e2 = e.clone(); => let e2 = e;
+let mask_file = out.clone(); => let mask_file = out;
+[crates/alpheus-common/src/settings/tests/keys.rs]
+ => #[expect(clippy::float_cmp, reason = "the bounds are whole numbers, stored exactly")]
+[crates/alpheus-common/src/theme/settings/mod.rs]
+if clamped != v { => if !(OPACITY_MIN_F64..=OPACITY_MAX_F64).contains(&v) {
+[crates/alpheus-common/src/theme/settings/tests.rs]
+ => #[expect(clippy::float_cmp, reason = "the opacity is the default constant, stored unchanged")]
+ => #[expect(clippy::float_cmp, reason = "the opacity is a bound or the literal read, stored unchanged")]
+ => #[expect(clippy::float_cmp, reason = "the opacity is the default constant, stored unchanged")]
+[crates/alpheus-common/src/theme/tests/contrast.rs]
+ => #[expect(clippy::float_cmp, reason = "black's luminance is an exact 0.0")]
+[crates/alpheus-common/src/theme/tests/saved.rs]
+ => #[expect(clippy::float_cmp, reason = "the opacity is the literal saved, stored unchanged")]
+ => #[expect(clippy::float_cmp, reason = "the opacity is the default constant, stored unchanged")]
+[crates/alpheus-common/tests/durability/decisions.rs]
+let mut sorted = got.clone(); => let mut sorted = got;
+[crates/alpheus-common/tests/durability/paths.rs]
+if target.is_empty() { file.to_path_buf() } else { normalized(&file.parent().unwrap_or(Path::new("")).join(target)) }; => if target.is_empty() { file.to_path_buf() } else { normalized(&file.parent().unwrap_or_else(|| Path::new("")).join(target)) };
+[crates/alpheus-compositor/src/models/mango/mod.rs]
+let (layout, mode) = match monitors.iter().find(|m| m.active).or(monitors.first()).filter(|_| self.keyboard) { => let (layout, mode) = match monitors.iter().find(|m| m.active).or_else(|| monitors.first()).filter(|_| self.keyboard) {
+[crates/alpheus-compositor/src/sessions/tests/peer.rs]
+let probe = path.clone(); => let probe = path;
+[crates/alpheus-compositor/src/sessions/tests/sway.rs]
+assert_eq!(CompositorState { layout: first.layout.clone(), ..next.clone() }, first, "only the layout changed"); => assert_eq!(CompositorState { layout: first.layout.clone(), ..next }, first, "only the layout changed");
+[crates/alpheus-daemon/src/features/auto/app/tests/headset.rs]
+fn read_players(mpris: &mut Mpris, f: &mut dyn FnMut(&Players)) { => fn read_players(mpris: &Mpris, f: &mut dyn FnMut(&Players)) {
+[crates/alpheus-daemon/src/features/battery/app.rs]
+pub(crate) fn battery_request(app: &mut App, request: &Request) -> Reply { => pub(crate) fn battery_request(app: &App, request: &Request) -> Reply {
+[crates/alpheus-daemon/src/features/captures/app.rs]
+fn capture_watch(&mut self, fd: Option<OwnedFd>, child: Child) -> Option<RegistrationToken> { => fn capture_watch(&self, fd: Option<OwnedFd>, child: Child) -> Option<RegistrationToken> {
+fn capture_unwatch(&mut self, watch: Option<RegistrationToken>) { => fn capture_unwatch(&self, watch: Option<RegistrationToken>) {
+# SKIPPED (holds =>) in crates/alpheus-daemon/src/features/captures/app.rs: Step::CopyAnnotated => self.capture_deliver(Work::Annotated(run.files.output.clo
+[crates/alpheus-daemon/src/features/center/run.rs]
+fn show(&mut self, s: &Setup, ask: &CenterAsk) { => fn show(&self, s: &Setup, ask: &CenterAsk) {
+[crates/alpheus-daemon/src/features/launcher/host/tests.rs]
+(dmenu(), Some(Clipboard), script.clone(), None), => (dmenu(), Some(Clipboard), script, None),
+!scan_refusal_is_an_error(busy, Some(SCAN_STUCK_AFTER - Duration::from_millis(1))), => !scan_refusal_is_an_error(busy, Some(SCAN_STUCK_AFTER.checked_sub(Duration::from_millis(1)).unwrap())),
+[crates/alpheus-daemon/src/features/launcher/surface/mod.rs]
+fn launcher_scrims(&mut self, qh: &QueueHandle<App>) -> Vec<Scrim> { => fn launcher_scrims(&self, qh: &QueueHandle<App>) -> Vec<Scrim> {
+pub(crate) fn make_scrim(&mut self, qh: &QueueHandle<App>, output: wl_output::WlOutput, namespace: &'static str) -> Option<Scrim> { => pub(crate) fn make_scrim(&self, qh: &QueueHandle<App>, output: wl_output::WlOutput, namespace: &'static str) -> Option<Scrim> {
+[crates/alpheus-daemon/src/features/launcher/surface/open.rs]
+app: &mut App, => app: &App,
+[crates/alpheus-daemon/src/features/notes/surface.rs]
+fn notes_scrims(&mut self, qh: &QueueHandle<App>) -> Vec<Scrim> { => fn notes_scrims(&self, qh: &QueueHandle<App>) -> Vec<Scrim> {
+[crates/alpheus-daemon/src/features/osd/app/tests.rs]
+assert_eq!(osd.expire(deadline - Duration::from_millis(1)), Out::Nothing, "not before its deadline"); => assert_eq!(osd.expire(deadline.checked_sub(Duration::from_millis(1)).unwrap()), Out::Nothing, "not before its deadline");
+[crates/alpheus-daemon/src/features/portal/app.rs]
+pub(crate) fn portal_request(app: &mut App, _request: &Request) -> Reply { => pub(crate) fn portal_request(app: &App, _request: &Request) -> Reply {
+[crates/alpheus-daemon/src/features/power/app.rs]
+fn power_spawn(&mut self, entry: PowerEntry) { => fn power_spawn(&self, entry: PowerEntry) {
+[crates/alpheus-daemon/src/features/privacy/privacy_app.rs]
+pub(crate) fn publish(&mut self, view: &mut CaptureView, popup_open: bool) -> Out { => pub(crate) fn publish(&self, view: &mut CaptureView, popup_open: bool) -> Out {
+[crates/alpheus-daemon/src/features/quick/app/mod.rs]
+app: &mut App, => app: &App,
+[crates/alpheus-daemon/src/features/quick/app/tests/wifi_follow.rs]
+assert_eq!(f.due(t + CONNECT_TIMEOUT - Duration::from_millis(1)), Outcome::Waiting); => assert_eq!(f.due((t + CONNECT_TIMEOUT).checked_sub(Duration::from_millis(1)).unwrap()), Outcome::Waiting);
+[crates/alpheus-daemon/src/features/timer/app/tests.rs]
+let seen = mono - secs(25); => let seen = mono.checked_sub(secs(25)).unwrap();
+assert_eq!(at_for(end, None, now, mono, Some(mono - secs(120))), Some(mono)); => assert_eq!(at_for(end, None, now, mono, Some(mono.checked_sub(secs(120)).unwrap())), Some(mono));
+let seen = mono - Duration::from_secs(50); => let seen = mono.checked_sub(Duration::from_secs(50)).unwrap();
+let earlier = t - Duration::from_secs(20); => let earlier = t.checked_sub(Duration::from_secs(20)).unwrap();
+[crates/alpheus-daemon/src/features/tools/app/mod.rs]
+fn tools_spawn(&mut self, id: &str, argv: Vec<String>) { => fn tools_spawn(&self, id: &str, argv: Vec<String>) {
+[crates/alpheus-daemon/src/features/tools/app/tests.rs]
+let mut entries = catalog.entries.clone(); => let mut entries = catalog.entries;
+[crates/alpheus-daemon/src/features/tray/menu.rs]
+.unwrap_or(4 + text_width(EMPTY)); => .unwrap_or_else(|| 4 + text_width(EMPTY));
+[crates/alpheus-daemon/src/features/wallpaper/decode/from_jpeg.rs]
+let factors = factors.filter(|f| f.len() == channels).or(full.get(..channels.min(4))).unwrap_or(&[]); => let factors = factors.filter(|f| f.len() == channels).or_else(|| full.get(..channels.min(4))).unwrap_or(&[]);
+[crates/alpheus-daemon/src/features/wallpaper/surface.rs]
+fn attach(&mut self, buffer: &WlBuffer, (w, h): Size) { => fn attach(&self, buffer: &WlBuffer, (w, h): Size) {
+[crates/alpheus-daemon/src/shell/host/mod.rs]
+self.rows = p.into_paint().map(|rows| (kind, rows)).or(self.rows.take()); => self.rows = p.into_paint().map(|rows| (kind, rows)).or_else(|| self.rows.take());
+[crates/alpheus-daemon/src/shell/popup/open.rs]
+app: &mut App, => app: &App,
+[crates/alpheus-daemon/src/shell/popup/tests.rs]
+ => #[expect(clippy::float_cmp, reason = "8.25 is 16.5 / 2, exact in binary")]
+[crates/alpheus-daemon/src/shell/socket/glue/mod.rs]
+fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight: &Rc<Cell<usize>>) { => fn watch_connection(state: &App, conn: Conn, qh: &QueueHandle<App>, inflight: &Rc<Cell<usize>>) {
+[crates/alpheus-daemon/src/watch/reload.rs]
+if new.style.parts().surface == Surface::Ghost && old.opacity != new.opacity { => if new.style.parts().surface == Surface::Ghost && (old.opacity - new.opacity).abs() > f32::EPSILON {
+[crates/alpheus-daemon/tests/common/network_manager.rs]
+let active_ap = self.active.as_ref().map_or("/".to_string(), |(n, _)| nm_ap_path(*n)); => let active_ap = self.active.as_ref().map_or_else(|| "/".to_string(), |(n, _)| nm_ap_path(*n));
+[crates/alpheus-daemon/tests/cpu_probe.rs]
+let t0 = Instant::now() - ms(50); => let t0 = Instant::now().checked_sub(ms(50)).unwrap();
+[crates/alpheus-daemon/tests/guardrails.rs]
+assert!(!matches!(early.due(c.ends - Duration::from_millis(1)), PowerAction::RunAndClose(_)), "ran before its end: {c:?}"); let mut last = c.ends - Duration::from_secs(u64::from(c.left)); => let before_end = c.ends.checked_sub(Duration::from_millis(1)).unwrap(); assert!(!matches!(early.due(before_end), PowerAction::RunAndClose(_)), "ran before its end: {c:?}"); let mut last = c.ends.checked_sub(Duration::from_secs(u64::from(c.left))).unwrap();
+let path_dirs = [bin.clone()]; => let path_dirs = [bin];
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+("queries.rs", q.clone()), => ("queries.rs", q),
+[crates/alpheus-daemon/tests/guardrails_tools.rs]
+let dirs = [bin.clone()]; => let dirs = [bin];
+[crates/alpheus-daemon/tests/keyring_memory.rs]
+std::thread::sleep((stopped + IDLE - Duration::from_millis(1000)).saturating_duration_since(Instant::now())); => std::thread::sleep((stopped + IDLE).checked_sub(Duration::from_millis(1000)).unwrap().saturating_duration_since(Instant::now()));
+[crates/alpheus-daemon/tests/keyring_prompt_headless.rs]
+assert_eq!(s.exit(IDLE - Duration::from_secs(2)), None, "the prompter waits for the next caller"); assert_eq!(s.exit(IDLE + Duration::from_secs(1) - stopped.elapsed()), Some(0), "gone after the idle delay"); => assert_eq!(s.exit(IDLE.checked_sub(Duration::from_secs(2)).unwrap()), None, "the prompter waits for the next caller"); assert_eq!(s.exit((IDLE + Duration::from_secs(1)).checked_sub(stopped.elapsed()).unwrap()), Some(0), "gone after the idle delay");
+[crates/alpheus-daemon/tests/session_lock_viewport.rs]
+let socket = external.clone().unwrap_or_else(|| { => let socket = external.unwrap_or_else(|| {
+probe.keep.push(Box::new(lock_surface.clone())); => probe.keep.push(Box::new(lock_surface));
+[crates/alpheus-daemon/tests/soak.rs]
+let mut grown = flat.clone(); => let mut grown = flat;
+[crates/alpheus-daemon/tests/socket_goldens.rs]
+return s.code().map_or("signal".into(), |c| c.to_string()); => return s.code().map_or_else(|| "signal".into(), |c| c.to_string());
+[crates/alpheus-daemon/tests/support/sni.rs]
+let children: Vec<Entry> = if empty { vec![] } else { menu.root.clone() }; => let children: Vec<Entry> = if empty { vec![] } else { menu.root };
+[crates/alpheus-daemon/tests/tray_private_bus.rs]
+assert!(tray.expire(deadline - Duration::from_millis(1)).is_empty(), "not yet"); => assert!(tray.expire(deadline.checked_sub(Duration::from_millis(1)).unwrap()).is_empty(), "not yet");
+let own_signal = Message::new_signal(WATCHER_PATH, WATCHER_INTERFACE, "StatusNotifierItemRegistered").unwrap().append1(own_entry.clone()); => let own_signal = Message::new_signal(WATCHER_PATH, WATCHER_INTERFACE, "StatusNotifierItemRegistered").unwrap().append1(own_entry);
+[crates/alpheus-displays/src/control/controller/tests.rs]
+assert!(c.tick(&|| Vec::new(), t0 + WATCHDOG - ms(1)).is_empty()); => assert!(c.tick(&|| Vec::new(), (t0 + WATCHDOG).checked_sub(ms(1)).unwrap()).is_empty());
+assert!(c.tick(&|| src.get(), t0 + DEBOUNCE + WATCHDOG - ms(1)).is_empty()); => assert!(c.tick(&|| src.get(), (t0 + DEBOUNCE + WATCHDOG).checked_sub(ms(1)).unwrap()).is_empty());
+assert!(c.tick(&|| Vec::new(), deadline - ms(1)).is_empty()); => assert!(c.tick(&|| Vec::new(), deadline.checked_sub(ms(1)).unwrap()).is_empty());
+oldest.get_or_insert(at + ms(1000) + DEBOUNCE); => oldest.get_or_insert_with(|| at + ms(1000) + DEBOUNCE);
+assert!(c.tick(&profiles, retry - ms(1)).is_empty()); => assert!(c.tick(&profiles, retry.checked_sub(ms(1)).unwrap()).is_empty());
+c.try_(&[move_to("DP-1", 100)], retry - ms(100)).unwrap(); => c.try_(&[move_to("DP-1", 100)], retry.checked_sub(ms(100)).unwrap()).unwrap();
+[crates/alpheus-displays/src/model/tests/resolve.rs]
+let mut x = h.clone(); => let mut x = h;
+[crates/alpheus-keyring-prompt/src/prompt/tests/prompter.rs]
+p.step(In::Stop(a.caller.clone()), None); let outs = p.step(In::Stop(b.caller.clone()), None); => p.step(In::Stop(a.caller), None); let outs = p.step(In::Stop(b.caller), None);
+In::Perform { caller: a.caller.clone(), kind: Kind::Password, changed: Vec::new(), exchange: "[sx-aes-1]\npublic=AQ==\n".to_owned(), }, => In::Perform { caller: a.caller, kind: Kind::Password, changed: Vec::new(), exchange: "[sx-aes-1]\npublic=AQ==\n".to_owned() },
+assert!(p.step(In::Vanished(b.caller.name.clone()), None).is_empty()); let outs = p.step(In::Stop(a.caller.clone()), None); => assert!(p.step(In::Vanished(b.caller.name), None).is_empty()); let outs = p.step(In::Stop(a.caller), None);
+let outs = p.step(In::Vanished(a.caller.name.clone()), None); => let outs = p.step(In::Vanished(a.caller.name), None);
+[crates/alpheus-launch/tests/client.rs]
+assert!(took >= CLIENT_REPLY_TIMEOUT - Duration::from_millis(50) && took < CLIENT_REPLY_TIMEOUT + Duration::from_secs(1), "{took:?}"); => assert!( took >= CLIENT_REPLY_TIMEOUT.checked_sub(Duration::from_millis(50)).unwrap() && took < CLIENT_REPLY_TIMEOUT + Duration::from_secs(1), "{took:?}" );
+assert!(took >= CLIENT_REPLY_TIMEOUT - Duration::from_millis(100) && took < CLIENT_REPLY_TIMEOUT + Duration::from_secs(1), "{took:?}"); => assert!( took >= CLIENT_REPLY_TIMEOUT.checked_sub(Duration::from_millis(100)).unwrap() && took < CLIENT_REPLY_TIMEOUT + Duration::from_secs(1), "{took:?}" );
+[crates/alpheus-launcher-kit/src/symbols/tables/tests/emoji.rs]
+let (first, last) = range.trim().split_once("..").unwrap_or((range.trim(), range.trim())); => let (first, last) = range.trim().split_once("..").unwrap_or_else(|| (range.trim(), range.trim()));
+[crates/alpheus-launcher-kit/src/usage/history/mod.rs]
+let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new(".")); => let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
+[crates/alpheus-launcher/src/matching/ranker.rs]
+pub(super) fn everything(&mut self, q: &Query, pr: &Prepared) -> Vec<Hit> { => pub(super) fn everything(&self, q: &Query, pr: &Prepared) -> Vec<Hit> {
+[crates/alpheus-launcher/src/run/perform.rs]
+fn type_pick(l: &mut Launcher, ctx: &Launch, text: String, record: &str) -> Result<Done, String> { => fn type_pick(l: &Launcher, ctx: &Launch, text: String, record: &str) -> Result<Done, String> {
+[crates/alpheus-launcher/src/state/launcher/tests/files.rs]
+let mut l = all_with_files(LauncherConfig::default(), files.clone()); => let mut l = all_with_files(LauncherConfig::default(), files);
+[crates/alpheus-launcher/src/state/queries/mod.rs]
+Some((path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new(".")), path.file_name()?.to_str()?)) => Some((path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or_else(|| Path::new(".")), path.file_name()?.to_str()?))
+[crates/alpheus-launcher/src/tools/binds/load.rs]
+let here = path.parent().unwrap_or(Path::new("/")); => let here = path.parent().unwrap_or_else(|| Path::new("/"));
+[crates/alpheus-launcher/src/tools/binds/sway.rs]
+let dir = path.parent().unwrap_or(Path::new("/")); => let dir = path.parent().unwrap_or_else(|| Path::new("/"));
+[crates/alpheus-launcher/src/tools/diag/tests.rs]
+assert_eq!(ProcSubnet::at(file.clone()).default_v4(), Some("192.168.0.0/24".to_string())); => assert_eq!(ProcSubnet::at(file).default_v4(), Some("192.168.0.0/24".to_string()));
+[crates/alpheus-launcher/src/view/render.rs]
+let divider = b.divider.map_or("none".to_string(), |c| c.to_string()); => let divider = b.divider.map_or_else(|| "none".to_string(), |c| c.to_string());
+[crates/alpheus-lock/src/auth/child/children.rs]
+assert_eq!(children.expire(now + CHECK_DEADLINE - Duration::from_millis(1)), Expiry::Pending); => assert_eq!(children.expire((now + CHECK_DEADLINE).checked_sub(Duration::from_millis(1)).unwrap()), Expiry::Pending);
+[crates/alpheus-lock/src/lib.rs]
+ => #[expect(clippy::float_cmp, reason = "the size is the literal read or the default constant, stored unchanged")]
+ => #[expect(clippy::float_cmp, reason = "the size is the literal read or the default constant, stored unchanged")]
+[crates/alpheus-lock/src/password/field.rs]
+assert!(!f.expire(now + WRONG_FOR - Duration::from_millis(1))); => assert!(!f.expire((now + WRONG_FOR).checked_sub(Duration::from_millis(1)).unwrap()));
+[crates/alpheus-lock/src/screen/date.rs]
+let mut odd = m.clone(); => let mut odd = m;
+[crates/alpheus-notes/src/tabs/list.rs]
+self.current.checked_sub(1).unwrap_or(self.list.len().saturating_sub(1)) => self.current.checked_sub(1).unwrap_or_else(|| self.list.len().saturating_sub(1))
+[crates/alpheus-polkit-prompt/src/card/polkit/tests.rs]
+ => #[expect(clippy::float_cmp, reason = "the size is the literal read, stored unchanged")]
+[crates/alpheus-popups/src/power/tests/countdown.rs]
+assert_eq!(p.due(at + n * SECOND - Duration::from_millis(1)), PowerAction::Nothing, "not yet"); => assert_eq!(p.due((at + n * SECOND).checked_sub(Duration::from_millis(1)).unwrap()), PowerAction::Nothing, "not yet");
+assert_eq!(p.due(at + 5 * SECOND - Duration::from_millis(1)), PowerAction::Nothing); => assert_eq!(p.due((at + 5 * SECOND).checked_sub(Duration::from_millis(1)).unwrap()), PowerAction::Nothing);
+[crates/alpheus-popups/src/power/tests/menu.rs]
+assert_eq!(p.due(t + CONFIRM - Duration::from_millis(1)), PowerAction::Nothing); => assert_eq!(p.due((t + CONFIRM).checked_sub(Duration::from_millis(1)).unwrap()), PowerAction::Nothing);
+[crates/alpheus-quick/src/details/bt/mod.rs]
+fn ask_forget(&mut self, confirm: &mut Option<(Question, Instant)>, now: Instant) -> QuickAction { => fn ask_forget(&self, confirm: &mut Option<(Question, Instant)>, now: Instant) -> QuickAction {
+v.push(BtOrder::Call(ActCall::StartDiscovery { adapter: a.path.clone() })); => v.push(BtOrder::Call(ActCall::StartDiscovery { adapter: a.path }));
+[crates/alpheus-quick/src/details/tests/battery.rs]
+let unknown = PowerState { on_mains: None, ..on.clone() }; => let unknown = PowerState { on_mains: None, ..on };
+let off_mains = PowerState { on_mains: Some(false), ..on_mains.clone() }; => let off_mains = PowerState { on_mains: Some(false), ..on_mains };
+[crates/alpheus-quick/src/details/tests/vpn.rs]
+let tie = vpn(vec![profile(2, "b", VpnKind::Plugin, 0, false), profile(1, "a", VpnKind::Plugin, 0, false)], &[]); assert_eq!(tie.clone().toggle(t), run(&["nmcli", "connection", "up", "uuid", &uuid(1)], "vpn up")); => let mut tie = vpn(vec![profile(2, "b", VpnKind::Plugin, 0, false), profile(1, "a", VpnKind::Plugin, 0, false)], &[]); assert_eq!(tie.toggle(t), run(&["nmcli", "connection", "up", "uuid", &uuid(1)], "vpn up"));
+assert_eq!(v.due(t + CONNECT_TIMEOUT - S), (None, false), "before the deadline"); => assert_eq!(v.due((t + CONNECT_TIMEOUT).checked_sub(S).unwrap()), (None, false), "before the deadline");
+assert_eq!(v.due(t + ACTIVATION_BOUND - S), (None, false)); => assert_eq!(v.due((t + ACTIVATION_BOUND).checked_sub(S).unwrap()), (None, false));
+assert_eq!(v.due(end - Duration::from_millis(1)), (None, false)); => assert_eq!(v.due(end.checked_sub(Duration::from_millis(1)).unwrap()), (None, false));
+let mut m = v.clone(); => let mut m = v;
+assert_eq!(v.due(t + S + FAILED_SHOWN - Duration::from_millis(1)), (None, false), "still shown"); => assert_eq!(v.due((t + S + FAILED_SHOWN).checked_sub(Duration::from_millis(1)).unwrap()), (None, false), "still shown");
+[crates/alpheus-quick/src/details/tests/wifi.rs]
+assert_eq!(w.due(t + CONNECT_TIMEOUT - Duration::from_millis(1)), (vec![], None, false)); => assert_eq!(w.due((t + CONNECT_TIMEOUT).checked_sub(Duration::from_millis(1)).unwrap()), (vec![], None, false));
+assert_eq!(w.due(t + FIELD_KEPT - Duration::from_millis(1)), (vec![], None, false)); => assert_eq!(w.due((t + FIELD_KEPT).checked_sub(Duration::from_millis(1)).unwrap()), (vec![], None, false));
+assert_eq!(opened(true, true).1, QuickAction::RunEach(vec![rescan.clone(), check.clone()])); => assert_eq!(opened(true, true).1, QuickAction::RunEach(vec![rescan, check.clone()]));
+let copy = field.clone(); => let copy = field;
+[crates/alpheus-quick/src/details/wifi/mod.rs]
+self.pick = Pick::Network(f.ap.ssid.clone()); => self.pick = Pick::Network(f.ap.ssid);
+[crates/alpheus-quick/src/panel/quick/keys.rs]
+let Some(from) = self.volume_level.or(live.sound.and_then(|s| s.sink).map(|v| v.percent)) else { => let Some(from) = self.volume_level.or_else(|| live.sound.and_then(|s| s.sink).map(|v| v.percent)) else {
+/// The instant `left` next changes: the end of the current second. => /// The instant `left` next changes: the end of the current second. Should the clock not hold /// that instant (before its origin), `ends` stands in: the row changes by then at the latest.
+self.ends - Duration::from_secs(u64::from(self.left.saturating_sub(1))) => self.ends.checked_sub(Duration::from_secs(u64::from(self.left.saturating_sub(1)))).unwrap_or(self.ends)
+[crates/alpheus-session-bus/src/lib.rs]
+ => //! The session bus: the one connection, its codec, the tray's watcher and host, MPRIS, the notification //! server's wire, the user's units and the appearance setting. 
+[crates/alpheus-session-bus/src/tray/tests/testing.rs]
+let mut host = Host::new(root.clone(), ":1.0".into()); => let mut host = Host::new(root, ":1.0".into());
+[crates/alpheus-session-bus/src/tray/tests/watcher.rs]
+let both = Changes { redraw: false, registered: vec![gone.clone()], unregistered: vec![gone.clone()] }; => let both = Changes { redraw: false, registered: vec![gone.clone()], unregistered: vec![gone] };
+[crates/alpheus-session-bus/src/tray/watcher.rs]
+let root = self.root.as_deref().unwrap_or(std::path::Path::new("/")); => let root = self.root.as_deref().unwrap_or_else(|| std::path::Path::new("/"));
+[crates/alpheus-shield/src/auto/tests/ramp.rs]
+ => #[expect(clippy::float_cmp, reason = "6500 K is white and 1000 K's blue is clamped to 0.0: both set exactly")]
+[crates/alpheus-shield/src/shield/tests/run.rs]
+let handle = spawn_job(fake.clone(), Job::Switch(true), 9, argv(&["fake-shield", "on"]), move |m| tx.send(m).unwrap()).unwrap(); => let handle = spawn_job(fake, Job::Switch(true), 9, argv(&["fake-shield", "on"]), move |m| tx.send(m).unwrap()).unwrap();
+[crates/alpheus-shield/src/shield/tests/state.rs]
+assert_eq!(s.view(&c, seconds_after(now, 4) - Duration::from_millis(1)).failed_until, Some(seconds_after(now, 4))); => assert_eq!(s.view(&c, seconds_after(now, 4).checked_sub(Duration::from_millis(1)).unwrap()).failed_until, Some(seconds_after(now, 4)));
+[crates/alpheus-sources-dbus/src/bluetooth/bluez.rs]
+let name = d.str("Alias").or(d.str("Name")).or(d.str("Address")).unwrap_or("?").to_string(); => let name = d.str("Alias").or_else(|| d.str("Name")).or_else(|| d.str("Address")).unwrap_or("?").to_string();
+[crates/alpheus-sources-dbus/src/bluetooth/bt.rs]
+let alias = drawable(p.str("Alias").or(p.str("Name")).unwrap_or("")); => let alias = drawable(p.str("Alias").or_else(|| p.str("Name")).unwrap_or(""));
+rssi: p.int("RSSI").or(before.and_then(|b| b.rssi)), => rssi: p.int("RSSI").or_else(|| before.and_then(|b| b.rssi)),
+[crates/alpheus-sources-dbus/src/bluetooth/bt_act/mod.rs]
+fn post(&mut self, m: Message) -> Option<u32> { => fn post(&self, m: Message) -> Option<u32> {
+fn respond(&mut self, m: &Message, outcome: Result<(), &'static str>) -> bool { => fn respond(&self, m: &Message, outcome: Result<(), &'static str>) -> bool {
+fn agent_manager(&mut self, owner: &str, method: ActMethod) -> bool { => fn agent_manager(&self, owner: &str, method: ActMethod) -> bool {
+[crates/alpheus-sources-dbus/src/session/tests/units.rs]
+assert!(!units::should_piggyback(Some(t0), t0 + interval - Duration::from_secs(1), interval)); => assert!(!units::should_piggyback(Some(t0), (t0 + interval).checked_sub(Duration::from_secs(1)).unwrap(), interval));
+[crates/alpheus-sources-dbus/src/wire/dbusrs_bus/tests.rs]
+let mut names = s.names.clone(); => let mut names = s.names;
+[crates/alpheus-sources/src/session/players/mod.rs]
+&& r != p.rate => && (r - p.rate).abs() > f64::EPSILON
+[crates/alpheus-sources/src/sound/pipewire/graph.rs]
+let (Some(output), Some(input)) = (info.output_node.or(last.map(|l| l.output)), info.input_node.or(last.map(|l| l.input))) => let (Some(output), Some(input)) = (info.output_node.or_else(|| last.map(|l| l.output)), info.input_node.or_else(|| last.map(|l| l.input)))
+let active = info.state.as_deref().map(|s| s == "active").or(last.map(|l| l.active)).unwrap_or(false); => let active = info.state.as_deref().map(|s| s == "active").or_else(|| last.map(|l| l.active)).unwrap_or(false);
+[crates/alpheus-sources/src/sound/pipewire/sound.rs]
+let volume = info.params.props.iter().find_map(to_volume).or(known.and_then(|n| n.volume)); => let volume = info.params.props.iter().find_map(to_volume).or_else(|| known.and_then(|n| n.volume));
+let device = info.props.device_id.or(known.and_then(|n| n.device)); => let device = info.props.device_id.or_else(|| known.and_then(|n| n.device));
+[crates/alpheus-status/src/media/tests/players.rs]
+ => #[expect(clippy::float_cmp, reason = "the rate is the literal sent, stored unchanged")]
+[crates/alpheus-status/src/osd/tests/passive.rs]
+assert_eq!(p.hear(Some(true), t0 + GRACE - millis(1)), None, "a change just inside the grace"); => assert_eq!(p.hear(Some(true), (t0 + GRACE).checked_sub(millis(1)).unwrap()), None, "a change just inside the grace");
+[crates/alpheus-status/src/osd/tests/track_watch.rs]
+assert_eq!(w.hear(Some(&track(true, "B")), back + GRACE - millis(1)), None, "its metadata settling"); => assert_eq!(w.hear(Some(&track(true, "B")), (back + GRACE).checked_sub(millis(1)).unwrap()), None, "its metadata settling");
+[crates/alpheus-status/src/privacy/tests/indicators.rs]
+assert!(!p.due(r + CAST_HOLD + OFF_DELAY - millis(1))); => assert!(!p.due((r + CAST_HOLD + OFF_DELAY).checked_sub(millis(1)).unwrap()));
+assert!(!p.due(t0 + millis(100) + OFF_DELAY - millis(1))); => assert!(!p.due((t0 + millis(100) + OFF_DELAY).checked_sub(millis(1)).unwrap()));
+[crates/alpheus-wifi-qr/src/card/qr/mod.rs]
+qr.pairs.push(("Network", profile.ssid.clone())); => qr.pairs.push(("Network", profile.ssid));
