@@ -60,6 +60,8 @@ use std::io::{ErrorKind, Read};
 use std::os::unix::net::UnixStream;
 use std::time::Instant;
 
+use child_link::feed;
+
 pub const EXIT_UNLOCKED: i32 = 0;
 pub const EXIT_ERROR: i32 = 1;
 pub const EXIT_REFUSED: i32 = 2;
@@ -172,31 +174,6 @@ pub fn finished_exit(locked: bool) -> (i32, &'static str) {
     }
 }
 
-/// What one byte from the child gives: its verdict once whole, and whether the child spoke garbage
-/// (its decoder is poisoned, nothing more can be trusted from it): the session then drops it.
-fn feed(decoder: &mut Decoder, byte: u8) -> (Option<Verdict>, bool) {
-    let verdict = decoder.push(byte);
-    (verdict, decoder.poisoned())
-}
-
-/// A send error that leaves the child as it was: only `InvalidInput`, raised before any byte is
-/// written. Every other error may have left a partial frame on a live child, which is dropped.
-fn child_kept(kind: ErrorKind) -> bool {
-    kind == ErrorKind::InvalidInput
-}
-
-/// A failed send: the attempt is wiped either way, whatever the child's fate.
-/// Returns whether the child stays (`child_kept`), in which case the field says "unavailable".
-fn send_failed(field: &mut Field, kind: ErrorKind, now: Instant) -> bool {
-    if child_kept(kind) {
-        field.unsent(now);
-        true
-    } else {
-        field.wipe();
-        false
-    }
-}
-
 /// Zeroes the text sctk allocated for a key, then drops the event.
 fn forget(event: KeyEvent) {
     if let Some(mut text) = event.utf8 {
@@ -273,61 +250,6 @@ pub fn run(children: Children, painter: Painter, names: Names) -> i32 {
 }
 
 impl App {
-    fn new(
-        globals: &GlobalList,
-        qh: &QueueHandle<App>,
-        conn: Connection,
-        handle: LoopHandle<'static, App>,
-        children: Children,
-        painter: Painter,
-        names: Names,
-    ) -> Result<App, String> {
-        let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {e}"))?;
-        let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {e}"))?;
-        let viewporter = globals.bind::<WpViewporter, _, _>(qh, 1..=1, ()).ok();
-        let subcompositor = SubcompositorState::bind(compositor.wl_compositor().clone(), globals, qh).ok();
-        let background = background_plan(viewporter.is_some(), subcompositor.is_some());
-        if let Some(line) = background.notice() {
-            log(line);
-        }
-        let lock_state = SessionLockState::new(globals, qh);
-        let lock = lock_state.lock(qh).map_err(|e| format!("the compositor offers no ext-session-lock-v1: {e}"))?;
-        Ok(App {
-            handle,
-            registry: RegistryState::new(globals),
-            outputs: OutputState::new(globals, qh),
-            compositor,
-            shm,
-            viewporter,
-            subcompositor,
-            background,
-            pixel: None,
-            conn,
-            seats: SeatState::new(globals, qh),
-            seat: None,
-            keyboard: None,
-            retired: Retired::default(),
-            focus: None,
-            mods: Mods::default(),
-            caps: false,
-            field: Field::new(),
-            decoder: Decoder::new(),
-            deadline: DeadlineTimer::new(),
-            _lock_state: lock_state,
-            lock: Some(lock),
-            locked: false,
-            surfaces: Vec::new(),
-            children,
-            link_token: None,
-            painter,
-            names,
-            time: String::new(),
-            date: String::new(),
-            minute: None,
-            exit: None,
-        })
-    }
-
     /// A lock surface for `output`, unless it has one (a second is the fatal `duplicate_output`)
     /// or the lock is ending.
     fn cover(&mut self, qh: &QueueHandle<App>, output: wl_output::WlOutput) {
@@ -370,81 +292,6 @@ impl App {
             size: (0, 0),
             scale,
         });
-    }
-
-    fn surface_of(&self, wl: &wl_surface::WlSurface) -> Option<usize> {
-        self.surfaces.iter().position(|s| s.lock_surface.wl_surface() == wl)
-    }
-
-    /// The output the field is on: the one whose lock surface has the keyboard, else the first.
-    fn active(&self) -> Option<usize> {
-        let focused = layout::focused(
-            self.focus.as_ref(),
-            self.surfaces.iter().map(|s| (s.lock_surface.wl_surface(), s.content.as_ref().map(|c| &c.surface))),
-        );
-        layout::active(focused, self.surfaces.len())
-    }
-
-    /// Everything again on surface `i`.
-    fn refresh(&mut self, i: usize) {
-        // Every full paint shows the time as it is now (a configure racing the minute, a resume).
-        self.clock_now();
-        self.paint_content(i);
-        self.paint(i);
-    }
-
-    fn clock_now(&mut self) {
-        let (t, _) = LocalTime::now();
-        self.time = clock::format("%H:%M", &t);
-        self.date = date::line(&t, &self.names);
-    }
-
-    /// Creates the minute timer, arms it and watches it: the locker's only wake-up at rest.
-    fn minute_watch(&mut self) {
-        let timer = match MinuteTimer::new() {
-            Ok(t) => t,
-            Err(e) => {
-                log(&format!("minute timer: {e}; the clock will not advance"));
-                return;
-            }
-        };
-        let fd = match timer.fd().try_clone() {
-            Ok(fd) => fd,
-            Err(e) => {
-                log(&format!("minute timer: cannot watch it: {e}; the clock will not advance"));
-                return;
-            }
-        };
-        self.minute = Some(timer);
-        let inserted = self.handle.insert_source(Generic::new(fd, Interest::READ, Mode::Level), |_, _, app: &mut App| {
-            app.minute_fire();
-            Ok(PostAction::Continue)
-        });
-        if let Err(e) = inserted {
-            log(&format!("minute timer: cannot watch it: {}", e.error));
-        }
-        self.minute_arm();
-    }
-
-    fn minute_arm(&self) {
-        let secs = alpheus_common::local_time::unix_secs() as i64;
-        if let Some(Err(e)) = self.minute.as_ref().map(|t| t.arm(secs)) {
-            log(&format!("minute timer: {e}"));
-        }
-    }
-
-    /// The minute turned, or the wall clock was stepped (a resume): read the time again, repaint every
-    /// output, wait for the next boundary.
-    fn minute_fire(&mut self) {
-        if self.minute.as_ref().map(MinuteTimer::read) == Some(Tick::Nothing) {
-            return;
-        }
-        // The content only: the background and the positions are unchanged.
-        self.clock_now();
-        for i in 0..self.surfaces.len() {
-            self.paint_content(i);
-        }
-        self.minute_arm();
     }
 
     /// Watches the child in use: its answer (one byte) or its end (EOF).
@@ -490,23 +337,6 @@ impl App {
         garbage
     }
 
-    /// The child in use died (EOF on its socket).
-    fn child_lost(&mut self) {
-        let spare = self.children.lost();
-        if spare {
-            log("authentication child lost: the spare takes over");
-            self.watch_link();
-        } else {
-            log("authentication unavailable: no child left; the session stays locked");
-        }
-        // The attempt in flight died with its child; with no child left nothing can answer.
-        if self.field.checking() || !spare {
-            self.field.unavailable();
-        }
-        self.deadline_sync();
-        self.repaint_field();
-    }
-
     /// The child's verdict on the attempt in flight. `Verdict::Ok` is the only way the lock ends by
     /// the locker's hand (guardrail `the_only_unlock_follows_the_ok_verdict`); the match
     /// names every verdict, so a new one can never fall into it.
@@ -540,74 +370,6 @@ impl App {
         }
         self.deadline_sync();
         self.repaint_field();
-    }
-
-    /// Enter: the typed password to the child in use (one attempt in flight at most).
-    fn submit(&mut self) {
-        match self.children.submit(self.field.secret(), Instant::now()) {
-            Ok(()) => {
-                self.field.submitted();
-                log("checking a password");
-            }
-            Err(e) => {
-                if send_failed(&mut self.field, e.kind(), Instant::now()) {
-                    // Nothing was written: the attempt was never checked, the child stays.
-                    log("authentication child: the attempt could not be sent");
-                } else {
-                    // Dead, or a partial frame may be on it: drop its watch from here (not inside
-                    // its callback) and lose it (killed); the spare takes over.
-                    if let Some(token) = self.link_token.take() {
-                        self.handle.remove(token);
-                    }
-                    if !self.children.is_empty() {
-                        self.child_lost();
-                    }
-                }
-            }
-        }
-        self.deadline_sync();
-        self.repaint_field();
-    }
-
-    /// The active output's content (the whole box: one small buffer, no partial paint to track).
-    fn repaint_field(&mut self) {
-        if let Some(i) = self.active() {
-            self.paint_content(i);
-        }
-    }
-
-    /// Arms the one timer at the earlier of the message's end and the check's deadline.
-    fn deadline_sync(&mut self) {
-        let deadline = match (self.field.deadline(), self.children.deadline()) {
-            (Some(a), Some(b)) => Some(a.min(b)),
-            (a, b) => a.or(b),
-        };
-        let handle = self.handle.clone();
-        self.deadline.sync(&handle, deadline, App::deadline_fire);
-    }
-
-    fn deadline_fire(app: &mut App, now: Instant) {
-        app.deadline.fired();
-        let expiry = app.children.expire(now);
-        if expiry != Expiry::Pending {
-            // The hung child was killed: its watch goes with it (its EOF is no news), never an unlock.
-            if let Some(token) = app.link_token.take() {
-                app.handle.remove(token);
-            }
-            if expiry == Expiry::SpareTookOver {
-                log("authentication check timed out: the spare takes over");
-                app.field.abandoned();
-                app.watch_link();
-            } else {
-                log("authentication check timed out: no child left; the session stays locked");
-                app.field.unavailable();
-            }
-            app.repaint_field();
-        }
-        if app.field.expire(now) {
-            app.repaint_field();
-        }
-        app.deadline_sync();
     }
 
     /// A key press (never a repeat but Backspace's).
@@ -649,11 +411,16 @@ impl App {
     }
 }
 
+mod child_link;
 mod handlers;
 mod paint;
+mod startup;
+mod surfaces;
+mod timers;
 
 #[cfg(test)]
 mod tests {
+    use super::child_link::{child_kept, feed, send_failed};
     use super::*;
     use crate::session::buffer_plan::{BufferPlan, plan_buffer};
 
