@@ -286,7 +286,7 @@ fn dots(
         for (col, c) in icon_cells(cells, g) {
             let Some((a, b)) = cell(i32::from(col), width, advance) else { continue };
             let ink = dot_ink(roles, c, h);
-            let (x0, y0) = ((a + b) / 2 - r.min((a + b) / 2), (band / 2).saturating_sub(r));
+            let (x0, y0) = (u32::midpoint(a, b) - r.min(u32::midpoint(a, b)), (band / 2).saturating_sub(r));
             for cy in 0..r {
                 for cx in 0..r {
                     let cover = mask.outer_at(cx, cy);
@@ -326,10 +326,10 @@ fn brackets(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: 
     for g in bg.groups {
         let ink = stroke_ink(roles, g);
         if let Some((a, b)) = cell(i32::from(g.start) - 1, width, advance) {
-            bracket(px, width, band, (a + b) / 2, rows, mask, ink, false);
+            bracket(px, width, band, u32::midpoint(a, b), rows, mask, ink, false);
         }
         if let Some((a, b)) = cell(i32::from(g.end), width, advance) {
-            bracket(px, width, band, (a + b) / 2, rows, mask, ink, true);
+            bracket(px, width, band, u32::midpoint(a, b), rows, mask, ink, true);
         }
     }
 }

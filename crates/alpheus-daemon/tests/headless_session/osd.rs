@@ -76,7 +76,7 @@ fn osd_the_pill_never_takes_a_click() {
         d.log()
     );
     let ((gap, left, right), height) = found.get().unwrap();
-    let (x, y) = ((left + right) / 2, height - 1 - gap - 10);
+    let (x, y) = (u32::midpoint(left, right), height - 1 - gap - 10);
     sway.hover(x, y);
     sway.click(x, y, "button1");
     sway.click(x, y, "button3");

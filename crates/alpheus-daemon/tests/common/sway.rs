@@ -297,7 +297,7 @@ impl Sway {
         thread::sleep(Duration::from_millis(60));
         pointer.button(0x110, true);
         thread::sleep(Duration::from_millis(60));
-        pointer.motion((from.0 + to.0) / 2, (from.1 + to.1) / 2);
+        pointer.motion(u32::midpoint(from.0, to.0), u32::midpoint(from.1, to.1));
         thread::sleep(Duration::from_millis(60));
         pointer.motion(to.0, to.1);
         thread::sleep(Duration::from_millis(60));

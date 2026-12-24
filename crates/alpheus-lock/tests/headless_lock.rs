@@ -250,7 +250,7 @@ fn the_content_is_centred() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| count(s, rgb(r.fg)) > 200), "no clock: {:?}", l.log());
     let shot = sway.screenshot("HEADLESS-1").unwrap();
     let (x0, y0, x1, y1) = ink_box(&shot).expect("some ink");
-    let cx = (x0 + x1) / 2;
+    let cx = u32::midpoint(x0, x1);
     assert!(cx.abs_diff(shot.width / 2) <= 2, "ink box {x0},{y0}..{x1},{y1} is not centred across");
     // Down: the field's solid popup_bg rectangle sits at the box's top plus the stack's field_y. The box
     // is 438x295 and field_y 187 at the default fonts (hard-coded as the scale-2 test hard-codes its

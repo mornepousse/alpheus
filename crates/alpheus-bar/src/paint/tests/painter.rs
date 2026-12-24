@@ -1052,8 +1052,8 @@ fn underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill() {
         let (d0, d1) = cell(2);
         let digit = (d0..d1).any(|x| (0..above).any(|y| rgba(&px, w, x, y) == opaque(pal.accent)));
         assert!(digit, "scale {scale}: the active workspace's text in accent");
-        assert_eq!(rgba(&px, w, (x0 + x1) / 2 - 1, 0), opaque(pal.bar_bg), "scale {scale}: the bar behind it, no block fill");
-        for x in [x0, (x0 + x1) / 2, x1 - 1] {
+        assert_eq!(rgba(&px, w, u32::midpoint(x0, x1) - 1, 0), opaque(pal.bar_bg), "scale {scale}: the bar behind it, no block fill");
+        for x in [x0, u32::midpoint(x0, x1), x1 - 1] {
             for y in [h - 3 * s, h - s - 1] {
                 assert_eq!(rgba(&px, w, x, y), opaque(pal.accent), "scale {scale}: the underline at ({x}, {y})");
             }
@@ -1062,7 +1062,7 @@ fn underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill() {
         let (u0, u1) = cell(5);
         let urgent = (u0..u1).any(|x| (0..above).any(|y| rgba(&px, w, x, y) == opaque(pal.urgent)));
         assert!(urgent, "scale {scale}: an urgent workspace keeps its colour");
-        assert_eq!(rgba(&px, w, (u0 + u1) / 2, h - 2 * s), opaque(pal.accent), "scale {scale}: only the group's own line under it");
+        assert_eq!(rgba(&px, w, u32::midpoint(u0, u1), h - 2 * s), opaque(pal.accent), "scale {scale}: only the group's own line under it");
     }
 }
 

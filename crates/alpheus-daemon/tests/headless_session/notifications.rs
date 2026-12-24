@@ -326,7 +326,7 @@ fn bubble_at(sway: &Sway, output: &str) -> (u32, u32) {
         "no bubble on {output}"
     );
     let (top, left, right) = found.get().unwrap();
-    ((left + right) / 2, top + 12)
+    (u32::midpoint(left, right), top + 12)
 }
 
 /// A bubble appears top centre, under the bar, on the focused output only.
