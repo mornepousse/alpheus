@@ -4,6 +4,14 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# shell/socket/: the socket's file had four public types and is cut one type a file: `limits.rs`, `progress.rs`,
+# `pending/mod.rs` (`Pending`), `pending/conn/mod.rs` (`Conn`), `pending/conn/server.rs` (`Server`); `socket/mod.rs` is a
+# list. The guard that held the one bind call to `shell/socket/mod.rs` holds it to the file that holds `Server`, by its
+# name, and says that this file declares `Server`: same needle, same files read, still one call in the whole daemon
+# (owner's decision of 2026-12-24).
+[crates/alpheus-daemon/tests/guardrails_launcher.rs]
+assert_eq!(name, "shell/socket/mod.rs", "a listening socket bound in {name}"); => assert_eq!(name, "shell/socket/pending/conn/server.rs", "a listening socket bound in {name}"); assert!(prod.contains("pub struct Server {"), "the file that binds the socket holds `Server`");
+[]
 # features/captures/screencopy/: the protocol's file had five public types and is a folder, one type a file
 # (`capture_error.rs`, `capture_done.rs`, `transform.rs`, `frame_data/mod.rs`, `frame_data/pending_frame/mod.rs`,
 # `frame_data/pending_frame/screencopy.rs`). The guard that held the protocol's names to that one file holds them to
