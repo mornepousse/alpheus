@@ -23,7 +23,7 @@ The daemon has one event loop, and nothing on it may block. D-Bus calls can, so 
 its own thread, named `D-Bus`, started only when a configured module [needs](GLOSSARY.md#needs) one
 of its [domains](GLOSSARY.md#domain). `battery` in `modules` sets `Needs::BATTERY` (the `battery`
 row of `MODULES` in `crates/alpheus-bar/src/state/modules/table.rs`); with no such module,
-`alpheus_sources_dbus::dbus::start` (`crates/alpheus-sources-dbus/src/dbus/mod.rs`) returns before
+`alpheus_sources_dbus::session::start::start` (`crates/alpheus-sources-dbus/src/session/start.rs`) returns before
 creating a thread or a connection. UPower is read on this thread, not on the loop, because a D-Bus
 call can block. The connection reads and calls by unique name, so a read never starts a service.
 The one exception: at a session's start, if UPower has no owner, one `StartServiceByName` is sent
@@ -36,7 +36,7 @@ UPower sends `org.freedesktop.DBus.Properties.PropertiesChanged` from the object
 `/org/freedesktop/UPower/devices/DisplayDevice` (the aggregate of the laptop's battery) with the
 property `Percentage`. The daemon receives it only because it asked the bus for it:
 
-- `MATCH_RULES` in `crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/mod.rs` holds one or more rules per domain (battery has
+- `MATCH_RULES` in `crates/alpheus-sources-dbus/src/wire/dbusrs_bus/rules.rs` holds one or more rules per domain (battery has
   three); the battery's device rule matches `PropertiesChanged` under
   `/org/freedesktop/UPower/devices`. A connection adds only the rules of its own domains, so the
   bus sends nothing else.
@@ -51,7 +51,7 @@ interface, member, the first string argument (for `PropertiesChanged`, the inter
 *names* of the changed properties. Changed values are never decoded: the signal only says *which*
 domain to look at, and the value is read again afterwards.
 
-`Signal::domain` (`crates/alpheus-sources-dbus/src/dbus/signal.rs`) then decides whether this is worth a read:
+`Signal::domain` (`crates/alpheus-sources-dbus/src/wire/signal.rs`) then decides whether this is worth a read:
 
 - the path is under `/org/freedesktop/UPower`, so the domain is `Domain::Battery`;
 - `relevant` drops the signal when `upower_device_ignored` says the object is a raw battery
@@ -63,8 +63,8 @@ domain to look at, and the value is read again afterwards.
 
 ## 3. The thread re-reads the domain
 
-`session` (`crates/alpheus-sources-dbus/src/dbus/session.rs`) is the loop of one connection. After `next_signal` it calls
-`read(bus, Domain::Battery, ...)`, which calls `read_limitable` (`crates/alpheus-sources-dbus/src/dbus/upower.rs`):
+`session` (`crates/alpheus-sources-dbus/src/session/connected.rs`) is the loop of one connection. After `next_signal` it calls
+`read(bus, Domain::Battery, ...)`, which calls `read_limitable` (`crates/alpheus-sources-dbus/src/battery/upower.rs`):
 
 1. `bus.owner(UPOWER)`: `GetNameOwner`, because every call goes to UPower's *unique name*, never
    its well-known name (a call to the well-known name could start the service);
@@ -77,17 +77,17 @@ The result is a `PowerState`, stored in `SystemState::battery`.
 
 ## 4. Publish only if something changed
 
-`publish_if_changed` (`crates/alpheus-sources-dbus/src/dbus/session.rs`) compares the new
+`publish_if_changed` (`crates/alpheus-sources-dbus/src/session/connected.rs`) compares the new
 `SystemState` with the last one published and
 calls `publish` only when they differ. A signal that leaves the battery as it was (UPower sends a
 few) stops here: the loop is never woken. 54 % to 53 % differs, so it goes on. `publish` is the
-closure `alpheus_sources_dbus::dbus::start` was given by the loop. Here the event leaves the reader's
+closure `alpheus_sources_dbus::session::start::start` was given by the loop. Here the event leaves the reader's
 crate: the crate knows a `SystemState`, not the bar's messages.
 
 ## 5. The whole state, as eight messages, through the channel
 
 That closure is built in `startup/mod.rs`, in `start_sources` (the call to
-`alpheus_sources_dbus::dbus::start`). It calls `messages` (`startup/feed.rs`), which always expands a
+`alpheus_sources_dbus::session::start::start`). It calls `messages` (`startup/feed.rs`), which always expands a
 `SystemState` into all eight `Msg` values (network, Bluetooth, battery, power profile, Wi-Fi,
 Bluetooth detail, VPN, failed units), `Msg::Battery(s.battery)` among them, plus the uplink's when
 it was read, and sends each as `Mail::Bar(msg)` on the
@@ -213,10 +213,10 @@ woke, and `0` is the number of wake-ups until the next event.
 
 | Step | Where | What |
 |---|---|---|
-| signal in | `crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/mod.rs`: `MATCH_RULES`, `next_signal` | one match rule, a blocked `poll` |
-| decode | `dbusrs_bus::signal`, `signal.rs`: `Signal::domain`, `relevant` | names only, an allowlist |
-| read | `session.rs`: `read`, `crates/alpheus-sources-dbus/src/dbus/upower.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
-| dedupe | `session.rs`: `publish_if_changed` | nothing published if equal |
+| signal in | `crates/alpheus-sources-dbus/src/wire/dbusrs_bus/rules.rs`: `MATCH_RULES`; `crates/alpheus-sources-dbus/src/wire/dbusrs_bus/mod.rs`: `next_signal` | one match rule, a blocked `poll` |
+| decode | `dbusrs_bus::messages::signal`, `signal.rs`: `Signal::domain`, `relevant` | names only, an allowlist |
+| read | `session/connected.rs`: `read`, `crates/alpheus-sources-dbus/src/battery/upower.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
+| dedupe | `session/connected.rs`: `publish_if_changed` | nothing published if equal |
 | to the loop | `startup/feed.rs`: `messages`; `startup/mod.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup/mod.rs`: `insert_core_sources`; `startup/route/mod.rs`: `App::on_bar_message`, `FEED_ORDER` | hooks, alerts, then the bar |
 | hooks | `features/hooks/app/mod.rs`: `HooksApp::on_message`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
@@ -229,9 +229,9 @@ woke, and `0` is the number of wake-ups until the next event.
 ## Where this is tested
 
 - The signal rules: `upower_raw_battery_and_line_power_signals_are_dropped_display_device_carries_them`
-  and the fake-bus session tests in `crates/alpheus-sources-dbus/src/dbus/tests.rs` (the fake bus is
-  `crates/alpheus-sources-dbus/src/dbus/fake.rs`; no test touches the system bus).
-- The read: the tests at the end of `crates/alpheus-sources-dbus/src/dbus/upower.rs`; the chip:
+  and the fake-bus session tests in `crates/alpheus-sources-dbus/src/session/tests/connected.rs` (the fake bus is
+  `crates/alpheus-sources-dbus/src/fake/fake_bus.rs`; no test touches the system bus).
+- The read: the tests at the end of `crates/alpheus-sources-dbus/src/battery/upower.rs`; the chip:
   `crates/alpheus-bar/src/layout/tests/battery.rs`; the alerts: the tests at the end of
   `crates/alpheus-status/src/battery/mod.rs` and `features/battery/app/tests.rs`.
 - The bar's state and its single redraw: the tests at the end of

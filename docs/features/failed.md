@@ -72,7 +72,7 @@ notify = true
 The counts come from two places, joined in one total.
 
 - **The system manager's count** is the `Units` domain on the D-Bus thread's read-only system bus
-  connection (`crates/alpheus-sources-dbus/src/dbus/units.rs`: one `Get` of `NFailedUnits` on `org.freedesktop.systemd1`'s
+  connection (`crates/alpheus-sources-dbus/src/machine/units.rs`: one `Get` of `NFailedUnits` on `org.freedesktop.systemd1`'s
   owner, and `Subscribe` once per owner when `subscribe` is on). It reaches the loop as
   `Msg::Units`. After each successful read the thread also sends `Msg::UnitsRead`, which carries no
   count: it only tells the loop that the system count was read.
@@ -98,7 +98,7 @@ manager's count against a fake outbox), `tests/failed_private_bus.rs` (a private
 - `the_user_manager_is_asked_for_one_property_and_subscribed_to` (`tests/guardrails.rs`): the
   only systemd call on the session bus is `Subscribe`; the count is one `Get` of one property,
   never a `GetAll`; `crates/alpheus-session-bus/src/session_bus/user_units/mod.rs` names no dbus type and logs fixed words only.
-- `no_acting_systemd1_method_in_the_daemon`: nothing under `crates/alpheus-sources-dbus/src/dbus/` or `features/` names a method that
+- `no_acting_systemd1_method_in_the_daemon`: nothing under `crates/alpheus-sources-dbus/src/` or `features/` names a method that
   starts, stops, resets or changes anything of systemd's.
 - `the_tray_spawns_no_thread`: `crates/alpheus-session-bus/src/session_bus/user_units/mod.rs` starts no thread, process or command.
 - No timer and no polling: the system count rides the D-Bus thread's own wait, the user count the

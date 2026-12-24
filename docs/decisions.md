@@ -1566,7 +1566,7 @@ the battery is wanted and UPower has no owner at a session's start, the session 
 retried (a reconnection asks once more); the name appearing brings the battery in through
 `NameOwnerChanged`. `dbusrs_bus::message` refuses any other name, and a guardrail lists the method.
 
-Date: 2026-11-21 · Source: tests `start_service_by_name_names_upower_alone`, `upower_absent_and_the_battery_wanted_is_asked_for_once_and_its_appearance_is_followed` and `upower_already_running_is_not_activated`; `upower::activate_if_absent` (`crates/alpheus-sources-dbus/src/dbus/upower.rs`)
+Date: 2026-11-21 · Source: tests `start_service_by_name_names_upower_alone`, `upower_absent_and_the_battery_wanted_is_asked_for_once_and_its_appearance_is_followed` and `upower_already_running_is_not_activated`; `upower::activate_if_absent` (`crates/alpheus-sources-dbus/src/battery/upower.rs`)
 
 ### Dvorak navigation keys are off by default
 
@@ -2081,7 +2081,7 @@ No sender check is added on top: every service the bar listens to broadcasts, an
 reaches the bar only through a rule whose `sender=` the bus itself resolves to the name's current
 owner, so a second table of owners kept by the bar would only copy the bus's own check.
 
-Date: 2026-11-25 · Source: tests `a_unicast_signal_is_never_heard` (`crates/alpheus-sources-dbus/src/dbus/dbusrs_bus/tests.rs`), `a_unicast_signal_to_the_bar_is_never_heard` (`tests/dbus_private_bus.rs`, private bus), guardrail `d_bus_is_confined_to_sources_and_read_only`
+Date: 2026-11-25 · Source: tests `a_unicast_signal_is_never_heard` (`crates/alpheus-sources-dbus/src/wire/dbusrs_bus/tests.rs`), `a_unicast_signal_to_the_bar_is_never_heard` (`tests/dbus_private_bus.rs`, private bus), guardrail `d_bus_is_confined_to_sources_and_read_only`
 
 ### A Bluetooth removal is confirmed by a read
 
@@ -2091,7 +2091,7 @@ object. A removal nobody confirms would end a pairing in progress, since the pan
 action of a device that left the list and BlueZ's pending confirmation is then rejected. The signal
 of a device the panel does not list reads nothing.
 
-Date: 2026-11-25 · Source: tests `removed_device_goes`, `a_removal_the_service_denies_keeps_the_device` (`crates/alpheus-sources-dbus/src/dbus/bluetooth/bt.rs`)
+Date: 2026-11-25 · Source: tests `removed_device_goes`, `a_removal_the_service_denies_keeps_the_device` (`crates/alpheus-sources-dbus/src/bluetooth/bt.rs`)
 
 ### Everything alpheus keeps resident fits in 15 MB at rest
 
@@ -2698,7 +2698,7 @@ battery's and the line power's signals stay dropped (`upower_device_ignored`, a 
 storm): their properties are as fresh as the last re-read, which comes with each percent of the display
 device and after alpheus's own calls.
 
-The call is made on a short-lived acting connection of the D-Bus source (`crates/alpheus-sources-dbus/src/dbus/charge/act/mod.rs`), not the
+The call is made on a short-lived acting connection of the D-Bus source (`crates/alpheus-sources-dbus/src/battery/charge/act/mod.rs`), not the
 panel's: the start and unplug rules run with the panel closed. Its socket is polled beside the bus's
 by the same thread, so the thread never waits on polkit for the answer (libdbus 0.9's `Message` has no
 "allow interactive authorization" flag, so the call cannot ask: a policy that wants a password refuses it
@@ -2709,7 +2709,7 @@ read connection stays read-only. Without the key it is not even registered with 
 detail follows the panel's other details (a `‹ Battery` header, Esc and ← go back) and closes when its
 row goes.
 
-Date: 2026-12-07 · Source: `crates/alpheus-sources-dbus/src/dbus/charge/mod.rs` (`Keeper`), `charge/act/mod.rs`, `panel.rs`; UPower 1.91.5
+Date: 2026-12-07 · Source: `crates/alpheus-sources-dbus/src/battery/charge/mod.rs` (`Keeper`), `charge/act/mod.rs`, `panel.rs`; UPower 1.91.5
 
 ### A fraction of a row is a nudge in eighths, and a `Look` keeps the other modes as they were
 
