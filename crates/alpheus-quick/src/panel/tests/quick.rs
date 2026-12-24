@@ -62,6 +62,7 @@ use alpheus_vocab::quick::night_row::NightRow;
 use std::time::{Duration, Instant};
 
 /// A volume at `percent`, muted or not.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 pub(super) fn a_volume_of(percent: u8, muted: bool) -> Option<Volume> {
     Some(Volume { percent, muted })
 }
@@ -77,6 +78,7 @@ pub(super) fn two_sinks() -> Vec<Sink> {
 }
 
 /// A backlight at `percent`.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 pub(super) fn a_backlight(percent: u8) -> Option<Backlight> {
     Some(Backlight { device: "intel_backlight".into(), percent })
 }
@@ -1193,6 +1195,7 @@ fn backspace_repeats_in_the_password_field_only() {
     assert_eq!(q.key(&l, Key::Backspace, true, t), QuickAction::Nothing, "no field: no repeat");
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 pub(super) fn casque(active: HeadsetMode) -> Option<Headset> {
     Some(Headset { device: 61, label: "CasqueBT".into(), active, hifi: 1, mic: 3 })
 }

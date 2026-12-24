@@ -85,6 +85,7 @@ fn loaded(m: &mut Mpris, out: &mut FakeOutbox, name: &str, unique: &str, props: 
     m.answer(out, who, Ok(Reply::Text(name.rsplit('.').next().unwrap_or_default().into())));
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn view(playing: bool, title: &str) -> Option<MediaView> {
     Some(MediaView { playing, title: title.into() })
 }

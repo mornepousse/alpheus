@@ -29,6 +29,7 @@ fn revision(c: &Center, id: u32) -> u32 {
     c.entry(id).map_or(0, |e| e.revision)
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn ask(tab: &str) -> Option<Action> {
     Some(Action::Center(CenterAsk { tab: Some(tab.into()), then: None }))
 }

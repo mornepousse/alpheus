@@ -93,6 +93,7 @@ fn the_directory_appearing_or_going_rearms() {
     }
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` shield scan the scan takes")]
 fn shield_scan<'a>(on: On) -> Option<ShieldScan<'a>> {
     Some((on, b"state", b"on"))
 }

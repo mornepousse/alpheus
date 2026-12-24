@@ -77,7 +77,7 @@ fn security_of(field: &str) -> WifiSecurity {
 /// `IN-USE,SSID,SIGNAL,SECURITY`: one network per SSID at its strongest signal, hidden SSIDs
 /// dropped, ordered as the panel: connected, saved, then by signal (then by name), at most `WIFI_MAX`.
 /// `saved` is `(uuid, ssid)` of each saved profile.
-pub(super) fn parse_list(out: &str, saved: &[(String, Vec<u8>)]) -> BResult<Vec<WifiNetwork>> {
+pub(super) fn parse_list(out: &str, saved: &[(String, Vec<u8>)]) -> Vec<WifiNetwork> {
     let mut v: Vec<WifiNetwork> = Vec::new();
     for line in out.lines().filter(|l| !l.trim().is_empty()) {
         let f = split_terse(line);
@@ -113,7 +113,7 @@ pub(super) fn parse_list(out: &str, saved: &[(String, Vec<u8>)]) -> BResult<Vec<
         ))
     });
     v.truncate(WIFI_MAX);
-    Ok(v)
+    v
 }
 
 /// The uuids of the Wi-Fi profiles in `UUID,TYPE` lines, at most `SAVED_MAX`.

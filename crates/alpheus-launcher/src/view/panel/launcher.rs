@@ -118,6 +118,7 @@ fn tint(source: Source) -> Tint {
     }
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "every caller fills a card's `Option<Tile>` field with it")]
 pub(in crate::view) fn tile(glyph: char, source: Source) -> Option<Tile> {
     Some(Tile { glyph, fallback: FALLBACK, tint: tint(source) })
 }
@@ -485,7 +486,7 @@ fn command_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize)
 }
 
 /// The card of a selected `Calc` source.
-fn calc_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()> {
+fn calc_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) {
     c.tile = tile(CALC_ICON, source);
     c.title = Cow::Borrowed(l.query.trim());
     if l.calc.is_some() {
@@ -495,7 +496,6 @@ fn calc_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()
         c.actions.push(act("Copy", &["⏎"]));
         c.actions.push(act("Copy expression", &["Ctrl", "⏎"]));
     }
-    Some(())
 }
 
 /// The card of a selected `Tool` source.
@@ -543,7 +543,7 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.lines.extend(e.path.as_deref().map(|p| muted(p.into())));
             c.actions.push(act("Run", &["⏎"]));
         }
-        Source::Calc => calc_card(l, source, &mut c)?,
+        Source::Calc => calc_card(l, source, &mut c),
         Source::Search => {
             let text = typed(l);
             c.tile = tile(SEARCH_ICON, source);

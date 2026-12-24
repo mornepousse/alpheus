@@ -121,6 +121,7 @@ impl Decoder {
     }
 
     /// Garbage: a FAIL, then nothing more from this child.
+    #[expect(clippy::unnecessary_wraps, reason = "the answer `push` returns at each of its refusals")]
     fn poison(&mut self) -> Option<Verdict> {
         self.poisoned = true;
         self.filled = 0;

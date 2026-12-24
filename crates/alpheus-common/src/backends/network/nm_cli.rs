@@ -50,7 +50,7 @@ impl Network for NmCli {
         let out = run_ok(&*self.exec, TOOL, &["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "no"])?;
         // The profiles are read only for a list that has networks, and one run each, bounded.
         let saved = if out.trim().is_empty() { Vec::new() } else { self.saved_profiles()? };
-        wifi::parse_list(&out, &saved)
+        Ok(wifi::parse_list(&out, &saved))
     }
 
     fn wifi_enter(&self, e: &WifiEnterOwned) -> BResult<()> {

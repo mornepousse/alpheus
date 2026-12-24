@@ -28,6 +28,7 @@ pub(super) fn volume(percent: u8, muted: bool) -> Volume {
 }
 
 /// A named device: its node name and the label the card shows.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 pub(super) fn device(node: &str, label: &str) -> Option<DeviceName> {
     Some(DeviceName { node: node.into(), label: label.into() })
 }

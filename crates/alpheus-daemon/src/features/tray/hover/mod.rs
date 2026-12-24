@@ -211,8 +211,8 @@ mod tests {
         ItemKey { owner: format!(":1.{n}"), path: "/StatusNotifierItem".into() }
     }
 
-    fn at(n: u32) -> Option<(HoverKey, Anchor)> {
-        Some((HoverKey::Tray(key(n)), Anchor { output: "HDMI-A-1".into(), start: n as u16, end: n as u16 + 1 }))
+    fn at(n: u32) -> (HoverKey, Anchor) {
+        (HoverKey::Tray(key(n)), Anchor { output: "HDMI-A-1".into(), start: n as u16, end: n as u16 + 1 })
     }
 
     /// `Hover::moved` now borrows its key (no allocation on a
@@ -273,7 +273,7 @@ mod tests {
         let mut h = Hover::new();
         moved_to(&mut h, 3, t0);
         assert_eq!(h.fire(t0 + Duration::from_millis(499)), None, "too early");
-        assert_eq!(h.fire(t0 + TOOLTIP_DELAY), at(3));
+        assert_eq!(h.fire(t0 + TOOLTIP_DELAY), Some(at(3)));
         assert_eq!(h.deadline(), None, "fired once: no timer left");
         assert_eq!(h.fire(t0 + Duration::from_secs(5)), None, "not twice");
         assert_eq!(moved_to(&mut h, 3, t0 + Duration::from_secs(5)), HoverChange::Nothing, "still on it: nothing re-armed");

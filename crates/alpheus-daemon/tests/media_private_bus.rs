@@ -46,6 +46,7 @@ fn lines(pattern: &str) -> usize {
     LINES.with(|l| l.borrow().iter().filter(|x| x.contains(pattern)).count())
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn shown(playing: bool, title: &str) -> Option<MediaView> {
     Some(MediaView { playing, title: title.into() })
 }

@@ -143,13 +143,14 @@ fn run(scenario: &str, d: &Daemon, sway: &Sway) -> BTreeMap<&'static str, String
             std::thread::sleep(GAP);
         }
     }
-    out.extend(dmenu(scenario, sway, pid));
+    let (name, golden) = dmenu(scenario, sway, pid);
+    out.insert(name, golden);
     out
 }
 
 /// Dmenu waits for a person: the first request is answered `cancelled` by a `close`, the second,
 /// sent while the first is open, `busy`.
-fn dmenu(scenario: &str, sway: &Sway, pid: u32) -> Option<(&'static str, String)> {
+fn dmenu(scenario: &str, sway: &Sway, pid: u32) -> (&'static str, String) {
     let request = Request::Dmenu { prompt: Some("pick".into()), lines: vec!["one".into(), "two".into()], flags: DmenuFlags::default() };
     let (runtime, ask) = (sway.runtime.clone(), request.clone());
     let first = std::thread::spawn(move || {
@@ -165,7 +166,7 @@ fn dmenu(scenario: &str, sway: &Sway, pid: u32) -> Option<(&'static str, String)
     let cancelled = first.join().unwrap();
     let ask = io::normalise(&encode_request(&request), &sway.runtime, pid);
     let line = |r: &[u8]| io::normalise(r, &sway.runtime, pid);
-    Some(("Dmenu", format!("# {scenario}\n> {ask}\n< {}\n# {scenario}, while one is open\n> {ask}\n< {}\n", line(&cancelled), line(&busy))))
+    ("Dmenu", format!("# {scenario}\n> {ask}\n< {}\n# {scenario}, while one is open\n> {ask}\n< {}\n", line(&cancelled), line(&busy)))
 }
 
 /// The launcher.toml of both scenarios: the kill list reads an empty folder, never the machine's

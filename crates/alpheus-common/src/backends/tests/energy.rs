@@ -43,6 +43,7 @@ fn detail_without_a_value_ignored() {
     assert_eq!(p.available, vec!["balanced", "power-saver"]);
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn awake(state: &str) -> Option<KeepAwake> {
     Some(KeepAwake { toggle: vec!["my-awake".into(), "--flip".into()], state: state.into() })
 }

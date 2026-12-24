@@ -6,6 +6,7 @@ use alpheus_base::sys::clock::LocalTime;
 use std::path::Path;
 use std::path::PathBuf;
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` home the paths take")]
 fn home() -> Option<&'static Path> {
     Some(Path::new("/home/test"))
 }

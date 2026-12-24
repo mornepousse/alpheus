@@ -169,7 +169,7 @@ impl BtReader {
             BtChange::Removed(path) if detail && self.devices.contains_key(path) => return self.read_device(bus, &owner, path),
             _ => return Ok(None),
         }
-        Ok(self.publish())
+        Ok(Some(self.publish()))
     }
 
     /// One device read again, listed or dropped; the view after. Dropped when BlueZ no longer has
@@ -188,7 +188,7 @@ impl BtReader {
             }
             Err(e) => return self.failed(e),
         }
-        Ok(self.publish())
+        Ok(Some(self.publish()))
     }
 
     /// A failed read: the last view again, unchanged (none before the first: the default); the bus
@@ -277,10 +277,10 @@ impl BtReader {
         }
     }
 
-    fn publish(&mut self) -> Option<BtView> {
+    fn publish(&mut self) -> BtView {
         let v = self.view();
         self.last = Some(v.clone());
-        Some(v)
+        v
     }
 }
 

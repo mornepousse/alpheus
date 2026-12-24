@@ -45,6 +45,7 @@ fn main() -> std::io::Result<()> {
 
 /// Asks the daemon for the window; without a daemon, opens the user's terminal on `alpheus
 /// --terminal` itself (this process becomes it: same PID, same process group).
+#[expect(clippy::unnecessary_wraps, reason = "an arm of `main`'s `io::Result`, as the terminal's run is")]
 fn ask(cli: &Cli, args: &[String]) -> std::io::Result<()> {
     let request = Request::Center(ask_of(&cli.options, tab_given(args)));
     match outcome(exchange(&socket_path(&runtime_dir()), &request, ANSWER)) {

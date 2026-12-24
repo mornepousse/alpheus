@@ -37,6 +37,7 @@ fn texts(w: &World, q: &Quick) -> Vec<String> {
     row_texts(&rows(&w.live(), q))
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn no_device() -> Option<WifiState> {
     Some(WifiState { enabled: true, device: None, stale: false })
 }

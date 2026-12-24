@@ -8,11 +8,13 @@ const HEADSET: &str = "bluez_output.00_11_22_33_44_55.1";
 const OTHER_HEADSET: &str = "bluez_output.66_77_88_99_AA_BB.1";
 const SPEAKERS: &str = "alsa_output.pci-0000_00_1f.3.analog-stereo";
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn sink(node: Option<&str>) -> Option<SoundState> {
     Some(SoundState { sink_name: node.map(|n| DeviceName { node: n.into(), label: "Sink".into() }), ..SoundState::default() })
 }
 
 /// The state of a batch that removed the Bluetooth output `departed` and moved the default to `node`.
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn sink_after_removal(node: &str, departed: &str) -> Option<SoundState> {
     Some(SoundState { departed: Some(departed.into()), ..sink(Some(node)).unwrap() })
 }

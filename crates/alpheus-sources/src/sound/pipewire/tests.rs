@@ -25,10 +25,12 @@ fn published_for(text: &str, scope: Scope) -> (Vec<SoundState>, io::ErrorKind) {
 const AG06_OUT: &str = "alsa_output.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo";
 const AG06_IN: &str = "alsa_input.usb-Yamaha_Corporation_AG06_AG03-00.analog-stereo";
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn vol(percent: u8, muted: bool) -> Option<Volume> {
     Some(Volume { percent, muted })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn name(node: &str, label: &str) -> Option<DeviceName> {
     Some(DeviceName { node: node.into(), label: label.into() })
 }
@@ -908,6 +910,7 @@ fn headset_model() -> Model {
     m
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn casque(active: HeadsetMode, hifi: u32, mic: u32) -> Option<Headset> {
     Some(Headset { device: 61, label: "CasqueBT".into(), active, hifi, mic })
 }
