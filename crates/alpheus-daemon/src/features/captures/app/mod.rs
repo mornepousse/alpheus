@@ -14,6 +14,7 @@ mod flow;
 mod record;
 
 use super::screencopy::pending_frame::PendingFrame;
+// The folder's children reach `Mail` through this import (`super::Mail`): the feature's one dependence on the root, counted once.
 use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
