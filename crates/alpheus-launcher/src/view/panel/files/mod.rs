@@ -3,8 +3,8 @@
 //! A name is arbitrary bytes, but the grid cleans every text it writes (`grid::write`), so a control
 //! or bidi character in one never reaches a cell (`a_name_with_control_characters_is_drawn_safely`).
 
-use crate::actions::{ActionRow, row_actions};
-use crate::files::preview::PreviewContent;
+use crate::files::action_row::{ActionRow, row_actions};
+use crate::files::preview::preview_content::PreviewContent;
 use crate::matching::Source;
 use crate::model::{ActionList, Launcher, Recall};
 use crate::view::BoxLayout;
@@ -79,7 +79,7 @@ pub(in crate::view) fn file_item(l: &Launcher, index: usize, file: usize) -> Ite
     }
 }
 
-/// The card of a file: its kind, its folder, and what `stat` found. Its actions are the list's (`actions::row_actions`).
+/// The card of a file: its kind, its folder, and what `stat` found. Its actions are the list's (`action_row::row_actions`).
 pub(in crate::view) fn file_card(l: &Launcher, file: usize) -> Option<Card<'_>> {
     let f = l.recent.as_ref()?.get(file)?;
     let mut c = Card {

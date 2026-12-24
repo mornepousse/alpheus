@@ -2,7 +2,8 @@
 //! selection and the visible results, what Enter and Ctrl+Enter activate. Wayland feeds it keys and
 //! applies the `Outcome`; nothing here touches the session.
 
-use crate::files::preview::{PreviewContent, PreviewState};
+use crate::files::preview::preview_content::PreviewContent;
+use crate::files::preview::preview_state::PreviewState;
 use crate::matching::{Hit, Mode, Query, Ranker, Source, ToolHitRow, group_by_category, group_choices, holds_every_word};
 use crate::prefix::{self, Prefix, search_url};
 use crate::tools::{Binds, RECENT_MAX, group_hits, recent_entries};
@@ -101,7 +102,7 @@ pub enum Activation {
     },
 }
 
-/// What a file row does (`actions::RowAction` names them for the keys).
+/// What a file row does (`row_action::RowAction` names them for the keys).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileAction {
     Open,
@@ -195,7 +196,7 @@ enum Identity {
 }
 
 /// Ctrl+K's open list: the row it was opened on and the action picked (an index into
-/// `actions::row_actions`). A new ranking or a click closes it.
+/// `action_row::row_actions`). A new ranking or a click closes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ActionList {
     pub source: Source,

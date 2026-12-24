@@ -5,7 +5,7 @@
 //! See: docs/features/launcher.md ("How it is built").
 
 use super::{ITEM_SEPARATOR, files, hit_sheet, pane_lines, render_sheet};
-use crate::actions::row_actions;
+use crate::files::action_row::row_actions;
 use crate::matching::{Mode, Source, command_path, exec_program};
 use crate::model::Launcher;
 use crate::prefix::{self, Prefix, search_url};

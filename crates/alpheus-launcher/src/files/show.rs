@@ -5,6 +5,13 @@ use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::fmt::Write;
 
+/// What Open folder runs: the `gdbus` call, and the `open` of the parent for when it fails.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShowItems {
+    pub gdbus: Vec<String>,
+    pub fallback: Option<Vec<String>>,
+}
+
 /// `file://` plus the path, every byte percent-encoded except `A-Z a-z 0-9 - . _ ~ /`: the result
 /// holds no quote, space or `%` that is not an escape, so it sits inside a D-Bus string literal
 /// as one element.
@@ -19,13 +26,6 @@ pub fn path_uri(path: &str) -> String {
         }
     }
     uri
-}
-
-/// What Open folder runs: the `gdbus` call, and the `open` of the parent for when it fails.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ShowItems {
-    pub gdbus: Vec<String>,
-    pub fallback: Option<Vec<String>>,
 }
 
 /// The call that shows `file` selected in its folder (a folder row shows itself, in its parent) and

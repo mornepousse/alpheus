@@ -2,7 +2,7 @@
 
 use super::*;
 use alpheus_common::theme::Roles;
-use alpheus_launcher::files::preview::PreviewContent;
+use alpheus_launcher::files::preview::preview_content::PreviewContent;
 use alpheus_paint::pixels;
 
 impl OpenLauncher {

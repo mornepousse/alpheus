@@ -108,7 +108,7 @@ pub enum Mail {
         entries: Entries,
     },
     Files(u64, Vec<alpheus_launcher_kit::files::RecentFile>), // the recent files: `host::launcher_files`
-    Preview(alpheus_launcher::files::preview::Loaded),        // Quick Look's loader: `host::launcher_scan_mail`
+    Preview(alpheus_launcher::files::preview::loaded::Loaded), // Quick Look's loader: `host::launcher_scan_mail`
     /// One entry's `state`, read for the open Tools menu: adopted by the open
     /// launcher with this generation only.
     ToolState {

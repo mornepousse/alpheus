@@ -1,7 +1,7 @@
 //! The pure tests of Open folder's items and of the file's URI (the glue's are the daemon's
 //! `launcher::show`).
 
-use super::show::*;
+use crate::files::show::{ShowItems, path_uri, show_items};
 use crate::testing::file;
 use alpheus_common::scope::{SYSTEMD_RUN, Spawner};
 use alpheus_config::launcher::launcher_config::LauncherConfig;

@@ -2,7 +2,7 @@
 //! and never a line in `launcher-history`. Invented paths, a fake executor, stubs on a temporary `$PATH`.
 
 use super::*;
-use crate::files::rank::tests::file;
+use crate::files::tests::rank::file;
 use crate::model::FileAction;
 use alpheus_bar::launch::run::RunContext;
 use alpheus_base::testing::TempDir;

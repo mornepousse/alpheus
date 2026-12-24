@@ -1,27 +1,14 @@
 //! The actions of a file row: one list, read by the card and by the keys.
 
+use super::row_action::RowAction;
 use crate::matching::Source;
 use crate::model::Launcher;
 use alpheus_launcher_kit::files::file_kind::FileKind;
 use alpheus_surface::keys::Key;
 use std::borrow::Cow;
 
-/// What a file row can do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RowAction {
-    Open,
-    OpenFolder,
-    CopyPath,
-    CopyName,
-    /// Quick Look on the row.
-    Preview,
-    /// The `n`th `[[file_actions]]` entry.
-    User(u8),
-    /// A symbol's own: copied (Enter), its name copied (Ctrl+Enter), typed (Shift+Enter).
-    SymbolCopy,
-    SymbolCopyName,
-    SymbolType,
-}
+const ALT: [&[&str]; 9] =
+    [&["Alt", "1"], &["Alt", "2"], &["Alt", "3"], &["Alt", "4"], &["Alt", "5"], &["Alt", "6"], &["Alt", "7"], &["Alt", "8"], &["Alt", "9"]];
 
 /// One line of the list: the action, its words, its keys as the card shows them.
 pub struct ActionRow<'a> {
@@ -29,9 +16,6 @@ pub struct ActionRow<'a> {
     pub label: Cow<'a, str>,
     pub keys: &'static [&'static str],
 }
-
-const ALT: [&[&str]; 9] =
-    [&["Alt", "1"], &["Alt", "2"], &["Alt", "3"], &["Alt", "4"], &["Alt", "5"], &["Alt", "6"], &["Alt", "7"], &["Alt", "8"], &["Alt", "9"]];
 
 /// The actions of `source` in the order the card lists them: empty but on a file or symbol row. Both
 /// ways of opening need `open`, the copies need `copy`; each `[[file_actions]]` entry follows with its Alt+digit.
@@ -96,6 +80,3 @@ pub fn key_action(k: Key, source: Source, l: &Launcher) -> Option<RowAction> {
     };
     row_actions(l, source).iter().any(|r| r.action == want).then_some(want)
 }
-
-#[cfg(test)]
-pub(crate) mod tests;

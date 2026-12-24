@@ -1,7 +1,7 @@
 //! The recent files' rows and card, on invented files.
 
 use super::*;
-use crate::files::rank::tests::file;
+use crate::files::tests::rank::file;
 use crate::matching::Mode;
 use crate::view::tests::{NOW, assert_no_raw_hostile_characters, draw_in, snapshot_with_shapes, tool_text};
 use crate::view::{BoxLayout, fit, launcher_layout};
@@ -139,7 +139,7 @@ fn the_folder_line_takes_the_room_there_is() {
 /// last copy, one list for a file, a folder and a missing one.
 #[test]
 fn the_card_equals_the_action_list() {
-    use crate::actions::row_actions;
+    use crate::files::action_row::row_actions;
     use crate::matching::Source;
     let mut gone = file("/home/user/gone.txt", false);
     gone.missing = true;
@@ -211,7 +211,7 @@ fn the_open_list_snapshot() {
 
 #[test]
 fn the_symbol_card_equals_the_action_list() {
-    use crate::actions::row_actions;
+    use crate::files::action_row::row_actions;
     for (extra, n) in [("copy = [\"clip-it\"]\ntype = [\"typer\", \"-\"]", 3), ("copy = [\"clip-it\"]", 2), ("copy = []", 0)] {
         let config = LauncherConfig::from_text(extra).unwrap();
         let mut l = Launcher::for_apps(config, vec![], History::empty(200), NOW);
@@ -255,7 +255,7 @@ fn the_recent_searches_sheet_is_drawn() {
     assert!(!text.contains("Recent searches"), "{text}");
 }
 
-use crate::files::preview::{PreviewContent, Thumb};
+use crate::files::preview::{preview_content::PreviewContent, thumb::Thumb};
 
 /// A box on the first file with its preview on and `content` loaded for it.
 fn previewing(content: PreviewContent) -> (Launcher, BoxLayout) {

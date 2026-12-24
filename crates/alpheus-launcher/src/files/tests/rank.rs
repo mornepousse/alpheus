@@ -1,5 +1,6 @@
-use super::*;
-use MAX_RESULTS;
+use crate::files::rank::{mix_into_all, word_prefix_match};
+use crate::matching::{Hit, MAX_RESULTS, Ranker, Source};
+use alpheus_launcher_kit::files::recent_file::RecentFile;
 
 pub(crate) use crate::testing::file;
 

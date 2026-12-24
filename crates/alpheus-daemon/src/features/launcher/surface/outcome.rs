@@ -10,7 +10,7 @@ use smithay_client_toolkit::registry::ProvidesRegistryState;
 /// pane shows an ellipsis until its mail comes; nothing when the preview is off or the box closed).
 pub(super) fn preview_sync(app: &mut App) {
     use crate::features::launcher::host::start_loader;
-    use alpheus_launcher::files::preview::{PreviewEnv, sync};
+    use alpheus_launcher::files::preview::{loader::sync, preview_env::PreviewEnv};
     if app.launcher.as_ref().is_none_or(|o| o.model.preview.is_none()) {
         return;
     }

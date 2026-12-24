@@ -1,6 +1,6 @@
 use super::super::tests::{catalog, launcher, typed};
 use super::*;
-use crate::files::rank::tests::file;
+use crate::files::tests::rank::file;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::path::PathBuf;
 
@@ -163,7 +163,7 @@ fn files_stay_out_of_the_other_modes() {
 }
 
 fn on_a_file(extra: &str) -> Launcher {
-    let mut l = crate::actions::tests::launcher(extra);
+    let mut l = crate::files::tests::action_row::launcher(extra);
     l.key(Key::Char('~'));
     assert_eq!(l.mode, Mode::Files);
     l

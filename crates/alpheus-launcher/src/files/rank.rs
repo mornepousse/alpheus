@@ -4,6 +4,9 @@ use crate::matching::{Hit, MAX_RESULTS, Ranker, Source};
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use nucleo_matcher::pattern::{CaseMatching, Normalization, Pattern};
 
+/// Most file rows All mixes in.
+const IN_ALL: usize = 3;
+
 impl Ranker {
     /// The Files mode: `files` in their order (newest first) for a blank `text`, else the files
     /// whose name matches (fuzzy, smart case), best score first, ties by index, so by recency. The
@@ -21,9 +24,6 @@ impl Ranker {
         hits.into_iter().map(|(i, s)| hit(i, s)).collect()
     }
 }
-
-/// Most file rows All mixes in.
-const IN_ALL: usize = 3;
 
 /// Whether every whitespace-separated word of `needle` is a prefix of the whole `name` or of one of
 /// its words (its runs of alphanumeric characters), both folded to lowercase. A blank needle is false.
@@ -56,6 +56,3 @@ pub fn mix_into_all(results: &mut Vec<Hit>, files: &[RecentFile], query: &str) {
     results.splice(at..at, hits);
     results.truncate(MAX_RESULTS);
 }
-
-#[cfg(test)]
-pub(crate) mod tests;

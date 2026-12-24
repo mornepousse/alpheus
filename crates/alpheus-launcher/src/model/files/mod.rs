@@ -1,7 +1,8 @@
 //! The recent files' part of the model: whether the Files tab and `~` jump exist for this open.
 
 use super::*;
-use crate::actions::{RowAction, key_action, row_actions};
+use crate::files::action_row::{key_action, row_actions};
+use crate::files::row_action::RowAction;
 use alpheus_launcher_kit::files::file_kind::FileKind;
 
 /// Ctrl+R's sheet: the kept searches (newest first), what was typed to narrow them, the one picked.
@@ -36,7 +37,7 @@ impl Launcher {
         self.refilter_keeping(kept);
     }
 
-    /// A key a file or symbol row takes as an action (`actions::key_action`), Ctrl+K's list and the
+    /// A key a file or symbol row takes as an action (`action_row::key_action`), Ctrl+K's list and the
     /// keys of the list while it is open: its outcome, `None` when the row does not take the key.
     pub(super) fn apply_files(&mut self, k: Key) -> Option<Outcome> {
         if self.recall.is_some() {
@@ -183,7 +184,7 @@ impl Launcher {
     }
 
     /// The recent-list index of the file the pane must show, when it is on and that file is not the
-    /// one loaded: the host loads it (`files::preview::sync`).
+    /// one loaded: the host loads it (`files::preview::loader::sync`).
     pub fn preview_wants(&self) -> Option<usize> {
         let state = self.preview.as_ref().filter(|p| p.on)?;
         let (i, file) = self.selected_file()?;

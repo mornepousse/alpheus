@@ -1,11 +1,24 @@
-use super::*;
-use crate::files::rank::tests::file;
+use super::job::Job;
+use super::loaded::Loaded;
+use super::loader::{adopt, spawn_with, sync};
+use super::preview_content::TEXT_HEAD;
+use super::preview_content::{PreviewContent, load};
+use super::preview_env::PreviewEnv;
+use super::started::Started;
+use super::thumb::{MAX_THUMB_FILE, Thumb, candidates, decode_thumb};
+use crate::files::tests::rank::file;
 use crate::matching::{Mode, Source};
+use crate::model::Launcher;
 use crate::model::Outcome;
 use alpheus_launcher_kit::files::file_facts::FileFacts;
+use alpheus_launcher_kit::files::file_kind::FileKind;
+use alpheus_launcher_kit::files::md5;
+use alpheus_launcher_kit::files::recent_file::RecentFile;
 use alpheus_surface::keys::Key;
 use std::ffi::OsString;
 use std::path::Path;
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 
 const HREF: &str = "file:///home/user/a%20b.png";
 const MOUNTS_LOCAL: &str = "1 1 0:1 / / rw - ext4 /dev/root rw\n";
@@ -303,7 +316,7 @@ fn env_from_the_cache_variable_or_home() {
 }
 
 fn on_files() -> Launcher {
-    let mut l = crate::actions::tests::launcher("");
+    let mut l = crate::files::tests::action_row::launcher("");
     l.set_recent(vec![file("/home/user/a.txt", false), file("/home/user/b.txt", false)]);
     l.key(Key::Char('~'));
     assert_eq!(l.mode, Mode::Files);
@@ -382,9 +395,9 @@ fn an_app_row_shows_the_card_and_frees_the_content() {
 
 #[test]
 fn the_preview_is_a_row_action() {
-    let l = crate::actions::tests::launcher("");
-    let rows = crate::actions::row_actions(&l, Source::File(0));
-    let preview = rows.iter().find(|r| r.action == crate::actions::RowAction::Preview).expect("listed");
+    let l = crate::files::tests::action_row::launcher("");
+    let rows = crate::files::action_row::row_actions(&l, Source::File(0));
+    let preview = rows.iter().find(|r| r.action == crate::files::row_action::RowAction::Preview).expect("listed");
     assert_eq!((preview.label.as_ref(), preview.keys), ("Preview", &["Ctrl", "Space"][..]));
 }
 
@@ -414,8 +427,8 @@ fn a_folder_has_no_preview_action_or_key() {
     assert!(matches!(l.selected_hit().map(|h| h.source), Some(Source::File(0))));
     assert_eq!(l.key(Key::CtrlSpace), Outcome::Nothing);
     assert!(l.preview.is_none());
-    let rows = crate::actions::row_actions(&l, Source::File(0));
-    assert!(rows.iter().all(|r| r.action != crate::actions::RowAction::Preview));
+    let rows = crate::files::action_row::row_actions(&l, Source::File(0));
+    assert!(rows.iter().all(|r| r.action != crate::files::row_action::RowAction::Preview));
 }
 
 #[test]
