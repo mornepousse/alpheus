@@ -1,6 +1,19 @@
-use super::*;
+use crate::sources::compositor::{describe, mango_path};
+use alpheus_common::compositor::detect;
+use alpheus_common::compositor::{Compositor, mango_socket};
+use alpheus_compositor::sessions::{hypr, mango, niri, sway};
+use alpheus_compositor::state::compositor_state::CompositorState;
+use alpheus_sources::supervise::backoff::Backoff;
+use alpheus_sources::supervise::source::spawn_source;
+use alpheus_sources::supervise::source::{STABLE_DURATION, supervise};
+use alpheus_sources::supervise::source::{SourceGuard, prefixed};
 use std::cell::RefCell;
+use std::ffi::OsString;
+use std::io;
+use std::marker::PhantomData;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 fn env(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<OsString> {
     move |k| pairs.iter().find(|(c, _)| *c == k).map(|(_, v)| OsString::from(v))
@@ -345,7 +358,7 @@ fn niri_flapper_backs_off() {
     let l = UnixListener::bind(&path).unwrap();
     // Each connection: the full initial state, then close.
     let initial: String =
-        include_str!("../../../alpheus-compositor/tests/fixtures/niri-events.jsonl").lines().take(6).map(|l| format!("{l}\n")).collect();
+        include_str!("../../../../alpheus-compositor/tests/fixtures/niri-events.jsonl").lines().take(6).map(|l| format!("{l}\n")).collect();
     std::thread::spawn(move || {
         for c in l.incoming() {
             let Ok(c) = c else { return };

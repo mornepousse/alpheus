@@ -1661,7 +1661,7 @@ The socket a Mango session opens is `$MANGO_INSTANCE_SIGNATURE`, an absolute pat
 compositor's pid, so it is read again each time a session starts, after the first detection and after
 every outage and backoff; the detected path is used only when the variable is gone or unusable.
 
-Date: 2026-10-13 · Source: tests `the_mango_path_is_read_again_at_each_session` and `mango_socket_is_the_variable_itself_absolute_only` (`sources/tests.rs`)
+Date: 2026-10-13 · Source: tests `the_mango_path_is_read_again_at_each_session` and `mango_socket_is_the_variable_itself_absolute_only` (`sources/tests/compositor.rs`)
 
 ### Nothing of the launcher stays resident while it is closed
 

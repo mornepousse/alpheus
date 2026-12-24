@@ -737,7 +737,7 @@ The daemon is one event loop plus a few threads that block without a timeout:
 |---|---|---|---|
 | main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/mod.rs`) | always |
 | `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/mod.rs`) | always |
-| `compositor` | one compositor session, read-only | `sources/mod.rs` (`spawn_source`) | always |
+| `compositor` | one compositor session, read-only | `sources/compositor.rs` (`spawn_source`) | always |
 | `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound/session.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/session/start.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/mod.rs`) | always |

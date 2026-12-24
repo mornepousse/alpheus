@@ -4,5 +4,12 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# sources/: the compositor's session thread left the role's `mod.rs` for `compositor.rs`.
+sources/mod.rs => sources/compositor.rs
+# The fixture the niri test includes is one folder further from the test file; the older pair of `judge-edits.map` is
+# scoped to the file's old path, so this one restores the base text directly.
+[crates/alpheus-daemon/src/sources/tests/compositor.rs]
+include_str!("../../tests/fixtures/niri-events.jsonl") => include_str!("../../../../alpheus-compositor/tests/fixtures/niri-events.jsonl")
+[]
 # appearance/: the portal's follower left the role's `mod.rs` for `portal.rs`.
 appearance/mod.rs => appearance/portal.rs

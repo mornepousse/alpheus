@@ -591,7 +591,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
 fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec: &Arc<dyn Executor>) {
     let want = &plan.want;
     let tx_compositor = tx.clone();
-    sources::start(alpheus_common::compositor::detect(|k| std::env::var_os(k)), plan.keyboard, move |e| {
+    sources::compositor::start(alpheus_common::compositor::detect(|k| std::env::var_os(k)), plan.keyboard, move |e| {
         tx_compositor.send(Mail::Bar(Msg::Compositor(e))).is_ok()
     });
     if want.sound {

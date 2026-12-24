@@ -14,7 +14,7 @@ pub fn literals(m: &Masked) -> Vec<String> {
 
 /// The lines the headless harness waits for and the owner reads (core inventory §16): an
 /// interface, frozen. Each is inside a literal of the daemon's production code. `sound source
-/// down` is no literal: it is `source down` prefixed with the source's name (`sources/mod.rs`).
+/// down` is no literal: it is `source down` prefixed with the source's name (`sources/compositor.rs`).
 const HARNESS_LINES: &[&str] = &[
     "bar placed on",
     "bar removed from",

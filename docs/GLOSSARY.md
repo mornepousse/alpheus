@@ -216,7 +216,7 @@ none.
 
 ### Source
 
-A thread, supervised by `spawn_source` in `sources/mod.rs`, that reads one part of the world (the
+A thread, supervised by `spawn_source` in `sources/compositor.rs`, that reads one part of the world (the
 compositor, PipeWire, the system bus) and sends the loop messages, with a backoff when it goes
 down. (The launcher's `[[sources]]` are a different thing: commands that list entries.)
 

@@ -440,7 +440,7 @@ pins = [
 id = "R-49"
 text = "A source that is down shows `–`, then backs off; consumers keep the last value or stay silent (bar X7, core §13)"
 pins = [
-    "test:crates/alpheus-daemon/src/sources/tests.rs::outage_dash_then_backoff_with_growing_delay",
+    "test:crates/alpheus-daemon/src/sources/tests/compositor.rs::outage_dash_then_backoff_with_growing_delay",
     "test:crates/alpheus-bar/src/layout/tests/segments.rs::volume_hidden_while_waiting_or_without_sink_dash_when_down",
     "test:crates/alpheus-sources/src/sound/session.rs::pw_dump_exit_dash_then_restart",
     "test:crates/alpheus-sources-dbus/src/session/tests/connected.rs::an_outage_blanks_only_what_it_covers_during_the_backoff",

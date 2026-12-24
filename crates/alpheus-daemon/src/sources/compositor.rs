@@ -17,32 +17,16 @@
 //! ("Sources: what feeds the loop").
 
 use alpheus_base::log::write as log;
+use alpheus_common::compositor::{Compositor, VARIABLES, mango_socket};
 use alpheus_compositor::sessions::{hypr, mango, niri, sway};
 use alpheus_compositor::state::compositor_state::CompositorState;
+use alpheus_sources::supervise::source::spawn_source;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-// The tests of this folder reach these through `super::*`.
-#[cfg(test)]
-use std::io;
-#[cfg(test)]
-use std::marker::PhantomData;
-#[cfg(test)]
-use std::time::{Duration, Instant};
-
-#[cfg(test)]
-use alpheus_common::compositor::detect;
-use alpheus_common::compositor::{Compositor, VARIABLES, mango_socket};
-#[cfg(test)]
-use alpheus_sources::supervise::backoff::Backoff;
-use alpheus_sources::supervise::source::spawn_source;
-#[cfg(test)]
-use alpheus_sources::supervise::source::{STABLE_DURATION, supervise};
-#[cfg(test)]
-use alpheus_sources::supervise::source::{SourceGuard, prefixed};
 
 /// The socket a Mango session opens: `$MANGO_INSTANCE_SIGNATURE` read again (the path
 /// embeds Mango's pid), or the detected path if the variable is gone or unusable.
-fn mango_path(var: impl Fn(&str) -> Option<OsString>, detected: &Path) -> PathBuf {
+pub(super) fn mango_path(var: impl Fn(&str) -> Option<OsString>, detected: &Path) -> PathBuf {
     mango_socket(var).unwrap_or_else(|| detected.to_path_buf())
 }
 
@@ -79,6 +63,3 @@ pub fn start(c: Option<Compositor>, keyboard: bool, send: impl Fn(Option<Composi
         log(&format!("compositor thread: {word}", word = alpheus_base::log::error_word(&e)));
     }
 }
-
-#[cfg(test)]
-mod tests;

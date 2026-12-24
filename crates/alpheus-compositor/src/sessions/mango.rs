@@ -137,7 +137,7 @@ pub mod fake {
     //! `close`. Never a real Mango socket.
     //!
     //! Kept in the crate (not in `tests/support`) because the unit tests of `session` and of
-    //! `sources/mod.rs` cannot reach the integration tests' support code.
+    //! `sources/compositor.rs` cannot reach the integration tests' support code.
     use std::io::{BufRead, BufReader, Write};
     use std::os::unix::net::{UnixListener, UnixStream};
     use std::path::PathBuf;

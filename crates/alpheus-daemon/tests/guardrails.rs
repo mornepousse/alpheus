@@ -422,7 +422,7 @@ fn connection_allowed_in_the_sessions_of_alpheus_compositor_and_not_in_its_model
 fn connection_allowed_anywhere_in_sources_not_just_hypr_and_niri() {
     assert!(compositor_connection_allowed("sources/hypr.rs"));
     assert!(compositor_connection_allowed("sources/niri.rs"));
-    assert!(compositor_connection_allowed("sources/mod.rs"), "not only the two named files");
+    assert!(compositor_connection_allowed("sources/compositor.rs"), "not only the two named files");
     assert!(compositor_connection_allowed("sources/future/submodule.rs"), "even nested deeper");
     assert!(!compositor_connection_allowed("wayland/mod.rs"));
     assert!(!compositor_connection_allowed("painter/mod.rs"));
