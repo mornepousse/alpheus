@@ -7,7 +7,7 @@ use alpheus_common::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
 use alpheus_launcher::run::{Done, Launch, perform, type_text};
-use alpheus_launcher_kit::history::History;
+use alpheus_launcher_kit::usage::history::History;
 use alpheus_surface::keys::Key;
 use std::path::{Path, PathBuf};
 
@@ -29,8 +29,16 @@ fn file(name: &str) -> String {
 /// query and must never panic, whatever is typed. Production code only.
 #[test]
 fn the_calculator_has_no_panicking_path() {
-    let list =
-        ["alpheus-launcher-kit/calc/mod.rs", "alpheus-launcher-kit/calc/units.rs", "features/hooks/mod.rs", "features/hooks/app/mod.rs"];
+    let list = [
+        "alpheus-launcher-kit/calc/mod.rs",
+        "alpheus-launcher-kit/calc/answer.rs",
+        "alpheus-launcher-kit/calc/arith.rs",
+        "alpheus-launcher-kit/calc/calc_error.rs",
+        "alpheus-launcher-kit/calc/evaluate.rs",
+        "alpheus-launcher-kit/calc/units.rs",
+        "features/hooks/mod.rs",
+        "features/hooks/app/mod.rs",
+    ];
     assert_moved_listed(&list, "alpheus-launcher-kit/calc", &[]);
     assert_listed(&list, "features/hooks", &[]);
     for name in list {
@@ -48,6 +56,10 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
     let list = [
         "alpheus-launcher/prefix.rs",
         "alpheus-launcher-kit/symbols/mod.rs",
+        "alpheus-launcher-kit/symbols/lookup.rs",
+        "alpheus-launcher-kit/symbols/row.rs",
+        "alpheus-launcher-kit/symbols/set.rs",
+        "alpheus-launcher-kit/symbols/table.rs",
         "alpheus-launcher-kit/symbols/tables/emoji.rs",
         "alpheus-launcher-kit/symbols/tables/emoji_fr.rs",
         "alpheus-launcher-kit/symbols/tables/unicode.rs",
@@ -127,7 +139,7 @@ fn typing_a_symbol_keeps_the_copy_rule() {
 /// from its own history first), and no key or click on the rows reaches an executor.
 #[test]
 fn a_clipboard_row_spawns_nothing_from_the_launcher() {
-    use alpheus_launcher_kit::clipboard::history::ClipRow;
+    use alpheus_launcher_kit::clipboard::history::clip_row::ClipRow;
     let rows = || {
         (0..3).map(|i| ClipRow { id: i, preview: format!("row {i}"), first: format!("row {i}"), more_lines: 0, pinned: i == 0 }).collect()
     };
@@ -169,9 +181,9 @@ fn the_launcher_socket_is_bound_only_in_socket_rs() {
 #[test]
 fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
     let list = [
-        "alpheus-launcher-kit/files/xbel/mod.rs",
-        "alpheus-launcher-kit/files/mounts/mod.rs",
-        "alpheus-launcher-kit/files/md5/mod.rs",
+        "alpheus-launcher-kit/files/xbel.rs",
+        "alpheus-launcher-kit/files/mounts.rs",
+        "alpheus-launcher-kit/files/md5.rs",
         "alpheus-launcher/files/preview/mod.rs",
         "alpheus-launcher/queries/mod.rs",
     ];
@@ -223,7 +235,9 @@ fn log_statements(code: &str) -> Vec<String> {
 #[test]
 fn the_launcher_files_log_fixed_words() {
     let fixed = ["launcher files: unreadable", "launcher files: too large"];
-    let production = production_code_without_comments(&file("alpheus-launcher-kit/files/recent/mod.rs"));
+    let production = production_code_without_comments(
+        &["recent", "recent_plan", "stat"].map(|n| file(&format!("alpheus-launcher-kit/files/{n}.rs"))).concat(),
+    );
     let logs = log_statements(&production);
     assert!(!logs.is_empty());
     for l in &logs {
@@ -311,7 +325,7 @@ const LAUNCHER_FORMATTED_LOGS: [(&str, &str, &[&str]); 4] = [
         ],
     ),
     (
-        "alpheus-launcher-kit/sources.rs",
+        "alpheus-launcher-kit/sources/capture.rs",
         "a source's configured name, which docs/configuration.md says is logged, with fixed words and a count: never a line",
         &[
             "log(&format!(\"launcher source {:?}: {}\", source.name, refusal(&e)))",
@@ -373,7 +387,7 @@ fn every_file_of_the_launcher_crates_logs_fixed_words() {
 fn a_file_row_stays_on_its_allowlist() {
     use alpheus_common::scope::SYSTEMD_RUN;
     use alpheus_launcher::model::FileAction;
-    use alpheus_launcher_kit::files::{FileKind, RecentFile};
+    use alpheus_launcher_kit::files::{file_kind::FileKind, recent_file::RecentFile};
     use std::os::unix::fs::PermissionsExt;
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-files-{}-bin", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();
@@ -442,7 +456,7 @@ fn open_folder_stays_on_its_allowlist() {
     use alpheus_common::scope::SYSTEMD_RUN;
     use alpheus_daemon::features::launcher::show::begin;
     use alpheus_launcher::model::FileAction;
-    use alpheus_launcher_kit::files::{FileKind, RecentFile};
+    use alpheus_launcher_kit::files::{file_kind::FileKind, recent_file::RecentFile};
     use std::os::unix::fs::PermissionsExt;
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-folder-{}-bin", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();
@@ -536,7 +550,11 @@ fn the_launcher_guard_never_logs_a_panic_payload() {
     }
     assert!(!production_code(host).contains("panic_text"), "shell/guard.rs formats no panic payload");
     // The scan threads read .desktop files and source lines: a payload there can quote them.
-    let scan = production_code(&file("alpheus-launcher-kit/scan/mod.rs"));
+    let scan = production_code(
+        &["apps", "catalog", "commands", "scan_env", "source_plan", "spawn"]
+            .map(|n| file(&format!("alpheus-launcher-kit/scan/{n}.rs")))
+            .concat(),
+    );
     for leak in LEAKS.iter().chain(["|p|"].iter()) {
         assert!(!scan.contains(leak), "features/launcher/scan.rs must never read a panic's message ({leak})");
     }

@@ -27,7 +27,7 @@ use code::{
     without_comments,
 };
 use dbus_lists::DBUS_FILES;
-use launcher_kit_lists::CLIPBOARD_NO_PANIC_NO_LOG;
+use launcher_kit_lists::{CLIPBOARD_NO_PANIC_NO_LOG, KILL_LIST_PURE};
 use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
@@ -46,9 +46,9 @@ use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::S
 use alpheus_config::panels::quick_config::{PowerEntryConfig, QuickConfig};
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
 use alpheus_launcher::{matching::Mode, run::Launch, run::perform};
-use alpheus_launcher_kit::desktop::{DesktopAction, DesktopEntry};
-use alpheus_launcher_kit::sources::{Entries, SourceEntry};
-use alpheus_launcher_kit::{history::History, scan::Catalog};
+use alpheus_launcher_kit::desktop::{desktop_action::DesktopAction, desktop_entry::DesktopEntry};
+use alpheus_launcher_kit::sources::{entries::Entries, source_entry::SourceEntry};
+use alpheus_launcher_kit::{scan::catalog::Catalog, usage::history::History};
 use alpheus_popups::power::{Power, PowerAction, PowerEntry};
 use alpheus_session_bus::follow::appearance::SETTING_RULE;
 use alpheus_session_bus::wire::call::{Call, method::Method as TrayMethod};
@@ -997,7 +997,7 @@ fn popup_close_resets_tooltip_owner_for_a_closed_tooltip() {
 /// a line — the line is one argv element.
 #[test]
 fn only_the_runners_capture_and_never_through_a_shell() {
-    let mut runner = None;
+    let mut runner: Option<String> = None;
     let mut shield = None;
     for (p, t) in source_files() {
         let name = relative_path(&p);
@@ -1006,7 +1006,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
             assert!(
                 matches!(
                     name.as_str(),
-                    "alpheus-launcher-kit/sources.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"
+                    "alpheus-launcher-kit/sources/capture.rs" | "alpheus-shield/shield/run/mod.rs" | "alpheus-base/nonblocking.rs"
                 ),
                 ".capture( in {name}: it blocks"
             );
@@ -1018,16 +1018,16 @@ fn only_the_runners_capture_and_never_through_a_shell() {
                 ".run_silent( in {name}: it blocks"
             );
         }
-        if name == "alpheus-launcher-kit/sources.rs" {
-            runner = Some(prod);
+        if name.starts_with("alpheus-launcher-kit/sources/") {
+            runner = Some(runner.take().unwrap_or_default() + &prod);
         } else if name == "alpheus-shield/shield/run/mod.rs" {
             shield = Some(prod);
         }
     }
-    let runner = runner.expect("alpheus-launcher-kit/sources.rs");
+    let runner = runner.expect("alpheus-launcher-kit/sources/");
     assert!(runner.contains(".capture("), "the runner reads through the executor");
     for never in ["shell_argv", "\"sh\"", "\"-c\"", "spawn("] {
-        assert!(!runner.contains(never), "{never} in alpheus-launcher-kit/sources.rs");
+        assert!(!runner.contains(never), "{never} in alpheus-launcher-kit/sources/");
     }
     // The Shield runner: a configured argv through `capture`, on its own worker
     // thread (`thread::Builder` is its one way to start it), never a shell and never a detached spawn.
@@ -1243,7 +1243,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // its calls is pending.
         ("startup/bus/mod.rs", "Generic::new", 1),
         // The scan: started at open, ends once its catalog is delivered.
-        ("alpheus-launcher-kit/scan/mod.rs", "thread::Builder", 1),
+        ("alpheus-launcher-kit/scan/spawn.rs", "thread::Builder", 1),
         // Quick Look's loader (owner's decision, 2026-12-16; "Quick Look loads off the loop" in `docs/decisions.md`): one short-lived thread, behind its running flag.
         ("alpheus-launcher/files/preview/mod.rs", "thread::Builder", 1),
         // The Tools menu's reader: one short-lived thread per read of states or of a `choices_cmd`, while the menu is open.
@@ -3197,13 +3197,13 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     let files = source_files();
     let production_of =
         |name: &str| production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-    for name in ["alpheus-launcher-kit/processes/mod.rs", "features/processes/app/mod.rs", "alpheus-compositor/sessions/peer.rs"] {
+    for name in KILL_LIST_PURE.iter().copied().chain(["features/processes/app/mod.rs", "alpheus-compositor/sessions/peer.rs"]) {
         let production = production_of(name);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    for name in ["alpheus-launcher-kit/processes/mod.rs", "alpheus-compositor/sessions/peer.rs"] {
+    for name in KILL_LIST_PURE.iter().copied().chain(["alpheus-compositor/sessions/peer.rs"]) {
         let production = production_of(name);
         for p in ["log(", "log::write", "alpheus_base::log", "println!", "dbg!"] {
             assert!(!production.contains(p), "{p} in {name}'s production code: it logs nothing");
@@ -3477,7 +3477,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let production = production_code(&t);
-        if name == "alpheus-launcher-kit/clipboard/offer/mod.rs" {
+        if name == "alpheus-launcher-kit/clipboard/offer/mime.rs" {
             let mut rest = production.clone();
             let start = rest.find("pub const SENSITIVE").expect("SENSITIVE");
             let end = start + rest[start..].find("];").expect("end of SENSITIVE") + 2;
