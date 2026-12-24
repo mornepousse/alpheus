@@ -20,54 +20,37 @@
 //! See: docs/features/media.md ("How it is built"), docs/features/notifications.md (the panel's
 //! card).
 
+mod ask;
+mod inventory;
+mod replies;
 pub mod view_fn;
 
 #[cfg(test)]
 mod tests;
 
-use crate::codec::reply::Reply;
-use crate::codec::signal::Signal;
 use crate::follow::mpris::view_fn::{ViewFn, no_view};
 use crate::wire::call::Call;
-use crate::wire::call::call_error::CallError;
 use crate::wire::call::call_id::CallId;
 use crate::wire::names::{MPRIS_OWNER_RULE, MPRIS_PROPERTIES_RULE, MPRIS_SEEKED_RULE};
 use crate::wire::outbox::Outbox;
 use alpheus_config::modules::media_config::MediaConfig;
 pub use alpheus_sources::session::players;
-use alpheus_sources::session::value::Value;
 use alpheus_vocab::media::control::Control;
 use alpheus_vocab::media::media_view::MediaView;
-use players::need::Need;
-use players::position_sync::PositionSync;
+use ask::Ask;
+use players::Players;
 use players::status::Status;
-use players::{MAX_PLAYERS, MPRIS_PREFIX, Players};
+// What tests.rs reaches through `use super::*`.
+#[cfg(test)]
+use crate::codec::reply::Reply;
+#[cfg(test)]
+use crate::codec::signal::Signal;
+#[cfg(test)]
+use crate::wire::call::call_error::CallError;
+#[cfg(test)]
+use players::MAX_PLAYERS;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::time::Instant;
-
-/// Error replies meaning the player is gone or is no MPRIS player: its entry goes. Our own
-/// 2 s timeout is not among them: a player busy for 2 s keeps its place, and its next
-/// PropertiesChanged fills it in.
-const GONE: [&str; 3] =
-    ["org.freedesktop.DBus.Error.ServiceUnknown", "org.freedesktop.DBus.Error.NoReply", "org.freedesktop.DBus.Error.UnknownMethod"];
-
-/// What one of the consumer's calls was for.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Ask {
-    /// The startup ListNames; true for a second attempt (a lost one is asked again once).
-    List(bool),
-    /// GetNameOwner of this well-known name (the startup inventory); true for a second attempt.
-    Owner(String, bool),
-    /// GetAll(Player) on this unique name.
-    State(String),
-    /// Get(root, Identity).
-    Identity(String),
-    /// Get(Player, Metadata), after an invalidation.
-    Metadata(String),
-    /// Get(Player, Position): the popup opened, or the track or status changed while it is open.
-    Position(String),
-}
 
 pub struct Mpris {
     players: Players,
@@ -95,12 +78,6 @@ pub struct Mpris {
     /// How many times `take_view_change` built the view (the tests' witness of `stale`).
     #[cfg(test)]
     built: usize,
-}
-
-/// A unique name (":1.N"), the only kind of owner the consumer follows: a well-known name could
-/// change hands between two calls.
-fn is_unique(name: &str) -> bool {
-    name.starts_with(':')
 }
 
 impl Mpris {
@@ -149,227 +126,6 @@ impl Mpris {
 
     pub fn owns(&self, id: CallId) -> bool {
         self.asks.contains_key(&id)
-    }
-
-    /// An MPRIS player's name, not ignored (playerctld always is).
-    fn followed(&self, bus_name: &str) -> bool {
-        bus_name.starts_with(MPRIS_PREFIX) && !Players::is_ignored(bus_name, &self.ignore)
-    }
-
-    /// Room for one more followed player. The first refusal of a full episode is logged; the rest
-    /// are silent.
-    fn room(&mut self) -> bool {
-        if self.players.len() < MAX_PLAYERS {
-            return true;
-        }
-        if !self.full {
-            self.full = true;
-            (self.log)(&format!("media: {MAX_PLAYERS} players already followed; any more are ignored"));
-        }
-        false
-    }
-
-    /// `bus_name` is owned by `unique`: followed and read once (GetAll, Identity), room permitting.
-    /// An owner that is not a unique name never enters the owner table.
-    fn arrive(&mut self, out: &mut impl Outbox, bus_name: &str, unique: &str) {
-        if !is_unique(unique) || !self.room() || !self.players.add(bus_name.to_string(), unique.to_string()) {
-            return;
-        }
-        self.stale = true;
-        self.ask_player(out, unique, |dest| Call::PlayerGetAll { dest }, Ask::State);
-        self.ask_player(out, unique, |dest| Call::PlayerIdentity { dest }, Ask::Identity);
-    }
-
-    /// `bus_name` was released by `unique`: its player goes, only if it is that name's. One
-    /// connection may own two MPRIS names (only the first is followed): the second one released
-    /// leaves the first one's player alone. When the player goes, that connection may still own a
-    /// second name: one ListNames, whatever `listed` says, finds it (`answer` skips the names
-    /// already followed or resolving).
-    fn release(&mut self, out: &mut impl Outbox, bus_name: &str, unique: &str) {
-        if self.players.get(unique).is_some_and(|p| p.bus_name == bus_name) {
-            self.leave(unique);
-            // Not `relist`, which asks only while no listing ever succeeded: here one did, and it
-            // skipped that connection's second name (its owner was followed already). That name
-            // keeps its owner, so no NameOwnerChanged will ever announce it: only a new listing
-            // finds it. One in flight serves several departures (its answer comes after them).
-            self.list(out);
-        }
-    }
-
-    /// The GetNameOwner calls in flight.
-    fn resolving(&self) -> usize {
-        self.asks.values().filter(|a| matches!(a, Ask::Owner(..))).count()
-    }
-
-    /// Resolves the waiting names (GetNameOwner), as many as fit next to the followed players and
-    /// the names in flight; the others keep waiting for one of those to end. Full of followed
-    /// players with nothing in flight, the rest are ignored (`room` logs it).
-    fn resolve_waiting(&mut self, out: &mut impl Outbox) {
-        while !self.waiting.is_empty() {
-            let resolving = self.resolving();
-            if self.players.len() + resolving >= MAX_PLAYERS {
-                if resolving == 0 {
-                    self.waiting.remove(0);
-                    self.room();
-                    self.waiting.clear();
-                }
-                return;
-            }
-            let name = self.waiting.remove(0);
-            let asked = self.asks.values().any(|a| matches!(a, Ask::Owner(x, _) if *x == name));
-            if !self.players.has_name(&name) && !asked {
-                self.ask(out, Call::GetNameOwner { name: name.clone() }, Ask::Owner(name, false));
-            }
-        }
-    }
-
-    /// One ListNames, unless one is in flight already: its answer serves this asker too.
-    fn list(&mut self, out: &mut impl Outbox) {
-        if !self.asks.values().any(|a| matches!(a, Ask::List(_))) {
-            self.ask(out, Call::ListNames, Ask::List(true));
-        }
-    }
-
-    /// The listing again, after the lost ones (`listed`): once in flight at most.
-    fn relist(&mut self, out: &mut impl Outbox) {
-        if !self.listed {
-            self.list(out);
-        }
-    }
-
-    fn leave(&mut self, unique: &str) {
-        if self.players.remove_unique(unique) {
-            self.full = false;
-            self.stale = true;
-        }
-    }
-
-    /// Applies a change (GetAll, a Metadata Get, PropertiesChanged) to a followed player; an
-    /// invalidated Metadata is re-read once, never twice in flight. Anyone else's is dropped.
-    fn apply(&mut self, out: &mut impl Outbox, unique: &str, changed: &[(String, Value)], invalidated: &[String]) {
-        if self.players.get(unique).is_none() {
-            return;
-        }
-        // While the popup is open, a status or track change moves the position elsewhere: read it
-        // again. Closed, nothing is cloned and the position Players::apply cleared stays unknown
-        // until `popup_opened` reads it.
-        let before = if self.seeked_rule { self.moment(unique) } else { None };
-        let applied = self.players.apply(unique, changed, invalidated);
-        self.stale |= applied.visible;
-        if let Need::Metadata(u) = applied.need {
-            let asked = self.asks.values().any(|a| matches!(a, Ask::Metadata(x) if *x == u));
-            if !asked {
-                self.ask_player(out, &u, |dest| Call::PlayerMetadata { dest }, Ask::Metadata);
-            }
-        }
-        if before.is_some() && before != self.moment(unique) {
-            self.ask_position(out, unique.to_string());
-        }
-    }
-
-    pub fn answer(&mut self, out: &mut impl Outbox, id: CallId, reply: Result<Reply, CallError>) {
-        let Some(why) = self.asks.remove(&id) else { return };
-        match (why, reply) {
-            (Ask::List(_), Ok(Reply::Names(names))) => {
-                self.listed = true;
-                // A listing after arrivals (`relist`) skips the names already followed, resolving or
-                // waiting.
-                let wanted: Vec<String> = names
-                    .into_iter()
-                    .filter(|n| self.followed(n) && !self.players.has_name(n) && !self.waiting.contains(n))
-                    .filter(|n| !self.asks.values().any(|a| matches!(a, Ask::Owner(x, _) if x == n)))
-                    .collect();
-                self.waiting.extend(wanted);
-                self.resolve_waiting(out);
-                self.waiting.truncate(MAX_PLAYERS);
-            }
-            (Ask::List(again), Err(e)) => {
-                if !again {
-                    (self.log)(&format!("media: the players could not be listed ({})", e.word()));
-                }
-                // Lost to our own timeout (a slow bus at login): asked once more, at once.
-                if !again && e == CallError::Timeout {
-                    self.ask(out, Call::ListNames, Ask::List(true));
-                }
-            }
-            (Ask::Owner(name, _), Ok(Reply::Owner(unique))) => {
-                self.arrive(out, &name, &unique);
-                self.resolve_waiting(out);
-            }
-            // Lost to our own timeout: asked once more, in the slot it frees.
-            (Ask::Owner(name, false), Err(CallError::Timeout)) => {
-                if self.room() {
-                    self.ask(out, Call::GetNameOwner { name: name.clone() }, Ask::Owner(name, true));
-                } else {
-                    self.resolve_waiting(out);
-                }
-            }
-            // Gone between ListNames and GetNameOwner (NameHasNoOwner), or lost twice: nothing to
-            // follow, and its slot goes to a waiting name.
-            (Ask::Owner(..), _) => self.resolve_waiting(out),
-            (Ask::State(u) | Ask::Metadata(u), Ok(Reply::Props(props))) => self.apply(out, &u, &props, &[]),
-            (Ask::Identity(u), Ok(Reply::Text(name))) => {
-                if self.players.get(&u).is_some() {
-                    self.players.set_identity(&u, &name);
-                    self.stale = true;
-                }
-            }
-            (Ask::Position(u), Ok(Reply::Position(us))) => {
-                self.players.set_position(&u, PositionSync { at: Instant::now(), us: u64::try_from(us).unwrap_or(0) });
-            }
-            (Ask::State(u) | Ask::Identity(u) | Ask::Metadata(u) | Ask::Position(u), Err(CallError::Remote(e)))
-                if GONE.contains(&e.as_str()) =>
-            {
-                self.leave(&u);
-            }
-            // A timeout, a malformed answer, a missing Identity: the player stays as it is.
-            _ => {}
-        }
-    }
-
-    /// True for an MPRIS signal (NameOwnerChanged of an `org.mpris.MediaPlayer2.*` name, a Player
-    /// PropertiesChanged, Seeked): the consumer's, never the tray host's. PropertiesChanged and
-    /// Seeked count only from a followed player's unique name: their rules carry no sender, so any
-    /// peer may broadcast them.
-    pub fn signal(&mut self, out: &mut impl Outbox, s: &Signal) -> bool {
-        match s {
-            Signal::NameOwnerChanged { name, old, new } if name.starts_with(MPRIS_PREFIX) => {
-                if self.followed(name) {
-                    // Fresher than a GetNameOwner still in flight for this name, or its wait: that
-                    // answer is dropped, the wait ends.
-                    self.asks.retain(|_, a| !matches!(a, Ask::Owner(n, _) if n == name));
-                    self.waiting.retain(|n| n != name);
-                    // The slot it held, if it was in flight, goes to a waiting name.
-                    self.resolve_waiting(out);
-                    // A restart is one signal with both owners: the old one goes, the new one comes.
-                    if !old.is_empty() {
-                        self.release(out, name, old);
-                    }
-                    if !new.is_empty() {
-                        self.arrive(out, name, new);
-                    }
-                }
-                // The bus answers again: a listing lost at startup is asked once more.
-                if !new.is_empty() {
-                    self.relist(out);
-                }
-                true
-            }
-            Signal::PlayerProps { sender, changed, invalidated } => {
-                self.apply(out, sender, changed, invalidated);
-                true
-            }
-            Signal::Seeked { sender, us } => {
-                // Followed only while the popup is open (the rule exists only then); a stray one
-                // after the RemoveMatch, or from a sender that is no player, changes nothing. The
-                // position is not in the bar's view: nothing to rebuild.
-                if self.seeked_rule && self.players.get(sender).is_some() {
-                    self.players.set_position(sender, PositionSync { at: Instant::now(), us: u64::try_from(*us).unwrap_or(0) });
-                }
-                true
-            }
-            _ => false,
-        }
     }
 
     /// PlayPause, Next or Previous to the active player, if it can: sent
