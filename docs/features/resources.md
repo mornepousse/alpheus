@@ -117,7 +117,7 @@ Two files in `crates/alpheus-daemon/src/features/resources/`, and the figures th
   popup when it is the open one.
 - `system::Resources` holds the latest `Sample` and a `History`, a ring of the last 60 samples
   (about 3.3 KB, inline, written in place with no allocation). This folder does not read the system:
-  `crates/alpheus-sources/src/resources/mod.rs` does that, and the bar's own text comes from the same samples.
+  `crates/alpheus-sources/src/resources/reader/mod.rs` does that, and the bar's own text comes from the same samples.
 - The graphs are drawn by the painter (`painter::plot`): each sample is a column whose edges are
   whole pixels, so the columns tile the graph exactly at every scale, with no anti-aliasing.
 
@@ -134,7 +134,7 @@ reading. The popup owns no timer: opening it adds no wake-up.
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `features/resources/mod.rs` and `crates/alpheus-sources/src/resources/mod.rs` start no thread,
+- `the_tray_spawns_no_thread`: `features/resources/mod.rs` and `crates/alpheus-sources/src/resources/reader/mod.rs` start no thread,
   process or command.
 - `the_resources_reader_never_logs_a_mount_an_interface_or_a_card`: no log line of the reader names
   a disk path, a mount, an interface or a GPU card.

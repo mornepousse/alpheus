@@ -11,7 +11,7 @@ use alpheus_bar::input::actions::{self, Action};
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::launcher_ipc::{PopupVerb, Reply};
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 use std::time::{Duration, Instant};
 
 /// A second `--popup` this soon after the first one opened its popup is a re-fired key press.

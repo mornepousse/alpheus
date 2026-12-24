@@ -4,8 +4,8 @@ use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::DmenuFlags;
 use alpheus_common::scope::Spawner;
-use alpheus_compositor::compositor::Toplevel;
-use alpheus_config::launcher::{LauncherConfig, SourceConfig};
+use alpheus_compositor::state::toplevel::Toplevel;
+use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::SourceConfig};
 use alpheus_launcher_kit::desktop::DesktopAction;
 use alpheus_launcher_kit::history::History;
 use alpheus_launcher_kit::scan::Catalog;
@@ -591,7 +591,7 @@ fn type_with_a_missing_program_says_so_and_stays_open() {
 
 #[test]
 fn the_history_keeps_the_neutral_form() {
-    use alpheus_config::launcher::SkinTone;
+    use alpheus_config::launcher::skin_tone::SkinTone;
     let bin = stubs("tone-history", &["wl-copy"]);
     let dirs = [bin.to_path_buf()];
     let fake = FakeExecutor::new();
@@ -610,7 +610,7 @@ fn the_history_keeps_the_neutral_form() {
 
 #[test]
 fn a_french_match_takes_the_tone_too() {
-    use alpheus_config::launcher::SkinTone;
+    use alpheus_config::launcher::skin_tone::SkinTone;
     let mut l = symbols_launcher(LauncherConfig { skin_tone: SkinTone::Dark, ..LauncherConfig::default() }, "pouce leve");
     let a = activation(&mut l, alpheus_surface::keys::Key::Enter);
     assert_eq!(a, Activation::Copy { text: "\u{1f44d}\u{1f3ff}".into(), record: Some("sym:\u{1f44d}".into()) });

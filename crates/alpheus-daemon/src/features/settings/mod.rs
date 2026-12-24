@@ -18,7 +18,7 @@
 
 use alpheus_common::settings::keys::Key;
 use alpheus_common::wire::settings::Origin;
-use alpheus_config::config::{BarConfig, get_key};
+use alpheus_config::bar::{bar_config::BarConfig, keys::get_key};
 use std::path::{Path, PathBuf};
 
 pub mod app;
@@ -27,7 +27,7 @@ pub mod clock_tick;
 #[cfg(test)]
 mod tests;
 
-use alpheus_config::config::Stale;
+use alpheus_config::bar::stale::Stale;
 use alpheus_settings::settings::file::{ReadFile, Saved, read};
 use alpheus_settings::settings::overlay::overlay;
 use alpheus_settings::settings::{class, file, launcher, theme};
@@ -84,7 +84,7 @@ pub struct SettingsApp {
     pub clock: clock_tick::ClockTick,
     /// The `[resources]` the reader on the loop has to follow: set by a change of `show` or
     /// `disk_mounts`, taken by the reader's next tick (the same timer, never a second one).
-    pub reader: Option<alpheus_config::config::ResourcesConfig>,
+    pub reader: Option<alpheus_config::modules::resources::ResourcesConfig>,
 }
 
 impl SettingsApp {

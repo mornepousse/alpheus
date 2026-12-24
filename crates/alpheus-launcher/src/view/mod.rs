@@ -8,7 +8,7 @@ use crate::tools::{RowId, ToolsState, Trail};
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate};
 use alpheus_bar::widgets::boxed::{self, Boxed, Edge, Shape, ShapeKind};
 use alpheus_bar::widgets::row::{self, Row};
-use alpheus_compositor::compositor::Toplevel;
+use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_paint::frame::FrameInk;
 use alpheus_paint::overlay::{box_size, cell_and_eighth_under_fitted};
 

@@ -33,7 +33,7 @@ use alpheus_common::theme::settings::Shape as StyleShape;
 #[cfg(test)]
 use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
-use alpheus_config::config::FontConfig;
+use alpheus_config::bar::bar_config::FontConfig;
 #[cfg(test)]
 use alpheus_paint::fonts::Fonts;
 #[cfg(test)]

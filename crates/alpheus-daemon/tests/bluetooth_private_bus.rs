@@ -4,8 +4,15 @@
 
 mod common;
 
-use alpheus_sources::bt_act::{ActCall, ActError, AgentId, AgentReply, AgentRequest};
-use alpheus_sources::system::{BtEntry, BtScope, BtState, BtView};
+use alpheus_sources::bluetooth::act::act_call::ActCall;
+use alpheus_sources::bluetooth::act::act_error::ActError;
+use alpheus_sources::bluetooth::act::agent_id::AgentId;
+use alpheus_sources::bluetooth::act::agent_reply::AgentReply;
+use alpheus_sources::bluetooth::act::agent_request::AgentRequest;
+use alpheus_sources::bluetooth::bt_entry::BtEntry;
+use alpheus_sources::bluetooth::bt_scope::BtScope;
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::bluetooth::bt_view::BtView;
 use alpheus_sources_dbus::dbus::bt::BtTap;
 use alpheus_sources_dbus::dbus::bt_act::{AGENT_PATH, BtAct, BtEvent};
 use alpheus_sources_dbus::dbus::dbusrs_bus::DbusRsBus;

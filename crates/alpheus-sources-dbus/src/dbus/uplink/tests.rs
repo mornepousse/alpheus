@@ -104,10 +104,10 @@ fn an_outage_is_an_error() {
 
 #[test]
 fn the_options_carry_the_list_only_with_the_key() {
-    use alpheus_config::config::BarConfig;
+    use alpheus_config::bar::bar_config::BarConfig;
 
     use crate::dbus::{SessionOptions, Trusted};
-    use alpheus_config::config::ShieldAuto;
+    use alpheus_config::commands::shield_auto::ShieldAuto;
     let mut config = BarConfig::default();
     assert!(SessionOptions::of(&config).trusted.is_none(), "no key, no list, no read");
     config.auto.shield = Some(ShieldAuto { trusted_wifi: names(&[]) });

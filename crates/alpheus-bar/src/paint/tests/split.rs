@@ -8,7 +8,7 @@ use crate::layout::placement::{FLOAT_MARGIN, FLOAT_SHADOW, Placement};
 use crate::paint::bar_geometry::{BarGeometry, opaque_rects};
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_config::config::DEFAULT_HEIGHT;
+use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
 const SPLIT: [BarStyle; 4] = [BarStyle::FloatIslands, BarStyle::Wings, BarStyle::Tab, BarStyle::Notch];

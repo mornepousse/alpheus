@@ -4,8 +4,10 @@ use crate::layout::grid::Style;
 use crate::layout::piece::{Piece, piece};
 use crate::layout::segment::Segment;
 use crate::layout::target::Target;
-use alpheus_config::config::{ModuleId, Passive, TrayConfig};
-use alpheus_sources::tray::{Icon, Status, TrayIcon};
+use alpheus_config::{bar::module_id::ModuleId, modules::passive::Passive, modules::tray_config::TrayConfig};
+use alpheus_sources::session::tray::icon::Icon;
+use alpheus_sources::session::tray::status::Status;
+use alpheus_sources::session::tray::tray_icon::TrayIcon;
 
 /// One tray icon: a glyph NORMAL, a letter BOLD_ACCENT (the
 /// clock's style: "bold accent colour, no background"); NeedsAttention ERROR

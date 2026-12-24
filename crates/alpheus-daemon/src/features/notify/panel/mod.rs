@@ -14,7 +14,7 @@ use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_bar::widgets::list;
 use alpheus_bar::widgets::row::{self, Row};
 use alpheus_notify::notify::{Center, Entry};
-use alpheus_sources::players::Players;
+use alpheus_sources::session::players::Players;
 use alpheus_status::media::{MediaAction, MediaPopup};
 use alpheus_surface::keys::Key;
 use std::time::Instant;

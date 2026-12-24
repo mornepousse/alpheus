@@ -3,7 +3,7 @@
 //! What they ask for is the sum of their rows' `Needs`.
 
 use crate::state::modules::row::ModuleRow as _;
-use alpheus_config::config::{ModuleId, Needs, OsdConfig};
+use alpheus_config::{bar::module_id::ModuleId, bar::needs::Needs, notify::osd_config::OsdConfig};
 
 /// `Needs::of`: the needs are the config tree's type, which knows no module's row, so the sum over
 /// `MODULES` is this trait's.

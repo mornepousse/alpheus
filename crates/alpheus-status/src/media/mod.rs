@@ -18,15 +18,24 @@
 use std::time::Instant;
 
 use alpheus_base::width::truncate_title;
-use alpheus_sources::players::track::Track;
-use alpheus_sources::players::track::clean_text;
 #[cfg(test)]
-use alpheus_sources::players::track::{MAX_ARTISTS, MAX_RATE};
+use alpheus_sources::session::players::MAX_PLAYERS;
 #[cfg(test)]
-use alpheus_sources::players::{Caps, MAX_PLAYERS, Need, PositionSync};
-use alpheus_sources::players::{MPRIS_PREFIX, Player, Players, Status};
+use alpheus_sources::session::players::caps::Caps;
 #[cfg(test)]
-use alpheus_sources::value::Value;
+use alpheus_sources::session::players::need::Need;
+use alpheus_sources::session::players::player::Player;
+#[cfg(test)]
+use alpheus_sources::session::players::position_sync::PositionSync;
+use alpheus_sources::session::players::status::Status;
+#[cfg(test)]
+use alpheus_sources::session::players::track::MAX_ARTISTS;
+#[cfg(test)]
+use alpheus_sources::session::players::track::MAX_RATE;
+use alpheus_sources::session::players::track::{Track, clean_text};
+use alpheus_sources::session::players::{MPRIS_PREFIX, Players};
+#[cfg(test)]
+use alpheus_sources::session::value::Value;
 #[cfg(test)]
 use alpheus_vocab::vocab::Control;
 use alpheus_vocab::vocab::MediaView;

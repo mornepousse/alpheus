@@ -359,8 +359,8 @@ fn pending_restores_preserves_the_marked_order() {
 #[test]
 fn a_bar_paints_with_its_style_its_module_colours_and_the_theme_opacity() {
     use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-    let mut bar = Bar::new(alpheus_config::config::BarConfig::default());
-    bar.apply(Msg::Compositor(Some(alpheus_compositor::compositor::example())));
+    let mut bar = Bar::new(alpheus_config::bar::bar_config::BarConfig::default());
+    bar.apply(Msg::Compositor(Some(alpheus_compositor::state::example::example())));
     bar.style = BarStyle::Underline;
     bar.module_colors = ModuleColors::Pills;
     let settings = ThemeSettings { opacity: 0.55, style: BarStyle::Islands, module_colors: ModuleColors::None, ..ThemeSettings::default() };

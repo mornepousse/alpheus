@@ -21,7 +21,7 @@ use alpheus_common::paths;
 use alpheus_common::scope::has_program;
 use alpheus_common::scope::{SYSTEMD_RUN, Spawner, spawner};
 use alpheus_common::theme::Mode;
-use alpheus_config::config::{ModuleId, OsdConfig};
+use alpheus_config::{bar::module_id::ModuleId, notify::osd_config::OsdConfig};
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -36,7 +36,7 @@ pub(crate) struct HooksApp {
 
 impl HooksApp {
     /// None when no hook is set: the daemon then keeps nothing of this module.
-    pub(crate) fn new(cfg: &alpheus_config::config::HooksConfig) -> Option<HooksApp> {
+    pub(crate) fn new(cfg: &alpheus_config::commands::hooks_config::HooksConfig) -> Option<HooksApp> {
         // `?` after a value that may be None ends the function with None.
         let model = Hooks::new(cfg, Instant::now())?;
         // The spawner is chosen once, at start, as the launcher does.

@@ -15,7 +15,7 @@ use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
 use alpheus_common::scope::{Spawner, spawner};
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::matching::Mode;
 use alpheus_launcher::model::{Activation, Launcher, Origin, Outcome};
 use alpheus_launcher::run::{self, Done, Launch};

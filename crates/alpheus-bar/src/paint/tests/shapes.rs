@@ -5,7 +5,7 @@ use super::support::*;
 use crate::layout::grid::Style;
 use crate::widgets::boxed::{Shape, ShapeKind};
 use alpheus_common::theme::contrast::ratio;
-use alpheus_config::config::DEFAULT_HEIGHT;
+use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 /// `b` painted with `distinct()` roles at `scale`, in a box of its cells plus the frame.
 struct Painted {

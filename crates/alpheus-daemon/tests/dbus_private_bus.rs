@@ -4,9 +4,17 @@
 
 mod common;
 
-use alpheus_sources::system::{
-    ActiveVpn, BtState, NetState, Profile, ProfileState, Reach, SavedWifi, Security, VpnKind, VpnScope, WifiScope,
-};
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::reach::Reach;
+use alpheus_sources::network::vpn::active_vpn::ActiveVpn;
+use alpheus_sources::network::vpn::vpn_kind::VpnKind;
+use alpheus_sources::network::vpn::vpn_scope::VpnScope;
+use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
+use alpheus_sources::network::wifi::security::Security;
+use alpheus_sources::network::wifi::wifi_scope::WifiScope;
+use alpheus_sources::power::profile::Profile;
+use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources_dbus::dbus::bt::BtTap;
 use alpheus_sources_dbus::dbus::dbusrs_bus::{DbusRsBus, WIFI_RULES};
 use alpheus_sources_dbus::dbus::units::UnitsOptions;
@@ -275,7 +283,7 @@ fn upower_absent_is_asked_for_once_and_the_battery_comes_in_when_it_appears() {
 fn the_recorded_workstation_reads_the_same_over_the_wire() {
     use alpheus_vocab::vocab::{Battery, Charge, Peripheral, PeripheralKind};
 
-    use alpheus_sources::system::Link;
+    use alpheus_sources::network::link::Link;
     let b = PrivateBus::start("workstation");
     let _workstation = Workstation::serve(&b);
     let mut bus = DbusRsBus::at(&b.address, &DOMAINS).unwrap();
@@ -471,7 +479,7 @@ fn the_wifi_detail_is_read_followed_and_let_go_on_a_private_bus() {
         );
     });
     let next = || rx.recv_timeout(Duration::from_secs(5)).expect("a publication");
-    let device = |w: Option<alpheus_sources::system::WifiState>| w.and_then(|w| w.device).expect("the Wi-Fi device");
+    let device = |w: Option<alpheus_sources::network::wifi::wifi_state::WifiState>| w.and_then(|w| w.device).expect("the Wi-Fi device");
     assert_eq!(next(), None);
     tap.set(WifiScope::Detail);
     let d = device(next());

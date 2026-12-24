@@ -4,9 +4,20 @@ use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
-use alpheus_compositor::compositor::example;
-use alpheus_config::config::{BarConfig, ModuleId};
-use alpheus_sources::system::*;
+use alpheus_compositor::state::example::example;
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::bluetooth::bt_view::BtView;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::vpn::vpn_state::VpnState;
+use alpheus_sources::network::wifi::wifi_state::WifiState;
+use alpheus_sources::power::profile::Profile;
+use alpheus_sources::power::profile_state::ProfileState;
+use alpheus_sources::resources::readings::Resources;
+use alpheus_sources::resources::sample::Sample;
+use alpheus_sources::sound::device_name::DeviceName;
+use alpheus_sources::sound::sink::Sink;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::PowerState;
 
 /// The system manager's count is kept (and says when it changed); the word that it
@@ -249,8 +260,10 @@ fn notifications_message_redraws_only_on_change() {
 
 #[test]
 fn tray_message_redraws_only_on_change() {
-    use alpheus_sources::tray::{Icon, TrayIcon};
-    use alpheus_sources::tray::{ItemKey, Status};
+    use alpheus_sources::session::tray::icon::Icon;
+    use alpheus_sources::session::tray::item_key::ItemKey;
+    use alpheus_sources::session::tray::status::Status;
+    use alpheus_sources::session::tray::tray_icon::TrayIcon;
     let icon = |c: char, status| TrayIcon {
         key: ItemKey { owner: ":1.7".into(), path: "/StatusNotifierItem".into() },
         icon: Icon::Letter(c),

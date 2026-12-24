@@ -3,7 +3,7 @@
 
 use crate::panel::quick_action::QuickAction;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
-use alpheus_config::config::QuickConfig;
+use alpheus_config::panels::quick_config::QuickConfig;
 
 /// What a `More…`-like row does.
 #[derive(Debug, Clone, PartialEq, Eq)]

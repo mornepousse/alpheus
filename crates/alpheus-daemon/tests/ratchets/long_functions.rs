@@ -10,8 +10,8 @@ pub const SLACK: usize = 10;
 /// Production functions over the ceiling (workspace path, function name, lines).
 pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/captures/pick_app/mod.rs", "paint", 66),
-    ("crates/alpheus-compositor/src/compositor/hypr.rs", "apply", 66),
-    ("crates/alpheus-compositor/src/compositor/mango.rs", "state", 81),
+    ("crates/alpheus-compositor/src/models/hypr/model.rs", "apply", 66),
+    ("crates/alpheus-compositor/src/models/mango/mod.rs", "state", 81),
     ("crates/alpheus-daemon/src/features/hooks/mod.rs", "env", 66),
     ("crates/alpheus-launcher-kit/src/calc/mod.rs", "lex_number", 64),
     ("crates/alpheus-launcher-kit/src/desktop/mod.rs", "parse", 70),
@@ -21,7 +21,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-launcher/src/model/rank/mod.rs", "rank_results", 84),
     ("crates/alpheus-launcher/src/model/tools/mod.rs", "apply_tools", 71),
     ("crates/alpheus-launcher/src/tools/binds/sway.rs", "parse", 91),
-    ("crates/alpheus-config/src/tools/mod.rs", "validate", 91),
+    ("crates/alpheus-config/src/tools/validate.rs", "validate", 91),
     ("crates/alpheus-launcher/src/tools/read/mod.rs", "run_job", 62),
     ("crates/alpheus-launcher/src/view/binds.rs", "render", 78),
     ("crates/alpheus-launcher/src/view/panel/mod.rs", "render_sheet", 90),
@@ -41,7 +41,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-session-bus/src/session_bus/watcher.rs", "handle", 72),
     ("crates/alpheus-sources-dbus/src/dbus/mod.rs", "start", 76),
     ("crates/alpheus-sources-dbus/src/dbus/run.rs", "run_supervised", 79),
-    ("crates/alpheus-sources/src/supervise.rs", "supervise", 67),
+    ("crates/alpheus-sources/src/supervise/source.rs", "supervise", 67),
     ("crates/alpheus-daemon/src/wayland/mod.rs", "new", 82),
     ("crates/alpheus-daemon/src/wayland/layer.rs", "closed", 65),
 ];

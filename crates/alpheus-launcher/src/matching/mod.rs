@@ -2,8 +2,8 @@
 //! from the history. Pure: the lists come in through `Query`, the hits go out as indices. The `Ranker`
 //! owns the matcher's scratch memory, built at open and dropped at close.
 
-use alpheus_compositor::compositor::Toplevel;
-use alpheus_config::launcher::SourceConfig;
+use alpheus_compositor::state::toplevel::Toplevel;
+use alpheus_config::launcher::source_config::SourceConfig;
 use alpheus_launcher_kit::clipboard::history::ClipRow;
 use alpheus_launcher_kit::desktop::{DesktopEntry, ExecContext, exec_argv};
 use alpheus_launcher_kit::history::{History, source_id};

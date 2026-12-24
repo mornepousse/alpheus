@@ -3,8 +3,9 @@
 
 use super::MediaApp;
 use alpheus_bar::input::popup_pointer::PopupPointer;
-use alpheus_sources::players::{Players, PositionSync};
-use alpheus_sources::value::Value;
+use alpheus_sources::session::players::Players;
+use alpheus_sources::session::players::position_sync::PositionSync;
+use alpheus_sources::session::value::Value;
 use alpheus_status::media::MediaAction;
 use alpheus_surface::keys::Key;
 use std::time::Instant;

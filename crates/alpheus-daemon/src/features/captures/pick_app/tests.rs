@@ -177,5 +177,5 @@ fn a_closed_picker_answers_nothing_to_any_entry() {
 
 /// The fonts the entries take; they draw nothing here (no surface is open).
 fn loaded_fonts() -> Fonts {
-    Fonts::load(&alpheus_config::config::FontConfig::default(), 24).expect("a monospace font (nix develop)").0
+    Fonts::load(&alpheus_config::bar::bar_config::FontConfig::default(), 24).expect("a monospace font (nix develop)").0
 }

@@ -13,7 +13,7 @@ use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_common::theme::Roles;
-use alpheus_config::launcher::read_config;
+use alpheus_config::launcher::launcher_config::read_config;
 use alpheus_launcher_kit::scan::ScanEnv;
 use alpheus_notes::pad::keep::Fingerprint;
 use alpheus_notes::pad::model::{Notes, NotesOutcome};

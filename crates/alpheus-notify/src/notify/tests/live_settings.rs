@@ -3,7 +3,7 @@
 
 use super::{center, history, note, shown};
 use crate::notify::Center;
-use alpheus_config::config::{NotificationsConfig, NotifyRule, RuleAction};
+use alpheus_config::notify::{notifications_config::NotificationsConfig, notify_rule::NotifyRule, rule_action::RuleAction};
 use alpheus_vocab::vocab::Incoming;
 use std::time::{Duration, Instant};
 

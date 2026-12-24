@@ -4,7 +4,7 @@
 //! See: docs/features/quick-settings.md
 
 use alpheus_bar::layout::target::Target;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 pub use alpheus_vocab::vocab::Focus;
 
 /// The section a left click on `target` opens.

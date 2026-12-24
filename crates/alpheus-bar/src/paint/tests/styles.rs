@@ -7,7 +7,7 @@ use crate::layout::grid::Hue;
 use crate::layout::placement::Placement;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_config::config::DEFAULT_HEIGHT;
+use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 // ---- every style, through its parts ----
 

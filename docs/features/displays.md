@@ -58,7 +58,7 @@ open, or a try in flight, when the daemon is stopped normally is restored.
 
 `auto` is also settable from the control center (Settings › Automations); it takes effect at the next hotplug. See [settings.md](settings.md).
 
-`[displays]` in `bar.toml` (the struct is `DisplaysConfig` in `config/timer.rs`):
+`[displays]` in `bar.toml` (the struct is `DisplaysConfig` in `crates/alpheus-config/src/panels/displays_config.rs`):
 
 | Key | Default | What it does |
 | --- | --- | --- |

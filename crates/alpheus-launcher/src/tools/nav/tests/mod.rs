@@ -2,7 +2,7 @@ use super::*;
 use crate::matching::{Mode, Source};
 use crate::model::{Activation, Launcher, Outcome};
 use crate::tools::catalog::{Catalog, Context};
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::history::History;
 use alpheus_surface::keys::Key;
 use std::time::{Duration, Instant};

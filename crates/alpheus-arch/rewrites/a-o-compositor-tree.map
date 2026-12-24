@@ -1,0 +1,37 @@
+# The compositor's tree by role (2026-12-24): alpheus-compositor's six modules went under three role folders. `compositor/`
+# is `state/` (one file per type of the normalised state, `nesting.rs`, `example.rs`) and `models/` (`hypr/`, `mango/`,
+# `niri/`, `sway/`, each a folder: its model, its tests as a child that reads the private fields, and the files cut by
+# type); the four sessions and `peer` are `sessions/`, their tests in `sessions/tests/`. Pure moves and cuts: a test's body
+# changed only where it names a path. No re-export keeps an old path: a caller names the file that owns the item.
+# This file's name sorts before `a-p-sources-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps (`wave-b.map`, `judge-edits.map`) read what these put back. The next crate's map sorts before
+# this one (`a-n-…`).
+[crates/alpheus-compositor/src/sessions/tests/]
+crate::compositor::sway::state( => crate::models::sway::state(
+crate::compositor::MAX_NESTING => crate::state::nesting::MAX_NESTING
+[crates/alpheus-daemon/tests/guardrails.rs]
+.join("../alpheus-compositor/src/mango.rs") => .join("../alpheus-compositor/src/sessions/mango.rs")
+.join("../alpheus-compositor/src/sway/mod.rs") => .join("../alpheus-compositor/src/sessions/sway.rs")
+"alpheus-compositor/peer/mod.rs" => "alpheus-compositor/sessions/peer.rs"
+# The log guard's rows name the file that holds each line: the Hyprland snapshot's reader is the folder's `mod.rs`, niri's
+# reader of a body's fields is `fields.rs`.
+"alpheus-compositor/compositor/hypr.rs", => "alpheus-compositor/models/hypr/mod.rs",
+"alpheus-compositor/compositor/mango.rs", => "alpheus-compositor/models/mango/mod.rs",
+("alpheus-compositor/compositor/niri/mod.rs", "unreadable {name}: {e}" => ("alpheus-compositor/models/niri/fields.rs", "unreadable {name}: {e}"
+("alpheus-compositor/compositor/niri/mod.rs", "unreadable niri line => ("alpheus-compositor/models/niri/mod.rs", "unreadable niri line
+# The no-panic guard of the Mango and Sway backends named four files in its body; they are six (`Watch` and the walk of
+# Sway's tree have their files) and the list is data in `support/files.rs` (`MANGO_AND_SWAY`): `guardrails.rs` gains no
+# line. Every file cut from the four is in the list.
+for file in ["compositor/mango.rs", "compositor/sway.rs", "mango.rs", "sway/mod.rs"] { => for file in files::MANGO_AND_SWAY {
+# The Hyprland session's tests left its file, and one of them names the request socket in a comment: the guard allows the
+# session's file and its tests' file (`HYPR_SESSION`, in `support/files.rs`), which were one file.
+assert_eq!(name, "alpheus-compositor/hypr.rs", "Hyprland request socket opened elsewhere"); => assert!(files::HYPR_SESSION.contains(&name.as_str()), "Hyprland request socket opened elsewhere");
+[]
+alpheus_compositor::compositor::sway::state( => alpheus_compositor::models::sway::state(
+alpheus_compositor::compositor::hypr::CAST_HOLD => alpheus_compositor::models::hypr::model::CAST_HOLD
+alpheus_compositor::compositor::CompositorState => alpheus_compositor::state::compositor_state::CompositorState
+alpheus_compositor::compositor::Toplevel => alpheus_compositor::state::toplevel::Toplevel
+alpheus_compositor::compositor::Workspace => alpheus_compositor::state::workspace::Workspace
+alpheus_compositor::compositor::Window => alpheus_compositor::state::window::Window
+alpheus_compositor::compositor::example => alpheus_compositor::state::example::example
+alpheus_compositor::peer::peer_pid => alpheus_compositor::sessions::peer::peer_pid

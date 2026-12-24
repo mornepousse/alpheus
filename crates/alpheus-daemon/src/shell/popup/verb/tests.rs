@@ -1,7 +1,9 @@
 use super::*;
 use alpheus_bar::layout::grid::Style;
 use alpheus_common::launcher_ipc::CenterAsk;
-use alpheus_config::config::{BarConfig, Binding, ButtonBindings, Verb};
+use alpheus_config::{
+    bar::bar_config::BarConfig, commands::binding::Binding, commands::button_bindings::ButtonBindings, commands::verb::Verb,
+};
 
 fn bar(modules: &[ModuleId]) -> Bar {
     Bar::new(BarConfig { modules: modules.to_vec(), ..BarConfig::default() })

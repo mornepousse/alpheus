@@ -12,7 +12,7 @@ use alpheus_bar::state::msg::Msg;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{OsdVerb, Request};
-use alpheus_config::config::{BarConfig, ModuleId, OsdKind};
+use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, notify::osd_kind::OsdKind};
 use alpheus_notify::notify::bubble_moves;
 use alpheus_sources::backlight;
 use alpheus_status::osd::{Heard, Osd, Pill, describe, rows, timeout};

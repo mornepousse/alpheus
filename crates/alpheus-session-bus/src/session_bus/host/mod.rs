@@ -21,7 +21,9 @@ use super::codec::{Reply, Signal};
 use super::{DEFAULT_ITEM_PATH, ITEM_INTERFACE, ITEM_NAME_PREFIXES, MAX_ITEMS, MAX_ITEMS_PER_OWNER, Prop, PropSet, PropValue};
 use alpheus_base::log::write as log;
 use alpheus_base::text::clean;
-use alpheus_sources::tray::{Gesture, ItemKey, Status};
+use alpheus_sources::session::tray::gesture::Gesture;
+use alpheus_sources::session::tray::item_key::ItemKey;
+use alpheus_sources::session::tray::status::Status;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -597,7 +599,7 @@ mod tests;
 mod gesture_tests {
     use super::*;
     use crate::session_bus::icons::testing::{Fake, host};
-    use alpheus_sources::tray::Orientation;
+    use alpheus_sources::session::tray::orientation::Orientation;
 
     fn key() -> ItemKey {
         ItemKey { owner: ":1.100".into(), path: "/StatusNotifierItem".into() }

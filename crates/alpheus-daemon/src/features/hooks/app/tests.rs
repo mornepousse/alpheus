@@ -4,7 +4,7 @@
 use super::*;
 use alpheus_base::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_config::config::OsdConfig;
+use alpheus_config::notify::osd_config::OsdConfig;
 
 /// The command line `systemd-run` is given before the hook's own, as the fake executor sees it.
 const SCOPE: &str = "systemd-run --user --scope --quiet --collect --";
@@ -106,20 +106,23 @@ fn the_argv_never_holds_event_data() {
 
 #[test]
 fn the_start_lines_name_each_hook_that_never_fires() {
-    let cfg = alpheus_config::config::BarConfig::from_text("[hooks]\npower_profile = [\"a\"]\ndnd = [\"b\"]\n").unwrap();
+    let cfg = alpheus_config::bar::bar_config::BarConfig::from_text("[hooks]\npower_profile = [\"a\"]\ndnd = [\"b\"]\n").unwrap();
     let model = Hooks::new(&cfg.hooks, Instant::now()).unwrap();
     assert_eq!(
         start_lines(&model, &[ModuleId::Clock], &OsdConfig::default(), false),
         ["hooks: 2 set", "hooks: dnd never fires (needs notifications)", "hooks: power_profile never fires (needs quick)"]
     );
-    assert_eq!(start_lines(&model, &alpheus_config::config::BarConfig::default().modules, &OsdConfig::default(), false), ["hooks: 2 set"]);
+    assert_eq!(
+        start_lines(&model, &alpheus_config::bar::bar_config::BarConfig::default().modules, &OsdConfig::default(), false),
+        ["hooks: 2 set"]
+    );
 }
 
 #[test]
 fn the_start_lines_name_the_shield_hook_when_no_shield_is_configured() {
-    let cfg = alpheus_config::config::BarConfig::from_text("[hooks]\nshield = [\"a\"]\n").unwrap();
+    let cfg = alpheus_config::bar::bar_config::BarConfig::from_text("[hooks]\nshield = [\"a\"]\n").unwrap();
     let model = Hooks::new(&cfg.hooks, Instant::now()).unwrap();
-    let modules = alpheus_config::config::BarConfig::default().modules;
+    let modules = alpheus_config::bar::bar_config::BarConfig::default().modules;
     assert_eq!(start_lines(&model, &modules, &OsdConfig::default(), false), ["hooks: 1 set", "hooks: shield never fires (needs [shield])"]);
     assert_eq!(start_lines(&model, &modules, &OsdConfig::default(), true), ["hooks: 1 set"]);
 }
@@ -128,7 +131,7 @@ fn the_start_lines_name_the_shield_hook_when_no_shield_is_configured() {
 fn the_start_lines_count_the_source_an_osd_kind_starts() {
     // The bluetooth kind starts BlueZ, so its hook fires: no "never fires" line. Without `osd` in
     // `modules` the kind brings nothing and the line stays.
-    let cfg = alpheus_config::config::BarConfig::from_text(
+    let cfg = alpheus_config::bar::bar_config::BarConfig::from_text(
         "[hooks]\nbluetooth = [\"a\"]\npower_profile = [\"b\"]\n[osd]\nkinds = [\"bluetooth\", \"profile\"]\n",
     )
     .unwrap();

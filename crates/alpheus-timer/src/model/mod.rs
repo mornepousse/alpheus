@@ -10,7 +10,7 @@
 use alpheus_bar::launch::session::POWER;
 use alpheus_bar::launch::shutdown::minutes_text;
 use alpheus_bar::layout::segments::glyphs::PAUSE;
-use alpheus_config::config::{TimerConfig, TimerIdle};
+use alpheus_config::panels::{timer_config::TimerConfig, timer_idle::TimerIdle};
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use shutdown::Shutdown;
 

@@ -13,15 +13,21 @@ use crate::state::{bar::Bar, msg::Msg};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::backends::Volume;
 use alpheus_common::theme::settings::ModuleColors;
-use alpheus_compositor::compositor::CompositorState;
-use alpheus_compositor::compositor::example;
-use alpheus_config::config::ModuleId;
-use alpheus_config::config::{BarConfig, BatteryConfig, KeyboardConfig, ResourcesConfig};
-use alpheus_sources::system::BtState;
-use alpheus_sources::system::Link;
-use alpheus_sources::system::NetState;
-use alpheus_sources::system::SoundState;
-use alpheus_sources::system::{BtDevice, Reach, Resources, Sample};
+use alpheus_compositor::state::compositor_state::CompositorState;
+use alpheus_compositor::state::example::example;
+use alpheus_config::bar::module_id::ModuleId;
+use alpheus_config::{
+    bar::bar_config::BarConfig, modules::battery_config::BatteryConfig, modules::keyboard_config::KeyboardConfig,
+    modules::resources::ResourcesConfig,
+};
+use alpheus_sources::bluetooth::bt_device::BtDevice;
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::link::Link;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::reach::Reach;
+use alpheus_sources::resources::readings::Resources;
+use alpheus_sources::resources::sample::Sample;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::ChipLook;
 use alpheus_vocab::vocab::MediaView;
 use alpheus_vocab::vocab::TimerChip;

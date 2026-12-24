@@ -23,7 +23,7 @@ use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_base::log::write as log;
 use alpheus_notify::notify::Center;
 use alpheus_session_bus::session_bus::mpris::Mpris;
-use alpheus_sources::players::Players;
+use alpheus_sources::session::players::Players;
 use alpheus_status::media::MediaAction;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;

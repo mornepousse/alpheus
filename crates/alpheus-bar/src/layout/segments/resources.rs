@@ -8,8 +8,8 @@ use crate::layout::segment::Segment;
 use crate::layout::segments::glyphs::{CPU, DOWNLOAD, GPU, HARDDISK, MEMORY, THERMOMETER, UPLOAD};
 use crate::layout::segments::{icon_style, module_segment, text_style};
 use alpheus_common::theme::settings::ModuleColors;
-use alpheus_config::config::{ModuleId, ResourceItem};
-use alpheus_sources::system::Resources;
+use alpheus_config::{bar::module_id::ModuleId, modules::resources::resource_item::ResourceItem};
+use alpheus_sources::resources::readings::Resources;
 
 /// From this temperature (°C), the error tint (waybar's critical threshold).
 pub const HOT: i16 = 85;

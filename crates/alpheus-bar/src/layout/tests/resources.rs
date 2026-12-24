@@ -3,8 +3,10 @@
 use super::super::segments::resources::*;
 use super::segments::{ICONS, draw, resources, resources_with};
 use alpheus_common::theme::settings::ModuleColors;
-use alpheus_config::config::ResourceItem;
-use alpheus_sources::system::{NetRate, Resources, Sample};
+use alpheus_config::modules::resources::resource_item::ResourceItem;
+use alpheus_sources::resources::net_rate::NetRate;
+use alpheus_sources::resources::readings::Resources;
+use alpheus_sources::resources::sample::Sample;
 
 #[test]
 fn resources_cpu_memory_temperature() {
@@ -68,7 +70,7 @@ fn the_bar_shows_the_fullest_disk() {
     let s = Sample { disks: [Some(40), Some(87), None, None], ..Sample::default() };
     let (t, _) = items(&resources_with(s), &[ResourceItem::Disk], ModuleColors::None).unwrap();
     assert_eq!(t, "\u{f02ca} 87%");
-    let s = Sample { cpu: Some(12), disks: [None; alpheus_config::config::DISKS], ..Sample::default() };
+    let s = Sample { cpu: Some(12), disks: [None; alpheus_config::modules::resources::DISKS], ..Sample::default() };
     let (t, _) = items(&resources_with(s), &[ResourceItem::Cpu, ResourceItem::Disk], ModuleColors::None).unwrap();
     assert_eq!(t, "\u{f061a} 12%", "no reading, no disk figure");
 }
@@ -94,7 +96,7 @@ fn the_gpu_errs_from_85() {
 
 #[test]
 fn the_bar_shows_gpu_usage_then_both() {
-    use alpheus_sources::system::GpuBusy;
+    use alpheus_sources::resources::gpu_busy::GpuBusy;
     let busy = Some(GpuBusy { percent: 23, idle_based: false });
     let s = Sample { gpu_busy: busy, ..Sample::default() };
     let (t, _) = items(&resources_with(s), &[ResourceItem::Gpu], ModuleColors::None).unwrap();

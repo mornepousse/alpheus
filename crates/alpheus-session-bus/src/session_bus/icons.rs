@@ -14,9 +14,11 @@
 
 use super::host::Item;
 use alpheus_base::width::text_width;
+use alpheus_sources::session::tray::glyphs::{BLUETOOTH, DISCORD, KDE_CONNECT, NETWORK, SPOTIFY, STEAM, TELEGRAM};
+use alpheus_sources::session::tray::icon::Icon;
 #[cfg(test)]
-use alpheus_sources::tray::Status;
-use alpheus_sources::tray::{BLUETOOTH, DISCORD, Icon, KDE_CONNECT, NETWORK, SPOTIFY, STEAM, TELEGRAM, TrayIcon};
+use alpheus_sources::session::tray::status::Status;
+use alpheus_sources::session::tray::tray_icon::TrayIcon;
 use std::collections::BTreeMap;
 
 /// (lower-case needle, glyph), first match wins.
@@ -149,7 +151,7 @@ pub(crate) mod testing {
 
     fn value(p: Prop, v: &str) -> PropValue {
         match p {
-            Prop::Status => PropValue::Status(alpheus_sources::tray::Status::parse(v)),
+            Prop::Status => PropValue::Status(alpheus_sources::session::tray::status::Status::parse(v)),
             Prop::Menu => PropValue::Path(v.into()),
             Prop::ItemIsMenu => PropValue::Bool(v == "true"),
             _ => PropValue::Text(v.into()),

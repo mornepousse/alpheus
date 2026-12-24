@@ -1,0 +1,70 @@
+# The sources' tree by role (2026-12-24): alpheus-sources's fourteen modules went under seven role folders, and each
+# public type has its file. `system.rs` is gone: its models are `sound/` (`sound_state.rs`, `headset.rs`, `headset_mode.rs`,
+# `device_name.rs`, `sink.rs`), `network/` (`link.rs`, `net_state.rs`, `reach.rs`, `saved.rs`, with `wifi/` and `vpn/`),
+# `bluetooth/` (`bt_*.rs`), `power/` (`profile.rs`, `profile_state.rs`), `resources/` (`sample.rs`, `history.rs`,
+# `readings.rs`, `net_rate.rs`, `gpu_busy.rs`) and `panel_scope.rs`. `bt_act.rs` is `bluetooth/act/`, `tray.rs` is
+# `session/tray/`, `players/` is `session/players/` (one file per type), `value.rs`, `centre.rs` and `clamp.rs` are under
+# `session/`, `pipewire/` is `sound/pipewire/` (its wire shapes in `wire/`), `sound.rs` is `sound/session.rs`, `resources/`
+# is `resources/reader/`, `supervise.rs` is `supervise/source.rs` and `supervise/backoff.rs`. Pure moves and cuts: a
+# test's body changed only where it names a path, and where rustfmt wrapped the longer line (a trailing comma). No
+# re-export keeps an old path: a caller names the file that owns the item.
+# This file's name sorts before `a-quick-tree.map`: the maps are undone in the files' order, these paths are the newest,
+# and the older maps read what these put back. The next crate's map sorts before this one (`a-o-…`).
+# The imports a test's body groups come first, then the lines rustfmt wrapped, then each path alone, the longer first:
+# a pair's new text is never part of a later one's.
+use alpheus_sources::tray::{Icon, TrayIcon}; use alpheus_sources::tray::{ItemKey, Status}; => use alpheus_sources::session::tray::icon::Icon; use alpheus_sources::session::tray::item_key::ItemKey; use alpheus_sources::session::tray::status::Status; use alpheus_sources::session::tray::tray_icon::TrayIcon;
+use alpheus_sources::system::{AccessPoint, Security, WifiDevice}; => use alpheus_sources::network::wifi::access_point::AccessPoint; use alpheus_sources::network::wifi::security::Security; use alpheus_sources::network::wifi::wifi_device::WifiDevice;
+use alpheus_sources::system::{VpnKind, VpnProfile, VpnState}; => use alpheus_sources::network::vpn::vpn_kind::VpnKind; use alpheus_sources::network::vpn::vpn_profile::VpnProfile; use alpheus_sources::network::vpn::vpn_state::VpnState;
+use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtView}; => use alpheus_sources::bluetooth::bt_adapter::BtAdapter; use alpheus_sources::bluetooth::bt_entry::BtEntry; use alpheus_sources::bluetooth::bt_kind::BtKind; use alpheus_sources::bluetooth::bt_view::BtView;
+use alpheus_sources::system::{BtAdapter, BtEntry, BtKind}; => use alpheus_sources::bluetooth::bt_adapter::BtAdapter; use alpheus_sources::bluetooth::bt_entry::BtEntry; use alpheus_sources::bluetooth::bt_kind::BtKind;
+use alpheus_sources::bt_act::{ActCall, AgentId, AgentReply, AgentRequest}; => use alpheus_sources::bluetooth::act::act_call::ActCall; use alpheus_sources::bluetooth::act::agent_id::AgentId; use alpheus_sources::bluetooth::act::agent_reply::AgentReply; use alpheus_sources::bluetooth::act::agent_request::AgentRequest;
+use alpheus_sources::system::{Link, NetState, Reach}; => use alpheus_sources::network::link::Link; use alpheus_sources::network::net_state::NetState; use alpheus_sources::network::reach::Reach;
+offered: alpheus_sources::system::Profile::ALL.to_vec() } => offered: alpheus_sources::power::profile::Profile::ALL.to_vec(), }
+alpheus_sources::pipewire::Scope::Osd, &mut |s| { seen.push(s); true }); => alpheus_sources::sound::pipewire::scope::Scope::Osd, &mut |s| { seen.push(s); true }, );
+alpheus_sources::bt_act::AgentRequest => alpheus_sources::bluetooth::act::agent_request::AgentRequest
+alpheus_sources::system::AccessPoint => alpheus_sources::network::wifi::access_point::AccessPoint
+alpheus_sources::bt_act::AgentReply => alpheus_sources::bluetooth::act::agent_reply::AgentReply
+alpheus_sources::tray::Orientation => alpheus_sources::session::tray::orientation::Orientation
+alpheus_sources::system::WifiDevice => alpheus_sources::network::wifi::wifi_device::WifiDevice
+alpheus_sources::system::VpnProfile => alpheus_sources::network::vpn::vpn_profile::VpnProfile
+alpheus_sources::system::WifiState => alpheus_sources::network::wifi::wifi_state::WifiState
+alpheus_sources::tray::TrayIcon => alpheus_sources::session::tray::tray_icon::TrayIcon
+alpheus_sources::bt_act::ActCall => alpheus_sources::bluetooth::act::act_call::ActCall
+alpheus_sources::bt_act::AgentId => alpheus_sources::bluetooth::act::agent_id::AgentId
+alpheus_sources::system::VpnState => alpheus_sources::network::vpn::vpn_state::VpnState
+alpheus_sources::system::Security => alpheus_sources::network::wifi::security::Security
+alpheus_sources::pipewire::LABEL_MAX => alpheus_sources::sound::pipewire::sound::LABEL_MAX
+alpheus_sources::system::BtAdapter => alpheus_sources::bluetooth::bt_adapter::BtAdapter
+alpheus_sources::players::Player => alpheus_sources::session::players::player::Player
+alpheus_sources::tray::ItemKey => alpheus_sources::session::tray::item_key::ItemKey
+alpheus_sources::system::HeadsetMode => alpheus_sources::sound::headset_mode::HeadsetMode
+alpheus_sources::system::VpnKind => alpheus_sources::network::vpn::vpn_kind::VpnKind
+alpheus_sources::pipewire::follow => alpheus_sources::sound::pipewire::follow::follow
+alpheus_sources::system::BtDevice => alpheus_sources::bluetooth::bt_device::BtDevice
+alpheus_sources::system::DeviceName => alpheus_sources::sound::device_name::DeviceName
+alpheus_sources::pipewire::SoundTap => alpheus_sources::sound::pipewire::tap::SoundTap
+alpheus_sources::system::SoundState => alpheus_sources::sound::sound_state::SoundState
+alpheus_sources::tray::Status => alpheus_sources::session::tray::status::Status
+alpheus_sources::pipewire::Scope => alpheus_sources::sound::pipewire::scope::Scope
+alpheus_sources::system::BtEntry => alpheus_sources::bluetooth::bt_entry::BtEntry
+alpheus_sources::system::BtState => alpheus_sources::bluetooth::bt_state::BtState
+alpheus_sources::system::NetState => alpheus_sources::network::net_state::NetState
+alpheus_sources::system::GpuBusy => alpheus_sources::resources::gpu_busy::GpuBusy
+alpheus_sources::system::BtKind => alpheus_sources::bluetooth::bt_kind::BtKind
+alpheus_sources::system::BtView => alpheus_sources::bluetooth::bt_view::BtView
+alpheus_sources::system::Sample => alpheus_sources::resources::sample::Sample
+alpheus_sources::players::Players => alpheus_sources::session::players::Players
+alpheus_sources::tray::Icon => alpheus_sources::session::tray::icon::Icon
+alpheus_sources::uplink::Uplink => alpheus_sources::network::uplink::Uplink
+alpheus_sources::system::Profile => alpheus_sources::power::profile::Profile
+alpheus_sources::sound::COMMAND => alpheus_sources::sound::session::COMMAND
+alpheus_sources::system::Reach => alpheus_sources::network::reach::Reach
+alpheus_sources::value::Value => alpheus_sources::session::value::Value
+alpheus_sources::sound::start => alpheus_sources::sound::session::start
+alpheus_sources::system::Link => alpheus_sources::network::link::Link
+# The guards' rows that name a file of the crate (`relative_path` leaves `src/` out).
+[crates/alpheus-daemon/tests/]
+"alpheus-sources/sound.rs" => "alpheus-sources/sound/session.rs"
+"alpheus-sources/supervise.rs" => "alpheus-sources/supervise/source.rs"
+"alpheus-sources/pipewire/ => "alpheus-sources/sound/pipewire/
+[]

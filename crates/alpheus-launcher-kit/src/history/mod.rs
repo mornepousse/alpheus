@@ -2,8 +2,11 @@
 //! `$XDG_STATE_HOME/alpheus/launcher-history` (one line per entry, bounded, written atomically). An
 //! id is `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`, `tool:...` or `sym:<symbol>`.
 
-use alpheus_config::launcher::{HISTORY_MAX, LINE_MAX, NAME_MAX};
-use alpheus_config::tools::{CHOICE_MAX, TOOL_NAME_MAX};
+use alpheus_config::launcher::{
+    launcher_config::HISTORY_MAX,
+    source_config::{LINE_MAX, NAME_MAX},
+};
+use alpheus_config::tools::limits::{CHOICE_MAX, TOOL_NAME_MAX};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Read, Write};

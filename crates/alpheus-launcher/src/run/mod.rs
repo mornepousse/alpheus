@@ -13,7 +13,10 @@ use alpheus_base::log::write as log;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::scope::has_program;
-use alpheus_config::tools::{CHOICE_PLACEHOLDER, EntryConfig, TEXT_PLACEHOLDER};
+use alpheus_config::tools::{
+    entry_config::EntryConfig,
+    limits::{CHOICE_PLACEHOLDER, TEXT_PLACEHOLDER},
+};
 use alpheus_launcher_kit::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};
 use alpheus_launcher_kit::files::RecentFile;
 use alpheus_launcher_kit::history::{History, app_key, command_key, source_key};

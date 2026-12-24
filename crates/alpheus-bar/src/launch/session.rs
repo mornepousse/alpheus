@@ -14,7 +14,7 @@
 //! See: docs/features/power.md, docs/features/quick-settings.md ("Reboot and power off"),
 //! docs/configuration.md (`[quick]`'s four commands).
 
-use alpheus_config::config::QuickConfig;
+use alpheus_config::panels::quick_config::QuickConfig;
 
 // The session glyphs: Nerd Font Material Design icons, and the power symbol.
 pub const LOCK: char = '\u{f033e}';

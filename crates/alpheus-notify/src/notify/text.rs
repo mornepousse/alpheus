@@ -5,7 +5,7 @@ use super::{CHAT, DEVICE, DOWNLOAD, EMAIL, NETWORK};
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::layout::icons;
 
-pub use alpheus_sources::clamp::{action, app_text, body_text, cap_bytes, hint_text, strip_markup, summary_text};
+pub use alpheus_sources::session::clamp::{action, app_text, body_text, cap_bytes, hint_text, strip_markup, summary_text};
 
 /// (category prefix, glyph), first match wins.
 const CATEGORIES: [(&str, char); 5] =

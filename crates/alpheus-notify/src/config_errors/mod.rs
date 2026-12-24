@@ -9,7 +9,7 @@
 //! - keep anything beyond the warning and the clicks already said: no timer, no watch.
 
 use alpheus_bar::input::button::Button;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 
 mod out;
@@ -41,8 +41,8 @@ impl ConfigErrorsApp {
     /// the name) after an error, None ever after; without a server it stays armed.
     pub fn take_bar_notice(&mut self, serving: bool) -> Out {
         let Some(warning) = self.bar_toml.take_if(|_| serving) else { return Out::Nothing };
-        let body = format!("{}\n{FIXED}", alpheus_config::config::screen_text(&warning));
-        let kept = warning.starts_with(alpheus_config::config::KEPT);
+        let body = format!("{}\n{FIXED}", alpheus_config::bar::errors::screen_text(&warning));
+        let kept = warning.starts_with(alpheus_config::bar::errors::KEPT);
         Out::say(bubble(if kept { KEPT_TITLE } else { IGNORED_TITLE }.into(), body))
     }
 }

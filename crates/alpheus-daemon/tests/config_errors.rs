@@ -4,7 +4,7 @@
 //! are dropped, a quoted value is hidden as `"…"` (`config::unquoted`), and every error names the
 //! line it is on, which this test requires apart from the words.
 
-use alpheus_config::config::BarConfig;
+use alpheus_config::bar::bar_config::BarConfig;
 
 /// One bad value per section `Raw` holds (an unknown key, a wrong type, an out-of-range number), then
 /// the top level's own (unknown key, TOML syntax, a repeated key, a section that is not a table), then

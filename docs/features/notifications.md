@@ -85,7 +85,7 @@ do-not-disturb on; a rule that mutes a flood is bounded only by the history's ow
 
 The timings, sizes, history, `dnd_while_sharing` and the per-app rules are also settable from the control center (Settings › Notifications); a change applies at the next bubble or the next change of the stack, the history is trimmed at once, and the rules apply to the next notification. `timeout_min` ≤ `timeout` ≤ `timeout_max` is checked together. See [settings.md](settings.md).
 
-`[notifications]` in `bar.toml` (the struct is `NotificationsConfig` in `config/notify.rs`); the server takes
+`[notifications]` in `bar.toml` (the struct is `NotificationsConfig` in `crates/alpheus-config/src/notify/notifications_config.rs`); the server takes
 it when it starts, so a change takes effect when `alpheus-demon` restarts (bar.toml is read once at start). Unknown keys are
 refused.
 

@@ -121,9 +121,15 @@ fn center_signals_only_the_terminal_it_started() {
 /// A full bar, as `guardrails.rs`'s: every module shown, with the data that draws its zones.
 fn full_bar() -> alpheus_bar::state::bar::Bar {
     use alpheus_bar::state::{bar::Bar, msg::Msg};
-    use alpheus_compositor::compositor::{CompositorState, Window, Workspace};
-    use alpheus_config::config::{BarConfig, ModuleId};
-    use alpheus_sources::system::*;
+    use alpheus_compositor::state::{compositor_state::CompositorState, window::Window, workspace::Workspace};
+    use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
+    use alpheus_sources::bluetooth::bt_device::BtDevice;
+    use alpheus_sources::bluetooth::bt_state::BtState;
+    use alpheus_sources::network::link::Link;
+    use alpheus_sources::network::net_state::NetState;
+    use alpheus_sources::network::reach::Reach;
+    use alpheus_sources::resources::sample::Sample;
+    use alpheus_sources::sound::sound_state::SoundState;
     use alpheus_vocab::vocab::{Battery, Charge, PowerState};
     use alpheus_vocab::vocab::{Capture, Indicator};
     let ws = |name: &str, output: &str, windows: u16, visible: bool| Workspace {
@@ -162,7 +168,7 @@ fn full_bar() -> alpheus_bar::state::bar::Bar {
 #[test]
 fn a_default_bar_click_only_asks_the_window_for_a_tab() {
     use alpheus_bar::input::actions::{Action, action};
-    use alpheus_config::config::ModuleId;
+    use alpheus_config::bar::module_id::ModuleId;
     let mut without_quick = full_bar();
     without_quick.config.modules.retain(|m| *m != ModuleId::Quick);
     let allowed = [

@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 /// directory and its parent may equal neither the config directory nor its parent (compared as
 /// written: an alias the paths do not show is caught when the watch arms). See docs/decisions.md,
 /// "The Shield flag may not share a directory with alpheus's configuration".
-pub(crate) fn resolve_shield(s: &mut alpheus_config::config::ShieldConfig, config_dir: &Path) -> Option<String> {
-    if *s == alpheus_config::config::ShieldConfig::default() {
+pub(crate) fn resolve_shield(s: &mut alpheus_config::commands::shield_config::ShieldConfig, config_dir: &Path) -> Option<String> {
+    if *s == alpheus_config::commands::shield_config::ShieldConfig::default() {
         return None;
     }
     let warning = if !s.configured() {
@@ -24,7 +24,7 @@ pub(crate) fn resolve_shield(s: &mut alpheus_config::config::ShieldConfig, confi
         shared.then_some("shield.flag: must not share a directory with alpheus's config; Shield mode off")
     };
     let warning = warning?;
-    *s = alpheus_config::config::ShieldConfig::default();
+    *s = alpheus_config::commands::shield_config::ShieldConfig::default();
     Some(warning.to_string())
 }
 

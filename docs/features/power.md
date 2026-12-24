@@ -173,7 +173,7 @@ Two files in `crates/alpheus-daemon/src/features/power/`, and what they share in
   `confirm.rs`: the 3 s and 0.4 s constants and `ask` and `expire`; both shared with the quick panel's session
   buttons, so the panel and the menu cannot drift apart. A user row with `confirm` asks through the
   same `ask`.
-- `config/quick.rs`: `PowerConfig` and `PowerEntryConfig` (`[power]`), checked by `check_power` at load.
+- `crates/alpheus-config/src/panels/quick_config.rs`: `PowerConfig` and `PowerEntryConfig` (`[power]`), checked by `check_power` at load.
 
 The button itself is a segment (`segments::power`, none when `power::any_rows` is false)
 and `ModuleId::Power`, the last of `ModuleId::ALL`; its click zone is the module.

@@ -6,8 +6,8 @@
 
 #[cfg(test)]
 use alpheus_bar::state::failed::Failed;
-use alpheus_config::config::{BarConfig, ModuleId};
-use alpheus_sources::clamp::action;
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
+use alpheus_sources::session::clamp::action;
 use alpheus_vocab::vocab::{FAILED_TAG, Incoming, Urgency};
 
 /// When to send `[failed] notify`'s notice: once when the total rises above the last total

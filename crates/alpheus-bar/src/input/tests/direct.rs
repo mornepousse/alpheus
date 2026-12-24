@@ -3,7 +3,7 @@ use super::super::actions::direct::*;
 use super::super::button::Button;
 use super::actions::{bar, full, workspace};
 use crate::layout::target::Target;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 
 #[test]
 fn only_the_timer_chips_middle_button_is_the_timers() {

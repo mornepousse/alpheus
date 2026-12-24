@@ -3,14 +3,15 @@
 //! wants.
 
 use super::*;
-use alpheus_config::config::{HooksConfig, OsdConfig};
-use alpheus_sources::system::{BtDevice, Reach};
+use alpheus_config::{commands::hooks_config::HooksConfig, notify::osd_config::OsdConfig};
+use alpheus_sources::bluetooth::bt_device::BtDevice;
+use alpheus_sources::network::reach::Reach;
 use alpheus_vocab::vocab::Indicator;
 
 /// The `[hooks]` table with the given keys set, each to a command named after it.
 fn config_with(keys: &[&str]) -> HooksConfig {
     let text = format!("[hooks]\n{}", keys.iter().map(|k| format!("{k} = [\"hook-{k}\"]\n")).collect::<String>());
-    alpheus_config::config::BarConfig::from_text(&text).unwrap().hooks
+    alpheus_config::bar::bar_config::BarConfig::from_text(&text).unwrap().hooks
 }
 
 /// The model of a bar that has a hook on each of `keys`, started at `t0`.
@@ -172,12 +173,12 @@ fn a_capture_indicator_fires_when_it_turns_on() {
 
 /// The sound source is up (it sends a state).
 fn sound_up_message() -> Msg {
-    Msg::Sound(Some(alpheus_sources::system::SoundState::default()))
+    Msg::Sound(Some(alpheus_sources::sound::sound_state::SoundState::default()))
 }
 
 /// The compositor source is up (it sends a state).
 fn compositor_up_message() -> Msg {
-    Msg::Compositor(Some(alpheus_compositor::compositor::CompositorState::default()))
+    Msg::Compositor(Some(alpheus_compositor::state::compositor_state::CompositorState::default()))
 }
 
 #[test]
@@ -449,7 +450,7 @@ fn failed_units_gives_each_managers_count_once_known() {
 
 #[test]
 fn an_event_is_read_only_when_its_modules_are_in_modules() {
-    use alpheus_config::config::ModuleId as M;
+    use alpheus_config::bar::module_id::ModuleId as M;
     assert!(HookId::Started.reads(&[], &OsdConfig::default(), false) && HookId::ThemeMode.reads(&[], &OsdConfig::default(), false));
     assert!(
         !HookId::Dnd.reads(&[M::Clock], &OsdConfig::default(), false)
@@ -504,7 +505,7 @@ fn the_shield_event_sets_its_variable_and_fires_like_the_others() {
 
 #[test]
 fn the_shield_hook_needs_shield_configured() {
-    use alpheus_config::config::ModuleId as M;
+    use alpheus_config::bar::module_id::ModuleId as M;
     // No module feeds it: only a configured `[shield]` does, whatever `modules` hold.
     assert!(!HookId::Shield.reads(&[M::Quick, M::Shield, M::Notifications], &OsdConfig::default(), false));
     assert!(HookId::Shield.reads(&[], &OsdConfig::default(), true));

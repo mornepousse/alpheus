@@ -9,7 +9,7 @@
 use super::Out;
 use alpheus_bar::state::capture_view::CaptureView;
 use alpheus_bar::state::msg::Msg;
-use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_status::privacy::{Privacy, RenderPopup as _};
 use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
@@ -100,8 +100,8 @@ mod tests {
     use super::*;
     use alpheus_base::clock::LocalTime;
     use alpheus_common::backends::Volume;
-    use alpheus_compositor::compositor::example;
-    use alpheus_sources::system::SoundState;
+    use alpheus_compositor::state::example::example;
+    use alpheus_sources::sound::sound_state::SoundState;
 
     const H: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 

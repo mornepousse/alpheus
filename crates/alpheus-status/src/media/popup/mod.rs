@@ -15,7 +15,9 @@ use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOU
 use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_bar::widgets::list;
 use alpheus_base::width::truncate_title;
-use alpheus_sources::players::{Player, Players, Status};
+use alpheus_sources::session::players::Players;
+use alpheus_sources::session::players::player::Player;
+use alpheus_sources::session::players::status::Status;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::Control;
 use std::time::{Duration, Instant};

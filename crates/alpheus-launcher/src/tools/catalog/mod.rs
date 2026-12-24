@@ -6,8 +6,12 @@ use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
 use alpheus_bar::layout::grid::Hue;
 use alpheus_common::diagnostics::query::Preset;
 use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, PopupVerb, QuickVerb, Reply};
-use alpheus_config::config::Toggle;
-use alpheus_config::tools::{BUILTIN_CATEGORIES, DEFAULT_ORDER, EntryConfig, ToolsConfig};
+use alpheus_config::panels::toggle::Toggle;
+use alpheus_config::tools::{
+    entry_config::EntryConfig,
+    limits::{BUILTIN_CATEGORIES, DEFAULT_ORDER},
+    tools_config::ToolsConfig,
+};
 use alpheus_vocab::vocab::NightRow;
 use std::borrow::Cow;
 

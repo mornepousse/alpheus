@@ -22,11 +22,15 @@ use alpheus_base::width::truncate_title;
 use alpheus_common::backends::Volume;
 #[cfg(test)]
 use alpheus_common::radios::parse_level;
-use alpheus_compositor::compositor::CompositorState;
-use alpheus_config::config::OsdConfig;
+use alpheus_compositor::state::compositor_state::CompositorState;
+use alpheus_config::notify::osd_config::OsdConfig;
 #[cfg(test)]
 use alpheus_sources::backlight::brightness_percent;
-use alpheus_sources::system::{BtState, DeviceName, Profile, ProfileState, SoundState};
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::power::profile::Profile;
+use alpheus_sources::power::profile_state::ProfileState;
+use alpheus_sources::sound::device_name::DeviceName;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::{MediaView, NotifyView};
 use std::time::{Duration, Instant};
 

@@ -8,13 +8,19 @@
 use alpheus_bar::layout::grid::{Grid, Hue, Style, text_width};
 use alpheus_bar::widgets::boxed::{self, Boxed};
 #[cfg(test)]
-use alpheus_compositor::compositor::hypr::CAST_HOLD;
+use alpheus_compositor::models::hypr::model::CAST_HOLD;
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
-use alpheus_sources::pipewire::hold;
 #[cfg(test)]
-use alpheus_sources::pipewire::{GraphLink, GraphNode, capture, kept};
+use alpheus_sources::sound::pipewire::capture::capture;
+use alpheus_sources::sound::pipewire::capture::hold;
+#[cfg(test)]
+use alpheus_sources::sound::pipewire::capture::kept;
+#[cfg(test)]
+use alpheus_sources::sound::pipewire::graph_link::GraphLink;
+#[cfg(test)]
+use alpheus_sources::sound::pipewire::graph_node::GraphNode;
 #[cfg(test)]
 use alpheus_vocab::vocab::MAX_NAMES;
 use alpheus_vocab::vocab::{CAMERA, Capture, Indicator, MIC, SCREEN};

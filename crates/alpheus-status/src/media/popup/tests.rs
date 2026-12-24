@@ -4,8 +4,8 @@
 use super::*;
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
-use alpheus_sources::players::PositionSync;
-use alpheus_sources::value::Value;
+use alpheus_sources::session::players::position_sync::PositionSync;
+use alpheus_sources::session::value::Value;
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";
 const LEN: i64 = 245_000_000; // 4:05

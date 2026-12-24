@@ -3,7 +3,7 @@ use alpheus_bar::layout::placement::Placement;
 use alpheus_bar::layout::segments::bar_clock;
 use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_common::theme::settings::BarStyle;
-use alpheus_config::config::FontConfig;
+use alpheus_config::bar::bar_config::FontConfig;
 
 const NOON: alpheus_base::clock::LocalTime =
     alpheus_base::clock::LocalTime { year: 2026, month: 11, day: 15, weekday: 0, hour: 13, minute: 17, second: 9 };

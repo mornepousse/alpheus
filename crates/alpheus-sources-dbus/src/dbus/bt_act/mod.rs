@@ -23,7 +23,7 @@
 //! Bluetooth acting connection opens with one blocking connect and asks for BlueZ's owner itself").
 
 use super::{BLUEZ, BUS_DRIVER, BUS_DRIVER_PATH, PROPERTIES};
-use alpheus_sources::pipewire::drawable;
+use alpheus_sources::sound::pipewire::sound::drawable;
 use dbus::Message;
 use dbus::arg::Variant;
 use dbus::channel::{BusType, Channel};
@@ -61,7 +61,12 @@ const INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
 /// The bus's answer when a call's recipient left without replying, or a timeout: told apart by
 /// asking BlueZ's owner again (`recheck`).
 const NO_REPLY: &str = "org.freedesktop.DBus.Error.NoReply";
-use alpheus_sources::bt_act::{ActCall, ActError, ActMethod, AgentId, AgentReply, AgentRequest};
+use alpheus_sources::bluetooth::act::act_call::ActCall;
+use alpheus_sources::bluetooth::act::act_error::ActError;
+use alpheus_sources::bluetooth::act::act_method::ActMethod;
+use alpheus_sources::bluetooth::act::agent_id::AgentId;
+use alpheus_sources::bluetooth::act::agent_reply::AgentReply;
+use alpheus_sources::bluetooth::act::agent_request::AgentRequest;
 
 /// The interface a method is called on.
 fn interface(method: ActMethod) -> &'static str {

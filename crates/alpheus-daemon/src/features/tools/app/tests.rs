@@ -8,8 +8,8 @@ use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
 use alpheus_common::scope::Spawner;
-use alpheus_config::config::{BarConfig, ModuleId};
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::tools::binds::{Dialect, Files};
 use alpheus_launcher::tools::catalog::Clip;
 use alpheus_launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
@@ -206,14 +206,14 @@ fn the_context_tells_the_quick_and_notifications_modules_apart() {
 
 #[test]
 fn the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer() {
-    use alpheus_config::config::{BarConfig, ModuleId};
+    use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 
     use alpheus_launcher::tools::catalog::Catalog;
     let mut bar = BarConfig { modules: vec![ModuleId::Quick, ModuleId::Notifications], ..Default::default() };
     bar.quick.keep_awake.toggle = strings(&["ka"]);
     bar.quick.night_light.toggle = strings(&["nl"]);
     let mut launcher = LauncherConfig::default();
-    launcher.tools.entries.push(alpheus_config::tools::EntryConfig {
+    launcher.tools.entries.push(alpheus_config::tools::entry_config::EntryConfig {
         name: "Mine".into(),
         run: strings(&["mine"]),
         position: 1,

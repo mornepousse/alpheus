@@ -3,7 +3,7 @@
 //! Never: format the password or the field with `Debug`, run a command, read a clock, or panic.
 //! See: docs/features/quick-settings.md
 
-use alpheus_sources::system::Security;
+use alpheus_sources::network::wifi::security::Security;
 
 /// One row of the detail: an SSID at its strongest access point.
 #[derive(Debug, Clone, PartialEq, Eq)]

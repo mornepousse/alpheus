@@ -274,3 +274,10 @@ let reader = |(p, _): &&(PathBuf, String)| { relative_path(p).starts_with("alphe
 [crates/alpheus-daemon/tests/guardrails.rs crates/alpheus-daemon/tests/guardrails_launcher.rs crates/alpheus-daemon/tests/guardrails_surface.rs]
 .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && !p.ends_with("tests/mod.rs"))) => .filter(|(p, _)| !files::is_test_file(p))
 []
+# The launcher's reference test (2026-12-24): its `include_str!` climbed six folders, two too many since the config
+# structs moved to alpheus-config (e816248a2). From `crates/alpheus-config/src/launcher/` the repository's root is
+# four up: in a worktree under `.worktrees/` the test read the main checkout's docs/configuration.md, and outside
+# one it did not compile. The path alone changed.
+[crates/alpheus-config/src/launcher/tests.rs]
+include_str!("../../../../../../docs/configuration.md") => include_str!("../../../../docs/configuration.md")
+[]

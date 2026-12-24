@@ -11,9 +11,12 @@ use crate::state::{bar::Bar, msg::Msg};
 use alpheus_base::clock::LocalTime;
 use alpheus_common::theme::presets::preset;
 use alpheus_common::theme::settings::ModuleColors;
-use alpheus_compositor::compositor::{CompositorState, Window, Workspace};
-use alpheus_config::config::{BarConfig, DEFAULT_HEIGHT, ModuleId};
-use alpheus_sources::system::Sample;
+use alpheus_compositor::state::{compositor_state::CompositorState, window::Window, workspace::Workspace};
+use alpheus_config::bar::{
+    bar_config::{BarConfig, DEFAULT_HEIGHT},
+    module_id::ModuleId,
+};
+use alpheus_sources::resources::sample::Sample;
 use alpheus_vocab::vocab::{Battery, Charge, NotifyView, PowerState};
 
 /// Logical px: the images are 2048 px wide at ×2, enough for the whole sample bar.

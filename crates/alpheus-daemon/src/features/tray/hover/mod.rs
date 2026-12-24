@@ -20,8 +20,8 @@ use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::modules::row::ModuleRow as _;
 use alpheus_base::text::clean;
-use alpheus_config::config::ModuleId;
-use alpheus_sources::tray::ItemKey;
+use alpheus_config::bar::module_id::ModuleId;
+use alpheus_sources::session::tray::item_key::ItemKey;
 use alpheus_vocab::vocab::Anchor;
 use std::time::{Duration, Instant};
 

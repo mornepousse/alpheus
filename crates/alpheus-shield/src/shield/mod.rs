@@ -7,7 +7,7 @@
 
 use alpheus_common::launcher_ipc::{MAX_SHIELD_BODY, Reply, ShieldVerb};
 use alpheus_common::wire::shield::{BlockedDevice, DEVICES_SHOWN, ShieldBody};
-use alpheus_config::config::ShieldConfig;
+use alpheus_config::commands::shield_config::ShieldConfig;
 use alpheus_vocab::vocab::{FAILED_SHOWN, Incoming, Urgency};
 use std::path::Path;
 use std::time::{Duration, Instant};

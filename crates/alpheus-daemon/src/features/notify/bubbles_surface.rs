@@ -22,7 +22,7 @@ use crate::wayland::{App, pick_buffer};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
-use alpheus_compositor::compositor::CompositorState as CompositorFeed;
+use alpheus_compositor::state::compositor_state::CompositorState as CompositorFeed;
 use alpheus_notify::notify::CloseReason;
 use alpheus_paint::overlay::{Redraw, plan_configure, plan_redraw};
 use alpheus_surface::deadline::DeadlineTimer;

@@ -13,7 +13,7 @@ use crate::features::settings::Applied;
 use crate::wayland::App;
 use alpheus_base::clock::has_seconds;
 use alpheus_common::settings::keys::Key;
-use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_paint::fonts::Fonts;
 
 /// What the change of one key has to reach (the layout and the surfaces are always repainted).

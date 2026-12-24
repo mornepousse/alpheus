@@ -3,7 +3,10 @@
 
 use super::feed::messages as feed_messages;
 use alpheus_bar::state::msg::Msg;
-use alpheus_sources::system::*;
+use alpheus_sources::bluetooth::bt_view::BtView;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::vpn::vpn_state::VpnState;
+use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_sources_dbus::dbus::fake::FakeBus;
 use alpheus_sources_dbus::dbus::props::Prop;
 use alpheus_sources_dbus::dbus::wifi::ACCESS_POINT;

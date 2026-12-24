@@ -7,7 +7,7 @@ use crate::layout::grid::Grid;
 use crate::layout::placement::Placement;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_config::config::DEFAULT_HEIGHT;
+use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 /// `style`'s empty bar painted at `scale` on the surface its placement gives it.
 fn bar(p: &mut Fonts, style: BarStyle, opacity: f32, roles: &Roles, scale: i32) -> Painted {

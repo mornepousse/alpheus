@@ -3,7 +3,7 @@
 
 use super::*;
 use alpheus_base::testing::TempDir;
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::matching::Mode;
 use alpheus_launcher::model::Outcome;
 use alpheus_launcher_kit::processes::ProcRow;

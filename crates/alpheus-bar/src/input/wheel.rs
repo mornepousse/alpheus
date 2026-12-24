@@ -1,7 +1,8 @@
 //! `Wheel`, scroll events added up into notches, and a notch as a tray item's gesture.
 
 use crate::input::button::Button;
-use alpheus_sources::tray::{Gesture, Orientation};
+use alpheus_sources::session::tray::gesture::Gesture;
+use alpheus_sources::session::tray::orientation::Orientation;
 
 /// Notch size of `Gesture::Scroll` (Qt's angle delta,
 /// what Plasma sends).

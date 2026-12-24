@@ -10,8 +10,8 @@ use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
-use alpheus_config::config::QuickConfig;
-use alpheus_sources::system::ProfileState;
+use alpheus_config::panels::quick_config::QuickConfig;
+use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::{Battery, Charge, ChargeLimit, PowerState};
 
@@ -43,7 +43,10 @@ fn live<'a>(power: Option<&'a PowerState>, profile: &'a ProfileState, config: &'
 }
 
 fn profile() -> ProfileState {
-    ProfileState { active: Some(alpheus_sources::system::Profile::Balanced), offered: alpheus_sources::system::Profile::ALL.to_vec() }
+    ProfileState {
+        active: Some(alpheus_sources::power::profile::Profile::Balanced),
+        offered: alpheus_sources::power::profile::Profile::ALL.to_vec(),
+    }
 }
 
 #[test]

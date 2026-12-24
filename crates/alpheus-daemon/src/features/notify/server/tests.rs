@@ -2,7 +2,7 @@
 //! and the bubbles' timer make it send and report. A fake outbox, no bus.
 
 use crate::features::notify::Notifications;
-use alpheus_config::config::NotificationsConfig;
+use alpheus_config::notify::notifications_config::NotificationsConfig;
 use alpheus_notify::notify::{Center, CloseReason};
 use alpheus_session_bus::session_bus::bus::testing::FakeOutbox;
 use alpheus_session_bus::session_bus::bus::{self, Message};

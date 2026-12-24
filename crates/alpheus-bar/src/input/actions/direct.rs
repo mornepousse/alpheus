@@ -3,7 +3,7 @@
 
 use crate::input::button::Button;
 use crate::layout::target::Target;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_vocab::vocab::Control;
 
 /// Left click on the launcher button: the daemon toggles its launcher

@@ -1,0 +1,67 @@
+# The config's tree by role (2026-12-24): alpheus-config's `config`, `launcher` and `tools` modules went under seven role
+# folders, and each public type has its file. `config/` is `bar/` (the file as a whole: `bar_config.rs`, `raw.rs` with
+# `finish`, `keys.rs`, `errors.rs`, `module_id.rs`, `needs.rs`, `stale.rs`) and the sections by what they configure:
+# `modules/`, `notify/`, `panels/` and `commands/`. `launcher/` and `tools/` keep their names, one file per type
+# (`launcher_config.rs`, `source_config.rs`, `skin_tone.rs`, `limits.rs`, `validate.rs`). `wallpaper.rs` did not move. Pure
+# moves and cuts: a test's body changed only where it names a path, and where rustfmt wrapped the longer line. No re-export
+# keeps an old path: a caller names the file that owns the item.
+# This file's name sorts before `a-o-compositor-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-m-…`).
+[crates/alpheus-config/src/]
+crate::launcher::LauncherConfig => crate::launcher::launcher_config::LauncherConfig
+crate::config::ResourceItem => crate::modules::resources::resource_item::ResourceItem
+[]
+alpheus_config::config::NotificationsConfig => alpheus_config::notify::notifications_config::NotificationsConfig
+alpheus_config::config::SHUTDOWN_DURATIONS => alpheus_config::panels::timer_config::SHUTDOWN_DURATIONS
+alpheus_config::config::NightLightConfig => alpheus_config::commands::night_light_config::NightLightConfig
+alpheus_config::config::ResourcesConfig => alpheus_config::modules::resources::ResourcesConfig
+alpheus_config::tools::BuiltinCommands => alpheus_config::tools::builtin_commands::BuiltinCommands
+alpheus_config::wallpaper::WallpaperConfig => alpheus_config::wallpaper::WallpaperConfig
+alpheus_config::config::DEFAULT_HEIGHT => alpheus_config::bar::bar_config::DEFAULT_HEIGHT
+alpheus_config::config::POWER_NAME_MAX => alpheus_config::panels::quick_config::POWER_NAME_MAX
+alpheus_config::config::DisplaysConfig => alpheus_config::panels::displays_config::DisplaysConfig
+alpheus_config::config::CapturesConfig => alpheus_config::commands::captures_config::CapturesConfig
+alpheus_config::launcher::LauncherConfig => alpheus_config::launcher::launcher_config::LauncherConfig
+alpheus_config::config::NetworkConfig => alpheus_config::modules::network_config::NetworkConfig
+alpheus_config::config::ResourceItem => alpheus_config::modules::resources::resource_item::ResourceItem
+alpheus_config::config::ToggleConfig => alpheus_config::panels::toggle_config::ToggleConfig
+alpheus_config::config::ShieldConfig => alpheus_config::commands::shield_config::ShieldConfig
+alpheus_config::launcher::SourceConfig => alpheus_config::launcher::source_config::SourceConfig
+alpheus_config::config::screen_text => alpheus_config::bar::errors::screen_text
+alpheus_config::config::MediaConfig => alpheus_config::modules::media_config::MediaConfig
+alpheus_config::config::QuickConfig => alpheus_config::panels::quick_config::QuickConfig
+alpheus_config::config::HooksConfig => alpheus_config::commands::hooks_config::HooksConfig
+alpheus_config::launcher::config_path => alpheus_config::launcher::launcher_config::config_path
+alpheus_config::launcher::read_config => alpheus_config::launcher::launcher_config::read_config
+alpheus_config::tools::ToolsConfig => alpheus_config::tools::tools_config::ToolsConfig
+alpheus_config::tools::EntryConfig => alpheus_config::tools::entry_config::EntryConfig
+alpheus_config::config::FontConfig => alpheus_config::bar::bar_config::FontConfig
+alpheus_config::config::ShieldAuto => alpheus_config::commands::shield_auto::ShieldAuto
+alpheus_config::config::BarConfig => alpheus_config::bar::bar_config::BarConfig
+alpheus_config::config::OsdConfig => alpheus_config::notify::osd_config::OsdConfig
+alpheus_config::config::TimerIdle => alpheus_config::panels::timer_idle::TimerIdle
+alpheus_config::config::ModuleId => alpheus_config::bar::module_id::ModuleId
+alpheus_config::launcher::SkinTone => alpheus_config::launcher::skin_tone::SkinTone
+alpheus_config::config::OsdKind => alpheus_config::notify::osd_kind::OsdKind
+alpheus_config::config::Toggle => alpheus_config::panels::toggle::Toggle
+alpheus_config::config::Needs => alpheus_config::bar::needs::Needs
+alpheus_config::config::Stale => alpheus_config::bar::stale::Stale
+alpheus_config::config::DISKS => alpheus_config::modules::resources::DISKS
+alpheus_config::config::Place => alpheus_config::commands::place::Place
+alpheus_config::config::KEPT => alpheus_config::bar::errors::KEPT
+# A `use` with a list, written in a test's body: the list names each item's file.
+alpheus_config::tools::{CHOICE_MAX, TOOL_NAME_MAX} => alpheus_config::tools::limits::{CHOICE_MAX, TOOL_NAME_MAX}
+alpheus_config::config::{DEFAULT_HEIGHT, FontConfig} => alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig}
+alpheus_config::config::{BarConfig, ModuleId} => alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId}
+alpheus_config::config::{NotificationsConfig, QuickConfig} => alpheus_config::{notify::notifications_config::NotificationsConfig, panels::quick_config::QuickConfig}
+alpheus_config::config::{Binding, ButtonBindings, Verb} => alpheus_config::commands::{binding::Binding, button_bindings::ButtonBindings, verb::Verb}
+# The launcher's reference test went one folder down (`launcher/tests/`), so its `include_str!` climbs one more. The base
+# wrote six `..`; `judge-edits.map` brought them to four for `launcher/tests.rs`, a scope that no longer reads the moved
+# file, so this pair gives the base's text back by itself.
+[crates/alpheus-config/src/launcher/tests/launcher_config.rs]
+include_str!("../../../../../../docs/configuration.md") => include_str!("../../../../../docs/configuration.md")
+[]
+# The portal's log guard reads the `[network]` table's file where it is.
+[crates/alpheus-daemon/tests/guardrails_network.rs]
+name == "alpheus-config/config/network.rs" => name == "alpheus-config/modules/network_config.rs"
+[]

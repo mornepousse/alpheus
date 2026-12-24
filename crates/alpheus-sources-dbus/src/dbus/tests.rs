@@ -5,10 +5,10 @@ use super::props::Prop;
 use super::wifi::WifiChange;
 use super::*;
 use crate::dbus::upower::DISPLAY_DEVICE;
-use alpheus_sources::system::*;
-use std::cell::RefCell;
-use std::collections::VecDeque;
-use std::time::Duration;
+use alpheus_sources::bluetooth::bt_entry::BtEntry;
+use alpheus_sources::network::{link::Link, reach::Reach};
+use alpheus_sources::power::profile::Profile;
+use std::{cell::RefCell, collections::VecDeque, time::Duration};
 
 fn workstation_network() -> NetState {
     NetState::Online { link: Link::Ethernet, vpns: 2, reach: Reach::Full, connectivity: 4 }

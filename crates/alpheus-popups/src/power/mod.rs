@@ -11,7 +11,7 @@ use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width};
 use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list;
 use alpheus_bar::widgets::row::{self, Row};
-use alpheus_config::config::BarConfig;
+use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_surface::keys::{KEY_1, KEY_9, Key, Mods};
 use std::borrow::Cow;
 use std::time::{Duration, Instant};

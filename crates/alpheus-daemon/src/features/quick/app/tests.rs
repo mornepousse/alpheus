@@ -8,13 +8,18 @@ use alpheus_bar::state::bar::Bar;
 use alpheus_common::backends::Volume;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_config::config::{BarConfig, QuickConfig};
+use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::QuickConfig};
 use alpheus_quick::details::wifi::Wifi;
 use alpheus_quick::details::wifi::attempt::Attempt;
 use alpheus_quick::details::wifi::pick::Pick;
 use alpheus_quick::layout::row::{Row, shown};
 use alpheus_quick::panel::taken::bt_scope_for;
-use alpheus_sources::system::{BtView, Headset, Sink, SoundState, VpnState, WifiState};
+use alpheus_sources::bluetooth::bt_view::BtView;
+use alpheus_sources::network::vpn::vpn_state::VpnState;
+use alpheus_sources::network::wifi::wifi_state::WifiState;
+use alpheus_sources::sound::headset::Headset;
+use alpheus_sources::sound::sink::Sink;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_surface::keys::Key;
 
 /// Closing the panel lets the D-Bus thread go back to reading nothing, unless
@@ -247,7 +252,9 @@ fn an_empty_model_at_open_leaves_the_bar_alone() {
 /// Bureau-Test (WPA2) and Cafe-Libre, Labo-Test (open) around, the device disconnected, no
 /// profile saved (fictional networks).
 fn wifi_around() -> WifiState {
-    use alpheus_sources::system::{AccessPoint, Security, WifiDevice};
+    use alpheus_sources::network::wifi::access_point::AccessPoint;
+    use alpheus_sources::network::wifi::security::Security;
+    use alpheus_sources::network::wifi::wifi_device::WifiDevice;
     let ap = |s: &str, security| AccessPoint { ssid: s.as_bytes().to_vec(), strength: 60, security };
     WifiState {
         enabled: true,
@@ -342,7 +349,7 @@ fn an_nmcli_never_started_ends_the_attempt_at_once() {
 
 /// A Bluetooth headset on its Hi-Fi profile.
 fn a_bluetooth_headset() -> Option<Headset> {
-    Some(Headset { device: 61, label: "CasqueBT".into(), active: alpheus_sources::system::HeadsetMode::HiFi, hifi: 1, mic: 3 })
+    Some(Headset { device: 61, label: "CasqueBT".into(), active: alpheus_sources::sound::headset_mode::HeadsetMode::HiFi, hifi: 1, mic: 3 })
 }
 
 /// The headset goes to the open panel, never the bar.
@@ -371,7 +378,7 @@ fn the_headset_goes_to_the_panel_never_the_bar() {
 }
 
 use crate::features::quick::bt_app::tests::{HCI0, bar_bt_on, bt_view};
-use alpheus_sources::system::BtScope;
+use alpheus_sources::bluetooth::bt_scope::BtScope;
 
 /// A Bluetooth view goes to the open panel; the message left for the
 /// bar carries nothing.
@@ -425,7 +432,7 @@ fn bluez_restarting_closes_the_detail_and_lets_the_connection_go() {
     assert!(!q.bt.open, "the detail closed");
     assert!(!adapter_seen(&q) && !connection_wanted(Some(&q), 0));
     assert!(!opens_for(&q.bt_leaving(), adapter_seen(&q)), "nothing reopened toward the old owner");
-    let late = quick::bt::order::BtOrder::Call(alpheus_sources::bt_act::ActCall::StopDiscovery { adapter: HCI0.into() });
+    let late = quick::bt::order::BtOrder::Call(alpheus_sources::bluetooth::act::act_call::ActCall::StopDiscovery { adapter: HCI0.into() });
     assert!(!opens_for(&[late], adapter_seen(&q)), "nor by a call still made before the new owner shows");
     panel_bt(&mut q, &live, Some(3), Some(bt_view()), Some(3), t).expect("the new owner");
     assert!(adapter_seen(&q) && shown(&live, &q).contains(&Row::Bluetooth), "the row back");
@@ -462,7 +469,9 @@ fn a_do_not_disturb_choice_becomes_the_request_the_command_line_sends() {
 }
 
 fn vpn_around() -> VpnState {
-    use alpheus_sources::system::{VpnKind, VpnProfile, VpnState};
+    use alpheus_sources::network::vpn::vpn_kind::VpnKind;
+    use alpheus_sources::network::vpn::vpn_profile::VpnProfile;
+    use alpheus_sources::network::vpn::vpn_state::VpnState;
     VpnState {
         profiles: vec![VpnProfile {
             uuid: "00000000-0000-4000-8000-000000000001".into(),
@@ -661,7 +670,7 @@ mod dnd_end {
     #[test]
     fn live_works_out_the_local_end_of_a_timed_dnd() {
         use alpheus_notify::dnd::Dnd;
-        let bar = Bar::new(alpheus_config::config::BarConfig::default());
+        let bar = Bar::new(alpheus_config::bar::bar_config::BarConfig::default());
         let until = 1_800_000_000u64;
         let lt = LocalTime::from_epoch(until as i64);
         let timed = Dnd { on: true, until: Some(until), by_sharing: false };
@@ -679,7 +688,7 @@ mod airplane_at_open {
     use crate::features::quick::app;
     use alpheus_bar::state::bar::Bar;
     use alpheus_common::radios::rfkill::Airplane;
-    use alpheus_config::config::{BarConfig, QuickConfig};
+    use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::QuickConfig};
     use alpheus_quick::layout::row::{Row, shown};
     use alpheus_quick::panel::focus::Focus;
     use alpheus_quick::panel::live::Live;

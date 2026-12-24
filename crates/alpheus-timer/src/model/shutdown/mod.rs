@@ -11,8 +11,8 @@
 
 use super::{MINUTE_MS, SAVED_AHEAD_MS, countdown_tick, num};
 use alpheus_bar::launch::shutdown::{SHUTDOWN_CANCEL, minutes_text};
-use alpheus_config::config::SHUTDOWN_DURATIONS;
-use alpheus_sources::clamp::action;
+use alpheus_config::panels::timer_config::SHUTDOWN_DURATIONS;
+use alpheus_sources::session::clamp::action;
 use alpheus_vocab::vocab::{Incoming, Urgency};
 use std::time::Duration;
 

@@ -8,8 +8,8 @@
 //! - start or stop anything here: this only decides, the caller restarts after the reply.
 
 use alpheus_bar::state::modules::needs::needs_of;
-use alpheus_config::config::Needs;
-use alpheus_config::config::{BarConfig, ModuleId};
+use alpheus_config::bar::needs::Needs;
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 
 /// A source a `Needs` flag starts, with the phrases that say it starts or stops.
 macro_rules! sources {

@@ -7,8 +7,8 @@ use crate::panel::focus::Focus;
 use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::launch::session::Session;
-use alpheus_sources::system::Profile;
-use alpheus_sources::system::ProfileState;
+use alpheus_sources::power::profile::Profile;
+use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_surface::keys::Key;
 use std::time::{Duration, Instant};
 

@@ -43,7 +43,7 @@ fn the_power_menu_reads_the_top_rows_digits_by_position() {
 /// Which hooks run at a close hang on this map: every module body names its popup.
 #[test]
 fn every_module_body_names_its_popup_and_the_others_none() {
-    use alpheus_config::config::{NotificationsConfig, QuickConfig};
+    use alpheus_config::{notify::notifications_config::NotificationsConfig, panels::quick_config::QuickConfig};
 
     use alpheus_notify::notify::Center;
     use alpheus_quick::panel::live::Live;
@@ -86,7 +86,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
 
 #[test]
 fn only_a_left_press_on_the_clock_toggles_its_popup() {
-    use alpheus_config::config::ModuleId;
+    use alpheus_config::bar::module_id::ModuleId;
 
     use alpheus_bar::layout::target::Target;
     let clock = Target::Module(ModuleId::Clock);
@@ -111,7 +111,7 @@ fn only_a_left_press_on_the_clock_toggles_its_popup() {
 /// toggles the panel (one popup for them all); the right press is the TUI tab's.
 #[test]
 fn a_left_press_on_volume_network_or_bluetooth_toggles_the_quick_panel() {
-    use alpheus_config::config::ModuleId;
+    use alpheus_config::bar::module_id::ModuleId;
 
     use alpheus_bar::layout::target::Target;
     for m in [ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Shield, ModuleId::Battery] {
@@ -126,7 +126,7 @@ fn a_left_press_on_volume_network_or_bluetooth_toggles_the_quick_panel() {
 /// module; the other buttons do nothing; a second press on it only closes the menu.
 #[test]
 fn a_left_press_on_the_power_button_toggles_its_menu() {
-    use alpheus_config::config::ModuleId;
+    use alpheus_config::bar::module_id::ModuleId;
 
     use alpheus_bar::layout::target::Target;
     let power = Target::Module(ModuleId::Power);
@@ -144,7 +144,7 @@ fn a_left_press_on_the_power_button_toggles_its_menu() {
 /// mutes the source (actions/mod.rs), the other buttons do nothing here.
 #[test]
 fn a_left_press_on_the_privacy_module_toggles_its_popup() {
-    use alpheus_config::config::ModuleId;
+    use alpheus_config::bar::module_id::ModuleId;
 
     use alpheus_bar::layout::target::Target;
     let privacy = Target::Module(ModuleId::Privacy);
@@ -161,7 +161,7 @@ fn a_left_press_on_the_privacy_module_toggles_its_popup() {
 /// module; the middle click is the chip's own (pause or resume), the others do nothing.
 #[test]
 fn a_left_press_on_the_timer_chip_toggles_its_popup() {
-    use alpheus_config::config::ModuleId;
+    use alpheus_config::bar::module_id::ModuleId;
 
     use alpheus_bar::layout::target::Target;
     let timer = Target::Module(ModuleId::Timer);

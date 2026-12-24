@@ -5,7 +5,7 @@ use super::super::*;
 use super::support::*;
 use crate::layout::grid::Style;
 use alpheus_common::theme::settings::ModuleColors;
-use alpheus_config::config::DEFAULT_HEIGHT;
+use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 #[test]
 fn every_tint_is_its_role_and_bg_the_surfaces_base() {

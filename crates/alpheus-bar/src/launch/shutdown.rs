@@ -3,7 +3,7 @@
 //!
 //! Never: decide anything (the timer's model reads a choice back and owns the deadline).
 
-use alpheus_config::config::SHUTDOWN_DURATIONS;
+use alpheus_config::panels::timer_config::SHUTDOWN_DURATIONS;
 
 /// What the cancel choice starts with: the label may carry the time left after it.
 pub const SHUTDOWN_CANCEL: &str = "Cancel shutdown";

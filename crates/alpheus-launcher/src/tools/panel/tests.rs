@@ -1,7 +1,7 @@
 use super::*;
 use crate::tools::catalog::Context;
 use crate::tools::diag::TARGET_PROMPT;
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 
 const CFG: &str = r#"
 [tools]

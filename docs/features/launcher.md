@@ -345,7 +345,7 @@ freed at close.
   folds a needle and a keyword the same way, `rank.rs` is the tier logic (`rank/tests.rs`) that
   `Ranker::rank_symbols` calls, and `tone.rs` applies a skin tone to a symbol with one base.
   The Nerd table is the last slice, left out of the search when no Nerd Font is configured, so its
-  pages are never read. `type` and `skin_tone` are read in `crates/alpheus-config/src/launcher/symbols.rs`.
+  pages are never read. `type` and `skin_tone` are read in `crates/alpheus-config/src/launcher/skin_tone.rs`.
 - `model.rs`: the state and every key rule — the query, the mode and the prefixes that jump to one,
   the selection, the visible window of results, and what Enter and Ctrl+Enter activate. The Wayland
   side feeds it keys and clicks and applies the `Outcome`. Its methods sit in `model/`: `keys.rs`

@@ -7,7 +7,7 @@ pub mod line;
 mod tables;
 mod tone;
 
-use alpheus_config::config::FontConfig;
+use alpheus_config::bar::bar_config::FontConfig;
 
 pub use fold::fold;
 pub use tone::with_tone;
@@ -106,7 +106,7 @@ pub fn shown(row: Row) -> Option<Line<'static>> {
 #[cfg(test)]
 mod tests {
     use super::nerd_on;
-    use alpheus_config::config::FontConfig;
+    use alpheus_config::bar::bar_config::FontConfig;
 
     fn font(family: &str, fallback: &[&str]) -> FontConfig {
         FontConfig { family: family.into(), size: 14.0, fallback: fallback.iter().map(|f| (*f).into()).collect() }

@@ -5,8 +5,8 @@ use super::frame_tests::painted;
 use super::tests::tools_box;
 use super::tests::*;
 use super::*;
-use alpheus_config::config::{DEFAULT_HEIGHT, FontConfig};
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 
 #[test]
 fn a_choice_under_its_entry_leaves_its_glyph_cell_blank() {

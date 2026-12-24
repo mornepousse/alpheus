@@ -16,11 +16,9 @@
 //! docs/features/bar.md ("What the bar reads, and what it writes"), docs/ARCHITECTURE.md
 //! ("Sources: what feeds the loop").
 
-use alpheus_compositor::{hypr, mango, niri, sway};
-use alpheus_sources::supervise;
-
 use alpheus_base::log::write as log;
-use alpheus_compositor::compositor::CompositorState;
+use alpheus_compositor::sessions::{hypr, mango, niri, sway};
+use alpheus_compositor::state::compositor_state::CompositorState;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 // The tests of this folder reach these through `super::*`.
@@ -34,11 +32,13 @@ use std::time::{Duration, Instant};
 #[cfg(test)]
 use alpheus_common::compositor::detect;
 use alpheus_common::compositor::{Compositor, VARIABLES, mango_socket};
-use supervise::spawn_source;
 #[cfg(test)]
-use supervise::{Backoff, STABLE_DURATION, supervise};
+use alpheus_sources::supervise::backoff::Backoff;
+use alpheus_sources::supervise::source::spawn_source;
 #[cfg(test)]
-use supervise::{SourceGuard, prefixed};
+use alpheus_sources::supervise::source::{STABLE_DURATION, supervise};
+#[cfg(test)]
+use alpheus_sources::supervise::source::{SourceGuard, prefixed};
 
 /// The socket a Mango session opens: `$MANGO_INSTANCE_SIGNATURE` read again (the path
 /// embeds Mango's pid), or the detected path if the variable is gone or unusable.

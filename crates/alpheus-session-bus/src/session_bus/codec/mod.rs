@@ -24,7 +24,7 @@ use super::{
 use alpheus_base::text::MAX_TEXT;
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.
 use alpheus_base::text::clean;
-use alpheus_sources::tray::Status;
+use alpheus_sources::session::tray::status::Status;
 use alpheus_sources_dbus::dbus::BUS_DRIVER;
 use alpheus_sources_dbus::dbus::dbusrs_bus::sig;
 use alpheus_vocab::vocab::{Action, Incoming, Urgency};
@@ -447,12 +447,12 @@ pub fn label(s: &str) -> String {
     clean(&out)
 }
 
-use alpheus_sources::clamp;
+use alpheus_sources::session::clamp;
 mod menu;
 pub use menu::{Layout, MenuNode, MenuProps, Toggle};
 use menu::{MENU_PROPERTY_NAMES, layout, menu_props};
 mod signal;
-use alpheus_sources::value::Value;
+use alpheus_sources::session::value::Value;
 use signal::color_scheme;
 pub use signal::{Signal, signal};
 

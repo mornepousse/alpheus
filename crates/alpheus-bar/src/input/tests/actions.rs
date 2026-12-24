@@ -7,9 +7,12 @@ use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_common::backends::Volume;
 use alpheus_common::launcher_ipc::CenterAsk;
-use alpheus_compositor::compositor::example;
-use alpheus_config::config::{BarConfig, ModuleId};
-use alpheus_sources::system::*;
+use alpheus_compositor::state::example::example;
+use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::resources::sample::Sample;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::ModulePopup;
 use alpheus_vocab::vocab::{Battery, Charge, PowerState};
 
@@ -233,7 +236,7 @@ fn with_the_quick_panel_the_right_click_opens_the_tab() {
 
 #[test]
 fn a_tray_icon_runs_no_command() {
-    use alpheus_sources::tray::ItemKey;
+    use alpheus_sources::session::tray::item_key::ItemKey;
     let t = Target::TrayItem(ItemKey { owner: ":1.7".into(), path: "/StatusNotifierItem".into() });
     for b in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
         assert_eq!(command(&full(), "eDP-1", &t, b), None, "{b:?}");

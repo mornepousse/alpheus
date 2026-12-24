@@ -51,15 +51,18 @@ use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{ModeSetting, ThemeSettings, ThemeSource, effective_mode, resolve_dir};
-use alpheus_config::config::Needs;
-use alpheus_config::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
+use alpheus_config::bar::needs::Needs;
 use alpheus_config::wallpaper::WallpaperConfig;
+use alpheus_config::{
+    bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_config::OsdConfig,
+};
 use alpheus_launcher::tools::{Counts, StateJob};
 use alpheus_launcher_kit::scan::Catalog;
 use alpheus_launcher_kit::sources::Entries;
 use alpheus_paint::fonts::Fonts;
-use alpheus_sources::pipewire::Scope;
-use alpheus_sources::resources;
+use alpheus_sources::resources::reader;
+use alpheus_sources::resources::reader::roots::Roots;
+use alpheus_sources::sound::pipewire::scope::Scope;
 use alpheus_sources_dbus::dbus::Domain;
 // `Scheme`: calloop's `Mode` is already in scope.
 use alpheus_common::theme::{Mode as Scheme, Roles};
@@ -141,8 +144,10 @@ pub enum Mail {
 /// start, and bar.toml's own warning again apart (said in a bubble, `features::config_errors`).
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig, Option<String>) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
-    let (launcher, launcher_warning, _) =
-        alpheus_config::launcher::LauncherConfig::load_over(&alpheus_config::launcher::config_path(directory), &toml::Table::new());
+    let (launcher, launcher_warning, _) = alpheus_config::launcher::launcher_config::LauncherConfig::load_over(
+        &alpheus_config::launcher::launcher_config::config_path(directory),
+        &toml::Table::new(),
+    );
     let mut warnings: Vec<String> = warning.iter().cloned().chain(launcher_warning).collect();
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper, warning)
@@ -155,8 +160,8 @@ fn wallpaper_over_saved(directory: &Path, settings: &crate::features::settings::
     if settings.saved.launcher.is_empty() {
         return plain;
     }
-    let path = alpheus_config::launcher::config_path(directory);
-    let (launcher, _, stale) = alpheus_config::launcher::LauncherConfig::load_over(&path, &settings.saved.launcher);
+    let path = alpheus_config::launcher::launcher_config::config_path(directory);
+    let (launcher, _, stale) = alpheus_config::launcher::launcher_config::LauncherConfig::load_over(&path, &settings.saved.launcher);
     for s in &stale {
         log(&format!("settings: a saved setting was not applied: {}", s.key));
     }
@@ -509,8 +514,8 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
     // Resources: a reading of /proc every `interval` seconds, on the loop
     // (a few µs), only if the module is shown.
     if plan.want.resources {
-        let mut reader = resources::Reader::new(
-            resources::Roots {
+        let mut reader = reader::Reader::new(
+            Roots {
                 root: "/".into(),
                 home: std::env::var_os("HOME").filter(|h| !h.is_empty()).map(PathBuf::from),
                 statfs: alpheus_base::sys::statvfs,
@@ -592,9 +597,9 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
     if want.sound {
         let tx = tx.clone();
         // Shared with the quick panel: the loop keeps a clone (`App::quick.sound_tap`).
-        let tap = Arc::new(alpheus_sources::pipewire::SoundTap::new(plan.privacy));
+        let tap = Arc::new(alpheus_sources::sound::pipewire::tap::SoundTap::new(plan.privacy));
         state.quick.sound_tap = Some(tap.clone());
-        alpheus_sources::sound::start(exec.clone(), plan.scope, tap, move |s| tx.send(Mail::Bar(Msg::Sound(s))).is_ok());
+        alpheus_sources::sound::session::start(exec.clone(), plan.scope, tap, move |s| tx.send(Mail::Bar(Msg::Sound(s))).is_ok());
     }
     if !want.dbus.is_empty() {
         let tx = tx.clone();

@@ -8,11 +8,12 @@
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::Executor;
-use alpheus_config::config::BarConfig;
+use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_shield::auto::{AutoShield, HeadsetPause, Order, PowerActs, PowerSaver};
 use alpheus_sources::backlight::named_reading;
-use alpheus_sources::players::Players;
-use alpheus_sources::system::{ProfileState, SoundState};
+use alpheus_sources::power::profile_state::ProfileState;
+use alpheus_sources::session::players::Players;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::vocab::Battery;
 use alpheus_vocab::vocab::Control;
 use alpheus_vocab::vocab::{Incoming, Urgency};

@@ -45,7 +45,7 @@ pub fn is_test_file(path: &Path) -> bool {
 /// `resources/` and `power/`; `alpheus-status`: `battery/`, `media/`, `privacy/` and `osd/`; wave F's kit, `alpheus-launcher-kit`:
 /// the sources the launcher lists, `calc/` to `symbols/`, and its last crate, `alpheus-launcher`: the launcher's pure half,
 /// `actions/` to `view/`): the guards that read
-/// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/config/mod.rs`).
+/// every file of the daemon still read these, named `<crate>/<path>` (`alpheus-config/bar/mod.rs`).
 #[allow(dead_code)]
 pub const MOVED: &[&str] = &[
     "alpheus-base",
@@ -292,6 +292,17 @@ pub const NOTIFY_NO_PANIC: [&str; 27] = [
     "alpheus-session-bus/session_bus/codec/menu.rs",
     "alpheus-session-bus/session_bus/codec/signal.rs",
 ];
+
+/// The Mango and Sway backends in `alpheus-compositor/src`
+/// (`the_mango_and_sway_backends_have_no_panicking_path`): each model's files and each session's.
+#[allow(dead_code)]
+pub const MANGO_AND_SWAY: [&str; 6] =
+    ["models/mango/mod.rs", "models/mango/watch.rs", "models/sway/mod.rs", "models/sway/tree.rs", "sessions/mango.rs", "sessions/sway.rs"];
+
+/// The Hyprland session and its tests (`the_daemon_only_reads_from_the_compositor`): the only
+/// files that name the request socket.
+#[allow(dead_code)]
+pub const HYPR_SESSION: [&str; 2] = ["alpheus-compositor/sessions/hypr.rs", "alpheus-compositor/sessions/tests/hypr.rs"];
 
 #[cfg(test)]
 mod tests {

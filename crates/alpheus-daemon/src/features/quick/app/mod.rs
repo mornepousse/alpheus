@@ -43,8 +43,8 @@ use alpheus_common::dnd_choices::dnd_request;
 use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use alpheus_common::radios::kbd_backlight::{self, Kbd, KbdReread};
 use alpheus_common::radios::rfkill::{self, Airplane};
-use alpheus_config::config::Toggle;
-use alpheus_config::config::{ModuleId, OsdConfig, QuickConfig};
+use alpheus_config::panels::toggle::Toggle;
+use alpheus_config::{bar::module_id::ModuleId, notify::osd_config::OsdConfig, panels::quick_config::QuickConfig};
 use alpheus_popups::power::{PowerAction, PowerEntry, countdown_log};
 use alpheus_quick::details::dnd::dnd_word;
 use alpheus_quick::panel::backlight::Backlight;
@@ -56,7 +56,14 @@ use alpheus_quick::panel::taken::{
     bluez_left, open_current, opened_sound, panel_bt, panel_vpn, panel_wifi, taken_bt, taken_headset, taken_sinks, taken_vpn, taken_wifi,
 };
 use alpheus_sources::backlight::{self, Reread};
-use alpheus_sources::system::{BtScope, BtView, Headset, Sink, VpnScope, VpnState, WifiScope, WifiState};
+use alpheus_sources::bluetooth::bt_scope::BtScope;
+use alpheus_sources::bluetooth::bt_view::BtView;
+use alpheus_sources::network::vpn::vpn_scope::VpnScope;
+use alpheus_sources::network::vpn::vpn_state::VpnState;
+use alpheus_sources::network::wifi::wifi_scope::WifiScope;
+use alpheus_sources::network::wifi::wifi_state::WifiState;
+use alpheus_sources::sound::headset::Headset;
+use alpheus_sources::sound::sink::Sink;
 use alpheus_sources_dbus::dbus::wifi::WifiTap;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_surface::keys::Key;
@@ -81,7 +88,7 @@ pub(crate) struct QuickApp {
     pub(crate) timer: DeadlineTimer,
     /// Shared with the sound thread (`pipewire::SoundTap`): the panel reads the sinks at open and
     /// asks for them while open. None without a sound source.
-    pub(crate) sound_tap: Option<Arc<alpheus_sources::pipewire::SoundTap>>,
+    pub(crate) sound_tap: Option<Arc<alpheus_sources::sound::pipewire::tap::SoundTap>>,
     /// Shared with the D-Bus thread (`sources::dbus::wifi::WifiTap`): what the open quick panel
     /// shows of the Wi-Fi. None without the quick module or the network domain.
     pub(crate) wifi_tap: Option<Arc<WifiTap>>,

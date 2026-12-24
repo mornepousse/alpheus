@@ -2,7 +2,7 @@ use super::*;
 use crate::files::rank::tests::file;
 use crate::matching::Source;
 use crate::model::Launcher;
-use alpheus_config::launcher::LauncherConfig;
+use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::history::History;
 
 const TWO_ACTIONS: &str = "[[file_actions]]\nname = \"Send to phone\"\nrun = [\"send\", \"{path}\"]\n\

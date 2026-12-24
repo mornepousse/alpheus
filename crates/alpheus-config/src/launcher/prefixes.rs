@@ -21,7 +21,7 @@ impl Default for Prefixes {
 
 /// The `[prefixes]` checks of `from_text`: none empty (`tools` may be), none starting with a space,
 /// none a prefix of another. A `tools` or `files` the file never sets that clashes is turned off with a note.
-pub(super) fn check_prefixes(p: &mut Prefixes, text: &str, notes: &mut Vec<String>) -> Result<(), String> {
+pub(crate) fn check_prefixes(p: &mut Prefixes, text: &str, notes: &mut Vec<String>) -> Result<(), String> {
     for (key, prefix) in [("prefixes.commands", &p.commands), ("prefixes.windows", &p.windows)] {
         if prefix.is_empty() {
             return Err(format!("{key} empty"));

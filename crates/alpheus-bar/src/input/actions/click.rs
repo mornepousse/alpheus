@@ -6,7 +6,7 @@ use crate::layout::grid::Grid;
 use crate::layout::target::Target;
 use crate::paint::painter::column_under;
 use crate::state::bar::Bar;
-use alpheus_config::config::ModuleId;
+use alpheus_config::bar::module_id::ModuleId;
 
 /// Click at `x_logical` (logical px, like the Wayland pointer) on the bar of
 /// `output`, whose `grid` is the last one drawn.

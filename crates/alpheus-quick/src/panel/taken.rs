@@ -10,7 +10,13 @@ use crate::panel::quick::Quick;
 use crate::panel::quick::follow::WifiNews;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::state::{bar::Bar, msg::Msg};
-use alpheus_sources::system::{BtScope, BtView, Headset, Sink, SoundState, VpnState, WifiState};
+use alpheus_sources::bluetooth::bt_scope::BtScope;
+use alpheus_sources::bluetooth::bt_view::BtView;
+use alpheus_sources::network::vpn::vpn_state::VpnState;
+use alpheus_sources::network::wifi::wifi_state::WifiState;
+use alpheus_sources::sound::headset::Headset;
+use alpheus_sources::sound::sink::Sink;
+use alpheus_sources::sound::sound_state::SoundState;
 use std::time::Instant;
 
 /// What `SoundTap::open` read when the panel opens: its sink list,

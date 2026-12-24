@@ -7,7 +7,7 @@
 use super::outcome::Outcome;
 use super::{ACTIVATED, ACTIVATING, ACTIVATION_BOUND, DEACTIVATED, DEACTIVATING, active_state};
 use crate::details::wifi::NM_GONE;
-use alpheus_sources::system::VpnState;
+use alpheus_sources::network::vpn::vpn_state::VpnState;
 use std::time::Instant;
 
 /// Why an attempt failed, as the one log line says it: fixed phrases, never a name or a uuid.

@@ -237,15 +237,18 @@ impl App {
         // SAFETY: getsid(2) with 0 asks for our own session and takes no pointer.
         let leader = unsafe { libc::getsid(0) };
         let compositor = alpheus_common::compositor::detect(|k| std::env::var_os(k));
-        let pid = compositor.as_ref().and_then(|c| alpheus_compositor::peer::peer_pid(&c.ipc_socket()));
+        let pid = compositor.as_ref().and_then(|c| alpheus_compositor::sessions::peer::peer_pid(&c.ipc_socket()));
         excluded_in(Path::new(REAL_PROC), std::process::id() as i32, leader, pid, compositor.as_ref().map(compositor_comm))
     }
 
     /// `alpheus-launch --kill`: the user's processes, sorted by memory now and by CPU 300 ms later.
     pub(crate) fn launcher_open_processes(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         // The configuration's warnings are said by the opens that use more of it (the apps and the Tools menu).
-        let config =
-            alpheus_config::launcher::read_config(&alpheus_common::paths::config_dir(), &self.settings.saved.launcher, &mut |_| {});
+        let config = alpheus_config::launcher::launcher_config::read_config(
+            &alpheus_common::paths::config_dir(),
+            &self.settings.saved.launcher,
+            &mut |_| {},
+        );
         // `proc_dir` narrows the list and does nothing else: start times and ancestors come from the real `/proc`.
         self.processes.root = config.proc_dir.clone();
         // SAFETY: getuid(2) takes nothing and cannot fail.

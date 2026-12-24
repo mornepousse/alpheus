@@ -298,7 +298,7 @@ niri or a compositor not detected, and then replaces nothing; 3 as `--tools` doe
 
 ## Configuration
 
-`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `crates/alpheus-config/src/tools/mod.rs`),
+`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `crates/alpheus-config/src/tools/tools_config.rs`),
 and `[prefixes] tools` (default `/`; `""` turns the prefix off).
 
 | Key | Default | What it does |
@@ -450,7 +450,7 @@ The kill list is a mode of the launcher (`Mode::Processes`), not a file of the T
   `DeadlineTimer` that follows the earlier of the second sample and the end of a force-kill question,
   removed whenever no kill list is open. `launcher.toml`'s `proc_dir` only narrows which pids are
   listed (the headless test's seam); start times, ancestors and signals always use the real `/proc`.
-- `crates/alpheus-compositor/src/peer/mod.rs`: the compositor's pid, from the kernel's peer credentials of a connection to its
+- `crates/alpheus-compositor/src/sessions/peer.rs`: the compositor's pid, from the kernel's peer credentials of a connection to its
   socket made and dropped at once (non-blocking: a wedged compositor answers "no" at once). It lives
   under `sources/` because only there may the compositor's sockets be opened.
 
@@ -495,7 +495,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   never becomes another mode's query. The log lines are held to fixed words by
   `the_tools_logs_are_fixed_words`.
 - `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: `processes/mod.rs`, `processes/app/mod.rs` and
-  `crates/alpheus-compositor/src/peer/mod.rs` never panic (a panic's message would carry a process's name); the pure files and
+  `crates/alpheus-compositor/src/sessions/peer.rs` never panic (a panic's message would carry a process's name); the pure files and
   the peer lookup log nothing, the glue fixed words only. `pid_1_alpheus_and_the_session_leader_are_never_offered`,
   `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`,
   `an_excluded_pid_is_refused_even_when_asked_for`, `a_reused_pid_is_never_signalled`,

@@ -16,7 +16,10 @@ use alpheus_quick::details::bt::order::BtOrder;
 use alpheus_quick::panel::quick::Quick;
 use alpheus_quick::panel::quick_action::QuickAction;
 use alpheus_quick::panel::taken::bt_scope_for;
-use alpheus_sources::bt_act::{ActCall, ActError, AgentReply, AgentRequest};
+use alpheus_sources::bluetooth::act::act_call::ActCall;
+use alpheus_sources::bluetooth::act::act_error::ActError;
+use alpheus_sources::bluetooth::act::agent_reply::AgentReply;
+use alpheus_sources::bluetooth::act::agent_request::AgentRequest;
 use alpheus_sources_dbus::dbus::bt_act::{BtAct, BtEvent};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode as Trigger, PostAction};
@@ -339,10 +342,10 @@ impl App {
 pub(crate) mod tests {
     use super::*;
     use alpheus_bar::state::{bar::Bar, msg::Msg};
-    use alpheus_config::config::BarConfig;
+    use alpheus_config::bar::bar_config::BarConfig;
     use alpheus_quick::panel::focus::Focus;
-    use alpheus_sources::bt_act::AgentId;
-    use alpheus_sources::system::{BtAdapter, BtEntry, BtKind, BtState, BtView};
+    use alpheus_sources::bluetooth::act::agent_id::AgentId;
+    use alpheus_sources::bluetooth::{bt_adapter::BtAdapter, bt_entry::BtEntry, bt_kind::BtKind, bt_state::BtState, bt_view::BtView};
     use std::time::Instant;
 
     pub(crate) const HCI0: &str = "/org/bluez/hci0";

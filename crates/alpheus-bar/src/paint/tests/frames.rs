@@ -5,7 +5,7 @@
 use super::super::*;
 use super::support::*;
 use alpheus_common::theme::settings::ModuleColors;
-use alpheus_config::config::DEFAULT_HEIGHT;
+use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 const FLAT_BAR: u64 = 5_361_023_570_165_661_550;
 const ISLAND_BAR: u64 = 8_674_957_292_989_395_138;
