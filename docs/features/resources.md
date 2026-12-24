@@ -102,13 +102,14 @@ already full. It has no setting of its own.
 
 Two files in `crates/alpheus-daemon/src/features/resources/`, and the figures they read in `system.rs`:
 
-- `mod.rs`: the pure model. `ResourcesPopup` (whether `Monitor…` is selected and whether it exists),
+- `crates/alpheus-popups/src/resources/` (`popup.rs`, `resources_action.rs`, `layout.rs`, `series.rs`, `figure.rs`): the pure
+  model. `ResourcesPopup` (whether `Monitor…` is selected and whether it exists),
   `ResourcesAction` (what a key or the pointer asks of the wiring: nothing, redraw, run the
   monitor, close), `blocks` (the popup's blocks in order: one per item, one per `disk_mounts` path
   for `disk`, each with its index into `Sample::disks`; `render`, its graphs and `monitor_row` all
   count these), `mount_label` (a path cut from the left), `series` (one block's history as points
   in permille), `net_top` (the network graph's top), `figure` (one block's current text) and `render`, which returns the rows and the
-  graphs' descriptions (`boxed::Boxed`). The tests are in `tests.rs`.
+  graphs' descriptions (`boxed::Boxed`). The tests are in `crates/alpheus-popups/src/resources/tests/`.
 - `app.rs`: the wiring. `OPS` is the popup's row in the table of popups (`popup::POPUPS`).
   `resources_toggle` opens it, `resources_key` and `resources_pointer` hand input to the model,
   `resources_action` closes the popup or runs `Monitor…` through the daemon's executor

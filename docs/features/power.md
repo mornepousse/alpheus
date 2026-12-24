@@ -154,7 +154,8 @@ stay beside it, is not decided yet).
 
 Two files in `crates/alpheus-daemon/src/features/power/`, and what they share in `session.rs` and `confirm.rs`:
 
-- `mod.rs`: the pure model. `PowerEntry` (what a row runs: a fixed `Session`, or `User(i)`, the
+- `crates/alpheus-popups/src/power/` (`menu.rs`, `power_entry.rs`, `power_row.rs`, `power_action.rs`, `countdown.rs`, `keys.rs`,
+  `refusals.rs`): the pure model. `PowerEntry` (what a row runs: a fixed `Session`, or `User(i)`, the
   `i`th `[[power.entry]]`; its `command` and its log `word`), `PowerRow` (its entry, glyph, label,
   whether it asks, its countdown), `rows` and `any_rows` (built from `BarConfig` at open), `Power`
   (the rows, the selection, the pending question), `PowerAction` (what a key or the pointer asks of
@@ -163,7 +164,7 @@ Two files in `crates/alpheus-daemon/src/features/power/`, and what they share in
   which `shell/popup/mod.rs`'s `popup_key_of` asks only while the power menu is open, for a key that types
   no ASCII letter or digit), `width` (the longest text plus the pads, the gap and the capsule) and
   `render` (the digit capsules are `ShapeKind::Chip(Tint::Pill)` shapes of the `Boxed`, painted
-  under the cells by `paint_boxed`). The tests sit at the bottom of the file.
+  under the cells by `paint_boxed`). The tests are in `crates/alpheus-popups/src/power/tests/`.
 - `app.rs`: the wiring. `OPS` is the menu's row in the table of popups (`popup::POPUPS`).
   `power_toggle` opens the popup from a click or the verb; `power_key` and `power_pointer` hand
   input to the model; `power_action` carries out what the model answers: redraw, close, or run a
