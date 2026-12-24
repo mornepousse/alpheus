@@ -306,11 +306,26 @@ pub const TIMER_STEPS: [&str; 9] = [
     "alpheus-timer/steps/power_off.rs",
 ];
 
+/// The files of the captures' glue on `App` (`features/captures/app/`), read as one text by the
+/// guards that read its functions and count its calls.
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
+pub const CAPTURES_APP: [&str; 5] = [
+    "features/captures/app/mod.rs",
+    "features/captures/app/flow.rs",
+    "features/captures/app/deliver.rs",
+    "features/captures/app/children.rs",
+    "features/captures/app/record.rs",
+];
+
 /// The captures' production files that log fixed words only and hold no panicking call
 /// (`the_capture_logs_fixed_words_only`): the pure half in `alpheus-captures`, the glue in the daemon.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const CAPTURES_FIXED_WORDS: [&str; 59] = [
-    "features/captures/app.rs",
+pub const CAPTURES_FIXED_WORDS: [&str; 63] = [
+    "features/captures/app/mod.rs",
+    "features/captures/app/flow.rs",
+    "features/captures/app/deliver.rs",
+    "features/captures/app/children.rs",
+    "features/captures/app/record.rs",
     "alpheus-captures/output/deliver.rs",
     "alpheus-captures/output/delivery.rs",
     "alpheus-captures/lib.rs",

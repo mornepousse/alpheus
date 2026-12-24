@@ -11,7 +11,7 @@ const DAEMON: &str = "crates/alpheus-daemon/";
 /// Files under `features/` that name `crate::startup`, and how many times (daemon-relative path,
 /// count), sorted by path.
 const NAMED_BY_FILE: &[(&str, usize)] = &[
-    ("src/features/captures/app.rs", 1),
+    ("src/features/captures/app/mod.rs", 1),
     ("src/features/launcher/host/scan_mail.rs", 1),
     ("src/features/resources/app.rs", 1),
     ("src/features/settings/apply/bar.rs", 1),

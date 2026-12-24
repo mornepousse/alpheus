@@ -9,7 +9,10 @@ use super::app_methods;
 pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/appearance/portal.rs", 3),
     ("src/bar_pointer.rs", 1),
-    ("src/features/captures/app.rs", 29),
+    ("src/features/captures/app/children.rs", 6),
+    ("src/features/captures/app/deliver.rs", 5),
+    ("src/features/captures/app/flow.rs", 13),
+    ("src/features/captures/app/record.rs", 5),
     ("src/features/captures/pick_app/mod.rs", 2),
     ("src/features/captures/screencopy/manager.rs", 1),
     ("src/features/captures/select_app/mod.rs", 4),

@@ -64,7 +64,7 @@ fn the_picker_frame_is_kept_only_while_the_picker_is_open() {
     let released = mapped[closed_arm..].find("release_memory()").expect("the pages are given back");
     let answered = mapped[closed_arm..].find("capture_picked(").expect("the capture is told");
     assert!(released < answered, "given back, then answered");
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let picked = function_body(&app, "pub(crate) fn capture_picked(");
     for p in ["capture_grab", "capture_output", "Step::Grab"] {
         assert!(!picked.contains(p), "the picker's answer reaches {p}");
@@ -77,7 +77,7 @@ fn the_picker_frame_is_kept_only_while_the_picker_is_open() {
 /// is always the recording's, whatever capture ran while it recorded.
 #[test]
 fn a_capture_notice_is_told_its_scope() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(function_body(&app, "fn capture_finish(").contains("notice(&finish, self.capture.flow.last_job())"));
     assert!(function_body(&app, "fn capture_recording_notify(").contains("notice(&finish, RECORD_JOB)"));
     assert_eq!(app.matches("notice(&").count(), 2, "one place makes a capture's notice, one a recording's");
@@ -89,7 +89,7 @@ fn a_capture_notice_is_told_its_scope() {
 /// which the flow ignores).
 #[test]
 fn a_picker_never_outlives_its_capture() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(function_body(&app, "fn capture_reset(").contains("self.pick.discard()"), "the reset drops the picker");
     let pick = production_code_without_comments(&captures_file("features/captures/pick_app/mod.rs"));
     // The leaf's discard says `Dropped`, the mapper gives the pages back: neither reaches the flow.
@@ -113,7 +113,7 @@ fn a_picker_never_outlives_its_capture() {
 /// capture it is for.
 #[test]
 fn a_capture_that_ends_gives_up_its_frame_and_its_deadline() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let reset = function_body(&app, "fn capture_reset(");
     assert!(reset.contains("pending.cancel()") && reset.contains("due = None") && reset.contains("capture_timer_sync"));
     assert!(function_body(&app, "fn capture_finish(").contains("capture_reset()"), "every ending resets");
@@ -128,7 +128,7 @@ fn a_capture_that_ends_gives_up_its_frame_and_its_deadline() {
 /// a capture that no longer waits) and gives the asked frame up.
 #[test]
 fn the_frame_deadline_is_armed_only_while_a_frame_is_awaited() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert_eq!(app.matches("due = Some(").count(), 1, "one place arms the deadline");
     let grab = function_body(&app, "fn capture_grab(");
     let asked = grab.find("if let Some(pending) =").expect("the frame was asked");
@@ -250,7 +250,7 @@ fn the_capture_logs_fixed_words_only() {
             assert!(!production_code(&t).contains(p), "{p} in {name}'s production code");
         }
     }
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(app.matches("log(").count() >= 10, "the log calls were found");
     // The worker, the protocol, the encoder and the pure files never log at all: the glue says one
     // word per ending, and a frame or a buffer never reaches a log line.
@@ -258,7 +258,11 @@ fn the_capture_logs_fixed_words_only() {
     for name in listed(
         "features/captures",
         &[
-            ("features/captures/app.rs", logs),
+            ("features/captures/app/mod.rs", logs),
+            ("features/captures/app/flow.rs", logs),
+            ("features/captures/app/deliver.rs", logs),
+            ("features/captures/app/children.rs", logs),
+            ("features/captures/app/record.rs", logs),
             ("features/captures/pick_app/mod.rs", logs),
             ("features/captures/select_app/mod.rs", logs),
             ("features/captures/select_app/open_select.rs", logs),
@@ -278,7 +282,11 @@ fn the_capture_flow_and_paths_are_pure() {
     for name in listed(
         "features/captures",
         &[
-            ("features/captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("features/captures/app/mod.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("features/captures/app/flow.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("features/captures/app/deliver.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("features/captures/app/children.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("features/captures/app/record.rs", "the glue: it owns the clock, the environment and the worker thread"),
             ("alpheus-captures/output/deliver.rs", "the worker's delivery: it saves the file"),
             ("alpheus-captures/output/record.rs", "the recorder: it reads the file the recording leaves"),
             ("alpheus-captures/output/tools.rs", "the external tools: they are judged by the files they leave"),
@@ -304,6 +312,6 @@ fn the_picker_logs_fixed_words_only() {
         assert!(!production_code(&t).contains(p), "{p} in features/captures/pick_app.rs's production code");
     }
     // The value's text is the notice's, never a log's: the glue's ending word is fixed.
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(app.contains("Finish::Picked(_) => log(\"capture: colour copied\")"));
 }

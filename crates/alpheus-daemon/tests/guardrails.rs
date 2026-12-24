@@ -1246,15 +1246,15 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/shield/app/mod.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
         // started when the frame arrives and ending with its report (one capture at a time).
-        ("features/captures/app.rs", "thread::Builder", 1),
+        ("features/captures/app/deliver.rs", "thread::Builder", 1),
         // The awaited frame's deadline (5 s), built in `CaptureApp::new`: armed only while a frame is
         // awaited, disarmed by every way a capture ends; a compositor that never answers cannot hold
         // the one capture slot for ever.
-        ("features/captures/app.rs", "Timer::", 1),
+        ("features/captures/app/mod.rs", "Timer::", 1),
         // A watched child's pidfd: the external tool of a capture (annotation, text recognition) while
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
-        ("features/captures/app.rs", "Generic::new", 1),
+        ("features/captures/app/children.rs", "Generic::new", 1),
         // The managed control-center window's terminal: its pidfd is on the loop from its start to its
         // end, readable only then (`center/app.rs`).
         ("features/center/app.rs", "Generic::new", 1),
@@ -3995,7 +3995,7 @@ fn a_selector_that_cannot_open_fails_its_capture() {
 /// the capture (docs/decisions.md, "A capture waits for the selector's removal").
 #[test]
 fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert_eq!(app.matches("capture_output(").count(), 1, "one place asks for a frame");
     assert!(function_body(&app, "fn capture_grab(").contains("capture_output("));
     let selected = function_body(&app, "pub(crate) fn capture_selected(");
@@ -4025,7 +4025,7 @@ fn the_tools_menu_hides_the_captures_without_screencopy() {
 /// caught there), and the closure sends it after `run`, unconditionally.
 #[test]
 fn the_capture_worker_always_mails_its_ending() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let run = deliver_fn.find("let finish = run(").expect("the worker runs the job");
     let after_run = run + deliver_fn[run..].find(';').expect("the job is one statement") + 1;
@@ -4048,7 +4048,7 @@ fn the_capture_worker_always_mails_its_ending() {
 /// too (`a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file`).
 #[test]
 fn an_annotated_image_the_worker_never_runs_is_removed() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let named = deliver_fn.find("let owned = work.private_file().map(str::to_owned);").expect("the work's file is named first");
     let remove = "remove_unrun(&temp_dir, owned.as_deref());";
@@ -4073,7 +4073,7 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
             assert!(!code.contains("encode_png("), "{name} encodes a PNG");
         }
     }
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(app.contains(".name(\"alpheus-capture\".into())"), "the worker is named");
     assert!(app.contains("run(exec.as_ref(), work"), "the frame is encoded in the worker's closure");
     assert_eq!(app.matches("Work::Image {").count(), 1, "the frame becomes the worker's work in one place");
@@ -5015,7 +5015,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
         assert!(captures < shut.find(later).expect(later), "the recording ends before {later}");
     }
     assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(alpheus_captures::output::record::LIVE.load("));
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(
         function_body(&app, "pub(crate) fn capture_shutdown(").contains("capture_guarded(\"shutdown\""),
         "a panic never turns a stop into a crash"
@@ -5034,7 +5034,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
 /// recording ends, however it ends. A child's pidfd is watched only while the child runs.
 #[test]
 fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let record = function_body(&app, "fn capture_record(");
     let stored = record.find("self.capture.recording = Some(").expect("the recording is kept");
     assert!(record[stored..].contains("LIVE.store(true") && record[stored..].contains("self.capture_privacy(true)"));
@@ -5064,7 +5064,7 @@ fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it
 /// off and judged failed, instead of staying lit with a Stop that reaches nobody.
 #[test]
 fn a_panic_reading_the_recorders_end_ends_the_recording() {
-    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
+    let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     let ready = function_body(&app, "fn capture_child_ready(");
     let guarded = ready.find("self.capture_guarded(\"child\"").expect("the read is guarded");
     let lost = ready.find("if ended.is_none() && child == Child::Recorder {").expect("a panic for the recorder is handled");
