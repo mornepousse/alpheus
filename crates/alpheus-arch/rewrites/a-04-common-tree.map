@@ -4,6 +4,13 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `radios/` (2026-12-24): `quick_argv.rs` joins the readers whose rows it builds the commands of; the rfkill reader's
+# `Airplane` has its own file.
+[crates/alpheus-daemon/tests/]
+"quick_argv.rs" => "radios/quick_argv.rs"
+[]
+alpheus_common::quick_argv => alpheus_common::radios::quick_argv
+radios::rfkill::Airplane => radios::rfkill::airplane::Airplane
 [crates/alpheus-daemon/tests/]
 alpheus-common/harden/mod.rs => alpheus-common/process/harden.rs
 dnd_choices.rs => dnd/choices.rs

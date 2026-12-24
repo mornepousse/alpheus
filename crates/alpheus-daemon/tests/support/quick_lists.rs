@@ -27,7 +27,7 @@ pub const QUICK_MODEL_FILES: &[&str] = &[
     "alpheus-quick/details/bt/input.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd/choices.rs",
-    "alpheus-common/quick_argv.rs",
+    "alpheus-common/radios/quick_argv.rs",
     "alpheus-quick/details/wifi/mod.rs",
     "alpheus-quick/details/wifi/network.rs",
     "alpheus-quick/details/wifi/secret.rs",

@@ -17,7 +17,15 @@ fn common_sources(names: &[&str]) -> Vec<(String, String)> {
 /// The sysfs readers of the keyboard backlight and the radios, which live in `alpheus-common`
 /// since the control center reads them too: `common_sources` fails on a file that is gone, so a
 /// rename cannot take one out of the checks in silence.
-const RADIO_READERS: &[&str] = &["radios/mod.rs", "radios/kbd_backlight.rs", "radios/rfkill.rs"];
+const RADIO_READERS: &[&str] = &[
+    "radios/sysfs.rs",
+    "radios/kbd_backlight/mod.rs",
+    "radios/kbd_backlight/reread.rs",
+    "radios/rfkill/mod.rs",
+    "radios/rfkill/airplane.rs",
+    "radios/rfkill/kind.rs",
+    "radios/rfkill/radio.rs",
+];
 
 /// The radio readers read sysfs and decide, nothing else: no file written, nothing created, no raw
 /// system call; and, through `NO_THREAD_NOR_COMMAND`, no command run (brightnessctl and rfkill go
