@@ -6,7 +6,8 @@
 //!
 //! See: docs/features/polkit.md.
 
-use alpheus_polkit_prompt::app::{EXIT_FAILED, read_request, run};
+use alpheus_polkit_prompt::card::polkit::EXIT_FAILED;
+use alpheus_polkit_prompt::card::polkit::app::{read_request, run};
 use alpheus_polkit_prompt::log::log;
 
 fn main() {

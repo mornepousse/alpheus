@@ -3,7 +3,10 @@
 use std::io::Write;
 use std::os::unix::net::UnixStream;
 
-use super::*;
+use crate::helper::conversation::Conversation;
+use crate::helper::event::Event;
+use crate::helper::line::HelperLine;
+use crate::helper::session::HelperSession;
 
 fn session() -> (HelperSession, UnixStream) {
     let (a, b) = UnixStream::pair().unwrap();

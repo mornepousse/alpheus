@@ -16,7 +16,9 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use alpheus_common::polkit_request::probe::HelperPaths;
 
-use crate::helper_protocol::{HelperLine, LineBuffer, write_response};
+use super::line::HelperLine;
+use super::line_buffer::LineBuffer;
+use super::response::write_response;
 
 enum Stream {
     Socket(UnixStream),
@@ -188,6 +190,3 @@ impl Drop for HelperSession {
 pub fn reap(children: &mut Vec<Child>) {
     children.retain_mut(|c| matches!(c.try_wait(), Ok(None)));
 }
-
-#[cfg(test)]
-mod tests;

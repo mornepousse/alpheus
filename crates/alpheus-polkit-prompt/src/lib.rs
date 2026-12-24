@@ -7,10 +7,6 @@
 //!
 //! See: docs/features/polkit.md.
 
-pub mod app;
-pub mod conversation;
+pub mod card;
 pub mod helper;
-pub mod helper_protocol;
-pub mod identities;
-pub mod labels;
 pub mod log;

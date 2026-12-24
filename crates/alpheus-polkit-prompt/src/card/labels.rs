@@ -8,6 +8,3 @@ const KEYS_WITH_TAB: &str = concat!("⏎ Authenticate  Esc Cancel", "  Tab User"
 pub fn keys(users: usize) -> &'static str {
     if users > 1 { KEYS_WITH_TAB } else { KEYS }
 }
-
-#[cfg(test)]
-mod tests;

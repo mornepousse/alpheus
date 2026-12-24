@@ -13,13 +13,6 @@
 //!
 //! See: docs/features/polkit.md.
 
-use std::io::{self, Write};
-
-/// Longest response the helper reads (`fgets(buf, 512)` keeps a byte for the NUL and one for `\n`).
-pub const MAX_RESPONSE: usize = 510;
-/// Longest helper line accepted without a `\n`.
-pub const MAX_LINE: usize = 8192;
-
 #[derive(PartialEq, Eq)]
 pub enum HelperLine {
     EchoOff(String),
@@ -90,62 +83,3 @@ pub fn parse_line(line: &[u8]) -> HelperLine {
         HelperLine::Failure
     }
 }
-
-/// Joins what the helper writes, in whatever pieces, into lines.
-pub struct LineBuffer {
-    pending: Vec<u8>,
-    poisoned: bool,
-}
-
-impl LineBuffer {
-    pub fn new() -> Self {
-        LineBuffer { pending: Vec::new(), poisoned: false }
-    }
-
-    /// The complete lines the new bytes finish. Over `MAX_LINE` without a `\n` it yields one
-    /// `Failure` and then nothing, ever.
-    pub fn push(&mut self, bytes: &[u8]) -> Vec<HelperLine> {
-        if self.poisoned {
-            return Vec::new();
-        }
-        let mut lines = Vec::new();
-        for &b in bytes {
-            if b == b'\n' {
-                lines.push(parse_line(&self.pending));
-                self.pending.clear();
-            } else {
-                self.pending.push(b);
-                if self.pending.len() > MAX_LINE {
-                    self.poisoned = true;
-                    self.pending = Vec::new();
-                    lines.push(HelperLine::Failure);
-                    return lines;
-                }
-            }
-        }
-        lines
-    }
-}
-
-impl Default for LineBuffer {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// Writes a response: the bytes, then one `\n`. `InvalidInput` when it is over `MAX_RESPONSE` or
-/// holds a `\n` (the helper would read two answers), and then nothing is written.
-pub fn write_response(w: &mut impl Write, secret: &[u8]) -> io::Result<()> {
-    if secret.len() > MAX_RESPONSE || secret.contains(&b'\n') {
-        return Err(io::Error::from(io::ErrorKind::InvalidInput));
-    }
-    let mut line = Vec::with_capacity(secret.len() + 1);
-    line.extend_from_slice(secret);
-    line.push(b'\n');
-    let sent = w.write_all(&line);
-    alpheus_card::secret::wipe_bytes(&mut line);
-    sent
-}
-
-#[cfg(test)]
-mod tests;

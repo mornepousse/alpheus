@@ -1,6 +1,6 @@
 //! Tests of the polkit card's labels, against the literal words: editing a label turns them red.
 
-use super::*;
+use crate::card::labels::{TITLE, keys};
 
 const BASE_KEYS: &str = "⏎ Authenticate  Esc Cancel";
 

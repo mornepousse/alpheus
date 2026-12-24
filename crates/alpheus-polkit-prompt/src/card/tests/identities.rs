@@ -1,7 +1,12 @@
 //! Tests of the identity resolution, on a fake account database.
 
-use super::*;
 use std::collections::HashMap;
+
+use alpheus_common::polkit_request::identity::Identity;
+
+use crate::card::accounts::Accounts;
+use crate::card::identities::users;
+use crate::card::system::System;
 
 #[derive(Default)]
 struct FakeAccounts {

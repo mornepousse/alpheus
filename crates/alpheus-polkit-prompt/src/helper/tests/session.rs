@@ -1,10 +1,18 @@
 //! Tests of the helper session: socketpairs for the socket form, `sh` scripts for the setuid form.
 
-use super::*;
 use std::fs;
+use std::io::{self, Read, Write};
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::net::UnixStream;
+use std::path::Path;
 use std::path::PathBuf;
+use std::process::Child;
 use std::time::{Duration, Instant};
+
+use alpheus_common::polkit_request::probe::HelperPaths;
+
+use crate::helper::line::HelperLine;
+use crate::helper::session::{HelperSession, reap};
 
 /// A scratch directory removed when the test ends, pass or fail.
 struct Scratch(PathBuf);

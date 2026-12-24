@@ -4,6 +4,7 @@ use std::io::{self, Read};
 
 use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths, request::encode};
 
+use super::app::{MAX_STDIN, read_request};
 use super::*;
 use alpheus_card::card::span::Span;
 use alpheus_card::card::tone::Tone;
