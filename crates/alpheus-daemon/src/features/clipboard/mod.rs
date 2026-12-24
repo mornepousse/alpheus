@@ -3,7 +3,9 @@
 
 pub(crate) mod app;
 pub(crate) mod control;
+mod destroy;
 pub(crate) mod device;
+mod history_edit;
 mod offer_data;
 mod reading;
 mod slot;

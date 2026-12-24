@@ -7,7 +7,6 @@ pub const OVER: &[(&str, usize)] = &[
     ("crates/alpheus-common/src/backends/settings/mod.rs", 87),
     ("crates/alpheus-sources/src/backlight.rs", 129),
     ("crates/alpheus-sources-dbus/src/battery/upower.rs", 213),
-    ("crates/alpheus-daemon/src/features/clipboard/app.rs", 184),
     ("crates/alpheus-daemon/src/features/clipboard/control.rs", 83),
     ("crates/alpheus-daemon/src/features/notes/app.rs", 198),
     ("crates/alpheus-daemon/src/features/power/app.rs", 195),
