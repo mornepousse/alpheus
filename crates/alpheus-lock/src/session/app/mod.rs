@@ -42,7 +42,7 @@ use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use smithay_client_toolkit::reexports::client::delegate_noop;
 use smithay_client_toolkit::reexports::client::globals::{GlobalList, registry_queue_init};
-use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_seat, wl_shm, wl_surface};
+use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_seat, wl_shm, wl_subsurface, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewport::WpViewport;
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
@@ -61,13 +61,59 @@ use std::os::unix::net::UnixStream;
 use std::time::Instant;
 
 use child_link::feed;
-use lock_surface::{Content, LockSurface, Painted};
 
 pub const EXIT_UNLOCKED: i32 = 0;
 pub const EXIT_ERROR: i32 = 1;
 pub const EXIT_REFUSED: i32 = 2;
 /// One buffer shown, one painted while the compositor still holds the first; never a third.
 pub const MAX_BUFFERS: usize = 2;
+
+struct Painted {
+    buffer: Buffer,
+    /// Physical px.
+    size: (u32, u32),
+}
+
+struct LockSurface {
+    output: wl_output::WlOutput,
+    name: String,
+    lock_surface: SessionLockSurface,
+    /// Some when the background is stretched; destroyed before the surface (`Drop`).
+    viewport: Option<WpViewport>,
+    /// The clock and field; Some only with a viewport and a subcompositor.
+    content: Option<Content>,
+    /// The shared 1x1 buffer is attached (once per surface).
+    attached: bool,
+    /// The whole-output fallback's buffers only.
+    pool: Option<SlotPool>,
+    buffers: Vec<Painted>,
+    /// Logical size of the last configure; (0, 0) before the first: nothing is committed until then.
+    size: (u32, u32),
+    scale: i32,
+}
+
+/// The subsurface carrying the clock, date and field: the content box's buffers only.
+struct Content {
+    surface: wl_surface::WlSurface,
+    sub: wl_subsurface::WlSubsurface,
+    pool: Option<SlotPool>,
+    buffers: Vec<Painted>,
+    /// A repaint found both buffers held by the compositor: retried after the next dispatch.
+    stale: bool,
+}
+
+impl Drop for LockSurface {
+    fn drop(&mut self) {
+        // The subsurface, then its surface, before the lock surface goes.
+        if let Some(content) = self.content.take() {
+            content.sub.destroy();
+            content.surface.destroy();
+        }
+        if let Some(viewport) = self.viewport.take() {
+            viewport.destroy();
+        }
+    }
+}
 
 /// The one 1x1 bar_bg buffer every lock surface shows, from its own 4-byte pool.
 struct Pixel {
@@ -367,7 +413,6 @@ impl App {
 
 mod child_link;
 mod handlers;
-mod lock_surface;
 mod paint;
 mod startup;
 mod surfaces;
