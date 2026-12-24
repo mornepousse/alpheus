@@ -47,6 +47,16 @@ fn common_files() -> Vec<(String, String)> {
         .collect()
 }
 
+/// The keyring prompt's files, and one more entry, `card/`: every file of its `card/` folder as one text. The card and
+/// its program were one file, and `no_secret_in_a_string` counts the reads of the field over all of it.
+fn with_the_card_whole(mut files: Vec<(String, String)>) -> Vec<(String, String)> {
+    let card: Vec<&str> = files.iter().filter(|(f, _)| f.starts_with("card/")).map(|(_, t)| t.as_str()).collect();
+    assert!(card.len() >= 8, "{} files under card/: the scan lost its sight", card.len());
+    let card = card.concat();
+    files.push(("card/".to_string(), card));
+    files
+}
+
 fn file<'a>(files: &'a [(String, String)], name: &str) -> &'a str {
     &files.iter().find(|(f, _)| f == name).unwrap_or_else(|| panic!("{name} missing")).1
 }
@@ -227,10 +237,10 @@ fn secret_lines(code: &str) -> Vec<&str> {
 /// `format!` there carries the base64 of the ciphertext only.
 #[test]
 fn no_secret_in_a_string() {
-    let files = crate_code("alpheus-keyring-prompt", 13);
-    let app = file(&files, "app/mod.rs");
-    let exchange = file(&files, "exchange/mod.rs");
-    let prompter = file(&files, "prompter/mod.rs");
+    let files = with_the_card_whole(crate_code("alpheus-keyring-prompt", 13));
+    let app = file(&files, "card/");
+    let exchange = file(&files, "wire/exchange/mod.rs");
+    let prompter = file(&files, "prompt/prompter.rs");
     // The field lends its bytes in one place.
     assert_eq!(app.matches("field.secret()").count(), 1, "{app}");
     assert!(app.contains("self.answer(In::Answered(answer), Some(field.secret()))"), "{app}");
@@ -258,7 +268,7 @@ fn no_secret_in_a_string() {
     assert!(args.contains("b64(&padded.0[..n])") && !args.contains("secret"), "{args}");
     // Plain text is read as UTF-8 only where the client side decrypts into a `Secret`.
     for (name, code) in &files {
-        assert_eq!(code.contains("from_utf8"), name == "exchange/mod.rs", "{name}");
+        assert_eq!(code.contains("from_utf8"), name == "wire/exchange/mod.rs", "{name}");
     }
     assert!(body(exchange, "pub fn open(").contains("out.push(c)"));
 }

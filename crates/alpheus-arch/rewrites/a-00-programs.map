@@ -3,6 +3,19 @@
 # re-export keeps an old path: a caller names the file that owns the item.
 # This file's name sorts before `a-03-daemon-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# alpheus-keyring-prompt: `card/` is the card and its program (`wire.rs`, `effect.rs`, `keyring.rs`, `before.rs`,
+# `labels.rs`, the driver `app/mod.rs` and its child `app/settle.rs`), `prompt/` the prompter's state (`caller.rs`,
+# `kind.rs`, `input.rs`, `answer.rs`, `out.rs`, `prompter.rs`, `variant.rs`, `props.rs`), `wire/` the bus and the
+# exchange (`bus/` with `calls.rs`, `decode.rs`, `connect_error.rs`; `exchange/` with `hkdf.rs`, `base64.rs`).
+# `no_secret_in_a_string` read `app/mod.rs` whole: it reads every file of `card/` as one text (`with_the_card_whole`),
+# so the count of `field.secret()` and the body of `Keyring::answer` are held over all the pieces. The exchange's and
+# the prompter's needles are each in one file still.
+[crates/alpheus-daemon/tests/guardrails_keyring.rs]
+crate_code("alpheus-keyring-prompt", 13) => with_the_card_whole(crate_code("alpheus-keyring-prompt", 13))
+file(&files, "app/mod.rs") => file(&files, "card/")
+"exchange/mod.rs" => "wire/exchange/mod.rs"
+"prompter/mod.rs" => "prompt/prompter.rs"
+[]
 # alpheus-polkit-prompt: `helper/` is polkit-agent-helper-1's side (`line.rs`, `line_buffer.rs`, `response.rs`, one run
 # of it `session.rs`, `event.rs`, `conversation.rs`), `card/` the card (`accounts.rs`, `system.rs`, `identities.rs`,
 # `labels.rs`, and the driver `polkit/mod.rs` with the program around it, `polkit/app.rs`). The file that starts the
