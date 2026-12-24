@@ -21,6 +21,14 @@ use alpheus_sources::resources::sample::Sample;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
 
+/// The resources popup as a leaf: it holds the popup's selection, answers a key or a press with a
+/// `ResourcesAction`, and renders from the figures it is handed. It never names `App`: the root
+/// maps the action (`App::resources_action`) and paints the rows.
+#[derive(Default)]
+pub(crate) struct ResourcesApp {
+    popup: Option<ResourcesPopup>,
+}
+
 /// Runs `argv` (`[actions] resources`, as written), never waiting for it, and returns the log line
 /// to write: "resources: monitor", or `"resources: monitor could not start (<kind word>)"`. The line
 /// never holds the command itself, whose program or arguments may name the user. None for an empty
@@ -42,14 +50,6 @@ pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<Stri
 pub(crate) fn resources_opened(config: &ResourcesConfig) {
     let shown = config.show.iter().map(|i| i.name()).collect::<Vec<_>>().join(" ");
     log(&format!("resources popup shown ({shown})"));
-}
-
-/// The resources popup as a leaf: it holds the popup's selection, answers a key or a press with a
-/// `ResourcesAction`, and renders from the figures it is handed. It never names `App`: the root
-/// maps the action (`App::resources_action`) and paints the rows.
-#[derive(Default)]
-pub(crate) struct ResourcesApp {
-    popup: Option<ResourcesPopup>,
 }
 
 impl ResourcesApp {

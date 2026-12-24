@@ -19,6 +19,15 @@ pub(crate) enum Follow {
     Nothing,
 }
 
+/// What a change of what is shown asks of the root (`map_privacy`, startup/route/outs.rs).
+#[must_use]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Out {
+    /// The bar is redrawn after the pass, the open popup follows, the timer is synced, do-not-disturb
+    /// hears whether a screen capture shows now (`sharing`), the hooks are told.
+    Changed { follow: Follow, sharing: bool },
+}
+
 /// What the popup does after a change. `shown_empty` is true when every indicator is off (the
 /// off-delay has already passed); `open` is true when the privacy popup is the open one. A popup
 /// that is open follows what is shown, and closes once nothing is shown; a closed one is never
@@ -29,15 +38,6 @@ pub(crate) fn after_change(shown_empty: bool, open: bool) -> Follow {
         (true, true) => Follow::Close,
         (true, false) => Follow::Refresh,
     }
-}
-
-/// What a change of what is shown asks of the root (`map_privacy`, startup/route/outs.rs).
-#[must_use]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Out {
-    /// The bar is redrawn after the pass, the open popup follows, the timer is synced, do-not-disturb
-    /// hears whether a screen capture shows now (`sharing`), the hooks are told.
-    Changed { follow: Follow, sharing: bool },
 }
 
 /// What is shown changed (a message, a scan or the off-delay): the popup's follow and the

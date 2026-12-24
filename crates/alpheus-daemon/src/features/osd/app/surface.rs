@@ -192,6 +192,26 @@ impl OsdApp {
         self.draw(fonts, roles, height);
     }
 }
+/// Everything the shown pill holds; dropped whole when it hides.
+pub(super) struct OpenOsd {
+    layer: LayerSurface,
+    /// Its own pool: dropped with the pill (a SlotPool never shrinks).
+    pool: SlotPool,
+    buffers: Vec<(Buffer, u32, u32)>,
+    /// The row shown, and the logical size asked or imposed.
+    boxed: Boxed,
+    size: (u32, u32),
+    /// Some: the focused output, found by name; None: the compositor's choice.
+    output: Option<wl_output::WlOutput>,
+    output_name: Option<String>,
+    scale: i32,
+    configured: bool,
+    /// The row last committed: an unchanged one is not repainted.
+    last: Option<Boxed>,
+    /// Changes shown on this surface (a held key: many), logged when it goes.
+    shown: u32,
+}
+
 /// The pill's logical size at `scale`: its cells plus the frame's room (`popup::box_size`).
 /// `height`: the bar's row height.
 fn pill_size(fonts: &mut Fonts, height: u32, boxed: &Boxed, scale: i32) -> (u32, u32) {
@@ -211,26 +231,6 @@ fn pill_size(fonts: &mut Fonts, height: u32, boxed: &Boxed, scale: i32) -> (u32,
 pub(crate) fn osd_expire(app: &mut App, deadline: Instant) {
     let out = app.osd.expire(Instant::now().max(deadline));
     app.map_osd(out);
-}
-
-/// Everything the shown pill holds; dropped whole when it hides.
-pub(super) struct OpenOsd {
-    layer: LayerSurface,
-    /// Its own pool: dropped with the pill (a SlotPool never shrinks).
-    pool: SlotPool,
-    buffers: Vec<(Buffer, u32, u32)>,
-    /// The row shown, and the logical size asked or imposed.
-    boxed: Boxed,
-    size: (u32, u32),
-    /// Some: the focused output, found by name; None: the compositor's choice.
-    output: Option<wl_output::WlOutput>,
-    output_name: Option<String>,
-    scale: i32,
-    configured: bool,
-    /// The row last committed: an unchanged one is not repainted.
-    last: Option<Boxed>,
-    /// Changes shown on this surface (a held key: many), logged when it goes.
-    shown: u32,
 }
 
 impl App {
