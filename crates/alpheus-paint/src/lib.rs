@@ -22,3 +22,6 @@ pub mod masks;
 pub mod memory;
 pub mod overlay;
 pub mod pixels;
+
+#[cfg(test)]
+mod tests;
