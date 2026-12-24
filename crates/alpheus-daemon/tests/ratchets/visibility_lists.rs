@@ -122,7 +122,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-bar/src/paint/background.rs", 5),
     ("crates/alpheus-bar/src/paint/rect.rs", 4),
     ("crates/alpheus-bar/src/paint/bar_geometry.rs", 6),
-    ("crates/alpheus-common/src/local_time/clock/mod.rs", 7),
+    ("crates/alpheus-common/src/local_time/clock.rs", 7),
     ("crates/alpheus-compositor/src/models/hypr/responses.rs", 4),
     ("crates/alpheus-compositor/src/state/compositor_state.rs", 7),
     ("crates/alpheus-compositor/src/state/toplevel.rs", 6),

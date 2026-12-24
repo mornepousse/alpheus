@@ -23,7 +23,6 @@ pub const OUT_OF_ORDER: &[(&str, usize)] = &[
     ("crates/alpheus-common/src/theme/presets/mod.rs", 17),
     ("crates/alpheus-common/src/theme/settings/mod.rs", 6),
     ("crates/alpheus-common/src/toggle_state.rs", 1),
-    ("crates/alpheus-common/src/local_time/clock/mod.rs", 2),
     ("crates/alpheus-daemon/src/features/battery/app/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/captures/app.rs", 1),
     ("crates/alpheus-daemon/src/features/clipboard/app.rs", 1),
