@@ -9,9 +9,11 @@
 //! behaviour is tested by calling methods, with no terminal and no worker thread (the fake
 //! backends are for `run/worker/`'s tests).
 //!
-//! This file holds what every tab shares: the focus (the data types, `Data`, `Item`, `Overlay`, are in `state/`),
-//! the sliders and toggles, the commands, the palette and the rule that decides what is read again
-//! and when (`on_tick`). A tab's own state is in the file or folder of its name under `tabs/`
+//! This file holds the `App`, its constructors and the sliders' setters; what every tab shares is in
+//! its own file: the focus (`navigation.rs`; the data types, `Data`, `Item`, `Overlay`, are in
+//! `state/`), what the slider rows show (`sliders.rs`), the toggles and commands (`commands.rs`), the actions awaiting an answer
+//! (`pending.rs`) and the rule that decides what is read again and when (`refresh.rs`, `on_tick`).
+//! A tab's own state is in the file or folder of its name under `tabs/`
 //! (`tabs/sound.rs`, `tabs/displays/`, ...); keys are in `input/keys.rs`, the mouse in `input/mouse.rs`,
 //! the loop and the worker's answers in `run/`.
 //!
@@ -26,7 +28,11 @@
 //! See: docs/features/control-center.md,
 //! docs/decisions.md ("The control center reads only the visible tab, and a failed domain waits").
 
+mod commands;
 mod input;
+mod navigation;
+mod pending;
+mod refresh;
 pub mod run;
 mod sliders;
 pub mod tabs;
@@ -39,6 +45,7 @@ use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::backends::energy::profiles::Profiles;
 #[cfg(test)]
 use crate::backends::network::status::NetStatus;
+#[cfg(test)]
 use crate::backends::notifications::dnd_state::DndState;
 use crate::backends::power::session_commands::SessionCommands;
 use crate::backends::sound::node_ref::NodeRef;
@@ -49,7 +56,6 @@ use crate::backends::sound::volume::Volume;
 use crate::config::center::Config;
 #[cfg(test)]
 use crate::displays::output::Output;
-use crate::fuzzy;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
 use crate::run::worker::domain::Domain;
@@ -58,15 +64,10 @@ use crate::run::worker::request::Request;
 #[cfg(test)]
 use crate::run::worker::update::Update;
 use crate::state::data::Data;
-use crate::state::intent::command::Command;
 use crate::state::intent::external::External;
-use crate::state::item::Item;
 use crate::state::item::slider_id::SliderId;
-use crate::state::item::toggle_id::{ToggleId, toggle_label};
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
-use crate::state::overlay::asked::Asked;
-use crate::state::overlay::confirm::Confirm;
 use crate::state::search::Search;
 use crate::state::status::Status;
 use crate::state::tab::Tab;
@@ -81,9 +82,10 @@ pub use tabs::diagnostics::diag_item::DiagItem;
 pub use tabs::displays::keep::Keep;
 pub use tabs::displays::trial::Trial;
 pub use tabs::displays::{DisplaysTab, KEEP_DELAY, Panel, PanelField, PlaceChoice, SaveDialog};
+#[cfg(test)]
+use tabs::home;
 pub use tabs::settings::SettingsTab;
 pub use tabs::settings::setting_item::SettingItem;
-use tabs::{appearance, bluetooth, diagnostics, displays, home, network, power, sound};
 
 /// Slider step (-/+ keys, scroll wheel).
 pub const STEP: i32 = 5;
@@ -230,302 +232,6 @@ impl App {
         self.refresh_tab(now);
     }
 
-    // ── Worker responses ─────────────────────────────────────────────
-
-    /// Sends an action to the thread and records the domains it touches.
-    fn send_op(&mut self, op: Op) {
-        for d in op.domains() {
-            *self.pending.entry(*d).or_default() += 1;
-        }
-        self.requests.push(Request::Do(op));
-    }
-
-    /// The action got its response (done or dropped by coalescing).
-    fn op_answered(&mut self, op: &Op) {
-        for d in op.domains() {
-            if let Some(n) = self.pending.get_mut(d) {
-                *n = n.saturating_sub(1);
-                if *n == 0 {
-                    self.pending.remove(d);
-                }
-            }
-        }
-    }
-
-    /// Whether an action on `d` is still waiting for its answer (see the `pending` field).
-    fn is_pending(&self, d: Domain) -> bool {
-        self.pending.contains_key(&d)
-    }
-
-    // ── Time ─────────────────────────────────────────────────────────
-
-    /// The clock tick (the real loop calls it each turn): drops expired toasts, runs the Displays
-    /// trial's countdown (`displays_tick`) and the journal's follow read (`journal_tick`), then,
-    /// unless the Diag tab holds its refresh back (`diagnostics_refresh_held`, the journal view open),
-    /// asks the worker to read the shown tab again once its period has passed (`TabSpec::refresh`).
-    /// A tab with no period (Power, Theme) is never read on a tick.
-    pub fn on_tick(&mut self, now: Instant) {
-        self.toasts.retain(|t| t.until > now);
-        self.displays_tick(now);
-        self.journal_tick(now);
-        self.settings_tick(now);
-        if self.diagnostics_refresh_held() {
-            return;
-        }
-        // Out of focus every period is five times longer: the window may still be in view, tiled
-        // beside the focused one, so it slows down and never freezes. A failed domain keeps its 15 s.
-        let slow = if self.focused { 1 } else { UNFOCUSED_FACTOR };
-        let Some(tab_period) = self.tab.refresh() else { return };
-        // A failed domain is not probed on the normal tick: a broken tool
-        // (a wrapper script may report every failure the same way) must not be
-        // relaunched at every tab period (1 to 5 s). It's re-read at most every 15 s, and on
-        // entering the tab or after an action.
-        let mut ds: Vec<Domain> = Vec::new();
-        for d in self.tab.read_domains(&self.session) {
-            // Shield and the Wi-Fi list cost a command or more: read on entry, after an action and on F5 only.
-            if !d.on_period() {
-                continue;
-            }
-            // Each domain has its own period (`Tab::domain_period`), counted from its last read.
-            let period = if self.domain_failed(d) { FAILED_RETRY } else { self.tab.domain_period(d).unwrap_or(tab_period) * slow };
-            let read_now = match self.last_read.get(&d) {
-                Some(t) => now.duration_since(*t) >= period,
-                None => true,
-            };
-            if read_now {
-                ds.push(d);
-            }
-        }
-        self.push_refresh(ds, now);
-    }
-
-    /// Requests a re-read of `ds` and records the time, domain by domain.
-    fn push_refresh(&mut self, ds: Vec<Domain>, now: Instant) {
-        if ds.is_empty() {
-            return;
-        }
-        for d in &ds {
-            self.last_read.insert(*d, now);
-        }
-        self.requests.push(Request::Refresh(ds));
-    }
-
-    /// Whether the last read of `d` failed. The health read (`Domain::Health`) never counts as
-    /// failed.
-    fn domain_failed(&self, d: Domain) -> bool {
-        match d {
-            Domain::Volume => self.data.volume.is_failed(),
-            Domain::Brightness => self.data.brightness.is_failed(),
-            Domain::Dnd => self.data.dnd.is_failed(),
-            Domain::KbdBacklight => self.data.kbd.is_failed(),
-            Domain::NightQuick => self.data.night_quick.is_failed(),
-            Domain::KeepAwake => self.data.keep_awake.is_failed(),
-            Domain::Profiles => self.data.profiles.is_failed(),
-            Domain::Network => self.data.network.is_failed(),
-            Domain::Bluetooth => self.data.bluetooth.is_failed(),
-            Domain::Paired => self.data.paired.is_failed(),
-            Domain::Audio => self.data.audio.is_failed(),
-            Domain::Displays => self.data.displays.is_failed(),
-            Domain::Battery => self.data.battery.is_failed(),
-            Domain::Shield => self.data.shield.is_failed(),
-            Domain::NightAuto => self.data.night_auto.is_failed(),
-            Domain::Airplane => self.data.airplane.is_failed(),
-            Domain::Vpn => self.data.vpn.is_failed(),
-            Domain::Wifi => self.data.wifi.is_failed(),
-            Domain::Settings => self.settings.body.is_failed(),
-            Domain::Failed => self.domain_diag_failing(d),
-            Domain::Health => false,
-        }
-    }
-
-    /// Asks for all of the shown tab's domains now (entering the tab, after an action).
-    fn refresh_tab(&mut self, now: Instant) {
-        self.push_refresh(self.tab.read_domains(&self.session), now);
-    }
-
-    /// The terminal gained or lost the focus (crossterm's focus events). It only sets the flag: the
-    /// next tick reads what is due, so focus-follows-mouse passes never cause a burst of reads.
-    pub fn on_focus(&mut self, focused: bool) {
-        self.focused = focused;
-    }
-
-    // ── Navigation ───────────────────────────────────────────────────
-
-    /// Shows tab `t` (the focus goes back to the top and the search is cleared) and reads it.
-    pub fn go_tab(&mut self, t: Tab, now: Instant) {
-        if t != self.tab {
-            if self.tab == Tab::Displays {
-                // The user moved on: a profile still waiting is not applied behind their back.
-                self.displays.queued_profile = None;
-            }
-            if self.tab == Tab::Diagnostics {
-                self.diag.view = diagnostics::view::View::Overview; // a view does not wait behind another tab
-            }
-            self.tab = t;
-            self.focus = 0;
-            self.search = Search::default();
-            if t == Tab::Appearance {
-                self.appearance_open();
-            }
-            if t == Tab::Network {
-                self.requests.push(Request::Do(Op::WifiRescan));
-            }
-            if t == Tab::Diagnostics {
-                self.diag.touched = false; // the first click on a returning visit only selects
-                self.diagnostics_reads();
-            }
-        }
-        // The journal view reads for itself: a tab key pressed on it queues nothing behind it.
-        if !self.diagnostics_refresh_held() {
-            self.refresh_tab(now);
-        }
-    }
-
-    /// The focusable items of the shown tab, in drawing order: each tab's own file builds its list.
-    pub fn items(&self) -> Vec<Item> {
-        match self.tab {
-            Tab::Home => home::items(self),
-            Tab::Sound => sound::items(self),
-            Tab::Network => network::items(self),
-            Tab::Bluetooth => bluetooth::items(self),
-            Tab::Power => power::items(&self.session, &self.data.battery),
-            Tab::Appearance => appearance::items(),
-            Tab::Diagnostics => self.diag_items(),
-            Tab::Displays => displays::items(self),
-            Tab::Settings => self.settings.items(),
-        }
-    }
-
-    /// The item under the focus, if the tab has any.
-    pub fn focused(&self) -> Option<Item> {
-        self.items().get(self.focus).cloned()
-    }
-
-    /// Moves the focus by `delta` items and stops at the first or the last.
-    pub(crate) fn move_focus(&mut self, delta: i32) {
-        let n = self.items().len() as i32;
-        self.focus = if n == 0 { 0 } else { (self.focus as i32 + delta).clamp(0, n - 1) as usize };
-    }
-
-    /// Brings the focus back inside the list when the list has become shorter.
-    pub(crate) fn clamp_focus(&mut self) {
-        let n = self.items().len();
-        if self.focus >= n {
-            self.focus = n.saturating_sub(1);
-        }
-    }
-
-    /// Whether `label` passes the search (everything does while the search is empty).
-    pub fn matches_search(&self, label: &str) -> bool {
-        self.search.text.is_empty() || fuzzy::score(&self.search.text, label).is_some()
-    }
-
-    // ── Commands ─────────────────────────────────────────────────────
-
-    /// Does what a command says: a button, a palette entry or a key reaches it.
-    pub fn run_command(&mut self, c: Command, now: Instant) {
-        match c {
-            Command::ToggleWifi => self.toggle(ToggleId::Wifi, now),
-            Command::ToggleBluetooth => self.toggle(ToggleId::Bluetooth, now),
-            Command::ToggleDnd => self.toggle(ToggleId::Dnd, now),
-            Command::ToggleKeepAwake => self.toggle(ToggleId::KeepAwake, now),
-            Command::ToggleNightLight => self.toggle(ToggleId::NightLight, now),
-            Command::SetProfile(name) => {
-                if let Loadable::Ready(p) = &mut self.data.profiles {
-                    p.active = name.clone();
-                }
-                self.send_op(Op::SetProfile(name));
-            }
-            Command::Power(a) if a.needs_confirm() => {
-                self.overlay = Overlay::Confirm(Confirm { action: Asked::Session(a), yes_focused: false });
-            }
-            Command::Power(a) => self.send_op(Op::Power(a)),
-            // The menu's `confirm` is honoured, its countdown is not: the window is a deliberate place.
-            Command::PowerEntry(i, _) if self.session.power.entry.get(i).is_some_and(|e| e.confirm) => {
-                self.overlay = Overlay::Confirm(Confirm { action: Asked::Row(i), yes_focused: false });
-            }
-            Command::PowerEntry(i, _) => self.send_op(Op::PowerEntry(i)),
-            Command::BatteryAsk(full) => self.send_op(Op::BatteryAsk(full)),
-            Command::Open(e) => self.external = Some(e),
-            Command::GoTab(t) => self.go_tab(t, now),
-            Command::Setting(path) => self.land_on_setting(path, now),
-            Command::ApplyDisplayProfile(name) => {
-                // Applied on the next read: never on a stale state.
-                self.go_tab(Tab::Displays, now);
-                self.displays.queued_profile = Some(name);
-                self.displays.queued_until = Some(now + displays::QUEUED_PROFILE_WAIT);
-            }
-        }
-    }
-
-    /// Flips a toggle. The new state is shown at once and the action is queued; reads of that
-    /// domain are then ignored until the action is answered (see `pending`).
-    pub(crate) fn toggle(&mut self, id: ToggleId, now: Instant) {
-        let Some(on) = self.toggle_loadable(id).ready().copied() else {
-            self.toast(format!("{}: unknown state", toggle_label(id)), true, now);
-            return;
-        };
-        let op = match id {
-            ToggleId::Wifi => {
-                if let Loadable::Ready(n) = &mut self.data.network {
-                    n.wifi_enabled = !on;
-                }
-                Op::SetWifi(!on)
-            }
-            ToggleId::Bluetooth => {
-                if let Loadable::Ready(b) = &mut self.data.bluetooth {
-                    b.powered = !on;
-                }
-                Op::SetBluetooth(!on)
-            }
-            ToggleId::Airplane => return self.toggle_airplane(on),
-            ToggleId::Dnd => {
-                self.data.dnd = Loadable::Ready(DndState { on: !on, until: None });
-                Op::SetDnd(!on)
-            }
-            ToggleId::KeepAwake | ToggleId::NightLight => self.flip_quick(id, on),
-            // Shown only once the daemon has answered: the switch follows the next read.
-            ToggleId::Shield => Op::ShieldToggle,
-        };
-        self.send_op(op);
-    }
-
-    /// Enter (or click) on the focused item.
-    pub(crate) fn activate(&mut self, now: Instant) {
-        match self.focused() {
-            Some(Item::Toggle(ToggleId::Dnd)) => self.dnd_open(),
-            Some(Item::Toggle(id)) => self.toggle(id, now),
-            Some(Item::Button(c)) => self.run_command(c, now),
-            Some(Item::Slider(SliderId::Node(id))) => self.set_default(id),
-            Some(Item::DisplayProfiles) => self.profile_bar_activate(now),
-            Some(Item::Output(name)) => self.open_panel(&name, now),
-            Some(Item::NightLight) => displays::night_adjust(self, 1),
-            Some(Item::BtDevice(mac)) => bluetooth::connect_toggle(self, &mac),
-            Some(Item::Diag(item)) => self.diag_activate(item),
-            Some(Item::ShieldDevice(id)) => self.send_op(Op::ShieldAllow(id)),
-            Some(Item::Vpn(uuid)) => self.vpn_activate(&uuid),
-            Some(Item::Wifi(ssid)) => self.wifi_activate(&ssid, now),
-            Some(Item::WifiMore) => self.run_command(Command::Open(External::Network), now),
-            Some(Item::WifiShare) => self.wifi_share(),
-            Some(Item::WifiLogin) => self.send_op(Op::PortalLogin),
-            Some(Item::Setting(item)) => self.settings_activate(&item),
-            _ => {}
-        }
-    }
-
-    /// -/+ or left/right arrows on the focused item.
-    pub(crate) fn adjust(&mut self, dir: i32, now: Instant) {
-        match self.focused() {
-            Some(Item::Slider(id)) => self.nudge_slider(id, dir * STEP),
-            Some(Item::Profile) => self.cycle_profile(dir, now),
-            Some(Item::Toggle(ToggleId::Dnd)) if dir > 0 => self.dnd_open(),
-            Some(Item::DisplayProfiles) => self.profile_bar_move(dir),
-            Some(Item::NightLight) => displays::night_adjust(self, dir),
-            Some(Item::Setting(item)) => self.settings_adjust(&item, dir),
-            _ => {}
-        }
-    }
-
     /// Sets a slider to `value` percent: shown at once, queued for the worker. Nothing is sent when
     /// the state is unknown or already equal, nor when the current value is above 100 % and `value`
     /// asks for more (it would be clamped to 100 and lower the sound). Brightness never goes below `brightness::MIN_PERCENT`
@@ -579,53 +285,6 @@ impl App {
         }
         if let Some(cur) = self.slider_value(id) {
             self.set_slider(id, i32::from(cur) + delta);
-        }
-    }
-
-    /// Moves the energy profile one step along the machine's list and stops at its ends.
-    fn cycle_profile(&mut self, dir: i32, now: Instant) {
-        let Some(p) = self.data.profiles.ready() else { return };
-        let Some(cur) = p.available.iter().position(|n| *n == p.active) else { return };
-        let next = (cur as i32 + dir).clamp(0, p.available.len() as i32 - 1) as usize;
-        if next != cur {
-            let name = p.available[next].clone();
-            self.run_command(Command::SetProfile(name), now);
-        }
-    }
-
-    /// Closes a confirmation box; `yes` runs what it asked about.
-    pub(crate) fn close_confirm(&mut self, yes: bool) {
-        match std::mem::replace(&mut self.overlay, Overlay::None) {
-            Overlay::Confirm(c) => {
-                if yes {
-                    match c.action {
-                        Asked::Session(a) => self.send_op(Op::Power(a)),
-                        Asked::Row(i) => self.send_op(Op::PowerEntry(i)),
-                        ask @ (Asked::Setting { .. } | Asked::ResetPage(_) | Asked::Reset { .. }) => self.settings_confirmed(ask),
-                    }
-                }
-            }
-            Overlay::UnitConfirm { scope, unit, action, .. } => {
-                if yes {
-                    self.run_unit(scope, unit, action);
-                }
-            }
-            other => self.overlay = other,
-        }
-    }
-
-    // ── Views for rendering ──────────────────────────────────────────
-
-    /// A toggle's state as a `Loadable` (an unknown one reads as off; see `toggle_unknown`).
-    pub fn toggle_loadable(&self, id: ToggleId) -> Loadable<bool> {
-        match id {
-            ToggleId::Wifi => self.data.network.map(|n| n.wifi_enabled),
-            ToggleId::Bluetooth => self.data.bluetooth.map(|b| b.powered),
-            ToggleId::Dnd => self.data.dnd.map(|s| s.on),
-            ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
-            ToggleId::Shield => network::shield::shield_loadable(&self.data.shield),
-            ToggleId::NightLight => self.data.night_quick.map(|on| on.unwrap_or(false)),
-            ToggleId::Airplane => self.data.airplane.map(|a| *a == Some(alpheus_common::radios::rfkill::airplane::Airplane::On)),
         }
     }
 }
