@@ -49,6 +49,52 @@ const SCRIM_NAMESPACE: &str = "alpheus-notes-scrim";
 /// Rows the wheel scrolls per notch.
 const WHEEL_ROWS: i32 = 3;
 
+/// Everything one open pad holds; dropped whole on close.
+pub(super) struct OpenNotes {
+    pub(super) model: Notes,
+    pub(super) requested_at: Instant,
+    /// The first unsaved edit: the save is due `SAVE_AFTER` later (`store::save_deadline`).
+    pub(super) dirty_since: Option<Instant>,
+    /// The file as last loaded or saved (`Fingerprint`), kept if a close cannot save.
+    pub(super) seen: Fingerprint,
+    /// The tabs, read at open: the list lives only while the pad does.
+    pub(super) tabs: Tabs,
+    /// The tab number the state file held at open: the close writes only a change.
+    pub(super) tab_read: Option<u8>,
+    /// launcher.toml's `copy`, read at open.
+    pub(super) copy: Vec<String>,
+    /// `$PATH`, read at open: the copy program is looked up there.
+    pub(super) path_dirs: Vec<PathBuf>,
+    /// The seat's data device, for the selection offer Ctrl+V reads (created before the first
+    /// commit, so the compositor's selection reaches the box with its keyboard focus).
+    pub(super) data_device: Option<DataDevice>,
+    /// A paste being read: its pipe is a source of the loop until it ends (`notes/paste.rs`).
+    pub(super) paste: Option<(LoopHandle<'static, App>, RegistrationToken)>,
+    box_layer: LayerSurface,
+    scrims: Vec<Scrim>,
+    /// The pad's own pool: dropped with it (a SlotPool never shrinks).
+    pool: SlotPool,
+    buffers: Vec<(Buffer, u32, u32)>,
+    /// Decided at open; changed only by a scale change or an imposed configure size.
+    layout: NotesLayout,
+    /// Logical size of the box (asked, or imposed by a configure).
+    size: (u32, u32),
+    /// The compositor's own last-imposed size, kept across scale changes.
+    imposed_size: Option<(u32, u32)>,
+    /// Some: the focused output, found by name; None: the compositor's choice.
+    output: Option<wl_output::WlOutput>,
+    output_name: Option<String>,
+    /// Logical size of the output the layout is computed for.
+    output_size: (u32, u32),
+    scale: i32,
+    configured: bool,
+    shown_logged: bool,
+    /// Rows last committed: an unchanged frame is not repainted.
+    last: Option<Boxed>,
+    /// A draw found both buffers held: drawn again after the release (`NotesApp::after_dispatch`).
+    waiting: bool,
+}
+
 /// The box's logical size: the layout's cells without its ring of one blank cell, plus the pixel
 /// frame's room around them (as the launcher's `layout_size`).
 pub(super) fn notes_layout_size(layout: &NotesLayout, advance_phys: f32, row_height: u32, scale: i32, frame: &Frame) -> (u32, u32) {
@@ -105,52 +151,6 @@ pub(super) fn notes_hit_cell(
 ) -> Option<(u16, u16)> {
     let cells = (layout.columns.saturating_sub(2), layout.rows.saturating_sub(2));
     cell_under_fitted(position.0, position.1, scale, advance, row_height, frame, cells, size).map(|(column, row)| (column + 1, row + 1))
-}
-
-/// Everything one open pad holds; dropped whole on close.
-pub(super) struct OpenNotes {
-    pub(super) model: Notes,
-    pub(super) requested_at: Instant,
-    /// The first unsaved edit: the save is due `SAVE_AFTER` later (`store::save_deadline`).
-    pub(super) dirty_since: Option<Instant>,
-    /// The file as last loaded or saved (`Fingerprint`), kept if a close cannot save.
-    pub(super) seen: Fingerprint,
-    /// The tabs, read at open: the list lives only while the pad does.
-    pub(super) tabs: Tabs,
-    /// The tab number the state file held at open: the close writes only a change.
-    pub(super) tab_read: Option<u8>,
-    /// launcher.toml's `copy`, read at open.
-    pub(super) copy: Vec<String>,
-    /// `$PATH`, read at open: the copy program is looked up there.
-    pub(super) path_dirs: Vec<PathBuf>,
-    /// The seat's data device, for the selection offer Ctrl+V reads (created before the first
-    /// commit, so the compositor's selection reaches the box with its keyboard focus).
-    pub(super) data_device: Option<DataDevice>,
-    /// A paste being read: its pipe is a source of the loop until it ends (`notes/paste.rs`).
-    pub(super) paste: Option<(LoopHandle<'static, App>, RegistrationToken)>,
-    box_layer: LayerSurface,
-    scrims: Vec<Scrim>,
-    /// The pad's own pool: dropped with it (a SlotPool never shrinks).
-    pool: SlotPool,
-    buffers: Vec<(Buffer, u32, u32)>,
-    /// Decided at open; changed only by a scale change or an imposed configure size.
-    layout: NotesLayout,
-    /// Logical size of the box (asked, or imposed by a configure).
-    size: (u32, u32),
-    /// The compositor's own last-imposed size, kept across scale changes.
-    imposed_size: Option<(u32, u32)>,
-    /// Some: the focused output, found by name; None: the compositor's choice.
-    output: Option<wl_output::WlOutput>,
-    output_name: Option<String>,
-    /// Logical size of the output the layout is computed for.
-    output_size: (u32, u32),
-    scale: i32,
-    configured: bool,
-    shown_logged: bool,
-    /// Rows last committed: an unchanged frame is not repainted.
-    last: Option<Boxed>,
-    /// A draw found both buffers held: drawn again after the release (`NotesApp::after_dispatch`).
-    waiting: bool,
 }
 
 impl Drop for OpenNotes {

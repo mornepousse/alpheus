@@ -22,17 +22,26 @@ use std::io::{ErrorKind, Read};
 /// encoding; read as UTF-8 they would turn accents into U+FFFD).
 pub(super) const MIMES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
 
-/// The first of `MIMES` the offer carries.
-pub(super) fn pick_mime<'a>(offered: impl IntoIterator<Item = &'a str>) -> Option<&'static str> {
-    let offered: Vec<&str> = offered.into_iter().collect();
-    MIMES.into_iter().find(|m| offered.contains(m))
-}
-
 /// What a paste has read so far: at most `CAP + 1` bytes (one past the cap tells "too much").
 #[derive(Debug, Default)]
 pub(super) struct PasteBuffer {
     bytes: Vec<u8>,
     over: bool,
+}
+
+/// What one read tells the loop to do next.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Step {
+    Continue,
+    /// The end of the data, or the cap: the text goes in.
+    Stop,
+    Failed(ErrorKind),
+}
+
+/// The first of `MIMES` the offer carries.
+pub(super) fn pick_mime<'a>(offered: impl IntoIterator<Item = &'a str>) -> Option<&'static str> {
+    let offered: Vec<&str> = offered.into_iter().collect();
+    MIMES.into_iter().find(|m| offered.contains(m))
 }
 
 impl PasteBuffer {
@@ -62,15 +71,6 @@ impl PasteBuffer {
 /// still sends.
 pub(super) fn done(buffer: &PasteBuffer) -> bool {
     buffer.over
-}
-
-/// What one read tells the loop to do next.
-#[derive(Debug, PartialEq, Eq)]
-pub(super) enum Step {
-    Continue,
-    /// The end of the data, or the cap: the text goes in.
-    Stop,
-    Failed(ErrorKind),
 }
 
 /// The pure part of one read wake-up: `chunk` is the buffer the read filled.
