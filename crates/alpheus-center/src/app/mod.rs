@@ -45,7 +45,7 @@ mod updates;
 #[cfg(test)]
 use crate::backends::{AudioStatus, BtStatus, NetStatus, PowerAction, Profiles, Volume};
 use crate::backends::{DndState, NodeRef, SessionCommands, UnitAction, brightness};
-use crate::config::Config;
+use crate::config::center::Config;
 #[cfg(test)]
 use crate::displays::Output;
 use crate::fuzzy;

@@ -24,7 +24,7 @@ fn top_pid(selector: &str, focused: bool, pid: u32) -> Toplevel {
 // The glue: `Center` over a `FakeExecutor` whose children the test ends.
 
 use alpheus_common::center_control::{self, busy::Busy, server::Server, show::Show};
-use alpheus_common::config::terminals::TermColors;
+use alpheus_common::config::terminals::window::TermColors;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::launcher_ipc::Reply;
 use alpheus_common::scope::Spawner;

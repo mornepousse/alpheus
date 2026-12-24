@@ -1,6 +1,6 @@
 //! `DiagRead`, one read the Diag tab asks for.
 
-use crate::config::Check;
+use crate::config::center::check::Check;
 use crate::diagnostics::query::JournalQuery;
 
 /// A read of the Diag tab that is not one of the repeated domains.

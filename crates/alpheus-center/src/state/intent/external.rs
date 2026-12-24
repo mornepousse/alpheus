@@ -42,7 +42,7 @@ impl External {
     }
 
     /// The command that opens the tool: `[commands]` in config.toml, or its default.
-    pub fn argv(self, c: &alpheus_common::config::CommandsConfig) -> Vec<String> {
+    pub fn argv(self, c: &alpheus_common::config::center::commands::CommandsConfig) -> Vec<String> {
         match self {
             External::Mixer => c.mixer.clone(),
             External::Network => c.network.clone(),

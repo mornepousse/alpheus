@@ -23,7 +23,7 @@
 
 use super::{App, TOAST_TTL};
 use crate::backends::{BResult, BackendError, CheckResult, PokeAnswer, UnitAction};
-use crate::config::Check;
+use crate::config::center::check::Check;
 use crate::diagnostics::crashes::Crash;
 use crate::diagnostics::names::valid_unit;
 use crate::diagnostics::query::{JournalQuery, Preset, Scope};

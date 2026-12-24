@@ -67,7 +67,7 @@ impl PowerProfiles {
     /// A toggle's state, by `toggle_state`'s forms; not configured is `NotConfigured` naming it.
     fn state_of(&self, toggle: &Option<KeepAwake>, name: &str) -> BResult<Option<bool>> {
         let t = toggle.as_ref().ok_or_else(|| not_configured(name))?;
-        Ok(crate::toggle_state::read(&t.state, &self.proc_root, &*self.env))
+        Ok(crate::config::toggle_state::read(&t.state, &self.proc_root, &*self.env))
     }
 
     /// Runs a toggle's configured argv as given.

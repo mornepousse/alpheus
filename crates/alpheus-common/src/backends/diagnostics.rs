@@ -10,7 +10,7 @@
 //! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (the workspace command's contract).
 
 use super::{BResult, BackendError, exec_error, unparsable};
-use crate::config::Check;
+use crate::config::center::check::Check;
 use crate::diagnostics::analyze::{self, Blame};
 use crate::diagnostics::crashes::{self, Crash};
 use crate::diagnostics::env;

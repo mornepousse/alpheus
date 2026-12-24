@@ -5,7 +5,7 @@
 use super::*;
 use crate::app::testing::ready_app;
 use crate::backends::{Backends, DaemonPoke};
-use crate::config::Config;
+use crate::config::center::Config;
 use crate::diagnostics::query::{Preset, Scope};
 use crate::exec::fake::FakeExecutor;
 use crate::input::keymap::Keymap;

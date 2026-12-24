@@ -20,7 +20,7 @@
 use super::App;
 use super::diagnostics::DiagItem;
 use crate::backends::{Backends, Displays, SessionCommands};
-use crate::config::Config;
+use crate::config::center::Config;
 use crate::diagnostics::query::Preset;
 use crate::displays::profiles;
 use crate::exec::SystemExecutor;

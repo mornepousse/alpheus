@@ -7,7 +7,7 @@ use crate::wayland::App;
 use alpheus_bar::input::actions::{self, Action};
 use alpheus_bar::state::feed::Feed;
 use alpheus_common::center_control;
-use alpheus_common::config::terminals::TermColors;
+use alpheus_common::config::terminals::window::TermColors;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use alpheus_common::scope::spawner;

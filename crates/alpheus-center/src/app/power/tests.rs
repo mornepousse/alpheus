@@ -109,7 +109,8 @@ mod rows {
     use crate::backends::{PowerAction, SessionCommands};
     use crate::state::overlay::Overlay;
     use crate::state::overlay::confirm::Confirm;
-    use alpheus_common::power_menu::{PowerConfig, PowerEntryConfig};
+    use alpheus_common::config::power_menu::PowerConfig;
+    use alpheus_common::config::power_menu::entry::PowerEntryConfig;
 
     fn entry(name: &str, run: &[&str], confirm: bool) -> PowerEntryConfig {
         PowerEntryConfig { name: name.into(), icon: None, run: run.iter().map(|s| s.to_string()).collect(), confirm, countdown: None }

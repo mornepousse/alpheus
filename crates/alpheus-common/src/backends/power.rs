@@ -12,11 +12,11 @@
 //! control center's session actions use bar.toml's `[quick]` commands").
 
 use super::{BResult, BackendError, exec_error};
+use crate::config::power_menu::{PowerConfig, check_power};
+use crate::config::toggle_state::state_form;
 use crate::exec::Executor;
 use crate::local_time::wall_clock::parse_clock;
-use crate::power_menu::{PowerConfig, check_power};
 use crate::scope;
-use crate::toggle_state::state_form;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -409,7 +409,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("systemd")).unwrap();
         let scope = format!("{} ", scope::SYSTEMD_RUN.join(" "));
         let mut c = SessionCommands { lock: argv(&["alpheus-lock"]), ..SessionCommands::default() };
-        c.power.entry = vec![crate::power_menu::PowerEntryConfig {
+        c.power.entry = vec![crate::config::power_menu::entry::PowerEntryConfig {
             name: "Wipe".into(),
             icon: None,
             run: argv(&["my-wipe", "--now"]),

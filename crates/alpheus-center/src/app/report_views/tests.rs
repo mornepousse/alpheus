@@ -4,7 +4,7 @@
 use super::*;
 use crate::app::diagnostics::DiagItem;
 use crate::backends::BackendError;
-use crate::config::Config;
+use crate::config::center::Config;
 use crate::diagnostics::query::{Preset, Scope};
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;

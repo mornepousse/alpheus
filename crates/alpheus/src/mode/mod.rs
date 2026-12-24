@@ -10,7 +10,8 @@
 
 use alpheus_center::app::run::{Options, parse_options};
 use alpheus_center::state::tab::Tab;
-use alpheus_common::config::terminals::{Terminals, window_argv};
+use alpheus_common::config::terminals::Terminals;
+use alpheus_common::config::terminals::window::window_argv;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, Reply};
 use std::io;
 

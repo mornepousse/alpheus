@@ -239,7 +239,7 @@ pub(crate) fn toggle_state(quick: &QuickConfig, t: Toggle) -> Option<bool> {
     if c.toggle.is_empty() {
         return None;
     }
-    alpheus_common::toggle_state::read(&c.state, Path::new("/proc"), &|k| std::env::var_os(k))
+    alpheus_common::config::toggle_state::read(&c.state, Path::new("/proc"), &|k| std::env::var_os(k))
 }
 
 /// Airplane mode as the radios' switches say, read now (at open, and TOGGLE_REREAD after a radio

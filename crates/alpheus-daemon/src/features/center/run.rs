@@ -8,7 +8,7 @@ use super::{GRACE, Seen, Step, managed_argv, press};
 use alpheus_bar::launch::run::focus_argv;
 use alpheus_base::log::write as log;
 use alpheus_common::center_control::{self, show::Show};
-use alpheus_common::config::terminals::{TermColors, window_argv};
+use alpheus_common::config::terminals::window::{TermColors, window_argv};
 use alpheus_common::exec::{Executor, Watched};
 use alpheus_common::launcher_ipc::{CenterAsk, Reply};
 use alpheus_common::scope::{Spawner, wrap};

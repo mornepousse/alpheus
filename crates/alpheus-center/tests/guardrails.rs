@@ -31,7 +31,7 @@ const ALLOWED: [&str; 11] = [
 /// The bug report's clipboard program, read from the config's default rather than spelled here: the
 /// daemon's guardrail keeps its name out of every test file, so that no test can start it by hand.
 fn copy_program() -> String {
-    alpheus_center::config::DiagnosticsConfig::default().copy.remove(0)
+    alpheus_center::config::center::diagnostics::DiagnosticsConfig::default().copy.remove(0)
 }
 
 /// The only `systemctl` lines the TUI's executor may run: the two power actions, the
@@ -480,7 +480,7 @@ fn only_the_real_worker_builds_the_system_backends() {
 #[test]
 fn the_control_center_starts_the_known_tools_only() {
     use alpheus_center::app::App;
-    use alpheus_center::config::Config;
+    use alpheus_center::config::center::Config;
     use alpheus_center::input::keymap::Keymap;
     use alpheus_center::look::theme::Theme;
     use alpheus_center::state::intent::external::External;

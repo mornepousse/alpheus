@@ -61,7 +61,7 @@ fn the_section_says_what_it_shows_and_hides_with_the_battery() {
 }
 
 fn with_rows() -> crate::app::App {
-    use alpheus_common::power_menu::PowerEntryConfig;
+    use alpheus_common::config::power_menu::entry::PowerEntryConfig;
     let row =
         |name: &str, confirm| PowerEntryConfig { name: name.into(), icon: None, run: vec!["example-run".into()], confirm, countdown: None };
     let mut a = ready_app();
