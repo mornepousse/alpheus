@@ -35,12 +35,16 @@ pub mod tabs;
 use crate::backends::bluetooth::status::BtStatus;
 use crate::backends::brightness;
 use crate::backends::diagnostics::unit_action::UnitAction;
+#[cfg(test)]
 use crate::backends::energy::profiles::Profiles;
+#[cfg(test)]
 use crate::backends::network::status::NetStatus;
 use crate::backends::notifications::dnd_state::DndState;
 use crate::backends::power::session_commands::SessionCommands;
 use crate::backends::sound::node_ref::NodeRef;
+#[cfg(test)]
 use crate::backends::sound::status::AudioStatus;
+#[cfg(test)]
 use crate::backends::sound::volume::Volume;
 use crate::config::center::Config;
 #[cfg(test)]

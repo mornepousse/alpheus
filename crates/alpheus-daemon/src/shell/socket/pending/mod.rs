@@ -2,7 +2,9 @@
 
 use super::limits::REPLY_TIMEOUT;
 use alpheus_base::log::write as log;
-use alpheus_common::launcher_ipc::{Reply, encode_reply, zero};
+use alpheus_common::launcher_ipc::encode::encode_reply;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::scrub::zero;
 use std::io::{self, Write};
 use std::net::Shutdown;
 use std::os::fd::{AsFd, AsRawFd, BorrowedFd};

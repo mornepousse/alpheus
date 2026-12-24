@@ -28,6 +28,7 @@ pub use crate::paint::rect::Rect;
 use crate::widgets::boxed::{Boxed, Edge, Graph, Shape, ShapeKind};
 #[cfg(test)]
 use alpheus_common::theme::rgb::Rgb;
+#[cfg(test)]
 use alpheus_common::theme::roles::Roles;
 #[cfg(test)]
 use alpheus_common::theme::settings::style::BarStyle;

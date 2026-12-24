@@ -178,8 +178,7 @@ mod tests {
 
     use super::*;
     use alpheus_bar::launch::session::Session;
-    use alpheus_common::exec::error::ExecError;
-    use alpheus_common::exec::fake::FakeExecutor;
+    use alpheus_common::exec::{error::ExecError, fake::FakeExecutor};
     use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::PowerEntryConfig, panels::quick_config::QuickConfig};
     use alpheus_popups::power::{countdown::countdown_log, refusals::power_refusal};
 

@@ -6,8 +6,10 @@ use crate::features::displays::app::{
     verb, verb_guarded,
 };
 use crate::shell::socket::pending::Pending;
-use alpheus_common::displays::wire::{Snapshot, Status};
-use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_common::displays::wire::Snapshot;
+use alpheus_common::displays::wire::status::Status;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::temp_path::TempPath;
 use alpheus_displays::control::action::Action;
 use alpheus_displays::control::controller::Controller;

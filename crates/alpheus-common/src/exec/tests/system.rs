@@ -1,6 +1,6 @@
 //! The real executor on `sh` and `sleep`: what it starts, bounds, kills, captures and watches.
 
-use crate::exec::capture::{Cutter, cut_at, ended, readable};
+use crate::exec::capture::{self, Cutter, cut_at, ended, readable};
 use crate::exec::captured::Captured;
 use crate::exec::captured::end::CaptureEnd;
 use crate::exec::captured::limits::CaptureLimits;

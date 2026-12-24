@@ -44,13 +44,8 @@ use alpheus_bar::launch::run::{RunContext, SYSTEMD_RUN, Spawner};
 use alpheus_bar::launch::{confirm, session};
 use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_common::backends::sound::volume::Volume;
-use alpheus_common::exec::captured::Captured;
-use alpheus_common::exec::captured::limits::CaptureLimits;
-use alpheus_common::exec::error::ExecError;
-use alpheus_common::exec::executor::Executor;
-use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::output::Output;
-use alpheus_common::exec::stream::Stream;
+use alpheus_common::exec::{captured::Captured, captured::limits::CaptureLimits, error::ExecError, executor::Executor};
+use alpheus_common::exec::{fake::FakeExecutor, output::Output, stream::Stream};
 use alpheus_compositor::sessions::{hypr::Request, mango, niri::REQUEST, sway};
 use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel, window::Window, workspace::Workspace};
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
@@ -1028,17 +1023,11 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 /// the launcher's guard, and never reach `decide` in practice.
 #[test]
 fn adding_a_request_variant_must_update_this_exhaustive_match() {
-    use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
-    use alpheus_common::launcher_ipc::request::Request;
-    use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
-    use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
-    use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
-    use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
-    use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
-    use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
-    use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
-    use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
-    use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
+    use alpheus_common::launcher_ipc::verbs::{
+        capture::CaptureVerb, center::CenterAsk, dnd::DndVerb, dnd_end::DndEnd, osd::OsdVerb, quick::QuickVerb, shield::ShieldVerb,
+        timer::TimerVerb, wallpaper::WallpaperVerb,
+    };
+    use alpheus_common::launcher_ipc::{dmenu_flags::DmenuFlags, request::Request};
     fn verb(r: &Request) -> &'static str {
         match r {
             Request::Toggle => "toggle",
