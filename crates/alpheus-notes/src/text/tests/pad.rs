@@ -1,13 +1,11 @@
 //! The text buffer's tests.
-use super::*;
+
+use crate::text::fit::Fit;
+use crate::text::pad::{CAP, Pad};
+use alpheus_bar::layout::grid::char_width;
 
 fn pad(s: &str) -> Pad {
     Pad::new(s.to_string())
-}
-
-#[test]
-fn clean_normalises_newlines_tabs_and_controls() {
-    assert_eq!(clean("a\r\nb\rc\td\u{7}e\u{1b}"), "a\nb\nc    de");
 }
 
 #[test]

@@ -3,9 +3,11 @@
 //! Never: log (the note is private), panic, or overwrite a file that is not ours or too big.
 //! See: docs/features/notes.md
 
-use super::model::Refusal;
-use super::tabs::{CLOSED, CURRENT, MAX_TABS, START_BYTES, file_of};
-use super::text::{CAP, clean};
+use crate::edit::refusal::Refusal;
+use crate::tabs::files::{CLOSED, CURRENT, MAX_TABS, file_of};
+use crate::tabs::name::START_BYTES;
+use crate::text::clean::clean;
+use crate::text::pad::CAP;
 use alpheus_base::state_file::{PrivateRead, read_private, remove_private, rename_over_private, rename_private, write_private};
 use std::io;
 use std::path::Path;
@@ -158,6 +160,3 @@ pub fn write_current(state_dir: &Path, number: u8) -> io::Result<()> {
 pub fn save_deadline(open: bool, dirty_since: Option<Instant>) -> Option<Instant> {
     if open { dirty_since.map(|t| t + SAVE_AFTER) } else { None }
 }
-
-#[cfg(test)]
-mod tests;

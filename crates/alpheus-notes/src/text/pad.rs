@@ -3,42 +3,13 @@
 //! Never: panic, or slice a string by range (only `str::get`).
 //! See: docs/features/notes.md
 
+use crate::text::clean::clean;
+use crate::text::fit::Fit;
 use alpheus_bar::layout::grid::char_width;
 use std::ops::Range;
 
 /// Most bytes a pad holds.
 pub const CAP: usize = 65_536;
-/// What Tab inserts.
-pub const TAB: &str = "    ";
-
-/// `s` as the pad keeps it: `\r\n` and `\r` become `\n`, a tab four spaces, every other
-/// control is dropped.
-pub fn clean(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\r' => {
-                if chars.peek() == Some(&'\n') {
-                    chars.next();
-                }
-                out.push('\n');
-            }
-            '\n' => out.push('\n'),
-            '\t' => out.push_str(TAB),
-            c if c.is_control() => {}
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-/// Whether an insertion went in whole or was cut to the cap.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Fit {
-    Whole,
-    Cut,
-}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Pad {
@@ -305,6 +276,3 @@ impl Pad {
         self.text.get(at..).and_then(|s| s.find('\n')).map_or(self.text.len(), |i| at + i)
     }
 }
-
-#[cfg(test)]
-mod tests;

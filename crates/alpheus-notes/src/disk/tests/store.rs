@@ -1,13 +1,21 @@
 //! The notes file's tests: reads, refusals and atomic writes.
-use super::*;
-use crate::pad::keys::NoteKey;
-use crate::pad::model::Notes;
-use crate::pad::tabs::{CLOSED, CURRENT, FIRST as FILE};
-use crate::pad::text::CAP;
+
+use crate::disk::store::{
+    Loaded, SAVE_AFTER, first_bytes, list, load, read_current, renumber, reopen, save, save_deadline, set_aside, write_current,
+};
+use crate::edit::keys::NoteKey;
+use crate::edit::notes::Notes;
+use crate::edit::refusal::Refusal;
+use crate::tabs::files::FIRST as FILE;
+use crate::tabs::files::{CLOSED, CURRENT};
+use crate::text::pad::CAP;
+use alpheus_base::state_file::write_private;
 use alpheus_common::temp_path::TempPath;
 use std::io;
 use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use std::path::PathBuf;
+use std::time::Instant;
 
 fn mode(p: &Path) -> u32 {
     std::fs::metadata(p).unwrap().permissions().mode() & 0o777

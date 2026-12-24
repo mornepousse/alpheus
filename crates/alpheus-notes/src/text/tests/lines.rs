@@ -1,5 +1,6 @@
 //! The soft wrap's tests.
-use super::*;
+
+use crate::text::lines::{lines, locate, offset_at};
 
 fn rows(text: &str, width: u16) -> Vec<&str> {
     lines(text, width).iter().map(|l| text.get(l.start..l.end).unwrap_or("?")).collect()
@@ -51,6 +52,6 @@ fn locate_and_offset_round_trip() {
 
 #[test]
 fn a_64_kib_line_wraps_without_panicking() {
-    let text = "a".repeat(crate::pad::text::CAP);
-    assert_eq!(lines(&text, 55).len(), crate::pad::text::CAP.div_ceil(55));
+    let text = "a".repeat(crate::text::pad::CAP);
+    assert_eq!(lines(&text, 55).len(), crate::text::pad::CAP.div_ceil(55));
 }

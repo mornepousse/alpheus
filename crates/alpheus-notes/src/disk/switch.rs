@@ -3,11 +3,16 @@
 //! Never: log a name or a text, keep a second unsaved text, or rename a file the user did not ask to move.
 //! See: docs/features/notes.md
 
-use super::keep::{Fingerprint, Kept, after_save, opening_model, wants_save};
-use super::model::Notes;
-use super::store;
-use super::tabs::{MAX_TABS, NINE_TABS, NO_CLOSED, NOT_KEPT, NOT_REOPENED, READ_ONLY_NAME, SWITCH_NOT_SAVED, TabMove, Tabs};
-use super::tabs::{file_of, name_of};
+use crate::disk::fingerprint::Fingerprint;
+use crate::disk::keep::{Kept, after_save, opening_model, wants_save};
+use crate::disk::moved::Moved;
+use crate::disk::store;
+use crate::edit::notes::Notes;
+use crate::tabs::files::{MAX_TABS, file_of};
+use crate::tabs::list::Tabs;
+use crate::tabs::messages::{NINE_TABS, NO_CLOSED, NOT_KEPT, NOT_REOPENED, SWITCH_NOT_SAVED};
+use crate::tabs::name::{READ_ONLY_NAME, name_of};
+use crate::tabs::tab_move::TabMove;
 use alpheus_base::log::write as log;
 use std::path::Path;
 
@@ -18,13 +23,6 @@ pub struct Opened {
     pub tabs: Tabs,
     /// The file number the state file held: `remember` writes only a change.
     pub tab_read: Option<u8>,
-}
-
-/// Whether a tab move changed the tab showing (the caller then resets what belongs to the old one).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Moved {
-    Stayed,
-    Entered,
 }
 
 /// The tab list read from `dir`, and the tab to show: the kept tab if a close could not save it, else the
@@ -198,6 +196,3 @@ pub fn remember(tabs: &Tabs, tab_read: Option<u8>, dir: &Path) {
         log(&format!("notes: last tab not remembered ({:?})", e.kind()));
     }
 }
-
-#[cfg(test)]
-mod tests;

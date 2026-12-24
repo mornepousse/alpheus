@@ -4,8 +4,9 @@
 //! Never: write a file, or log the text.
 //! See: docs/features/notes.md
 
-use crate::pad::model::Notes;
-use crate::pad::store::Loaded;
+use crate::disk::fingerprint::Fingerprint;
+use crate::disk::store::Loaded;
+use crate::edit::notes::Notes;
 use alpheus_base::log::write as log;
 
 /// The help row's words when the kept text is not opened: fixed, never the text.
@@ -18,22 +19,6 @@ pub struct Kept {
     pub seen: Fingerprint,
     /// The file number of the tab it belongs to.
     pub number: u8,
-}
-
-/// A tab's file as the pad last saw it: device, inode, mtime (s, ns) and size, or absent. A
-/// symlink is not followed (the file is refused then, and never written).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Fingerprint(pub Option<(u64, u64, i64, i64, u64)>);
-
-impl Fingerprint {
-    pub fn of(state_dir: &std::path::Path, file: &str) -> Fingerprint {
-        use std::os::unix::fs::MetadataExt;
-        match std::fs::symlink_metadata(state_dir.join(file)) {
-            Ok(m) => Fingerprint(Some((m.dev(), m.ino(), m.mtime(), m.mtime_nsec(), m.size()))),
-            // Absent, or unreadable: a file that later appears, or is readable, differs.
-            Err(_) => Fingerprint(None),
-        }
-    }
 }
 
 /// Whether the pad has something to write: edited, and not read only (a refused file is never

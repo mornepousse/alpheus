@@ -91,6 +91,3 @@ pub fn offset_at(text: &str, lines: &[Line], row: usize, column: u16) -> usize {
         _ => l.end,
     }
 }
-
-#[cfg(test)]
-mod tests;

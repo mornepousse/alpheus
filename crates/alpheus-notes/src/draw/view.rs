@@ -3,10 +3,15 @@
 //! Never: panic or log.
 //! See: docs/features/notes.md
 
-use crate::pad::lines::{lines, locate};
-use crate::pad::marks::{Mark, line_around, mark_of};
-use crate::pad::model::{Notes, Refusal};
-use crate::pad::tabs::{self, READ_ONLY_NAME, Row, Tabs, name_of};
+use crate::draw::look::Look;
+use crate::draw::row::{self, Row};
+use crate::draw::span;
+use crate::edit::notes::Notes;
+use crate::edit::refusal::Refusal;
+use crate::tabs::list::Tabs;
+use crate::tabs::name::{READ_ONLY_NAME, name_of};
+use crate::text::lines::{lines, locate};
+use crate::text::marks::{Mark, line_around, mark_of};
 use alpheus_bar::layout::grid::{Grid, Hue, Style, truncate};
 use alpheus_bar::widgets::boxed::{self, Boxed};
 
@@ -18,10 +23,16 @@ pub const MIN_TEXT_ROWS: u16 = 3;
 pub const TITLE_ROW: u16 = 1;
 
 const HINT: &str = "Type here. Esc closes; the text is kept.";
-const HELP: &str = "esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick";
+pub(super) const HELP: &str = "esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick";
 /// From two tabs: the tab keys (Ctrl+Tab is in the docs; Alt+digit does the same).
-const HELP_TABS: &str = "esc close · ctrl+t new · ctrl+w close tab · alt+1-9 tab";
-const HELP_READ_ONLY: &str = "esc close · ctrl+c copy";
+pub(super) const HELP_TABS: &str = "esc close · ctrl+t new · ctrl+w close tab · alt+1-9 tab";
+pub(super) const HELP_READ_ONLY: &str = "esc close · ctrl+c copy";
+
+/// The text rows' first column.
+pub(super) const TEXT_LEFT: u16 = 2;
+
+/// The longest status word (`not saved`, `read only`): the tab row never reaches into it.
+const STATUS_CELLS: u16 = 9;
 
 /// Rows: ring, title, separator, `text_rows` text rows, separator, help, ring.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,12 +56,6 @@ pub fn layout(output_columns: u16, output_rows: u16) -> NotesLayout {
 pub fn wrap_width(b: &NotesLayout) -> u16 {
     b.text_columns.saturating_sub(1).max(1)
 }
-
-/// The text rows' first column.
-const TEXT_LEFT: u16 = 2;
-
-/// The longest status word (`not saved`, `read only`): the tab row never reaches into it.
-const STATUS_CELLS: u16 = 9;
 
 /// The cells the tab row may use: from the text's first column to the status word, a blank apart.
 pub fn tab_room(b: &NotesLayout) -> u16 {
@@ -76,7 +81,7 @@ fn title_row(g: &mut Grid, n: &Notes, b: &NotesLayout, tabs: &Tabs) {
     } else {
         Style::MUTED
     };
-    match tabs::fit(tabs, &current_name(n), tab_room(b)) {
+    match row::fit(tabs, &current_name(n), tab_room(b)) {
         Row::Title => {
             g.write(TEXT_LEFT, end, "Notes", Style::BOLD_ACCENT);
         }
@@ -86,9 +91,9 @@ fn title_row(g: &mut Grid, n: &Notes, b: &NotesLayout, tabs: &Tabs) {
         Row::Tabs(spans) => {
             for s in &spans {
                 let style = match s.look {
-                    tabs::Look::Current => Style::BOLD_ACCENT,
-                    tabs::Look::Other => Style::MUTED,
-                    tabs::Look::Warn => Style::WARN,
+                    Look::Current => Style::BOLD_ACCENT,
+                    Look::Other => Style::MUTED,
+                    Look::Warn => Style::WARN,
                 };
                 g.write(TEXT_LEFT + s.column, end, &s.text, style);
             }
@@ -217,11 +222,8 @@ pub fn hit(b: &NotesLayout, column: u16, row: u16) -> Option<(usize, u16)> {
 /// The tab under `column` of the title row (ring coordinates, as `hit`; the caller checks the row).
 pub fn tab_hit(n: &Notes, b: &NotesLayout, tabs: &Tabs, column: u16) -> Option<usize> {
     let column = column.checked_sub(TEXT_LEFT)?;
-    match tabs::fit(tabs, &current_name(n), tab_room(b)) {
-        Row::Tabs(spans) => tabs::tab_at(&spans, column),
+    match row::fit(tabs, &current_name(n), tab_room(b)) {
+        Row::Tabs(spans) => span::tab_at(&spans, column),
         Row::Title | Row::Narrow(_) => None,
     }
 }
-
-#[cfg(test)]
-mod tests;

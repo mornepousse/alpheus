@@ -1,10 +1,19 @@
 //! The tab glue's tests: opening, switching, new, reopen and remembering, on a temporary directory.
-use super::*;
-use crate::pad::keys::NoteKey;
-use crate::pad::tabs::{CLOSED, CURRENT, FIRST};
+
+use crate::disk::fingerprint::Fingerprint;
+use crate::disk::keep::Kept;
+use crate::disk::moved::Moved;
+use crate::disk::switch::{Opened, open_tabs, remember, tab_move};
+use crate::edit::keys::NoteKey;
+use crate::tabs::files::{CLOSED, CURRENT, FIRST, file_of};
+use crate::tabs::list::Tabs;
+use crate::tabs::messages::{NINE_TABS, NO_CLOSED, NOT_KEPT, SWITCH_NOT_SAVED};
+use crate::tabs::name::READ_ONLY_NAME;
+use crate::tabs::tab_move::TabMove;
 use alpheus_base::state_file::write_private;
 use alpheus_common::temp_path::TempPath;
 use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use std::path::PathBuf;
 
 /// A state directory (0700) holding `files`.

@@ -3,60 +3,25 @@
 //! Never: do I/O, panic or log; the glue tells it what happened.
 //! See: docs/features/notes.md
 
-use crate::pad::keys::{Motion, NoteKey};
-use crate::pad::lines::{lines, locate, offset_at};
-use crate::pad::marks::{box_of, line_around, new_box};
-use crate::pad::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE, TabMove};
-use crate::pad::text::{Fit, Pad, TAB};
-use alpheus_common::exec::MAX_INPUT;
+use crate::edit::keys::NoteKey;
+use crate::edit::motion::Motion;
+use crate::edit::notes_outcome::NotesOutcome;
+use crate::edit::refusal::Refusal;
+use crate::tabs::messages::{CONFIRM_CLOSE, READ_ONLY_CLOSE};
+use crate::tabs::tab_move::TabMove;
+use crate::text::box_at::new_box;
+use crate::text::clean::TAB;
+use crate::text::fit::Fit;
+use crate::text::lines::{lines, locate};
+use crate::text::pad::Pad;
 use std::ops::Range;
 
-/// Why a notes file is shown read only and never written: a file alpheus cannot take over safely is
-/// never truncated by the pad's first save.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refusal {
-    TooLarge,
-    NotUtf8,
-    NotOurs,
-    Unreadable,
-    /// Text `clean` would change (CRLF, a tab, a control: edited outside the pad): shown cleaned,
-    /// never silently rewritten.
-    NotClean,
-}
+mod boxes;
+mod clipboard;
+mod moves;
 
-impl Refusal {
-    pub fn word(self) -> &'static str {
-        match self {
-            Refusal::TooLarge => "is too large",
-            Refusal::NotUtf8 => "is not UTF-8",
-            Refusal::NotOurs => "is not ours",
-            Refusal::Unreadable => "could not be read",
-            Refusal::NotClean => "has tabs or control characters",
-        }
-    }
-
-    /// The help row's message for a refused file.
-    fn message(self, file: &str) -> String {
-        format!("read only: {file} {}", self.word())
-    }
-}
-
-/// What the glue does after a key.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum NotesOutcome {
-    Nothing,
-    Redraw,
-    Close,
-    /// Run the copy command on `text`; `cut`: remove the selection once it started.
-    Copy {
-        text: String,
-        cut: bool,
-    },
-    /// Read the clipboard and hand the text back through `paste`.
-    Paste,
-    /// A tab key: the glue moves, opens or closes a tab.
-    Tabs(TabMove),
-}
+#[cfg(test)]
+mod tests;
 
 /// Wrap width and rows before the first `set_area` (the default box: 60 columns, 14 text rows).
 const DEFAULT_WIDTH: u16 = 55;
@@ -84,7 +49,7 @@ impl Notes {
     /// the pad and of its glue, which is another crate's, open through this (the `testing` feature).
     #[cfg(any(test, feature = "testing"))]
     pub fn new(text: String, read_only: Option<Refusal>) -> Notes {
-        Notes::new_for(text, read_only, crate::pad::tabs::FIRST)
+        Notes::new_for(text, read_only, crate::tabs::files::FIRST)
     }
 
     /// A pad on `text`, the caret at its end and scrolled to it; a refused `file` says why on the help
@@ -186,26 +151,6 @@ impl Notes {
         self.message = Some("the pad is full (64 KiB)".to_string());
     }
 
-    /// Flips the box of the line holding `at` (`X` unticks), or opens one after the indent; the
-    /// caret and the selection keep their place in the text.
-    fn toggle_line(&mut self, at: usize) -> NotesOutcome {
-        let range = line_around(self.pad.text(), at);
-        let line = self.pad.text().get(range.clone()).unwrap_or("");
-        let done = match box_of(line) {
-            Some(b) => self.pad.retype(range.start + b.start + 1, if b.ticked { ' ' } else { 'x' }),
-            None => {
-                let indent = line.len() - line.trim_start_matches(' ').len();
-                self.pad.insert_keeping(range.start + indent, &new_box())
-            }
-        };
-        if done {
-            self.dirty = true;
-        } else {
-            self.show_full();
-        }
-        NotesOutcome::Redraw
-    }
-
     /// A whole-or-nothing replacement as an edit: refused, the full-pad message says so.
     fn splice_whole(&mut self, range: Range<usize>, with: &str) -> NotesOutcome {
         if self.pad.replace_whole(range, with) {
@@ -215,31 +160,6 @@ impl Notes {
         }
         self.follow_caret();
         NotesOutcome::Redraw
-    }
-
-    /// No selection, and only spaces then `[]` stand between the line's start and the caret.
-    fn brackets_before_caret(&self) -> bool {
-        let at = self.pad.caret();
-        let start = line_around(self.pad.text(), at).start;
-        self.pad.selection().is_none()
-            && self.pad.text().get(start..at).is_some_and(|head| head.trim_start_matches(' ').chars().eq(['[', ']']))
-    }
-
-    /// Enter: on a boxed line (caret after the box) an empty box ends the list, else the next line
-    /// opens a box with the same indent; anywhere else a plain newline.
-    fn enter(&mut self) -> NotesOutcome {
-        let caret = self.pad.caret();
-        let line = line_around(self.pad.text(), caret);
-        let boxed = self.pad.text().get(line.clone()).and_then(box_of);
-        let Some(b) = boxed.filter(|b| self.pad.selection().is_none() && caret >= line.start + b.start + 4) else {
-            return self.insert("\n");
-        };
-        let at = line.start + b.start;
-        if line.end == at + 4 && caret == line.end {
-            return self.splice_whole(at..line.end, "");
-        }
-        let next = format!("\n{}{}", " ".repeat(b.start), new_box());
-        self.splice_whole(caret..caret, &next)
     }
 
     fn insert(&mut self, s: &str) -> NotesOutcome {
@@ -328,114 +248,4 @@ impl Notes {
             NotesOutcome::Nothing
         }
     }
-
-    fn copy(&mut self, cut: bool) -> NotesOutcome {
-        let Some(text) = self.pad.selected() else { return NotesOutcome::Nothing };
-        if text.len() > MAX_INPUT {
-            self.message = Some("selection too large to copy (4 KiB at most)".to_string());
-            return NotesOutcome::Redraw;
-        }
-        NotesOutcome::Copy { text: text.to_string(), cut: cut && self.read_only.is_none() }
-    }
-
-    fn motion(&mut self, to: Motion, extend: bool) {
-        let p = &self.pad;
-        let at = match to {
-            Motion::Left => p.left_of(p.caret()),
-            Motion::Right => p.right_of(p.caret()),
-            Motion::WordLeft => p.word_left_of(p.caret()),
-            Motion::WordRight => p.word_right_of(p.caret()),
-            Motion::Home => p.line_start_of(p.caret()),
-            Motion::End => p.line_end_of(p.caret()),
-            Motion::DocStart => 0,
-            Motion::DocEnd => p.text().len(),
-            Motion::Up => return self.vertical(false, 1, extend),
-            Motion::Down => return self.vertical(true, 1, extend),
-            Motion::PageUp => return self.vertical(false, self.rows.saturating_sub(1).max(1), extend),
-            Motion::PageDown => return self.vertical(true, self.rows.saturating_sub(1).max(1), extend),
-        };
-        self.pad.set_caret(at, extend);
-    }
-
-    /// Moves `step` rows keeping the goal column; the first and last rows do not move.
-    fn vertical(&mut self, down: bool, step: usize, extend: bool) {
-        let ls = lines(self.pad.text(), self.width);
-        let (row, col) = locate(self.pad.text(), &ls, self.pad.caret());
-        let goal = *self.goal.get_or_insert(col);
-        let last = ls.len().saturating_sub(1);
-        let target = if down { (row + step).min(last) } else { row.saturating_sub(step) };
-        if target != row {
-            let at = offset_at(self.pad.text(), &ls, target, goal);
-            self.pad.set_caret(at, extend);
-        }
-    }
-
-    /// The clipboard's text, as typed: cleaned, cut to the cap.
-    pub fn paste(&mut self, text: &str) -> NotesOutcome {
-        self.message = None;
-        if self.read_only.is_some() {
-            return self.refuse();
-        }
-        self.goal = None;
-        self.insert(text)
-    }
-
-    /// The copy command's result: a cut removes the selection once it started.
-    pub fn after_copy(&mut self, cut: bool, result: Result<(), String>) -> NotesOutcome {
-        match result {
-            Ok(()) => {
-                if cut && self.read_only.is_none() && self.pad.take_selection().is_some() {
-                    self.dirty = true;
-                    self.follow_caret();
-                    return NotesOutcome::Redraw;
-                }
-                NotesOutcome::Nothing
-            }
-            Err(m) => {
-                self.message = Some(m);
-                NotesOutcome::Redraw
-            }
-        }
-    }
-
-    /// The start of the line whose box cells hold `column` on wrapped row `row` (only a line's first row has them).
-    fn box_hit(&self, ls: &[crate::pad::lines::Line], row: usize, column: u16) -> Option<usize> {
-        let start = ls.get(row)?.start;
-        let range = line_around(self.pad.text(), start);
-        if range.start != start {
-            return None;
-        }
-        let b = box_of(self.pad.text().get(range)?)?;
-        let first = u16::try_from(b.start).ok()?;
-        (first..first.saturating_add(3)).contains(&column).then_some(start)
-    }
-
-    /// A left press on visible text row `row`, cell `column`.
-    pub fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
-        self.cancel_confirm();
-        let ls = lines(self.pad.text(), self.width);
-        let at = offset_at(self.pad.text(), &ls, self.top + row, column);
-        if let Some(start) = self.box_hit(&ls, self.top + row, column) {
-            return if self.read_only.is_some() { self.refuse() } else { self.toggle_line(start) };
-        }
-        self.pad.set_caret(at, false);
-        self.goal = None;
-        NotesOutcome::Redraw
-    }
-
-    /// The wheel: scrolls `rows` (positive: down) without moving the caret.
-    pub fn scroll(&mut self, rows: i32) -> NotesOutcome {
-        let total = lines(self.pad.text(), self.width).len();
-        let max = total.saturating_sub(self.rows);
-        let top = if rows >= 0 { self.top.saturating_add(rows as usize) } else { self.top.saturating_sub(rows.unsigned_abs() as usize) };
-        let top = top.min(max);
-        if top == self.top {
-            return NotesOutcome::Nothing;
-        }
-        self.top = top;
-        NotesOutcome::Redraw
-    }
 }
-
-#[cfg(test)]
-mod tests;

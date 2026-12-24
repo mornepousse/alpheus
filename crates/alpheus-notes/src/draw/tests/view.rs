@@ -1,9 +1,13 @@
 //! The pad view's tests: rows, caret, selection and help row.
-use super::*;
-use crate::pad::keys::{Motion, NoteKey};
-use crate::pad::model::{Notes, Refusal};
-use crate::pad::tabs::Tabs;
-use alpheus_bar::layout::grid::{Hue, Style};
+
+use crate::draw::view::{HELP, HELP_READ_ONLY, HELP_TABS, NotesLayout, TEXT_LEFT, hit, layout, render, tab_hit, tab_room, wrap_width};
+use crate::edit::keys::NoteKey;
+use crate::edit::motion::Motion;
+use crate::edit::notes::Notes;
+use crate::edit::refusal::Refusal;
+use crate::tabs::list::Tabs;
+use alpheus_bar::layout::grid::{Grid, Hue, Style};
+use alpheus_bar::widgets::boxed::Boxed;
 
 fn text_of(g: &Grid) -> String {
     g.cells().iter().filter(|c| c.ch != alpheus_bar::layout::grid::CONT).map(|c| c.ch).collect()

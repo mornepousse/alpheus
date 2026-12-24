@@ -5,7 +5,7 @@
 
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_notes::pad::text::CAP;
+use alpheus_notes::text::pad::CAP;
 use smithay_client_toolkit::data_device_manager::WritePipe;
 use smithay_client_toolkit::data_device_manager::data_device::DataDeviceHandler;
 use smithay_client_toolkit::data_device_manager::data_offer::{DataOfferError, DataOfferHandler, DragOffer};
