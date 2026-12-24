@@ -4,6 +4,10 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `settings/` (2026-12-24): `keys/mod.rs` keeps `Key`, the table and its lookups; `Page`, `File`, `Class` and `Widget`
+# have a file each under `keys/`, and the table's tests are `settings/tests/keys.rs`.
+settings::keys::Page => settings::keys::page::Page
+settings::keys::Widget => settings::keys::widget::Widget
 # `wire/` (2026-12-24): the role's `mod.rs` is a list (`Lines` and its cap in `lines.rs`, `Fields` and its cap in
 # `fields.rs`, the fixed words and the number in `value.rs`); each body keeps its `*Body` and codec in its folder's
 # `mod.rs` and `BatteryInfo`, `NightState`, `Origin`, `Row` and `BlockedDevice` have a file each. An import of two names

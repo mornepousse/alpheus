@@ -17,7 +17,6 @@ pub const CROWDED: &[(&str, usize)] = &[
     ("crates/alpheus-common/src/launcher_ipc/mod.rs", 1),
     ("crates/alpheus-common/src/launcher_ipc/decode.rs", 1),
     ("crates/alpheus-common/src/launcher_ipc/verbs.rs", 9),
-    ("crates/alpheus-common/src/settings/keys/mod.rs", 2),
     ("crates/alpheus-common/src/theme/mod.rs", 1),
     ("crates/alpheus-common/src/theme/settings/mod.rs", 4),
     ("crates/alpheus-compositor/src/models/mango/mod.rs", 1),
