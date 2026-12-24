@@ -1,0 +1,11 @@
+# The small programs' trees (2026-12-24): alpheus-launch, alpheus-wifi-qr, alpheus-pinentry, alpheus-polkit-prompt and
+# alpheus-keyring-prompt, each tidied in turn. Pure moves and cuts: a test's body changed only where it names a path. No
+# re-export keeps an old path: a caller names the file that owns the item.
+# This file's name sorts before `a-03-daemon-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps read what these put back. New pairs go above the older ones.
+# alpheus-launch: `lib.rs` keeps the exit codes; what was typed is `args/` (`end_arg.rs`, `invocation.rs`, `options.rs`,
+# `parse.rs`, `timer.rs`, `usage.rs`), the request sent and its answer `client/` (`client_error.rs` with `exchange`,
+# `run.rs`, `reply.rs`, `too_old.rs`). Two measures of the daemon call `exchange` by its path.
+[crates/alpheus-daemon/tests/cpu/launcher.rs crates/alpheus-daemon/tests/memory/startup_tray.rs]
+alpheus_launch::exchange( => alpheus_launch::client::client_error::exchange(
+[]
