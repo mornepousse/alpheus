@@ -1,0 +1,8 @@
+# Base tests recorded by a rewritten text, not their base text. This map sorts after every other one: its pairs
+# turn the text the other maps leave back into the text base-tests.txt recorded, so no base line changes.
+# a_capture_reads_in_progress_and_names_no_app was recorded at 3b4c1a705 with `alpheus_vocab::vocab::` and the
+# bar's `crate::state::capture_view::CaptureView`; wave-a.map and bar-tree.map undo those paths further than that.
+[crates/alpheus-bar/src/input/tests/tooltips.rs]
+let screen = alpheus_vocab::vocab::Indicator { names: Vec::new(), unnamed: true }; => let screen = crate::features::privacy::Indicator { names: Vec::new(), unnamed: true };
+b.privacy = crate::state::capture_view::CaptureView::new(alpheus_vocab::vocab::Capture { screen, ..Default::default() }, false); => b.privacy = segments::CaptureView::new(crate::features::privacy::Capture { screen, ..Default::default() }, false);
+[]
