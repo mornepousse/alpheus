@@ -1,5 +1,5 @@
 //! The launcher's box has one drawing: every mode but the Tools mode's own list goes through the
-//! command panel (`panel::launcher_render`); the old list view's rows, input line, modes row, help
+//! command panel (`panel::launcher::render`); the old list view's rows, input line, modes row, help
 //! line and preview pane are gone; the edge `render` returns is the one `box_frame` reads.
 //!
 //! A file of its own: `guardrails.rs` keeps its ceiling.
@@ -40,12 +40,12 @@ fn the_launcher_box_has_one_drawing() {
         assert!(!view.contains(gone), "{gone} is the list view's: it is deleted");
     }
     let render = body(&view, "pub fn render_with(");
-    assert!(render.contains("panel::launcher_render(l, b, glyphs)"), "{render}");
+    assert!(render.contains("panel::launcher::render(l, b, glyphs)"), "{render}");
     // The list view's rows are the Tools mode's alone: `drawn` is every mode but Tools, its branch
     // returns the panel's sheet, so a list path for another mode would have to sit before it.
     let panel = code(&std::fs::read_to_string(view_dir().join("panel/launcher.rs")).unwrap());
     assert!(body(&panel, "pub(in crate::view) fn drawn(").contains("l.mode != Mode::Tools"), "`drawn` is every mode but Tools");
-    let drawn = render.find("panel::launcher_drawn(l)").expect("the panel's branch");
+    let drawn = render.find("panel::launcher::drawn(l)").expect("the panel's branch");
     for list in ["result_row(", "tools_chip("] {
         assert_eq!(render.matches(list).count(), 1, "one list path in render: {render}");
         assert!(render.find(list) > Some(drawn), "{list} is drawn before the panel's branch, for a launcher mode: {render}");

@@ -73,4 +73,8 @@ assert_eq!(q.deadline(), Some(t + vpn::CONNECT_TIMEOUT)); => assert_eq!(q.deadli
 let due = q.due(t + vpn::CONNECT_TIMEOUT); => let due = q.due(t + crate::details::wifi::CONNECT_TIMEOUT);
 [crates/alpheus-surface/src/keys/tests/translate.rs]
 let at = |s, code, m| crate::keys::translate(s, None, m, code); => let at = |s, code, m| crate::keys::translate::translate(s, None, m, code);
+[crates/alpheus-daemon/tests/launcher_one_drawing.rs]
+assert!(render.contains("panel::launcher_render(l, b, glyphs)"), "{render}"); => assert!(render.contains("panel::launcher::render(l, b, glyphs)"), "{render}");
+[crates/alpheus-daemon/tests/launcher_one_drawing.rs]
+let drawn = render.find("panel::launcher_drawn(l)").expect("the panel's branch"); => let drawn = render.find("panel::launcher::drawn(l)").expect("the panel's branch");
 []
