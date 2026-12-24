@@ -1809,6 +1809,7 @@ fn launcher_app(id: &str, name: &str, exec: &str, terminal: bool, actions: &[(&s
 /// from All only. And each shape is reached.
 #[test]
 fn every_launcher_activation_stays_on_the_allowlist() {
+    use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
     let catalog = Catalog {
         apps: vec![
             launcher_app("org.mozilla.firefox.desktop", "Firefox", "firefox %u", false, &[("New Window", "firefox --new-window %u")]),
@@ -1984,9 +1985,9 @@ fn every_launcher_activation_stays_on_the_allowlist() {
     assert!(!seen.contains(&("focus", true)), "focus never in a scope");
     // The prefix is the All mode's alone: a dmenu/script box (a password prompt too), the
     // calculator and the window switcher never run it.
-    let password = alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags { password: true, ..Default::default() };
+    let password = DmenuFlags { password: true, ..DmenuFlags::default() };
     for mut l in [
-        Launcher::for_dmenu(LauncherConfig::default(), None, vec!["a".into(), "ls -la".into()], Default::default()),
+        Launcher::for_dmenu(LauncherConfig::default(), None, vec!["a".into(), "ls -la".into()], DmenuFlags::default()),
         Launcher::for_dmenu(LauncherConfig::default(), None, vec!["ls -la".into()], password),
         Launcher::for_calc(LauncherConfig::default()),
         Launcher::for_windows(LauncherConfig::default(), windows.clone()),

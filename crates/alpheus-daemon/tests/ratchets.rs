@@ -182,7 +182,7 @@ const ROUTE_FAILED_METHODS: usize = 9;
 #[test]
 fn the_route_holds_one_mapper_per_leaf() {
     let dir = daemon().join("src/startup/route");
-    let mut by_feature: std::collections::BTreeMap<String, usize> = Default::default();
+    let mut by_feature = std::collections::BTreeMap::<String, usize>::new();
     for file in ["outs.rs", "shield.rs"] {
         let text = std::fs::read_to_string(dir.join(file)).unwrap();
         let prod = text.split("\n#[cfg(test)]").next().unwrap();

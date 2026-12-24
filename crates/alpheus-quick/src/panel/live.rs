@@ -65,7 +65,7 @@ impl<'a> Live<'a> {
             night: None,
             session_builtins: true,
             session_countdown: 0,
-            portal: Default::default(),
+            portal: PortalAsk::default(),
         }
     }
 }

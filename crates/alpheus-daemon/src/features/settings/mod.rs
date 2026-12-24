@@ -134,7 +134,7 @@ impl SettingsApp {
                 restart: false,
                 dir: PathBuf::new(),
                 config_dir: PathBuf::new(),
-                clock: Default::default(),
+                clock: clock_tick::ClockTick::default(),
                 reader: None,
             },
             effective,

@@ -131,7 +131,7 @@ fn only_connect_and_disconnect_get_fifteen_seconds() {
     inner.ok("bluetoothctl power on", "");
     inner.ok("bluetoothctl connect 00:11:22:33:44:55", "");
     inner.ok("bluetoothctl disconnect 00:11:22:33:44:55", "");
-    let f = Arc::new(Bounds { inner, seen: Default::default() });
+    let f = Arc::new(Bounds { inner, seen: std::sync::Mutex::default() });
     let b = BluetoothCtl::new(f.clone());
     b.status().unwrap();
     b.paired().unwrap();

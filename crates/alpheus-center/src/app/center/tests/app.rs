@@ -357,7 +357,7 @@ fn connections_runs_nmtui_edit_by_default() {
     // A command the user set is run as given.
     a.config.commands.connections = vec!["my-editor".into(), "--x".into()];
     assert_eq!(a.external_argv(External::Connections), ["my-editor", "--x"]);
-    let entries = palette_entries(&[], &[], &Default::default());
+    let entries = palette_entries(&[], &[], &SessionCommands::default());
     assert!(entries.iter().any(|(l, c)| l == "Edit connections" && *c == Command::Open(External::Connections)), "the palette lists it");
 }
 

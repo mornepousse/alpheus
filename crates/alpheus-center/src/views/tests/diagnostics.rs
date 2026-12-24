@@ -5,6 +5,7 @@
 use crate::app::center::App;
 use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
 use crate::app::center::tabs::diagnostics::view::View;
+use crate::app::center::tabs::report_views::ReportView;
 use crate::app::center::testing::{diag_app, ready_app};
 use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::diagnostics::query::scope::Scope;
@@ -196,7 +197,7 @@ fn the_hints_follow_the_row_and_the_config() {
 fn a_view_covers_the_overview_with_its_way_back() {
     let mut a = ready_app();
     a.go_tab(Tab::Diagnostics, Instant::now());
-    a.diag.view = View::Report(Default::default());
+    a.diag.view = View::Report(ReportView::default());
     let all = rows(&a, 87, 26);
     assert!(all.contains("Bug report") && all.contains("Esc back"), "{all}");
 }

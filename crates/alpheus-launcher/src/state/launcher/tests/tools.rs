@@ -4,6 +4,7 @@ use super::launcher::{NOW, set_at, typed};
 use crate::state::launcher::*;
 use crate::tools::binds::Binds;
 use crate::tools::binds::bind::Bind;
+use crate::tools::binds::cut::Cut;
 use crate::tools::nav::tool_action::ToolAction;
 use crate::tools::panel::Panel;
 use std::time::{Duration, Instant};
@@ -886,7 +887,7 @@ fn some_binds() -> Binds {
         files: vec!["config.conf".into()],
         not_understood: 0,
         found: true,
-        cut: Default::default(),
+        cut: Cut::default(),
     }
 }
 

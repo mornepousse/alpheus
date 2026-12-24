@@ -42,6 +42,7 @@ use alpheus_config::panels::toggle_config::ToggleConfig;
 use alpheus_config::{bar::module_id::ModuleId, panels::quick_config::QuickConfig};
 use alpheus_sources::backlight::Reread;
 use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::portal_ask::PortalAsk;
 use alpheus_sources::network::wifi::access_point::AccessPoint;
 use alpheus_sources::network::wifi::saved_wifi::SavedWifi;
 use alpheus_sources::network::wifi::security::Security;
@@ -131,7 +132,7 @@ impl World {
             night: self.night,
             session_builtins: self.builtins,
             session_countdown: self.countdown,
-            portal: Default::default(),
+            portal: PortalAsk::default(),
         }
     }
 }
@@ -442,7 +443,7 @@ fn with_nothing_to_show_the_panel_is_empty() {
         night: None,
         session_builtins: true,
         session_countdown: 0,
-        portal: Default::default(),
+        portal: PortalAsk::default(),
     };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);
     assert!(q.is_empty(&l), "nothing to open: the wiring logs it and opens nothing");

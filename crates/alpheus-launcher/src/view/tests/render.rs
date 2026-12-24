@@ -1,6 +1,7 @@
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
 use crate::state::launcher::Launcher;
+use crate::tools::binds::cut::Cut;
 use crate::tools::nav::row_id::RowId;
 use crate::view::box_layout::{BOX_COLUMNS, BoxLayout, blank, launcher_layout, panel_room, tools_layout};
 use crate::view::click::{Click, hit};
@@ -1283,7 +1284,7 @@ pub(in crate::view) fn three_groups() -> Binds {
         files: vec!["config.conf".into(), "keys.conf".into()],
         not_understood: 0,
         found: true,
-        cut: Default::default(),
+        cut: Cut::default(),
     }
 }
 

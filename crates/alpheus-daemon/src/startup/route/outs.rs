@@ -17,6 +17,7 @@ use crate::features::notify::{Out as NotifyOut, Posting, serving};
 use crate::features::osd::{Out as OsdOut, osd_expire};
 use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
+use crate::features::shield::Out as ShieldOut;
 use crate::features::shield::ShieldApp;
 use crate::features::wallpaper::Out as WallpaperOut;
 use crate::shell::popup::popup_close::PopupClose;
@@ -110,7 +111,7 @@ impl App {
     pub(crate) fn map_launcher(&mut self, out: LauncherOut) {
         let LauncherOut::ShieldPicked { ids, reply, pending } = out else { return };
         let picked = self.shield.as_mut().map(|s| s.picked(&ids, reply, Instant::now()));
-        let (answer, out) = picked.unwrap_or_else(|| (ShieldApp::picked_off(), Default::default()));
+        let (answer, out) = picked.unwrap_or_else(|| (ShieldApp::picked_off(), ShieldOut::default()));
         self.map_shield(out);
         pending.into_iter().for_each(|p| p.reply(&answer));
     }
