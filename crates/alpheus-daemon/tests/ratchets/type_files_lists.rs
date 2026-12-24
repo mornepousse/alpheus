@@ -18,7 +18,7 @@ pub const CROWDED: &[(&str, usize)] = &[
     ("crates/alpheus-compositor/src/models/sway/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/auto/gamma/mod.rs", 2),
     ("crates/alpheus-daemon/src/features/captures/pick_app/mod.rs", 1),
-    ("crates/alpheus-daemon/src/features/captures/screencopy/frame_data/mod.rs", 1),
+    ("crates/alpheus-daemon/src/features/captures/screencopy/frame_data.rs", 1),
     ("crates/alpheus-captures/src/select/selection.rs", 1),
     ("crates/alpheus-daemon/src/features/clipboard/app.rs", 1),
     ("crates/alpheus-daemon/src/features/clipboard/control.rs", 6),

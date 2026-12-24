@@ -183,7 +183,7 @@ fn the_launcher_socket_is_bound_only_in_socket_rs() {
         let name = files::daemon_path(&p);
         let prod = production_code(&t);
         if prod.contains("UnixListener::bind") {
-            assert_eq!(name, "shell/socket/pending/conn/server.rs", "a listening socket bound in {name}");
+            assert_eq!(name, "shell/socket/server.rs", "a listening socket bound in {name}");
             assert!(prod.contains("pub struct Server {"), "the file that binds the socket holds `Server`");
             binds += prod.matches("UnixListener::bind").count();
         }
