@@ -2574,7 +2574,7 @@ counted: a neighbour on the same page would unlock it), as the card's `Secret` i
 of reach: the temporaries inside crypto-bigint's `pow` and the SHA-256 state, both on the stack for
 microseconds.
 
-Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("Secret transport `sx-aes-1`"); tests `reference_vector`, `oo7_vector_opens`, `hkdf_matches_rfc_5869_case_3`, `base64_matches_rfc_4648`, `keys_are_wiped_on_drop`, `the_keys_are_locked_in_memory` (`alpheus-keyring-prompt/src/exchange/tests.rs`)
+Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("Secret transport `sx-aes-1`"); tests `reference_vector`, `oo7_vector_opens`, `hkdf_matches_rfc_5869_case_3`, `base64_matches_rfc_4648`, `keys_are_wiped_on_drop`, `the_keys_are_locked_in_memory` (`alpheus-keyring-prompt/src/wire/exchange/tests.rs`)
 
 ### The keyring prompt and the pinentry: two binaries over one card library, no application name, no checkbox, a 5-minute limit
 
