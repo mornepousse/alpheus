@@ -176,7 +176,13 @@ fn launcher_config_is_loaded_only_through_the_overlay() {
 #[test]
 fn apps_never_logged() {
     let files = daemon_files();
-    for name in ["alpheus-notify/notify/bubbles.rs", "features/settings/apply/notify/mod.rs"] {
+    for name in [
+        "alpheus-notify/notify/bubbles.rs",
+        "alpheus-notify/notify/activation.rs",
+        "alpheus-notify/notify/notice_tabs.rs",
+        "alpheus-notify/notify/center/settings.rs",
+        "features/settings/apply/notify/mod.rs",
+    ] {
         let code = &files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1;
         assert!(
             !code.contains("log(") && !code.contains("log::write(") && !code.contains("println!") && !code.contains("dbg!"),

@@ -14,14 +14,12 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-sources/session/value.rs",
     "features/tray/",
     "alpheus-status/media/",
-    "alpheus-notify/notify/mod.rs",
-    "alpheus-notify/notify/text.rs",
+    "alpheus-notify/notify/",
     "alpheus-status/osd/",
     "features/osd/mod.rs",
     "features/osd/app/mod.rs",
     "features/osd/app/surface.rs",
     "alpheus-sources/backlight.rs",
-    "alpheus-notify/notify/bubbles.rs",
     "features/notify/bubbles_surface.rs",
     "features/notify/bubble_ctx.rs",
     "features/notify/panel/mod.rs",
@@ -206,6 +204,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     // named here or in `THREAD_OR_COMMAND_FILES` (alpheus-arch's `guards.rs` reads both lists).
     "alpheus-timer/lib.rs",
     "alpheus-notify/lib.rs",
+    "alpheus-notify/config_errors/mod.rs",
     "alpheus-notify/config_errors/out.rs",
     "alpheus-notify/failed/",
     "alpheus-notify/portal/",
@@ -244,7 +243,7 @@ pub const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("alpheus-timer/steps/effects.rs", "spawns the alarm sound through the executor (`spawn_sound`)"),
     ("alpheus-timer/steps/power_off.rs", "spawns the poweroff command through the executor (`spawn_poweroff`)"),
     (
-        "alpheus-notify/config_errors/mod.rs",
+        "alpheus-notify/config_errors/config_errors_app.rs",
         "starts a bar click's command through the executor it is handed (`clicked`, `actions::run`), to say its failure",
     ),
     (

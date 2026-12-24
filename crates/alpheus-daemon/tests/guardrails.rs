@@ -333,7 +333,7 @@ fn the_notification_rules_log_nothing() {
             ),
             ("features/notify/bubble_ctx.rs", "the bubbles' painting borrow: it logs; the same guard reads it"),
             (
-                "alpheus-notify/failed/mod.rs",
+                "alpheus-notify/failed/notice.rs",
                 "the failed units' notice logs one literal word and no value; the headless suite's failed_units counts it",
             ),
             (
