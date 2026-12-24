@@ -14,7 +14,15 @@ use crate::source::{find_word, is_test_file, mask, members, production, read, ro
 
 /// The crates that have been tidied. The table only grows: one crate per tidying batch, added by
 /// the batch that brings it to the three rules.
-const TIDY: &[&str] = &["alpheus-bar", "alpheus-quick", "alpheus-sources", "alpheus-compositor", "alpheus-config", "alpheus-sources-dbus"];
+const TIDY: &[&str] = &[
+    "alpheus-bar",
+    "alpheus-quick",
+    "alpheus-sources",
+    "alpheus-compositor",
+    "alpheus-config",
+    "alpheus-sources-dbus",
+    "alpheus-session-bus",
+];
 
 /// The `.rs` files a tidied crate's `src/` may hold directly; the rest sit in a folder by role.
 const ROOT_FILES: usize = 4;
