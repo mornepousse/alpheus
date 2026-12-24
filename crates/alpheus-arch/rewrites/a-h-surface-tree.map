@@ -1,0 +1,10 @@
+# The surface crate's tree by role (2026-12-24): alpheus-surface keeps `deadline.rs` beside `lib.rs` and its five roles
+# (`grid/`, `keys/`, `retired/`, `boxed/`, `paint/`); each role's `mod.rs` is a list and each public type has its file
+# (`grid/cells.rs` holds `Grid`, `boxed/content.rs` `Boxed`, `retired/list.rs` `Retired`). The tests went to each role's
+# `tests/` folder; the compose tests stay a child of `Composing`, whose field they build. Pure moves and cuts: a test's
+# body changed only where it names a path.
+# This file's name sorts before `a-i-paint-tree.map`: the maps are undone in the files' order, these paths are the
+# newest, and the older maps read what these put back. The next crate's map sorts before this one (`a-g-…`).
+[crates/alpheus-surface/src/keys/]
+super::translate( => crate::keys::translate(
+[]

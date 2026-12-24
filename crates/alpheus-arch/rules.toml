@@ -24,7 +24,7 @@ id = "R-03"
 text = "A released wl_keyboard is retired and dropped after the dispatch (core §0.3, ovl 0.5)"
 pins = [
     "test:crates/alpheus-daemon/tests/guardrails.rs::a_released_keyboard_is_retired_then_dropped_after_the_dispatch",
-    "test:crates/alpheus-surface/src/retired/tests.rs::a_retired_object_goes_after_the_dispatch_once_no_one_else_holds_it",
+    "test:crates/alpheus-surface/src/retired/tests/list.rs::a_retired_object_goes_after_the_dispatch_once_no_one_else_holds_it",
 ]
 
 [[rule]]
