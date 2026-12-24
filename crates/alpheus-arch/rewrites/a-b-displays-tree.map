@@ -1,0 +1,9 @@
+# The displays' tree by role (2026-12-24): alpheus-displays keeps its two roles. `model/mod.rs` is cut into `head.rs`
+# (`Head`, the cap's figure, `to_output`), `head_mode.rs` (`HeadMode`, `hz`), `resolve.rs` (`resolve_mode`, `over_cap`) and
+# `target.rs` (`Target`, `targets`, `is_noop`), its tests into `model/tests/`, one file per file tested and `support.rs`
+# for the heads they build. `control/mod.rs` is cut into `event.rs`, `reply_to.rs`, `action.rs` and `controller/`
+# (`mod.rs` with `Controller` and its private types, `trial.rs`, `auto.rs`, `place.rs`); the controller's tests stay a
+# child `tests.rs` of its module, whose private flight they read. Pure moves and cuts, no re-export.
+# No pair: no test's body names a path that moved (the imports that changed are at the top of the test files, which the
+# judge does not hash), and rustfmt reflowed none. This file's name sorts first: a pair added here later is undone
+# before the older maps'.
