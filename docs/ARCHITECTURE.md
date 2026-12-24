@@ -743,7 +743,7 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/mod.rs`) | always |
 | the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/spawn.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
 | `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/alpheus-launcher/src/files/preview/loader.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
-| `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/mod.rs` | only while the Tools box is open |
+| `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/spawn.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `crates/alpheus-shield/src/shield/run/mod.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `features/captures/app.rs` | until it has reported (one capture at a time) |
 | `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `features/wallpaper/app/mod.rs` | until the set ends or goes stale (one at a time) |

@@ -414,7 +414,7 @@ inside its ring.
   of a row is a nudge, never a blank grid row. Every other surface has every nudge at 0 and no
   overlay, which is today's drawing.
 - *One placement.* `crates/alpheus-launcher/src/view/panel/layout.rs` places the list (`list`, `covers`, `row_nudge`)
-  for both `render_sheet` and `hit_sheet`; `tools/panel/mod.rs`'s `panel_page(pane_rows)` gives the page
+  for both `render_sheet` and `hit_sheet`; `tools/panel/page.rs`'s `panel_page(pane_rows)` gives the page
   (its capacity in eighths and the gap) to the view, the model's navigation and `fit`, so the letters
   reach exactly the tools drawn.
 - *`Look`.* The `Sheet` carries a `Look`: `Classic` (the launcher's modes, which share
@@ -477,10 +477,10 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 
 - **Kill list** (`processes/snapshot.rs`, `processes/rows.rs`, `processes/signaller.rs`, `processes/app/mod.rs`): `snapshot` reads a `/proc`-shaped folder and keeps only one user's processes, at most `MAX_PROCESSES`; `rows` sorts by memory, or by CPU once a second snapshot (300 ms later) gave a figure; `send` is the only way a signal leaves, through a `Signaller` so a test records it. One `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill question) and exists only while the list is open and one is pending. The real signal is `kill(2)` plus a start-time read.
 - **Built-ins** (`tools/app/mod.rs`): the catalog is built from the configuration and the app's state at open; states and choices are read on the reader's short-lived thread, one at a time, and adopted into the open launcher; Enter first reaches `tools_prepare`, which checks the program while the box is open (a missing one is said in the box), then the box closes and `run_builtin` replays the daemon's verb or `tools_spawn` hands the argv to the launcher's own start function, in its own scope. One `DeadlineTimer`, armed only while a confirmation question is pending.
-- **Diagnostics** (`tools/diag/mod.rs`): `Scan` is the ten nmap scans, in order; `scan_argv` builds the exact argv from a typed target and ports; `Subnet` is the seam to the network, its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is chosen, and takes the connected route of the default route's interface, so nothing parses the output of `ip`.
+- **Diagnostics** (`tools/diag/`): `Scan` is the ten nmap scans, in order; `scan_argv` builds the exact argv from a typed target and ports; `Subnet` is the seam to the network, its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is chosen, and takes the connected route of the default route's interface, so nothing parses the output of `ip`.
 - **Hook points** (`tools/join.rs`): the clipboard, the shield and the diagnostics tab are features of their own, built in parallel with the menu; this file gives, for each, a function that says whether its row shows and one that opens it (the diagnostics tab is a constant).
 - **Keybindings** (`tools/binds/`): `roots` names the first files (`binds_files`, else the dialect's own config); `load` walks them breadth-first, each file's includes queued after it; the dialect's parser (`mango.rs`, `sway.rs`) turns each line into a `Bind`. Mango: `bind`, `bindl`, `bindsl`, `bindr`, `source=`, `env=`; mouse, axis and gesture binds are skipped. Sway: `bindsym`, `bindcode`, `set`, `include` (a `*` or `?` in the last component lists a folder), `mode` blocks as groups, every other block skipped whole (a bar's `bindsym` are mouse buttons); a line ending in a backslash goes on.
-- **Reader** (`tools/read/mod.rs`): commands through `sources::capture_*` (1 s, 2,000 lines, 256 KiB, the group killed and reaped), the wallpaper folder by one `read_dir` (2,000 names). States arrive one entry per delivery; a waiting choices job stops a states job after its current entry and gets the unread ones back.
+- **Reader** (`tools/read/`): commands through `sources::capture_*` (1 s, 2,000 lines, 256 KiB, the group killed and reaped), the wallpaper folder by one `read_dir` (2,000 names). States arrive one entry per delivery; a waiting choices job stops a states job after its current entry and gets the unread ones back.
 
 ## Rules it keeps
 
