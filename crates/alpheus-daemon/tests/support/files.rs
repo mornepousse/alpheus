@@ -259,6 +259,25 @@ pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
     names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
 }
 
+/// The focus timer's production files that hold no panicking call (`the_timer_has_no_panicking_path`):
+/// the pure half in `alpheus-timer`, the glue in the daemon.
+#[allow(dead_code)]
+pub const TIMER_NO_PANIC: [&str; 9] = [
+    "alpheus-timer/lib.rs",
+    "alpheus-timer/model/mod.rs",
+    "features/timer/mod.rs",
+    "features/timer/app/mod.rs",
+    "features/timer/app/state.rs",
+    "alpheus-timer/model/steps.rs",
+    "alpheus-timer/model/popup/mod.rs",
+    "alpheus-timer/model/shutdown/mod.rs",
+    "alpheus-timer/model/lockscreen/mod.rs",
+];
+
+/// The timer's steps that `the_shutdown_is_wired_through_one_path` reads beside the glue.
+#[allow(dead_code)]
+pub const TIMER_STEPS: [&str; 1] = ["alpheus-timer/model/steps.rs"];
+
 /// The notification server's production files that hold no panicking call
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
 /// daemon, the server and its codec on the session bus.

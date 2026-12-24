@@ -2993,7 +2993,7 @@ fn the_timer_is_wired_through_one_path() {
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
     let read = |f: &str| text_of(&format!("features/timer/{f}"));
-    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &text_of("alpheus-timer/model/steps.rs")));
+    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &files::TIMER_STEPS.map(text_of).concat()));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3164,21 +3164,7 @@ fn the_shutdown_scan_is_not_fooled() {
 #[test]
 fn the_timer_has_no_panicking_path() {
     let files = source_files();
-    for name in listed(
-        "features/timer",
-        &[],
-        [
-            "alpheus-timer/lib.rs",
-            "alpheus-timer/model/mod.rs",
-            "features/timer/mod.rs",
-            "features/timer/app/mod.rs",
-            "features/timer/app/state.rs",
-            "alpheus-timer/model/steps.rs",
-            "alpheus-timer/model/popup/mod.rs",
-            "alpheus-timer/model/shutdown/mod.rs",
-            "alpheus-timer/model/lockscreen/mod.rs",
-        ],
-    ) {
+    for name in listed("features/timer", &[], files::TIMER_NO_PANIC) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
