@@ -25,6 +25,9 @@ use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::Instant;
 use surface::OpenOsd;
 
+/// The pill's Wayland surface.
+pub(super) mod surface;
+
 /// What the surface must do, answered by every entry of the leaf; `App::map_osd` carries it out.
 #[must_use]
 #[derive(Debug, PartialEq)]
@@ -199,9 +202,6 @@ pub(crate) fn place(on: Option<(&Boxed, Option<&str>)>, boxed: &Boxed, focused: 
         Some(_) => Place::Update,
     }
 }
-
-/// The pill's Wayland surface.
-pub(super) mod surface;
 
 #[cfg(test)]
 mod tests;

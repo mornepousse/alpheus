@@ -23,6 +23,10 @@ use std::io;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
+use cap::{too_many_connections, track_connection, untrack_connection};
+
+mod cap;
+
 /// How long the listener rests after an accept() error that stays pending.
 const ACCEPT_PAUSE: Duration = Duration::from_secs(1);
 /// A failed request that buffered at least this much gives its pages back.
@@ -360,8 +364,5 @@ impl App {
     }
 }
 
-mod cap;
 #[cfg(test)]
 mod tests;
-
-use cap::{too_many_connections, track_connection, untrack_connection};

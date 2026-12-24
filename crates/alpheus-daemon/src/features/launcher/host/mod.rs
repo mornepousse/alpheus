@@ -45,6 +45,10 @@ use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::io;
 use std::time::{Duration, Instant};
 
+use scan_mail::start_scan;
+
+pub(super) mod scan_mail;
+
 /// How long a scan `spawn_scan` refused (`WouldBlock`) must have been
 /// running before a reopen shows the "could not scan" message instead of
 /// waiting quietly for it: a normal scan finishes well
@@ -599,9 +603,6 @@ fn watch_client(app: &mut App) {
         Err(e) => log(&format!("launcher: client watch: {}", alpheus_base::log::error_word(&e.error))),
     }
 }
-
-pub(super) mod scan_mail;
-use scan_mail::start_scan;
 
 #[cfg(test)]
 mod tests;
