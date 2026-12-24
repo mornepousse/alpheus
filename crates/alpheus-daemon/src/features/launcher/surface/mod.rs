@@ -3,7 +3,7 @@
 //! lives in `OpenLauncher`, dropped whole on close.
 
 use crate::features::launcher::host::script_owner::ScriptOwner;
-use crate::shell::host::OpenAsk;
+use crate::shell::host::ask::OpenAsk;
 use crate::shell::overlay::CloseReason;
 use crate::shell::socket::pending::Pending;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
@@ -599,11 +599,10 @@ impl App {
     }
 }
 
-mod draw;
-pub(crate) use draw::launcher_configured;
+pub(super) mod draw;
 mod open;
-mod out;
+pub(super) mod out;
 mod outcome;
-pub(crate) use out::Out;
+use out::Out;
 #[cfg(test)]
 mod tests;

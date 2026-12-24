@@ -22,7 +22,10 @@ mod service;
 pub(crate) use bubble_ctx::BubbleCtx;
 pub(crate) use bubbles_surface::{BubbleSurface, focused_output};
 pub(crate) use panel::Panel;
-pub(crate) use service::{NoticeOwner, NotifyService, Posting, refresh};
+pub(crate) use service::{
+    NotifyService, refresh,
+    types::{NoticeOwner, Posting},
+};
 
 /// The server on the bus with this centre.
 #[cfg(test)]

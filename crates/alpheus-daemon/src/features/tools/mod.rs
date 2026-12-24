@@ -7,5 +7,5 @@ mod app;
 mod join;
 
 pub use app::commands::{Commands, builtin_argv};
-pub(crate) use app::{ToolsApp, binds_refusal};
+pub(crate) use app::{ToolsApp, binds_disk::binds_refusal};
 pub(crate) use join::clipboard_state;

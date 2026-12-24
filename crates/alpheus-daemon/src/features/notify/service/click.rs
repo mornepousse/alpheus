@@ -1,6 +1,6 @@
 //! The click that comes back to the owner of a notice.
 
-use super::NoticeOwner;
+use super::types::NoticeOwner;
 
 /// A click on a notice that has an owner. `own`: the id was still the shell's when clicked (a peer
 /// that replaced the entry made it not).

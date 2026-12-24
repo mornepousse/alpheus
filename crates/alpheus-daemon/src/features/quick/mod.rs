@@ -2,7 +2,7 @@
 //! what runs its commands.
 
 pub mod app;
-pub(crate) use app::{Out, toggle_state};
+pub(crate) use app::{out::Out, toggle_state};
 pub mod bt_app;
 use alpheus_quick::details;
 mod spawn;
@@ -15,4 +15,3 @@ use alpheus_quick::panel::quick::{argv, run};
 #[cfg(test)]
 use details::bt;
 use details::wifi;
-pub(crate) use spawn::spawn_logged;

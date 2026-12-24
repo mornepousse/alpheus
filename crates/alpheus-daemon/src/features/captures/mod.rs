@@ -16,8 +16,8 @@ pub mod select_app;
 
 pub(crate) use capture_mail::CaptureMail;
 pub(crate) use lost::Lost;
-pub(crate) use pick_app::{PickClose, PickOut};
-pub(crate) use select_app::{SelectClose, SelectOut, crosshair};
+pub(crate) use pick_app::{PickClose, pick_surface::PickOut};
+pub(crate) use select_app::{SelectClose, crosshair, select_surface::SelectOut};
 
 #[cfg(test)]
 mod tests;

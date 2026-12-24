@@ -9,7 +9,7 @@ mod paint;
 
 use super::*;
 use crate::features::calendar::Out as CalendarOut;
-use crate::shell::host::OpenAsk;
+use crate::shell::host::ask::OpenAsk;
 use crate::wayland::app::surface::Surface;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::widgets::boxed::Boxed;

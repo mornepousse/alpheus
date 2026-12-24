@@ -187,7 +187,7 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
         // A module's popup from a key: its left click's own path.
         Route::Popup => {
             let Request::Popup(verb) = request else { return };
-            reply_guarded(conn, &crate::shell::popup::popup_verb(state, q, verb));
+            reply_guarded(conn, &crate::shell::popup::verb::popup_verb(state, q, verb));
         }
         // The timer's verb: answered here too, before the launcher's guard.
         Route::Timer => reply_guarded(conn, &state.timer_verb(&request)),

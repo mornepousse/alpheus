@@ -9,7 +9,7 @@
 
 use super::screencopy::transform::transform_of;
 use super::select_app::{fill_rect, guarded, lay_over};
-use crate::shell::host::OpenAsk;
+use crate::shell::host::ask::OpenAsk;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
@@ -41,8 +41,8 @@ use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, La
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use xkeysym::key;
 
-mod pick_surface;
-pub(crate) use pick_surface::{PickOut, PickSurface};
+pub(crate) mod pick_surface;
+use pick_surface::PickOut;
 
 const NAMESPACE: &str = "alpheus-picker";
 /// Logical px thickness of the lens's and the swatch's frames.

@@ -10,7 +10,7 @@
 //! docs/decisions.md ("The media popup computes the position, and reads it only while open").
 
 use crate::features::media::{self};
-use crate::shell::host::OpenAsk;
+use crate::shell::host::ask::OpenAsk;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;

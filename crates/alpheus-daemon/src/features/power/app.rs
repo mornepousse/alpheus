@@ -5,7 +5,7 @@
 //! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
 use crate::shell::debounce::verb_debounced;
-use crate::shell::host::OpenAsk;
+use crate::shell::host::ask::OpenAsk;
 use crate::shell::overlay::CloseReason;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;

@@ -110,12 +110,8 @@ impl ShieldApp {
 use alpheus_shield::shield::notice_kind::incoming;
 
 mod leaf;
-mod out;
-mod step;
-#[cfg(test)]
-pub(crate) use leaf::toggle_target;
-pub(crate) use out::Out;
-pub(crate) use step::Step;
+pub(super) mod out;
+pub(super) mod step;
 
 #[cfg(test)]
 mod tests;

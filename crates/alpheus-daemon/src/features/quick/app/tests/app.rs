@@ -9,7 +9,7 @@ use crate::features::quick::spawn::{spawn_logged, spawn_logged_scoped};
 use crate::features::quick::wifi::outcome::Outcome;
 use crate::features::quick::{self};
 use crate::shell::debounce::verb_debounced;
-use crate::shell::popup::Popups;
+use crate::shell::popup::popups::Popups;
 use alpheus_bar::launch::run;
 use alpheus_bar::state::bar::Bar;
 use alpheus_bar::state::msg::Msg;

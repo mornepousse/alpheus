@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::features::captures::Lost;
-use crate::wayland::SurfaceId;
+use crate::wayland::surface_id::SurfaceId;
 
 impl App {
     /// Whether the keyboard is needed: the launcher, the quick notepad, or a grabbing popup.

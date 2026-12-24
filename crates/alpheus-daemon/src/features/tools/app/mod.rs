@@ -50,11 +50,11 @@ use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-mod binds_disk;
+pub(super) mod binds_disk;
 pub(super) mod commands;
 mod context;
 mod scheduler;
-pub(crate) use binds_disk::{RealFiles, binds_dialect, binds_refusal, load_binds};
+use binds_disk::{RealFiles, binds_dialect, load_binds};
 
 /// The glue's state on `App`: the question's timer and the reader's schedule.
 pub struct ToolsApp {
@@ -386,7 +386,7 @@ impl App {
                 None
             }
             BuiltinAction::Capture(verb) => Some(self.capture_verb(&Request::Capture(verb))),
-            BuiltinAction::Popup(verb) => Some(crate::shell::popup::popup_verb(self, qh, verb)),
+            BuiltinAction::Popup(verb) => Some(crate::shell::popup::verb::popup_verb(self, qh, verb)),
         };
         if reply.as_ref().is_some_and(is_refusal) {
             log(&format!("tools: built-in {id} refused"));

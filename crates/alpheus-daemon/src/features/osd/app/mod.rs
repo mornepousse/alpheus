@@ -201,8 +201,7 @@ pub(crate) fn place(on: Option<(&Boxed, Option<&str>)>, boxed: &Boxed, focused: 
 }
 
 /// The pill's Wayland surface.
-mod surface;
-pub(crate) use surface::osd_expire;
+pub(super) mod surface;
 
 #[cfg(test)]
 mod tests;

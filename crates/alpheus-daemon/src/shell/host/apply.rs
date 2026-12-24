@@ -1,5 +1,6 @@
 //! The refresh: the steps of the host run through an `Applier`, every owner call guarded.
 
+use super::step::Step;
 use super::*;
 use crate::shell::guard::guarded;
 use alpheus_base::log::write as log;

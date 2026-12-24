@@ -1,6 +1,6 @@
 //! Why an ask was refused.
 
-use super::*;
+use super::types::Asked;
 
 /// Why an ask was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -20,7 +20,8 @@ use smithay_client_toolkit::shell::WaylandSurface;
 use std::time::Instant;
 
 use crate::features::captures::crosshair;
-use crate::shell::host::{OpenAsk, PopupAsk};
+use crate::shell::host::ask::OpenAsk;
+use crate::shell::host::popup_ask::PopupAsk;
 use crate::wayland::app::App;
 use crate::wayland::find::{bar_index, position_by};
 use crate::wayland::input::clicks::{closed_recently, closes_own_menu, popup_pointer_kind};
@@ -120,7 +121,7 @@ fn popup_surface_pointer(app: &mut App, conn: &Connection, ev: &PointerEvent) {
     // the other way around.
     let kind = app.popup.wheel_mut().and_then(|wheel| popup_pointer_kind(wheel, &ev.kind));
     if let Some(kind) = kind {
-        let (popups, mut ctx) = crate::shell::popup::Popups::split(app);
+        let (popups, mut ctx) = crate::shell::popup::popups::Popups::split(app);
         if let Some(cell) = popups.cell_at(&ev.surface, ev.position, &mut ctx) {
             app.popup_pointer(cell, kind);
         }

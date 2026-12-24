@@ -17,11 +17,11 @@
 use crate::features::notify::Out as NotifyOut;
 use crate::features::notify::panel::panel_action::PanelAction;
 use crate::features::notify::panel::{self, Panel};
-use crate::shell::host::OpenAsk;
+use crate::shell::host::ask::OpenAsk;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;
-use crate::shell::popup::{Popups, popup_room};
+use crate::shell::popup::popups::{Popups, popup_room};
 use crate::wayland::App;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_base::log::write as log;

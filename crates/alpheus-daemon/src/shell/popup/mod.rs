@@ -449,12 +449,11 @@ pub mod menu_body;
 mod open;
 pub mod popup_body;
 pub mod popup_close;
-mod popups;
+pub(crate) mod popups;
 #[cfg(test)]
 mod tests;
-mod verb;
-pub(crate) use popups::{Popups, popup_room};
-pub(crate) use verb::popup_verb;
+pub(crate) mod verb;
+use popups::Popups;
 
 use input::Input;
 use popup_body::PopupBody;

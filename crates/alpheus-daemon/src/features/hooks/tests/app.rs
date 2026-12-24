@@ -2,7 +2,8 @@
 //! the start-up lines say, how a `$PATH` is split. They use `FakeExecutor`, never a real program.
 
 use crate::features::hooks::app::{Failure, Spawned, hook_spawn, path_dirs, start_lines};
-use crate::features::hooks::{Fire, HookId, Hooks};
+use crate::features::hooks::fire::Fire;
+use crate::features::hooks::{HookId, Hooks};
 use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;

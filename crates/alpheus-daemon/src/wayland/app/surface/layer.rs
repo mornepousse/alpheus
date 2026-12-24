@@ -54,7 +54,7 @@ impl CompositorHandler for App {
                 self.osd.rescale(surface, f, &mut self.fonts, self.bar.config.height);
             }
             SurfaceId::Popup => {
-                let (popups, mut ctx) = crate::shell::popup::Popups::split(self);
+                let (popups, mut ctx) = crate::shell::popup::popups::Popups::split(self);
                 popups.rescale(surface, f, &mut ctx);
             }
             SurfaceId::Bar(i) => {

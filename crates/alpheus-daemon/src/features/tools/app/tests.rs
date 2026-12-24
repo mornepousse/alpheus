@@ -1,6 +1,7 @@
 //! Tests of the Tools menu's wiring (`app.rs`): the catalog's context, the argv of a tab and of a
 //! built-in, the spawn scope, and the reader's schedule. Every program is a fake; no `App`.
 
+use super::binds_disk::binds_refusal;
 use super::commands::tab_argv;
 use super::*;
 use alpheus_bar::launch::run::{self, RunContext, launch};

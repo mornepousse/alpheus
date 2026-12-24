@@ -3,7 +3,8 @@
 //!
 //! See: docs/cli.md (the exit codes), docs/ARCHITECTURE.md ("Entry points").
 
-use alpheus_daemon::startup::run::{Ending, exec_self, run};
+use alpheus_daemon::startup::run::stop::exec_self;
+use alpheus_daemon::startup::run::{Ending, run};
 
 fn main() {
     // `exec_self` comes back only when it failed: its code.

@@ -4,7 +4,7 @@
 //! See: docs/features/privacy.md, docs/decisions.md ("The privacy popup lists apps and selects
 //!   nothing")
 
-use crate::shell::host::OpenAsk;
+use crate::shell::host::ask::OpenAsk;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;

@@ -11,7 +11,8 @@
 mod ramp;
 
 use super::night::DAY_KELVIN;
-use crate::wayland::{App, Binder};
+use crate::wayland::App;
+use crate::wayland::binder::Binder;
 use alpheus_base::log::write as log;
 use ramp::ramp_file;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;

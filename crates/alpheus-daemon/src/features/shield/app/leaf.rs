@@ -8,7 +8,8 @@
 //!
 //! See: docs/features/shield.md, docs/decisions.md ("The quiet features are leaves").
 
-use super::{ListFor, Out, ShieldApp, Waiter};
+use super::out::Out;
+use super::{ListFor, ShieldApp, Waiter};
 use crate::shell::socket::conn::Conn;
 use crate::shell::socket::glue::reply_guarded;
 use crate::shell::socket::pending::Pending;

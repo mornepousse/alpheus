@@ -1,6 +1,8 @@
 //! Tests of Shield mode's wiring (`app.rs`): nothing exists unconfigured, a notice is alpheus's own,
 //! and `flag_is_watched`, `toggle_target` and `start_worker` answer as their docs say.
 
+use super::leaf::toggle_target;
+use super::out::Out;
 use super::*;
 use crate::features::shield::Step;
 use crate::watch::watches::Watches;

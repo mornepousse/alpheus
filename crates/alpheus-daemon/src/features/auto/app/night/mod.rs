@@ -13,7 +13,7 @@
 //! (`a_second_tick_in_the_same_minute_does_not_look_again`).
 //! See: docs/features/auto.md
 
-pub(super) mod request;
+pub(crate) mod request;
 
 use super::AutoApp;
 use crate::features::auto::app::night::request::night_body;

@@ -22,10 +22,10 @@ use std::time::Instant;
 
 mod changed;
 mod click;
-mod types;
-pub(crate) use changed::Changed;
-pub(crate) use click::NoticeClick;
-pub(crate) use types::{NoticeOwner, Posting};
+pub(super) mod types;
+use changed::Changed;
+use click::NoticeClick;
+use types::{NoticeOwner, Posting};
 
 /// One live notice per owner, so the table never outgrows the list of owners.
 const OWNED: usize = 2;

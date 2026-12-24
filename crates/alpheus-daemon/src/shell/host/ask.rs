@@ -1,5 +1,8 @@
 //! What may be asked of the host.
 
+use super::kind::popup_kind;
+use super::popup_ask::PopupAsk;
+use super::types::Asked;
 use super::*;
 
 /// What may be asked: a popup, with its body, or an overlay (which its owner then opens itself,

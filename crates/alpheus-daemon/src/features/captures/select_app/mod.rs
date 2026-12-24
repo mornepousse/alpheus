@@ -5,7 +5,7 @@
 //! geometry, an output name or a key in a log line; keep a timer or a thread.
 //! See: docs/features/captures.md
 
-use crate::shell::host::OpenAsk;
+use crate::shell::host::ask::OpenAsk;
 use crate::wayland::App;
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::feed::Feed;
@@ -31,9 +31,9 @@ use smithay_client_toolkit::shm::slot::SlotPool;
 use xkeysym::key;
 
 mod open_select;
-mod select_surface;
+pub(crate) mod select_surface;
 use open_select::OpenSelect;
-pub(crate) use select_surface::{SelectOut, SelectSurface};
+use select_surface::SelectOut;
 
 const NAMESPACE: &str = "alpheus-selector";
 /// Opacity of the dim, out of 255: a quarter.

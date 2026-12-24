@@ -365,7 +365,8 @@ fn a_popup_reads_shift_enter_as_enter() {
 #[test]
 fn a_refusal_undoes_the_leafs_state_unless_its_own_kind_replaced_it() {
     use super::applier::nothing_to_undo;
-    use crate::shell::host::{Asked, Refusal};
+    use crate::shell::host::refusal::Refusal;
+    use crate::shell::host::types::Asked;
     use alpheus_vocab::vocab::PopupKind;
     let asked = |m| Asked::Popup(PopupKind::Module(m));
     assert!(nothing_to_undo(Refusal::Superseded(asked(ModulePopup::Timer)), ModulePopup::Timer), "the same kind holds the state");

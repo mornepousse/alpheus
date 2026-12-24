@@ -2,6 +2,7 @@
 //! its border, the card laid over the frame, and how keys and pointer events become model input.
 //! No Wayland: the buffers are plain byte vectors.
 
+use super::select_surface::SelectSurface;
 use super::*;
 use alpheus_captures::select::sel_state::SelState;
 use alpheus_common::theme::Roles;

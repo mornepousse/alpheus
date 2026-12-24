@@ -4,7 +4,8 @@
 //! Never: keep a timer or a thread, or put a geometry in a log line.
 //! See: docs/features/captures.md
 
-use super::{BORDER, SelectClose, SelectOut, lay_over, paint_dim};
+use super::select_surface::SelectOut;
+use super::{BORDER, SelectClose, lay_over, paint_dim};
 use crate::wayland::{Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::widgets::boxed;

@@ -20,7 +20,7 @@ use crate::features::quick::Out as QuickOut;
 use crate::features::shield::ShieldApp;
 use crate::features::wallpaper::Out as WallpaperOut;
 use crate::shell::popup::popup_close::PopupClose;
-use crate::startup::route::ask_shield;
+use crate::startup::route::shield::ask_shield;
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;

@@ -685,8 +685,7 @@ fn main_loop(state: &mut App, event_loop: &mut EventLoop<'static, App>, qh: &Que
     (dispatch_failure, session_ended)
 }
 
-mod stop;
-pub use stop::exec_self;
+pub mod stop;
 use stop::{exit_code, shut_down, shutdown_grace};
 
 #[cfg(test)]

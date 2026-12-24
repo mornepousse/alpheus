@@ -1,6 +1,9 @@
 //! The host over a fake applier: no Wayland, the world is a `Facts`. Every sequence of up to four
 //! operations is run and the invariants of docs/ARCHITECTURE.md are read after each refresh.
 
+use super::apply::{Applier, refresh};
+use super::popup_ask::PopupAsk;
+use super::types::Asked;
 use super::*;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;

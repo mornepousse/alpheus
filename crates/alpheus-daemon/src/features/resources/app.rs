@@ -4,7 +4,7 @@
 //!   panic.
 //! See: docs/features/resources.md, docs/decisions.md ("The resources popup has no timer of its own")
 
-use crate::shell::host::OpenAsk;
+use crate::shell::host::ask::OpenAsk;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;

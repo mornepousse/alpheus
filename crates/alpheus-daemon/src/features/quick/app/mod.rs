@@ -8,20 +8,23 @@
 
 mod center;
 mod wifi_follow;
-pub(crate) use wifi_follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
-mod out;
-pub(crate) use out::Out;
+use wifi_follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
+pub(super) mod out;
+use out::Out;
 
 use super::spawn::{How, quick_spawn_secret, start};
 use crate::features::notify::verb as notify_verb;
 use crate::features::quick::wifi::outcome::Outcome;
 use crate::features::quick::{self};
 use crate::shell::debounce::verb_debounced;
-use crate::shell::host::{Asked, OpenAsk, PopupAsk, Refusal};
+use crate::shell::host::ask::OpenAsk;
+use crate::shell::host::popup_ask::PopupAsk;
+use crate::shell::host::refusal::Refusal;
+use crate::shell::host::types::Asked;
 use crate::shell::popup::input::Input;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::shell::popup::popup_close::PopupClose;
-use crate::shell::popup::{Popups, popup_room};
+use crate::shell::popup::popups::{Popups, popup_room};
 use crate::wayland::App;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::state::msg::Msg;

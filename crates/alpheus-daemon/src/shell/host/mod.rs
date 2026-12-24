@@ -21,29 +21,24 @@ use crate::shell::popup::popup_close::PopupClose;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_vocab::vocab::Anchor;
 
-mod apply;
-mod ask;
-mod facts;
-mod kind;
-mod popup_ask;
-mod refusal;
+pub(crate) mod apply;
+pub(crate) mod ask;
+pub(super) mod facts;
+pub(super) mod kind;
+pub(crate) mod popup_ask;
+pub(crate) mod refusal;
 mod step;
 #[cfg(test)]
 mod tests;
-mod types;
+pub(crate) mod types;
 mod wanted;
 
 use alpheus_vocab::vocab::{OverlayKind, PopupKind};
-#[cfg(test)]
-pub(crate) use apply::refresh;
-pub(crate) use apply::{Applier, settle};
-pub(crate) use ask::OpenAsk;
-pub(crate) use facts::Facts;
-pub(crate) use kind::popup_kind;
-pub(crate) use popup_ask::PopupAsk;
-pub(crate) use refusal::Refusal;
-pub(crate) use step::Step;
-pub(crate) use types::{Answer, Asked, Shown, Why};
+pub(crate) use apply::settle;
+use ask::OpenAsk;
+use facts::Facts;
+use refusal::Refusal;
+use types::{Answer, Shown, Why};
 use wanted::Wanted;
 
 /// Steps one refresh may run: a seatbelt, worst case an ask and a close is seven.

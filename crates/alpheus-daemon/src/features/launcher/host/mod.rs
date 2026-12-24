@@ -597,9 +597,7 @@ fn watch_client(app: &mut App) {
     }
 }
 
-mod scan_mail;
-pub use scan_mail::launcher_scan_mail;
-pub use scan_mail::start_loader;
+pub(super) mod scan_mail;
 use scan_mail::start_scan;
 
 #[cfg(test)]

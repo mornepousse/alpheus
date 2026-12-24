@@ -1,7 +1,7 @@
 //! The watch in the daemon: started with the loop, drained on the loop, and what a theme change does to `App`.
 
 use crate::features::captures::SelectOut;
-use crate::shell::popup::Popups;
+use crate::shell::popup::popups::Popups;
 use crate::startup::run::describe;
 use crate::watch::reload::{Reload, fresh, reload_settings, repaint_needed, shape_change};
 use crate::watch::watches::{Watches, symlink_line};

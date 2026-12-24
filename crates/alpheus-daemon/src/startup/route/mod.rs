@@ -154,8 +154,7 @@ impl App {
 }
 
 mod outs;
-mod shield;
-pub(crate) use shield::ask_shield;
+pub(crate) mod shield;
 
 #[cfg(test)]
 mod tests;

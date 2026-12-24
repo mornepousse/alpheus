@@ -30,13 +30,11 @@
 
 pub(crate) mod app;
 pub use app::App;
-mod binder;
+pub(super) mod binder;
 mod buffers;
 pub(crate) mod find;
 pub(crate) mod input;
-mod surface_id;
-pub(crate) use binder::Binder;
+pub(super) mod surface_id;
 pub(crate) use buffers::*;
-pub(crate) use surface_id::SurfaceId;
 #[cfg(test)]
 mod tests;

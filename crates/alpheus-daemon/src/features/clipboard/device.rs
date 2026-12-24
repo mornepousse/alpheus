@@ -3,7 +3,8 @@
 //! timer, the protocol bound and the `finished` flag. Nothing here knows the history. Never logs.
 
 use crate::features::clipboard::control::{self, Control};
-use crate::wayland::{App, Binder};
+use crate::wayland::App;
+use crate::wayland::binder::Binder;
 use alpheus_launcher_kit::clipboard::offer::READ_DEADLINE;
 use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;

@@ -8,7 +8,7 @@
 
 use crate::features::quick::app::QuickApp;
 use crate::features::quick::{self};
-use crate::shell::popup::Popups;
+use crate::shell::popup::popups::Popups;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_quick::details::bt::Bt;

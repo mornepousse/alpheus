@@ -5,7 +5,7 @@
 use crate::features::auto::app::{Ask, AutoApp, Ctx, carry_out};
 use crate::features::shield::Step;
 use crate::features::shield::app::ShieldApp;
-use crate::startup::route::ask_shield;
+use crate::startup::route::shield::ask_shield;
 use alpheus_bar::state::msg::Msg;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureEnd, Captured};

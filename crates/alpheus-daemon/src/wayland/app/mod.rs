@@ -110,9 +110,9 @@ pub struct App {
     /// The quick notepad: its pad while open (None at rest) and its save timer.
     pub(crate) notes: crate::features::notes::NotesApp,
     /// The capture area selector while open; None at rest (nothing of it resident).
-    pub(crate) select: crate::features::captures::select_app::SelectSurface,
+    pub(crate) select: crate::features::captures::select_app::select_surface::SelectSurface,
     /// The colour picker while open, with its frozen frame; None at rest (nothing of it resident).
-    pub(crate) pick: crate::features::captures::pick_app::PickSurface,
+    pub(crate) pick: crate::features::captures::pick_app::pick_surface::PickSurface,
     /// The capture flow: idle at rest, one capture at a time (nothing else of it resident).
     pub(crate) capture: crate::features::captures::app::CaptureApp,
     /// The wallpaper: a backdrop per output, the decode thread's state; empty at rest.
@@ -123,7 +123,7 @@ pub struct App {
     pub(crate) mail: Option<channel::Sender<Mail>>,
     /// The popup host: the open popup, the shared keyboard, xdg_wm_base and the press race's memory
     /// (shell/popup/popups/mod.rs).
-    pub(crate) popup: crate::shell::popup::Popups,
+    pub(crate) popup: crate::shell::popup::popups::Popups,
     /// The tray icon or module the pointer rests on (tooltips), its timer (armed only while it rests
     /// on one) and the bar surface it was seen on (wayland/input/hover_app.rs).
     pub(crate) hover: hover_app::HoverApp,

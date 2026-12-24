@@ -9,7 +9,12 @@ use crate::features::captures::{PickClose, SelectClose};
 use crate::features::notify::panel_opened;
 use crate::features::resources::resources_opened;
 use crate::shell::guard::guarded;
-use crate::shell::host::{Answer, Applier, Asked, Facts, Host, OpenAsk, Refusal, Shown, Why};
+use crate::shell::host::Host;
+use crate::shell::host::apply::Applier;
+use crate::shell::host::ask::OpenAsk;
+use crate::shell::host::facts::Facts;
+use crate::shell::host::refusal::Refusal;
+use crate::shell::host::types::{Answer, Asked, Shown, Why};
 use crate::shell::overlay::CloseReason;
 use alpheus_base::log::write as log;
 use alpheus_timer::focus::Change;
@@ -125,7 +130,7 @@ impl Applier for App {
     }
 
     fn facts(&self) -> Facts {
-        let popup = self.popup.body().map(|b| (crate::shell::host::popup_kind(b), self.popup.grabbing()));
+        let popup = self.popup.body().map(|b| (crate::shell::host::kind::popup_kind(b), self.popup.grabbing()));
         Facts::new(popup, self.launcher_is_open(), self.notes_is_open(), self.select.is_open(), self.pick.is_open())
     }
 

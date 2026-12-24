@@ -12,7 +12,10 @@
 //! docs/decisions.md ("A hook runs in its own systemd scope", "A hook's data reaches it through the
 //! environment, never the arguments").
 
-use crate::features::hooks::{Event, Fire, HookId, Hooks, Verdict};
+use crate::features::hooks::event::Event;
+use crate::features::hooks::fire::Fire;
+use crate::features::hooks::verdict::Verdict;
+use crate::features::hooks::{HookId, Hooks};
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;

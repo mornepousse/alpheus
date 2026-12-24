@@ -143,7 +143,7 @@ impl App {
             wallpaper: crate::features::wallpaper::app::Wallpaper::default(),
             center: crate::features::center::Center::new(),
             mail: None,
-            popup: crate::shell::popup::Popups::new(o.xdg, exclusive_during_grab(globals)),
+            popup: crate::shell::popup::popups::Popups::new(o.xdg, exclusive_during_grab(globals)),
             hover: hover_app::HoverApp::new(),
             media: crate::features::media::MediaApp::new(),
             bubbles: crate::features::notify::bubbles_surface::BubbleSurface::new(),

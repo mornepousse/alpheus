@@ -6,4 +6,7 @@ use model::night;
 
 mod app;
 mod gamma;
-pub(crate) use app::{Ask, AutoApp, auto_changed, carry_out, night_request, night_row_now, night_tick, night_toggle_now};
+pub(crate) use app::{
+    Ask, AutoApp, carry_out,
+    night::{auto_changed, night_request, night_tick, night_toggle_now, request::night_row_now},
+};

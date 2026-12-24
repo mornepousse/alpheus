@@ -2,4 +2,4 @@
 //! commands and answers its verbs.
 
 pub mod app;
-pub(crate) use app::{Out, ShieldApp, Step};
+pub(crate) use app::{ShieldApp, out::Out, step::Step};

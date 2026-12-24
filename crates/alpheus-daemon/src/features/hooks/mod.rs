@@ -35,11 +35,11 @@ mod verdict;
 
 use bt_change::BtChange;
 use capture_kind::CaptureKind;
-pub use event::Event;
-pub use fire::Fire;
+use event::Event;
+use fire::Fire;
 pub use hook_id::HookId;
 use vars::unset_for;
-pub use verdict::Verdict;
+use verdict::Verdict;
 
 /// How many events there are: the length of `HookId::ALL`.
 pub const COUNT: usize = 13;

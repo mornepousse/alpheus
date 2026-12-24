@@ -27,7 +27,7 @@ use alpheus_session_bus::follow::mpris::Mpris;
 use alpheus_session_bus::wire::session_bus::SessionBus;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_vocab::vocab::Incoming;
-pub(crate) use order::{BUS_ORDER, BusStep};
+use order::{BUS_ORDER, BusStep};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode as Trigger, PostAction};
 use std::path::PathBuf;

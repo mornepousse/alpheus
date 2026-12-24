@@ -2,6 +2,7 @@
 //! keys and pointer events become model input, and which closes are a silent cancel. No Wayland:
 //! the buffers are plain byte vectors.
 
+use super::pick_surface::PickSurface;
 use super::*;
 use alpheus_captures::pick::pick_state::PickState;
 use alpheus_common::theme::Roles;
