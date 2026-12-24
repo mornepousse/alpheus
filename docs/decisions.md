@@ -1352,7 +1352,7 @@ to connect rather than send a password cut short. What is not wiped: the per-key
 (the Wayland toolkit) creates for each typed key, and the `Key::Char` on the stack that carries
 each character to the panel.
 
-Date: 2026-10-11 · Source: tests `characters_are_counted_not_bytes`, `wipe_zeroes_every_byte` and `the_buffer_never_grows_past_its_capacity` (`alpheus-common/src/secret/tests.rs`); `the_password_is_handed_on_stdin_and_the_field_closes`; `Secret`
+Date: 2026-10-11 · Source: tests `characters_are_counted_not_bytes`, `wipe_zeroes_every_byte` and `the_buffer_never_grows_past_its_capacity` (`alpheus-common/src/secret/buffer/tests.rs`); `the_password_is_handed_on_stdin_and_the_field_closes`; `Secret`
 
 Status: awaiting confirmation at the trial: that `nmcli --ask` reads the password from a pipe is unverified until then
 
@@ -2981,7 +2981,7 @@ Date: 2026-12-18 · Source: tests `a_long_value_leaves_its_tag_whole` (`views/te
 
 The card (polkit, keyring, pinentry, Wi-Fi QR), the lock and the quick panel's Wi-Fi field each held their own copy of the same buffer, with three strengths: only the lock's and the card's sat on a page of their own, only the lock read a wire into it, only the panel's was not locked. `alpheus_common::secret::Secret<N>` is the strictest of them, generic over its capacity (at most one page, checked at compile time): `N` bytes on pages of their own, allocated aligned to the running kernel's page size and as long as whole pages (a 4 KiB x86 kernel or a 16 KiB Asahi one: a moved `Secret` moves a pointer, a dropped one never unlocks another's page; the cost is one page per buffer, 4 KiB or 16 KiB, locked), `mlock`ed best effort, wiped with volatile writes after each use and on drop, no `Clone`, no `Debug`, no `PartialEq`. Each program names its size: the card 510 (polkit's helper `fgets`), the lock 1 024 (its wire), the panel 256. The Wi-Fi panel's password is now locked in memory as the others are, a refusal changing nothing and logging nothing there; the lock still says once per process, in its own word, when it is refused. The panel's `Field` prints a fixed word for the password, ignores it in equality, and copies it only through `push`, into a page of its own.
 
-Date: 2026-12-21 · Source: tests `a_secret_owns_a_page_of_its_own`, `dropping_a_secret_leaves_the_other_locked`, `a_refused_mlock_never_stops_the_buffer` (`alpheus-common/src/secret/tests.rs`), `the_secret_types_cannot_be_printed` (`alpheus-lock/tests/guardrails.rs`), `the_polkit_password_stays_in_its_buffer`, `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`
+Date: 2026-12-21 · Source: tests `a_secret_owns_a_page_of_its_own`, `dropping_a_secret_leaves_the_other_locked`, `a_refused_mlock_never_stops_the_buffer` (`alpheus-common/src/secret/buffer/tests.rs`), `the_secret_types_cannot_be_printed` (`alpheus-lock/tests/guardrails.rs`), `the_polkit_password_stays_in_its_buffer`, `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`
 
 ### A released keyboard is retired, then dropped after the dispatch
 
