@@ -8,9 +8,11 @@
 //!
 //! See: docs/features/polkit.md.
 
-use crate::agent::PromptOutcome;
+pub mod outcome;
+
 use alpheus_common::polkit_request::{self, request::Request};
 use libc::c_int;
+use outcome::PromptOutcome;
 use std::io::{self, Write};
 use std::os::fd::{AsFd, BorrowedFd, FromRawFd, OwnedFd};
 use std::os::unix::process::{CommandExt, ExitStatusExt};

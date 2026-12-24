@@ -8,5 +8,5 @@
 
 fn main() {
     alpheus_polkit::log::install_panic_hook();
-    std::process::exit(alpheus_polkit::run::run(std::env::args_os().skip(1)))
+    std::process::exit(alpheus_polkit::process::resident::run(std::env::args_os().skip(1)))
 }

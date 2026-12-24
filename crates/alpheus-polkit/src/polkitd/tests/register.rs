@@ -1,6 +1,7 @@
 //! Tests of the registration: session lookup order, the calls' content, failure classes.
 
-use super::*;
+use crate::polkitd::register::*;
+use dbus::Message;
 use dbus::arg::PropMap;
 
 fn never<T>() -> Option<T> {

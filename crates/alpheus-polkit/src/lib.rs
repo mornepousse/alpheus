@@ -9,8 +9,6 @@
 //!
 //! See: docs/features/polkit.md.
 
-pub mod agent;
 pub mod log;
-pub mod prompt;
-pub mod register;
-pub mod run;
+pub mod polkitd;
+pub mod process;

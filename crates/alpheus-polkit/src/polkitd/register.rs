@@ -104,6 +104,3 @@ pub fn logind_display(c: &Channel) -> Option<String> {
     let (id, _): (String, Path<'static>) = property(c, path, "org.freedesktop.login1.User", "Display")?;
     Some(id)
 }
-
-#[cfg(test)]
-mod tests;

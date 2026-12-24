@@ -8,7 +8,9 @@
 //!
 //! See: docs/features/polkit.md.
 
-use crate::register::AGENT_PATH;
+use crate::polkitd::effect::Effect;
+use crate::polkitd::register::AGENT_PATH;
+use crate::process::prompt::outcome::PromptOutcome;
 use alpheus_common::polkit_request::request::{MAX_COOKIE, Request};
 use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths};
 use dbus::Message;
@@ -16,7 +18,6 @@ use dbus::arg::{PropMap, RefArg};
 use dbus::message::MessageType;
 use std::collections::{HashMap, VecDeque};
 use std::ffi::CStr;
-use std::process::ExitStatus;
 
 pub const AGENT_IFACE: &str = "org.freedesktop.PolicyKit1.AuthenticationAgent";
 pub const CANCELLED: &str = "org.freedesktop.PolicyKit1.Error.Cancelled";
@@ -45,32 +46,6 @@ const INTROSPECTION: &str = concat!(
     "<arg type=\"s\" name=\"cookie\" direction=\"in\"/>",
     "</method></interface></node>"
 );
-
-/// What the loop must do after a call or an exit.
-pub enum Effect {
-    Send(Message),
-    Start(Request),
-    /// SIGTERM the running prompt.
-    Stop,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PromptOutcome {
-    Authenticated,
-    Cancelled,
-    Failed,
-}
-
-impl PromptOutcome {
-    /// 0 authenticated, 1 cancelled, anything else (2, a signal) failed.
-    pub fn of(status: ExitStatus) -> PromptOutcome {
-        match status.code() {
-            Some(0) => PromptOutcome::Authenticated,
-            Some(1) => PromptOutcome::Cancelled,
-            _ => PromptOutcome::Failed,
-        }
-    }
-}
 
 /// A `BeginAuthentication` whose reply is held.
 struct Held {
@@ -224,6 +199,3 @@ fn identity(kind: &str, details: &PropMap) -> Option<Identity> {
         _ => None,
     }
 }
-
-#[cfg(test)]
-mod tests;

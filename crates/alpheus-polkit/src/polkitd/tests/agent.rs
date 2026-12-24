@@ -1,6 +1,12 @@
 //! Tests of the agent's dispatch: calls built by hand, effects read back, no bus.
 
-use super::*;
+use crate::polkitd::agent::{AGENT_IFACE, Agent, CANCELLED, MAX_QUEUED};
+use crate::polkitd::effect::Effect;
+use crate::polkitd::register::AGENT_PATH;
+use crate::process::prompt::outcome::PromptOutcome;
+use alpheus_common::polkit_request::request::{MAX_COOKIE, Request};
+use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths};
+use dbus::Message;
 use dbus::arg::{PropMap, RefArg, Variant};
 use dbus::message::MessageType;
 use std::collections::HashMap;
