@@ -1,12 +1,16 @@
 //! The tests of the output controller.
 
 use super::*;
+use crate::control::action::Action;
+use crate::control::event::Event;
+use crate::control::reply_to::ReplyTo;
 use crate::model::head_mode::HeadMode;
-use crate::model::target::KEEP;
+use crate::model::target::{KEEP, Target};
 use alpheus_common::displays::active::Active;
 use alpheus_common::displays::mode::Mode;
-use alpheus_common::displays::profiles::parse;
+use alpheus_common::displays::profiles::{Profile, parse};
 use alpheus_common::displays::scale::Scale;
+use alpheus_common::displays::step::Step;
 use std::cell::Cell;
 use std::time::Duration;
 
