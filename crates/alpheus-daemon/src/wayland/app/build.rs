@@ -86,6 +86,10 @@ impl Bindings {
 }
 
 impl App {
+    #[expect(
+        clippy::default_trait_access,
+        reason = "the select, pick and menu surfaces lie inside their features: their types' paths are deep paths"
+    )]
     pub fn new(
         globals: &GlobalList,
         qh: &QueueHandle<Self>,
@@ -138,8 +142,8 @@ impl App {
             launcher: None,
             launcher_generation: 0,
             notes: crate::features::notes::NotesApp::new(),
-            select: crate::features::captures::select_app::select_surface::SelectSurface::default(),
-            pick: crate::features::captures::pick_app::pick_surface::PickSurface::default(),
+            select: Default::default(),
+            pick: Default::default(),
             capture: crate::features::captures::app::CaptureApp::new(),
             wallpaper: crate::features::wallpaper::app::Wallpaper::default(),
             center: crate::features::center::Center::new(),
@@ -161,7 +165,7 @@ impl App {
             processes: crate::features::processes::ProcessesApp::new(),
             timer: o.timer,
             camera: crate::features::privacy::camera_app::Camera::new(),
-            menu: crate::features::tray::menu_app::TrayMenu::default(),
+            menu: Default::default(),
             windows_dirty: false,
             scan_started: None,
             opaque_scratch: Vec::new(),
