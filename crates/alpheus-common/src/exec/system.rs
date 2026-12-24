@@ -1,11 +1,8 @@
-//! The real executor: `SystemExecutor`, the process spawning it relies on (detached groups,
-//! signal masks, pidfds) and the handle of a watched child.
+//! `SystemExecutor`, the real executor: its `Executor` methods and the process-group signals they rely on.
 
 use std::collections::HashSet;
-use std::io::Write;
-use std::os::fd::{AsRawFd as _, OwnedFd, RawFd};
 use std::os::unix::process::CommandExt;
-use std::process::{Child, ChildStderr, ChildStdout, Command, ExitStatus, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -14,11 +11,14 @@ use super::captured::Captured;
 use super::captured::end::CaptureEnd;
 use super::captured::limits::CaptureLimits;
 use super::error::ExecError;
-use super::executor::{Executor, MAX_INPUT};
+use super::executor::Executor;
 use super::output::Output;
+use super::spawn::collect::collect;
+use super::spawn::detached::{detached_command, spawn_detached_with_env, spawn_detached_with_input};
+use super::spawn::pre_exec::unblock_signals;
 use super::stream::Stream;
 use super::watched::Watched;
-use super::watched_child::{WatchedChild, pidfd_open, watched_stdout};
+use super::watched_child::pidfd_open;
 
 /// PIDs of the commands in progress — `run`s, and `stream`s not yet dropped —
 /// and a closing lock: once set to `true` by `kill_running`, it forbids any
@@ -197,167 +197,6 @@ thread_local! {
     pub(super) static POLLS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
-/// What `run` reads from a child: its two pipes, until the child ends or `deadline` passes, in
-/// the calling thread. One `poll(2)` waits on the pipes and on the child's pidfd, so output bigger
-/// than a pipe's buffer cannot block the child and nothing wakes up at rest. Without a pidfd
-/// (kernel before 5.3) the wait on the pipes is cut every 5 ms to ask `exited`. Once the child has
-/// ended, what its pipes hold at that moment is read (FIONREAD, once) and no more: a grandchild keeping them open is not
-/// waited for. The child is never reaped here (its PID stays ours, see `kill_running`).
-fn collect(
-    pid: u32,
-    out: &ChildStdout,
-    err: &ChildStderr,
-    pidfd: Option<&OwnedFd>,
-    deadline: Instant,
-) -> (Result<(), ExecError>, Vec<u8>, Vec<u8>) {
-    let watch = |fd: RawFd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
-    let mut fds = [watch(out.as_raw_fd()), watch(err.as_raw_fd()), watch(pidfd.map_or(-1, |f| f.as_raw_fd()))];
-    let mut bytes = [Vec::new(), Vec::new()];
-    let mut chunk = [0u8; 16 * 1024];
-    let ended = loop {
-        let now = Instant::now();
-        if now >= deadline {
-            // Child not yet reaped: its PID (= PGID) is ours.
-            kill_group(pid);
-            break Err(ExecError::Timeout);
-        }
-        let mut wait = deadline - now;
-        if pidfd.is_none() {
-            wait = wait.min(Duration::from_millis(5));
-        }
-        // Rounded up: a remainder under a millisecond must not spin.
-        let ms = libc::c_int::try_from(wait.as_millis() + 1).unwrap_or(libc::c_int::MAX);
-        #[cfg(test)]
-        POLLS.with(|p| p.set(p.get() + 1));
-        // SAFETY: three valid pollfds (a negative fd is ignored), alive for the call.
-        let r = unsafe { libc::poll(fds.as_mut_ptr(), 3, ms) };
-        if r < 0 {
-            if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
-                continue;
-            }
-            let e = std::io::Error::last_os_error().to_string();
-            kill_group(pid);
-            break Err(ExecError::Io(e));
-        }
-        for i in 0..2 {
-            if fds[i].revents != 0 {
-                pull(&mut fds[i], &mut bytes[i], &mut chunk);
-            }
-        }
-        let done = if pidfd.is_some() { Ok(fds[2].revents != 0) } else { exited(pid) };
-        match done {
-            Ok(true) => break Ok(()),
-            Ok(false) => {}
-            Err(e) => break Err(e),
-        }
-    };
-    if ended.is_ok() {
-        drain_held(&mut fds, &mut bytes, &mut chunk);
-    }
-    let [o, e] = bytes;
-    (ended, o, e)
-}
-
-/// The child has ended: what it wrote is in the pipes already. Takes what each pipe holds now, once,
-/// and no more: a grandchild still writing (`yes &`) would never let a read-until-empty end, and the
-/// deadline is past caring here. The grandchild itself is left alone (it was not asked for, and a
-/// command that daemonizes on purpose must survive its launcher); only the wait is cut.
-fn drain_held(fds: &mut [libc::pollfd; 3], bytes: &mut [Vec<u8>; 2], chunk: &mut [u8]) {
-    for i in 0..2 {
-        let mut left = pending(fds[i].fd);
-        while left > 0 && fds[i].fd >= 0 {
-            let take = left.min(chunk.len());
-            let before = bytes[i].len();
-            pull(&mut fds[i], &mut bytes[i], &mut chunk[..take]);
-            left -= bytes[i].len() - before;
-        }
-    }
-}
-
-/// One read of a pipe `poll` found ready; an end of file or an error takes it out of the poll set.
-fn pull(p: &mut libc::pollfd, into: &mut Vec<u8>, chunk: &mut [u8]) {
-    // SAFETY: `chunk` is valid for `chunk.len()` bytes; the fd belongs to a live `ChildStd*`.
-    let n = unsafe { libc::read(p.fd, chunk.as_mut_ptr().cast(), chunk.len()) };
-    match usize::try_from(n) {
-        Ok(n) if n > 0 => into.extend_from_slice(&chunk[..n]),
-        _ if n < 0 && matches!(std::io::Error::last_os_error().kind(), std::io::ErrorKind::Interrupted) => {}
-        _ => p.fd = -1,
-    }
-}
-
-/// How many bytes `fd` (a pipe) holds right now; 0 for a closed slot or on an error.
-fn pending(fd: RawFd) -> usize {
-    if fd < 0 {
-        return 0;
-    }
-    let mut n: libc::c_int = 0;
-    // SAFETY: FIONREAD writes one c_int through the pointer; `fd` is a live pipe of a `ChildStd*`.
-    let r = unsafe { libc::ioctl(fd, libc::FIONREAD, &mut n) };
-    if r < 0 { 0 } else { usize::try_from(n).unwrap_or(0) }
-}
-
-/// Unblocks every signal in a child about to exec. The daemon and the TUI
-/// block SIGTERM, SIGHUP and SIGINT in all their threads (they wait for
-/// them in one, shutdown.rs); a child inherits that mask across fork and
-/// exec, and std leaves it as is: without this, a PDEATHSIG SIGTERM would
-/// stay pending forever, and an application launched from the bar would
-/// ignore SIGTERM. Dispositions survive exec too: a daemon started with SIGINT
-/// ignored (`nohup`, a background script) would hand that to its children, and a
-/// recorder stopped with SIGINT could never be stopped; every catchable signal
-/// goes back to SIG_DFL. Async-signal-safe (sigemptyset, sigprocmask, signal).
-fn unblock_signals() -> std::io::Result<()> {
-    // SAFETY: a zero-filled sigset_t is valid storage, initialized by
-    // sigemptyset; sigprocmask only changes the calling (child) process.
-    unsafe {
-        let mut set: libc::sigset_t = std::mem::zeroed();
-        libc::sigemptyset(&mut set);
-        if libc::sigprocmask(libc::SIG_SETMASK, &set, std::ptr::null_mut()) != 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        // 1..32 are the standard signals, 34..=64 the real-time ones on Linux (32 and 33 are
-        // reserved by glibc: signal() fails with EINVAL, as for SIGKILL and SIGSTOP; ignored).
-        for sig in 1..=64 {
-            if sig != libc::SIGKILL && sig != libc::SIGSTOP {
-                libc::signal(sig, libc::SIG_DFL);
-            }
-        }
-    }
-    Ok(())
-}
-
-/// Forks a second time so the process that ultimately execs `prog` is never
-/// our direct child: the first fork's child (the one `Command::spawn`
-/// returns, reaped synchronously right after by `spawn`, above) exits
-/// immediately here, while the second fork's child — about to be reparented
-/// to init or the nearest subreaper — is the one that returns `Ok(())` and
-/// lets `do_exec` proceed. Runs between fork and exec: only async-signal-safe
-/// calls (sigprocmask via `unblock_signals`, fork, `_exit`); stdio, process
-/// group and the rest of `Command`'s setup already happened before this
-/// closure runs, and both forked copies inherit them identically. The
-/// grandchild then calls `setsid`: its own session (fully detached: docs/decisions.md
-/// "A launched program is never a child of the bar"), so no terminal or session leader of
-/// ours can ever send it SIGHUP. It is not a group leader (the intermediate
-/// is), so `setsid` cannot fail with EPERM; async-signal-safe.
-fn detach() -> std::io::Result<()> {
-    unblock_signals()?;
-    // SAFETY: fork(2), setsid(2) and _exit(2) are async-signal-safe; nothing
-    // allocates and no `Drop` runs between the fork and the `_exit`/return below.
-    match unsafe { libc::fork() } {
-        -1 => Err(std::io::Error::last_os_error()),
-        0 => {
-            // Grandchild: its own session, then proceed to exec `prog`.
-            // SAFETY: setsid(2) takes no argument; the grandchild is not a group leader.
-            if unsafe { libc::setsid() } == -1 {
-                return Err(std::io::Error::last_os_error());
-            }
-            Ok(())
-        }
-        // intermediate: nothing left to do.
-        // SAFETY: _exit(2) ends the process at once, running no destructor or handler.
-        _ => unsafe { libc::_exit(0) },
-    }
-}
-
 /// Launches `prog args…` fully detached (double fork), outputs discarded,
 /// never waiting for it. Returns the INTERMEDIATE's PID — reaped
 /// synchronously before returning, kept only so tests can confirm it is
@@ -384,59 +223,6 @@ pub(super) fn spawn_detached(prog: &str, args: &[&str]) -> Result<u32, ExecError
 /// An environment `Command::envs` can carry: names non-empty without `=` or NUL, values without NUL.
 pub(crate) fn env_ok(env: &[(&str, &str)]) -> bool {
     env.iter().all(|(k, v)| !k.is_empty() && !k.contains(['=', '\0']) && !v.contains('\0'))
-}
-
-/// `spawn_detached` with `env` added to the inherited environment.
-fn spawn_detached_with_env(prog: &str, args: &[&str], env: &[(&str, &str)], unset: &[&str]) -> Result<u32, ExecError> {
-    if !env_ok(env) || unset.iter().any(|k| k.is_empty() || k.contains(['=', '\0'])) {
-        return Err(ExecError::Io("invalid environment variable".into()));
-    }
-    let mut command = detached_command(prog, args, Stdio::null());
-    for k in unset {
-        command.env_remove(k);
-    }
-    let mut intermediate = command.envs(env.iter().copied()).spawn().map_err(io_err)?;
-    let pid = intermediate.id();
-    let _ = intermediate.wait();
-    Ok(pid)
-}
-
-/// `spawn_detached`'s command: standard input as given, output and errors nulled, the intermediate's
-/// own process group, then `detach` in the child (double fork, own session).
-fn detached_command(prog: &str, args: &[&str], stdin: Stdio) -> Command {
-    let mut command = Command::new(prog);
-    command
-        .args(args)
-        .stdin(stdin)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        // The intermediate's own process group (it only lives long enough
-        // to fork again and exit; the grandchild's protection is its own
-        // session instead, via setsid in `detach`).
-        .process_group(0);
-    // SAFETY: `detach` runs in the child between fork and exec and only
-    // makes async-signal-safe calls (sigprocmask, fork, setsid, _exit).
-    unsafe { command.pre_exec(detach) };
-    command
-}
-
-/// `spawn_detached` with a standard input: a pipe, its read end inherited by the grandchild across
-/// the double fork; the parts written once the program is started (the pipe holds them all,
-/// MAX_INPUT being one page), then the write end dropped: the program's end of file.
-fn spawn_detached_with_input(prog: &str, args: &[&str], input: &[&[u8]]) -> Result<u32, ExecError> {
-    let total: usize = input.iter().map(|p| p.len()).sum();
-    if total > MAX_INPUT {
-        return Err(ExecError::Io(format!("standard input of {total} bytes refused (at most {MAX_INPUT})")));
-    }
-    let mut intermediate = detached_command(prog, args, Stdio::piped()).spawn().map_err(io_err)?;
-    let pid = intermediate.id();
-    let written = match intermediate.stdin.take() {
-        Some(mut stdin) => input.iter().try_for_each(|part| stdin.write_all(part)),
-        None => Ok(()),
-    };
-    let _ = intermediate.wait();
-    written.map_err(|e| ExecError::Io(e.to_string()))?;
-    Ok(pid)
 }
 
 impl Executor for SystemExecutor {
@@ -673,63 +459,6 @@ impl Executor for SystemExecutor {
 
     fn spawn_watched_free(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
         self.spawn_watched_as(prog, args, None, false)
-    }
-}
-
-impl SystemExecutor {
-    /// The one start of a watched program: `die_with_parent` asks for SIGINT when the launching
-    /// thread dies (`Executor::spawn_watched`), none for `spawn_watched_free`. Its standard input is
-    /// `/dev/null`; the output file is checked before anything starts.
-    fn spawn_watched_as(
-        &self,
-        prog: &str,
-        args: &[&str],
-        stdout: Option<&std::path::Path>,
-        die_with_parent: bool,
-    ) -> Result<Box<dyn Watched>, ExecError> {
-        self.refuse_when_closed()?;
-        let out = watched_stdout(stdout)?;
-        Ok(Box::new(self.start_watched_child(prog, args, out, die_with_parent)?))
-    }
-
-    fn refuse_when_closed(&self) -> Result<(), ExecError> {
-        if self.running.lock().unwrap_or_else(|p| p.into_inner()).closed {
-            return Err(ExecError::Io("alpheus is shutting down".into()));
-        }
-        Ok(())
-    }
-
-    /// The child of a watched program with its pidfd, standard error nowhere.
-    fn start_watched_child(&self, prog: &str, args: &[&str], out: Stdio, die_with_parent: bool) -> Result<WatchedChild, ExecError> {
-        let parent = std::process::id();
-        let mut command = Command::new(prog);
-        command.args(args).stdin(Stdio::null()).stdout(out).stderr(Stdio::null()).process_group(0);
-        // SAFETY: as in `capture`: only async-signal-safe calls between fork and exec (sigprocmask,
-        // prctl, getppid, _exit).
-        unsafe {
-            command.pre_exec(move || {
-                unblock_signals()?;
-                if die_with_parent {
-                    if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGINT) != 0 {
-                        return Err(std::io::Error::last_os_error());
-                    }
-                    if libc::getppid() as u32 != parent {
-                        libc::_exit(1);
-                    }
-                }
-                Ok(())
-            });
-        }
-        let mut child = command.spawn().map_err(io_err)?;
-        let pid = child.id();
-        // Without a pidfd nobody could hear the end without a thread or a timer: the program is
-        // given up at once rather than left unwatched.
-        let Some(pidfd) = pidfd_open(pid) else {
-            kill_group(pid);
-            let _ = child.wait();
-            return Err(ExecError::Io("no pidfd for the program".into()));
-        };
-        Ok(WatchedChild { child, pidfd, ended: None, released: false })
     }
 }
 

@@ -29,6 +29,7 @@ pub mod system;
 pub mod watched;
 
 mod capture;
+mod spawn;
 mod watched_child;
 
 #[cfg(test)]
