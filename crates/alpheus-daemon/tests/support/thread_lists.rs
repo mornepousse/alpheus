@@ -199,6 +199,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/timer/mod.rs",
     "alpheus-timer/popup/",
     "alpheus-timer/poweroff/",
+    "features/timer/app/controls.rs",
     "features/timer/app/state.rs",
     "alpheus-timer/steps/mod.rs",
     "alpheus-timer/steps/deadline.rs",
@@ -301,7 +302,8 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
 pub const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("features/quick/app/act.rs", "hands the panel's commands to spawn.rs (quick_spawn, quick_spawn_secret); no executor call here"),
     ("features/quick/spawn.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn_secret)"),
-    ("features/timer/app/mod.rs", "spawns the alarm sound and the poweroff command through the executor"),
+    ("features/timer/app/mod.rs", "spawns the alarm sound through the executor"),
+    ("features/timer/app/scheduled.rs", "spawns the poweroff command through the executor"),
     ("alpheus-timer/steps/effects.rs", "spawns the alarm sound through the executor (`spawn_sound`)"),
     ("alpheus-timer/steps/power_off.rs", "spawns the poweroff command through the executor (`spawn_poweroff`)"),
     (

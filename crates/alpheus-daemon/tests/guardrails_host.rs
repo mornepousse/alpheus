@@ -135,7 +135,7 @@ fn the_module_popups_ask_the_host_and_the_table_is_gone() {
         ("features/power/app.rs", "pub(crate) fn power_toggle("),
         ("features/privacy/app.rs", "pub(crate) fn privacy_toggle("),
         ("features/resources/app.rs", "pub(crate) fn resources_toggle("),
-        ("features/timer/app/mod.rs", "pub(crate) fn timer_toggle("),
+        ("features/timer/app/controls.rs", "pub(crate) fn timer_toggle("),
     ] {
         let code = src(file);
         let body = function_body(&code, toggle);

@@ -2970,8 +2970,7 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let read = |f: &str| text_of(&format!("features/timer/{f}"));
-    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &files::TIMER_STEPS.map(text_of).concat()));
+    let app = production_code_without_comments(&(files::TIMER_APP.map(text_of).concat() + &files::TIMER_STEPS.map(text_of).concat()));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");

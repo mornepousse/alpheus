@@ -254,7 +254,7 @@ pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
 /// The focus timer's production files that hold no panicking call (`the_timer_has_no_panicking_path`):
 /// the pure half in `alpheus-timer`, the glue in the daemon.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const TIMER_NO_PANIC: [&str; 34] = [
+pub const TIMER_NO_PANIC: [&str; 36] = [
     "alpheus-timer/lib.rs",
     "alpheus-timer/focus/mod.rs",
     "alpheus-timer/focus/change.rs",
@@ -268,6 +268,8 @@ pub const TIMER_NO_PANIC: [&str; 34] = [
     "alpheus-timer/focus/timer.rs",
     "features/timer/mod.rs",
     "features/timer/app/mod.rs",
+    "features/timer/app/controls.rs",
+    "features/timer/app/scheduled.rs",
     "features/timer/app/state.rs",
     "alpheus-timer/steps/mod.rs",
     "alpheus-timer/steps/deadline.rs",
@@ -305,6 +307,12 @@ pub const TIMER_STEPS: [&str; 9] = [
     "alpheus-timer/steps/loaded.rs",
     "alpheus-timer/steps/power_off.rs",
 ];
+
+/// The files of the timer's glue on `App` (`features/timer/app/`), read as one text by
+/// `the_shutdown_is_wired_through_one_path`.
+#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
+pub const TIMER_APP: [&str; 4] =
+    ["features/timer/app/mod.rs", "features/timer/app/controls.rs", "features/timer/app/scheduled.rs", "features/timer/app/state.rs"];
 
 /// The files of the captures' glue on `App` (`features/captures/app/`), read as one text by the
 /// guards that read its functions and count its calls.
