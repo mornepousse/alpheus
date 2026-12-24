@@ -11,6 +11,7 @@
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop"), docs/measurements.md (what a
 //! recorded reply costs to decode).
 
+#[cfg(any(test, feature = "testing"))]
 use crate::wire::objects::Objects;
 use crate::wire::prop::Prop;
 
