@@ -1,5 +1,6 @@
 //! What Enter does on a Wi-Fi network, decided once for the control center (tools) and the bar's
-//! panel (D-Bus): each maps its own network onto an [`EnterView`] and reads an [`EnterKind`].
+//! panel (D-Bus): each maps its own network onto an [`EnterView`] and reads an
+//! [`EnterKind`](kind::EnterKind).
 //!
 //! Never: read a network, run a command or name a transport: the view is plain data, and the
 //! uuids and the command lines stay with the side that holds them.
