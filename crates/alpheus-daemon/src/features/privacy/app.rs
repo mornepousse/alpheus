@@ -7,7 +7,7 @@
 use crate::shell::host::OpenAsk;
 use crate::shell::popup::{Input, PopupBody, PopupClose};
 use crate::wayland::App;
-use alpheus_status::privacy::Privacy;
+use alpheus_status::privacy::indicators::Privacy;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
 use std::time::Instant;
 

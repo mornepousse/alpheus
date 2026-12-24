@@ -10,10 +10,16 @@
 //! See: docs/features/control-center.md.
 
 use super::draw::{centered, clear, put, truncate};
-use super::hit::{HitMap, Target};
-use super::{diagnostics, displays, settings};
-use crate::app::action::{Action, Tab};
-use crate::app::{App, Asked, Confirm, Overlay, Palette};
+use super::hit::Target;
+use super::hit_map::HitMap;
+use crate::app::App;
+use crate::state::intent::action::Action;
+use crate::state::overlay::Overlay;
+use crate::state::overlay::asked::Asked;
+use crate::state::overlay::confirm::Confirm;
+use crate::state::overlay::palette::Palette;
+use crate::state::tab::Tab;
+use crate::views::{diagnostics, displays, settings};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -30,9 +36,9 @@ pub fn render(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
         Overlay::Help => help(buf, area, app, hits),
         Overlay::Palette(p) => palette(buf, area, app, p, hits),
         Overlay::Confirm(c) => confirm(buf, area, app, c, hits),
-        Overlay::Keep(k) => displays::keep(buf, area, app, k, hits),
-        Overlay::Panel(p) => displays::panel(buf, area, app, p, hits),
-        Overlay::SaveProfile(d) => displays::save(buf, area, app, d, hits),
+        Overlay::Keep(k) => displays::dialogs::keep(buf, area, app, k, hits),
+        Overlay::Panel(p) => displays::dialogs::panel(buf, area, app, p, hits),
+        Overlay::SaveProfile(d) => displays::dialogs::save(buf, area, app, d, hits),
         Overlay::SettingText(t) => settings::text_box(buf, area, app, t, hits),
         Overlay::SettingToml(v) => settings::toml_view(buf, area, app, v, hits),
         Overlay::AppPicker(p) => settings::app_picker(buf, area, app, p, hits),
@@ -44,7 +50,7 @@ pub fn render(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
 }
 
 /// Overlay frame: background cleared, border, title; returns the inside.
-pub(super) fn frame(buf: &mut Buffer, r: Rect, title: &str, app: &App, hits: &mut HitMap) -> Rect {
+pub(crate) fn frame(buf: &mut Buffer, r: Rect, title: &str, app: &App, hits: &mut HitMap) -> Rect {
     let th = &app.theme;
     let style = Style::default().fg(th.fg).bg(th.surface);
     clear(buf, r, style);

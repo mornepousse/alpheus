@@ -5,9 +5,10 @@
 //! a buffer or a pixel once the capture is answered; log a size, a format or an output name.
 //! See: docs/features/captures.md
 
-use super::model::frame::Transform;
-pub use super::model::frame::{Format, Frame, to_rgba};
 use crate::wayland::App;
+use alpheus_captures::pixels::format::Format;
+use alpheus_captures::pixels::frame::Frame;
+use alpheus_captures::pixels::transform::Transform;
 use smithay_client_toolkit::dispatch2::Dispatch2;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::{self, WlOutput};

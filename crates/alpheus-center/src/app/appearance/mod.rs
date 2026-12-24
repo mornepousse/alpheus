@@ -4,7 +4,7 @@
 //!
 //! Nothing is computed until the tab is shown (`appearance_open`). Moving the cursor or a chip only
 //! changes the preview; Enter (or a click on a chip, which applies at once) writes the settings with
-//! `crate::theme_file::write_settings` and reloads the TUI's own theme. The daemon follows by its
+//! `crate::look::theme_file::write_settings` and reloads the TUI's own theme. The daemon follows by its
 //! own reload of the file (an inotify watch).
 //!
 //! A choice goes to `theme.toml` when it can be written (any saved value of the same key is then
@@ -18,14 +18,17 @@
 //! - touch D-Bus: the tab reads the mode the daemon publishes in `$XDG_RUNTIME_DIR` instead;
 //! - write anything but `theme.toml`'s keys (`theme`, `mode`, `module_colors`, `style`): a setting
 //!   the user left alone is not written, and a failed write changes nothing but the status line;
-//! - draw anything: `ui/appearance/mod.rs` draws the tab from this state.
+//! - draw anything: `views/appearance/mod.rs` draws the tab from this state.
 //!
 //! See: docs/features/themes.md, docs/features/control-center.md.
 
-use super::action::Action;
-use super::{App, Item};
-use crate::theme::Theme;
-use crate::theme_file::{Entry, WALLPAPER, Where, entries, falls_back, writable, write_settings};
+use super::App;
+use crate::look::entry::{Entry, WALLPAPER, entries};
+use crate::look::theme::Theme;
+use crate::look::theme_file::{falls_back, write_settings};
+use crate::look::writable::{Where, writable};
+use crate::state::intent::action::Action;
+use crate::state::item::Item;
 use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{

@@ -403,7 +403,7 @@ name below is a file of the crate, except the wiring's `app.rs` (now `app/mod.rs
   schedules the 300 ms re-read on the panel's one timer.
 - `session.rs` and `confirm.rs` (outside this folder): the session entries and the confirmation rule, shared with the
   power menu.
-- The tests sit next to each file (`tests.rs`, `app/tests.rs`, `crates/alpheus-quick/src/panel/tests/dnd.rs`, `crates/alpheus-shield/src/shield/tests.rs`,
+- The tests sit next to each file (`tests.rs`, `app/tests.rs`, `crates/alpheus-quick/src/panel/tests/dnd.rs`, `crates/alpheus-shield/src/shield/tests/state.rs`,
   and so on); the panel's own tests are `tests.rs` and its children in `tests/` (one per row or
   detail: `airplane.rs`, `bluetooth.rs`, `dnd.rs`, `kbd_backlight.rs`, `shield.rs`, `vpn_panel.rs`).
 

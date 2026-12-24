@@ -1,0 +1,29 @@
+# The notifications family's tree (2026-12-24): alpheus-notify keeps its five leaves. `dnd.rs` is one type and stays a
+# file; `notify/`, `failed/`, `portal/` and `config_errors/` are folders whose `mod.rs` is a list. `notify/mod.rs` is cut
+# into `entry.rs`, `close_reason.rs`, `effect.rs`, `timeouts.rs`, `shown.rs` and `center/` (the `Center` and its private
+# helpers in `center/mod.rs`, its methods in `intake.rs`, `flood.rs`, `queue.rs`, `closing.rs`, `settings.rs` and
+# `served.rs`); `notify/bubbles.rs` gives `activation.rs`, `notice_tabs.rs` and `center/settings.rs`. `failed/mod.rs` is
+# `notice.rs` and `out.rs`, `portal/mod.rs` is `episode.rs` (the `Portal`), `order.rs` and `login.rs`,
+# `config_errors/mod.rs` is `config_errors_app.rs`. The tests are in each leaf's `tests/` folder; the centre's, which
+# read its private fields, in `notify/center/tests/`.
+# Pure moves and cuts. This file's name sorts before the older maps': its pairs are undone first, and the older maps
+# then read the paths they wrote (`alpheus-notify/notify/mod.rs`, `alpheus-notify/failed/mod.rs`).
+[crates/alpheus-notify/src/notify/tests/notice_tabs.rs]
+# The failed units' notification, named in the file of the notice.
+crate::failed::incoming( => crate::failed::notice::incoming(
+[crates/alpheus-daemon/tests/guardrails.rs]
+# `the_notification_rules_log_nothing` named its files in the test's body; the cut gives it thirty-five, and the list is
+# data in `support/files.rs` (`NOTIFY_SILENT`), every file of the crate in it or excluded with its reason.
+[ "alpheus-notify/notify/mod.rs", "features/notify/mod.rs", "alpheus-notify/notify/text.rs", "alpheus-status/battery/battery_alerts.rs", "alpheus-notify/notify/bubbles.rs", "alpheus-notify/dnd.rs", "alpheus-notify/lib.rs", "alpheus-notify/config_errors/mod.rs", "alpheus-notify/config_errors/out.rs", "alpheus-notify/portal/mod.rs", "features/notify/service/mod.rs", "features/notify/service/types.rs", "features/notify/service/click.rs", "features/notify/service/changed.rs", "features/notify/panel/mod.rs", ], ) { => files::NOTIFY_SILENT, ) {
+# The one file of the crate that logs, a fixed word, is the notice's.
+"alpheus-notify/failed/mod.rs" => "alpheus-notify/failed/notice.rs"
+[crates/alpheus-daemon/tests/guardrails_notify.rs]
+# The centre, which holds `notify` and `notify_exempt`, is a folder.
+"alpheus-notify/notify/mod.rs" => "alpheus-notify/notify/center/"
+[crates/alpheus-daemon/tests/guardrails_settings.rs]
+# `apps_never_logged` read `bubbles.rs`, which held `reconfigure` and `apps`: it reads the four files cut from it.
+for name in ["alpheus-notify/notify/bubbles.rs", "features/settings/apply/notify/mod.rs"] { => for name in ["alpheus-notify/notify/bubbles.rs", "alpheus-notify/notify/activation.rs", "alpheus-notify/notify/notice_tabs.rs", "alpheus-notify/notify/center/settings.rs", "features/settings/apply/notify/mod.rs",] {
+[crates/alpheus-daemon/src/features/timer/app/tests.rs crates/alpheus-daemon/src/shell/popup/tests.rs]
+# Two tests of the daemon bring the centre in inside their body: it is named in its folder.
+use alpheus_notify::notify::Center; => use alpheus_notify::notify::center::Center;
+[]

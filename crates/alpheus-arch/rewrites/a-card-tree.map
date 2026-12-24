@@ -1,0 +1,17 @@
+# The card's tree by role (2026-12-24): alpheus-card's ten flat modules went under four role folders, `card` (the rows:
+# `view.rs`, `body.rs`, `span.rs`, `tone.rs`, `text.rs`, `users.rs`, and `picture/` with `Picture` and `picture_view.rs`),
+# `input` (`key.rs`, `action.rs`, and `field/` with `Field` and its five small types), `paint` (`draw.rs`, `style.rs`) and
+# `screen` (`shell.rs`, `driver.rs`, `next.rs`, `body_kind.rs`, `unavailable.rs`, `keys.rs`, `theme.rs`, `turn.rs`,
+# `ask.rs`); `harden.rs`, `log.rs` and `secret.rs` stay beside `lib.rs`. One public type per file, each role's tests under
+# its tests/ folder; the field's and the picture's tests stay a child of their module, whose private buffers they read.
+# Pure moves and cuts, no re-export: a test's body changed only where it names a path. This file's name sorts first: the
+# maps are undone in the files' order, and these paths are the newest.
+[crates/alpheus-card/src/card/tests/]
+use crate::card::{Span, Tone, wipe_rows}; => use crate::card::span::{Span, wipe_rows}; use crate::card::tone::Tone;
+[crates/alpheus-keyring-prompt/src/]
+alpheus_card::field::Stage:: => alpheus_card::input::field::stage::Stage::
+alpheus_card::field::Shown:: => alpheus_card::input::field::shown::Shown::
+[crates/alpheus-daemon/tests/guardrails_]
+"alpheus-card/log/mod.rs" => "alpheus-card/log.rs"
+"alpheus-card/field/mod.rs" => "alpheus-card/input/field/mod.rs"
+"alpheus-card/picture/mod.rs" => "alpheus-card/card/picture/mod.rs"

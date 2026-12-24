@@ -1,0 +1,152 @@
+//! The area selector's model: what a pointer and a keyboard make of a selection on one output.
+//!
+//! Never: give a rectangle outside the output or with a zero side; read a clock, a file or the
+//! Wayland connection; change its answer once it has given `Done` or `Cancelled`.
+//! See: docs/features/captures.md
+
+use crate::pixels::rect::Rect;
+use crate::select::sel_input::SelInput;
+use crate::select::sel_key::SelKey;
+use crate::select::sel_state::SelState;
+use alpheus_surface::keys::Mods;
+
+/// Pixels an arrow key moves the selection, and with Shift.
+const NUDGE: i32 = 1;
+const NUDGE_SHIFT: i32 = 10;
+
+/// A drag in progress: where the button went down, and the corner that follows the pointer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Drag {
+    anchor: (i32, i32),
+    corner: (i32, i32),
+}
+
+impl Drag {
+    /// The rectangle between the two corners; None when it has no area.
+    fn rect(&self) -> Option<Rect> {
+        let (x0, x1) = (self.anchor.0.min(self.corner.0), self.anchor.0.max(self.corner.0));
+        let (y0, y1) = (self.anchor.1.min(self.corner.1), self.anchor.1.max(self.corner.1));
+        let (width, height) = ((x1 - x0) as u32, (y1 - y0) as u32);
+        if width == 0 || height == 0 {
+            return None;
+        }
+        Some(Rect { x: x0, y: y0, width, height })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Selection {
+    /// Logical size of the output: every coordinate is kept within `0..=bounds`.
+    bounds: (i32, i32),
+    drag: Option<Drag>,
+    space: bool,
+    /// The last pointer position, so that a motion with Space held is a move by the difference.
+    pointer: (i32, i32),
+    end: SelState,
+}
+
+impl Selection {
+    /// A selection on an output of `width` × `height` logical px.
+    pub fn new(width: u32, height: u32) -> Selection {
+        let bounds = (width.min(i32::MAX as u32) as i32, height.min(i32::MAX as u32) as i32);
+        Selection { bounds, drag: None, space: false, pointer: (0, 0), end: SelState::Selecting }
+    }
+
+    /// The rectangle being dragged, None while there is none or it has no area.
+    pub fn rect(&self) -> Option<Rect> {
+        self.drag.and_then(|d| d.rect())
+    }
+
+    /// `W×H` of the rectangle being dragged, for the label.
+    pub fn label(&self) -> Option<String> {
+        self.rect().map(|r| format!("{}×{}", r.width, r.height))
+    }
+
+    /// Applies one input and gives the state after it.
+    pub fn apply(&mut self, input: SelInput) -> SelState {
+        if self.end != SelState::Selecting {
+            return self.end;
+        }
+        match input {
+            SelInput::Press(x, y) => {
+                // A second button while dragging changes nothing.
+                if self.drag.is_none() {
+                    let at = self.clamp((x, y));
+                    self.drag = Some(Drag { anchor: at, corner: at });
+                }
+                self.pointer = (x, y);
+            }
+            SelInput::Motion(x, y) => {
+                self.motion((x, y));
+                self.pointer = (x, y);
+            }
+            SelInput::Release => {
+                if let Some(drag) = self.drag {
+                    self.finish(drag);
+                }
+            }
+            SelInput::Key(key, mods) => self.key(key, mods),
+        }
+        self.end
+    }
+
+    fn motion(&mut self, to: (i32, i32)) {
+        let Some(drag) = self.drag else { return };
+        if self.space {
+            self.shift((to.0 - self.pointer.0, to.1 - self.pointer.1));
+        } else {
+            self.drag = Some(Drag { corner: self.clamp(to), ..drag });
+        }
+    }
+
+    fn key(&mut self, key: SelKey, mods: Mods) {
+        let step = if mods.shift { NUDGE_SHIFT } else { NUDGE };
+        match key {
+            SelKey::Escape => self.end = SelState::Cancelled,
+            SelKey::Enter => {
+                if let Some(drag) = self.drag {
+                    self.finish(drag);
+                }
+            }
+            SelKey::SpaceDown => self.space = true,
+            SelKey::SpaceUp => self.space = false,
+            SelKey::Left => self.nudge((-step, 0), mods.ctrl),
+            SelKey::Right => self.nudge((step, 0), mods.ctrl),
+            SelKey::Up => self.nudge((0, -step), mods.ctrl),
+            SelKey::Down => self.nudge((0, step), mods.ctrl),
+        }
+    }
+
+    /// An arrow key: moves the rectangle, or with Ctrl moves the corner that follows the pointer.
+    fn nudge(&mut self, by: (i32, i32), resize: bool) {
+        let Some(drag) = self.drag else { return };
+        if resize {
+            let corner = self.clamp((drag.corner.0 + by.0, drag.corner.1 + by.1));
+            self.drag = Some(Drag { corner, ..drag });
+        } else {
+            self.shift(by);
+        }
+    }
+
+    /// Moves both corners by `by`, stopped where the rectangle meets the output's edge.
+    fn shift(&mut self, by: (i32, i32)) {
+        let Some(drag) = self.drag else { return };
+        let (low_x, high_x) = (drag.anchor.0.min(drag.corner.0), drag.anchor.0.max(drag.corner.0));
+        let (low_y, high_y) = (drag.anchor.1.min(drag.corner.1), drag.anchor.1.max(drag.corner.1));
+        let dx = by.0.clamp(-low_x, self.bounds.0 - high_x);
+        let dy = by.1.clamp(-low_y, self.bounds.1 - high_y);
+        self.drag = Some(Drag { anchor: (drag.anchor.0 + dx, drag.anchor.1 + dy), corner: (drag.corner.0 + dx, drag.corner.1 + dy) });
+    }
+
+    /// The drag's end: its rectangle, or a cancel when it has no area (a click, a line).
+    fn finish(&mut self, drag: Drag) {
+        self.end = match drag.rect() {
+            Some(rect) => SelState::Done(rect),
+            None => SelState::Cancelled,
+        };
+    }
+
+    fn clamp(&self, (x, y): (i32, i32)) -> (i32, i32) {
+        (x.clamp(0, self.bounds.0), y.clamp(0, self.bounds.1))
+    }
+}

@@ -3,7 +3,7 @@
 
 use super::*;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
-use alpheus_notify::notify::Center;
+use alpheus_notify::notify::center::Center;
 use alpheus_session_bus::codec::reply::Reply;
 use alpheus_session_bus::wire::messages::testing::FakeOutbox;
 use alpheus_vocab::vocab::Urgency;

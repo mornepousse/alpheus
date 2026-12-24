@@ -68,8 +68,8 @@ None. The theme is read from `theme.toml` like the polkit prompt's.
 Three crates over a fourth; no program links another.
 
 - **`alpheus-card`** (`crates/alpheus-card`): what the polkit prompt had and is not polkit's: the
-  card, the field, the `Secret`, the drawing, the style, the layer-shell loop (`shell`), the lock
-  that keeps one card on screen (`turn`) and `harden`. It was moved out of
+  card, the field, the `Secret`, the drawing, the style, the layer-shell loop (`screen::shell`), the lock
+  that keeps one card on screen (`screen::turn`) and `harden`. It was moved out of
   `alpheus-polkit-prompt` as its own commit, without a change of behaviour. It carries no crypto
   and no D-Bus.
 - **`alpheus-keyring-prompt`** (`crates/alpheus-keyring-prompt`): `bus` (the session bus through

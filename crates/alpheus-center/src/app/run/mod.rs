@@ -18,17 +18,22 @@
 //! docs/decisions.md ("The control center runs a fixed list of commands, and systemctl only to read, or to restart or clear a user unit").
 
 use super::App;
-use super::action::{External, Tab};
 use super::diagnostics::DiagItem;
-use super::keymap::Keymap;
-use super::worker::{self, Domain, Request, Update};
 use crate::backends::{Backends, Displays, SessionCommands};
 use crate::config::Config;
 use crate::diagnostics::query::Preset;
 use crate::displays::profiles;
 use crate::exec::SystemExecutor;
-use crate::external_tools::{self, ProcessLauncher};
-use crate::theme::Theme;
+use crate::input::keymap::Keymap;
+use crate::look::theme::Theme;
+use crate::run::tools::newt;
+use crate::run::tools::process_launcher::ProcessLauncher;
+use crate::run::worker;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
+use crate::state::intent::external::External;
+use crate::state::tab::Tab;
 use crate::ui;
 use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
@@ -251,20 +256,20 @@ impl Drop for Cleanup {
 
 /// The tool backends, the session actions running the app's own `[quick]` commands: the Power tab
 /// shows the buttons of `app.session`, so what a button runs must come from the same value.
-pub fn backends_for(app: &App, exec: Arc<dyn crate::exec::Executor>, runtime_dir: std::path::PathBuf, env: worker::Env) -> Backends {
+pub fn backends_for(app: &App, exec: Arc<dyn crate::exec::Executor>, runtime_dir: std::path::PathBuf, env: worker::env::Env) -> Backends {
     Backends::system(exec, runtime_dir, app.session.clone(), env)
 }
 
 /// What the worker's health checks read from the environment: the process's own. The one place
 /// besides `build_app` that reads it (the guardrail counts the reads).
-pub fn process_env() -> worker::Env {
+pub fn process_env() -> worker::env::Env {
     Arc::new(|k| std::env::var_os(k))
 }
 
 /// The launcher for a tool, with the newt palette decided once from `env` (the environment
-/// `process_env` reads, so `external_tools` reads none).
-fn launcher(env: &worker::Env) -> ProcessLauncher {
-    ProcessLauncher::new(external_tools::newt_colors(|k| env(k)))
+/// `process_env` reads, so `run/tools` reads none).
+fn launcher(env: &worker::env::Env) -> ProcessLauncher {
+    ProcessLauncher::new(newt::newt_colors(|k| env(k)))
 }
 
 /// Runs the control center until the user quits or a stop signal arrives.
@@ -361,7 +366,7 @@ fn event_loop(
     rx: &Receiver<Update>,
     displays: &dyn Displays,
 ) -> io::Result<()> {
-    let mut front = TerminalFront { terminal, hits: ui::HitMap::default(), control };
+    let mut front = TerminalFront { terminal, hits: ui::hit_map::HitMap::default(), control };
     managed::run_loop(&mut front, &mut app, tool, &STOP_REQUESTED, tx, rx, displays)
     // (the Cleanup guard restores the terminal and kills the tools)
 }
@@ -372,16 +377,16 @@ mod tests {
     use crate::app::testing::ready_app;
 
     use crate::app::testing::FakeDisplays;
-    use crate::app::worker::{Op, fetch};
     use crate::exec::fake::FakeExecutor;
+    use crate::run::worker::{fetch::fetch, op::Op};
 
-    fn fake_env(pairs: &'static [(&'static str, &'static str)]) -> worker::Env {
+    fn fake_env(pairs: &'static [(&'static str, &'static str)]) -> worker::env::Env {
         Arc::new(move |k| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| std::ffi::OsString::from(v)))
     }
 
     #[test]
     fn the_launcher_is_fed_the_palette_decision_of_the_environment() {
-        assert_eq!(launcher(&fake_env(&[])).newt_colors(), Some(external_tools::NEWT_PALETTE));
+        assert_eq!(launcher(&fake_env(&[])).newt_colors(), Some(newt::NEWT_PALETTE));
         assert_eq!(launcher(&fake_env(&[("NEWT_COLORS", "")])).newt_colors(), None);
         assert_eq!(launcher(&fake_env(&[("NEWT_COLORS_FILE", "/x")])).newt_colors(), None);
     }
@@ -545,7 +550,7 @@ mod tests {
         assert_eq!(b.power.perform(PowerAction::Logout), Ok(()));
         assert_eq!(f.calls(), vec!["session-logout".to_string()]);
         a.session = SessionCommands::default();
-        assert!(backends_for(&a, f, dir.to_path_buf(), worker::empty_env()).power.perform(PowerAction::Logout).is_err());
+        assert!(backends_for(&a, f, dir.to_path_buf(), worker::env::empty_env()).power.perform(PowerAction::Logout).is_err());
     }
 
     #[test]

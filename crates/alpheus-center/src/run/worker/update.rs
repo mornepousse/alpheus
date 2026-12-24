@@ -1,0 +1,57 @@
+//! `Update`, what the worker answers.
+
+use crate::app::diagnostics::HealthRead;
+use crate::app::settings::{SettingsAnswer, SettingsOp};
+use crate::backends::{
+    AudioStatus, BResult, BtDevice, BtStatus, DndState, NetStatus, PokeAnswer, Profiles, Volume, VpnProfile, WifiNetwork,
+};
+use crate::diagnostics::query::Scope;
+use crate::diagnostics::units::FailedUnit;
+use crate::displays::wire::Snapshot;
+use crate::run::worker::diag_read::DiagRead;
+use crate::run::worker::diag_result::DiagResult;
+use crate::run::worker::op::Op;
+use alpheus_common::radios::kbd_backlight::Kbd;
+use alpheus_common::radios::rfkill::Airplane;
+use alpheus_common::wire::battery::BatteryBody;
+use alpheus_common::wire::night::NightBody;
+use alpheus_common::wire::settings::SettingsBody;
+use alpheus_common::wire::shield::ShieldBody;
+
+/// What the worker answers: a read, or the end of an action.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Update {
+    Volume(BResult<Volume>),
+    Brightness(BResult<u8>),
+    Network(BResult<NetStatus>),
+    Bluetooth(BResult<BtStatus>),
+    Paired(BResult<Vec<BtDevice>>),
+    Dnd(BResult<DndState>),
+    KeepAwake(BResult<Option<bool>>),
+    Kbd(BResult<Option<Kbd>>),
+    NightQuick(BResult<Option<bool>>),
+    Profiles(BResult<Profiles>),
+    Audio(BResult<AudioStatus>),
+    Displays(BResult<Snapshot>),
+    Battery(BResult<BatteryBody>),
+    Shield(BResult<ShieldBody>),
+    NightAuto(BResult<NightBody>),
+    Airplane(BResult<Option<Airplane>>),
+    Vpn(BResult<Vec<VpnProfile>>),
+    Wifi(BResult<Vec<WifiNetwork>>),
+    /// Read with the Wi-Fi list (one update more for `Domain::Wifi`).
+    Portal(BResult<bool>),
+    Settings(Result<SettingsBody, String>),
+    /// The answer of a settings question that has one (`SettingsOp::answers`).
+    SettingsAnswer(SettingsOp, Result<SettingsAnswer, String>),
+    Failed(Scope, BResult<Vec<FailedUnit>>),
+    Health(HealthRead),
+    Diag(DiagRead, DiagResult),
+    /// The daemon's answer to `Op::FailedRefresh` (which has no `Done`).
+    Poke(PokeAnswer),
+    Done(Op, BResult<()>),
+    /// A setting dropped by coalescing a burst (a more recent change to the
+    /// same slider replaced it): each `Request::Do` thus gets exactly one
+    /// response, `Done` or `Superseded`.
+    Superseded(Op),
+}

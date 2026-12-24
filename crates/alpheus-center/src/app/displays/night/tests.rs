@@ -1,9 +1,13 @@
 //! The night light row: which items the body gives, what the arrows send, what a refusal does.
 
+use crate::app::App;
 use crate::app::testing::ready_app;
-use crate::app::worker::{Op, Request, Update};
-use crate::app::{App, Item, Loadable};
 use crate::backends::BackendError;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
 use alpheus_common::launcher_ipc::NightSet;
 use alpheus_common::wire::night::{NightBody, NightState};
 use std::time::Instant;
@@ -11,7 +15,7 @@ use std::time::Instant;
 fn with(body: Loadable<NightBody>) -> App {
     let mut a = ready_app();
     a.data.night_auto = body;
-    a.go_tab(crate::app::action::Tab::Displays, Instant::now());
+    a.go_tab(crate::state::tab::Tab::Displays, Instant::now());
     a.take_requests();
     a
 }
@@ -86,7 +90,8 @@ fn a_refusal_is_said_in_the_row_and_nowhere_else() {
     assert_eq!(a.status.error, None, "no status line");
     assert!(a.toasts.is_empty(), "no toast");
     assert!(
-        a.take_requests().contains(&Request::Refresh(vec![crate::app::worker::Domain::Displays, crate::app::worker::Domain::NightAuto])),
+        a.take_requests()
+            .contains(&Request::Refresh(vec![crate::run::worker::domain::Domain::Displays, crate::run::worker::domain::Domain::NightAuto])),
         "the tab reads again"
     );
     // The next choice clears it, and a success keeps it clear.

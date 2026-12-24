@@ -1,0 +1,11 @@
+# The Shield family's tree (2026-12-24): alpheus-shield keeps its two leaves, `shield/` and `auto/`, and each `mod.rs` is
+# a list. `shield/mod.rs` is cut by type into `state/` (the model in `state/mod.rs`, `edge.rs`, `finish.rs`, `flag.rs`,
+# `reason.rs`), `verbs/` (`verb_ctx.rs`, `verb_plan.rs`, `devices_plan.rs`, `allow.rs`, `status.rs`, `refusals.rs`) and
+# `notice_kind.rs`; the worker keeps `run/mod.rs` and takes what it runs and mails (`run/job.rs`, `run/run_outcome.rs`,
+# `run/shield_mail.rs`); the listing keeps `usb/mod.rs` and gives the reading of one line to `usb/line.rs`. In `auto/`,
+# `Order` has `order.rs`, the folders of one module become `auto_shield.rs` and `power_saver.rs` (with `power_acts.rs`),
+# the headset's address has `headset/address.rs`, and the night light gives `night/window.rs` and
+# `night/local_minute.rs`. The tests are in `shield/tests/` and `auto/tests/`, one file per file tested; the headset's
+# read its private fields and stay its child (`auto/headset/tests.rs`).
+# Pure moves and cuts. This file's name sorts before the older maps': its pairs are undone first, and the older maps
+# then read the paths they wrote (`alpheus-shield/shield/mod.rs`, `alpheus_shield::shield::`).

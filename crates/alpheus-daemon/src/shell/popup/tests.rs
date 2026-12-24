@@ -45,7 +45,7 @@ fn the_power_menu_reads_the_top_rows_digits_by_position() {
 fn every_module_body_names_its_popup_and_the_others_none() {
     use alpheus_config::{notify::notifications_config::NotificationsConfig, panels::quick_config::QuickConfig};
 
-    use alpheus_notify::notify::Center;
+    use alpheus_notify::notify::center::Center;
     use alpheus_quick::panel::live::Live;
     let config = QuickConfig::default();
     let live = Live {

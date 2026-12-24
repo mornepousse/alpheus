@@ -10,8 +10,9 @@
 //! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::rows::unquote;
+use crate::app::App;
 use crate::app::settings::SettingItem;
-use crate::app::{App, Item};
+use crate::state::item::Item;
 use alpheus_common::wire::settings::quote;
 
 /// The rules key's path, and how many rules the daemon keeps.

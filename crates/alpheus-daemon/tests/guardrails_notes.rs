@@ -11,7 +11,7 @@ mod files;
 use files::{assert_listed, listed};
 
 /// The text of one production file, by its path under `src/` or, for a file of the pad's crate, by
-/// its name there (`alpheus-notes/pad/tabs/mod.rs`).
+/// its name there (`alpheus-notes/tabs/list.rs`).
 fn file(name: &str) -> String {
     let found = files::daemon_files().into_iter().find(|(p, _)| files::daemon_path(p) == name);
     found.unwrap_or_else(|| panic!("{name}")).1
@@ -56,18 +56,41 @@ fn relative_path(p: &Path) -> String {
 
 /// Quick notes: the pad's pure files (the crate `alpheus-notes`, keep.rs and switch aside, and the daemon's `mod.rs`) run on each key and must never panic, slice a string by range
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-const NOTES_PURE: [&str; 11] = [
+const NOTES_PURE: [&str; 34] = [
     "alpheus-notes/lib.rs",
-    "alpheus-notes/pad/mod.rs",
-    "alpheus-notes/pad/text/mod.rs",
-    "alpheus-notes/pad/lines/mod.rs",
-    "alpheus-notes/pad/keys.rs",
-    "alpheus-notes/pad/model/mod.rs",
-    "alpheus-notes/pad/view/mod.rs",
-    "alpheus-notes/pad/store/mod.rs",
+    "alpheus-notes/text/mod.rs",
+    "alpheus-notes/text/pad.rs",
+    "alpheus-notes/text/fit.rs",
+    "alpheus-notes/text/clean.rs",
+    "alpheus-notes/text/lines.rs",
+    "alpheus-notes/edit/mod.rs",
+    "alpheus-notes/edit/keys.rs",
+    "alpheus-notes/edit/motion.rs",
+    "alpheus-notes/edit/notes/mod.rs",
+    "alpheus-notes/edit/notes/boxes.rs",
+    "alpheus-notes/edit/notes/clipboard.rs",
+    "alpheus-notes/edit/notes/moves.rs",
+    "alpheus-notes/edit/notes_outcome.rs",
+    "alpheus-notes/edit/refusal.rs",
+    "alpheus-notes/draw/mod.rs",
+    "alpheus-notes/draw/view.rs",
+    "alpheus-notes/disk/mod.rs",
+    "alpheus-notes/disk/store.rs",
+    "alpheus-notes/disk/fingerprint.rs",
+    "alpheus-notes/disk/moved.rs",
     "features/notes/mod.rs",
-    "alpheus-notes/pad/marks.rs",
-    "alpheus-notes/pad/tabs/mod.rs",
+    "alpheus-notes/text/marks.rs",
+    "alpheus-notes/text/box_at.rs",
+    "alpheus-notes/tabs/mod.rs",
+    "alpheus-notes/tabs/files.rs",
+    "alpheus-notes/tabs/list.rs",
+    "alpheus-notes/tabs/messages.rs",
+    "alpheus-notes/tabs/name.rs",
+    "alpheus-notes/tabs/tab.rs",
+    "alpheus-notes/tabs/tab_move.rs",
+    "alpheus-notes/draw/look.rs",
+    "alpheus-notes/draw/row.rs",
+    "alpheus-notes/draw/span.rs",
 ];
 
 /// 1 when `text.rs`'s only `replace_range` is the one in `fn splice`, after both ends are checked
@@ -92,10 +115,10 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
         "features/notes",
         &[
             ("features/notes/app.rs", glue),
-            ("alpheus-notes/pad/keep.rs", glue),
+            ("alpheus-notes/disk/keep.rs", glue),
             ("features/notes/paste.rs", glue),
             ("features/notes/surface.rs", glue),
-            ("alpheus-notes/pad/switch/mod.rs", glue),
+            ("alpheus-notes/disk/switch.rs", glue),
         ],
     );
     let files = source_files();
@@ -113,7 +136,7 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
         // The `String` methods that panic off a scalar boundary (M2). One exemption: `Pad::splice`'s
         // `replace_range`, after it checked both ends with `is_char_boundary`.
         for p in [".replace_range(", ".split_at(", ".truncate(", ".split_off("] {
-            let allowed = if name == "alpheus-notes/pad/text/mod.rs" && p == ".replace_range(" { checked_replace_range(t) } else { 0 };
+            let allowed = if name == "alpheus-notes/text/pad.rs" && p == ".replace_range(" { checked_replace_range(t) } else { 0 };
             assert_eq!(production.matches(p).count(), allowed, "{p} in {name}'s production code");
         }
     }
@@ -134,7 +157,7 @@ fn notes_files_are_written_only_through_state_file() {
         for never in ["File::create", "OpenOptions", "fs::write", "fs::rename", "remove_file", "hard_link", "renameat"] {
             assert!(!production.contains(never), "{never} in {name}");
         }
-        if name != "alpheus-notes/pad/store/mod.rs" {
+        if name != "alpheus-notes/disk/store.rs" {
             for only_store in ["write_private", "remove_private", "rename_private", "rename_over_private"] {
                 assert!(!production.contains(only_store), "{only_store} in {name}");
             }
@@ -150,7 +173,7 @@ fn the_notes_file_names_come_from_tabs_only() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("features/notes/") || name.starts_with("alpheus-notes/")) || name == "alpheus-notes/pad/tabs/mod.rs" {
+        if !(name.starts_with("features/notes/") || name.starts_with("alpheus-notes/")) || name == "alpheus-notes/tabs/files.rs" {
             continue;
         }
         seen += 1;
@@ -195,9 +218,9 @@ fn the_notes_glue_never_logs_the_text() {
         [
             "features/notes/surface.rs",
             "features/notes/app.rs",
-            "alpheus-notes/pad/keep.rs",
+            "alpheus-notes/disk/keep.rs",
             "features/notes/paste.rs",
-            "alpheus-notes/pad/switch/mod.rs",
+            "alpheus-notes/disk/switch.rs",
         ],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -253,9 +276,9 @@ fn the_notes_glue_has_no_panicking_path() {
         [
             "features/notes/surface.rs",
             "features/notes/app.rs",
-            "alpheus-notes/pad/keep.rs",
+            "alpheus-notes/disk/keep.rs",
             "features/notes/paste.rs",
-            "alpheus-notes/pad/switch/mod.rs",
+            "alpheus-notes/disk/switch.rs",
         ],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -274,7 +297,7 @@ fn the_notes_glue_has_no_panicking_path() {
 /// Quick notes: nine tabs at most, nine files named in one place.
 #[test]
 fn the_notes_hold_at_most_nine_tabs() {
-    let prod = production_code_without_comments(&file("alpheus-notes/pad/tabs/mod.rs"));
+    let prod = production_code_without_comments(&file("alpheus-notes/tabs/files.rs"));
     assert!(prod.contains("MAX_TABS: usize = 9;"), "nine tabs");
     let at = prod.find("const FILES: [&str; MAX_TABS] =").expect("the FILES array");
     let after = &prod[at..];
@@ -300,7 +323,7 @@ fn the_notes_scrims_are_created_before_the_box() {
 #[test]
 fn nothing_of_the_tabs_is_resident_while_closed() {
     let app = production_code_without_comments(&file("features/notes/app.rs"))
-        + &production_code_without_comments(&file("alpheus-notes/pad/keep.rs"));
+        + &production_code_without_comments(&file("alpheus-notes/disk/keep.rs"));
     let fields = |name: &str| -> Vec<String> {
         let at = app.find(name).unwrap_or_else(|| panic!("{name}"));
         let body = &app[at..];
@@ -316,10 +339,11 @@ fn nothing_of_the_tabs_is_resident_while_closed() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let allowed = [
-            "alpheus-notes/pad/tabs/mod.rs",
-            "alpheus-notes/pad/switch/mod.rs",
+            "alpheus-notes/tabs/list.rs",
+            "alpheus-notes/draw/row.rs",
+            "alpheus-notes/disk/switch.rs",
             "features/notes/surface.rs",
-            "alpheus-notes/pad/view/mod.rs",
+            "alpheus-notes/draw/view.rs",
         ]
         .map(str::to_string);
         if (name.starts_with("features/notes/") || name.starts_with("alpheus-notes/")) && !allowed.contains(&name) {
@@ -335,7 +359,7 @@ fn nothing_of_the_tabs_is_resident_while_closed() {
 /// Quick notes: a tab switch saves the tab it leaves before it loads the next.
 #[test]
 fn a_tab_switch_saves_before_it_loads() {
-    let prod = production_code_without_comments(&file("alpheus-notes/pad/switch/mod.rs"));
+    let prod = production_code_without_comments(&file("alpheus-notes/disk/switch.rs"));
     let switch = function_body(&prod, "fn switch_to(");
     let leave = switch.find("leave(").expect("switch_to leaves the tab");
     let enter = switch.find("enter(").expect("switch_to enters the next");

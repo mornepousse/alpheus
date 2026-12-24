@@ -85,8 +85,8 @@ fn broken_words(lit: &str) -> Option<&'static str> {
 /// The classic tab bar's short fallback titles (`Tab::short_title`, owner-approved, used under about
 /// 91 columns) are the only places `"BT"` and `"Diag"` are drawn: a file's tail and the line.
 const ALLOWED: [(&str, &str); 2] = [
-    ("alpheus-center/src/app/action.rs", "Tab::Bluetooth => \"BT\","),
-    ("alpheus-center/src/app/action.rs", "Tab::Diagnostics => \"Diag\","),
+    ("alpheus-center/src/state/tab.rs", "Tab::Bluetooth => \"BT\","),
+    ("alpheus-center/src/state/tab.rs", "Tab::Diagnostics => \"Diag\","),
 ];
 
 fn offenders(files: &[(String, String)]) -> Vec<String> {

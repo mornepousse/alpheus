@@ -11,7 +11,10 @@ use alpheus_common::exec::{CaptureEnd, Captured};
 use alpheus_common::temp_path::TempPath;
 use alpheus_config::commands::shield_config::ShieldConfig;
 use alpheus_shield::shield::run::run_job;
-use alpheus_shield::shield::{Edge, Finish, ShieldMail, read_flag};
+use alpheus_shield::shield::run::shield_mail::ShieldMail;
+use alpheus_shield::shield::state::edge::Edge;
+use alpheus_shield::shield::state::finish::Finish;
+use alpheus_shield::shield::state::flag::read_flag;
 use alpheus_sources_dbus::nm::uplink::Uplink;
 
 const UNTRUSTED: Uplink = Uplink::Wifi { id: 7, trusted: false };

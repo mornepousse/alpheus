@@ -1,8 +1,9 @@
 //! The command palette (Ctrl+P): what matches the typed query, and running the chosen entry.
 
-use super::action::{Command, palette_entries};
-use super::{App, Overlay};
+use super::App;
 use crate::fuzzy;
+use crate::state::intent::command::{Command, palette_entries};
+use crate::state::overlay::Overlay;
 use std::time::Instant;
 
 impl App {

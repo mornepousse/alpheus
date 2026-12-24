@@ -9,7 +9,7 @@
 //!
 //! See: docs/features/network.md.
 
-use alpheus_card::picture::Picture;
+use alpheus_card::card::picture::Picture;
 use alpheus_card::secret::Secret;
 use qrcodegen::{Mask, QrCode, QrCodeEcc, QrSegment, Version};
 

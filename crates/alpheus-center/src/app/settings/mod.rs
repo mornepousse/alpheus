@@ -30,9 +30,15 @@ pub use picker::AppPicker;
 pub use rows::{RowView, chooser_next, row_view, step};
 pub use rules::{HINT as RULES_HINT, KEY as RULES_KEY, MAX as RULES_MAX, count as rule_count};
 
-use super::worker::{Op, Update};
-use super::{App, Asked, Confirm, Item, Loadable, Overlay};
+use super::App;
 use crate::backends::{BResult, SettingsControl, Verdict, daemon::NOT_RUNNING};
+use crate::run::worker::op::Op;
+use crate::run::worker::update::Update;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
+use crate::state::overlay::asked::Asked;
+use crate::state::overlay::confirm::Confirm;
 use alpheus_common::settings::keys::{Class, Key, Page, Widget};
 use alpheus_common::wire::settings::{Origin, Row, SettingsBody};
 use std::time::{Duration, Instant};
@@ -321,7 +327,7 @@ impl App {
     /// from anywhere in the tab.
     pub(crate) fn settings_key(&mut self, e: ratatui::crossterm::event::KeyEvent) -> bool {
         use ratatui::crossterm::event::{KeyCode, KeyModifiers};
-        if self.tab != super::action::Tab::Settings {
+        if self.tab != crate::state::tab::Tab::Settings {
             return false;
         }
         let by = match e.code {
@@ -420,7 +426,7 @@ impl App {
 
     /// Whether the focused row has a value saved here (the hint offers `r Reset` only then).
     pub fn settings_focus_saved(&self) -> bool {
-        self.tab == super::action::Tab::Settings
+        self.tab == crate::state::tab::Tab::Settings
             && self
                 .focused_key()
                 .is_some_and(|k| self.settings.row(k.path).is_some_and(|r| matches!(r.origin, Origin::Saved | Origin::Stale)))
@@ -448,8 +454,8 @@ impl App {
 
     /// The `Settings` actions that the key table gives other meanings elsewhere: `r` (Reset here,
     /// restart a unit on Diagnostics) and the two that move a row.
-    pub(super) fn settings_action(&mut self, a: super::action::Action) -> bool {
-        use super::action::Action;
+    pub(super) fn settings_action(&mut self, a: crate::state::intent::action::Action) -> bool {
+        use crate::state::intent::action::Action;
         match a {
             Action::UnitRestart => self.settings_reset(),
             Action::MoveUp => lists::move_focused(self, true),

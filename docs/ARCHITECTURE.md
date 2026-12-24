@@ -126,7 +126,7 @@ layers below it.** The table is the judge's (`CRATES` in `crates/alpheus-arch/te
 | L4 models | `alpheus-bar` | what the bar paints (state and messages, the modules' table, layout, segments, actions, tooltips, placement, the pointer's geometry, the painter, the background, the list rows) and the launch of a command (`run`) | L0 to L3; no bus crate |
 | L4 models | `alpheus-launcher-kit` | the sources the launcher lists, each self-contained: calculator, desktop entries and their scan, configured sources, recent files' readers, symbol tables, usage history, clipboard history and offer rules, process table | L0 and L1 today; not `alpheus-bar` |
 | L4 models | `alpheus-card` | the card the prompts draw: rows, field, `Secret`, the layer-shell loop, `harden` | common, paint; no crypto, no D-Bus |
-| L4 models | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a ratatui library | common; no Wayland |
+| L4 models | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`, `views/`), a ratatui library | common; no Wayland |
 | L5 leaves | `alpheus-displays` | the outputs' model and the decisions of the displays control | L0 to L4, no other leaf (so for every leaf) |
 | L5 leaves | `alpheus-popups` | a family: the calendar's month, the resources rows, the power menu | as above |
 | L5 leaves | `alpheus-status` | a family: the battery's alert, the media players and their popup, the privacy indicators, the on-screen display's pill | as above |
@@ -263,7 +263,7 @@ the Wayland handlers.
 
 **The control center.** `crates/alpheus/src/main.rs` calls `app::run::run` (in `crates/alpheus-center/src`), which builds the `App`,
 starts the worker (`worker::spawn_with`) and loops: send the requests the `App` queued, draw
-(`ui::render`), wait up to 100 ms for an event, hand over the worker's answers, `App::on_tick`.
+(`ui::render::render`), wait up to 100 ms for an event, hand over the worker's answers, `App::on_tick`.
 
 Without a TTY `alpheus` sends the daemon the `center` verb (`alpheus-common`'s `launcher_ipc`) and exits: the
 daemon starts, focuses or closes the managed terminal window that runs `alpheus --managed <token>`, and a
@@ -627,7 +627,7 @@ checked". Their figures only go down.
 | [Bar](features/bar.md), [keyboard](features/keyboard.md), [themes](features/themes.md) | `crates/alpheus-bar/src/` | `wayland/`, `bar_pointer.rs`, `appearance/` |
 | Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/layout/battery.rs`, `crates/alpheus-quick/src/details/battery.rs`, `crates/alpheus-sources-dbus/src/battery/charge/` | `features/battery/` |
 | [Calendar](features/calendar.md) | `crates/alpheus-popups/src/calendar/` | `features/calendar/` |
-| [Captures](features/captures.md) | `crates/alpheus-captures/src/model/` | `features/captures/` |
+| [Captures](features/captures.md) | `crates/alpheus-captures/src/` | `features/captures/` |
 | [Clipboard](features/clipboard.md) | `crates/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
 | Configuration errors | `crates/alpheus-notify/src/config_errors/` | `features/config_errors/` |
 | [Control center](features/control-center.md) (its terminal window) | `crates/alpheus-settings/src/center/` | `features/center/` |
@@ -637,7 +637,7 @@ checked". Their figures only go down.
 | [Hooks](features/hooks.md) | none: whole in the daemon | `features/hooks/` |
 | [Launcher](features/launcher.md) | `crates/alpheus-launcher/src/`, `crates/alpheus-launcher-kit/src/` | `features/launcher/`, `features/processes/` |
 | [Media](features/media.md) | `crates/alpheus-status/src/media/`, `crates/alpheus-session-bus/src/follow/mpris/` | `features/media/` |
-| [Notes](features/notes.md) | `crates/alpheus-notes/src/pad/` | `features/notes/` |
+| [Notes](features/notes.md) | `crates/alpheus-notes/src/` | `features/notes/` |
 | [Notifications](features/notifications.md) | `crates/alpheus-notify/src/notify/`, `crates/alpheus-session-bus/src/notify/` | `features/notify/` |
 | [On-screen display](features/osd.md) | `crates/alpheus-status/src/osd/` | `features/osd/` |
 | [Portal](features/network.md) | `crates/alpheus-notify/src/portal/` | `features/portal/` |
@@ -647,7 +647,7 @@ checked". Their figures only go down.
 | [Resources](features/resources.md) | `crates/alpheus-popups/src/resources/`, `crates/alpheus-sources/src/resources/` | `features/resources/` |
 | [Settings](features/settings.md) | `crates/alpheus-settings/src/settings/` | `features/settings/` |
 | [Shield](features/shield.md) | `crates/alpheus-shield/src/shield/` | `features/shield/` |
-| [Timer](features/timer.md) | `crates/alpheus-timer/src/model/` | `features/timer/` |
+| [Timer](features/timer.md) | `crates/alpheus-timer/src/` | `features/timer/` |
 | [Tools menu](features/tools-menu.md) | `crates/alpheus-launcher/src/tools/` | `features/tools/` |
 | [Tray](features/tray.md) | `crates/alpheus-session-bus/src/tray/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
 | [Wallpaper](features/wallpaper.md) | none: whole in the daemon | `features/wallpaper/` |

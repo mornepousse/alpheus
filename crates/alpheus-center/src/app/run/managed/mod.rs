@@ -13,10 +13,12 @@
 
 use super::{Flow, Front};
 use crate::app::App;
-use crate::app::action::{External, Tab};
-use crate::app::worker::{Request, Update};
 use crate::backends::Displays;
 use crate::diagnostics::query::Preset;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
+use crate::state::intent::external::External;
+use crate::state::tab::Tab;
 use alpheus_common::center_control::{Busy, Server, Show};
 use alpheus_common::launcher_ipc::CenterThen;
 use std::io;

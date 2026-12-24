@@ -8,23 +8,36 @@
 //! See: docs/features/captures.md, docs/decisions.md ("A capture waits for the selector's removal",
 //! "A capture never touches the clipboard unless it succeeded")
 
-use super::model::deliver::{Delivery, Work, remove_unrun, run};
-use super::model::frame::Transform;
-use super::model::paths::{file_name, geometry, save_dir, user_dir, video_name, videos_dir};
-use super::model::pick::value_text;
-use super::model::record::{LIVE, Recording, STOP_LIMIT};
-use super::model::tools::{Tool, ToolFiles, judge, start as start_tool};
-use super::screencopy::{CaptureDone, CaptureError, Frame, PendingFrame, transform_of};
+use super::screencopy::{CaptureDone, CaptureError, PendingFrame, transform_of};
 use super::select_app::{focused_output, guarded};
 use crate::features::notify::Posting;
 use crate::startup::Mail;
 use crate::wayland::App;
-use alpheus_base::log::write as log;
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_captures::model::frame::buffer_area;
-use alpheus_captures::model::{
-    Finish, Flow, GRAB_LIMIT, Goal, Job, PickAnswer, Plan, Rect, Refusal, Scope, SelectorAnswer, Step, ToolEnd, notice, plan,
-};
+use alpheus_base::log::write as log;
+use alpheus_captures::output::deliver::{Work, remove_unrun, run};
+use alpheus_captures::output::delivery::Delivery;
+use alpheus_captures::output::paths::{file_name, geometry, save_dir, user_dir, video_name, videos_dir};
+use alpheus_captures::output::record::{LIVE, Recording, STOP_LIMIT};
+use alpheus_captures::output::tool_files::ToolFiles;
+use alpheus_captures::output::tools::{Tool, judge, start as start_tool};
+use alpheus_captures::pick::value::value_text;
+use alpheus_captures::pixels::frame::Frame;
+use alpheus_captures::pixels::frame::buffer_area;
+use alpheus_captures::pixels::rect::Rect;
+use alpheus_captures::pixels::transform::Transform;
+use alpheus_captures::request::goal::Goal;
+use alpheus_captures::request::job::Job;
+use alpheus_captures::request::plan::{Plan, plan};
+use alpheus_captures::request::refusal::Refusal;
+use alpheus_captures::request::scope::Scope;
+use alpheus_captures::steps::finish::Finish;
+use alpheus_captures::steps::flow::{Flow, GRAB_LIMIT};
+use alpheus_captures::steps::notice::notice;
+use alpheus_captures::steps::pick_answer::PickAnswer;
+use alpheus_captures::steps::selector_answer::SelectorAnswer;
+use alpheus_captures::steps::step::Step;
+use alpheus_captures::steps::tool_end::ToolEnd;
 use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
@@ -165,7 +178,7 @@ impl App {
     /// why (the reply is an error, exit 2); one asked while another runs is ignored, with a log word.
     pub(crate) fn capture_verb(&mut self, request: &Request) -> Reply {
         let Request::Capture(verb) = request else { return Reply::Done };
-        match plan(*verb, self.screencopy.is_some(), alpheus_captures::model::tools_named(&self.bar.config.captures)) {
+        match plan(*verb, self.screencopy.is_some(), alpheus_captures::request::tools::tools_named(&self.bar.config.captures)) {
             Plan::Refuse(why) => {
                 log("capture: refused");
                 Reply::Error(why.text().into())
@@ -693,7 +706,7 @@ impl App {
 
     /// The notice, through alpheus's own server only while it serves: app `alpheus`, critical for a
     /// failure. Under do-not-disturb it goes to the history like every notice.
-    fn capture_notify(&mut self, n: alpheus_captures::model::Notice) {
+    fn capture_notify(&mut self, n: alpheus_captures::steps::notice::Notice) {
         if !self.notifications().is_some_and(|n| n.held()) {
             log("capture: no notification (not serving)");
             return;

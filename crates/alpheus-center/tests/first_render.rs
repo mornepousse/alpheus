@@ -1,11 +1,11 @@
 //! Criterion: first render < 100 ms, even if every tool takes 500 ms
 //! to answer (rendering never waits for any tool).
 
-use alpheus_center::app::action::Tab;
 use alpheus_center::app::run::build_app;
-use alpheus_center::app::worker;
 use alpheus_center::backends::Backends;
 use alpheus_center::exec::fake::FakeExecutor;
+use alpheus_center::run::worker;
+use alpheus_center::state::tab::Tab;
 use alpheus_center::ui;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -24,7 +24,7 @@ fn first_render_under_100_ms_even_with_slow_tools() {
     }
     let mut term = Terminal::new(TestBackend::new(100, 30)).unwrap();
     term.draw(|f| {
-        ui::render(f, &app);
+        ui::render::render(f, &app);
     })
     .unwrap();
     let elapsed = start.elapsed();
@@ -47,7 +47,7 @@ fn first_render_of_the_dashboard_under_100_ms_even_with_slow_tools() {
     // 120×36: the rail and a 100×30 body, the dashboard's full layout.
     let mut term = Terminal::new(TestBackend::new(120, 36)).unwrap();
     term.draw(|f| {
-        ui::render(f, &app);
+        ui::render::render(f, &app);
     })
     .unwrap();
     let elapsed = start.elapsed();
@@ -75,7 +75,7 @@ fn first_render_of_diagnostics_under_100_ms_even_with_slow_tools() {
     }
     let mut term = Terminal::new(TestBackend::new(120, 36)).unwrap();
     term.draw(|f| {
-        ui::render(f, &app);
+        ui::render::render(f, &app);
     })
     .unwrap();
     let elapsed = start.elapsed();
@@ -103,7 +103,7 @@ fn first_render_medians_of_20_runs() {
                 }
                 let mut term = Terminal::new(TestBackend::new(120, 36)).unwrap();
                 term.draw(|f| {
-                    ui::render(f, &app);
+                    ui::render::render(f, &app);
                 })
                 .unwrap();
                 start.elapsed()

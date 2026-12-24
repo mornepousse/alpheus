@@ -7,13 +7,13 @@
 //!
 //! See: docs/features/notifications.md.
 
-use crate::features::notify::bubbles::{DEFAULT_ACTION, clock};
+use crate::features::notify::bubbles::clock;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::{Grid, Style};
 use alpheus_bar::widgets::boxed::{self, Boxed};
 use alpheus_bar::widgets::list;
 use alpheus_bar::widgets::row::{self, Row};
-use alpheus_notify::notify::{Center, Entry};
+use alpheus_notify::notify::{activation::DEFAULT_ACTION, center::Center, entry::Entry};
 use alpheus_sources::session::players::Players;
 use alpheus_status::media::{MediaAction, MediaPopup};
 use alpheus_surface::keys::Key;
@@ -37,7 +37,7 @@ pub enum Item {
 }
 
 /// What is selected, by what it is rather than by its row: arrivals and removals above it move
-/// its row, never the selection off it (as `alpheus_status::media::popup::Chosen`).
+/// its row, never the selection off it (as `alpheus_status::media::popup::chosen::Chosen`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Chosen {
     Card,

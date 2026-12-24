@@ -11,13 +11,14 @@
 //!
 //! Never:
 //! - run a tool: the worker runs the command of `Op::Power`;
-//! - draw anything: `ui/tabs.rs` draws the buttons, in this order.
+//! - draw anything: `ui/row.rs` draws the buttons, in this order.
 //!
 //! See: docs/features/control-center.md.
 
-use super::action::Command;
-use super::{Item, Loadable};
 use crate::backends::{PowerAction, SessionCommands};
+use crate::state::intent::command::Command;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
 use alpheus_common::wire::battery::BatteryBody;
 
 /// The charge limit button, when the daemon says it can be pressed now: `Keep the limit` during the

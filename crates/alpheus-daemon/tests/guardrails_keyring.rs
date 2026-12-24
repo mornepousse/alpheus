@@ -130,7 +130,7 @@ fn logs_are_fixed_words() {
     assert!(pinentry >= 7, "{pinentry} pinentry log calls found: the scan lost its sight");
     assert!(card >= 13, "{card} card log calls found: the scan lost its sight");
     assert!(keyring >= 11, "{keyring} keyring prompt log calls found: the scan lost its sight");
-    for k in ["alpheus-pinentry/log.rs", "alpheus-card/log/mod.rs", "alpheus-keyring-prompt/log.rs"] {
+    for k in ["alpheus-pinentry/log.rs", "alpheus-card/log.rs", "alpheus-keyring-prompt/log.rs"] {
         assert!(file(&files, k).contains("pub fn log(word: &'static str)"), "{k}");
     }
 }

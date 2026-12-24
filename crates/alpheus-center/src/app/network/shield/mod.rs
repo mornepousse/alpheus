@@ -7,11 +7,13 @@
 //!
 //! Never:
 //! - run `usbguard` or any tool: the daemon's configured commands do the work;
-//! - draw: `ui/network/shield.rs` draws these items.
+//! - draw: `views/network/shield.rs` draws these items.
 //!
 //! See: docs/features/control-center.md (Network), docs/features/shield.md.
 
-use crate::app::{Item, Loadable, ToggleId};
+use crate::state::item::Item;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::loadable::Loadable;
 use alpheus_common::wire::shield::{NOT_CONFIGURED, ShieldBody};
 
 /// The Shield section's focusable items: nothing while it is hidden, being read or unreachable; the

@@ -118,7 +118,7 @@ enum or trait name (`names.rs`); a name that is a real domain term (polkit's
 `polkit-agent-helper-1`) is an exception with its reason.
 
 Before: `system.rs` holds the sound, Bluetooth, link and battery types of the daemon, one after
-the other. After: `crates/alpheus-timer/src/model/shutdown/mod.rs` holds `Shutdown`, its steps and its choices, and nothing
+the other. After: `crates/alpheus-timer/src/poweroff/shutdown.rs` holds `Shutdown`, its warning and its notices, and nothing
 else.
 
 ### 4. The least visibility that compiles
@@ -338,7 +338,7 @@ fn pomo(end: u64, phase: Phase, round: u8) -> Timer { ... }
 fn chip(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLook)> { ... }
 ```
 
-After (`crates/alpheus-timer/src/model/tests.rs`):
+After (`crates/alpheus-timer/src/focus/tests/`):
 
 ```rust
 /// A Pomodoro phase that is running and ends at `end`.
@@ -350,7 +350,7 @@ fn chip_parts(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLoo
 **Tests have names that are sentences of behaviour, one behaviour each.** A failure reads as a
 sentence, not as `texts`. Tests use fakes (`FakeExecutor`), never a real session tool.
 
-From `crates/alpheus-timer/src/model/tests.rs`:
+From `crates/alpheus-timer/src/focus/tests/`:
 
 ```rust
 fn minutes_clock_and_length_texts_read_as_written()

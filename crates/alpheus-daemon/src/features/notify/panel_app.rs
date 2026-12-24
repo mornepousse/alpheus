@@ -21,7 +21,7 @@ use crate::shell::popup::{Input, PopupBody, PopupClose, Popups, popup_room};
 use crate::wayland::App;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_base::log::write as log;
-use alpheus_notify::notify::Center;
+use alpheus_notify::notify::center::Center;
 use alpheus_session_bus::follow::mpris::Mpris;
 use alpheus_sources::session::players::Players;
 use alpheus_status::media::MediaAction;

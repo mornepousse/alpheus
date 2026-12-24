@@ -5,7 +5,7 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use alpheus_card::field::Notice;
+use alpheus_card::input::field::notice::Notice;
 
 use super::*;
 use crate::exchange::Exchange;
@@ -214,7 +214,7 @@ fn a_confirmation_has_no_field() {
 #[test]
 fn a_new_password_is_asked_twice() {
     let (mut app, mut field) = asking(Kind::Password, &[("password-new", Variant::Bool(true))]);
-    assert_eq!(field.stage(), alpheus_card::field::Stage::NewFirst);
+    assert_eq!(field.stage(), alpheus_card::input::field::stage::Stage::NewFirst);
     let next = app.action(Action::Mismatch, &mut field);
     assert_eq!(next, Next::Redraw);
     assert!(matches!(field.notice_ref(), Some(Notice::Error(m)) if m == MISMATCH));
@@ -255,5 +255,5 @@ fn an_answered_card_hides_on_escape_only() {
 #[test]
 fn the_field_is_prepared_hidden() {
     let (_, field) = asking(Kind::Password, &[]);
-    assert!(matches!(field.view().shown, alpheus_card::field::Shown::Dots(0)));
+    assert!(matches!(field.view().shown, alpheus_card::input::field::shown::Shown::Dots(0)));
 }

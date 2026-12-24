@@ -4,7 +4,7 @@
 mod tests;
 
 /// The feature's object, held by `App` under this path: its front door.
-pub use alpheus_notify::failed::Notice;
+pub use alpheus_notify::failed::notice::Notice;
 
 /// Where the user manager's count starts, from what the session bus host says: true when its client
 /// is to be started on the bus (opened or joined); a missing bus is said once in a fixed word.

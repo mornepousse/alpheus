@@ -3,29 +3,16 @@
 //! smart audio and the night light. One pure machine per behaviour, fed by the messages the daemon
 //! already receives; the glue (`app.rs`) carries out what a machine orders.
 
-use alpheus_vocab::vocab::Control;
-
-mod headset;
+pub mod auto_shield;
+pub mod headset;
 pub mod night;
-mod power;
-mod shield;
+pub mod order;
+pub mod power_acts;
+pub mod power_saver;
 
-pub use headset::{HeadsetPause, bt_address};
-pub use night::{LocalMinute, NightLight, NightRow, Window, kelvin_at, window};
-pub use power::{PowerActs, PowerSaver};
-pub use shield::AutoShield;
+// The front door: what the daemon names from outside the automatic behaviours' own glue (the root's routes, the tools' test).
+pub use night::NightRow;
+pub use order::Order;
 
-/// What a machine asks the daemon to do. The machines only order: the glue runs.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Order {
-    /// Spawn `argv` through the executor; `what` is a fixed word, so it can be logged.
-    Run { argv: Vec<String>, what: &'static str },
-    /// The power-saving bubble at this battery percent, given only while the notification server
-    /// holds the name, and telling only what the `Run` orders before it got to start.
-    Saving { percent: u8 },
-    /// Switch Shield on (`true`) or off through its own command (`shield_switch`); its notice and
-    /// its hook are Shield's, there is no bubble of ours.
-    Shield(bool),
-    /// `Pause` or `Play` to the one player of this unique name (smart audio). The name is never logged.
-    Player { unique: String, control: Control },
-}
+#[cfg(test)]
+mod tests;

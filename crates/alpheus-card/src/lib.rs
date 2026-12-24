@@ -8,12 +8,12 @@
 //! See: docs/features/keyring-prompt.md.
 
 pub mod card;
-pub mod draw;
-pub mod field;
 pub mod harden;
+pub mod input;
 pub mod log;
-pub mod picture;
+pub mod paint;
+pub mod screen;
 pub mod secret;
-pub mod shell;
-pub mod style;
-pub mod turn;
+
+#[cfg(test)]
+mod tests;

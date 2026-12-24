@@ -9,9 +9,10 @@
 //! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
 use super::{SettingsOp, edit, rules};
-use crate::app::action::Action;
-use crate::app::worker::Op;
-use crate::app::{App, Overlay};
+use crate::app::App;
+use crate::run::worker::op::Op;
+use crate::state::intent::action::Action;
+use crate::state::overlay::Overlay;
 use alpheus_common::settings::keys::key;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 

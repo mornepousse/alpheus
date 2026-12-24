@@ -49,7 +49,7 @@ use alpheus_launcher::{matching::mode::Mode, run::launch::Launch, run::perform::
 use alpheus_launcher_kit::desktop::{desktop_action::DesktopAction, desktop_entry::DesktopEntry};
 use alpheus_launcher_kit::sources::{entries::Entries, source_entry::SourceEntry};
 use alpheus_launcher_kit::{scan::catalog::Catalog, usage::history::History};
-use alpheus_popups::power::{Power, PowerAction, PowerEntry};
+use alpheus_popups::power::{menu::Power, power_action::PowerAction, power_entry::PowerEntry};
 use alpheus_session_bus::follow::appearance::SETTING_RULE;
 use alpheus_session_bus::wire::call::{Call, method::Method as TrayMethod};
 use alpheus_session_bus::wire::messages::{DBUS_NAME_FLAG_DO_NOT_QUEUE, NOTIFICATIONS_NAME_FLAGS, message};
@@ -320,17 +320,7 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
 /// path in the media files (`mod.rs`, `media_app.rs`, `popup/mod.rs`, `app.rs`) may panic. Production code only.
 #[test]
 fn the_media_files_have_no_panicking_path() {
-    for file in listed(
-        "features/media",
-        &[],
-        [
-            "alpheus-status/media/mod.rs",
-            "features/media/mod.rs",
-            "features/media/media_app.rs",
-            "alpheus-status/media/popup/mod.rs",
-            "features/media/app.rs",
-        ],
-    ) {
+    for file in listed("features/media", &[], files::MEDIA_FILES) {
         let text = text_of(file);
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
@@ -357,7 +347,7 @@ fn the_notification_rules_log_nothing() {
             ),
             ("features/notify/bubble_ctx.rs", "the bubbles' painting borrow: it logs; the same guard reads it"),
             (
-                "alpheus-notify/failed/mod.rs",
+                "alpheus-notify/failed/notice.rs",
                 "the failed units' notice logs one literal word and no value; the headless suite's failed_units counts it",
             ),
             (
@@ -365,23 +355,7 @@ fn the_notification_rules_log_nothing() {
                 "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
         ],
-        [
-            "alpheus-notify/notify/mod.rs",
-            "features/notify/mod.rs",
-            "alpheus-notify/notify/text.rs",
-            "alpheus-status/battery/mod.rs",
-            "alpheus-notify/notify/bubbles.rs",
-            "alpheus-notify/dnd.rs",
-            "alpheus-notify/lib.rs",
-            "alpheus-notify/config_errors/mod.rs",
-            "alpheus-notify/config_errors/out.rs",
-            "alpheus-notify/portal/mod.rs",
-            "features/notify/service/mod.rs",
-            "features/notify/service/types.rs",
-            "features/notify/service/click.rs",
-            "features/notify/service/changed.rs",
-            "features/notify/panel/mod.rs",
-        ],
+        files::NOTIFY_SILENT,
     ) {
         let text = text_of(file);
         let prod = production_code(&text);
@@ -417,7 +391,7 @@ fn relative_path(p: &Path) -> String {
     files::daemon_path(p)
 }
 
-/// The text of the daemon file `name`, in the daemon's `src/` or in a moved crate (`alpheus-status/osd/mod.rs`).
+/// The text of the daemon file `name`, in the daemon's `src/` or in a moved crate (`alpheus-status/osd/pill.rs`).
 fn text_of(name: &str) -> String {
     all_source_files().into_iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1
 }
@@ -2227,7 +2201,7 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch/mod.rs" || name == "alpheus-status/privacy/camera.rs" || name.starts_with("alpheus-base/sys/inotify/") {
+        if name == "watch/mod.rs" || name.starts_with("alpheus-status/privacy/camera/") || name.starts_with("alpheus-base/sys/inotify/") {
             found |= name == "watch/mod.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
@@ -2362,7 +2336,7 @@ fn the_osd_only_reads() {
             assert!(!prod.contains(never), "{never} in {name}: the OSD only reads");
         }
     }
-    assert_eq!(checked, 5, "the osd's model, its glue (mod.rs, app, surface) and backlight.rs");
+    assert_eq!(checked, 13, "the osd's model, its glue (mod.rs, app, surface) and backlight.rs");
 }
 
 /// No panic in the OSD's production code: with its tests left out, each file has no `.expect(`, `.unwrap()` nor `panic!(`.
@@ -2470,7 +2444,7 @@ fn the_osd_logs_are_fixed_words() {
         assert!(arg.starts_with('"'), "a drop's reason is a literal: {}", &arg[..arg.find(')').unwrap_or(0)]);
     }
     let model =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "alpheus-status/osd/mod.rs").expect("mod.rs").1);
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "alpheus-status/osd/pill.rs").expect("pill.rs").1);
     let describe = function_body(&model, "pub fn describe(");
     // Each arm is a literal, or a format of numbers: a level's percent and its "muted" word.
     let mut arms = 0;
@@ -2513,9 +2487,7 @@ fn the_osd_log_guardrail_bites() {
 #[test]
 fn the_resources_popup_has_no_panicking_path() {
     let files = source_files();
-    for name in
-        listed("features/resources", &[], ["alpheus-popups/resources/mod.rs", "features/resources/mod.rs", "features/resources/app.rs"])
-    {
+    for name in listed("features/resources", &[], files::RESOURCES_FILES) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -2922,11 +2894,7 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
 #[test]
 fn the_power_menu_has_no_panicking_path() {
     let files = source_files();
-    for name in listed(
-        "features/power",
-        &[],
-        ["alpheus-popups/power/mod.rs", "features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"],
-    ) {
+    for name in listed("features/power", &[], files::POWER_FILES) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -2995,7 +2963,7 @@ fn the_timer_is_wired_through_one_path() {
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
     let read = |f: &str| text_of(&format!("features/timer/{f}"));
-    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &text_of("alpheus-timer/model/steps.rs")));
+    let app = production_code_without_comments(&(read("app/mod.rs") + &read("app/state.rs") + &files::TIMER_STEPS.map(text_of).concat()));
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3064,7 +3032,7 @@ fn the_shutdown_is_wired_through_one_path() {
     let watch = function_body(&app, "fn shutdown_watch(");
     assert!(watch.contains("Interest::READ") && !watch.contains(".wait_exit("), "a pidfd on the loop, never a wait: {watch}");
     // What the lookup reads is a process's name, the user's business: it logs nothing.
-    let lock = production_code_without_comments(&text_of("alpheus-timer/model/lockscreen/mod.rs"));
+    let lock = production_code_without_comments(&text_of("alpheus-timer/poweroff/lockscreen.rs"));
     for p in ["log(", "log::write", "println!", "dbg!"] {
         assert!(!lock.contains(p), "{p} in the lock lookup: it logs nothing");
     }
@@ -3166,21 +3134,7 @@ fn the_shutdown_scan_is_not_fooled() {
 #[test]
 fn the_timer_has_no_panicking_path() {
     let files = source_files();
-    for name in listed(
-        "features/timer",
-        &[],
-        [
-            "alpheus-timer/lib.rs",
-            "alpheus-timer/model/mod.rs",
-            "features/timer/mod.rs",
-            "features/timer/app/mod.rs",
-            "features/timer/app/state.rs",
-            "alpheus-timer/model/steps.rs",
-            "alpheus-timer/model/popup/mod.rs",
-            "alpheus-timer/model/shutdown/mod.rs",
-            "alpheus-timer/model/lockscreen/mod.rs",
-        ],
-    ) {
+    for name in listed("features/timer", &[], files::TIMER_NO_PANIC) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3337,7 +3291,7 @@ fn the_join_hooks_are_filled_in() {
     assert!(available.contains("shield.is_some()") && available.contains("quick_enabled()"), "shield_available: {available}");
     assert!(!join.contains("fn open_shield"), "Tools opens Shield through the quick verb, no path of its own");
     assert!(join.contains("pub const DIAGNOSTICS_TAB: Option<&str> = Some(\"diagnostics\");"), "DIAGNOSTICS_TAB");
-    let tab = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/src/app/tab.rs")).expect("the TUI's tab.rs");
+    let tab = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/src/state/tab_spec.rs")).expect("the tabs");
     assert!(tab.contains("slug: \"diagnostics\""), "the control center has no tab with the slug alpheus-launch passes");
 }
 
@@ -3536,7 +3490,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(spawn.contains("entry.command(&self.bar.config)") && spawn.contains("spawn_session("), "{spawn}");
     // The command `power_spawn` hands on is the row's own and nothing else: a fixed row's `[quick]`
     // command, a user row's `run` (nothing past the rows), in exactly two arms.
-    let power_mod = src("alpheus-popups/power/mod.rs");
+    let power_mod = src("alpheus-popups/power/power_entry.rs");
     let command = function_body(&power_mod, "pub fn command(self, c: &BarConfig) -> &[String]");
     assert!(command.contains("PowerEntry::Session(s) => s.command(&c.quick),"), "{command}");
     assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),"), "{command}");
@@ -3596,7 +3550,8 @@ fn the_keyboards_own_repeat_is_told_from_a_press() {
 fn the_privacy_module_has_no_panicking_path() {
     let files = source_files();
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    let mut texts = vec![production_code(raw("alpheus-status/privacy/mod.rs")), production_code(raw("features/privacy/app.rs"))];
+    let mut texts =
+        vec![production_code(&files::PRIVACY_MODEL.map(|f| raw(f).as_str()).concat()), production_code(raw("features/privacy/app.rs"))];
     // The graph's privacy functions only: each body in both views, so neither a token in a comment
     // nor a comment's brace ending a body early can hide a line from the scan.
     for f in ["fn flag(", "fn graph_node(", "pub fn apply_privacy(", "fn track(", "fn bound(", "fn bound_line(", "fn held("] {
@@ -3723,24 +3678,13 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
 }
 
 fn camera_sources() -> Vec<(&'static str, String)> {
-    let files = source_files();
-    ["alpheus-status/privacy/camera.rs", "features/privacy/camera_app.rs"]
-        .into_iter()
-        .map(|name| (name, production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)))
-        .collect()
+    files::camera_texts(&source_files()).into_iter().map(|(name, t)| (name, production_code(&t))).collect()
 }
 
 /// The same two files read from the code alone, for the scans that read what calls what: no comment
 /// can satisfy one of those checks, nor move a body's boundaries.
 fn camera_code() -> Vec<(&'static str, String)> {
-    let files = source_files();
-    ["alpheus-status/privacy/camera.rs", "features/privacy/camera_app.rs"]
-        .into_iter()
-        .map(|name| {
-            let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-            (name, production_code_without_comments(t))
-        })
-        .collect()
+    files::camera_texts(&source_files()).into_iter().map(|(name, t)| (name, production_code_without_comments(&t))).collect()
 }
 
 /// No panic in the camera watch's production code.
@@ -3758,7 +3702,7 @@ fn the_camera_watch_has_no_panicking_path() {
 fn the_camera_watch_opens_nothing_under_dev() {
     let sources = camera_sources();
     let dev = &sources[0];
-    assert_eq!(dev.0, "alpheus-status/privacy/camera.rs");
+    assert_eq!(dev.0, "alpheus-status/privacy/camera/");
     for never in ["File::open", "OpenOptions", "fs::read("] {
         assert!(!dev.1.contains(never), "{never} in privacy/camera.rs's production code");
     }
@@ -3856,7 +3800,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     let body = function_body(&route, "pub(crate) fn on_bar_message(");
     assert!(body.contains("self.battery.on_reading(Some("), "the battery's reading is a feeder: {body}");
     assert!(feeder_before_bar(&route, "Battery"), "the battery is fed before the bar keeps the message");
-    for text in ["alpheus-status/battery/mod.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
+    for text in ["alpheus-status/battery/battery_alerts.rs", "features/battery/app/mod.rs"].map(|f| production_code(raw(f))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
         }
@@ -4015,15 +3959,14 @@ fn the_hooks_are_fed_where_state_changes() {
 /// selection is arithmetic on coordinates the pointer hands in). Production code only.
 #[test]
 fn the_selector_model_is_pure_and_cannot_panic() {
-    let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "alpheus-captures/model/select/mod.rs").expect("select/mod.rs").1;
+    let t = &files::CAPTURES_SELECT.map(captures_file).concat();
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime"] {
-        assert!(!production.contains(p), "{p} in alpheus-captures/model/select.rs's production code");
+        assert!(!production.contains(p), "{p} in alpheus-captures/select/'s production code");
     }
     for code in production_code_without_comments(t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in alpheus-captures/model/select.rs's production code");
+            panic!("{why} in alpheus-captures/select/'s production code");
         }
     }
 }
@@ -4061,7 +4004,7 @@ fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
     // The step that follows the round trip is the only other way to a grab.
     let settled = function_body(&app, "fn event(");
     assert!(settled.contains("flow.settled("), "the round trip's answer is what lets the flow go on");
-    let flow = production_code_without_comments(&captures_file("alpheus-captures/model/mod.rs"));
+    let flow = production_code_without_comments(&captures_file("alpheus-captures/steps/flow/mod.rs"));
     assert!(function_body(&flow, "pub fn selected(").contains("Step::Settle"), "a selection waits");
     assert!(!function_body(&flow, "pub fn selected(").contains("Step::Grab"), "and never grabs in the same turn");
     // A whole screen waits too: it is asked as a menu may be closing.
@@ -4094,7 +4037,7 @@ fn the_capture_worker_always_mails_its_ending() {
     assert!(function_body(&app, "fn capture_tool_ended(").contains("self.capture_deliver(Work::Annotated("));
     assert!(function_body(&app, "fn capture_encode(").contains("self.capture_deliver(Work::Image {"));
     assert!(function_body(&app, "fn capture_copy_value(").contains("self.capture_deliver(Work::Text("));
-    let deliver = production_code_without_comments(&captures_file("alpheus-captures/model/deliver/mod.rs"));
+    let deliver = production_code_without_comments(&captures_file("alpheus-captures/output/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("catch_unwind("), "a panic in the job is caught");
 }
 
@@ -4113,7 +4056,7 @@ fn an_annotated_image_the_worker_never_runs_is_removed() {
     assert!(named < first && first < early, "removed before the early return");
     let unstarted = deliver_fn.find("if started.is_err() {").expect("the thread that cannot start");
     assert!(deliver_fn[unstarted..].contains(remove), "removed when the thread cannot start");
-    let deliver = production_code_without_comments(&captures_file("alpheus-captures/model/deliver/mod.rs"));
+    let deliver = production_code_without_comments(&captures_file("alpheus-captures/output/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("remove_unrun(d.temp_dir, owned.as_deref());"), "and on a panic");
 }
 
@@ -4124,7 +4067,7 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let code = production_code_without_comments(&t);
-        if name != "alpheus-captures/model/encode.rs" && name != "alpheus-captures/model/deliver/mod.rs" {
+        if name != "alpheus-captures/pixels/encode.rs" && name != "alpheus-captures/output/deliver.rs" {
             assert!(!code.contains("encode_png("), "{name} encodes a PNG");
         }
     }
@@ -4132,7 +4075,7 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     assert!(app.contains(".name(\"alpheus-capture\".into())"), "the worker is named");
     assert!(app.contains("run(exec.as_ref(), work"), "the frame is encoded in the worker's closure");
     assert_eq!(app.matches("Work::Image {").count(), 1, "the frame becomes the worker's work in one place");
-    let deliver = production_code_without_comments(&captures_file("alpheus-captures/model/deliver/mod.rs"));
+    let deliver = production_code_without_comments(&captures_file("alpheus-captures/output/deliver.rs"));
     assert!(deliver.contains("run_with_stdin_file("));
     assert!(deliver.contains("catch_unwind("), "a panic in the worker ends the capture as a failure");
     for p in ["spawn_with_input(", ".spawn(", "Command::new", ".run(", ".capture("] {
@@ -4926,15 +4869,15 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
 /// frame is read through `screencopy::pixel`, which answers None past its end). Production code only.
 #[test]
 fn the_picker_model_is_pure_and_cannot_panic() {
-    let t = captures_file("alpheus-captures/model/pick/mod.rs");
+    let t = files::CAPTURES_PICK.map(captures_file).concat();
     let production = production_code(&t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime", "std::fs", "std::env"]
     {
-        assert!(!production.contains(p), "{p} in alpheus-captures/model/pick.rs's production code");
+        assert!(!production.contains(p), "{p} in alpheus-captures/pick/'s production code");
     }
     for code in production_code_without_comments(&t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in alpheus-captures/model/pick.rs's production code");
+            panic!("{why} in alpheus-captures/pick/'s production code");
         }
     }
 }
@@ -5073,7 +5016,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
     for later in ["stop_running()", "drop(core.state)"] {
         assert!(captures < shut.find(later).expect(later), "the recording ends before {later}");
     }
-    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(alpheus_captures::model::record::LIVE.load("));
+    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(alpheus_captures::output::record::LIVE.load("));
     let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(
         function_body(&app, "pub(crate) fn capture_shutdown(").contains("capture_guarded(\"shutdown\""),

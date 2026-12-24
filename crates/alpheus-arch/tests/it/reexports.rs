@@ -3,8 +3,8 @@
 //! graph from whoever reads the call site. Counted: the `pub use` and `pub(...) use` statements of
 //! a crate's `src/`, production code only, whose tree names another workspace crate: written in
 //! full (`pub use alpheus_base::log;`, `pub use ::alpheus_base::log as l;`), in a group, or through
-//! a name a private `use` of the same file bound (`use alpheus_timer::model as m;` then
-//! `pub use m::Timer;`). One statement counts once, however many items it names. The rows only fall;
+//! a name a private `use` of the same file bound (`use alpheus_timer::focus::timer as t;` then
+//! `pub use t::Timer;`). One statement counts once, however many items it names. The rows only fall;
 //! a crate without a row re-exports nothing. The daemon's own counter
 //! (`crates/alpheus-daemon/tests/ratchets/reexports.rs`) says why its two stay.
 
@@ -29,7 +29,6 @@ const KEPT: &[(&str, usize, &str)] = &[
     ),
     ("alpheus-launch", 1, "the client parses a clock with common's parser and its tests name it there"),
     ("alpheus-lock", 2, "the lock offers the hardening and the wipe it applies, the same words as the prompts"),
-    ("alpheus-notify", 3, "the notification model is written in the vocabulary's types and the sources' clamps: its callers build them"),
     ("alpheus-polkit-prompt", 1, "the prompt's app names the card's font config where its style is read"),
     ("alpheus-quick", 3, "the panel's model is written in the session's actions and the vocabulary's focus and shield views"),
     ("alpheus-session-bus", 1, "the MPRIS reader fills the players model of sources and offers it with its reader"),

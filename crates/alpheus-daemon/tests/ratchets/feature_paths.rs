@@ -241,7 +241,7 @@ pub fn pub_mods(text: &str) -> usize {
 }
 
 /// One `use` of a `mod.rs` that reaches another crate of the workspace: the name it gives, the full
-/// path it names (`["alpheus_timer", "model", "shutdown"]`, a private `use alpheus_timer::model;`
+/// path it names (`["alpheus_timer", "poweroff", "shutdown"]`, a private `use alpheus_timer::poweroff;`
 /// before it resolved), and whether it is a `pub use` (any reach). A glob's name is `*`.
 #[derive(Debug, PartialEq)]
 pub struct Reexport {

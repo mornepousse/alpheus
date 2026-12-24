@@ -3,7 +3,7 @@
 
 use super::*;
 use alpheus_common::launcher_ipc::OsdVerb;
-use alpheus_status::osd::GRACE;
+use alpheus_status::osd::watch::GRACE;
 use alpheus_vocab::vocab::NotifyView;
 use std::time::Duration;
 

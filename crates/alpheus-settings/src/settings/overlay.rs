@@ -2,7 +2,7 @@
 //! order, each through the very checks of the file (`config::assemble`): a value that no longer
 //! passes (a bound moved, a module gone) is dropped alone and reported by key.
 
-use super::file::Saved;
+use super::saved::Saved;
 use alpheus_common::settings::keys::{File, KEYS};
 use alpheus_config::bar::{
     bar_config::BarConfig,

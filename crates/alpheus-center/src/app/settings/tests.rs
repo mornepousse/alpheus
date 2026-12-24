@@ -2,10 +2,13 @@
 
 use super::testing::{app, body, pump, rig, set};
 use super::*;
-use crate::app::action::Tab;
-use crate::app::worker::{Domain, Request, Update};
-use crate::app::{Item, Overlay};
 use crate::backends::daemon::NOT_RUNNING;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
+use crate::state::item::Item;
+use crate::state::overlay::Overlay;
+use crate::state::tab::Tab;
 use alpheus_common::wire::settings::Origin;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::{Duration, Instant};
@@ -56,7 +59,7 @@ fn settings_slug_and_aliases_open_the_tab() {
         assert_eq!(Tab::from_slug(name), Some(Tab::Settings), "{name}");
     }
     assert_eq!(Tab::Settings.index(), 8);
-    assert_eq!(crate::app::tab::digit(Tab::Settings.index()), Some("9"));
+    assert_eq!(crate::state::tab_spec::digit(Tab::Settings.index()), Some("9"));
     let mut a = crate::app::testing::ready_app();
     key_(&mut a, KeyCode::Char('9'));
     assert_eq!(a.tab, Tab::Settings, "key 9 opens it");
@@ -476,5 +479,5 @@ fn after_a_restart_the_tab_reads_again_on_the_next_refresh() {
     assert!(!a.settings.restarting);
 }
 
-use crate::app::Loadable;
-use crate::app::worker::Op;
+use crate::run::worker::op::Op;
+use crate::state::loadable::Loadable;

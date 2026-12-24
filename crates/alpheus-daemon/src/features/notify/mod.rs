@@ -2,8 +2,8 @@
 //! them on the bus, draws them and opens the panel.
 
 use alpheus_notify::notify as model;
-use model::Center;
 use model::bubbles;
+use model::center::Center;
 
 /// The notifications server as the daemon runs it: with this feature's centre.
 pub(crate) type Notifications = alpheus_session_bus::notify::notifications::Notifications<Center>;

@@ -15,7 +15,8 @@
 
 use super::rows::list_of;
 use super::{SettingItem, edit, night, picker, rules};
-use crate::app::{App, Item};
+use crate::app::App;
+use crate::state::item::Item;
 use alpheus_common::settings::keys::{Key, Widget, key};
 use alpheus_common::wire::settings::list;
 

@@ -49,12 +49,12 @@ week_numbers = true
 
 Two files in `crates/alpheus-daemon/src/features/calendar/`:
 
-- `mod.rs`: the pure model. `Calendar` (the shown month, today, the first day, whether week numbers
+- `crates/alpheus-popups/src/calendar/` (`popup.rs`, `month.rs`, `dates.rs`, `locale.rs`): the pure model. `Calendar` (the shown month, today, the first day, whether week numbers
   show), `Month`, `iso_week`, and `locale_first_day` (the one function that reads the locale, with
   three small `unsafe` blocks that each say why they are sound). `Calendar::render` returns the
-  popup's rows as cell grids. Dates are worked out in the file itself (days counted from 1 January
-  1970), with no date crate. The tests sit at the bottom of the file, with their snapshots in
-  `crates/alpheus-popups/src/calendar/snapshots/`.
+  popup's rows as cell grids. Dates are worked out in `dates.rs` (days counted from 1 January
+  1970), with no date crate. The tests are in `crates/alpheus-popups/src/calendar/tests/`, with their snapshots in
+  `crates/alpheus-popups/src/calendar/tests/snapshots/`.
 - `app.rs`: the wiring. `OPS` is the calendar's row in the table of popups (`popup::POPUPS`):
   the toggle, the key handler and the pointer handler. `calendar_toggle` builds the `Calendar` from
   the current local time, the locale's first day and `[clock] week_numbers`, opens the popup and

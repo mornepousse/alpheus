@@ -16,7 +16,7 @@ use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
 use alpheus_session_bus::follow::mpris::Mpris;
-use alpheus_status::media::popup::MediaAction;
+use alpheus_status::media::popup::media_action::MediaAction;
 use alpheus_vocab::vocab::Anchor as PopupAnchor;
 use alpheus_vocab::vocab::MediaView;
 use std::time::Instant;

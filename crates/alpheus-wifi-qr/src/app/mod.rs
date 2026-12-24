@@ -1,5 +1,5 @@
 //! The program's card: the connected network's QR code, its name and its password in clear, over a
-//! dimmed screen. The card on screen is `alpheus_card::shell`; this is its driver, and `run` is the
+//! dimmed screen. The card on screen is `alpheus_card::screen::shell`; this is its driver, and `run` is the
 //! whole program: read through `nm`, encode, wait for the card's turn, show.
 //!
 //! The card closes on Esc, Enter, `q`, a click, and by itself after `CLOSE_AFTER`: a password left
@@ -17,13 +17,19 @@
 use std::ffi::OsString;
 use std::time::Duration;
 
-use alpheus_card::card::{Body, PictureView, View};
-use alpheus_card::field::{Action, Field};
+use alpheus_card::card::body::Body;
+use alpheus_card::card::picture::Picture;
+use alpheus_card::card::picture::picture_view::PictureView;
+use alpheus_card::card::view::View;
+use alpheus_card::input::action::Action;
+use alpheus_card::input::field::Field;
 use alpheus_card::log::log;
-use alpheus_card::picture::Picture;
+use alpheus_card::screen::ask::Ask;
+use alpheus_card::screen::driver::Driver;
+use alpheus_card::screen::next::Next;
+use alpheus_card::screen::shell::{self, EXIT_FAILED, Shell};
+use alpheus_card::screen::turn::{Turn, ask_turn};
 use alpheus_card::secret::wipe_bytes;
-use alpheus_card::shell::{self, Driver, EXIT_FAILED, Next, Shell};
-use alpheus_card::turn::{Ask, Turn, ask_turn};
 use alpheus_common::backends::network::valid_uuid;
 use alpheus_common::exec::Executor;
 use alpheus_common::theme::mode_file::runtime_from;

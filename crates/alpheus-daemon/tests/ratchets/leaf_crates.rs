@@ -15,7 +15,7 @@ use super::feature_paths::top_mods;
 /// the launcher's sources, cut from it so that the launcher's crate stays small.
 const SERVES: &[(&str, &str)] = &[("alpheus-launcher-kit", "launcher")];
 
-/// One root module of a feature's crate (`alpheus_notify::dnd`, `alpheus_timer::model`).
+/// One root module of a feature's crate (`alpheus_notify::dnd`, `alpheus_timer::focus`).
 pub struct Root {
     /// The crate as a path names it (`alpheus_notify`).
     pub krate: String,
@@ -132,7 +132,7 @@ fn every_moved_crate_is_a_lower_layer_or_a_feature_s() {
     let found = roots();
     let feature = |krate: &str, name: &str| found.iter().find(|r| r.krate == krate && r.name == name).map(|r| r.feature.as_str());
     assert_eq!(feature("alpheus_notify", "dnd"), Some("dnd"));
-    assert_eq!(feature("alpheus_timer", "model"), Some("timer"));
+    assert_eq!(feature("alpheus_timer", "focus"), Some("timer"));
     assert_eq!(feature("alpheus_launcher", "tools"), Some("tools"));
     assert_eq!(feature("alpheus_launcher", "state"), Some("launcher"));
     assert_eq!(feature("alpheus_launcher_kit", "clipboard"), Some("clipboard"));

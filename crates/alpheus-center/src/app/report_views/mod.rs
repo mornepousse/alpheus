@@ -9,16 +9,20 @@
 //! - copy on an Enter typed ahead of the text: Enter is ignored for `COPY_GRACE` after the text
 //!   appears;
 //! - copy when `[diagnostics] copy` is empty (`report_can_copy`);
-//! - draw anything: `ui/report_views/mod.rs` draws the two views from this state.
+//! - draw anything: `views/report_views.rs` draws the two views from this state.
 //!
 //! See: docs/features/control-center.md.
 
-use super::action::Action;
+use super::App;
 use super::diagnostics::View;
-use super::worker::{DiagRead, DiagResult, Op, Request};
-use super::{App, Tab};
 use crate::backends::BResult;
 use crate::diagnostics::analyze::Blame;
+use crate::run::worker::diag_read::DiagRead;
+use crate::run::worker::diag_result::DiagResult;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
+use crate::state::intent::action::Action;
+use crate::state::tab::Tab;
 use alpheus_common::text::clean_line;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::text::Span;

@@ -3,15 +3,16 @@
 //! never runs: its answers are the `Update`s the tests hand to the `App`.
 
 use super::*;
-use crate::app::action::Tab;
-use crate::app::keymap::Keymap;
 use crate::app::testing::ready_app;
-use crate::app::worker::{self, Update};
 use crate::backends::{Backends, DaemonPoke};
 use crate::config::Config;
 use crate::diagnostics::query::{Preset, Scope};
 use crate::exec::fake::FakeExecutor;
-use crate::theme::Theme;
+use crate::input::keymap::Keymap;
+use crate::look::theme::Theme;
+use crate::run::worker;
+use crate::run::worker::update::Update;
+use crate::state::tab::Tab;
 use alpheus_common::temp_path::TempPath;
 use std::io::Read;
 use std::os::unix::net::UnixListener;
@@ -467,12 +468,13 @@ fn diag_results_fill_the_sections() {
 
 mod overview {
     use super::*;
-    use crate::app::Overlay;
     use crate::app::testing::diag_app;
     use crate::diagnostics::crashes::Crash;
     use crate::diagnostics::query::Priority;
+    use crate::state::overlay::Overlay;
+    use crate::ui::hit::Target;
+    use crate::ui::hit_map::HitMap;
     use crate::ui::testing::draw;
-    use crate::ui::{HitMap, Target};
     use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 
     fn key(a: &mut App, code: KeyCode) {
@@ -862,8 +864,8 @@ mod overview {
 
     #[test]
     fn the_first_click_on_a_failed_row_focused_by_default_only_selects_it() {
-        use crate::app::worker::Update;
         use crate::diagnostics::units::FailedUnit;
+        use crate::run::worker::update::Update;
         let mut a = diag_app(false);
         let unit = FailedUnit {
             unit: "first.service".into(),

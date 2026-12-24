@@ -454,7 +454,7 @@ The kill list is a mode of the launcher (`Mode::Processes`), not a file of the T
   socket made and dropped at once (non-blocking: a wedged compositor answers "no" at once). It lives
   under `sources/` because only there may the compositor's sockets be opened.
 
-The Schedule power off entry only maps a choice to `crates/alpheus-timer/src/model/shutdown/mod.rs` (see the timer's page).
+The Schedule power off entry only maps a choice to `crates/alpheus-timer/src/poweroff/shutdown_choice.rs` (see the timer's page).
 
 **The path of a built-in.** Enter on its row; `tools_prepare` checks, while the box is still open, that
 the program it would spawn is on the `$PATH` (a missing one is said in the box, which stays open).

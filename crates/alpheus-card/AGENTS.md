@@ -11,7 +11,8 @@ The card the prompts draw: its rows, its painting, the field that edits a passwo
 
 ## Tests
 
-- Its own: a `tests.rs` in each folder (`wipe_text_zeroes_the_typed_text_in_place`).
+- Its own: a `tests/` folder in each role's folder (`wipe_text_zeroes_the_typed_text_in_place`), and a `tests.rs` beside
+  the field and the picture, whose private buffers it reads.
 - Guards that read its files: `the_polkit_password_stays_in_its_buffer`
   (`crates/alpheus-daemon/tests/guardrails_polkit.rs`), `nothing_that_holds_the_secret_derives_debug`
   (`crates/alpheus-daemon/tests/guardrails_wifi_qr.rs`).

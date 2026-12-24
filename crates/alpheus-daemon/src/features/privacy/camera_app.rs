@@ -6,7 +6,8 @@
 
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_status::privacy::camera::{CameraWatch, scan, scan_deadline};
+use alpheus_status::privacy::camera::camera_watch::CameraWatch;
+use alpheus_status::privacy::camera::{scan, scan_deadline};
 use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode as Trigger, PostAction};

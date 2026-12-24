@@ -128,12 +128,13 @@ pub fn ready_app() -> App {
 /// failed units of both managers, a loop, a crash). Its reads are taken.
 pub fn diag_app(problems: bool) -> App {
     use crate::app::diagnostics::{CompositorHealth, HealthRead, WaylandHealth};
-    use crate::app::worker::{DiagRead, DiagResult};
     use crate::backends::PokeAnswer;
     use crate::diagnostics::crashes::Crash;
     use crate::diagnostics::query::Scope;
     use crate::diagnostics::show::Restarts;
     use crate::diagnostics::units::FailedUnit;
+    use crate::run::worker::diag_read::DiagRead;
+    use crate::run::worker::diag_result::DiagResult;
     let t = Instant::now();
     let mut a = ready_app();
     a.go_tab(Tab::Diagnostics, t);

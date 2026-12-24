@@ -3,11 +3,11 @@
 
 use super::*;
 use crate::app::diagnostics::DiagItem;
-use crate::app::keymap::Keymap;
 use crate::backends::BackendError;
 use crate::config::Config;
 use crate::diagnostics::query::Priority;
-use crate::theme::Theme;
+use crate::input::keymap::Keymap;
+use crate::look::theme::Theme;
 use ratatui::crossterm::event::{KeyEventKind, KeyEventState};
 
 fn at(secs: u64, t0: Instant) -> Instant {
@@ -72,7 +72,7 @@ fn opened(a: &mut App, preset: Preset, entries: Vec<Entry>, t: Instant) -> Journ
     q
 }
 
-use crate::app::worker::Update;
+use crate::run::worker::update::Update;
 
 #[test]
 fn presets_open_with_their_query() {

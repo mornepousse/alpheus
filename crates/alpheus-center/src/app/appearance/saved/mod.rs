@@ -12,11 +12,13 @@
 //! See: docs/features/themes.md, docs/features/control-center.md (Appearance).
 
 use super::{Dirty, Focus};
+use crate::app::App;
 use crate::app::settings::TomlView;
 use crate::app::settings::{RowView, SettingsOp, row_view, step};
-use crate::app::worker::Op;
-use crate::app::{App, Loadable, Overlay};
-use crate::theme_file::Entry;
+use crate::look::entry::Entry;
+use crate::run::worker::op::Op;
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
 use alpheus_common::settings::keys::{self, Key, Page};
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{BarStyle, load_settings_over};
@@ -164,7 +166,7 @@ impl App {
         let Some(dir) = a.dir.clone() else { return };
         let (settings, _) = load_settings_over(&dir, &saved);
         let key = match &settings.source {
-            alpheus_common::theme::settings::ThemeSource::Wallpaper => crate::theme_file::WALLPAPER,
+            alpheus_common::theme::settings::ThemeSource::Wallpaper => crate::look::entry::WALLPAPER,
             alpheus_common::theme::settings::ThemeSource::Preset(name) => name,
         };
         a.applied = a.entries.iter().position(|e| e.key == key);

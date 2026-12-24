@@ -4,14 +4,14 @@ The pure halves of three popups, one module per leaf: the calendar's month, the 
 
 - Layer: L5, a leaf. It may name L0 to L4, never another leaf, never the daemon
   (`crates/alpheus-arch/tests/it/edges.rs`). It names today: bar, base, common, config, sources, surface.
-- Read first: `crates/alpheus-popups/src/lib.rs`, `crates/alpheus-popups/src/calendar/mod.rs`,
-  `crates/alpheus-popups/src/power/mod.rs`.
+- Read first: `crates/alpheus-popups/src/lib.rs`, `crates/alpheus-popups/src/calendar/popup.rs`,
+  `crates/alpheus-popups/src/power/menu.rs`.
 - Its glue (the files that name `App`, Wayland, the loop, the socket): `crates/alpheus-daemon/src/features/calendar/`,
   `crates/alpheus-daemon/src/features/resources/`, `crates/alpheus-daemon/src/features/power/`.
 
 ## Tests
 
-- Its own: a `tests.rs` and snapshots in each folder.
+- Its own: a `tests/` folder in each leaf, one file per file tested, with its snapshots.
 - Guards that read its files: `the_resources_popup_has_no_panicking_path`, `the_power_menu_has_no_panicking_path`
   (`crates/alpheus-daemon/tests/guardrails.rs`), `power_countdown_closed_popup_disarms_the_timer`
   (`crates/alpheus-daemon/tests/guardrails_power.rs`).

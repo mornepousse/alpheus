@@ -171,35 +171,35 @@ bar's.
 
 ## How it is built
 
-The pure parts are the crate `alpheus-notes` (`crates/alpheus-notes/src/pad/`: `text/`, `lines/`, `keys.rs`,
-`model/`, `view/`, `marks.rs`, `tabs/`, `store/`, `switch/`, `keep.rs`), which names no Wayland object, loop or
+The pure parts are the crate `alpheus-notes` (`crates/alpheus-notes/src/`: `text/`, `edit/`, `tabs/`, `draw/`,
+`disk/`), which names no Wayland object, loop or
 socket; the glue and the Wayland side are in `crates/alpheus-daemon/src/features/notes/` (`mod.rs` declares
 `app.rs`, `paste.rs` and `surface.rs` and re-exports `NotesApp`). The files, the pure parts first:
 
-- `text.rs`: the buffer. A `String` of at most `CAP` (65,536) bytes, a caret and an optional anchor,
+- `text/pad.rs`: the buffer. A `String` of at most `CAP` (65,536) bytes, a caret and an optional anchor,
   both byte offsets on scalar boundaries and never inside a glued mark. It slices only through
   `str::get`, so it never panics.
-- `lines.rs`: the soft wrap. The visual rows over the text, and the maps between a byte offset and a
+- `text/lines.rs`: the soft wrap. The visual rows over the text, and the maps between a byte offset and a
   (row, column) cell.
-- `keys.rs`: the keys the pad understands, from what xkbcommon already resolved (a keysym with the
+- `edit/keys.rs`: the keys the pad understands, from what xkbcommon already resolved (a keysym with the
   layout applied, and its text). The held-key repeat is the caller's business.
-- `model.rs`: the buffer, the scroll, the goal column of vertical moves, the dirty and save-failure
+- `edit/notes/`: the buffer, the scroll, the goal column of vertical moves, the dirty and save-failure
   flags and the one-line message. The glue does the I/O and tells the model what happened.
-- `view.rs`: the pad drawn as rows of cells — title and status, the wrapped text with its caret and
+- `draw/view.rs`: the pad drawn as rows of cells — title and status, the wrapped text with its caret and
   selection, the help row — in the painter's frame, as the launcher's box.
-- `marks.rs`: one logical line read for its mark (a box, ticked or not, or the line's style) and
-  where its box sits. Pure: computed while drawing and editing, nothing kept.
-- `tabs.rs`: the tab list, pure and without I/O: the nine file names as statics (no `format!` builds a
+- `text/marks.rs` and `text/box_at.rs`: one logical line read for its mark (a box, ticked or not, or
+  the line's style) and where its box sits. Pure: computed while drawing and editing, nothing kept.
+- `tabs/`: the tab list, pure and without I/O: the nine file names as statics (no `format!` builds a
   notes path), the names of the tabs, next and previous with wrap, the new tab's number, the close's
   target and the renumbering plan, the row's fitting and its hit test by column.
-- `store/mod.rs`: the files. A tab is read when the pad opens or is switched to, written after the pause in
+- `disk/store.rs`: the files. A tab is read when the pad opens or is switched to, written after the pause in
   typing, and only through `state_file` (atomic, private, never a followed link); the listing, the
   setting aside and the renumbering are here too. Pure and silent: it never logs, because the note is
   private.
 - `paste.rs`: Ctrl+V, through the data device the pad creates when it opens. The pipe is a source of
   the event loop only while a paste is pending, bounded by `CAP`, so a clipboard owner that streams
   for ever is cut at the first byte past it. The pad never owns a selection and accepts no drop.
-- `switch/mod.rs`: the glue of the tabs: opening on the remembered tab, the save-then-load of a switch, a
+- `disk/switch.rs`: the glue of the tabs: opening on the remembered tab, the save-then-load of a switch, a
   new or reopened tab, the close (saved, set aside, renumbered) and the state file at the pad's close.
 - `app.rs`: the pad as one feature of the `App`: the toggle decided purely (`decide`), the guard that
   saves what was typed and closes the pad on an error of its own, the outcomes of its keys, the
@@ -214,7 +214,7 @@ the paste pipe is on the loop only while a paste is pending.
 
 **The path of a key.** The keyboard handler gives the key to `notes_guarded`, which runs it inside the
 pad's guard; `keys.rs` turns it into a `NoteKey`, the model applies it to the buffer, and the view is
-repainted. An edit arms the autosave timer; its callback writes the file through `store/mod.rs` and sets
+repainted. An edit arms the autosave timer; its callback writes the file through `disk/store.rs` and sets
 `saved` or `not saved` on the title row.
 
 **The path of a paste.** Ctrl+V asks the data device for the offer's text (`text/plain;charset=utf-8`,
@@ -229,15 +229,15 @@ nor the launcher's logs it (`notes error in <what>`, `launcher error in <what>`)
 
 These are enforced by tests, so a change that breaks one fails the build.
 
-- `the_notes_pure_parts_have_no_panicking_path_and_log_nothing` (`tests/guardrails_notes.rs`): the nine pure
+- `the_notes_pure_parts_have_no_panicking_path_and_log_nothing` (`tests/guardrails_notes.rs`): the pure
   files never panic, never slice a string by range (a boundary panic's message would embed the text)
   and never log, the note being private.
 - Marks and boxes. `marks_need_their_space`, `a_box_then_a_mark_and_the_tick_wins` and
-  `the_box_sits_after_the_indent` (`marks.rs`) pin the reader, `line_around_finds_the_logical_line` the
-  line it reads. `an_insert_before_a_mark_keeps_the_caret_after_the_insert`,
+  `the_box_sits_after_the_indent` (`text/tests/marks.rs`, `text/tests/box_at.rs`) pin the reader,
+  `line_around_finds_the_logical_line` the line it reads. `an_insert_before_a_mark_keeps_the_caret_after_the_insert`,
   `insert_keeping_shifts_what_follows`, `retype_keeps_the_caret_and_selection` and
-  `whole_edits_refuse_past_the_cap` (`text/tests.rs`) pin the pad's whole-or-nothing edits;
-  `ctrl_enter_is_tick` (`keys.rs`) the key. In `model/tests.rs`: `ctrl_enter_ticks_and_unticks`,
+  `whole_edits_refuse_past_the_cap` (`text/tests/pad.rs`) pin the pad's whole-or-nothing edits;
+  `ctrl_enter_is_tick` (`edit/tests/keys.rs`) the key. In `edit/notes/tests.rs`: `ctrl_enter_ticks_and_unticks`,
   `ctrl_enter_adds_a_box_after_the_indent`, `ctrl_enter_keeps_the_selection`,
   `a_click_on_the_box_ticks_without_moving_the_caret`, `a_click_on_a_wrapped_row_never_ticks`,
   `a_click_tick_keeps_the_scroll`, `brackets_then_space_make_a_box`,
@@ -247,7 +247,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   and the refusals `a_read_only_pad_refuses_the_tick`, `a_read_only_click_on_a_box_refuses`,
   `a_read_only_pad_refuses_enter_and_space`, `a_full_pad_refuses_a_new_box_whole`,
   `a_full_pad_refuses_a_continued_box_whole`, `a_full_pad_refuses_a_box_made_at_the_cap_whole`. In
-  `view/tests.rs`: `each_mark_styles_its_line`, `a_wrapped_marked_line_styles_every_row`,
+  `draw/tests/view.rs`: `each_mark_styles_its_line`, `a_wrapped_marked_line_styles_every_row`,
   `selection_and_caret_are_drawn_over_a_mark`, `a_read_only_pad_still_draws_its_marks` and
   `the_help_row_names_the_tabs_and_the_tick_and_fits_its_width`. `a_notes_click_starts_the_save_clock`
   (`tests/guardrails_notes.rs`) reads the source: a click that ticks a box stamps the save clock before
@@ -256,20 +256,20 @@ These are enforced by tests, so a change that breaks one fails the build.
   panic on its own either, and no log line of `app.rs`, `surface.rs` or `paste.rs` names the pad's
   text, its selection or its buffer.
 - `notes_files_are_written_only_through_state_file`: the note reaches the disk only through
-  `state_file`, and only `store/mod.rs` calls its writers.
-- Tabs. `the_notes_file_names_come_from_tabs_only`: no `format!` builds a notes path outside `tabs.rs`;
+  `state_file`, and only `disk/store.rs` calls its writers.
+- Tabs. `the_notes_file_names_come_from_tabs_only`: no `format!` builds a notes path outside `tabs/files.rs`;
   `the_notes_hold_at_most_nine_tabs`; `nothing_of_the_tabs_is_resident_while_closed`: `NotesApp` keeps
   `open`, `timer` and `unsaved` and nothing else, so the tab list dies with the pad;
   `a_tab_switch_saves_before_it_loads` and `an_unmapped_key_cancels_the_close_question` read the
-  source (`tests/guardrails_notes.rs`). In `switch/tests.rs`: `the_pad_opens_on_the_remembered_tab`,
+  source (`tests/guardrails_notes.rs`). In `disk/tests/switch.rs`: `the_pad_opens_on_the_remembered_tab`,
   `a_bad_state_file_opens_tab_one`, `the_kept_tab_wins_over_the_state_file`, `a_kept_new_tab_comes_back`,
   `a_failed_save_refuses_the_switch`, `a_tab_removed_while_open_loads_empty`,
   `an_empty_new_tab_leaves_no_file`, `reopen_at_nine_tabs_is_refused`, `remember_writes_only_a_change`,
   `a_refused_slot_stops_the_close`, `renumber_skips_a_tab_without_a_file`,
-  `a_refused_file_keeps_its_number` (which also pins the empty tab 1). In `keys.rs`:
+  `a_refused_file_keeps_its_number` (which also pins the empty tab 1). In `edit/tests/keys.rs`:
   `ctrl_t_w_by_latin_keysym` (Caps Lock included), `ctrl_tab_and_its_reverse`, `alt_digit_by_position`,
-  `altgr_still_types`. In `tabs/tests.rs`: `fit_step_one_at_46` to `fit_step_four_at_20` and
-  `the_current_tab_is_always_named`. In `model/tests.rs`: `ctrl_w_asks_then_closes`,
+  `altgr_still_types`. In `draw/tests/row.rs`: `fit_step_one_at_46` to `fit_step_four_at_20` and
+  `the_current_tab_is_always_named`. In `edit/notes/tests.rs`: `ctrl_w_asks_then_closes`,
   `an_empty_tab_closes_without_asking`.
 - `the_notes_spawn_only_the_copy_command`: the pad runs one command, the copy program, with the text
   on its standard input; nothing else under `features/notes/` is started.

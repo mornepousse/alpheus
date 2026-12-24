@@ -1,0 +1,251 @@
+//! The pad's model: buffer, scroll, goal column, dirty and save-failure flags, the one-line message.
+//!
+//! Never: do I/O, panic or log; the glue tells it what happened.
+//! See: docs/features/notes.md
+
+use crate::edit::keys::NoteKey;
+use crate::edit::motion::Motion;
+use crate::edit::notes_outcome::NotesOutcome;
+use crate::edit::refusal::Refusal;
+use crate::tabs::messages::{CONFIRM_CLOSE, READ_ONLY_CLOSE};
+use crate::tabs::tab_move::TabMove;
+use crate::text::box_at::new_box;
+use crate::text::clean::TAB;
+use crate::text::fit::Fit;
+use crate::text::lines::{lines, locate};
+use crate::text::pad::Pad;
+use std::ops::Range;
+
+mod boxes;
+mod clipboard;
+mod moves;
+
+#[cfg(test)]
+mod tests;
+
+/// Wrap width and rows before the first `set_area` (the default box: 60 columns, 14 text rows).
+const DEFAULT_WIDTH: u16 = 55;
+const DEFAULT_ROWS: usize = 14;
+
+pub struct Notes {
+    pub pad: Pad,
+    top: usize,
+    /// The column vertical moves aim for; kept across them, reset by any other key.
+    goal: Option<u16>,
+    pub dirty: bool,
+    pub read_only: Option<Refusal>,
+    /// What a key on a refused pad says: why, naming its file.
+    refusal: Option<String>,
+    pub save_failed: bool,
+    message: Option<String>,
+    /// Ctrl+W asked `close this tab?`: the next Ctrl+W answers yes, any other key no.
+    confirm_close: bool,
+    width: u16,
+    rows: usize,
+}
+
+impl Notes {
+    /// A pad on tab 1's `text`: `new_for` its file. Production opens through `new_for`; the tests of
+    /// the pad and of its glue, which is another crate's, open through this (the `testing` feature).
+    #[cfg(any(test, feature = "testing"))]
+    pub fn new(text: String, read_only: Option<Refusal>) -> Notes {
+        Notes::new_for(text, read_only, crate::tabs::files::FIRST)
+    }
+
+    /// A pad on `text`, the caret at its end and scrolled to it; a refused `file` says why on the help
+    /// row from the start.
+    pub fn new_for(text: String, read_only: Option<Refusal>, file: &str) -> Notes {
+        let refusal = read_only.map(|r| r.message(file));
+        let mut n = Notes {
+            pad: Pad::new(text),
+            top: 0,
+            goal: None,
+            dirty: false,
+            read_only,
+            message: refusal.clone(),
+            confirm_close: false,
+            refusal,
+            save_failed: false,
+            width: DEFAULT_WIDTH,
+            rows: DEFAULT_ROWS,
+        };
+        n.follow_caret();
+        n
+    }
+
+    /// The wrap width and the number of text rows; keeps the caret visible. Contract: `width` must
+    /// equal `view::wrap_width(layout)`, or the model wraps differently from what is drawn.
+    pub fn set_area(&mut self, width: u16, rows: usize) {
+        self.width = width.max(1);
+        self.rows = rows.max(1);
+        self.follow_caret();
+    }
+
+    pub fn top(&self) -> usize {
+        self.top
+    }
+
+    pub fn message(&self) -> Option<&str> {
+        self.message.as_deref()
+    }
+
+    /// Drops the close question (a switch, a click, the pad closing).
+    pub fn cancel_confirm(&mut self) -> bool {
+        let asked = std::mem::take(&mut self.confirm_close);
+        if asked {
+            self.message = None;
+        }
+        asked
+    }
+
+    pub fn show_message(&mut self, m: String) {
+        self.message = Some(m);
+    }
+
+    /// The title row's word: read only beats not saved beats edited beats saved.
+    pub fn status(&self) -> &'static str {
+        if self.read_only.is_some() {
+            "read only"
+        } else if self.save_failed {
+            "not saved"
+        } else if self.dirty {
+            "edited"
+        } else {
+            "saved"
+        }
+    }
+
+    /// Scrolls so the caret's row is in `[top, top + rows)`.
+    fn follow_caret(&mut self) {
+        let ls = lines(self.pad.text(), self.width);
+        let (row, _) = locate(self.pad.text(), &ls, self.pad.caret());
+
+        self.top = self.top.min(ls.len().saturating_sub(self.rows));
+        if row < self.top {
+            self.top = row;
+        } else if row >= self.top + self.rows {
+            self.top = row + 1 - self.rows;
+        }
+    }
+
+    fn refuse(&mut self) -> NotesOutcome {
+        self.message = self.refusal.clone();
+        NotesOutcome::Redraw
+    }
+
+    /// Redraw after an edit that may have changed the text (`before`: its length and whether a
+    /// selection was replaced); sets `dirty` when it did.
+    fn edited(&mut self, before: usize, had_selection: bool, fit: Option<Fit>) -> NotesOutcome {
+        let changed = had_selection || self.pad.text().len() != before;
+        if changed {
+            self.dirty = true;
+        }
+        if fit == Some(Fit::Cut) {
+            self.message = Some("the pad is full (64 KiB)".to_string());
+        }
+        self.follow_caret();
+        if changed || self.message.is_some() { NotesOutcome::Redraw } else { NotesOutcome::Nothing }
+    }
+
+    fn show_full(&mut self) {
+        self.message = Some("the pad is full (64 KiB)".to_string());
+    }
+
+    /// A whole-or-nothing replacement as an edit: refused, the full-pad message says so.
+    fn splice_whole(&mut self, range: Range<usize>, with: &str) -> NotesOutcome {
+        if self.pad.replace_whole(range, with) {
+            self.dirty = true;
+        } else {
+            self.show_full();
+        }
+        self.follow_caret();
+        NotesOutcome::Redraw
+    }
+
+    fn insert(&mut self, s: &str) -> NotesOutcome {
+        let before = self.pad.text().len();
+        let had = self.pad.selection().is_some();
+        let fit = self.pad.insert(s);
+        self.edited(before, had, Some(fit))
+    }
+
+    pub fn key(&mut self, k: NoteKey) -> NotesOutcome {
+        let had_message = self.message.take().is_some();
+        let confirming = std::mem::take(&mut self.confirm_close);
+        let out = self.apply(k, confirming);
+        match (out, had_message) {
+            (NotesOutcome::Nothing, true) => NotesOutcome::Redraw,
+            (out, _) => out,
+        }
+    }
+
+    fn apply(&mut self, k: NoteKey, confirming: bool) -> NotesOutcome {
+        let vertical = matches!(k, NoteKey::Move { to: Motion::Up | Motion::Down | Motion::PageUp | Motion::PageDown, .. });
+        if !vertical {
+            self.goal = None;
+        }
+        match k {
+            NoteKey::Escape if confirming => NotesOutcome::Redraw,
+            NoteKey::Escape => NotesOutcome::Close,
+            NoteKey::NewTab => NotesOutcome::Tabs(TabMove::New),
+            NoteKey::ReopenTab => NotesOutcome::Tabs(TabMove::Reopen),
+            NoteKey::NextTab => NotesOutcome::Tabs(TabMove::Next),
+            NoteKey::PrevTab => NotesOutcome::Tabs(TabMove::Prev),
+            NoteKey::Jump(n) => NotesOutcome::Tabs(TabMove::Jump(n)),
+            NoteKey::CloseTab => self.close_tab(confirming),
+            NoteKey::Move { to, extend } => {
+                self.motion(to, extend);
+                self.follow_caret();
+                NotesOutcome::Redraw
+            }
+            NoteKey::SelectAll => {
+                self.pad.select_all();
+                self.follow_caret();
+                NotesOutcome::Redraw
+            }
+            NoteKey::Copy | NoteKey::Cut => self.copy(k == NoteKey::Cut),
+            NoteKey::Paste if self.read_only.is_some() => self.refuse(),
+            NoteKey::Paste => NotesOutcome::Paste,
+            _ if self.read_only.is_some() => self.refuse(),
+            NoteKey::Tick => {
+                let out = self.toggle_line(self.pad.caret());
+                self.follow_caret();
+                out
+            }
+            NoteKey::Char(' ') if self.brackets_before_caret() => {
+                self.splice_whole(self.pad.caret().saturating_sub(2)..self.pad.caret(), &new_box())
+            }
+            NoteKey::Char(c) => self.insert(c.encode_utf8(&mut [0; 4])),
+            NoteKey::Enter => self.enter(),
+            NoteKey::Tab => self.insert(TAB),
+            NoteKey::Backspace => self.delete_with(Pad::backspace),
+            NoteKey::Delete => self.delete_with(Pad::delete),
+            NoteKey::WordBackspace => self.delete_with(Pad::delete_word_back),
+            NoteKey::WordDelete => self.delete_with(Pad::delete_word_forward),
+        }
+    }
+
+    /// Ctrl+W: an empty tab or the second press closes; a read-only tab never; else it asks.
+    fn close_tab(&mut self, confirming: bool) -> NotesOutcome {
+        if self.read_only.is_some() {
+            self.message = Some(READ_ONLY_CLOSE.to_string());
+            NotesOutcome::Redraw
+        } else if confirming || self.pad.text().is_empty() {
+            NotesOutcome::Tabs(TabMove::Close)
+        } else {
+            self.confirm_close = true;
+            self.message = Some(CONFIRM_CLOSE.to_string());
+            NotesOutcome::Redraw
+        }
+    }
+
+    fn delete_with(&mut self, f: fn(&mut Pad) -> bool) -> NotesOutcome {
+        if f(&mut self.pad) {
+            self.dirty = true;
+            self.follow_caret();
+            NotesOutcome::Redraw
+        } else {
+            NotesOutcome::Nothing
+        }
+    }
+}

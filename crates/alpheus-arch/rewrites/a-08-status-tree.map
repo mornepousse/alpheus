@@ -1,0 +1,35 @@
+# The status family's tree (2026-12-24): alpheus-status keeps its four leaves, `battery/`, `media/`, `osd/` and
+# `privacy/`, and each `mod.rs` is a list. The battery's alerts are `battery/battery_alerts.rs` beside `alert.rs`. The
+# media's functions are `media/title.rs` and `media/position.rs`; the popup keeps `media/popup/mod.rs` and gives
+# `line.rs`, `chosen.rs` and `media_action.rs`. `osd/mod.rs` is cut into `watch.rs`, `heard.rs`, `pill.rs`, `rows.rs`,
+# `display.rs` and `passive/` (`mod.rs`, `kinds.rs`, `track_watch.rs`). `privacy/mod.rs` is cut into `indicators.rs`,
+# `holders.rs`, `ignoring.rs` and `render_popup.rs`; the camera keeps `camera/mod.rs` (the scan) and gives
+# `camera/camera_watch.rs` and `camera/record.rs`. The tests are in each leaf's `tests/` folder, one file per file
+# tested; the battery's and the camera's were inline.
+# Pure moves and cuts. This file's name sorts before the older maps': its pairs are undone first, and the older maps
+# then read the paths they wrote (`alpheus-status/osd/mod.rs`, `alpheus_status::osd::`).
+[crates/alpheus-status/src/osd/tests/]
+# The card's test reads a fixture of alpheus-sources by a path from its own file, now one folder deeper. The older pair
+# (`judge-edits.map`) is scoped to the file the test left, so this one gives the base text back directly.
+include_str!("../../tests/fixtures/pw-dump-initial.json") => include_str!("../../../../alpheus-sources/tests/fixtures/pw-dump-initial.json")
+[crates/alpheus-daemon/src/features/settings/apply/notify/tests.rs]
+# The pill's timeout, named in the file of `Osd`.
+alpheus_status::osd::timeout( => alpheus_status::osd::display::timeout(
+[crates/alpheus-daemon/src/features/privacy/privacy_app.rs]
+# The off-delay, named in the model's file.
+alpheus_status::privacy::OFF_DELAY => alpheus_status::privacy::indicators::OFF_DELAY
+[crates/alpheus-daemon/tests/guardrails.rs]
+# The media guard's list named two files of the crate in the test's body; the crate's are seven, and the list is data in
+# `support/files.rs` (`MEDIA_FILES`), every file of `media/` in it.
+for file in listed( "features/media", &[], [ "alpheus-status/media/mod.rs", "features/media/mod.rs", "features/media/media_app.rs", "alpheus-status/media/popup/mod.rs", "features/media/app.rs", ], ) { => for file in listed("features/media", &[], files::MEDIA_FILES) {
+# The privacy guard read the model's one file; it reads the five files cut from it (`PRIVACY_MODEL`, in `support/files.rs`).
+production_code(raw("alpheus-status/privacy/mod.rs")) => production_code(&files::PRIVACY_MODEL.map(|f| raw(f).as_str()).concat())
+# The camera's file is a folder of three, read as one text under the folder's name (`camera_texts`, `CAMERA_MODEL`).
+name == "alpheus-status/privacy/camera.rs" => name.starts_with("alpheus-status/privacy/camera/")
+assert_eq!(dev.0, "alpheus-status/privacy/camera.rs") => assert_eq!(dev.0, "alpheus-status/privacy/camera/")
+# `describe` is read in the pill's file, and the battery's alerts in theirs.
+"alpheus-status/osd/mod.rs").expect("mod.rs") => "alpheus-status/osd/pill.rs").expect("pill.rs")
+"alpheus-status/battery/mod.rs" => "alpheus-status/battery/battery_alerts.rs"
+# The OSD's read-only guard counts the files it checked: the model's one file is nine (`OSD_FILES`, in `support/files.rs`).
+assert_eq!(checked, 5, "the osd's model => assert_eq!(checked, 13, "the osd's model
+[]

@@ -3,11 +3,12 @@
 
 use super::SettingsTab;
 use crate::app::App;
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
-use crate::app::worker::{self, Request};
 use crate::backends::Backends;
 use crate::backends::settings::FakeSettings;
+use crate::run::worker;
+use crate::run::worker::request::Request;
+use crate::state::tab::Tab;
 use alpheus_common::settings::keys::{KEYS, Key, Widget};
 use alpheus_common::wire::settings::{Origin, Row, SettingsBody};
 use std::sync::Arc;
@@ -82,7 +83,7 @@ pub fn pump(a: &mut App, b: &Backends) {
                 Request::Do(op) => a.on_update(worker::respond(b, op), now),
                 Request::Refresh(ds) => {
                     for d in ds {
-                        for u in worker::fetch_all(b, d, &|_| None) {
+                        for u in worker::fetch::fetch_all(b, d, &|_| None) {
                             a.on_update(u, now);
                         }
                     }

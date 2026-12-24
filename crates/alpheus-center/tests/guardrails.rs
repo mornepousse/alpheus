@@ -3,10 +3,13 @@
 //! nothing touches turning displays off.
 
 use alpheus_center::app::settings::SettingsOp;
-use alpheus_center::app::worker::{Domain, Op, fetch, perform};
 use alpheus_center::backends::{Backends, NodeRef, PowerAction, WifiEnterOwned};
 use alpheus_center::displays::{Plan, Step};
 use alpheus_center::exec::fake::FakeExecutor;
+use alpheus_center::run::worker::domain::Domain;
+use alpheus_center::run::worker::fetch::fetch;
+use alpheus_center::run::worker::op::Op;
+use alpheus_center::run::worker::perform::perform;
 use alpheus_common::settings::keys::Page;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -471,16 +474,16 @@ fn only_the_real_worker_builds_the_system_backends() {
     assert!(!text.contains("kernel "), "no kernel release was read: {text}");
 }
 
-/// The control center starts a process of its own in two places only: `external_tools.rs` (the
+/// The control center starts a process of its own in two places only: `process_launcher.rs` (the
 /// tool a tab hands the terminal to) and the binary's `main.rs` (the terminal when no daemon runs).
 /// The tools it can start by default are the four known ones, whatever `[commands]` says later.
 #[test]
 fn the_control_center_starts_the_known_tools_only() {
     use alpheus_center::app::App;
-    use alpheus_center::app::action::External;
-    use alpheus_center::app::keymap::Keymap;
     use alpheus_center::config::Config;
-    use alpheus_center::theme::Theme;
+    use alpheus_center::input::keymap::Keymap;
+    use alpheus_center::look::theme::Theme;
+    use alpheus_center::state::intent::external::External;
     use std::time::Instant;
 
     const TOOLS: [&str; 4] = ["wiremix", "nmtui", "bluetui", "nmtui-edit"];
@@ -503,5 +506,5 @@ fn the_control_center_starts_the_known_tools_only() {
         }
     }
     starters.sort();
-    assert_eq!(starters, ["external_tools.rs", "main.rs"], "a process is started outside the two known places");
+    assert_eq!(starters, ["main.rs", "process_launcher.rs"], "a process is started outside the two known places");
 }

@@ -4,10 +4,11 @@
 //! Never: draw or hold a frame when none is open.
 //! See: docs/features/captures.md
 
-use super::super::model::pick::{PickInput, PickState};
 use super::{OpenPick, PickClose, pick_key, pick_pointer_input};
 use crate::features::captures::Lost;
-use alpheus_captures::model::PickAnswer;
+use alpheus_captures::pick::pick_input::PickInput;
+use alpheus_captures::pick::pick_state::PickState;
+use alpheus_captures::steps::pick_answer::PickAnswer;
 use alpheus_common::theme::Roles;
 use alpheus_paint::fonts::Fonts;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};

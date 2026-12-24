@@ -14,11 +14,29 @@ use crate::shell::socket::{Conn, Pending};
 use alpheus_base::log::write as log;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::wire::shield::{DEVICES_SHOWN, encode};
+use alpheus_shield::shield::notice_kind::NoticeKind;
+use alpheus_shield::shield::run::job::Job;
+use alpheus_shield::shield::run::run_outcome::RunOutcome;
+use alpheus_shield::shield::run::shield_mail::ShieldMail;
+use alpheus_shield::shield::state::edge::Edge;
+use alpheus_shield::shield::state::finish::Finish;
+use alpheus_shield::shield::state::flag::read_flag;
+use alpheus_shield::shield::state::reason::Reason;
 use alpheus_shield::shield::usb::{Parsed, allow_argv};
-use alpheus_shield::shield::{
-    DevicesPlan, ERR_NO_ALLOW, ERR_NOT_CONFIGURED, ERR_OFF, ERR_UNKNOWN, Edge, Finish, Job, NoticeKind, Reason, RunOutcome, ShieldMail,
-    VerbPlan, device_name, devices_body, picked, picker, plan_allow_id, plan_devices, plan_verb, read_flag, status_text,
-};
+use alpheus_shield::shield::verbs::allow::device_name;
+use alpheus_shield::shield::verbs::allow::picked;
+use alpheus_shield::shield::verbs::allow::picker;
+use alpheus_shield::shield::verbs::allow::plan_allow_id;
+use alpheus_shield::shield::verbs::devices_plan::DevicesPlan;
+use alpheus_shield::shield::verbs::devices_plan::devices_body;
+use alpheus_shield::shield::verbs::devices_plan::plan_devices;
+use alpheus_shield::shield::verbs::refusals::ERR_NO_ALLOW;
+use alpheus_shield::shield::verbs::refusals::ERR_NOT_CONFIGURED;
+use alpheus_shield::shield::verbs::refusals::ERR_OFF;
+use alpheus_shield::shield::verbs::refusals::ERR_UNKNOWN;
+use alpheus_shield::shield::verbs::status::status_text;
+use alpheus_shield::shield::verbs::verb_plan::VerbPlan;
+use alpheus_shield::shield::verbs::verb_plan::plan_verb;
 use alpheus_vocab::vocab::QuickOut;
 use alpheus_vocab::vocab::ShieldAsk;
 use alpheus_vocab::vocab::{ERR_BUSY, ShieldView};

@@ -15,19 +15,23 @@
 //! - plan on outputs that may be stale: while a configuration is in flight, or a read has not come
 //!   after an answer (`awaiting_read`), a change is refused with a message;
 //! - overwrite a `displays.toml` that could not be read (`profiles_invalid`);
-//! - draw anything: `ui/displays/mod.rs` draws the tab from this state.
+//! - draw anything: `views/displays/` draws the tab from this state.
 //!
 //! See: docs/features/displays.md,
 //! docs/decisions.md ("The displays are changed by the daemon, and its trial lives there"),
 //! docs/features/control-center.md.
 
-use super::worker::{Domain, Op};
-use super::{App, Item, Loadable, Overlay};
+use super::App;
 use crate::backends::{BResult, BackendError};
 use crate::displays::geometry::{Align, GeoError, Placement, Relation, Screen, deduce, logical_size, resolve};
 use crate::displays::profiles::{self, Profile, from_outputs, placed, plan_profile};
 use crate::displays::wire::{Snapshot, Status, TrialEnd, TrialState};
 use crate::displays::{Mode, Output, Plan, Scale, Step, active_count, short_names};
+use crate::run::worker::domain::Domain;
+use crate::run::worker::op::Op;
+use crate::state::item::Item;
+use crate::state::loadable::Loadable;
+use crate::state::overlay::Overlay;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 

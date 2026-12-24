@@ -1,11 +1,15 @@
 //! Tests of the Home tab's own behaviour: the do-not-disturb durations.
 
 use super::*;
-use crate::app::action::Tab;
 use crate::app::journal::wall_secs;
 use crate::app::testing::ready_app;
-use crate::app::worker::{Domain, Op, Request, Update};
-use crate::app::{Overlay, ToggleId};
+use crate::run::worker::domain::Domain;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::overlay::Overlay;
+use crate::state::tab::Tab;
 use alpheus_common::backends::DndState;
 use alpheus_common::dnd_choices::CHOICES;
 use alpheus_common::launcher_ipc::DndEnd;
@@ -93,7 +97,8 @@ fn a_timed_dnd_reads_on() {
 
 // ── The keyboard backlight ───────────────────────────────────────────
 
-use crate::app::{STEP, SliderId};
+use crate::app::STEP;
+use crate::state::item::slider_id::SliderId;
 use alpheus_common::radios::kbd_backlight::Kbd;
 
 const LED: &str = "tpacpi::kbd_backlight";

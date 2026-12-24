@@ -1,0 +1,22 @@
+# The popups family's tree (2026-12-24): alpheus-popups keeps its three leaves, `calendar/`, `power/` and `resources/`,
+# and each `mod.rs` is a list. `calendar/mod.rs` is cut into `dates.rs`, `month.rs`, `locale.rs` and `popup.rs` (the
+# `Calendar`). `power/mod.rs` is cut into `keys.rs`, `power_entry.rs`, `power_row.rs`, `power_action.rs`, `countdown.rs`,
+# `menu.rs` (the `Power`) and `refusals.rs`. `resources/mod.rs` is cut into `resources_action.rs`, `layout.rs`,
+# `series.rs`, `figure.rs` and `popup.rs` (the `ResourcesPopup`). The tests are in each leaf's `tests/` folder, one file
+# per file tested; the calendar's were inline.
+# Pure moves and cuts. This file's name sorts before the older maps': its pairs are undone first, and the older maps
+# then read the paths they wrote (`alpheus-popups/power/mod.rs`, `alpheus_popups::resources::monitor_row`).
+[crates/alpheus-daemon/src/features/resources/app.rs]
+# The `Monitor…` row's row, named in the file of the popup's layout.
+alpheus_popups::resources::monitor_row( => alpheus_popups::resources::layout::monitor_row(
+[crates/alpheus-daemon/tests/guardrails.rs]
+# The two no-panic guards named one file of the model each in the test's body; the models are five and seven files, and
+# the lists are data in `support/files.rs` (`RESOURCES_FILES`, `POWER_FILES`), every file of the leaf in them.
+listed("features/resources", &[], ["alpheus-popups/resources/mod.rs", "features/resources/mod.rs", "features/resources/app.rs"]) => listed("features/resources", &[], files::RESOURCES_FILES)
+listed("features/power", &[], ["alpheus-popups/power/mod.rs", "features/power/mod.rs", "features/power/app.rs", "features/power/power_app.rs"],) => listed("features/power", &[], files::POWER_FILES)
+# `PowerEntry::command` is read in the file of `PowerEntry`.
+src("alpheus-popups/power/mod.rs") => src("alpheus-popups/power/power_entry.rs")
+[crates/alpheus-daemon/tests/guardrails_power.rs]
+# The menu's `Power`, which holds the countdown, is read in its file, the one file that may build or store a countdown.
+"alpheus-popups/power/mod.rs" => "alpheus-popups/power/menu.rs"
+[]

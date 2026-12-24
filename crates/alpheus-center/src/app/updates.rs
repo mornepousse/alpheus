@@ -3,13 +3,18 @@
 //!
 //! Never: touch the terminal, or read the clock (`now` comes from the caller).
 
-use super::action::profile_label;
-use super::labels::{op_label, update_domain};
 use super::settings::SettingsOp;
-use super::worker::{Op, Request, Update};
-use super::{App, DiagItem, Item, TOAST_TTL, Toast, ToggleId, bluetooth, displays, network, toggle_label};
+use super::{App, DiagItem, TOAST_TTL, bluetooth, displays, network};
 use crate::backends::{BResult, BackendError, UnitAction};
 use crate::diagnostics::query::Scope;
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
+use crate::state::intent::command::profile_label;
+use crate::state::item::Item;
+use crate::state::item::toggle_id::{ToggleId, toggle_label};
+use crate::state::labels::{op_label, update_domain};
+use crate::state::toast::Toast;
 use std::time::Instant;
 
 impl App {

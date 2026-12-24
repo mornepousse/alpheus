@@ -9,118 +9,17 @@
 //! clocks change would be an hour wrong); a day without sunrise or sunset that is not a constant.
 //! See: docs/features/auto.md
 
-mod ramp;
-mod sun;
-
-use alpheus_base::sys::clock::{civil_from_days, days_from_civil};
 use alpheus_common::launcher_ipc::NightSet;
-use alpheus_config::commands::{night_light_config::NightLightConfig, place::Place};
+use alpheus_config::commands::night_light_config::NightLightConfig;
 pub use alpheus_vocab::vocab::NightRow;
+use local_minute::LocalMinute;
 pub use ramp::{DAY_KELVIN, ramp_entry, whitepoint};
-use sun::Sun;
+use window::{DAY, RAMP_MINUTES, Window, kelvin_at, window};
 
-/// How long a ramp lasts, in minutes.
-const RAMP_MINUTES: u16 = 30;
-const DAY: u16 = 1440;
-
-/// When the night starts and ends on one date, in minutes of the local day. A night with no dawn
-/// never ends that day (`Window::night`); neither bound at all is a day that never ends
-/// (`Window::day`, the midnight sun).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Window {
-    pub dusk: Option<u16>,
-    pub dawn: Option<u16>,
-}
-
-impl Window {
-    /// The sun never rises: night all day.
-    pub fn night() -> Window {
-        Window { dusk: Some(0), dawn: None }
-    }
-
-    /// The sun never sets: day all day.
-    pub fn day() -> Window {
-        Window { dusk: None, dawn: None }
-    }
-}
-
-/// The window of `date` (year, month, day), the sun times converted with the offset of that date's
-/// clock in minutes east of UTC.
-pub fn window(place: &Place, date: (i32, u8, u8), offset_minutes: i32) -> Window {
-    match *place {
-        Place::Hours { from, to } => Window { dusk: Some(from), dawn: Some(to) },
-        Place::Sun { latitude, longitude } => match sun::sun_times(latitude, longitude, date.0, date.1, date.2) {
-            Sun::Times { rise, set } => {
-                let local = |utc: i32| (utc + offset_minutes).rem_euclid(i32::from(DAY)) as u16;
-                Window { dusk: Some(local(set)), dawn: Some(local(rise)) }
-            }
-            Sun::MidnightSun => Window::day(),
-            Sun::PolarNight => Window::night(),
-        },
-    }
-}
-
-/// Minutes forward from `from` to `to` on the clock, 0 to 1439.
-fn since(from: u16, to: u16) -> u16 {
-    (to + DAY - from % DAY) % DAY
-}
-
-/// The colour temperature at `minute` of the local day: 6500 by day, `night` by night.
-pub fn kelvin_at(minute: u16, w: &Window, night: u16) -> u16 {
-    let ramp = |done: u16| {
-        let (day, night) = (f64::from(DAY_KELVIN), f64::from(night));
-        (day - (day - night) * f64::from(done) / f64::from(RAMP_MINUTES)).round() as u16
-    };
-    let (Some(dusk), dawn) = (w.dusk, w.dawn) else { return DAY_KELVIN };
-    let Some(dawn) = dawn else { return night };
-    let down = since(dusk + DAY - RAMP_MINUTES, minute);
-    if down <= RAMP_MINUTES {
-        return ramp(down);
-    }
-    let up = since(dawn, minute);
-    if up <= RAMP_MINUTES {
-        return ramp(RAMP_MINUTES - up);
-    }
-    if since(dusk, minute) < since(dusk, dawn) { night } else { DAY_KELVIN }
-}
-
-/// A minute of a local day, with the offset of that day's clock (minutes east of UTC).
-///
-/// Two of them are compared as instants (`instant`), never as wall-clock minutes: a hold set before
-/// the clocks change is read on the new clock. A `LocalMinute` the model gives back (a hold's end,
-/// the row's end time) carries the offset of the `now` it was asked with, so it can be one hour off
-/// across a change of the clocks. Compare through `instant()`, never by subtracting local minutes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LocalMinute {
-    pub date: (i32, u8, u8),
-    /// 0 to 1439.
-    pub minute: u16,
-    pub offset: i32,
-}
-
-impl LocalMinute {
-    /// Minutes of the local clock since 1970.
-    fn stamp(&self) -> i64 {
-        days_from_civil(self.date.0, self.date.1, self.date.2) * i64::from(DAY) + i64::from(self.minute)
-    }
-
-    /// The moment, in minutes since 1970 UTC: what two of them are compared and ordered by.
-    pub fn instant(&self) -> i64 {
-        self.stamp() - i64::from(self.offset)
-    }
-
-    /// The local minute of an instant on a clock `offset` minutes east of UTC.
-    fn from_instant(instant: i64, offset: i32) -> LocalMinute {
-        let local = instant + i64::from(offset);
-        let days = local.div_euclid(i64::from(DAY));
-        LocalMinute { date: civil_from_days(days), minute: local.rem_euclid(i64::from(DAY)) as u16, offset }
-    }
-
-    fn at_minute(&self, days_later: i64, minute: u16) -> LocalMinute {
-        let days = days_from_civil(self.date.0, self.date.1, self.date.2) + days_later;
-        LocalMinute { date: civil_from_days(days), minute, offset: self.offset }
-    }
-}
+pub mod local_minute;
+pub(super) mod ramp;
+pub(super) mod sun;
+pub mod window;
 
 /// What the user forced by the row, until the schedule's next settled end.
 #[derive(Debug, Clone, Copy)]
@@ -221,6 +120,3 @@ impl NightLight {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

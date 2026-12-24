@@ -1,0 +1,24 @@
+# The timer's tree by role (2026-12-24): alpheus-timer's one folder `model` becomes four roles. `focus/` is the timer
+# itself, cut from `model/mod.rs` (`timer.rs`, `phase.rs`, `run.rs`, `lengths.rs`, `change.rs`, `end.rs`, `chip.rs`,
+# `saved.rs`, `text.rs`); `popup/` is `model/popup/mod.rs` cut into `item.rs`, `minutes.rs`, `timer_action.rs` and
+# `timer_popup.rs`; `poweroff/` holds `shutdown.rs`, `shutdown_step.rs`, `shutdown_choice.rs` (cut from
+# `model/shutdown/mod.rs`) and `lockscreen.rs`; `steps/` is `model/steps.rs` cut into nine files. The tests are in each
+# role's `tests/` folder, one file per file tested. Pure moves and cuts.
+# No pair for the crate's own tests nor for the daemon's: no body names a path that moved (the imports that changed are at
+# the top of the test files, which the judge does not hash), and rustfmt reflowed none. This file's name sorts first: its
+# pairs are undone before the older maps', which then read the paths they wrote (`alpheus-timer/model/...`).
+[crates/alpheus-daemon/tests/guardrails.rs]
+# The no-panic guard named nine files in its body; the crate's are thirty-one, and the list is data in `support/files.rs`
+# (`TIMER_NO_PANIC`): `guardrails.rs` gains no line. Every file of the crate is in the list.
+for name in listed("features/timer", &[], ["alpheus-timer/lib.rs", "alpheus-timer/model/mod.rs", "features/timer/mod.rs", "features/timer/app/mod.rs", "features/timer/app/state.rs", "alpheus-timer/model/steps.rs", "alpheus-timer/model/popup/mod.rs", "alpheus-timer/model/shutdown/mod.rs", "alpheus-timer/model/lockscreen/mod.rs",],) { => for name in listed("features/timer", &[], files::TIMER_NO_PANIC) {
+# The shutdown's wiring guard read `steps.rs` beside the glue; it reads the nine files cut from it (`TIMER_STEPS`, in
+# `support/files.rs`), and the lock screen's lookup at its new path.
++ &text_of("alpheus-timer/model/steps.rs"))); => + &files::TIMER_STEPS.map(text_of).concat()));
+text_of("alpheus-timer/model/lockscreen/mod.rs") => text_of("alpheus-timer/poweroff/lockscreen.rs")
+[crates/alpheus-daemon/tests/guardrails_captures.rs]
+# The free start of the power off command is in the file that holds `spawn_poweroff`.
+["alpheus-timer/model/steps.rs", "features/center/run.rs" => ["alpheus-timer/steps/power_off.rs", "features/center/run.rs"
+[crates/alpheus-daemon/tests/ratchets/leaf_crates.rs]
+# The ratchet's own check of the roots it reads names one root of the timer's crate: `model` is gone, `focus` is one of the four.
+feature("alpheus_timer", "model") => feature("alpheus_timer", "focus")
+[]

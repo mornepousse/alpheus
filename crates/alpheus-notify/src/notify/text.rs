@@ -1,15 +1,19 @@
 //! What the notify feature does with a notification's text beyond the decoder's clamp
 //! (`alpheus-sources`, `clamp.rs`): the glyph of a category and the name of an app.
 
-use super::{CHAT, DEVICE, DOWNLOAD, EMAIL, NETWORK};
-use alpheus_bar::layout::grid::text_width;
-use alpheus_bar::layout::icons;
+use alpheus_bar::layout::{grid::text_width, icons};
 
-pub use alpheus_sources::session::clamp::{action, app_text, body_text, cap_bytes, hint_text, strip_markup, summary_text};
+/// Category glyphs, checked in JetBrainsMono Nerd Font Mono 3.4.0's post table.
+pub const EMAIL: char = '\u{f01ee}'; // md-email
+pub const CHAT: char = '\u{f0369}'; // md-message_text
+pub const NETWORK: char = '\u{f0317}'; // md-lan
+pub const DEVICE: char = '\u{f0fb0}'; // md-devices
+pub const DOWNLOAD: char = '\u{f01da}'; // md-download
 
 /// (category prefix, glyph), first match wins.
 const CATEGORIES: [(&str, char); 5] =
     [("email.", EMAIL), ("im.", CHAT), ("network.", NETWORK), ("device.", DEVICE), ("transfer.complete", DOWNLOAD)];
+
 /// The first alphanumeric character of `s` that takes exactly one cell (never a lone combining
 /// mark, never a wide one such as '微': the glyph has one cell), upper-cased.
 fn first_letter(s: &str) -> Option<char> {

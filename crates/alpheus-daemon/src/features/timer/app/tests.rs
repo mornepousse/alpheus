@@ -5,9 +5,19 @@
 use super::*;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_timer::model::shutdown::{LOCK_SAMPLE_MS, WARN_MS};
-use alpheus_timer::model::steps::*;
-use alpheus_timer::model::{MAX_MS, MINUTE_MS, Phase, Run, saved_pair};
+use alpheus_timer::focus::phase::Phase;
+use alpheus_timer::focus::run::Run;
+use alpheus_timer::focus::saved::saved_pair;
+use alpheus_timer::focus::timer::{MAX_MS, MINUTE_MS};
+use alpheus_timer::poweroff::shutdown::WARN_MS;
+use alpheus_timer::poweroff::shutdown_step::LOCK_SAMPLE_MS;
+use alpheus_timer::steps::deadline::{same_deadline, shutdown_at, wait_for};
+use alpheus_timer::steps::due::seen_at_close;
+use alpheus_timer::steps::effects::Effects;
+use alpheus_timer::steps::hold::Hold;
+use alpheus_timer::steps::load_ctx::parse_btime;
+use alpheus_timer::steps::loaded::Loaded;
+use alpheus_timer::steps::power_off::SERVER_GRACE;
 
 /// The same lengths as the model's tests: 25 minutes of work, 5 and 15 of break, 4 rounds.
 const L: Lengths = Lengths { work: 25 * MINUTE_MS, short: 5 * MINUTE_MS, long: 15 * MINUTE_MS, rounds: 4 };
@@ -522,7 +532,7 @@ fn the_warning_minute_is_still_sampled_every_few_seconds() {
 fn a_peers_entry_carrying_the_old_warning_id_never_cancels_the_power_off() {
     use alpheus_config::notify::notifications_config::NotificationsConfig;
 
-    use alpheus_notify::notify::Center;
+    use alpheus_notify::notify::center::Center;
     use alpheus_vocab::vocab::Incoming;
     use std::time::Instant;
     let now = Instant::now();

@@ -12,7 +12,7 @@ use crate::shell::guard::guarded;
 use crate::shell::host::{Answer, Applier, Asked, Facts, Host, OpenAsk, Refusal, Shown, Why};
 use crate::shell::overlay::CloseReason;
 use alpheus_base::log::write as log;
-use alpheus_timer::model::Change;
+use alpheus_timer::focus::Change;
 use alpheus_vocab::vocab::{OverlayKind, PopupKind};
 
 /// A popup's close reason, whoever asked.

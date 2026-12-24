@@ -12,8 +12,14 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::action::{Action, Tab};
-use super::{App, Confirm, Item, Overlay, Palette, PanelField, Search};
+use super::{App, PanelField};
+use crate::state::intent::action::Action;
+use crate::state::item::Item;
+use crate::state::overlay::Overlay;
+use crate::state::overlay::confirm::Confirm;
+use crate::state::overlay::palette::Palette;
+use crate::state::search::Search;
+use crate::state::tab::Tab;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use std::time::Instant;
 

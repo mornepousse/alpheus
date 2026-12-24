@@ -259,17 +259,281 @@ pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
     names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
 }
 
+/// The focus timer's production files that hold no panicking call (`the_timer_has_no_panicking_path`):
+/// the pure half in `alpheus-timer`, the glue in the daemon.
+#[allow(dead_code)]
+pub const TIMER_NO_PANIC: [&str; 34] = [
+    "alpheus-timer/lib.rs",
+    "alpheus-timer/focus/mod.rs",
+    "alpheus-timer/focus/change.rs",
+    "alpheus-timer/focus/chip.rs",
+    "alpheus-timer/focus/end.rs",
+    "alpheus-timer/focus/lengths.rs",
+    "alpheus-timer/focus/phase.rs",
+    "alpheus-timer/focus/run.rs",
+    "alpheus-timer/focus/saved.rs",
+    "alpheus-timer/focus/text.rs",
+    "alpheus-timer/focus/timer.rs",
+    "features/timer/mod.rs",
+    "features/timer/app/mod.rs",
+    "features/timer/app/state.rs",
+    "alpheus-timer/steps/mod.rs",
+    "alpheus-timer/steps/deadline.rs",
+    "alpheus-timer/steps/dropped.rs",
+    "alpheus-timer/steps/due.rs",
+    "alpheus-timer/steps/effects.rs",
+    "alpheus-timer/steps/hold.rs",
+    "alpheus-timer/steps/lines.rs",
+    "alpheus-timer/steps/load_ctx.rs",
+    "alpheus-timer/steps/loaded.rs",
+    "alpheus-timer/steps/power_off.rs",
+    "alpheus-timer/popup/mod.rs",
+    "alpheus-timer/popup/item.rs",
+    "alpheus-timer/popup/minutes.rs",
+    "alpheus-timer/popup/timer_action.rs",
+    "alpheus-timer/popup/timer_popup.rs",
+    "alpheus-timer/poweroff/mod.rs",
+    "alpheus-timer/poweroff/lockscreen.rs",
+    "alpheus-timer/poweroff/shutdown.rs",
+    "alpheus-timer/poweroff/shutdown_choice.rs",
+    "alpheus-timer/poweroff/shutdown_step.rs",
+];
+
+/// The timer's steps that `the_shutdown_is_wired_through_one_path` reads beside the glue: every file cut from
+/// `steps.rs`.
+#[allow(dead_code)]
+pub const TIMER_STEPS: [&str; 9] = [
+    "alpheus-timer/steps/deadline.rs",
+    "alpheus-timer/steps/dropped.rs",
+    "alpheus-timer/steps/due.rs",
+    "alpheus-timer/steps/effects.rs",
+    "alpheus-timer/steps/hold.rs",
+    "alpheus-timer/steps/lines.rs",
+    "alpheus-timer/steps/load_ctx.rs",
+    "alpheus-timer/steps/loaded.rs",
+    "alpheus-timer/steps/power_off.rs",
+];
+
+/// The captures' production files that log fixed words only and hold no panicking call
+/// (`the_capture_logs_fixed_words_only`): the pure half in `alpheus-captures`, the glue in the daemon.
+#[allow(dead_code)]
+pub const CAPTURES_FIXED_WORDS: [&str; 52] = [
+    "features/captures/app.rs",
+    "alpheus-captures/output/deliver.rs",
+    "alpheus-captures/output/delivery.rs",
+    "alpheus-captures/lib.rs",
+    "alpheus-captures/output/mod.rs",
+    "alpheus-captures/pick/mod.rs",
+    "alpheus-captures/pixels/mod.rs",
+    "alpheus-captures/pixels/rect.rs",
+    "alpheus-captures/request/mod.rs",
+    "alpheus-captures/request/goal.rs",
+    "alpheus-captures/request/job.rs",
+    "alpheus-captures/request/plan.rs",
+    "alpheus-captures/request/refusal.rs",
+    "alpheus-captures/request/scope.rs",
+    "alpheus-captures/request/tools.rs",
+    "alpheus-captures/select/mod.rs",
+    "alpheus-captures/steps/mod.rs",
+    "alpheus-captures/steps/finish.rs",
+    "alpheus-captures/steps/flow/mod.rs",
+    "alpheus-captures/steps/flow/stage.rs",
+    "alpheus-captures/steps/notice.rs",
+    "alpheus-captures/steps/pick_answer.rs",
+    "alpheus-captures/steps/selector_answer.rs",
+    "alpheus-captures/steps/step.rs",
+    "alpheus-captures/steps/tool_end.rs",
+    "features/captures/mod.rs",
+    "alpheus-captures/output/paths.rs",
+    "alpheus-captures/output/tools.rs",
+    "alpheus-captures/output/tool_files.rs",
+    "alpheus-captures/output/record.rs",
+    "alpheus-captures/pixels/encode.rs",
+    "alpheus-captures/pixels/frame.rs",
+    "alpheus-captures/pixels/format.rs",
+    "alpheus-captures/pixels/transform.rs",
+    "features/captures/lost.rs",
+    "alpheus-captures/pick/shot.rs",
+    "alpheus-captures/pick/lens.rs",
+    "alpheus-captures/pick/pick_input.rs",
+    "alpheus-captures/pick/pick_state.rs",
+    "alpheus-captures/pick/picker.rs",
+    "alpheus-captures/pick/value.rs",
+    "features/captures/pick_app/mod.rs",
+    "features/captures/screencopy.rs",
+    "alpheus-captures/select/selection.rs",
+    "alpheus-captures/select/label.rs",
+    "alpheus-captures/select/sel_input.rs",
+    "alpheus-captures/select/sel_key.rs",
+    "alpheus-captures/select/sel_state.rs",
+    "features/captures/select_app/mod.rs",
+    "features/captures/select_app/open_select.rs",
+    "features/captures/select_app/select_surface.rs",
+    "features/captures/pick_app/pick_surface.rs",
+];
+
+/// The captures' production files that never log at all (`the_capture_logs_fixed_words_only`): the worker, the
+/// protocol, the encoder and the pure files.
+#[allow(dead_code)]
+pub const CAPTURES_SILENT: [&str; 48] = [
+    "alpheus-captures/output/deliver.rs",
+    "alpheus-captures/output/delivery.rs",
+    "alpheus-captures/lib.rs",
+    "alpheus-captures/output/mod.rs",
+    "alpheus-captures/pick/mod.rs",
+    "alpheus-captures/pixels/mod.rs",
+    "alpheus-captures/pixels/rect.rs",
+    "alpheus-captures/request/mod.rs",
+    "alpheus-captures/request/goal.rs",
+    "alpheus-captures/request/job.rs",
+    "alpheus-captures/request/plan.rs",
+    "alpheus-captures/request/refusal.rs",
+    "alpheus-captures/request/scope.rs",
+    "alpheus-captures/request/tools.rs",
+    "alpheus-captures/select/mod.rs",
+    "alpheus-captures/steps/mod.rs",
+    "alpheus-captures/steps/finish.rs",
+    "alpheus-captures/steps/flow/mod.rs",
+    "alpheus-captures/steps/flow/stage.rs",
+    "alpheus-captures/steps/notice.rs",
+    "alpheus-captures/steps/pick_answer.rs",
+    "alpheus-captures/steps/selector_answer.rs",
+    "alpheus-captures/steps/step.rs",
+    "alpheus-captures/steps/tool_end.rs",
+    "features/captures/mod.rs",
+    "alpheus-captures/output/paths.rs",
+    "features/captures/screencopy.rs",
+    "alpheus-captures/pixels/encode.rs",
+    "alpheus-captures/pixels/frame.rs",
+    "alpheus-captures/pixels/format.rs",
+    "alpheus-captures/pixels/transform.rs",
+    "features/captures/lost.rs",
+    "alpheus-captures/pick/shot.rs",
+    "alpheus-captures/pick/lens.rs",
+    "alpheus-captures/pick/pick_input.rs",
+    "alpheus-captures/pick/pick_state.rs",
+    "alpheus-captures/pick/picker.rs",
+    "alpheus-captures/pick/value.rs",
+    "alpheus-captures/output/tools.rs",
+    "alpheus-captures/output/tool_files.rs",
+    "alpheus-captures/output/record.rs",
+    "alpheus-captures/select/selection.rs",
+    "alpheus-captures/select/label.rs",
+    "alpheus-captures/select/sel_input.rs",
+    "alpheus-captures/select/sel_key.rs",
+    "alpheus-captures/select/sel_state.rs",
+    "features/captures/select_app/select_surface.rs",
+    "features/captures/pick_app/pick_surface.rs",
+];
+
+/// The captures' production files that read no clock, no environment and no file, and start no thread
+/// (`the_capture_flow_and_paths_are_pure`).
+#[allow(dead_code)]
+pub const CAPTURES_PURE: [&str; 48] = [
+    "alpheus-captures/lib.rs",
+    "alpheus-captures/output/mod.rs",
+    "alpheus-captures/pick/mod.rs",
+    "alpheus-captures/pixels/mod.rs",
+    "alpheus-captures/pixels/rect.rs",
+    "alpheus-captures/request/mod.rs",
+    "alpheus-captures/request/goal.rs",
+    "alpheus-captures/request/job.rs",
+    "alpheus-captures/request/plan.rs",
+    "alpheus-captures/request/refusal.rs",
+    "alpheus-captures/request/scope.rs",
+    "alpheus-captures/request/tools.rs",
+    "alpheus-captures/select/mod.rs",
+    "alpheus-captures/steps/mod.rs",
+    "alpheus-captures/steps/finish.rs",
+    "alpheus-captures/steps/flow/mod.rs",
+    "alpheus-captures/steps/flow/stage.rs",
+    "alpheus-captures/steps/notice.rs",
+    "alpheus-captures/steps/pick_answer.rs",
+    "alpheus-captures/steps/selector_answer.rs",
+    "alpheus-captures/steps/step.rs",
+    "alpheus-captures/steps/tool_end.rs",
+    "features/captures/mod.rs",
+    "alpheus-captures/output/paths.rs",
+    "alpheus-captures/pixels/encode.rs",
+    "alpheus-captures/pixels/frame.rs",
+    "alpheus-captures/pixels/format.rs",
+    "alpheus-captures/pixels/transform.rs",
+    "features/captures/lost.rs",
+    "alpheus-captures/pick/shot.rs",
+    "alpheus-captures/pick/lens.rs",
+    "alpheus-captures/pick/pick_input.rs",
+    "alpheus-captures/pick/pick_state.rs",
+    "alpheus-captures/pick/picker.rs",
+    "alpheus-captures/pick/value.rs",
+    "features/captures/pick_app/mod.rs",
+    "features/captures/screencopy.rs",
+    "alpheus-captures/select/selection.rs",
+    "alpheus-captures/select/label.rs",
+    "alpheus-captures/select/sel_input.rs",
+    "alpheus-captures/select/sel_key.rs",
+    "alpheus-captures/select/sel_state.rs",
+    "features/captures/select_app/mod.rs",
+    "features/captures/select_app/open_select.rs",
+    "features/captures/select_app/select_surface.rs",
+    "features/captures/pick_app/pick_surface.rs",
+    "alpheus-captures/output/delivery.rs",
+    "alpheus-captures/output/tool_files.rs",
+];
+
+/// The area selector's model, which `the_selector_model_is_pure_and_cannot_panic` reads.
+#[allow(dead_code)]
+pub const CAPTURES_SELECT: [&str; 6] = [
+    "alpheus-captures/select/mod.rs",
+    "alpheus-captures/select/selection.rs",
+    "alpheus-captures/select/label.rs",
+    "alpheus-captures/select/sel_input.rs",
+    "alpheus-captures/select/sel_key.rs",
+    "alpheus-captures/select/sel_state.rs",
+];
+
+/// The colour picker's model, which `the_picker_model_is_pure_and_cannot_panic` reads.
+#[allow(dead_code)]
+pub const CAPTURES_PICK: [&str; 7] = [
+    "alpheus-captures/pick/mod.rs",
+    "alpheus-captures/pick/shot.rs",
+    "alpheus-captures/pick/lens.rs",
+    "alpheus-captures/pick/pick_input.rs",
+    "alpheus-captures/pick/pick_state.rs",
+    "alpheus-captures/pick/picker.rs",
+    "alpheus-captures/pick/value.rs",
+];
+
 /// The notification server's production files that hold no panicking call
 /// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
 /// daemon, the server and its codec on the session bus.
 #[allow(dead_code)]
-pub const NOTIFY_NO_PANIC: [&str; 34] = [
+pub const NOTIFY_NO_PANIC: [&str; 54] = [
     "alpheus-notify/lib.rs",
     "alpheus-notify/config_errors/mod.rs",
+    "alpheus-notify/config_errors/config_errors_app.rs",
     "alpheus-notify/config_errors/out.rs",
     "alpheus-notify/failed/mod.rs",
+    "alpheus-notify/failed/notice.rs",
+    "alpheus-notify/failed/out.rs",
     "alpheus-notify/portal/mod.rs",
+    "alpheus-notify/portal/episode.rs",
+    "alpheus-notify/portal/login.rs",
+    "alpheus-notify/portal/order.rs",
     "alpheus-notify/notify/mod.rs",
+    "alpheus-notify/notify/activation.rs",
+    "alpheus-notify/notify/close_reason.rs",
+    "alpheus-notify/notify/effect.rs",
+    "alpheus-notify/notify/entry.rs",
+    "alpheus-notify/notify/notice_tabs.rs",
+    "alpheus-notify/notify/shown.rs",
+    "alpheus-notify/notify/timeouts.rs",
+    "alpheus-notify/notify/center/mod.rs",
+    "alpheus-notify/notify/center/closing.rs",
+    "alpheus-notify/notify/center/flood.rs",
+    "alpheus-notify/notify/center/intake.rs",
+    "alpheus-notify/notify/center/queue.rs",
+    "alpheus-notify/notify/center/served.rs",
+    "alpheus-notify/notify/center/settings.rs",
     "features/notify/mod.rs",
     "alpheus-notify/notify/text.rs",
     "alpheus-session-bus/notify/notifications.rs",
@@ -286,7 +550,7 @@ pub const NOTIFY_NO_PANIC: [&str; 34] = [
     "features/notify/service/types.rs",
     "features/notify/service/click.rs",
     "features/notify/service/changed.rs",
-    "alpheus-status/battery/mod.rs",
+    "alpheus-status/battery/battery_alerts.rs",
     "features/battery/app/mod.rs",
     "alpheus-base/files/state_file.rs",
     "alpheus-session-bus/codec/reply.rs",
@@ -310,6 +574,116 @@ pub const MANGO_AND_SWAY: [&str; 6] =
 /// files that name the request socket.
 #[allow(dead_code)]
 pub const HYPR_SESSION: [&str; 2] = ["alpheus-compositor/sessions/hypr.rs", "alpheus-compositor/sessions/tests/hypr.rs"];
+
+/// The media files, which `the_media_files_have_no_panicking_path` reads: the glue and the model.
+#[allow(dead_code)]
+pub const MEDIA_FILES: [&str; 10] = [
+    "alpheus-status/media/mod.rs",
+    "alpheus-status/media/title.rs",
+    "alpheus-status/media/position.rs",
+    "features/media/mod.rs",
+    "features/media/media_app.rs",
+    "alpheus-status/media/popup/mod.rs",
+    "alpheus-status/media/popup/line.rs",
+    "alpheus-status/media/popup/chosen.rs",
+    "alpheus-status/media/popup/media_action.rs",
+    "features/media/app.rs",
+];
+
+/// The privacy model, which `the_privacy_module_has_no_panicking_path` reads whole.
+#[allow(dead_code)]
+pub const PRIVACY_MODEL: [&str; 5] = [
+    "alpheus-status/privacy/indicators.rs",
+    "alpheus-status/privacy/holders.rs",
+    "alpheus-status/privacy/ignoring.rs",
+    "alpheus-status/privacy/render_popup.rs",
+    "alpheus-status/privacy/mod.rs",
+];
+
+/// The camera's model, which the camera's guards read as one text.
+#[allow(dead_code)]
+pub const CAMERA_MODEL: [&str; 3] =
+    ["alpheus-status/privacy/camera/mod.rs", "alpheus-status/privacy/camera/camera_watch.rs", "alpheus-status/privacy/camera/record.rs"];
+
+/// The camera's two texts among `files`, the model first and then its glue, each under the name the guards print.
+#[allow(dead_code)]
+pub fn camera_texts(files: &[(PathBuf, String)]) -> Vec<(&'static str, String)> {
+    let text = |name: &str| files.iter().find(|(p, _)| daemon_path(p) == name).unwrap_or_else(|| panic!("{name}")).1.as_str();
+    vec![
+        ("alpheus-status/privacy/camera/", CAMERA_MODEL.map(text).concat()),
+        ("features/privacy/camera_app.rs", text("features/privacy/camera_app.rs").to_string()),
+    ]
+}
+
+/// The resources popup's files, which `the_resources_popup_has_no_panicking_path` reads: the model and the glue.
+#[allow(dead_code)]
+pub const RESOURCES_FILES: [&str; 8] = [
+    "alpheus-popups/resources/mod.rs",
+    "alpheus-popups/resources/figure.rs",
+    "alpheus-popups/resources/layout.rs",
+    "alpheus-popups/resources/popup.rs",
+    "alpheus-popups/resources/resources_action.rs",
+    "alpheus-popups/resources/series.rs",
+    "features/resources/mod.rs",
+    "features/resources/app.rs",
+];
+
+/// The power menu's files, which `the_power_menu_has_no_panicking_path` reads: the model and the glue.
+#[allow(dead_code)]
+pub const POWER_FILES: [&str; 11] = [
+    "alpheus-popups/power/mod.rs",
+    "alpheus-popups/power/countdown.rs",
+    "alpheus-popups/power/keys.rs",
+    "alpheus-popups/power/menu.rs",
+    "alpheus-popups/power/power_action.rs",
+    "alpheus-popups/power/power_entry.rs",
+    "alpheus-popups/power/power_row.rs",
+    "alpheus-popups/power/refusals.rs",
+    "features/power/mod.rs",
+    "features/power/app.rs",
+    "features/power/power_app.rs",
+];
+
+/// The notifications' files that write no log line, which `the_notification_rules_log_nothing` reads: the model in
+/// `alpheus-notify` and the glue that logs nothing.
+#[allow(dead_code)]
+pub const NOTIFY_SILENT: [&str; 35] = [
+    "alpheus-notify/notify/mod.rs",
+    "alpheus-notify/notify/activation.rs",
+    "alpheus-notify/notify/close_reason.rs",
+    "alpheus-notify/notify/effect.rs",
+    "alpheus-notify/notify/entry.rs",
+    "alpheus-notify/notify/notice_tabs.rs",
+    "alpheus-notify/notify/shown.rs",
+    "alpheus-notify/notify/timeouts.rs",
+    "alpheus-notify/notify/center/mod.rs",
+    "alpheus-notify/notify/center/closing.rs",
+    "alpheus-notify/notify/center/flood.rs",
+    "alpheus-notify/notify/center/intake.rs",
+    "alpheus-notify/notify/center/queue.rs",
+    "alpheus-notify/notify/center/served.rs",
+    "alpheus-notify/notify/center/settings.rs",
+    "features/notify/mod.rs",
+    "alpheus-notify/notify/text.rs",
+    "alpheus-status/battery/battery_alerts.rs",
+    "alpheus-notify/notify/bubbles.rs",
+    "alpheus-notify/dnd.rs",
+    "alpheus-notify/lib.rs",
+    "alpheus-notify/failed/mod.rs",
+    "alpheus-notify/failed/out.rs",
+    "alpheus-notify/config_errors/mod.rs",
+    "alpheus-notify/config_errors/config_errors_app.rs",
+    "alpheus-notify/config_errors/out.rs",
+    "alpheus-notify/portal/mod.rs",
+    "alpheus-notify/portal/episode.rs",
+    "alpheus-notify/portal/login.rs",
+    "alpheus-notify/portal/order.rs",
+    "features/notify/service/mod.rs",
+    "features/notify/service/types.rs",
+    "features/notify/service/click.rs",
+    "features/notify/service/changed.rs",
+    "features/notify/panel/mod.rs",
+];
 
 #[cfg(test)]
 mod tests {

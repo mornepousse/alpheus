@@ -14,7 +14,7 @@ use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::Executor;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_config::bar::bar_config::BarConfig;
-use alpheus_notify::portal::{Order, Portal};
+use alpheus_notify::portal::{episode::Portal, order::Order};
 
 /// The portal's object on the `App`.
 pub(crate) struct PortalApp {

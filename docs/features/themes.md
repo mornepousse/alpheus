@@ -377,7 +377,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   text and every module hue at 3:1 on `pill_bg`, and secondary text on `raised` too.
 - `on_accent_is_legible_on_every_hue`: the text on an accent fill reads on every hue and on `warn`.
 - `the_rail_and_its_tabs_keep_their_contrast_on_every_fill` (the control center's
-  `ui/contrast_tests.rs`): where a hue or secondary text falls short on a fill, the control center
+  `ui/tests/contrast.rs`): where a hue or secondary text falls short on a fill, the control center
   draws that glyph or word in `fg` instead; the test checks every pair the rail and its tabs draw, in
   every preset and mode.
 - `a_preset_is_a_few_hundred_bytes`: a `Roles` is 69 bytes and a `Preset` at most 160, so the fifteen

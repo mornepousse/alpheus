@@ -7,7 +7,7 @@ mod common;
 
 use alpheus_common::theme::Mode;
 use alpheus_config::{modules::media_config::MediaConfig, notify::notifications_config::NotificationsConfig};
-use alpheus_notify::notify::{Center, CloseReason, Effect};
+use alpheus_notify::notify::{center::Center, close_reason::CloseReason, effect::Effect};
 use alpheus_session_bus::codec;
 use alpheus_session_bus::conn::bus_output::BusOutput;
 use alpheus_session_bus::conn::session_conn::SessionConn;

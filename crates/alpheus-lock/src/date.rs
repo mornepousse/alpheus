@@ -4,7 +4,7 @@
 use alpheus_common::local_time::clock::LocalTime;
 use std::ffi::CStr;
 
-/// `_NL_LOCALE_NAME(LC_TIME)` (glibc; the same value as calendar/mod.rs's private constant).
+/// `_NL_LOCALE_NAME(LC_TIME)` (glibc; the same value as the private constant of the calendar's `locale.rs`).
 const NL_LOCALE_NAME_TIME: libc::nl_item = 0x2ffff;
 const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS: [&str; 12] =

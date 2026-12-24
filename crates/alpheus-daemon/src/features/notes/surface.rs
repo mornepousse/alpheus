@@ -15,11 +15,14 @@ use alpheus_common::paths;
 use alpheus_common::theme::Roles;
 use alpheus_config::launcher::launcher_config::read_config;
 use alpheus_launcher_kit::scan::ScanEnv;
-use alpheus_notes::pad::keep::Fingerprint;
-use alpheus_notes::pad::model::{Notes, NotesOutcome};
-use alpheus_notes::pad::switch::{self, Moved, Opened};
-use alpheus_notes::pad::tabs::{self, TabMove};
-use alpheus_notes::pad::view::{self, NotesLayout};
+use alpheus_notes::disk::fingerprint::Fingerprint;
+use alpheus_notes::disk::moved::Moved;
+use alpheus_notes::disk::switch::{self, Opened};
+use alpheus_notes::draw::view::{self, NotesLayout};
+use alpheus_notes::edit::notes::Notes;
+use alpheus_notes::edit::notes_outcome::NotesOutcome;
+use alpheus_notes::tabs::list::Tabs;
+use alpheus_notes::tabs::tab_move::TabMove;
 use alpheus_paint::border::frame::Frame;
 use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;
@@ -113,7 +116,7 @@ pub(super) struct OpenNotes {
     /// The file as last loaded or saved (`Fingerprint`), kept if a close cannot save.
     pub(super) seen: Fingerprint,
     /// The tabs, read at open: the list lives only while the pad does.
-    pub(super) tabs: tabs::Tabs,
+    pub(super) tabs: Tabs,
     /// The tab number the state file held at open: the close writes only a change.
     pub(super) tab_read: Option<u8>,
     /// launcher.toml's `copy`, read at open.

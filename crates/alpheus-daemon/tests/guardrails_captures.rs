@@ -50,7 +50,7 @@ fn the_picker_frame_is_kept_only_while_the_picker_is_open() {
         if name == "features/captures/pick_app/mod.rs" {
             assert_eq!(n, 1, "one Shot, made at the picker's open");
             assert!(function_body(&code, "pub(crate) fn pick_open(").contains("Shot::new("));
-        } else if name != "alpheus-captures/model/pick/mod.rs" {
+        } else if name != "alpheus-captures/pick/shot.rs" {
             assert_eq!(n, 0, "a Shot made in {name}");
         }
     }
@@ -141,7 +141,7 @@ fn the_frame_deadline_is_armed_only_while_a_frame_is_awaited() {
 
 /// alpheus signals only the external program it started itself: the recorder's stop and the
 /// shutdown go through `Watched::interrupt` (the program's own process group, by the pid alpheus is
-/// still the parent of), in `record/mod.rs` only. No capture or wallpaper file sends a signal of its own,
+/// still the parent of), in `output/record.rs` only. No capture or wallpaper file sends a signal of its own,
 /// names a process by a pattern or reads another process; only the tools, the recorder and the control center's managed terminal, started free in
 /// `center/run.rs` (`center_signals_only_the_terminal_it_started`), start one: the owner's go, 2026-11-27 and 2026-12-01.
 #[test]
@@ -150,13 +150,13 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         let name = relative_path(&p);
         let code = production_code_without_comments(&t);
         if code.contains(".interrupt()") {
-            assert!(name == "alpheus-captures/model/record/mod.rs", "a watched child interrupted outside a recorder");
+            assert!(name == "alpheus-captures/output/record.rs", "a watched child interrupted outside a recorder");
         }
         // The free start (no signal at its launcher's end): the power off command's and the managed
         // control-center window's; this crate's executor wrapper only forwards it.
         if code.contains("spawn_watched_free(") {
             assert!(
-                ["alpheus-timer/model/steps.rs", "features/center/run.rs", "alpheus-base/sys/nonblocking.rs"].contains(&name.as_str()),
+                ["alpheus-timer/steps/power_off.rs", "features/center/run.rs", "alpheus-base/sys/nonblocking.rs"].contains(&name.as_str()),
                 "a free watched child in {name}"
             );
         }
@@ -165,8 +165,8 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
             // `open_folder_watches_only_gdbus` (guardrails_launcher.rs); the owner's go, 2026-12-16.
             assert!(
                 [
-                    "alpheus-captures/model/tools/mod.rs",
-                    "alpheus-captures/model/record/mod.rs",
+                    "alpheus-captures/output/tools.rs",
+                    "alpheus-captures/output/record.rs",
                     "alpheus-base/sys/nonblocking.rs",
                     "features/launcher/show/mod.rs"
                 ]
@@ -186,7 +186,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
             }
         }
     }
-    let record = production_code_without_comments(&captures_file("alpheus-captures/model/record/mod.rs"));
+    let record = production_code_without_comments(&captures_file("alpheus-captures/output/record.rs"));
     assert_eq!(record.matches(".interrupt()").count(), 2, "the stop and the shutdown");
     assert!(function_body(&record, "pub fn stop(").contains("self.child.interrupt()"));
     let end = function_body(&record, "pub fn end_at_shutdown(");
@@ -242,31 +242,7 @@ fn the_selector_log_guardrail_helper_bites() {
 /// (the notice carries the file's name, the log never does).
 #[test]
 fn the_capture_logs_fixed_words_only() {
-    for name in listed(
-        "features/captures",
-        &[],
-        [
-            "features/captures/app.rs",
-            "alpheus-captures/model/deliver/mod.rs",
-            "alpheus-captures/lib.rs",
-            "alpheus-captures/model/mod.rs",
-            "features/captures/mod.rs",
-            "alpheus-captures/model/paths/mod.rs",
-            "alpheus-captures/model/tools/mod.rs",
-            "alpheus-captures/model/record/mod.rs",
-            "alpheus-captures/model/encode.rs",
-            "alpheus-captures/model/frame/mod.rs",
-            "features/captures/lost.rs",
-            "alpheus-captures/model/pick/mod.rs",
-            "features/captures/pick_app/mod.rs",
-            "features/captures/screencopy.rs",
-            "alpheus-captures/model/select/mod.rs",
-            "features/captures/select_app/mod.rs",
-            "features/captures/select_app/open_select.rs",
-            "features/captures/select_app/select_surface.rs",
-            "features/captures/pick_app/pick_surface.rs",
-        ],
-    ) {
+    for name in listed("features/captures", &[], files::CAPTURES_FIXED_WORDS) {
         let t = captures_file(name);
         let code = production_code_without_comments(&t);
         assert_eq!(selector_unfixed_log(&code), None, "{name}");
@@ -287,23 +263,7 @@ fn the_capture_logs_fixed_words_only() {
             ("features/captures/select_app/mod.rs", logs),
             ("features/captures/select_app/open_select.rs", logs),
         ],
-        [
-            "alpheus-captures/model/deliver/mod.rs",
-            "alpheus-captures/lib.rs",
-            "alpheus-captures/model/mod.rs",
-            "features/captures/mod.rs",
-            "alpheus-captures/model/paths/mod.rs",
-            "features/captures/screencopy.rs",
-            "alpheus-captures/model/encode.rs",
-            "alpheus-captures/model/frame/mod.rs",
-            "features/captures/lost.rs",
-            "alpheus-captures/model/pick/mod.rs",
-            "alpheus-captures/model/tools/mod.rs",
-            "alpheus-captures/model/record/mod.rs",
-            "alpheus-captures/model/select/mod.rs",
-            "features/captures/select_app/select_surface.rs",
-            "features/captures/pick_app/pick_surface.rs",
-        ],
+        files::CAPTURES_SILENT,
     ) {
         let code = production_code_without_comments(&captures_file(name));
         for p in ["log(", "log::", "eprintln!", "println!", "eprint!", "dbg!("] {
@@ -319,27 +279,11 @@ fn the_capture_flow_and_paths_are_pure() {
         "features/captures",
         &[
             ("features/captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
-            ("alpheus-captures/model/deliver/mod.rs", "the worker's delivery: it saves the file"),
-            ("alpheus-captures/model/record/mod.rs", "the recorder: it reads the file the recording leaves"),
-            ("alpheus-captures/model/tools/mod.rs", "the external tools: they are judged by the files they leave"),
+            ("alpheus-captures/output/deliver.rs", "the worker's delivery: it saves the file"),
+            ("alpheus-captures/output/record.rs", "the recorder: it reads the file the recording leaves"),
+            ("alpheus-captures/output/tools.rs", "the external tools: they are judged by the files they leave"),
         ],
-        [
-            "alpheus-captures/lib.rs",
-            "alpheus-captures/model/mod.rs",
-            "features/captures/mod.rs",
-            "alpheus-captures/model/paths/mod.rs",
-            "alpheus-captures/model/encode.rs",
-            "alpheus-captures/model/frame/mod.rs",
-            "features/captures/lost.rs",
-            "alpheus-captures/model/pick/mod.rs",
-            "features/captures/pick_app/mod.rs",
-            "features/captures/screencopy.rs",
-            "alpheus-captures/model/select/mod.rs",
-            "features/captures/select_app/mod.rs",
-            "features/captures/select_app/open_select.rs",
-            "features/captures/select_app/select_surface.rs",
-            "features/captures/pick_app/pick_surface.rs",
-        ],
+        files::CAPTURES_PURE,
     ) {
         let code = production_code_without_comments(&captures_file(name));
         for p in ["Instant", "SystemTime", "std::env", "std::fs", "File::", "thread::", "Command"] {

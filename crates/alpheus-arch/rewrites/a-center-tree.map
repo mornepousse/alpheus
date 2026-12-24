@@ -1,0 +1,71 @@
+# The control center's tree by role (2026-12-24), one role folder at a time: alpheus-center's `theme.rs` and `theme_file.rs`
+# went under `look` (`theme.rs` with `Theme`, `shape.rs` with `Shape`, `entry.rs` with the theme list, `theme_file.rs` with
+# the one write, `writable.rs` with `Where`), their inline tests under `look/tests/`, one file per file tested. Pure moves
+# and cuts, no re-export: a test's body changed only where it names a path. This file's name sorts first, beside the other
+# trees': the maps are undone in the files' order, and these paths are the newest. The roles that follow (`state`, `input`,
+# `tabs`, `run`, `ui`, `views`) add their pairs above these, newest first.
+# `state/` (the plain data): `app/action.rs` is cut into `tab.rs` and `intent/` (`external.rs`, `command.rs`, `action.rs`),
+# `app/item.rs` into `data.rs` and `item/` (`mod.rs` with `Item`, `slider_id.rs`, `toggle_id.rs`); `app/tab.rs` is `tab_spec.rs`; the types of `app/mod.rs` other
+# than `App` have one file each (`overlay/` holds `Overlay` and what it opens); the daemon's guardrail reads the tab table where it is, and its
+# `expect` words are shortened so the longer path keeps the line under rustfmt's width (the file is at its size ceiling). One test's call
+# of `palette_entries` now fits a line once out of its `mod tests`, and rustfmt drops its last comma: the pair is that comma.
+# `run/tools/` (from `external_tools.rs`): `Screen`, `Launcher`, `ProcessLauncher` and `CrosstermScreen` have their files,
+# `hand_over.rs` holds `open` and `open_noticed`, `newt.rs` the palette; the crate's guardrail names the one file that
+# starts a process by its new name, and the two names are sorted.
+# `views/` (each tab drawn, from `ui/<tab>`): the tests are in `views/tests/`, one file per tab; a body that named a tab's drawing under `ui`
+# names it under `views`, and its imports sort the other way (the pair is both statements; the judge reads no comment).
+# `input/` (keys turned into actions): `app/keymap.rs` is `input/keymap.rs` and `input/chord.rs`, its inline tests `input/tests/`;
+# the crate's guardrail imports the key table in a body, and the import sorts after the config's.
+[crates/alpheus-center/]
+use alpheus_center::app::keymap::Keymap; use alpheus_center::config::Config; => use alpheus_center::config::Config; use alpheus_center::input::keymap::Keymap;
+# `run/worker/` (from `app/worker/`): the worker thread moves under the program and each of its public types has its file; its tests are
+# `run/tests/worker.rs`. A body that named one of its items by a path, or imported one, names the item's file; where rustfmt sorts the new
+# import lines among their neighbours the pair is the statements together. The two `super::super` forms are scoped to their files.
+[crates/alpheus-center/src/app/appearance/tests.rs crates/alpheus-center/src/app/input/tests.rs]
+super::super::worker::Request::Do => crate::run::worker::request::Request::Do
+super::super::worker::Update:: => crate::run::worker::update::Update::
+[crates/alpheus-center/]
+use crate::app::worker::Update; use crate::diagnostics::units::FailedUnit; => use crate::diagnostics::units::FailedUnit; use crate::run::worker::update::Update;
+use crate::app::worker::{DiagRead, DiagResult}; use crate::backends::BackendError; => use crate::backends::BackendError; use crate::run::worker::diag_read::DiagRead; use crate::run::worker::diag_result::DiagResult;
+use crate::app::worker::{Domain, fetch}; use crate::displays::wire::{Snapshot, Status, TrialState}; => use crate::displays::wire::{Snapshot, Status, TrialState}; use crate::run::worker::domain::Domain; use crate::run::worker::fetch::fetch;
+use crate::app::worker::{Domain, fetch_all}; => use crate::run::worker::domain::Domain; use crate::run::worker::fetch::fetch_all;
+use crate::app::worker::Update; => use crate::run::worker::update::Update;
+use crate::app::worker::Domain; => use crate::run::worker::domain::Domain;
+crate::app::worker::Domain:: => crate::run::worker::domain::Domain::
+crate::app::worker::fetch( => crate::run::worker::fetch::fetch(
+crate::app::worker::Request::Do => crate::run::worker::request::Request::Do
+crate::app::worker::Op::Copy => crate::run::worker::op::Op::Copy
+worker::empty_env() => worker::env::empty_env()
+# The views cut by type: the map of the screens is `views/displays/map.rs`, and the one test body that imports it names it there.
+[crates/alpheus-center/]
+use crate::views::displays::{MAP_ROWS, map_canvas}; => use crate::views::displays::map::{MAP_ROWS, map_canvas};
+[crates/alpheus-center/]
+use crate::ui::journal::entry_time; use crate::ui::testing::T; => use crate::ui::testing::T; use crate::views::journal::entry_time;
+# `ui/` (the frame and the shared controls): the items of `ui/mod.rs` are in `render.rs` (`Chrome`, `render`, the shortcut pairs),
+# `tabs.rs` is `row.rs`, `HitMap` has `hit_map.rs`; the tests are in `ui/tests/`, where a body no longer reaches a tab's drawing through `super`
+# (rustfmt then sorts the two imports of that body the other way: the pair is both statements).
+[crates/alpheus-center/]
+ui::render(f, &app) => ui::render::render(f, &app)
+use super::displays::{MAP_ROWS, map_canvas}; use crate::displays::testing::{ALPHA, BRAVO, machine, on}; => use crate::displays::testing::{ALPHA, BRAVO, machine, on}; use crate::views::displays::{MAP_ROWS, map_canvas};
+crate::ui::shortcut_pairs => crate::ui::render::shortcut_pairs
+crate::ui::tabs::render => crate::ui::row::render
+[crates/alpheus-daemon/tests/guardrails.rs]
+/../alpheus-center/src/app/tab.rs")).expect("the TUI's tab.rs") => /../alpheus-center/src/state/tab_spec.rs")).expect("the tabs")
+[crates/alpheus-center/src/state/tests/command.rs]
+&SessionCommands::default(),); => &SessionCommands::default());
+[crates/alpheus-center/]
+use alpheus_center::app::action::External; use alpheus_center::app::keymap::Keymap; use alpheus_center::config::Config; use alpheus_center::look::theme::Theme; => use alpheus_center::app::keymap::Keymap; use alpheus_center::config::Config; use alpheus_center::look::theme::Theme; use alpheus_center::state::intent::external::External;
+super::super::Loadable::Ready(crate::app::displays::tests::recorded_outputs()) => crate::state::loadable::Loadable::Ready(crate::app::displays::tests::recorded_outputs())
+use crate::app::{Confirm, Overlay}; => use crate::state::overlay::Overlay; use crate::state::overlay::confirm::Confirm;
+crate::app::action::Command => crate::state::intent::command::Command
+crate::app::action::External => crate::state::intent::external::External
+crate::app::action::Tab => crate::state::tab::Tab
+crate::app::action::Action => crate::state::intent::action::Action
+crate::app::tab::digit => crate::state::tab_spec::digit
+crate::app::Overlay => crate::state::overlay::Overlay
+crate::app::Loadable => crate::state::loadable::Loadable
+crate::app::Item => crate::state::item::Item
+["external_tools.rs", "main.rs"] => ["main.rs", "process_launcher.rs"]
+Some(external_tools::NEWT_PALETTE) => Some(newt::NEWT_PALETTE)
+crate::theme::Shape => crate::look::shape::Shape
+use alpheus_center::theme::Theme; => use alpheus_center::look::theme::Theme;

@@ -1,11 +1,15 @@
 //! Tests of the VPN section: which items it lists, what Enter sends and what the worker runs.
 
 use super::*;
-use crate::app::action::Tab;
 use crate::app::testing::ready_app;
-use crate::app::worker::{Domain, Request, Update, fetch, perform};
 use crate::backends::{Backends, VpnProfile};
 use crate::exec::fake::FakeExecutor;
+use crate::run::worker::domain::Domain;
+use crate::run::worker::fetch::fetch;
+use crate::run::worker::perform::perform;
+use crate::run::worker::request::Request;
+use crate::run::worker::update::Update;
+use crate::state::tab::Tab;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -32,7 +36,10 @@ fn the_section_lists_a_profile_each_and_hides_without() {
     let a = network_tab();
     let items = a.items();
     assert_eq!(items.iter().filter(|i| matches!(i, Item::Vpn(_))).count(), 2);
-    assert_eq!(items[items.len() - 1], Item::Button(crate::app::action::Command::Open(crate::app::action::External::Connections)));
+    assert_eq!(
+        items[items.len() - 1],
+        Item::Button(crate::state::intent::command::Command::Open(crate::state::intent::external::External::Connections))
+    );
     let mut none = network_tab();
     none.data.vpn = Loadable::Ready(Vec::new());
     assert!(!none.items().iter().any(|i| matches!(i, Item::Vpn(_))));

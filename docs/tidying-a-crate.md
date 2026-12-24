@@ -207,15 +207,22 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
 - `alpheus-session-bus` (5500): tidied; its map is to write (`MAPPED`).
 - `alpheus-launcher-kit` (4000): tidied; its map is to write (`MAPPED`).
 - `alpheus-lock` (4500): to do.
-- `alpheus-status` (2400), `alpheus-notes` (2200), `alpheus-notify` (1900),
-  `alpheus-keyring-prompt` (1800), `alpheus-captures` (1800): to do.
+- `alpheus-status` (2400): tidied; its map is to write (`MAPPED`).
+- `alpheus-notify` (1900): tidied; its map is to write (`MAPPED`).
+- `alpheus-keyring-prompt` (1800): to do.
 - `alpheus-surface` (1900): tidied; its map is to write (`MAPPED`).
-- `alpheus-card` (1700), `alpheus-shield` (1600), `alpheus-timer` (1500), `alpheus-popups` (1400): to do.
+- `alpheus-captures` (1800): tidied; its map is to write (`MAPPED`).
+- `alpheus-notes` (2200): tidied; its map is to write (`MAPPED`).
+- `alpheus-card` (1700): tidied; its map is to write (`MAPPED`).
+- `alpheus-shield` (1600): tidied; its map is to write (`MAPPED`).
 - `alpheus-base` (1600): tidied; its map is to write (`MAPPED`).
 - `alpheus-paint` (1500): tidied; its map is to write (`MAPPED`).
-- `alpheus-displays` (1000), `alpheus-polkit-prompt` (900), `alpheus-pinentry` (900),
-  `alpheus-launch` (900), `alpheus-polkit` (800), `alpheus-settings` (600), `alpheus-wifi-qr`
+- `alpheus-popups` (1400): tidied; its map is to write (`MAPPED`).
+- `alpheus-timer` (1500): tidied; its map is to write (`MAPPED`).
+- `alpheus-displays` (1000): tidied; its map is to write (`MAPPED`).
+- `alpheus-polkit-prompt` (900), `alpheus-pinentry` (900), `alpheus-launch` (900), `alpheus-polkit` (800), `alpheus-wifi-qr`
   (600), `alpheus-vocab` (500), `alpheus` (200): to do.
+- `alpheus-settings` (600): tidied; its map is to write (`MAPPED`).
 - `alpheus-launcher` (11200): tidied; its map is to write (`MAPPED`).
 - `alpheus-center` (18000): to do.
 - `alpheus-common` (19400): to do.

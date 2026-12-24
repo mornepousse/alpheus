@@ -2,10 +2,14 @@
 //! driven by key events on an `App` with ready data.
 
 use super::super::testing::*;
-use super::super::worker::{Op, Request};
-use super::super::{Asked, Confirm, SliderId, ToggleId};
 use super::*;
 use crate::backends::{NodeRef, PowerAction};
+use crate::run::worker::op::Op;
+use crate::run::worker::request::Request;
+use crate::state::item::slider_id::SliderId;
+use crate::state::item::toggle_id::ToggleId;
+use crate::state::overlay::asked::Asked;
+use crate::state::overlay::confirm::Confirm;
 use ratatui::crossterm::event::KeyEventState;
 
 fn press(a: &mut App, code: KeyCode, mods: KeyModifiers) {
@@ -127,7 +131,7 @@ fn confirmation_from_the_keyboard() {
 #[test]
 fn arrow_keys_in_the_confirmation() {
     let mut a = ready_app();
-    a.run_command(crate::app::action::Command::Power(PowerAction::Poweroff), Instant::now());
+    a.run_command(crate::state::intent::command::Command::Power(PowerAction::Poweroff), Instant::now());
     let focus = |a: &App| match a.overlay {
         Overlay::Confirm(ref c) => c.yes_focused,
         _ => panic!("confirmation closed"),
@@ -233,7 +237,7 @@ fn displays_tab() -> App {
 fn applied(a: &mut App) {
     let r = a.take_requests();
     let Some(Request::Do(op)) = r.into_iter().next() else { panic!("expected a trial") };
-    a.on_update(super::super::worker::Update::Done(op, Ok(())), Instant::now());
+    a.on_update(crate::run::worker::update::Update::Done(op, Ok(())), Instant::now());
     a.take_requests();
 }
 
@@ -244,7 +248,7 @@ fn rollback_sent(a: &mut App) -> bool {
 /// A fresh read of the daemon's snapshot.
 fn reread(a: &mut App) {
     let snapshot = ready(crate::displays::testing::machine());
-    a.on_update(super::super::worker::Update::Displays(Ok(snapshot)), Instant::now());
+    a.on_update(crate::run::worker::update::Update::Displays(Ok(snapshot)), Instant::now());
     a.take_requests();
 }
 
@@ -252,7 +256,7 @@ fn reread(a: &mut App) {
 fn rollback_applied_and_reread(a: &mut App) {
     let r = a.take_requests();
     assert!(r.contains(&Request::Do(Op::RevertDisplays)), "expected a rollback: {r:?}");
-    a.on_update(super::super::worker::Update::Done(Op::RevertDisplays, Ok(())), Instant::now());
+    a.on_update(crate::run::worker::update::Update::Done(Op::RevertDisplays, Ok(())), Instant::now());
     reread(a);
 }
 
@@ -282,7 +286,7 @@ fn keep_these_settings_from_the_keyboard() {
     k(&mut a, KeyCode::Enter);
     assert_eq!(a.displays.trial, None);
     assert!(!rollback_sent(&mut a), "kept");
-    a.on_update(super::super::worker::Update::Done(Op::KeepDisplays, Ok(())), Instant::now());
+    a.on_update(crate::run::worker::update::Update::Done(Op::KeepDisplays, Ok(())), Instant::now());
     reread(&mut a);
     c(&mut a, ' ');
     applied(&mut a);
@@ -321,7 +325,7 @@ fn panel_from_the_keyboard() {
 #[test]
 fn mode_search_from_the_keyboard() {
     let mut a = displays_tab();
-    a.data.displays = super::super::Loadable::Ready(crate::app::displays::tests::recorded_outputs());
+    a.data.displays = crate::state::loadable::Loadable::Ready(crate::app::displays::tests::recorded_outputs());
     k(&mut a, KeyCode::Down);
     k(&mut a, KeyCode::Down); // Alpha
     k(&mut a, KeyCode::Enter);
