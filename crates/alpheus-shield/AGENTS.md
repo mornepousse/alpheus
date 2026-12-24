@@ -13,7 +13,8 @@ behaviours' machines (`auto`).
 
 ## Tests
 
-- Its own: a `tests.rs` in each folder.
+- Its own: `crates/alpheus-shield/src/shield/tests/` and `crates/alpheus-shield/src/auto/tests/`, one file per file
+  tested; the headset's stay its child (`crates/alpheus-shield/src/auto/headset/tests.rs`).
 - Guards that read its files: `auto_logs_carry_no_private_value` (`crates/alpheus-daemon/tests/guardrails_auto.rs`),
   `a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`
   (`crates/alpheus-daemon/tests/guardrails_shield.rs`).

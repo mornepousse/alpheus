@@ -173,7 +173,8 @@ The guardrails that read Shield's sources are in `crates/alpheus-daemon/tests/gu
   pipe that could be cut; `shield_mail` and the timer's tick read the flag before judging a failed
   switch or the deadline; shutdown stops the commands it can still reach.
 - `devices_plan_follows_the_state`, `the_listing_becomes_the_body` and
-  `allow_by_id_refuses_an_id_not_in_the_last_listing` (`crates/alpheus-shield/src/shield/tests.rs`): what `shield devices` answers
+  `allow_by_id_refuses_an_id_not_in_the_last_listing` (`crates/alpheus-shield/src/shield/tests/devices_plan.rs`,
+  `crates/alpheus-shield/src/shield/tests/allow.rs`): what `shield devices` answers
   in each state, and that an allow by id runs only for an id of the last listing;
   `shield_devices_round_trip` (headless) does it over the socket.
 - `the_hooks_are_fed_where_state_changes`: `shield_readable` calls the hook.

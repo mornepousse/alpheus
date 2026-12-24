@@ -891,7 +891,7 @@ commands: a `failed` on a non-zero exit is wanted, and only a command that is wa
 code; a detached spawn never sees one. For the listing: `capture` blocks up to its deadline, so it runs
 off the event loop (the comment on `only_the_runners_capture_and_never_through_a_shell`).
 
-Date: 2026-11-21 · Source: tests `the_worker_delivers_once_and_ends`, `a_panicking_worker_still_reports` and `a_worker_starts_only_when_the_loops_mail_channel_exists` (`crates/alpheus-shield/src/shield/run/tests.rs`, `startup/route/shield.rs`); guardrail `only_the_runners_capture_and_never_through_a_shell`
+Date: 2026-11-21 · Source: tests `the_worker_delivers_once_and_ends`, `a_panicking_worker_still_reports` and `a_worker_starts_only_when_the_loops_mail_channel_exists` (`crates/alpheus-shield/src/shield/tests/run.rs`, `startup/route/shield.rs`); guardrail `only_the_runners_capture_and_never_through_a_shell`
 
 Status: awaiting confirmation at the trial
 
