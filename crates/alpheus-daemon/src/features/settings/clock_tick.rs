@@ -6,10 +6,8 @@
 //! - keep two clock sources, or arm one for a period that did not change;
 //! - build the timer here: `startup` builds it (`clock_source`) and hands the way to arm it.
 
+use crate::features::settings::arm::Arm;
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
-
-/// What arms the clock's source for a period (`seconds`): None when the loop refused it.
-pub type Arm<D> = fn(&LoopHandle<'static, D>, bool) -> Option<RegistrationToken>;
 
 #[derive(Debug, Default)]
 pub struct ClockTick {

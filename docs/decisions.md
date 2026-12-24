@@ -2939,13 +2939,13 @@ Date: 2026-12-17 · Source: tests `a_stream_that_declares_itself_a_meter_or_a_fi
 
 What the control center changes goes to `$XDG_STATE_HOME/alpheus/settings.toml`, laid over `bar.toml`, `launcher.toml` and `theme.toml`, never into them: those files are often read-only links into the Nix store, and writing them would fight the tool that owns them. Only the daemon reads and writes the file (through `state_file`, owner-only, 16 KiB cap, once at start), the control center asks it over the socket, and a key that is not in the table of settable keys is ignored, so a hand-edited file cannot reach a command or a hook. Reset removes the key and your file's value, or the default, shows again.
 
-Date: 2026-12-18 · Source: tests `an_unknown_key_is_ignored_and_counted_never_named`, `a_link_is_not_ours`, `a_file_over_16_kib_is_refused_and_kept` (`features/settings/tests.rs`), `the_settings_file_is_written_only_through_state_file` and `launcher_config_is_loaded_only_through_the_overlay` (`tests/guardrails_settings.rs`)
+Date: 2026-12-18 · Source: tests `an_unknown_key_is_ignored_and_counted_never_named`, `a_link_is_not_ours`, `a_file_over_16_kib_is_refused_and_kept` (`features/settings/tests/settings_app.rs`), `the_settings_file_is_written_only_through_state_file` and `launcher_config_is_loaded_only_through_the_overlay` (`tests/guardrails_settings.rs`)
 
 ### A bad saved value is dropped alone
 
 At start the saved values are laid over `bar.toml` one key at a time, each kept only if the whole configuration still passes the checks. A key that fails stays in the file, reads `not applied` and is logged once by name; the others apply. A hand-edited `bar.toml` that no longer fits an old saved value, or an old file after an upgrade, must never send the whole configuration back to its defaults as an invalid `bar.toml` does.
 
-Date: 2026-12-18 · Source: tests `one_bad_saved_value_is_dropped_alone_and_kept_in_the_file`, `saved_over_file_over_default_per_key` (`features/settings/tests.rs`)
+Date: 2026-12-18 · Source: tests `one_bad_saved_value_is_dropped_alone_and_kept_in_the_file`, `saved_over_file_over_default_per_key` (`features/settings/tests/settings_app.rs`)
 
 ### A change that starts or stops a source restarts the daemon
 

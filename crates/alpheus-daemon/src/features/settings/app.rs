@@ -221,6 +221,3 @@ pub(crate) fn body_of(s: &SettingsApp, config: &BarConfig) -> SettingsBody {
         .collect();
     SettingsBody { rows, shield: config.shield.configured() }
 }
-
-#[cfg(test)]
-mod tests;

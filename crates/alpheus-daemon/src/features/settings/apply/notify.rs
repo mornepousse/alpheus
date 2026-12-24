@@ -5,21 +5,21 @@
 //!
 //! Never: log a value (a rule names an app).
 
-use crate::features::settings::Applied;
+use crate::features::settings::applied::Applied;
 use crate::wayland::App;
 use alpheus_common::settings::keys::Key;
 use std::time::Instant;
 
 /// How a change reaches what runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Way {
+pub(super) enum Way {
     /// The notification center holds a copy to refresh.
     Center,
     /// Read from the configuration at each use.
     Config,
 }
 
-fn way_in(key: &Key) -> Way {
+pub(super) fn way_in(key: &Key) -> Way {
     match key.path {
         "notifications.timeout"
         | "notifications.timeout_min"
@@ -38,6 +38,3 @@ pub(super) fn apply(app: &mut App, key: &'static Key) -> Applied {
     }
     Applied::Now
 }
-
-#[cfg(test)]
-mod tests;

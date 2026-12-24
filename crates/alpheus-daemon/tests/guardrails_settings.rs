@@ -181,7 +181,7 @@ fn apps_never_logged() {
         "alpheus-notify/notify/activation.rs",
         "alpheus-notify/notify/notice_tabs.rs",
         "alpheus-notify/notify/center/settings.rs",
-        "features/settings/apply/notify/mod.rs",
+        "features/settings/apply/notify.rs",
     ] {
         let code = &files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1;
         assert!(
@@ -189,7 +189,7 @@ fn apps_never_logged() {
             "{name} logs"
         );
     }
-    let verbs = &files.iter().find(|(n, _)| n == "features/settings/app/mod.rs").expect("app.rs").1;
+    let verbs = &files.iter().find(|(n, _)| n == "features/settings/app.rs").expect("app.rs").1;
     let at = verbs.find("fn apps_reply(").expect("the apps verb's own function");
     let body = &verbs[at..verbs[at..].find("\n}\n").map_or(verbs.len(), |e| at + e)];
     assert!(!body.contains("log"), "the apps verb logs: {body}");

@@ -2,7 +2,7 @@
 //! got (`Applied`). The pages' own lots fill them in; until then a change is saved and read at the
 //! next start.
 
-use super::Applied;
+use super::applied::Applied;
 use crate::wayland::App;
 use alpheus_common::settings::keys::{Key, Page};
 
@@ -22,3 +22,6 @@ pub fn apply(app: &mut App, key: &'static Key) -> Applied {
         Page::Appearance => theme::apply(app, key),
     }
 }
+
+#[cfg(test)]
+mod tests;

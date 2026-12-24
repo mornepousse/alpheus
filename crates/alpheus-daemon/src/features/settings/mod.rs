@@ -22,7 +22,9 @@ use alpheus_config::bar::{bar_config::BarConfig, keys::get_key};
 use std::path::{Path, PathBuf};
 
 pub mod app;
+mod applied;
 pub mod apply;
+mod arm;
 pub mod clock_tick;
 #[cfg(test)]
 mod tests;
@@ -33,37 +35,6 @@ use alpheus_settings::settings::overlay::overlay;
 use alpheus_settings::settings::saved::Saved;
 use alpheus_settings::settings::{class, file, launcher, theme};
 pub(crate) use app::request as settings_request;
-
-/// How a change reached what is running.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Applied {
-    /// In effect now.
-    Now,
-    /// Saved; nothing running reads it before the next start.
-    AtNextStart,
-    /// The change starts or stops a source: the daemon restarts after a confirmation, for this reason.
-    Restart(&'static str),
-}
-
-/// The one line a failed write says: the kind of the error, never the path.
-pub(super) fn not_saved(kind: std::io::ErrorKind) {
-    alpheus_base::log::write(&format!("settings: not saved ({kind:?})"));
-}
-
-/// The bar's fonts were rebuilt with another family than the one asked for: the family is not named.
-pub(super) fn font_replaced() {
-    alpheus_base::log::write("settings: font replaced");
-}
-
-/// The bar's fonts could not be rebuilt: the old ones stay.
-pub(super) fn fonts_not_rebuilt() {
-    alpheus_base::log::write("settings: fonts not rebuilt");
-}
-
-/// The loop refused a new clock period: the clock keeps its old one.
-pub(super) fn clock_kept() {
-    alpheus_base::log::write("settings: clock period kept");
-}
 
 /// What the daemon holds of the saved settings (the `App`'s one field for them).
 #[derive(Debug, Default)]
@@ -86,6 +57,26 @@ pub struct SettingsApp {
     /// The `[resources]` the reader on the loop has to follow: set by a change of `show` or
     /// `disk_mounts`, taken by the reader's next tick (the same timer, never a second one).
     pub reader: Option<alpheus_config::modules::resources::ResourcesConfig>,
+}
+
+/// The one line a failed write says: the kind of the error, never the path.
+pub(super) fn not_saved(kind: std::io::ErrorKind) {
+    alpheus_base::log::write(&format!("settings: not saved ({kind:?})"));
+}
+
+/// The bar's fonts were rebuilt with another family than the one asked for: the family is not named.
+pub(super) fn font_replaced() {
+    alpheus_base::log::write("settings: font replaced");
+}
+
+/// The bar's fonts could not be rebuilt: the old ones stay.
+pub(super) fn fonts_not_rebuilt() {
+    alpheus_base::log::write("settings: fonts not rebuilt");
+}
+
+/// The loop refused a new clock period: the clock keeps its old one.
+pub(super) fn clock_kept() {
+    alpheus_base::log::write("settings: clock period kept");
 }
 
 impl SettingsApp {

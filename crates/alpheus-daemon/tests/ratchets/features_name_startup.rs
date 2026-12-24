@@ -14,7 +14,7 @@ const NAMED_BY_FILE: &[(&str, usize)] = &[
     ("src/features/captures/app.rs", 1),
     ("src/features/launcher/host/scan_mail.rs", 1),
     ("src/features/resources/app.rs", 1),
-    ("src/features/settings/apply/bar/mod.rs", 1),
+    ("src/features/settings/apply/bar.rs", 1),
     ("src/features/tools/app/mod.rs", 1),
     ("src/features/wallpaper/app/mod.rs", 1),
 ];

@@ -1,4 +1,4 @@
-use super::*;
+use crate::features::settings::apply::notify::{Way, way_in};
 use crate::features::settings::class::restarts;
 use alpheus_common::launcher_ipc::Reply;
 use alpheus_common::settings::keys::{self, Page};

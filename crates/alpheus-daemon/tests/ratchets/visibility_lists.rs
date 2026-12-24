@@ -4,7 +4,7 @@
 /// The features' own `mod.rs` files (their front doors) with bare `pub` items of their own (workspace path, count).
 pub const FACE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/hooks/mod.rs", 29),
-    ("crates/alpheus-daemon/src/features/settings/mod.rs", 6),
+    ("crates/alpheus-daemon/src/features/settings/mod.rs", 5),
     ("crates/alpheus-daemon/src/features/wallpaper/mod.rs", 2),
 ];
 
@@ -282,7 +282,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-quick/src/details/vpn/attempt.rs", 5),
     ("crates/alpheus-quick/src/details/vpn/listed.rs", 4),
     ("crates/alpheus-popups/src/resources/popup.rs", 2),
-    ("crates/alpheus-daemon/src/features/settings/apply/bar/mod.rs", 4),
+    ("crates/alpheus-daemon/src/features/settings/apply/bar.rs", 4),
     ("crates/alpheus-settings/src/settings/saved.rs", 3),
     ("crates/alpheus-daemon/src/features/settings/mod.rs", 8),
     ("crates/alpheus-daemon/src/features/shield/app/mod.rs", 3),
@@ -416,9 +416,11 @@ pub const BARE_PUB: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/features/notify/app.rs", 1),
     ("crates/alpheus-daemon/src/features/notify/bubbles_surface.rs", 1),
     ("crates/alpheus-daemon/src/features/notify/panel/mod.rs", 13),
-    ("crates/alpheus-daemon/src/features/settings/app/mod.rs", 1),
+    ("crates/alpheus-daemon/src/features/settings/app.rs", 1),
     ("crates/alpheus-daemon/src/features/settings/apply/mod.rs", 1),
-    ("crates/alpheus-daemon/src/features/settings/clock_tick.rs", 4),
+    ("crates/alpheus-daemon/src/features/settings/clock_tick.rs", 3),
+    ("crates/alpheus-daemon/src/features/settings/arm.rs", 1),
+    ("crates/alpheus-daemon/src/features/settings/applied.rs", 1),
     ("crates/alpheus-daemon/src/features/wallpaper/app/mod.rs", 1),
     ("crates/alpheus-daemon/src/features/wallpaper/decode/mod.rs", 10),
     ("crates/alpheus-daemon/src/features/wallpaper/job/mod.rs", 14),

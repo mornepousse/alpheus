@@ -4,6 +4,13 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# features/settings/: `app/` and the three folders of `apply/` are files, their tests files of `tests/` and `apply/tests/`;
+# `Applied` and `Arm` have their own files. The older pair scoped to a test file's old path is repeated for the new one.
+[crates/alpheus-daemon/src/features/settings/apply/tests/notify.rs]
+alpheus_status::osd::timeout( => alpheus_status::osd::display::timeout(
+[]
+features/settings/app/mod.rs => features/settings/app.rs
+features/settings/apply/notify/mod.rs => features/settings/apply/notify.rs
 # features/processes/: the real signaller left `app/mod.rs` for `app/signaller/` (`mod.rs`, `pidfd.rs`, its tests a child
 # that reads its private pin); the kill list's guard reads the three glue files (`KILL_LIST_GLUE`) as one text. The older
 # pair scoped to the test file's old path is repeated for the tests that moved.

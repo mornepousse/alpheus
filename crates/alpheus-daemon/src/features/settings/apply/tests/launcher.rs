@@ -1,6 +1,6 @@
-use super::*;
 use crate::features::settings::SettingsApp;
 use crate::features::settings::app::answer;
+use crate::features::settings::apply::launcher::{Reach, reach};
 use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
 use alpheus_common::settings::keys::key;
 use alpheus_common::temp_path::TempPath;

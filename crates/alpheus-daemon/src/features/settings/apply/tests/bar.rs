@@ -1,9 +1,11 @@
-use super::*;
+use crate::features::settings::apply::bar::{Steps, fresh_fonts, steps, wants_seconds};
 use alpheus_bar::layout::placement::Placement;
 use alpheus_bar::layout::segments::bar_clock;
 use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_common::theme::settings::BarStyle;
+use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::bar::bar_config::FontConfig;
+use alpheus_paint::fonts::Fonts;
 
 const NOON: alpheus_base::sys::clock::LocalTime =
     alpheus_base::sys::clock::LocalTime { year: 2026, month: 11, day: 15, weekday: 0, hour: 13, minute: 17, second: 9 };

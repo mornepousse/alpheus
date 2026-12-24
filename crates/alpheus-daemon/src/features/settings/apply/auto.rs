@@ -5,7 +5,7 @@
 //! for its life: the trusted Wi-Fi list, the charge limit) has restarted the daemon instead, and the
 //! start reads it.
 
-use crate::features::settings::Applied;
+use crate::features::settings::applied::Applied;
 use crate::wayland::App;
 use alpheus_common::settings::keys::Key;
 use alpheus_timer::focus::Lengths;

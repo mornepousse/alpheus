@@ -9,7 +9,7 @@
 //!   (`ClockTick`), the reader is rebuilt by its own timer (`SettingsApp::reader`);
 //! - log a font name: the lines (`font_replaced`, `fonts_not_rebuilt`) say only that fonts were replaced or not rebuilt.
 
-use crate::features::settings::Applied;
+use crate::features::settings::applied::Applied;
 use crate::wayland::App;
 use alpheus_base::sys::clock::has_seconds;
 use alpheus_common::settings::keys::Key;
@@ -77,7 +77,7 @@ fn rebuild_fonts(app: &mut App) -> bool {
 
 /// The fonts `config` asks for, with empty caches. The face, the size and the height are all the
 /// rebuild reads, so a height change and a font change each cost one.
-fn fresh_fonts(config: &BarConfig) -> Option<Fonts> {
+pub(super) fn fresh_fonts(config: &BarConfig) -> Option<Fonts> {
     match Fonts::load(&config.font, config.height) {
         Ok((fonts, warning)) => {
             if warning.is_some() {
@@ -91,6 +91,3 @@ fn fresh_fonts(config: &BarConfig) -> Option<Fonts> {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;
