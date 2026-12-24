@@ -71,11 +71,11 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
         "alpheus-launcher-kit/symbols/fold.rs",
         "alpheus-launcher-kit/symbols/line.rs",
         "alpheus-launcher-kit/symbols/tables/mod.rs",
-        "alpheus-launcher/matching/symbol_rank/mod.rs",
+        "alpheus-launcher/matching/symbol_rank.rs",
         "alpheus-launcher-kit/symbols/tone.rs",
     ];
     assert_moved_listed(&list, "alpheus-launcher-kit/symbols", &[]);
-    assert_moved_listed(&list, "alpheus-launcher/matching/symbol_rank", &[]);
+    assert_moved_listed(&list, "alpheus-launcher/matching/symbol_rank.rs", &[]);
     for name in list {
         let production = production_code(&file(name));
         for p in [".expect(", ".unwrap()", "panic!("] {

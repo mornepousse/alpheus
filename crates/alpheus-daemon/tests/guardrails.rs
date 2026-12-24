@@ -45,7 +45,7 @@ use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::SourceConfig};
 use alpheus_config::panels::quick_config::{PowerEntryConfig, QuickConfig};
 use alpheus_launcher::model::{Activation, Launcher, Outcome};
-use alpheus_launcher::{matching::Mode, run::Launch, run::perform};
+use alpheus_launcher::{matching::mode::Mode, run::Launch, run::perform};
 use alpheus_launcher_kit::desktop::{desktop_action::DesktopAction, desktop_entry::DesktopEntry};
 use alpheus_launcher_kit::sources::{entries::Entries, source_entry::SourceEntry};
 use alpheus_launcher_kit::{scan::catalog::Catalog, usage::history::History};
@@ -2082,7 +2082,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 for c in "6*7".chars() {
                     l.key(Key::Char(c));
                 }
-                assert_eq!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::Source::Calc));
+                assert_eq!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::source::Source::Calc));
                 let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on the calculator row activates nothing") };
                 let fake = FakeExecutor::new();
                 fake.ok("wl-copy", "");
@@ -2115,7 +2115,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 l
             };
             let mut l = fresh();
-            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::Source::Symbol(_))));
+            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::source::Source::Symbol(_))));
             let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on an emoji row activates nothing") };
             let fake = FakeExecutor::new();
             fake.ok("wl-copy", "");
@@ -2146,18 +2146,18 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 l.key(Key::Char(c));
             }
             // Type is reached only from a symbol row, whatever the mode or the query.
-            let on_symbol = matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::Source::Symbol(_)));
+            let on_symbol = matches!(l.selected_hit().map(|h| h.source), Some(alpheus_launcher::matching::source::Source::Symbol(_)));
             if let Outcome::Activate(a) = l.key(Key::ShiftEnter) {
                 assert!(on_symbol || !format!("{a:?}").starts_with("Type"), "{mode:?} {query:?}: Type from a row that is no symbol");
             }
             for i in 0..l.results.len() {
                 for secondary in [false, true] {
                     let source = l.results[i].source;
-                    let is_calc = source == alpheus_launcher::matching::Source::Calc;
+                    let is_calc = source == alpheus_launcher::matching::source::Source::Calc;
                     let o = l.click(i, secondary);
                     let copies = matches!(&o, Outcome::Activate(a) if format!("{a:?}").starts_with("Copy"));
                     assert!(
-                        !copies || is_calc || matches!(source, alpheus_launcher::matching::Source::Symbol(_)),
+                        !copies || is_calc || matches!(source, alpheus_launcher::matching::source::Source::Symbol(_)),
                         "{mode:?} {query:?}: Copy from a result that is neither the calculator nor an emoji"
                     );
                     if is_calc {
