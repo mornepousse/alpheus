@@ -11,7 +11,7 @@ How the program is laid out, for every tab. The state lives in `crates/alpheus-c
 `App` that every key, mouse event and worker answer changes, with no terminal and no thread of its
 own) and the drawing in `crates/alpheus-center/src/ui/` (`render` draws the whole screen and returns the
 map of clickable regions) and `crates/alpheus-center/src/views/` (each tab drawn). A tab that has code of its own has a file or a folder of the same name in `app/center/tabs/` and in `views/`: `app/center/tabs/sound.rs` and `views/sound.rs`, `app/center/tabs/network/mod.rs` and `views/network/mod.rs`, and so on. What
-every tab shares stays in `app/center/mod.rs` (what the worker's answers do is in `app/center/run/updates.rs`), `state/tab_spec.rs` (one row of plain data per tab),
+every tab shares stays in `app/center/` (`mod.rs`, with `navigation.rs`, `commands.rs`, `refresh.rs` and `pending.rs`; what the worker's answers do is in `app/center/run/updates.rs`), `state/tab_spec.rs` (one row of plain data per tab),
 `ui/row.rs` (the item rows), `ui/rail.rs` (the rail, the tab hues) and `ui/render.rs` (the frame
 and the shortcut hints). The hints are drawn on the shortcut bar, the last row of the classic
 layout; in the layout with the rail they are the keycaps row (`ui/rail.rs`). The status line, above
@@ -908,7 +908,7 @@ Two small files, the tab's row in `state/tab_spec.rs`, and `SessionCommands` in 
   offered). `build_app` loads it and hands it to `App::session` (the items and the palette) and to
   `Backends::system` (`SessionPower`, which runs the commands).
 - `app/center/tabs/power.rs`: `items` (one button per `PowerAction` that `App::session` shows, in the order
-  of `PowerAction::ALL`). The rest is shared, in `app/center/mod.rs`: `App::run_command` opens the question (`Overlay::Confirm`) for
+  of `PowerAction::ALL`). The rest is shared, in `app/center/commands.rs`: `App::run_command` opens the question (`Overlay::Confirm`) for
   an action that needs it, and sends `Op::Power` straight away for the others;
   `App::close_confirm` sends `Op::Power` only when the question is answered Confirm (answered
   Cancel, it sends nothing). The question is drawn by `ui/overlays.rs`.
@@ -1053,7 +1053,7 @@ Two files and the tab's row in `state/tab_spec.rs`.
 
 - `app/center/tabs/home.rs`: `items`, the six to nine focusable items (the keyboard backlight, Keep awake and
   Night light only when there is something to show) in the order they are drawn, the do-not-disturb
-  durations and the keyboard backlight's steps. What they do is shared, in `app/center/mod.rs`: `App::adjust` (sliders and
+  durations and the keyboard backlight's steps. What they do is shared, in `app/center/commands.rs`: `App::adjust` (sliders and
   profile), `App::toggle` (the three or four switches), `Command::SetProfile`. Their data is in `App::data` (volume, brightness, Wi-Fi, Bluetooth, Dnd,
   Keep awake, profiles, and the two lists).
 - `views/home/`: the dashboard (`render` and the shortcut hints in `mod.rs`; one function per card and list in
