@@ -1,15 +1,11 @@
 //! The `night-light` reply's body. Text: `off`, or `auto` / `on-until HH:MM` / `off-until HH:MM`
 //! then `in-use yes|no`.
 
-use super::{Lines, word, yes_no};
+pub mod state;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NightState {
-    Auto,
-    /// Held on until this minute of the day (below 1440).
-    OnUntil(u16),
-    OffUntil(u16),
-}
+use crate::wire::lines::Lines;
+use crate::wire::value::{word, yes_no};
+use state::NightState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NightBody {
@@ -59,6 +55,3 @@ fn clock(s: &str) -> Result<u16, String> {
     }
     Ok(h * 60 + m)
 }
-
-#[cfg(test)]
-mod tests;

@@ -22,7 +22,8 @@ use crate::state::overlay::Overlay;
 use alpheus_common::settings::keys::{self, Key, Page};
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::{BarStyle, load_settings_over};
-use alpheus_common::wire::settings::{Origin, quote};
+use alpheus_common::wire::settings::origin::Origin;
+use alpheus_common::wire::settings::quote;
 use std::time::Instant;
 
 /// The settings key of the row `focus` is on; none for the `Show as TOML` line.

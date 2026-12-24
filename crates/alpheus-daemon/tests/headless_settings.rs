@@ -6,7 +6,8 @@
 mod common;
 
 use alpheus_common::launcher_ipc::{Reply, Request, SettingsVerb};
-use alpheus_common::wire::settings::{Origin, decode};
+use alpheus_common::wire::settings::decode;
+use alpheus_common::wire::settings::origin::Origin;
 use common::{Backend, DaemonOptions, Sway, launcher, start_daemon_with};
 use std::thread;
 use std::time::Duration;

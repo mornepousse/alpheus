@@ -10,7 +10,9 @@ use crate::run::worker;
 use crate::run::worker::request::Request;
 use crate::state::tab::Tab;
 use alpheus_common::settings::keys::{KEYS, Key, Widget};
-use alpheus_common::wire::settings::{Origin, Row, SettingsBody};
+use alpheus_common::wire::settings::SettingsBody;
+use alpheus_common::wire::settings::origin::Origin;
+use alpheus_common::wire::settings::row::Row;
 use std::sync::Arc;
 use std::time::Instant;
 

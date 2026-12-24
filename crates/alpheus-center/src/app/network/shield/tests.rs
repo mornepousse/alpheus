@@ -6,7 +6,7 @@ use crate::app::testing::ready_app;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::state::tab::Tab;
-use alpheus_common::wire::shield::BlockedDevice;
+use alpheus_common::wire::shield::blocked_device::BlockedDevice;
 use std::time::Instant;
 
 fn dev(id: u32) -> BlockedDevice {

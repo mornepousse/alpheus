@@ -1,4 +1,7 @@
-use super::*;
+//! Tests of the `battery` reply's body.
+
+use crate::wire::battery::info::BatteryInfo;
+use crate::wire::battery::*;
 
 fn info() -> BatteryInfo {
     BatteryInfo { limit: Some((75, 80)), one_shot: false, can_one_shot: true, health: Some(87), cycles: Some(277), on_mains: Some(true) }

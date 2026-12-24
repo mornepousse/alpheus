@@ -12,7 +12,7 @@ use crate::state::overlay::confirm::Confirm;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use alpheus_common::settings::keys::key;
-use alpheus_common::wire::settings::Origin;
+use alpheus_common::wire::settings::origin::Origin;
 
 /// The Bar page with each kind of origin on show, the cursor on the saved height.
 fn bar_app() -> App {

@@ -68,7 +68,7 @@ fn night_body_is_off_without_the_table() {
 
 #[test]
 fn the_body_says_the_row() {
-    use alpheus_common::wire::night::NightState;
+    use alpheus_common::wire::night::state::NightState;
     assert_eq!(body_of(NightRow::Auto), NightBody::On { state: NightState::Auto, in_use: false });
     assert_eq!(body_of(NightRow::OnUntil(432)), NightBody::On { state: NightState::OnUntil(432), in_use: false });
     assert_eq!(body_of(NightRow::OffUntil(450)), NightBody::On { state: NightState::OffUntil(450), in_use: false });

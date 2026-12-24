@@ -10,51 +10,18 @@
 //!
 //! See: docs/features/settings.md, docs/cli.md (the verbs), docs/features/control-center.md (Settings).
 
-use super::{MAX_LINE, yes_no};
+pub mod origin;
+pub mod row;
+
 use crate::launcher_ipc::MAX_SETTINGS_BODY;
-use crate::settings::keys::{self, Key};
+use crate::settings::keys;
+use crate::wire::lines::MAX_LINE;
+use crate::wire::value::yes_no;
+use origin::Origin;
+use row::Row;
 
 /// The most apps `settings apps` lists.
 pub const MAX_APPS: usize = 32;
-
-/// Where a row's value comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Origin {
-    /// Set from the control center.
-    Saved,
-    /// The user's own file (`bar.toml`, `launcher.toml`, `theme.toml`).
-    File,
-    Default,
-    /// Saved, but not applied: it no longer passes the checks.
-    Stale,
-}
-
-impl Origin {
-    fn word(self) -> &'static str {
-        match self {
-            Origin::Saved => "saved",
-            Origin::File => "file",
-            Origin::Default => "default",
-            Origin::Stale => "stale",
-        }
-    }
-
-    fn parse(s: &str) -> Option<Origin> {
-        [Origin::Saved, Origin::File, Origin::Default, Origin::Stale].into_iter().find(|o| o.word() == s)
-    }
-}
-
-/// One settable key as the daemon holds it. Values are one-line TOML.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Row {
-    pub key: &'static Key,
-    pub origin: Origin,
-    /// The value in effect (for a stale row, the saved one).
-    pub value: String,
-    /// What the user's file says, when it differs from `value` (the masked file value).
-    pub file_value: Option<String>,
-    pub note: Option<String>,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SettingsBody {
@@ -210,6 +177,3 @@ pub fn list(items: &[String]) -> String {
     let quoted: Vec<String> = items.iter().map(|i| quote(i)).collect();
     format!("[{}]", quoted.join(", "))
 }
-
-#[cfg(test)]
-mod tests;

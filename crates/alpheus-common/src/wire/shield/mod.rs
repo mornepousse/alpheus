@@ -1,24 +1,21 @@
 //! The `shield-devices` reply's body. Text: `off`, `unknown`, `unlisted`, or `listed <n>` then `n`
 //! lines `<id>\t<vid:pid>\t<name>`.
 
-use super::{Lines, number};
+pub mod blocked_device;
+
+use crate::wire::lines::Lines;
+use crate::wire::value::number;
+use blocked_device::BlockedDevice;
 
 /// The most devices a body lists.
 pub const DEVICES_SHOWN: usize = 32;
+
 /// The longest device name, in characters.
 pub const MAX_NAME_CHARS: usize = 64;
+
 /// What the daemon answers a Shield verb when `bar.toml` has no `[shield]`: the control center
 /// hides its Shield section on this text, so the two sides spell it from here.
 pub const NOT_CONFIGURED: &str = "shield is not configured in bar.toml";
-
-/// A device Shield blocks, as USBGuard numbers it now.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BlockedDevice {
-    pub id: u32,
-    /// `1234:abcd`: four lowercase hex digits, a colon, four more.
-    pub vid_pid: String,
-    pub name: String,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShieldBody {
@@ -90,6 +87,3 @@ fn vid_pid_ok(s: &str) -> bool {
     let hex = |h: &str| h.len() == 4 && h.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
     s.split_once(':').is_some_and(|(v, p)| hex(v) && hex(p))
 }
-
-#[cfg(test)]
-mod tests;

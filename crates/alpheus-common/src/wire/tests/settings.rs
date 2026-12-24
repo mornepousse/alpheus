@@ -1,5 +1,10 @@
-use super::*;
+//! Tests of the settings replies' bodies.
+
 use crate::settings::keys::{self, KEYS};
+use crate::wire::lines::MAX_LINE;
+use crate::wire::settings::origin::Origin;
+use crate::wire::settings::row::Row;
+use crate::wire::settings::*;
 
 fn row(path: &str, origin: Origin, value: &str, file_value: Option<&str>, note: Option<&str>) -> Row {
     Row { key: keys::key(path).unwrap(), origin, value: value.into(), file_value: file_value.map(Into::into), note: note.map(Into::into) }

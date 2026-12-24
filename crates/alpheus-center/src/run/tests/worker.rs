@@ -392,7 +392,8 @@ fn the_network_tab_reads_shield_last() {
 fn the_night_light_is_read_and_set_through_the_daemon_path() {
     use alpheus_common::backends::night::testing::FakeNightLight;
     use alpheus_common::launcher_ipc::NightSet;
-    use alpheus_common::wire::night::{NightBody, NightState};
+    use alpheus_common::wire::night::NightBody;
+    use alpheus_common::wire::night::state::NightState;
     let f = Arc::new(FakeExecutor::new());
     let mut b = backends(&f);
     let body = NightBody::On { state: NightState::OffUntil(450), in_use: false };

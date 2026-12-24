@@ -12,7 +12,7 @@ use crate::run::worker::perform::perform;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::overlay::asked::Asked;
-use alpheus_common::wire::battery::BatteryInfo;
+use alpheus_common::wire::battery::info::BatteryInfo;
 use std::sync::Arc;
 use std::time::Instant;
 

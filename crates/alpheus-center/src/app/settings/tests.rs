@@ -9,7 +9,7 @@ use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
-use alpheus_common::wire::settings::Origin;
+use alpheus_common::wire::settings::origin::Origin;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::{Duration, Instant};
 

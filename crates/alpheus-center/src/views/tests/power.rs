@@ -13,7 +13,8 @@ fn the_power_tab_at_80_by_24_matches_its_snapshot() {
 }
 
 use crate::state::loadable::Loadable;
-use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
+use alpheus_common::wire::battery::BatteryBody;
+use alpheus_common::wire::battery::info::BatteryInfo;
 
 fn limited(one_shot: bool) -> Loadable<BatteryBody> {
     Loadable::Ready(BatteryBody::On(BatteryInfo {

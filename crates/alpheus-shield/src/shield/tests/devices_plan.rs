@@ -7,8 +7,8 @@ use crate::shield::verbs::devices_plan::DevicesPlan;
 use crate::shield::verbs::devices_plan::devices_body;
 use crate::shield::verbs::devices_plan::plan_devices;
 use crate::shield::verbs::verb_ctx::VerbCtx;
-use alpheus_common::wire::shield::BlockedDevice;
 use alpheus_common::wire::shield::ShieldBody;
+use alpheus_common::wire::shield::blocked_device::BlockedDevice;
 
 // ---- the control center's verbs ----
 

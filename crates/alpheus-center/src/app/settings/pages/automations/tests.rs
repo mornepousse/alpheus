@@ -5,7 +5,8 @@ use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::state::item::Item;
 use alpheus_common::settings::keys::Page;
-use alpheus_common::wire::settings::{Origin, SettingsBody};
+use alpheus_common::wire::settings::SettingsBody;
+use alpheus_common::wire::settings::origin::Origin;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::Instant;
 

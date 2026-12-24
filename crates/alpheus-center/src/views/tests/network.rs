@@ -4,7 +4,8 @@ use crate::app::testing::ready_app;
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;
-use alpheus_common::wire::shield::{BlockedDevice, NOT_CONFIGURED, ShieldBody};
+use alpheus_common::wire::shield::blocked_device::BlockedDevice;
+use alpheus_common::wire::shield::{NOT_CONFIGURED, ShieldBody};
 use std::time::Instant;
 
 #[test]

@@ -414,7 +414,7 @@ fn parse_settings(words: &[&str]) -> Result<Header, IpcError> {
         [verb @ ("check" | "set"), k, len] => {
             let key = key(k)?;
             let body = number(len, "settings value length")?;
-            if body > crate::wire::MAX_LINE {
+            if body > crate::wire::lines::MAX_LINE {
                 return Err(IpcError::TooLarge("settings value"));
             }
             Ok(Header::SettingsValue { check: *verb == "check", key, body })

@@ -6,7 +6,8 @@ use crate::displays::step::Step;
 use crate::displays::wire::Snapshot;
 use crate::displays::wire::status::Status;
 use crate::displays::wire::trial_state::TrialState;
-use alpheus_common::wire::night::{NightBody, NightState};
+use alpheus_common::wire::night::NightBody;
+use alpheus_common::wire::night::state::NightState;
 use std::sync::Mutex;
 
 /// The daemon's displays, answered from memory: what the tab asks is recorded.

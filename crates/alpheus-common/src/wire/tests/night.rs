@@ -1,4 +1,7 @@
-use super::*;
+//! Tests of the `night-light` reply's body.
+
+use crate::wire::night::state::NightState;
+use crate::wire::night::*;
 
 #[test]
 fn night_body_round_trips() {

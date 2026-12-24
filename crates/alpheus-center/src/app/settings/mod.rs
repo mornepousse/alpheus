@@ -40,7 +40,9 @@ use crate::state::overlay::Overlay;
 use crate::state::overlay::asked::Asked;
 use crate::state::overlay::confirm::Confirm;
 use alpheus_common::settings::keys::{Class, Key, Page, Widget};
-use alpheus_common::wire::settings::{Origin, Row, SettingsBody};
+use alpheus_common::wire::settings::SettingsBody;
+use alpheus_common::wire::settings::origin::Origin;
+use alpheus_common::wire::settings::row::Row;
 use std::time::{Duration, Instant};
 
 /// How long after a confirmed restart the tab reads the daemon again.

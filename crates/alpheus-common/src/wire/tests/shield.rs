@@ -1,4 +1,7 @@
-use super::*;
+//! Tests of the `shield-devices` reply's body.
+
+use crate::wire::shield::blocked_device::BlockedDevice;
+use crate::wire::shield::*;
 
 fn device(id: u32) -> BlockedDevice {
     BlockedDevice { id, vid_pid: "1234:abcd".into(), name: "Example Mouse".into() }
