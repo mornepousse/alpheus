@@ -8,3 +8,8 @@ pub const OTHER_WRITES: [&str; 8] =
 /// The placeholders an OSD log line may interpolate: an error's word, the output's connector name
 /// (or a fixed phrase), `describe`'s words, a buffer's size, a drop's literal reason and a count.
 pub const OSD_LOG_PLACEHOLDERS: [&str; 7] = ["{word}", "{place}", "{what}", "{w}", "{h}", "{why}", "{shown}"];
+
+/// Format placeholders that print an error's own text: `{e}`, `{err:?}`, `{error:#?}`… A system error's
+/// message can quote a path, a name or an address, so a line carries `log::kind_word`/`error_word`
+/// (a fixed word) instead.
+pub const ERROR_PLACEHOLDERS: [&str; 9] = ["{e}", "{e:?}", "{e:#?}", "{err}", "{err:?}", "{err:#?}", "{error}", "{error:?}", "{error:#?}"];

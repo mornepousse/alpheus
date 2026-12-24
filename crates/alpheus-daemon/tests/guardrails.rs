@@ -36,7 +36,7 @@ use osd_lists::OSD_FILES;
 use quick_lists::QUICK_MODEL_FILES;
 use thread_lists::{NO_THREAD_NOR_COMMAND, THREAD_OR_COMMAND_FILES};
 use wallpaper_lists::WALLPAPER_PURE;
-use word_lists::{OSD_LOG_PLACEHOLDERS, OTHER_WRITES};
+use word_lists::{ERROR_PLACEHOLDERS, OSD_LOG_PLACEHOLDERS, OTHER_WRITES};
 
 use alpheus_bar::input::actions::{bound::Bound, bound::bound, command, run::run};
 use alpheus_bar::input::button::Button;
@@ -4303,11 +4303,6 @@ fn the_panic_hook_is_installed_before_anything_else() {
         }
     }
 }
-
-/// Format placeholders that print an error's own text: `{e}`, `{err:?}`, `{error:#?}`… A system error's
-/// message can quote a path, a name or an address, so a line carries `log::kind_word`/`error_word`
-/// (a fixed word) instead.
-const ERROR_PLACEHOLDERS: [&str; 9] = ["{e}", "{e:?}", "{e:#?}", "{err}", "{err:?}", "{err:#?}", "{error}", "{error:?}", "{error:#?}"];
 
 /// What in `code` (production code, comments removed) could put a program, an argument list, an
 /// error's text or a panic's payload in a log line or in the text one is built from; the first
