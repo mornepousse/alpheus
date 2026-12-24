@@ -308,7 +308,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use alpheus_status::osd::Pill;
+    use alpheus_status::osd::pill::Pill;
     use std::time::Duration;
 
     #[test]

@@ -37,7 +37,7 @@ pub enum Item {
 }
 
 /// What is selected, by what it is rather than by its row: arrivals and removals above it move
-/// its row, never the selection off it (as `alpheus_status::media::popup::Chosen`).
+/// its row, never the selection off it (as `alpheus_status::media::popup::chosen::Chosen`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Chosen {
     Card,

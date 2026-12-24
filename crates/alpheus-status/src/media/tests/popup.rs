@@ -1,13 +1,39 @@
 //! Tests of the media popup's content (`popup.rs`): its rows, its selection, its keys and presses,
 //! and its tick. No bus, no clock: each test passes the instant it wants.
 
-use super::*;
+use crate::media::popup::MediaPopup;
+use crate::media::popup::SLACK;
+use crate::media::popup::WIDTH;
+use crate::media::popup::chosen::Chosen;
+use crate::media::popup::hover;
+use crate::media::popup::key;
+use crate::media::popup::line::Line;
+use crate::media::popup::lines;
+use crate::media::popup::media_action::MediaAction;
+use crate::media::popup::next_deadline;
+use crate::media::popup::player_tick;
+use crate::media::popup::press;
+use crate::media::popup::rows;
+use crate::media::popup::tick_due;
 use alpheus_bar::layout::grid::text_width;
-use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
+use alpheus_bar::layout::segments::glyphs::PAUSE;
+use alpheus_bar::layout::segments::glyphs::PLAY;
+use alpheus_bar::layout::segments::glyphs::SKIP_NEXT;
+use alpheus_bar::layout::segments::glyphs::SKIP_PREVIOUS;
+use alpheus_bar::widgets::boxed::Boxed;
+use alpheus_sources::session::players::Players;
 use alpheus_sources::session::players::position_sync::PositionSync;
+use alpheus_sources::session::players::status::Status;
 use alpheus_sources::session::value::Value;
+use alpheus_surface::keys::Key;
+use alpheus_vocab::vocab::Control;
+use std::time::Duration;
+use std::time::Instant;
+
+use crate::media::position as media;
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";
+
 const LEN: i64 = 245_000_000; // 4:05
 
 /// What GetAll returns for a fictional track (fixtures are fictional: no real artist or title).

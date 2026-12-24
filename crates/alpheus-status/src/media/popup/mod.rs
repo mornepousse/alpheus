@@ -9,10 +9,22 @@
 //! docs/decisions.md ("The media popup computes the position, and reads it only while open", "The
 //! active media player is the pinned one, else the best status").
 
-use super::{self as media};
-use alpheus_bar::layout::grid::{Grid, Style, text_width};
-use alpheus_bar::layout::segments::glyphs::{PAUSE, PLAY, SKIP_NEXT, SKIP_PREVIOUS};
-use alpheus_bar::widgets::boxed::{self, Boxed};
+use crate::media::popup::chosen::Chosen;
+use crate::media::popup::line::Line;
+use crate::media::popup::media_action::MediaAction;
+use crate::media::position::clock;
+use crate::media::position::position_now;
+use crate::media::title::display_title;
+use crate::media::title::player_name;
+use alpheus_bar::layout::grid::Grid;
+use alpheus_bar::layout::grid::Style;
+use alpheus_bar::layout::grid::text_width;
+use alpheus_bar::layout::segments::glyphs::PAUSE;
+use alpheus_bar::layout::segments::glyphs::PLAY;
+use alpheus_bar::layout::segments::glyphs::SKIP_NEXT;
+use alpheus_bar::layout::segments::glyphs::SKIP_PREVIOUS;
+use alpheus_bar::widgets::boxed;
+use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_bar::widgets::list;
 use alpheus_base::width::truncate_title;
 use alpheus_sources::session::players::Players;
@@ -20,31 +32,26 @@ use alpheus_sources::session::players::player::Player;
 use alpheus_sources::session::players::status::Status;
 use alpheus_surface::keys::Key;
 use alpheus_vocab::vocab::Control;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use std::time::Instant;
+
+pub mod chosen;
+pub mod line;
+pub mod media_action;
 
 /// Content width in cells (`boxed::padded` adds one
 /// blank cell each side).
 pub const WIDTH: u16 = 30;
+
 /// Added to every tick so it lands just past the second it waits for, never a hair before it (a
 /// tick that early would redraw the same rows and ask for another tick a microsecond later).
 pub const SLACK: Duration = Duration::from_millis(1);
+
 /// The buttons, left to right.
 const CONTROLS: [Control; 3] = [Control::Previous, Control::PlayPause, Control::Next];
+
 /// A click up to this many cells either side of a button's glyph counts as a click on the button.
 const REACH: u16 = 2;
-
-/// One row of the popup, top to bottom.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Line {
-    Title,
-    Artist,
-    Time,
-    Buttons,
-    /// A blank row the painter draws as a 1 px line.
-    Separator,
-    /// The n-th of `Players::shown()`.
-    Player(usize),
-}
 
 /// What is selected: a row of `lines()`, and the button when that row is the buttons'. The keys and
 /// a left press change it.
@@ -56,102 +63,6 @@ pub struct MediaPopup {
     /// What `selected` points at, kept across changes: `fit` finds its row again when rows or
     /// players come or go above it.
     pub chosen: Option<Chosen>,
-}
-
-/// The selected row by what it shows, not by its number: rows and players come and go, so a number
-/// would soon point at another row.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Chosen {
-    Buttons,
-    /// A player, by bus name.
-    Player(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-/// What a key or a press asks `app.rs` to do.
-pub enum MediaAction {
-    Nothing,
-    Redraw,
-    Close,
-    /// To the active player (`Mpris::control`, which checks the capability again).
-    Control(Control),
-    /// This player becomes the active one, by bus name.
-    Pin(String),
-}
-
-/// The active player if it is shown (never a stopped one). `Players::active` already leaves out
-/// stopped players; the check says it again here.
-fn shown_active(players: &Players) -> Option<&Player> {
-    match players.active() {
-        Some(p) if p.status != Status::Stopped => Some(p),
-        _ => None,
-    }
-}
-
-/// The length when it is known: missing, 0 or a stream (no length) all hide the time row.
-fn length(p: &Player) -> Option<u64> {
-    match p.track.length_us {
-        Some(l) if l > 0 => Some(l),
-        _ => None,
-    }
-}
-
-/// Whether button `b` can do anything for `p`: `Player::can` on its control (⏯ asks CanPause while
-/// playing, CanPlay otherwise). A button number past the three buttons can do nothing.
-fn capable(p: &Player, b: usize) -> bool {
-    match CONTROLS.get(b) {
-        Some(control) => p.can(*control),
-        None => false,
-    }
-}
-
-/// The glyph columns of the three buttons in a row `width` cells wide: centred, five cells apart.
-/// (`saturating_sub` and `saturating_add` stop at 0 and at the largest `u16` instead of wrapping.)
-fn button_columns(width: u16) -> [u16; 3] {
-    let c = width / 2;
-    [c.saturating_sub(5), c, c.saturating_add(5)]
-}
-
-/// The button whose cells hold content column `x` (`abs_diff` is the distance between two numbers,
-/// whichever is larger).
-fn button_at(x: u16, width: u16) -> Option<usize> {
-    button_columns(width).iter().position(|&c| x.abs_diff(c) <= REACH)
-}
-
-/// The popup's rows for the active player; empty when no player is shown. The artist row is there
-/// only with an artist, the time row only with a known length, the player list
-/// only from two players up.
-pub fn lines(players: &Players) -> Vec<Line> {
-    let Some(p) = shown_active(players) else { return Vec::new() };
-    let mut out = vec![Line::Title];
-    if !p.track.artists.is_empty() {
-        out.push(Line::Artist);
-    }
-    if length(p).is_some() {
-        out.push(Line::Time);
-    }
-    out.push(Line::Buttons);
-    let n = players.shown().count();
-    if n >= 2 {
-        out.push(Line::Separator);
-        out.extend((0..n).map(Line::Player));
-    }
-    out
-}
-
-/// Whether row `i` can be selected: the buttons when one of them is capable, every player.
-fn selectable(lines: &[Line], p: &Player, i: usize) -> bool {
-    match lines.get(i) {
-        Some(Line::Buttons) => (0..3).any(|b| capable(p, b)),
-        Some(Line::Player(_)) => true,
-        _ => false,
-    }
-}
-
-/// A player's name in the list (`media::player_name`): its Identity, else the first label after the
-/// MPRIS prefix.
-pub fn label(p: &Player) -> String {
-    media::player_name(p.identity.as_deref(), &p.bus_name)
 }
 
 impl MediaPopup {
@@ -227,6 +138,81 @@ impl MediaPopup {
     }
 }
 
+/// The active player if it is shown (never a stopped one). `Players::active` already leaves out
+/// stopped players; the check says it again here.
+fn shown_active(players: &Players) -> Option<&Player> {
+    match players.active() {
+        Some(p) if p.status != Status::Stopped => Some(p),
+        _ => None,
+    }
+}
+
+/// The length when it is known: missing, 0 or a stream (no length) all hide the time row.
+fn length(p: &Player) -> Option<u64> {
+    match p.track.length_us {
+        Some(l) if l > 0 => Some(l),
+        _ => None,
+    }
+}
+
+/// Whether button `b` can do anything for `p`: `Player::can` on its control (⏯ asks CanPause while
+/// playing, CanPlay otherwise). A button number past the three buttons can do nothing.
+fn capable(p: &Player, b: usize) -> bool {
+    match CONTROLS.get(b) {
+        Some(control) => p.can(*control),
+        None => false,
+    }
+}
+
+/// The glyph columns of the three buttons in a row `width` cells wide: centred, five cells apart.
+/// (`saturating_sub` and `saturating_add` stop at 0 and at the largest `u16` instead of wrapping.)
+fn button_columns(width: u16) -> [u16; 3] {
+    let c = width / 2;
+    [c.saturating_sub(5), c, c.saturating_add(5)]
+}
+
+/// The button whose cells hold content column `x` (`abs_diff` is the distance between two numbers,
+/// whichever is larger).
+fn button_at(x: u16, width: u16) -> Option<usize> {
+    button_columns(width).iter().position(|&c| x.abs_diff(c) <= REACH)
+}
+
+/// The popup's rows for the active player; empty when no player is shown. The artist row is there
+/// only with an artist, the time row only with a known length, the player list
+/// only from two players up.
+pub fn lines(players: &Players) -> Vec<Line> {
+    let Some(p) = shown_active(players) else { return Vec::new() };
+    let mut out = vec![Line::Title];
+    if !p.track.artists.is_empty() {
+        out.push(Line::Artist);
+    }
+    if length(p).is_some() {
+        out.push(Line::Time);
+    }
+    out.push(Line::Buttons);
+    let n = players.shown().count();
+    if n >= 2 {
+        out.push(Line::Separator);
+        out.extend((0..n).map(Line::Player));
+    }
+    out
+}
+
+/// Whether row `i` can be selected: the buttons when one of them is capable, every player.
+fn selectable(lines: &[Line], p: &Player, i: usize) -> bool {
+    match lines.get(i) {
+        Some(Line::Buttons) => (0..3).any(|b| capable(p, b)),
+        Some(Line::Player(_)) => true,
+        _ => false,
+    }
+}
+
+/// A player's name in the list (`player_name`): its Identity, else the first label after the
+/// MPRIS prefix.
+pub fn label(p: &Player) -> String {
+    player_name(p.identity.as_deref(), &p.bus_name)
+}
+
 /// The popup's cells: `width` wide plus the pad cells, the separator row recorded for the painter.
 pub fn rows(players: &Players, popup: &MediaPopup, now: Instant, width: u16) -> Boxed {
     let Some(p) = shown_active(players) else { return Boxed::default() };
@@ -243,7 +229,7 @@ pub fn rows(players: &Players, popup: &MediaPopup, now: Instant, width: u16) -> 
             let mut g = Grid::empty(width);
             match *line {
                 Line::Title => {
-                    let title = media::display_title(&p.track, p.identity.as_deref(), &p.bus_name);
+                    let title = display_title(&p.track, p.identity.as_deref(), &p.bus_name);
                     g.write(0, width, &truncate_title(&title, width), Style::BOLD_ACCENT);
                 }
                 Line::Artist => {
@@ -278,11 +264,11 @@ pub fn rows(players: &Players, popup: &MediaPopup, now: Instant, width: u16) -> 
 fn time_row(g: &mut Grid, p: &Player, now: Instant, width: u16) {
     let Some(len) = length(p) else { return };
     // An unknown position reads as 0:00 (the popup waits for the read).
-    let pos = match media::position_now(p, now) {
+    let pos = match position_now(p, now) {
         Some(position) => position.min(len),
         None => 0,
     };
-    let (left, right) = (media::clock(pos), media::clock(len));
+    let (left, right) = (clock(pos), clock(len));
     let bar = width.saturating_sub(text_width(&left).saturating_add(text_width(&right)).saturating_add(2));
     // pos ≤ len, so filled ≤ bar; u128: no overflow whatever a player reports.
     let filled = (u128::from(pos) * u128::from(bar) / u128::from(len)) as u16;
@@ -448,7 +434,7 @@ pub fn tick_due(open: bool, playing: bool, rate: f64, position_us: u64, length_u
 /// the time row stands at 0:00 until the read answers, nothing to redraw.
 pub fn player_tick(open: bool, p: &Player, now: Instant) -> Option<Duration> {
     // `?` after a call that gives None ends the function with None: no known position, no tick.
-    let position = media::position_now(p, now)?;
+    let position = position_now(p, now)?;
     tick_due(open, p.status == Status::Playing, p.rate, position, p.track.length_us)
 }
 
@@ -461,6 +447,3 @@ pub fn next_deadline(due: Option<Duration>, armed: Option<Instant>, now: Instant
         _ => Some(now + due),
     }
 }
-
-#[cfg(test)]
-mod tests;

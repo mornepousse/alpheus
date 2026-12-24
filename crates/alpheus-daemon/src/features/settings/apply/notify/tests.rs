@@ -61,9 +61,9 @@ const OSD_ON: &str = "modules = [\"osd\", \"bluetooth\"]\n[osd]\nkinds = [\"volu
 #[test]
 fn osd_timeout_applies_at_the_next_pill() {
     let c = BarConfig::default();
-    assert_eq!(alpheus_status::osd::timeout(&c.osd), std::time::Duration::from_millis(1300));
+    assert_eq!(alpheus_status::osd::display::timeout(&c.osd), std::time::Duration::from_millis(1300));
     let c = with(&c, "osd.timeout_ms", "3000").unwrap();
-    assert_eq!(alpheus_status::osd::timeout(&c.osd), std::time::Duration::from_millis(3000), "the pill reads it as it opens");
+    assert_eq!(alpheus_status::osd::display::timeout(&c.osd), std::time::Duration::from_millis(3000), "the pill reads it as it opens");
     assert!(with(&c, "osd.timeout_ms", "10").is_err(), "the file's range");
 }
 

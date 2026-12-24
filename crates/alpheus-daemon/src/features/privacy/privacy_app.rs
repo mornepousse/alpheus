@@ -10,7 +10,8 @@ use super::Out;
 use alpheus_bar::state::capture_view::CaptureView;
 use alpheus_bar::state::msg::Msg;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
-use alpheus_status::privacy::{Privacy, RenderPopup as _};
+use alpheus_status::privacy::indicators::Privacy;
+use alpheus_status::privacy::render_popup::RenderPopup as _;
 use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use std::time::{Duration, Instant};
@@ -155,7 +156,7 @@ mod tests {
         assert!(p.view().shown().screen.active(), "the off-delay still applies");
         p.feed(&Msg::Compositor(None), on, now);
         assert!(p.machine.deadline().is_some());
-        assert!(p.due(now + alpheus_status::privacy::OFF_DELAY));
+        assert!(p.due(now + alpheus_status::privacy::indicators::OFF_DELAY));
         assert!(!p.view().shown().screen.active());
     }
 

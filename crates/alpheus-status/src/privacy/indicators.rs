@@ -5,95 +5,21 @@
 //! See: docs/features/privacy.md, docs/decisions.md ("Every stream that records the microphone
 //!   lights it")
 
-use alpheus_bar::layout::grid::{Grid, Hue, Style, text_width};
-use alpheus_bar::widgets::boxed::{self, Boxed};
-#[cfg(test)]
-use alpheus_compositor::models::hypr::model::CAST_HOLD;
+use crate::privacy::holders::Holders as _;
+use crate::privacy::ignoring::Ignoring as _;
+use alpheus_vocab::vocab::Capture;
+use alpheus_vocab::vocab::Indicator;
 use std::borrow::Cow;
-use std::time::{Duration, Instant};
-
-#[cfg(test)]
-use alpheus_sources::sound::pipewire::capture::capture;
-use alpheus_sources::sound::pipewire::capture::hold;
-#[cfg(test)]
-use alpheus_sources::sound::pipewire::capture::kept;
-#[cfg(test)]
-use alpheus_sources::sound::pipewire::graph_link::GraphLink;
-#[cfg(test)]
-use alpheus_sources::sound::pipewire::graph_node::GraphNode;
-#[cfg(test)]
-use alpheus_vocab::vocab::MAX_NAMES;
-use alpheus_vocab::vocab::{CAMERA, Capture, Indicator, MIC, SCREEN};
+use std::time::Duration;
+use std::time::Instant;
 
 /// An indicator going off stays shown this long, so that a stream that renegotiates
 /// never blinks. See docs/decisions.md, "An indicator going off stays shown for half a
 /// second".
 pub const OFF_DELAY: Duration = Duration::from_millis(500);
+
 /// The name the screen shows while alpheus records it.
 pub const RECORDER: &str = "alpheus";
-
-/// The popup is at most this many cells wide, a longer name being cut.
-pub const POPUP_WIDTH: u16 = 32;
-
-/// What the model does to one indicator: hold an app, merge two, drop the ignored names. The data
-/// is the vocabulary's (`vocab::Indicator`); the rules are here.
-pub(crate) trait Holders {
-    /// Adds one holder: its name in its sorted place (once), or the unnamed flag.
-    fn hold(&mut self, app: Option<&str>);
-
-    /// The union of both: the names through `hold` (sorted, once, capped), `unnamed` combined with
-    /// "or".
-    fn merged(&self, other: &Indicator) -> Indicator;
-
-    /// The same indicator without the ignored names, which are compared whole and without regard to
-    /// case. `unnamed` is kept.
-    fn without(&self, ignore: &[String]) -> Indicator;
-}
-
-impl Holders for Indicator {
-    fn hold(&mut self, app: Option<&str>) {
-        hold(self, app);
-    }
-
-    fn merged(&self, other: &Indicator) -> Indicator {
-        let mut m = self.clone();
-        m.unnamed |= other.unnamed;
-        for n in &other.names {
-            m.hold(Some(n));
-        }
-        m
-    }
-
-    fn without(&self, ignore: &[String]) -> Indicator {
-        let mut names = Vec::new();
-        for name in &self.names {
-            let lowered = name.to_lowercase();
-            let mut ignored = false;
-            for pattern in ignore {
-                if pattern.to_lowercase() == lowered {
-                    ignored = true;
-                    break;
-                }
-            }
-            if !ignored {
-                names.push(name.clone());
-            }
-        }
-        Indicator { names, unnamed: self.unnamed }
-    }
-}
-
-/// A capture without the ignored apps.
-pub(crate) trait Ignoring {
-    /// The same capture without the ignored app names, compared whole and without regard to case.
-    fn without(&self, ignore: &[String]) -> Capture;
-}
-
-impl Ignoring for Capture {
-    fn without(&self, ignore: &[String]) -> Capture {
-        Capture { mic: self.mic.without(ignore), camera: self.camera.without(ignore), screen: self.screen.without(ignore) }
-    }
-}
 
 /// The bar's merge of what PipeWire, the video devices and the compositor say: the ignore list, the compositor's release hold, the off-delay and the default source's
 /// mute. Time is passed in, never read.
@@ -324,70 +250,3 @@ fn keep_earliest(best: &mut Option<Instant>, t: Instant) {
         _ => *best = Some(t),
     }
 }
-
-/// The popup's rows, drawn from the bar's `Privacy` (a trait, since the type is the vocabulary's).
-pub trait RenderPopup {
-    fn render(&self) -> Boxed;
-}
-
-impl RenderPopup for Privacy {
-    /// The popup, drawn inside `boxed::boxed`'s ring as the power menu is. It has
-    /// one heading per shown indicator in the module's order, with its glyph in its hue (the
-    /// microphone dim while the default source is muted, as in the bar), then each app indented
-    /// 4 cells, or `(unnamed)`. It is as wide as its longest row plus a blank cell on each side, at
-    /// most `POPUP_WIDTH`. Nothing on it can be selected (see docs/decisions.md, "The privacy popup
-    /// lists apps and selects nothing").
-    fn render(&self) -> Boxed {
-        let mic = if self.mic_muted() { Style::MUTED } else { Style::hue(Hue::Orange) };
-        let mut lines: Vec<(Option<(char, Style)>, String)> = Vec::new();
-        for (i, (glyph, style, word)) in
-            [(MIC, mic, "Microphone"), (CAMERA, Style::hue(Hue::Green), "Camera"), (SCREEN, Style::hue(Hue::Red), "Screen")]
-                .into_iter()
-                .enumerate()
-        {
-            let shown = [&self.shown().mic, &self.shown().camera, &self.shown().screen][i];
-            if !shown.active() {
-                continue;
-            }
-            lines.push((Some((glyph, style)), format!(" {word}")));
-            for name in &shown.names {
-                lines.push((None, format!("    {name}")));
-            }
-            if shown.names.is_empty() {
-                lines.push((None, "    (unnamed)".into()));
-            }
-        }
-        let mut longest = 0;
-        for line in &lines {
-            longest = longest.max(row_width(line));
-        }
-        // The rows are built inside a ring of one blank cell, which `boxed::boxed` removes.
-        let columns = longest.saturating_add(2).min(POPUP_WIDTH) + 2;
-        let mut out = vec![Grid::empty(columns)];
-        for (glyph, text) in &lines {
-            let mut g = Grid::empty(columns);
-            let mut x = 2;
-            if let Some((c, style)) = glyph {
-                x = g.write(x, columns - 1, &c.to_string(), *style);
-            }
-            g.write(x, columns - 1, text, Style::NORMAL);
-            out.push(g);
-        }
-        out.push(Grid::empty(columns));
-        boxed::boxed(&out, &[], None)
-    }
-}
-
-/// The width in cells of one popup row: its text, and its glyph if it has one.
-fn row_width(line: &(Option<(char, Style)>, String)) -> u16 {
-    let (glyph, text) = line;
-    match glyph {
-        Some((c, _)) => text_width(text) + text_width(&c.to_string()),
-        None => text_width(text),
-    }
-}
-
-pub mod camera;
-
-#[cfg(test)]
-mod tests;

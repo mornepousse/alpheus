@@ -2,44 +2,27 @@
 //! active, the title and its cut, and the position. No bus, no clock: each test passes the instant
 //! it wants.
 
-use super::*;
-use alpheus_bar::layout::grid::text_width;
-use std::time::Duration;
-
-/// A D-Bus string value.
-fn string_value(x: &str) -> Value {
-    Value::Str(x.into())
-}
-
-/// A D-Bus list of strings.
-fn string_list_value(xs: &[&str]) -> Value {
-    Value::StrList(xs.iter().map(|x| x.to_string()).collect())
-}
-
-/// Property entries as a player sends them: names and values.
-fn properties(entries: &[(&str, Value)]) -> Vec<(String, Value)> {
-    entries.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()
-}
-
-/// The track read from `Metadata` entries.
-fn track_from(entries: &[(&str, Value)]) -> Track {
-    Track::from_metadata(&properties(entries))
-}
-
-/// Players with one player per (bus suffix, unique, status), added and set in that order.
-fn players_from(spec: &[(&str, &str, &str)]) -> Players {
-    let mut p = Players::default();
-    for (name, unique, status) in spec {
-        assert!(p.add(format!("{MPRIS_PREFIX}{name}"), unique.to_string()));
-        p.apply(unique, &properties(&[("PlaybackStatus", string_value(status))]), &[]);
-    }
-    p
-}
-
-/// The unique name of the active player, if there is one.
-fn active_player(p: &Players) -> Option<&str> {
-    p.active().map(|a| a.unique.as_str())
-}
+use crate::media::position::position_now;
+use crate::media::tests::support::active_player;
+use crate::media::tests::support::players_from;
+use crate::media::tests::support::properties;
+use crate::media::tests::support::string_list_value;
+use crate::media::tests::support::string_value;
+use crate::media::tests::support::track_from;
+use crate::media::title::view;
+use alpheus_sources::session::players::MAX_PLAYERS;
+use alpheus_sources::session::players::MPRIS_PREFIX;
+use alpheus_sources::session::players::Players;
+use alpheus_sources::session::players::caps::Caps;
+use alpheus_sources::session::players::need::Need;
+use alpheus_sources::session::players::position_sync::PositionSync;
+use alpheus_sources::session::players::status::Status;
+use alpheus_sources::session::players::track::MAX_ARTISTS;
+use alpheus_sources::session::players::track::MAX_RATE;
+use alpheus_sources::session::players::track::Track;
+use alpheus_sources::session::value::Value;
+use alpheus_vocab::vocab::Control;
+use std::time::Instant;
 
 // ---- status and metadata ----
 
@@ -374,151 +357,4 @@ fn touched_counts_status_and_title_changes() {
     p.set_position(":1.4", PositionSync { at: Instant::now(), us: 5 });
     p.apply(":1.4", &properties(&[("Rate", Value::Float(1.5))]), &[]);
     assert_eq!(touched(&p), base + 2, "a position or a rate change");
-}
-
-// ---- what the bar shows ----
-
-#[test]
-fn the_title_falls_back_to_the_url_then_the_name() {
-    let track =
-        |title: Option<&str>, url: Option<&str>| Track { title: title.map(String::from), url: url.map(String::from), ..Track::default() };
-    let bus = "org.mpris.MediaPlayer2.vlc.instance4242";
-    assert_eq!(display_title(&track(Some("Song"), Some("file:///a/b.mp3")), Some("VLC"), bus), "Song");
-    assert_eq!(display_title(&track(None, Some("file:///music/My%20Song.mp3")), Some("VLC"), bus), "My Song.mp3");
-    assert_eq!(display_title(&track(None, Some("https://radio.example/live/stream?id=3#x")), None, bus), "stream");
-    assert_eq!(display_title(&track(None, Some("file:///music/Album/")), None, bus), "Album", "a trailing slash");
-    assert_eq!(display_title(&track(None, Some("file:///a/100%")), None, bus), "100%", "a lone % stays");
-    assert_eq!(display_title(&track(None, Some("")), Some("VLC media player"), bus), "VLC media player", "no url: the identity");
-    assert_eq!(display_title(&track(None, None), None, bus), "vlc", "no identity: the bus name's first label");
-    assert_eq!(player_name(None, "org.mpris.MediaPlayer2.spotify"), "spotify");
-    assert_eq!(player_name(Some(""), "org.mpris.MediaPlayer2.spotify"), "spotify");
-    // Never the scheme nor the host — a url with no path segment is no title.
-    assert_eq!(display_title(&track(None, Some("file:///")), Some("VLC"), bus), "VLC", "file:/// alone");
-    assert_eq!(display_title(&track(None, Some("https://radio.example/")), None, bus), "vlc", "a host alone");
-    assert_eq!(display_title(&track(None, Some("https://radio.example")), None, bus), "vlc", "a host, no slash");
-    assert_eq!(display_title(&track(None, Some("https://radio.example/?id=3")), None, bus), "vlc", "a host and a query");
-    assert_eq!(display_title(&track(None, Some("/music/Song.ogg")), None, bus), "Song.ogg", "a bare path");
-}
-
-/// A title of combining marks or zero-width characters alone draws nothing: it is
-/// blank, so the url or the player's name stands in.
-/// An escape made of letters (`%C3%A9` is é) is decoded like one made of digits (`%20`).
-#[test]
-fn percent_escapes_with_letters_in_a_url_are_decoded() {
-    let track = Track { url: Some("file:///music/Caf%C3%A9%20Noir.flac".into()), ..Track::default() };
-    assert_eq!(display_title(&track, None, "org.mpris.MediaPlayer2.lumen"), "Café Noir.flac");
-}
-
-#[test]
-fn a_title_that_takes_no_cell_is_blank() {
-    let meta = |title: &str| {
-        Track::from_metadata(&properties(&[
-            ("xesam:title", string_value(title)),
-            ("xesam:artist", Value::StrList(vec!["\u{200b}".into(), "Ann".into()])),
-        ]))
-    };
-    let t = meta("\u{301}\u{302}\u{200d}");
-    assert_eq!(t.title, None);
-    assert_eq!(t.artists, ["Ann"], "a zero-width artist is none either");
-    assert_eq!(display_title(&t, Some("VLC"), "org.mpris.MediaPlayer2.vlc"), "VLC");
-    assert_eq!(meta("e\u{301}").title.as_deref(), Some("e\u{301}"), "a mark on a base stays");
-    let mut p = players_from(&[("spotify", ":1.4", "Playing")]);
-    p.set_identity(":1.4", "\u{fe0f}");
-    assert_eq!(p.get(":1.4").unwrap().identity, None);
-}
-
-#[test]
-fn view_is_none_without_an_active_player_and_truncated_otherwise() {
-    assert_eq!(view(&Players::default(), 30), None, "no player");
-    assert_eq!(view(&players_from(&[("mpv", ":1.1", "Stopped")]), 30), None, "every player stopped");
-    let mut p = players_from(&[("spotify", ":1.4", "Playing")]);
-    p.apply(":1.4", &properties(&[("Metadata", Value::Map(properties(&[("xesam:title", string_value("Bohemian Rhapsody"))])))]), &[]);
-    assert_eq!(view(&p, 30), Some(MediaView { playing: true, title: "Bohemian Rhapsody".into() }));
-    assert_eq!(view(&p, 8), Some(MediaView { playing: true, title: "Bohemia…".into() }));
-    p.apply(":1.4", &properties(&[("PlaybackStatus", string_value("Paused"))]), &[]);
-    assert_eq!(view(&p, 30).map(|v| v.playing), Some(false));
-}
-
-// ---- truncation ----
-
-#[test]
-fn truncation_counts_cells_like_the_grid() {
-    assert_eq!(truncate_title("Bohemian Rhapsody", 30), "Bohemian Rhapsody");
-    assert_eq!(truncate_title("12345678", 8), "12345678", "exactly the width");
-    assert_eq!(truncate_title("123456789", 8), "1234567…");
-    assert_eq!(truncate_title("日本語のタイトル", 8), "日本語…", "CJK: two cells each, 7 + 1");
-    assert_eq!(truncate_title("日本語のタイトル", 9), "日本語の…");
-    assert_eq!(truncate_title("🦀🦀🦀🦀", 6), "🦀🦀…");
-    assert_eq!(truncate_title("e\u{301}lan", 10), "élan", "recomposed, as the grid writes it");
-    assert_eq!(truncate_title("abc", 0), "");
-    assert_eq!(truncate_title("abc", 1), "…");
-    for (s, max) in [("日本語のタイトル", 8), ("🦀🦀🦀🦀", 5), ("a👨\u{200d}👩\u{200d}👧b", 6), ("ab🇫🇷🇩🇪", 4)]
-    {
-        assert!(text_width(&truncate_title(s, max)) <= max, "{s} at {max}");
-    }
-}
-
-#[test]
-fn truncation_never_splits_a_cluster() {
-    assert_eq!(truncate_title("aq\u{301}bc", 3), "aq\u{301}…", "a combining mark stays with its base");
-    assert_eq!(truncate_title("abc\u{2764}\u{fe0f}def", 5), "abc\u{2764}\u{fe0f}…", "a variation selector stays with its base");
-    let family = "👨\u{200d}👩\u{200d}👧";
-    assert_eq!(truncate_title(&format!("ab{family}"), 7), "ab…", "a ZWJ family whole or not at all");
-    assert_eq!(truncate_title(&format!("ab{family}"), 8), format!("ab{family}"), "it fits: 2 + 6 cells");
-    assert_eq!(truncate_title(&format!("ab{family}cd"), 9), format!("ab{family}…"));
-    assert_eq!(truncate_title("ab👍\u{1f3fd}c", 5), "ab…", "a skin tone stays with its hand");
-    assert_eq!(truncate_title("ab🇫🇷🇩🇪", 4), "ab…", "a flag is two regional indicators");
-    assert_eq!(truncate_title("ab🇫🇷🇩🇪", 5), "ab🇫🇷…");
-}
-
-// ---- time ----
-
-/// A player with the given status, track length and rate, whose position was read as `sync_us` at `at`.
-fn player_with_position(status: &str, length: Option<u64>, rate: f64, sync_us: u64, at: Instant) -> Player {
-    let mut p = players_from(&[("spotify", ":1.4", status)]);
-    let mut meta = vec![("xesam:title", string_value("Song"))];
-    if let Some(l) = length {
-        meta.push(("mpris:length", Value::Int(l as i64)));
-    }
-    p.apply(":1.4", &properties(&[("Metadata", Value::Map(properties(&meta))), ("Rate", Value::Float(rate))]), &[]);
-    p.set_position(":1.4", PositionSync { at, us: sync_us });
-    p.get(":1.4").unwrap().clone()
-}
-
-#[test]
-fn the_position_runs_at_the_rate_while_playing_and_is_clamped() {
-    let t0 = Instant::now();
-    let later = t0 + Duration::from_secs(10);
-    assert_eq!(position_now(&player_with_position("Playing", Some(300_000_000), 1.0, 5_000_000, t0), later), Some(15_000_000));
-    assert_eq!(position_now(&player_with_position("Playing", Some(300_000_000), 2.0, 5_000_000, t0), later), Some(25_000_000), "rate 2");
-    assert_eq!(
-        position_now(&player_with_position("Paused", Some(300_000_000), 1.0, 5_000_000, t0), later),
-        Some(5_000_000),
-        "paused: still"
-    );
-    assert_eq!(
-        position_now(&player_with_position("Playing", Some(12_000_000), 1.0, 5_000_000, t0), later),
-        Some(12_000_000),
-        "clamped to the length"
-    );
-    assert_eq!(position_now(&player_with_position("Playing", None, 1.0, 5_000_000, t0), later), None, "unknown length");
-    assert_eq!(
-        position_now(&player_with_position("Playing", Some(300_000_000), 1.0, 5_000_000, later), t0),
-        Some(5_000_000),
-        "a clock behind the sync"
-    );
-    let mut unsynced = player_with_position("Playing", Some(300_000_000), 1.0, 0, t0);
-    unsynced.position = None;
-    assert_eq!(position_now(&unsynced, later), None, "never read");
-}
-
-#[test]
-fn clock_is_minutes_then_hours() {
-    assert_eq!(clock(0), "0:00");
-    assert_eq!(clock(102_000_000), "1:42");
-    assert_eq!(clock(355_999_999), "5:55");
-    assert_eq!(clock(3_599_000_000), "59:59");
-    assert_eq!(clock(3_600_000_000), "1:00:00");
-    assert_eq!(clock(37_230_000_000), "10:20:30");
-    assert_eq!(clock(u64::MAX), "5124095576:01:49");
 }
