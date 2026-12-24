@@ -24,12 +24,11 @@ const EMPTY_NAMES: &[(&str, usize)] = &[("crates/alpheus-center/src/app/input/mo
 /// `polkit-agent-helper-1` program the prompt talks to.
 const EXCEPTED_NAMES: &[(&str, usize, &str)] = &[
     ("crates/alpheus-common/src/polkit_request/probe.rs::HelperPaths", 1, "where polkit-agent-helper-1 may be found"),
-    ("crates/alpheus-polkit-prompt/src/helper/mod.rs::HelperSession", 1, "one run of polkit-agent-helper-1"),
-    ("crates/alpheus-polkit-prompt/src/helper_protocol/mod.rs::HelperLine", 1, "one line of polkit-agent-helper-1's output"),
+    ("crates/alpheus-polkit-prompt/src/helper/session.rs::HelperSession", 1, "one run of polkit-agent-helper-1"),
+    ("crates/alpheus-polkit-prompt/src/helper/line.rs::HelperLine", 1, "one line of polkit-agent-helper-1's output"),
     ("crates/alpheus-common/src/polkit_request/probe.rs::probe_helper", 1, "probes polkit-agent-helper-1, a real program"),
-    ("crates/alpheus-polkit-prompt/src/app/mod.rs::on_helper", 1, "the event of polkit-agent-helper-1's output"),
+    ("crates/alpheus-polkit-prompt/src/card/polkit/mod.rs::on_helper", 1, "the event of polkit-agent-helper-1's output"),
     ("crates/alpheus-polkit-prompt/src/helper", 1, "the client of polkit-agent-helper-1"),
-    ("crates/alpheus-polkit-prompt/src/helper_protocol", 1, "the line protocol of polkit-agent-helper-1"),
 ];
 
 /// The empty word of a name, if it has one; a `CamelCase` name is read as its words.

@@ -49,5 +49,5 @@ pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-keyring-prompt/src/bus/mod.rs::read", 5),
     ("crates/alpheus-paint/src/pixels.rs::blit_scaled", 5),
     ("crates/alpheus-pinentry/src/card/pinentry/app.rs::ask_for_turn", 5),
-    ("crates/alpheus-polkit-prompt/src/identities/mod.rs::users", 5),
+    ("crates/alpheus-polkit-prompt/src/card/identities.rs::users", 5),
 ];

@@ -228,14 +228,14 @@ fn the_polkit_request_never_goes_on_a_command_line() {
     // protocol); the cookie goes on its stdin.
     let card: Vec<_> = files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit-prompt/") || f.starts_with("alpheus-card/")).collect();
     let args: Vec<&str> = card.iter().filter(|(_, c)| c.contains(".arg(") || c.contains(".args(")).map(|(f, _)| f.as_str()).collect();
-    assert_eq!(args, ["alpheus-polkit-prompt/helper/mod.rs"]);
-    let helper = file(&files, "alpheus-polkit-prompt/helper/mod.rs");
+    assert_eq!(args, ["alpheus-polkit-prompt/helper/session.rs"]);
+    let helper = file(&files, "alpheus-polkit-prompt/helper/session.rs");
     let spawn = body(helper, "pub fn spawn_setuid(");
     assert_eq!(helper.matches(".arg(").count(), 1, "one argument in the card");
     assert!(spawn.contains(".arg(user)") && !spawn.contains(".args("), "{spawn}");
     assert_eq!(helper.matches("Command::new(").count(), 1);
     assert!(
-        card.iter().all(|(f, c)| f == "alpheus-polkit-prompt/helper/mod.rs" || !c.contains("Command::new(")),
+        card.iter().all(|(f, c)| f == "alpheus-polkit-prompt/helper/session.rs" || !c.contains("Command::new(")),
         "another process in the card"
     );
 }
