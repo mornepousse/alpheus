@@ -9,6 +9,7 @@ use crate::exec::executor::{Executor, MAX_INPUT};
 use crate::exec::fake;
 use crate::exec::system::{SystemExecutor, env_ok, exited, group_target, signal_group_and_pid, spawn_detached};
 use crate::exec::watched::Watched;
+use std::fmt::Write as _;
 use std::io::Read;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
@@ -636,7 +637,13 @@ fn capture_survives_a_poisoned_lock() {
 fn capture_stops_at_the_caps() {
     let lines = exec().capture("sh", &["-c", "i=0; while :; do i=$((i+1)); echo \"l$i\"; done"], limits(5000)).unwrap();
     assert_eq!(lines.end, CaptureEnd::Capped);
-    assert_eq!(String::from_utf8(lines.stdout).unwrap(), (1..=10).map(|i| format!("l{i}\n")).collect::<String>());
+    assert_eq!(
+        String::from_utf8(lines.stdout).unwrap(),
+        (1..=10).fold(String::new(), |mut out, i| {
+            let _ = writeln!(out, "l{i}");
+            out
+        })
+    );
     let bytes = exec().capture("sh", &["-c", "while :; do printf xxxxxxxx; done"], limits(5000)).unwrap();
     assert_eq!((bytes.stdout.len(), bytes.end), (1024, CaptureEnd::Capped));
 }

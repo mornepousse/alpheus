@@ -9,6 +9,7 @@ use crate::backends::network::wifi::security::WifiSecurity;
 use crate::backends::network::wifi::{SAVED_MAX, WIFI_MAX, WifiNetwork};
 use crate::backends::network::*;
 use crate::exec::fake::FakeExecutor;
+use std::fmt::Write as _;
 use std::sync::Arc;
 
 const ACTIVE: &str = include_str!("../../../tests/fixtures/nmcli-active.txt");
@@ -73,7 +74,10 @@ fn vpn_profiles_are_parsed_bounded_and_ordered() {
         ],
         "the Ethernet profile and the one without a uuid are dropped, the active one first, `:` unescaped"
     );
-    let many: String = (0..20).map(|i| format!("vpn-{i:02}:11111111-2222-4333-8444-5555555555{i:02}:vpn:no\n")).collect();
+    let many: String = (0..20).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "vpn-{i:02}:11111111-2222-4333-8444-5555555555{i:02}:vpn:no");
+        out
+    });
     let v = parse_vpn(&many).unwrap();
     assert_eq!(v.len(), VPN_MAX);
     assert_eq!(v[15].name, "vpn-15");
@@ -148,8 +152,14 @@ fn wifi_list_is_one_row_per_ssid_bounded_and_ordered() {
     assert_eq!(v[2].security, WifiSecurity::Other, "802.1X is not a password network");
     assert_eq!(v[3].security, WifiSecurity::Psk);
     // 40 networks and 20 saved profiles: at most 32 networks, at most 16 profile reads.
-    let many: String = (0..40).map(|i| format!(" :net-{i:02}:{}:WPA2\n", 10 + i)).collect();
-    let profiles: String = (0..20).map(|i| format!("11111111-2222-4333-8444-0000000001{i:02}:802-11-wireless\n")).collect();
+    let many: String = (0..40).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, " :net-{i:02}:{}:WPA2", 10 + i);
+        out
+    });
+    let profiles: String = (0..20).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "11111111-2222-4333-8444-0000000001{i:02}:802-11-wireless");
+        out
+    });
     let f = Arc::new(FakeExecutor::new());
     f.ok(LIST_LINE, &many);
     f.ok("nmcli -t -f UUID,TYPE connection show", &profiles);

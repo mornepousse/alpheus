@@ -127,7 +127,7 @@ fn decode_row(line: &str) -> Result<Row, String> {
 /// One app name per line, each once, at most `MAX_APPS`.
 pub fn encode_apps(apps: &[String]) -> Result<String, String> {
     check_apps(apps.iter().map(String::as_str))?;
-    Ok(apps.iter().map(|a| format!("{a}\n")).collect())
+    Ok(apps.iter().flat_map(|a| [a.as_str(), "\n"]).collect())
 }
 
 pub fn decode_apps(body: &str) -> Result<Vec<String>, String> {

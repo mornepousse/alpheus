@@ -17,6 +17,7 @@ use alpheus_common::theme::settings::resolved::resolve_dir;
 use common::{Ppm, Sway, process_alive, wtype};
 use locker::{LOCK_RGB, Locker};
 use pinentry::FakeAgent;
+use std::fmt::Write as _;
 use std::fs;
 use std::time::{Duration, Instant};
 
@@ -244,7 +245,10 @@ fn long_description_stays_on_the_card() {
     s.keys(&["-s", "200", "-k", "Escape"]);
     s.agent.expect(CANCELLED, WITHIN);
     s.wait_for_no_card();
-    let long: String = (0..60).map(|i| format!("line{i:02}%20xx%0A")).collect();
+    let long: String = (0..60).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "line{i:02}%20xx%0A");
+        out
+    });
     assert!(long.len() >= 600);
     s.agent.ask(&format!("SETDESC {long}"), "OK");
     s.agent.send("GETPIN");

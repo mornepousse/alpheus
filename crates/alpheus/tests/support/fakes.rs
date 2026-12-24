@@ -45,11 +45,18 @@ pub fn fake_tools(bin: &Path) {
     fs::create_dir_all(bin).unwrap();
     fake(bin, "wpctl", &[("'status'", fixture("wpctl-status.txt")), ("'get-volume @DEFAULT_AUDIO_SINK@'", "Volume: 0.45\n".into())]);
     // The Network tab's full lists: 32 networks (16 of them saved) and 16 VPN profiles, anonymised.
-    let wifi_list: String = (0..32).map(|i| format!("{}:cafe-net-{i:02}:{}:WPA2\n", if i == 0 { "*" } else { " " }, 90 - i)).collect();
-    let profiles: String = (0..16).map(|i| format!("00000000-0000-4000-8000-0000000000{i:02}:802-11-wireless\n")).collect();
-    let vpns: String = (0..16)
-        .map(|i| format!("work-vpn-{i:02}:11111111-2222-4333-8444-0000000000{i:02}:vpn:{}\n", if i == 0 { "yes" } else { "no" }))
-        .collect();
+    let wifi_list: String = (0..32).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "{}:cafe-net-{i:02}:{}:WPA2", if i == 0 { "*" } else { " " }, 90 - i);
+        out
+    });
+    let profiles: String = (0..16).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "00000000-0000-4000-8000-0000000000{i:02}:802-11-wireless");
+        out
+    });
+    let vpns: String = (0..16).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "work-vpn-{i:02}:11111111-2222-4333-8444-0000000000{i:02}:vpn:{}", if i == 0 { "yes" } else { "no" });
+        out
+    });
     fake(
         bin,
         "nmcli",

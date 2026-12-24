@@ -7,6 +7,7 @@ use crate::shield::usb::UsbDevice;
 use crate::shield::usb::allow_argv;
 use crate::shield::usb::parse_blocked;
 use crate::shield::usb::picker_line;
+use std::fmt::Write as _;
 
 const LINE: &str = r#"12: block id 1234:5678 serial "S1" name "Test Stick" hash "h" parent-hash "p" via-port "1-2" with-interface 08:06:50 with-connect-type "hotplug""#;
 
@@ -102,11 +103,17 @@ fn invalid_utf8_is_lossy_not_fatal() {
 
 #[test]
 fn at_most_64_devices() {
-    let out: String = (0..100).map(|i| format!("{i}: block id 1234:5678 name \"D{i}\"\n")).collect();
+    let out: String = (0..100).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "{i}: block id 1234:5678 name \"D{i}\"");
+        out
+    });
     let p = parse_blocked(out.as_bytes());
     assert_eq!(p.devices.len(), DEVICES_MAX);
     assert!(p.more);
-    let out: String = (0..64).map(|i| format!("{i}: block id 1234:5678 name \"D{i}\"\n")).collect();
+    let out: String = (0..64).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "{i}: block id 1234:5678 name \"D{i}\"");
+        out
+    });
     let p = parse_blocked(out.as_bytes());
     assert_eq!((p.devices.len(), p.more), (64, false));
 }

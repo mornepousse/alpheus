@@ -21,6 +21,7 @@ use crate::run::worker::update::Update;
 use crate::state::tab::Tab;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::crossterm::event::{KeyEventKind, KeyEventState};
+use std::fmt::Write as _;
 use std::time::Duration;
 use std::time::Instant;
 
@@ -157,7 +158,10 @@ fn the_copy_answer_says_so() {
 fn the_report_scrolls_and_stops_at_its_ends() {
     let mut a = on_diag(Config::default());
     a.diag_activate(DiagItem::Report);
-    let text: String = (0..50).map(|n| format!("line {n}\n")).collect();
+    let text: String = (0..50).fold(String::new(), |mut out, n| {
+        let _ = writeln!(out, "line {n}");
+        out
+    });
     a.on_update(Update::Diag(DiagRead::Report { compositor: String::new(), restart_loop: 3 }, DiagResult::Report(text)), Instant::now());
     let scroll = |a: &App| match &a.diag.view {
         View::Report(r) => r.scroll,
@@ -197,7 +201,10 @@ fn a_crash_opens_the_minute_before_it() {
 fn the_report_scrolls_by_the_key_table() {
     let mut a = on_diag(Config::default());
     a.diag_activate(DiagItem::Report);
-    let text: String = (0..50).map(|n| format!("line {n}\n")).collect();
+    let text: String = (0..50).fold(String::new(), |mut out, n| {
+        let _ = writeln!(out, "line {n}");
+        out
+    });
     a.on_update(Update::Diag(DiagRead::Report { compositor: String::new(), restart_loop: 3 }, DiagResult::Report(text)), Instant::now());
     let scroll = |a: &App| match &a.diag.view {
         View::Report(r) => r.scroll,

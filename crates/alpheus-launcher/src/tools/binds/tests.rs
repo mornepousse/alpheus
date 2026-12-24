@@ -175,7 +175,10 @@ fn env_variables_of_the_chain_expand_others_stay() {
 fn env_variables_are_bounded() {
     // 70 definitions: the first MAX_VARS kept, the others ignored and counted; a redefinition of a
     // kept one still replaces it.
-    let mut text: String = (0..70).map(|i| format!("env=a{i},v{i}\n")).collect();
+    let mut text: String = (0..70).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "env=a{i},v{i}");
+        out
+    });
     text.push_str("env=a0,again\nbind=SUPER,x,spawn,$a0 $a63 $a64 $a69\n");
     let b = mango(&text);
     assert_eq!(b.binds[0].command, "spawn,again v63 $a64 $a69");
@@ -288,13 +291,19 @@ fn binds_include_cycle_and_depth_are_bounded() {
     assert_eq!((files.total_reads(), b.cut.files), (MAX_FILES, 2));
 
     // 1,200 binds: the first 1,000 kept.
-    let many: String = (0..1200).map(|i| format!("bind=SUPER,k{i},spawn,x\n")).collect();
+    let many: String = (0..1200).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "bind=SUPER,k{i},spawn,x");
+        out
+    });
     let b = mango(&many);
     assert_eq!((b.binds.len(), b.cut.binds), (MAX_BINDS, 200));
     assert_eq!(b.binds.last().map(|x| x.combo.as_str()), Some("Super+k999"));
 
     // 40 groups: the first 32 kept, the binds of the others stay in the group before.
-    let many: String = (0..40).map(|i| format!("# ── G{i} ──\nbind=SUPER,k{i},spawn,x\n")).collect();
+    let many: String = (0..40).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "# ── G{i} ──\nbind=SUPER,k{i},spawn,x\n");
+        out
+    });
     let b = mango(&many);
     assert_eq!((b.groups.len(), b.cut.groups, b.binds.len()), (MAX_GROUPS, 8, 40));
     assert_eq!(b.binds.last().map(|x| x.group), Some(MAX_GROUPS - 1));
@@ -520,7 +529,10 @@ fn binds_sway_expands_set_variables_and_modes() {
     assert_eq!(b.binds[0].command, "exec foo-bar $nope");
     // `set` variables are bounded as Mango's `env=` are.
     // (Names ending in `z`: no defined name is the start of another, the longest-first rule aside.)
-    let mut text: String = (0..70).map(|i| format!("set $v{i}z x{i}\n")).collect();
+    let mut text: String = (0..70).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "set $v{i}z x{i}");
+        out
+    });
     text.push_str("bindsym Mod4+x exec $v0z $v63z $v64z\n");
     let b = sway(&text);
     assert_eq!((b.binds[0].command.as_str(), b.cut.vars), ("exec x0 x63 $v64z", 70 - MAX_VARS));
@@ -681,7 +693,10 @@ fn include_globs_stop_listing_once_the_file_slots_are_full() {
     // thirteen after are counted, never listed.
     let texts: Vec<(String, String)> = (0..20).map(|i| (format!("/c/d{i:02}/x"), format!("bindsym Mod4+F{i} kill\n"))).collect();
     let mut pairs: Vec<(&str, &str)> = texts.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
-    let root: String = (0..20).map(|i| format!("include d{i:02}/*\n")).collect();
+    let root: String = (0..20).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "include d{i:02}/*");
+        out
+    });
     pairs.push(("/c/config", &root));
     let files = FakeFiles::with(&pairs);
     let b = load(Dialect::Sway, &first_of("/c/config"), &files);
@@ -726,7 +741,10 @@ fn an_include_strips_quotes_and_takes_home_like_a_tilde() {
 
 #[test]
 fn a_mode_past_the_depth_cap_never_changes_the_group() {
-    let modes: String = (1..=8).map(|i| format!("mode \"m{i}\" {{\n")).collect();
+    let modes: String = (1..=8).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "mode \"m{i}\" {{");
+        out
+    });
     let b = sway(&format!("{modes}mode \"z\" {{\n}}\nbindsym a kill\n{}", "}\n".repeat(8)));
     assert_eq!(b.binds.len(), 1);
     assert_eq!(b.groups[b.binds[0].group], "m8");

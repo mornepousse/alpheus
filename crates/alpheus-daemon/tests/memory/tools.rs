@@ -252,7 +252,10 @@ fn tools_choices_2000_lines() {
     require_release(cfg!(debug_assertions));
     let sway = Sway::start("tools-choices", 1);
     let data = sway.runtime.join("choices.txt");
-    let lines: String = (0..2000).map(|i| format!("{i:04} {}\n", "x".repeat(194))).collect();
+    let lines: String = (0..2000).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "{i:04} {}", "x".repeat(194));
+        out
+    });
     std::fs::write(&data, &lines).unwrap();
     let lister = tools_mem_script(&sway, "fake-lister", &format!("cat '{}'", data.display()));
     let run = tools_mem_script(&sway, "fake-run", "exit 0");

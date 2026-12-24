@@ -1,6 +1,7 @@
 //! The displays module and the hooks.
 
 use super::*;
+use std::fmt::Write as _;
 
 /// A daemon on `sway`, reading it as its compositor, displays on (the default modules).
 fn displays_daemon(sway: &Sway) -> Daemon {
@@ -111,15 +112,15 @@ fn hotplug_applies_the_matching_profile_once() {
     assert!(d.wait_for("displays: no profile for these screens", DELAY), "{:?}", d.log());
     // The plugged head's description carries a counter of the headless backend: one profile per
     // value it may take, the same placement in each (only the set that is there matches).
-    let profiles: String = (2..=9)
-        .map(|n| {
-            format!(
-                "[[profile]]\nname = \"Desk {n}\"\n\
+    let profiles: String = (2..=9).fold(String::new(), |mut out, n| {
+        let _ = write!(
+            out,
+            "[[profile]]\nname = \"Desk {n}\"\n\
                  [[profile.display]]\ndescription = \"Headless output {n}\"\nmode = \"1920x1080@0\"\nplacement = {{ x = 0, y = 0 }}\n\
                  [[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 1920, y = 0 }}\n"
-            )
-        })
-        .collect();
+        );
+        out
+    });
     std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), profiles).unwrap();
     let quiet = d.log().len();
     sway.command("create_output");
@@ -169,15 +170,15 @@ fn hooks_displays_runs_once_a_profile_is_applied() {
     std::fs::write(config.join("displays.toml"), "").unwrap();
     let d = displays_daemon_with(&sway, Some("modules = [\"workspaces\", \"displays\"]\n[hooks]\ndisplays = [\"hook-rec\"]\n"));
     let first = outputs_snapshot(&sway, &d, 1..=1).outputs[0].description.clone();
-    let profiles: String = (2..=9)
-        .map(|n| {
-            format!(
-                "[[profile]]\nname = \"Desk {n}\"\n\
+    let profiles: String = (2..=9).fold(String::new(), |mut out, n| {
+        let _ = write!(
+            out,
+            "[[profile]]\nname = \"Desk {n}\"\n\
                  [[profile.display]]\ndescription = \"Headless output {n}\"\nmode = \"1920x1080@0\"\nplacement = {{ x = 0, y = 0 }}\n\
                  [[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 1920, y = 0 }}\n"
-            )
-        })
-        .collect();
+        );
+        out
+    });
     std::fs::write(config.join("displays.toml"), profiles).unwrap();
     // Past the quiet window: an edge before it only moves a seed.
     thread::sleep(alpheus_daemon::features::hooks::QUIET + Duration::from_millis(500));

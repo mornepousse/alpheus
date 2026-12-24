@@ -5,6 +5,7 @@ use crate::theme::hues::HUE_NAMES;
 use crate::theme::mode::Mode;
 use crate::theme::rgb::{Rgb, parse_hex};
 use crate::theme::roles::{ROLE_NAMES, Roles};
+use std::fmt::Write as _;
 
 const VALID: &str = "bg = \"#101010\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n";
 const LEGACY_NAMES: [&str; 7] = ["bg", "fg", "accent", "muted", "surface", "error", "ok"];
@@ -17,28 +18,20 @@ fn nth(i: usize) -> Rgb {
 
 /// A 16-role file, role i = nth(i), without `skip`.
 fn sixteen(skip: Option<&str>) -> String {
-    ROLE_NAMES
-        .iter()
-        .enumerate()
-        .filter(|(_, n)| Some(**n) != skip)
-        .map(|(i, n)| {
-            let Rgb(r, g, b) = nth(i);
-            format!("{n} = \"#{r:02x}{g:02x}{b:02x}\"\n")
-        })
-        .collect()
+    ROLE_NAMES.iter().enumerate().filter(|(_, n)| Some(**n) != skip).fold(String::new(), |mut out, (i, n)| {
+        let Rgb(r, g, b) = nth(i);
+        let _ = writeln!(out, "{n} = \"#{r:02x}{g:02x}{b:02x}\"");
+        out
+    })
 }
 
 /// Hue i = nth(20 + i): distinct from every role of `nth`.
 fn hue_lines(skip: Option<&str>) -> String {
-    HUE_NAMES
-        .iter()
-        .enumerate()
-        .filter(|(_, n)| Some(**n) != skip)
-        .map(|(i, n)| {
-            let Rgb(r, g, b) = nth(20 + i);
-            format!("{n} = \"#{r:02x}{g:02x}{b:02x}\"\n")
-        })
-        .collect()
+    HUE_NAMES.iter().enumerate().filter(|(_, n)| Some(**n) != skip).fold(String::new(), |mut out, (i, n)| {
+        let Rgb(r, g, b) = nth(20 + i);
+        let _ = writeln!(out, "{n} = \"#{r:02x}{g:02x}{b:02x}\"");
+        out
+    })
 }
 
 // ---- kept from the 7-colour palette ----

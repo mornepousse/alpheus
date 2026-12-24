@@ -1,11 +1,15 @@
 use super::*;
+use std::fmt::Write as _;
 
 /// `NOTIFY_BAR` plus what the battery alerts, rules and timed do-not-disturb add to the configuration: 32 rules, four battery
 /// thresholds and `dnd_while_sharing`, with `battery` and `privacy` in `modules` for the last two.
 const SMALL_BASE_BAR: &str = "modules = [\"workspaces\", \"window\", \"notifications\", \"battery\", \"privacy\", \"clock\"]\n";
 
 fn small_features_bar() -> String {
-    let rules: String = (0..32).map(|i| format!("[[notifications.rules]]\napp = \"Chatty app {i}\"\naction = \"mute\"\n")).collect();
+    let rules: String = (0..32).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "[[notifications.rules]]\napp = \"Chatty app {i}\"\naction = \"mute\"\n");
+        out
+    });
     format!("{SMALL_BASE_BAR}[battery]\nwarn = [30, 20, 10, 5]\n[notifications]\ndnd_while_sharing = true\n{rules}")
 }
 
@@ -621,7 +625,10 @@ fn windows_switcher_pss_and_rest() {
 
 /// `[hooks]` with every key set to the recording stub.
 fn all_hooks() -> String {
-    let keys: String = alpheus_daemon::features::hooks::HookId::ALL.iter().map(|id| format!("{} = [\"hook-rec\"]\n", id.key())).collect();
+    let keys: String = alpheus_daemon::features::hooks::HookId::ALL.iter().fold(String::new(), |mut out, id| {
+        let _ = writeln!(out, "{} = [\"hook-rec\"]", id.key());
+        out
+    });
     format!("[hooks]\n{keys}")
 }
 

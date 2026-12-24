@@ -5,6 +5,7 @@ use crate::backends::bluetooth::device::BtDevice;
 use crate::backends::bluetooth::*;
 use crate::exec::executor::Executor;
 use crate::exec::fake::FakeExecutor;
+use std::fmt::Write as _;
 use std::sync::Arc;
 
 const SHOW: &str = include_str!("../../../tests/fixtures/bluetoothctl-show.txt");
@@ -61,7 +62,10 @@ fn paired_devices_are_parsed_bounded_and_ordered() {
     assert_eq!(list[2].mac, "00:11:22:33:44:55");
     assert_eq!(f.calls(), vec!["bluetoothctl devices Paired"]);
     // Past the bound the list is cut, after the sort.
-    let many: String = (0..40).map(|i| format!("Device 00:11:22:33:44:{i:02x} dev{i:02}\n")).collect();
+    let many: String = (0..40).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "Device 00:11:22:33:44:{i:02x} dev{i:02}");
+        out
+    });
     f.ok("bluetoothctl devices Paired", &many);
     let list = BluetoothCtl::new(f).paired().unwrap();
     assert_eq!((list.len(), list[0].name.as_str(), list[31].name.as_str()), (MAX_PAIRED, "dev00", "dev31"));

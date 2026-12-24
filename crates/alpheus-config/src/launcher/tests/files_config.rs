@@ -1,9 +1,13 @@
 use crate::launcher::file_action_config::FileActionConfig;
 use crate::launcher::files_config::FilesConfig;
 use crate::launcher::launcher_config::LauncherConfig;
+use std::fmt::Write as _;
 
 fn actions(n: usize) -> String {
-    (0..n).map(|i| format!("[[file_actions]]\nname = \"A{i}\"\nrun = [\"x\", \"{{path}}\"]\n")).collect()
+    (0..n).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "[[file_actions]]\nname = \"A{i}\"\nrun = [\"x\", \"{{path}}\"]\n");
+        out
+    })
 }
 
 #[test]

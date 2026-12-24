@@ -113,7 +113,10 @@ state = ["is-game"]
 
 #[test]
 fn positions_are_one_based_in_file_order() {
-    let text: String = (0..5).map(|i| format!("[[tools.entry]]\nname = \"e{i}\"\nrun = [\"x\"]\n")).collect();
+    let text: String = (0..5).fold(String::new(), |mut out, i| {
+        let _ = write!(out, "[[tools.entry]]\nname = \"e{i}\"\nrun = [\"x\"]\n");
+        out
+    });
     let t = parse(&text).unwrap().tools;
     assert_eq!(t.entries.iter().map(|e| e.position).collect::<Vec<_>>(), [1, 2, 3, 4, 5]);
 }

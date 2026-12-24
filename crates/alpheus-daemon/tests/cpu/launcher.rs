@@ -4,6 +4,7 @@ use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::launcher_ipc::socket::socket_path;
 use common::{GroupChild, launcher, wtype_spawn};
+use std::fmt::Write as _;
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
@@ -89,7 +90,14 @@ fn launcher_dmenu_client_cpu() {
     let (sway, _hypr, d, _bus) = start("cpu-dmenu-client");
     let binary = launch_binary();
     let input = sway.runtime.join("dmenu-lines");
-    std::fs::write(&input, (0..LINES).map(|i| format!("entry-{i}\n")).collect::<String>()).unwrap();
+    std::fs::write(
+        &input,
+        (0..LINES).fold(String::new(), |mut out, i| {
+            let _ = writeln!(out, "entry-{i}");
+            out
+        }),
+    )
+    .unwrap();
     let mut command = Command::new(&binary);
     command
         .arg("--dmenu")

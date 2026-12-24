@@ -43,13 +43,11 @@ impl Drop for TempDir {
 
 /// A 16-role colour file holding `roles`, hues included.
 fn file_of(mut roles: Roles) -> String {
-    let mut text: String = ROLE_NAMES
-        .iter()
-        .map(|n| {
-            let Rgb(r, g, b) = *roles.slot(n).unwrap();
-            format!("{n} = \"#{r:02x}{g:02x}{b:02x}\"\n")
-        })
-        .collect();
+    let mut text: String = ROLE_NAMES.iter().fold(String::new(), |mut out, n| {
+        let Rgb(r, g, b) = *roles.slot(n).unwrap();
+        let _ = writeln!(out, "{n} = \"#{r:02x}{g:02x}{b:02x}\"");
+        out
+    });
     for n in HUE_NAMES {
         let Rgb(r, g, b) = *roles.hues.slot(n).unwrap();
         let _ = writeln!(text, "{n} = \"#{r:02x}{g:02x}{b:02x}\"");

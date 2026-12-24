@@ -23,6 +23,7 @@ pub use network_manager::*;
 pub use sway::*;
 
 use alpheus_common::launcher_ipc::{reply::Reply, request::Request, socket::socket_path};
+use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
@@ -729,7 +730,7 @@ pub fn fake_source(runtime: &Path, name: &str, lines: &[String]) -> String {
     let bin = runtime.join("bin");
     fs::create_dir_all(&bin).unwrap();
     let data = runtime.join(format!("source-lines-{name}"));
-    fs::write(&data, lines.iter().map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    fs::write(&data, lines.iter().flat_map(|l| [l.as_str(), "\n"]).collect::<String>()).unwrap();
     let list = bin.join(format!("fake-list-{name}"));
     let run = bin.join("fake-run");
     let marker = runtime.join(FAKE_RUN_MARKER);
@@ -773,8 +774,10 @@ pub fn shield_stub(sway: &Sway, flag: &Path, record: &Path, devices: usize, list
             n
         )
     });
-    let lines: String =
-        SHIELD_DEVICES.iter().map(|l| l.to_string()).chain(synthetic).take(devices).map(|l| format!("printf '%s\\n' '{l}'\n")).collect();
+    let lines: String = SHIELD_DEVICES.iter().map(|l| l.to_string()).chain(synthetic).take(devices).fold(String::new(), |mut out, l| {
+        let _ = writeln!(out, "printf '%s\\n' '{l}'");
+        out
+    });
     let script = format!(
         "#!/bin/sh\n# Fake privileged command of Shield mode's tests: touches or removes the flag, records, nothing else.\n\
          [ $# -eq 0 ] && exit 0\n\

@@ -27,6 +27,7 @@
 mod common;
 
 use common::{Daemon, DaemonOptions, FakeHyprland, SIGNATURE, Sway, start_daemon_with};
+use std::fmt::Write as _;
 use std::io::Write;
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
@@ -218,7 +219,10 @@ fn alpheus_launch_stays_light() {
     assert!(d.wait_for_count("launcher closed (", 1, DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_millis(300));
 
-    let lines: String = (0..300).map(|i| format!("Category {} · Entry {i}\n", i / 20)).collect();
+    let lines: String = (0..300).fold(String::new(), |mut out, i| {
+        let _ = writeln!(out, "Category {} · Entry {i}", i / 20);
+        out
+    });
     let mut menu = Launch::spawn(&binary, &sway, &["--dmenu", "--prompt", "Pick"], Some(&lines));
     // From the spawn until the menu has been shown for 500 ms.
     let mut shown_at: Option<Instant> = None;

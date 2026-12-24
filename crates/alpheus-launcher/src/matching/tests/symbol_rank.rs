@@ -11,6 +11,7 @@ use alpheus_launcher_kit::symbols::table::Table;
 use nucleo_matcher::Config;
 use nucleo_matcher::Matcher;
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 const EMOJI_EN: &str = "😂\tface with tears of joy\tlol|laugh|tears\t\tt\n🍭\tlollipop\tcandy|sweet\t\t\n🪷\tlotus leaf\tplant\t\t\n";
 const EMOJI_FR: &str = "😂\t\t\t\n🍭\t\t\t\n🪷\t\t\t\n";
@@ -127,10 +128,22 @@ fn ties_go_by_frecency_then_set_then_order() {
 
 #[test]
 fn at_most_limit() {
-    let en: &'static str =
-        Box::leak((0..30).map(|i| format!("{}\tmark {i}\t\t\t\n", char::from(b'a' + (i % 26) as u8))).collect::<String>().into_boxed_str());
-    let fr: &'static str =
-        Box::leak((0..30).map(|i| format!("{}\t\t\t\n", char::from(b'a' + (i % 26) as u8))).collect::<String>().into_boxed_str());
+    let en: &'static str = Box::leak(
+        (0..30)
+            .fold(String::new(), |mut out, i| {
+                let _ = writeln!(out, "{}\tmark {i}\t\t\t", char::from(b'a' + (i % 26) as u8));
+                out
+            })
+            .into_boxed_str(),
+    );
+    let fr: &'static str = Box::leak(
+        (0..30)
+            .fold(String::new(), |mut out, i| {
+                let _ = writeln!(out, "{}\t\t\t", char::from(b'a' + (i % 26) as u8));
+                out
+            })
+            .into_boxed_str(),
+    );
     let tables = [table(Set::Emoji, en, fr)];
     assert_eq!(run(&tables, "mark", 10, &[]).len(), 10);
     assert_eq!(run(&tables, "mark", 100, &[]).len(), 30);
