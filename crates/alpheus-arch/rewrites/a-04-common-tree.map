@@ -4,6 +4,20 @@
 # `dnd_file` -> `file`). Pure moves: a test's body changed only where it names a path. No re-export keeps an old path.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order and these paths are the
 # newest. New pairs go above the older ones.
+# `config/` (2026-12-24): `power_menu.rs`, `retired.rs` and `toggle_state.rs` join the settings read from the user's files;
+# `config.toml`'s types are in `config/center/`, one file each, and the power menu's row in `power_menu/entry.rs`.
+[crates/alpheus-daemon/tests/]
+"toggle_state.rs" => "config/toggle_state.rs"
+# rustfmt wraps the longer list and gives it a trailing comma: the pair is the list's end.
+"power_menu.rs"]) => "config/power_menu/mod.rs", "config/power_menu/entry.rs", ])
+# Out of `mod tests`, rustfmt joins `partial_file`'s call on one line and drops its trailing comma.
+[crates/alpheus-common/src/config/tests/]
+palette = [\"ctrl+k\"]\n", ); => palette = [\"ctrl+k\"]\n");
+[]
+alpheus-common/src/retired.rs => alpheus-common/src/config/retired.rs
+crate::power_menu::PowerEntryConfig => crate::config::power_menu::entry::PowerEntryConfig
+crate::config::KeysConfig => crate::config::center::keys::KeysConfig
+alpheus_center::config::Config => alpheus_center::config::center::Config
 # `polkit_request/` (2026-12-24): the role's `mod.rs` is a list; the writer is in `request.rs`, the reader in `decode.rs`.
 []
 polkit_request::encode( => polkit_request::request::encode(
