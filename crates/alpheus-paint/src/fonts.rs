@@ -2,7 +2,7 @@
 //!
 //! Bounded memory: the font database holds only the faces that turn out to be useful (cosmic-text
 //! would otherwise parse every monospace face it can find at start), and the glyph cache is
-//! cleared past `MAX_CACHE` entries. A character with no glyph in the family or any fallback is
+//! trimmed past `MAX_CACHE` entries to the half most recently drawn. A character with no glyph in the family or any fallback is
 //! not drawn at all, rather than drawn as the resolved face's `.notdef` box.
 
 use crate::border::frame::Frame;
@@ -13,7 +13,7 @@ use crate::glyphs::shaped_glyph::{ShapedGlyph, attrs, is_unchecked, shape};
 use crate::masks::mask_cache::MaskCache;
 use alpheus_common::config::font::FontConfig;
 use alpheus_common::theme::rgb::Rgb;
-use cosmic_text::{Buffer, Color, FontSystem, Metrics, Shaping, SwashCache};
+use cosmic_text::{Buffer, CacheKey, Color, FontSystem, Metrics, Shaping, SwashCache};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -27,6 +27,11 @@ pub const TILE_GLYPH_ZOOM: f32 = 1.75;
 pub struct Fonts {
     pub fs: FontSystem,
     pub cache: SwashCache,
+    /// The `clock` of each cached glyph's latest draw: what `glyph` ranks to trim `cache`
+    /// (8 B of value and a key per entry, at most `MAX_CACHE` entries, about 100 KB).
+    pub last_use: HashMap<CacheKey, u64>,
+    /// Counts `glyph` calls, to stamp `last_use`.
+    pub clock: u64,
     pub buffer: Buffer,
     pub family: String,
     pub size: f32,
@@ -87,6 +92,8 @@ impl Fonts {
         let mut p = Fonts {
             fs,
             cache: SwashCache::new(),
+            last_use: HashMap::new(),
+            clock: 0,
             buffer,
             family,
             size: font.size,
@@ -251,15 +258,28 @@ impl Fonts {
         (left <= right).then_some((left, top, right, bottom))
     }
 
+    /// Drops the glyphs drawn least recently: keeps those stamped after the median of `last_use`
+    /// (fewer than half; a glyph only measured by `ink_bounds` has no stamp and goes first).
+    fn evict_cold(&mut self) {
+        let stamp = |last_use: &HashMap<CacheKey, u64>, key: &CacheKey| last_use.get(key).copied().unwrap_or(0);
+        let mut stamps: Vec<u64> = self.cache.image_cache.keys().map(|k| stamp(&self.last_use, k)).collect();
+        let middle = stamps.len() / 2;
+        let median = *stamps.select_nth_unstable(middle).1;
+        let last_use = &self.last_use;
+        self.cache.image_cache.retain(|k, _| stamp(last_use, k) > median);
+        self.cache.outline_command_cache.retain(|k, _| stamp(last_use, k) > median);
+        self.last_use.retain(|_, s| *s > median);
+    }
+
     /// `ch` in `ink` from `x0`, its pixels kept to the buffer's rows [rows.0, rows.1).
     #[allow(clippy::too_many_arguments)]
     pub fn glyph(&mut self, ch: char, bold: bool, x0: f32, ink: Rgb, px: &mut [u8], width: u32, rows: (u32, u32)) {
-        // Bounded memory: past the ceiling, we start over from an empty
-        // cache (the shown glyphs are rasterized again, once).
+        // Bounded memory: past the ceiling, only the half drawn most recently is kept, so the
+        // glyphs in use (the bar's icons) are not rasterized again after every trim.
         if self.cache.image_cache.len() >= MAX_CACHE {
-            self.cache.image_cache.clear();
-            self.cache.outline_command_cache.clear();
+            self.evict_cold();
         }
+        self.clock += 1;
         let Rgb(r, g, b) = ink;
         let base = Color::rgb(r, g, b);
         // `x0` is always an exact integer physical pixel (`paint`'s `edge`
@@ -269,6 +289,7 @@ impl Fonts {
         let x0 = x0.round() as i32;
         for g in self.shaped(ch, bold).iter() {
             let tint = g.color_opt.unwrap_or(base);
+            self.last_use.insert(g.cache_key, self.clock);
             self.cache.with_pixels(&mut self.fs, g.cache_key, tint, |dx, dy, c| {
                 let y = g.y + dy;
                 if y >= i32::try_from(rows.0).unwrap_or(i32::MAX) {
@@ -309,6 +330,112 @@ mod tests {
             assert!(is_unchecked(c), "{c:?}");
         }
         assert!(is_unchecked('\u{FE0F}') && !is_unchecked('a') && !is_unchecked('\u{10FFFD}'));
+    }
+
+    /// One draw of `ch` at the current scale; true when its first glyph was already cached.
+    fn draw(fonts: &mut Fonts, ch: char) -> bool {
+        let key = fonts.shaped(ch, false)[0].cache_key;
+        let cached = fonts.cache.image_cache.contains_key(&key);
+        let mut px = vec![0u8; 256 * 256 * 4];
+        fonts.glyph(ch, false, 0.0, Rgb(255, 255, 255), &mut px, 256, (0, 256));
+        cached
+    }
+
+    /// Every printable ASCII character at the current scale.
+    fn draw_ascii(fonts: &mut Fonts) {
+        for ch in '!'..='~' {
+            draw(fonts, ch);
+        }
+    }
+
+    /// The glyph cache's size past which `glyph` evicts, and the most one call adds beyond it.
+    const SLACK: usize = 8;
+
+    #[test]
+    fn the_cache_stays_within_its_bound() {
+        let mut fonts = Fonts::load(&FontConfig::default(), 8).expect("a monospace font").0;
+        let mut overflowed = false;
+        for scale in 1..=40 {
+            fonts.set_scale(scale);
+            draw_ascii(&mut fonts);
+            overflowed |= scale > 22;
+            assert!(fonts.cache.image_cache.len() < MAX_CACHE + SLACK, "scale {scale}");
+        }
+        assert!(overflowed);
+    }
+
+    #[test]
+    fn a_glyph_in_use_survives_an_overflow() {
+        let mut fonts = Fonts::load(&FontConfig::default(), 8).expect("a monospace font").0;
+        draw(&mut fonts, 'W');
+        for scale in 2..=40 {
+            fonts.set_scale(scale);
+            draw_ascii(&mut fonts);
+            fonts.set_scale(1);
+            assert!(draw(&mut fonts, 'W'), "rasterised again at scale {scale}");
+        }
+    }
+
+    #[test]
+    fn a_glyph_never_reused_is_the_one_evicted() {
+        let mut fonts = Fonts::load(&FontConfig::default(), 8).expect("a monospace font").0;
+        let key = fonts.shaped('Q', false)[0].cache_key;
+        draw(&mut fonts, 'Q');
+        for scale in 2..=40 {
+            fonts.set_scale(scale);
+            draw_ascii(&mut fonts);
+        }
+        assert!(!fonts.cache.image_cache.contains_key(&key));
+    }
+
+    #[test]
+    fn an_overflow_keeps_the_recent_glyphs_not_nothing() {
+        let mut fonts = Fonts::load(&FontConfig::default(), 8).expect("a monospace font").0;
+        let mut before = 0;
+        let mut evicted = false;
+        for scale in 1..=40 {
+            fonts.set_scale(scale);
+            draw_ascii(&mut fonts);
+            let len = fonts.cache.image_cache.len();
+            if len < before {
+                // A clear-all would leave one scale's glyphs (95) right after the reset.
+                assert!(len >= MAX_CACHE / 4, "scale {scale}: {len} left after {before}");
+                evicted = true;
+            }
+            before = len;
+        }
+        assert!(evicted);
+    }
+
+    /// Frames of a bar: fifty icons at scale 1 every frame, then the same fifty at a scale that
+    /// changes every frame (cold ones). Returns the glyphs rasterised and the time taken.
+    fn bar_frames(clear_all: bool) -> (usize, std::time::Duration) {
+        let mut fonts = Fonts::load(&FontConfig::default(), 8).expect("a monospace font").0;
+        let icons: Vec<char> = ('A'..='z').take(50).collect();
+        let (mut rasterised, start) = (0, std::time::Instant::now());
+        for frame in 0..600usize {
+            let cold = 2 + frame % 50;
+            for (scale, chars) in [(1, &icons[..]), (cold as i32, &icons[..])] {
+                fonts.set_scale(scale);
+                for &ch in chars {
+                    if clear_all && fonts.cache.image_cache.len() >= MAX_CACHE {
+                        fonts.cache.image_cache.clear();
+                        fonts.cache.outline_command_cache.clear();
+                    }
+                    rasterised += usize::from(!draw(&mut fonts, ch));
+                }
+            }
+        }
+        (rasterised, start.elapsed())
+    }
+
+    #[test]
+    #[ignore = "benchmark"]
+    fn bench_glyph_cache_eviction() {
+        let (old, old_time) = bar_frames(true);
+        let (new, new_time) = bar_frames(false);
+        println!("clear-all: {old} rasterised in {old_time:?}; trimmed: {new} rasterised in {new_time:?}");
+        assert!(new < old);
     }
 
     #[test]
