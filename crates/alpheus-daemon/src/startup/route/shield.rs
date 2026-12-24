@@ -84,7 +84,7 @@ impl App {
 /// Starts one worker for a job, if the loop's mail channel exists; false when no worker could start.
 fn start_worker(
     mail: Option<smithay_client_toolkit::reexports::calloop::channel::Sender<Mail>>,
-    exec: std::sync::Arc<dyn alpheus_common::exec::Executor>,
+    exec: std::sync::Arc<dyn alpheus_common::exec::executor::Executor>,
     job: Job,
     generation: u64,
     argv: Vec<String>,
@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn a_worker_starts_only_when_the_loops_mail_channel_exists() {
         use alpheus_common::exec::fake::FakeExecutor;
-        let exec: std::sync::Arc<dyn alpheus_common::exec::Executor> = std::sync::Arc::new(FakeExecutor::new());
+        let exec: std::sync::Arc<dyn alpheus_common::exec::executor::Executor> = std::sync::Arc::new(FakeExecutor::new());
         assert!(!start_worker(None, exec.clone(), Job::List, 0, vec!["usbguard".into()]), "no channel, no worker");
         let (tx, _rx) = smithay_client_toolkit::reexports::calloop::channel::channel::<Mail>();
         assert!(start_worker(Some(tx), exec, Job::List, 0, vec!["usbguard".into()]));

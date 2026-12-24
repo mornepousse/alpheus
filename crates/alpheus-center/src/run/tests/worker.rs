@@ -1,9 +1,13 @@
 //! Tests of the worker (`run/worker/`): what each domain reads, what each action runs, how a burst
 //! is merged, and that the spawned thread answers every request. Fake backends, no real tool.
 
+use crate::backends::diagnostics::poke_answer::PokeAnswer;
+use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::backends::error::BackendError;
+use crate::backends::notifications::dnd_state::DndState;
+use crate::backends::power::action::PowerAction;
 use crate::backends::set::Backends;
-use crate::backends::{DndState, NodeRef, PokeAnswer, PowerAction, UnitAction};
+use crate::backends::sound::node_ref::NodeRef;
 use crate::diagnostics::query::scope::Scope;
 use crate::displays::plan::Plan;
 use crate::displays::wire::Snapshot;
@@ -31,8 +35,8 @@ fn backends(f: &Arc<FakeExecutor>) -> Backends {
 /// Backends whose Keep awake has the given `state` (a toggle that runs nothing here: the fake answers).
 fn with_keep_awake(f: &Arc<FakeExecutor>, state: &str) -> Backends {
     let mut b = backends(f);
-    let ka = crate::backends::KeepAwake { toggle: vec!["awaketoggle".into()], state: state.into() };
-    b.energy = Arc::new(crate::backends::PowerProfiles::new(
+    let ka = crate::backends::power::keep_awake::KeepAwake { toggle: vec!["awaketoggle".into()], state: state.into() };
+    b.energy = Arc::new(crate::backends::energy::power_profiles::PowerProfiles::new(
         f.clone(),
         Some(ka),
         std::env::temp_dir().join("alpheus-worker-no-proc"),
@@ -160,7 +164,8 @@ fn display_settings_are_never_coalesced() {
 
 #[test]
 fn the_failed_units_of_both_managers_and_the_diag_reads_go_through_the_backend() {
-    use crate::exec::{CaptureEnd, Captured};
+    use crate::exec::captured::Captured;
+    use crate::exec::captured::end::CaptureEnd;
     let f = Arc::new(FakeExecutor::new());
     let done = |s: &str| Captured { stdout: s.as_bytes().to_vec(), end: CaptureEnd::Exited(Some(0)) };
     f.capture_ok("systemctl list-units --failed --output=json --no-pager", done("[]"));
@@ -182,7 +187,9 @@ fn the_failed_units_of_both_managers_and_the_diag_reads_go_through_the_backend()
 /// other fails, and fails only when both do.
 #[test]
 fn the_unit_list_tags_each_unit_with_its_manager_and_survives_one_failing() {
-    use crate::exec::{CaptureEnd, Captured, ExecError};
+    use crate::exec::captured::Captured;
+    use crate::exec::captured::end::CaptureEnd;
+    use crate::exec::error::ExecError;
     let system_cmd = "systemctl list-units --type=service --all --output=json --no-pager";
     let user_cmd = "systemctl --user list-units --type=service --all --output=json --no-pager";
     let one = |name: &str| Captured {
@@ -292,7 +299,7 @@ fn the_thread_answers_every_request() {
     // No daemon listens in the test's runtime directory: the change says so.
     assert_eq!(
         rx.recv_timeout(t).unwrap(),
-        Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(crate::backends::displays::NOT_RUNNING.into())))
+        Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(crate::backends::daemon::NOT_RUNNING.into())))
     );
 }
 
@@ -393,7 +400,7 @@ fn the_network_tab_reads_shield_last() {
 #[test]
 fn the_night_light_is_read_and_set_through_the_daemon_path() {
     use alpheus_common::backends::night::testing::FakeNightLight;
-    use alpheus_common::launcher_ipc::NightSet;
+    use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
     use alpheus_common::wire::night::NightBody;
     use alpheus_common::wire::night::state::NightState;
     let f = Arc::new(FakeExecutor::new());

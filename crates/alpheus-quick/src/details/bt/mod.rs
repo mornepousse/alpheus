@@ -17,7 +17,7 @@ use alpheus_bar::launch::confirm::{self, Activation};
 use alpheus_bar::layout::grid::{Grid, Style, text_width, truncate};
 use alpheus_bar::layout::segments::glyphs::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use alpheus_base::text;
-use alpheus_common::backends::bluetooth::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
+use alpheus_common::backends::bluetooth::rules::{PowerPlan, connect_after_pairing, connect_already_done, paired_key, power_plan};
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::act_error::ActError;
 use alpheus_sources::bluetooth::act::agent_id::AgentId;

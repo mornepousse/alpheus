@@ -32,13 +32,17 @@ use crate::look::theme_file::{falls_back, write_settings};
 use crate::look::writable::{Where, writable};
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
+use alpheus_common::theme::mode::Mode;
 use alpheus_common::theme::mode_file::read_mode;
+use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::settings::{
-    BarStyle, ModeSetting, ModuleColors, OPACITY_DEFAULT, Overrides, ThemeSettings, ThemeSource, effective_mode, load_settings_over,
-    resolve,
-};
-use alpheus_common::theme::{Mode, Roles};
+use alpheus_common::theme::settings::mode_setting::{ModeSetting, effective_mode};
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::resolved::resolve;
+use alpheus_common::theme::settings::source::ThemeSource;
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::theme_settings::ThemeSettings;
+use alpheus_common::theme::settings::{OPACITY_DEFAULT, Overrides, load_settings_over};
 use std::path::PathBuf;
 use std::time::Instant;
 

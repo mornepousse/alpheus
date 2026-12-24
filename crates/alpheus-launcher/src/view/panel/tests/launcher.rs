@@ -18,7 +18,7 @@ use crate::view::tests::render::{
 use crate::view::{fit, pane_lines};
 use alpheus_bar::layout::grid::{Style, text_width};
 use alpheus_bar::widgets::boxed::{Boxed, ShapeKind};
-use alpheus_common::launcher_ipc::DmenuFlags;
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::clipboard::history::clip_row::ClipRow;

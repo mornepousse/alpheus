@@ -46,7 +46,7 @@ fn without_the_key_no_gamma_is_bound() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn night_light_round_trip() {
-    use alpheus_common::launcher_ipc::NightSet;
+    use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
     let sway = Sway::start("night-light-ask", 1);
     let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
     let d = start_daemon(&sway);

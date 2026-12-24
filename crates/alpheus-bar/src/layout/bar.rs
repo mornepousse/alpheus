@@ -10,7 +10,8 @@ use crate::layout::spacing::{
 };
 use crate::state::bar::Bar;
 use crate::state::modules::row::ModuleRow as _;
-use alpheus_common::theme::settings::{BarStyle, Shape};
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::shape::Shape;
 use alpheus_config::bar::module_id::ModuleId;
 
 /// Order of disappearance when space runs short: resources, media, title, the keyboard layout

@@ -1,7 +1,7 @@
 //! The pills' text colours over a block's cells, and the cells whose own colours win.
 
 use crate::grid::{Style, Tint};
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 /// The pills text colours over the cells [start, end) of one block: `ink` for normal text, `muted`
 /// for a muted cell (`Tint::FgDim`).

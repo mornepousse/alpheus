@@ -3,7 +3,7 @@ use super::super::msg::*;
 use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_sources::bluetooth::bt_state::BtState;

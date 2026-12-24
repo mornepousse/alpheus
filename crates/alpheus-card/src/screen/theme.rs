@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use alpheus_common::theme::Roles;
 use alpheus_common::theme::mode_file::{read_mode, runtime_from};
+use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::settings::resolve_dir;
+use alpheus_common::theme::settings::resolved::resolve_dir;
 use alpheus_paint::fonts::Fonts;
 
 use super::unavailable::Unavailable;

@@ -14,7 +14,8 @@
 //! See: docs/features/control-center.md.
 
 use crate::app::center::App;
-use crate::backends::{AudioNode, NodeRef};
+use crate::backends::sound::node::AudioNode;
+use crate::backends::sound::node_ref::NodeRef;
 use crate::run::worker::op::Op;
 use crate::state::intent::command::Command;
 use crate::state::intent::external::External;

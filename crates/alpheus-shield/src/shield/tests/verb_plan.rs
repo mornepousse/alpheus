@@ -8,8 +8,8 @@ use crate::shield::verbs::refusals::ERR_UNKNOWN;
 use crate::shield::verbs::verb_ctx::VerbCtx;
 use crate::shield::verbs::verb_plan::VerbPlan;
 use crate::shield::verbs::verb_plan::plan_verb;
-use alpheus_common::launcher_ipc::Reply;
-use alpheus_common::launcher_ipc::ShieldVerb;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
 use alpheus_vocab::vocab::ERR_BUSY;
 
 /// The plan that refuses with `t`.

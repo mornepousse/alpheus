@@ -4,7 +4,7 @@ use crate::tools::nav::counts::Counts;
 use crate::tools::nav::job::Job;
 use crate::tools::read::job_event::{JobEvent, run_job};
 use alpheus_base::log::write as log;
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;

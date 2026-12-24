@@ -23,7 +23,7 @@ use crate::screen::{Painter, View, fill_rows};
 use crate::secret::wipe_bytes;
 use crate::wire::{Decoder, Verdict};
 use alpheus_common::local_time::clock::{self, LocalTime};
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_surface::keys::{Key, Mods, translate};
 use alpheus_surface::retired::Retired;

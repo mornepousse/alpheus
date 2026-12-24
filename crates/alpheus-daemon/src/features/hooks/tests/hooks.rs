@@ -11,7 +11,7 @@ use crate::features::hooks::vars::{VALUE_MAX, VARS, clean_value, unset_for};
 use crate::features::hooks::verdict::Verdict;
 use crate::features::hooks::{BURST, Hooks, QUIET, REFILL};
 use alpheus_bar::state::msg::Msg;
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_config::{commands::hooks_config::HooksConfig, notify::osd_config::OsdConfig};
 use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_state::BtState;

@@ -10,7 +10,8 @@ use crate::state::tab::Tab;
 use crate::ui::testing::buffer_at;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::presets::PRESETS;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 use ratatui::style::Color;
 
 /// The role a colour came from, for the failure report.

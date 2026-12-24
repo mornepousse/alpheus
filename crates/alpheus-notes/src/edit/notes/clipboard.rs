@@ -5,7 +5,7 @@
 
 use super::Notes;
 use crate::edit::notes_outcome::NotesOutcome;
-use alpheus_common::exec::MAX_INPUT;
+use alpheus_common::exec::executor::MAX_INPUT;
 
 impl Notes {
     pub(super) fn copy(&mut self, cut: bool) -> NotesOutcome {

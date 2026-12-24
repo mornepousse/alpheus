@@ -3,7 +3,7 @@
 //! See: docs/cli.md (the verbs and the exit codes).
 //! `alpheus-launch`: see lib.rs.
 
-use alpheus_common::launcher_ipc::socket_path;
+use alpheus_common::launcher_ipc::socket::socket_path;
 use alpheus_common::paths::runtime_dir;
 
 fn main() {

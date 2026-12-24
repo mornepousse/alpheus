@@ -7,14 +7,15 @@
 
 use crate::input::actions::substitute;
 use alpheus_base::log::write as log;
-use alpheus_common::exec::{ExecError, Executor};
-use alpheus_common::scope::has_program;
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::scope::has_program;
 use std::path::PathBuf;
 
 /// A session command (Lock, Log out, the ⏻ menu's rows) starts through `spawn_scoped`: in its own
 /// scope like a built-in, its program looked up first (docs/decisions.md, "Everything a built-in
 /// spawns runs in its own scope").
-pub use alpheus_common::scope::{SYSTEMD_RUN, Spawner, spawn_scoped, spawner, wrap};
+pub use alpheus_common::exec::scope::{SYSTEMD_RUN, Spawner, spawn_scoped, spawner, wrap};
 
 pub struct RunContext<'a> {
     pub exec: &'a dyn Executor,

@@ -21,7 +21,13 @@
 //! docs/features/launcher.md (the scan thread), docs/features/shield.md (the worker).
 
 use crate::log::write as log;
-use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream, Watched};
+use alpheus_common::exec::captured::Captured;
+use alpheus_common::exec::captured::limits::CaptureLimits;
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::output::Output;
+use alpheus_common::exec::stream::Stream;
+use alpheus_common::exec::watched::Watched;
 
 pub const REFUSED: &str = "Executor::run refused: it blocks, and the daemon must never block its event loop";
 

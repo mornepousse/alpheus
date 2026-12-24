@@ -6,7 +6,7 @@ use super::plot::plot;
 use super::shapes::{paint_shapes, row_y};
 use crate::boxed::{Boxed, Edge};
 use crate::grid::{Grid, Tint};
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::border::frame::{Frame, draw_frame};
 use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;

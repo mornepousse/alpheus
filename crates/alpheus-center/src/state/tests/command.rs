@@ -1,7 +1,7 @@
 //! Tests of the palette's entries (`state/command.rs`).
 
-use crate::backends::PowerAction;
-use crate::backends::SessionCommands;
+use crate::backends::power::action::PowerAction;
+use crate::backends::power::session_commands::SessionCommands;
 use crate::state::intent::command::Command;
 use crate::state::intent::command::palette_entries;
 

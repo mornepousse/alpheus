@@ -100,7 +100,7 @@ mod tests {
     //! only with the module, and what it shows is what the bar's view says.
     use super::*;
     use alpheus_base::sys::clock::LocalTime;
-    use alpheus_common::backends::Volume;
+    use alpheus_common::backends::sound::volume::Volume;
     use alpheus_compositor::state::example::example;
     use alpheus_sources::sound::sound_state::SoundState;
 

@@ -1,7 +1,13 @@
 //! The command line into an `Invocation`: the modes and the options around them, checked together.
 
 use super::{EndArg, IGNORED, Invocation, choose, ignored, set_end, set_prompt, set_visible, timer_arg, utf8, verb_arg, verb_option};
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, DmenuFlags, DndVerb, OsdVerb, PopupVerb, QuickVerb, center_word_ok};
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
+use alpheus_common::launcher_ipc::verbs::center::{CenterAsk, center_word_ok};
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
 use std::ffi::OsString;
 
 /// No argument or --toggle → Toggle; --close; --dmenu [--prompt TEXT | --prompt=TEXT | -p TEXT]

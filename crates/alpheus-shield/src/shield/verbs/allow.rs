@@ -9,7 +9,7 @@ use crate::shield::verbs::refusals::ERR_NO_SUCH;
 use crate::shield::verbs::refusals::ERR_OFF;
 use crate::shield::verbs::refusals::ERR_UNKNOWN;
 use crate::shield::verbs::verb_ctx::VerbCtx;
-use alpheus_common::launcher_ipc::Reply;
+use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_vocab::vocab::ERR_BUSY;
 
 /// The picker's prompt.

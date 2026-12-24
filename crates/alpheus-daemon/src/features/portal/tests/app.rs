@@ -1,8 +1,9 @@
 use crate::features::portal::app::*;
 use alpheus_bar::state::msg::Msg;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::{ExecError, Output};
-use alpheus_common::launcher_ipc::Reply;
+use alpheus_common::exec::output::Output;
+use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_notify::portal::order::Order;
 use alpheus_sources::network::link::Link;

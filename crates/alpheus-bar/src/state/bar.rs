@@ -7,7 +7,8 @@ use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use crate::state::msg::Msg;
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_sources::bluetooth::bt_state::BtState;
@@ -79,7 +80,7 @@ fn update<T: PartialEq>(slot: &mut Feed<T>, v: Option<T>) -> bool {
 /// What the bar draws of the sound: the sink's volume, or the source's state ("…", "–"); None
 /// without the volume module (the OSD alone keeps pw-dump running): nothing drawn, nothing to
 /// compare.
-fn sound_drawing(f: &Feed<SoundState>, drawn: bool) -> Option<Feed<Option<alpheus_common::backends::Volume>>> {
+fn sound_drawing(f: &Feed<SoundState>, drawn: bool) -> Option<Feed<Option<alpheus_common::backends::sound::volume::Volume>>> {
     if !drawn {
         return None;
     }

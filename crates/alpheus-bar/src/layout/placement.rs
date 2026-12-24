@@ -15,7 +15,9 @@
 //!
 //! See: docs/features/themes.md ("Bar styles"), docs/measurements.md (the per-style figures).
 
-use alpheus_common::theme::settings::{BarStyle, Shape, Surface};
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::shape::Shape;
+use alpheus_common::theme::settings::style::surface::Surface;
 
 /// Logical px between a floating bar and the output's top, left and right edges.
 pub const FLOAT_MARGIN: u32 = 6;

@@ -12,10 +12,22 @@ mod common;
 #[path = "goldens/io.rs"]
 mod io;
 
-use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, NightSet, OsdVerb, PopupVerb, QuickVerb, Request, SettingsVerb, ShieldVerb,
-    TimerVerb, WallpaperVerb, encode_request, socket_path,
-};
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::encode::encode_request;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::socket::socket_path;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
+use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
+use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
+use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
+use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
+use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 use common::*;
 use std::collections::BTreeMap;
 use std::io::{Read, Write};

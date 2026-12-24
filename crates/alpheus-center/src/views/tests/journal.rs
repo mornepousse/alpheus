@@ -4,7 +4,7 @@
 use crate::app::center::App;
 use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
 use crate::app::center::testing::diag_app;
-use crate::backends::JournalRead;
+use crate::backends::diagnostics::journal_read::JournalRead;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::preset::Preset;
 use crate::diagnostics::query::scope::Scope;

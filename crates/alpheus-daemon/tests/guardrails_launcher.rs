@@ -3,7 +3,7 @@
 
 use alpheus_bar::launch::run::RunContext;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::scope::Spawner;
+use alpheus_common::exec::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher::run::done::Done;
 use alpheus_launcher::run::launch::Launch;
@@ -405,7 +405,7 @@ fn every_file_of_the_launcher_crates_logs_fixed_words() {
 /// (Apart from `every_launcher_activation_stays_on_the_allowlist`, which sits in a file at its ceiling.)
 #[test]
 fn a_file_row_stays_on_its_allowlist() {
-    use alpheus_common::scope::SYSTEMD_RUN;
+    use alpheus_common::exec::scope::SYSTEMD_RUN;
     use alpheus_launcher::state::file_action::FileAction;
     use alpheus_launcher_kit::files::{file_kind::FileKind, recent_file::RecentFile};
     use std::os::unix::fs::PermissionsExt;
@@ -473,7 +473,7 @@ fn a_file_row_stays_on_its_allowlist() {
 /// or bare). Nothing is spawned by `perform` itself: the box closes first.
 #[test]
 fn open_folder_stays_on_its_allowlist() {
-    use alpheus_common::scope::SYSTEMD_RUN;
+    use alpheus_common::exec::scope::SYSTEMD_RUN;
     use alpheus_daemon::features::launcher::show::begin;
     use alpheus_launcher::state::file_action::FileAction;
     use alpheus_launcher_kit::files::{file_kind::FileKind, recent_file::RecentFile};

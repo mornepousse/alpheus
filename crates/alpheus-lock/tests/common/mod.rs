@@ -8,7 +8,7 @@
 mod sway;
 pub use sway::*;
 
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};

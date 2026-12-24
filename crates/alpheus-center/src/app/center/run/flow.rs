@@ -5,7 +5,7 @@ use crate::app::center::run::front::Front;
 use crate::app::center::run::terminal::TerminalFront;
 use crate::app::center::run::{CLOSE_WAIT, close, should_exit};
 use crate::app::center::run::{control, managed};
-use crate::backends::Displays;
+use crate::backends::displays::Displays;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::intent::external::External;

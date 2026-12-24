@@ -3,7 +3,7 @@
 
 use crate::notify::{center::Center, close_reason::CloseReason, notice_tabs::click_action};
 use alpheus_bar::input::actions::Action;
-use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
 use alpheus_vocab::vocab::BATTERY_TAG;
 use std::time::Instant;

@@ -17,7 +17,7 @@ use crate::features::notify::focused_output;
 use crate::wayland::{App, pick_buffer};
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_notify::notify::{bubble_holds, bubble_start_scale};
 use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;

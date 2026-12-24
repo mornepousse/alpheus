@@ -1,7 +1,7 @@
 //! `Asked`, what a confirmation asks about.
 
 use crate::app::center::tabs::settings;
-use crate::backends::PowerAction;
+use crate::backends::power::action::PowerAction;
 
 /// What a confirmation box asks about: a session action, or one of the power menu's own rows.
 #[derive(Debug, Clone, PartialEq, Eq)]

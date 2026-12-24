@@ -1,6 +1,6 @@
 //! `Fill`, what is painted for one cell's background.
 
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 /// What `fill_cells` paints for one cell's background.
 #[derive(Debug, Clone, Copy)]

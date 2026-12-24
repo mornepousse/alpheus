@@ -26,7 +26,7 @@ use crate::wire::names::BLUEZ;
 use crate::wire::props::Props;
 use crate::wire::signal::under;
 use alpheus_base::log::write as log;
-use alpheus_common::backends::bluetooth::adapter_blocked;
+use alpheus_common::backends::bluetooth::rules::adapter_blocked;
 use alpheus_sources::bluetooth::bt_adapter::BtAdapter;
 use alpheus_sources::bluetooth::bt_entry::BtEntry;
 use alpheus_sources::bluetooth::bt_kind::BtKind;

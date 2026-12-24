@@ -23,8 +23,8 @@ pub enum Plan {
 /// The plan of `verb`. Without screencopy every capture is refused; only the debug selector, which
 /// captures nothing, and `stop`, which ends what runs, still go on. A verb whose tool `tools` does
 /// not name is refused.
-pub fn plan(verb: alpheus_common::launcher_ipc::CaptureVerb, has_screencopy: bool, tools: Tools) -> Plan {
-    use alpheus_common::launcher_ipc::CaptureVerb as V;
+pub fn plan(verb: alpheus_common::launcher_ipc::verbs::capture::CaptureVerb, has_screencopy: bool, tools: Tools) -> Plan {
+    use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb as V;
     match verb {
         V::Select => return Plan::Select,
         V::Stop => return Plan::Stop,

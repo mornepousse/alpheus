@@ -21,9 +21,16 @@ use alpheus_common::displays::active::Active;
 use alpheus_common::displays::step::Step;
 use alpheus_common::displays::wire;
 use alpheus_common::displays::wire::trial_state::TrialState;
-use alpheus_common::launcher_ipc::{
-    CaptureVerb, DmenuFlags, DndVerb, QuickVerb, Reply, Request, TimerVerb, WallpaperVerb, encode_request, socket_path,
-};
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::encode::encode_request;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::socket::socket_path;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
+use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
+use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 use alpheus_common::theme::presets::preset;
 use common::bluez::FakeBluez;
 use common::displays::{displays, output, outputs_snapshot, snapshot_until};

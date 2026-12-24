@@ -31,7 +31,7 @@ use alpheus_card::screen::shell::{self, EXIT_FAILED, Shell};
 use alpheus_card::screen::turn::{Turn, ask_turn};
 use alpheus_card::secret::wipe_bytes;
 use alpheus_common::backends::network::valid_uuid;
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use alpheus_common::theme::mode_file::runtime_from;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::calloop::channel;

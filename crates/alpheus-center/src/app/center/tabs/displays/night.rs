@@ -15,7 +15,7 @@ use crate::app::center::App;
 use crate::backends::result::BResult;
 use crate::run::worker::op::Op;
 use crate::state::loadable::Loadable;
-use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::night::state::NightState;
 use std::time::Instant;

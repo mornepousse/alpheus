@@ -17,7 +17,7 @@ use alpheus_bar::{
         row::{self, Row},
     },
 };
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_config::modules::resources::{ResourcesConfig, resource_item::ResourceItem};
 use alpheus_sources::resources::readings::Resources;
 use alpheus_surface::keys::Key;

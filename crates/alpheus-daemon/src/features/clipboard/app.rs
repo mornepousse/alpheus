@@ -5,7 +5,8 @@ use crate::features::clipboard::control::{self, Offer, Reading, is_current, read
 use crate::features::clipboard::device::{ClipMove, DataDevice, clipboard_move, read_deadline};
 use crate::wayland::{App, Binder};
 use alpheus_base::log::write as log;
-use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
 use alpheus_launcher::state::ClipEdit;
 use alpheus_launcher_kit::clipboard::history::History;
 use alpheus_launcher_kit::clipboard::offer::password_quiet::PasswordQuiet;

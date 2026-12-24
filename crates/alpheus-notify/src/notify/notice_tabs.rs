@@ -2,7 +2,7 @@
 
 use crate::notify::{activation::activation, center::Center};
 use alpheus_bar::input::actions::{Action, substitute};
-use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_vocab::vocab::{BATTERY_TAG, FAILED_TAG};
 
 /// Each tag and the tab its notice opens.

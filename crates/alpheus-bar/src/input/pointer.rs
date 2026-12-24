@@ -10,7 +10,9 @@
 
 use crate::layout::grid::Group;
 use crate::layout::placement::{band_inset, band_top};
-use alpheus_common::theme::settings::{BarStyle, Decoration, Shape};
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::decoration::Decoration;
+use alpheus_common::theme::settings::style::shape::Shape;
 
 /// `x` moved from the surface's to the band's origin under `style`.
 pub fn band_x(style: BarStyle, x: f64) -> f64 {

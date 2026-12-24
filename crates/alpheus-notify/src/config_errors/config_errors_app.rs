@@ -44,7 +44,7 @@ impl ConfigErrorsApp {
     /// click); a start forgets it.
     pub fn clicked(
         &mut self,
-        exec: &dyn alpheus_common::exec::Executor,
+        exec: &dyn alpheus_common::exec::executor::Executor,
         module: ModuleId,
         button: Button,
         argv: &[String],

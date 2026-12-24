@@ -73,9 +73,16 @@ use alpheus_common::displays::wire::status::Status;
 use alpheus_common::displays::wire::trial_end::TrialEnd;
 use alpheus_common::displays::wire::trial_state::TrialState;
 use alpheus_common::displays::wire::{self, Snapshot};
-use alpheus_common::launcher_ipc::{CaptureVerb, DmenuFlags, OsdVerb, Reply, Request, SettingsVerb, encode_request, socket_path};
-use alpheus_common::theme::Rgb;
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::encode::encode_request;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::socket::socket_path;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
 use alpheus_common::theme::presets::preset;
+use alpheus_common::theme::rgb::Rgb;
 use alpheus_launch::{EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE, run};
 use alpheus_quick::panel::quick::{BAR, BAR_START};
 use common::bluez::{FakeBluez, device_path};
@@ -587,7 +594,7 @@ fn launcher_pair(sway: &Sway, a: &Request, b: &Request) -> (Reply, Reply) {
         s.set_read_timeout(Some(DELAY)).unwrap();
         let mut bytes = Vec::new();
         s.read_to_end(&mut bytes).unwrap();
-        alpheus_common::launcher_ipc::decode_reply(&bytes).unwrap()
+        alpheus_common::launcher_ipc::decode::decode_reply(&bytes).unwrap()
     };
     let (ra, rb) = (read(&mut first), read(&mut second));
     (ra, rb)

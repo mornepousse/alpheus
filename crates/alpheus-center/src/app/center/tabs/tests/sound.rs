@@ -2,7 +2,7 @@
 
 use crate::app::center::App;
 use crate::app::center::testing::ready_app;
-use crate::backends::NodeRef;
+use crate::backends::sound::node_ref::NodeRef;
 use crate::config::center::keys::KeysConfig;
 use crate::input::keymap::Keymap;
 use crate::run::worker::domain::Domain;

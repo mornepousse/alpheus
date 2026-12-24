@@ -11,7 +11,11 @@ mod common;
 #[path = "goldens/io.rs"]
 mod io;
 
-use alpheus_common::launcher_ipc::{CaptureVerb, OsdVerb, PopupVerb, Reply, Request};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
 use common::*;
 use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt;

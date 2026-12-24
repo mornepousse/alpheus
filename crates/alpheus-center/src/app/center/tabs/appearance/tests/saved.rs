@@ -8,7 +8,7 @@ use crate::app::center::tabs::appearance::tests::appearance::{open, to_row};
 use crate::app::center::tabs::settings::testing::{body, pump, set};
 use crate::backends::daemon::NOT_RUNNING;
 use crate::backends::set::Backends;
-use crate::backends::settings::FakeSettings;
+use crate::backends::settings::testing::FakeSettings;
 use crate::state::intent::action::Action;
 use crate::state::overlay::Overlay;
 use crate::ui::testing::draw;

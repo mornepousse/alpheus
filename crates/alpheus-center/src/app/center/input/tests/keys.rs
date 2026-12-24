@@ -3,7 +3,8 @@
 
 use crate::app::center::testing::*;
 use crate::app::center::{App, PanelField};
-use crate::backends::{NodeRef, PowerAction};
+use crate::backends::power::action::PowerAction;
+use crate::backends::sound::node_ref::NodeRef;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::state::item::Item;

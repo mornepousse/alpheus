@@ -13,8 +13,9 @@ pub(super) mod mini;
 
 use crate::look::theme::color;
 use crate::ui::draw::put;
-use alpheus_common::theme::settings::ModuleColors;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};

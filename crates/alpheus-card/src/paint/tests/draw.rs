@@ -1,8 +1,9 @@
 //! Tests of the card's pixels.
 
 use alpheus_common::config::font::FontConfig;
-use alpheus_common::theme::settings::resolve_dir;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::resolved::resolve_dir;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::pixels::pixel;
 

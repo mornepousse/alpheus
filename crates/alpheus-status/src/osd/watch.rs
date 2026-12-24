@@ -2,7 +2,7 @@
 
 use crate::osd::heard::Heard;
 use crate::osd::pill::Pill;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_sources::sound::device_name::DeviceName;
 use alpheus_sources::sound::sound_state::SoundState;
 use std::time::Duration;

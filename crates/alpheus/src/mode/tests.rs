@@ -2,7 +2,9 @@ use super::*;
 use alpheus_center::diagnostics::query::preset::Preset;
 use alpheus_center::state::tab::Tab;
 use alpheus_common::config::terminals::Terminals;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, Reply};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 
 fn args(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()
@@ -84,7 +86,9 @@ fn ask_of_maps_tab_preset_and_tool() {
 
 #[test]
 fn every_ask_survives_the_wire() {
-    use alpheus_common::launcher_ipc::{Request, RequestDecoder, encode_request};
+    use alpheus_common::launcher_ipc::decode::RequestDecoder;
+    use alpheus_common::launcher_ipc::encode::encode_request;
+    use alpheus_common::launcher_ipc::request::Request;
     for a in [&[][..], &["--tab", "home"], &["--tool", "mixer"], &["--tool", "bluetooth"], &["--tab", "diag", "--preset", "usb"]] {
         let ask = ask_of(&cli(a).options, tab_given(&args(a)));
         let bytes = encode_request(&Request::Center(ask.clone()));

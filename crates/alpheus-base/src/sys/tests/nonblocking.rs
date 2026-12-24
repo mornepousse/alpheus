@@ -1,9 +1,12 @@
 //! Tests of the executor that refuses the blocking call.
 
 use crate::sys::nonblocking::*;
-use alpheus_common::exec::CaptureEnd;
+use alpheus_common::exec::captured::Captured;
+use alpheus_common::exec::captured::end::CaptureEnd;
+use alpheus_common::exec::captured::limits::CaptureLimits;
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor};
 use std::time::Duration;
 
 #[test]

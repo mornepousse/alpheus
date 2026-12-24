@@ -11,7 +11,9 @@
 
 use alpheus::mode::{Cli, Mode, Outcome, alone_argv, ask_of, choose, outcome, parse_cli, tab_given};
 use alpheus_common::config::terminals::launcher_terminals;
-use alpheus_common::launcher_ipc::{Request, exchange, socket_path};
+use alpheus_common::launcher_ipc::client::exchange;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::socket::socket_path;
 use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::process::terminal::has_terminal;
 use std::os::unix::process::CommandExt;

@@ -6,8 +6,10 @@ use crate::features::displays::app::{
     verb, verb_guarded,
 };
 use crate::shell::socket::Pending;
-use alpheus_common::displays::wire::{Snapshot, Status};
-use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_common::displays::wire::Snapshot;
+use alpheus_common::displays::wire::status::Status;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::temp_path::TempPath;
 use alpheus_displays::control::action::Action;
 use alpheus_displays::control::controller::Controller;
@@ -153,7 +155,7 @@ use alpheus_common::displays::step::Step;
 use alpheus_common::displays::wire::trial_end::TrialEnd;
 use alpheus_common::displays::wire::trial_state::TrialState;
 use alpheus_common::displays::wire::{decode_snapshot, encode_desired};
-use alpheus_common::launcher_ipc::decode_reply;
+use alpheus_common::launcher_ipc::decode::decode_reply;
 use alpheus_displays::control::controller::WATCHDOG;
 use alpheus_displays::model::head_mode::HeadMode;
 use std::time::Duration;
@@ -303,7 +305,7 @@ fn an_unanswered_try_is_answered_by_the_watchdog_before_the_client_gives_up() {
     let mut sent = Sent::default();
     assert_eq!(verb(&mut c, &Request::OutputsTry(scale_two("DP-1", 0)), now, &mut sent.ok(), &mut Vec::new()), None);
     let at = c.next_deadline().expect("the watchdog");
-    assert!(at <= now + WATCHDOG && WATCHDOG < alpheus_common::launcher_ipc::OUTPUTS_TRY_TIMEOUT);
+    assert!(at <= now + WATCHDOG && WATCHDOG < alpheus_common::launcher_ipc::limits::OUTPUTS_TRY_TIMEOUT);
     let late = c.tick(&Vec::new, at);
     assert_eq!(execute(&mut c, late, at, &mut sent.ok(), &mut Vec::new()), Some(Ok(())), "possibly applied: done");
 }

@@ -30,7 +30,7 @@ use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
-use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_compositor::state::workspace::Workspace;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_vocab::vocab::ModulePopup;

@@ -1,6 +1,6 @@
 //! `Effects`, what an end does besides its log line, and the sound it starts.
 
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 
 /// What an end does besides writing the log line: whether to notify and whether to play the sound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

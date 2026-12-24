@@ -1,7 +1,8 @@
 //! The test fixtures of the control center's app: canned backends, a ready app, display profiles.
 
 use super::*;
-use crate::backends::{AudioNode, Displays};
+use crate::backends::displays::Displays;
+use crate::backends::sound::node::AudioNode;
 use crate::displays::step::Step;
 use crate::displays::wire::Snapshot;
 use crate::displays::wire::status::Status;
@@ -61,7 +62,8 @@ pub fn ready(outputs: Vec<Output>) -> Snapshot {
     Snapshot { status: Status::Ready, outputs, trial: TrialState::None }
 }
 
-use crate::backends::{BtDevice, Connection};
+use crate::backends::bluetooth::device::BtDevice;
+use crate::backends::network::connection::Connection;
 
 pub fn app() -> App {
     let session = SessionCommands { keep_awake: Some(home::test_keep_awake()), ..SessionCommands::default() };
@@ -133,7 +135,7 @@ pub fn diag_app(problems: bool) -> App {
     use crate::app::center::tabs::diagnostics::compositor_health::CompositorHealth;
     use crate::app::center::tabs::diagnostics::health_read::HealthRead;
     use crate::app::center::tabs::diagnostics::wayland_health::WaylandHealth;
-    use crate::backends::PokeAnswer;
+    use crate::backends::diagnostics::poke_answer::PokeAnswer;
     use crate::diagnostics::crashes::Crash;
     use crate::diagnostics::query::scope::Scope;
     use crate::diagnostics::show::Restarts;

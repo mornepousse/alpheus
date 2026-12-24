@@ -15,7 +15,8 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::backends::{PowerAction, SessionCommands};
+use crate::backends::power::action::PowerAction;
+use crate::backends::power::session_commands::SessionCommands;
 use crate::state::intent::command::Command;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;

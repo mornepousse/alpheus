@@ -2,7 +2,7 @@
 //! took the painting, and never changes with a move: a different hash is a different pixel.
 
 use alpheus_common::config::font::FontConfig;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_lock::field::{Show, Tone};
 use alpheus_lock::screen::{Painter, View};
 

@@ -22,7 +22,7 @@ use crate::view::sheet::trail::Trail;
 use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate, truncate_middle};
 use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list::{EIGHTHS, tail, wrap};
-use alpheus_common::launcher_ipc::wipe;
+use alpheus_common::launcher_ipc::scrub::wipe;
 pub use files::{preview_area, preview_cells};
 pub(super) use launcher::{drawn as launcher_drawn, hit as launcher_hit, render as launcher_render};
 use std::borrow::Cow;

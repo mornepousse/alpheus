@@ -5,8 +5,10 @@ use super::super::*;
 use super::bar_shapes::{COLUMNS, Painted, background, fonts, opaque, two_blocks};
 use crate::layout::grid::Grid;
 use crate::layout::placement::Placement;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 /// `style`'s empty bar painted at `scale` on the surface its placement gives it.

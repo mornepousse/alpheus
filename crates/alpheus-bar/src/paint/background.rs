@@ -17,8 +17,9 @@
 //! the 48 switches).
 
 use crate::layout::grid::{Group, Style};
-use alpheus_common::theme::Roles;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 pub use alpheus_paint::pixels::cell_edge;
 use alpheus_paint::pixels::{fill_rect, premultiplied};
 

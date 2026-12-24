@@ -1,5 +1,5 @@
 use super::*;
-use alpheus_common::launcher_ipc::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
 use std::os::unix::ffi::OsStringExt;
 
 fn args(a: &[&str]) -> Vec<OsString> {

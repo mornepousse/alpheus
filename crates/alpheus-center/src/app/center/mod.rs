@@ -32,8 +32,16 @@ mod sliders;
 pub mod tabs;
 
 #[cfg(test)]
-use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
-use crate::backends::{DndState, NodeRef, SessionCommands, UnitAction, brightness};
+use crate::backends::bluetooth::status::BtStatus;
+use crate::backends::brightness;
+use crate::backends::diagnostics::unit_action::UnitAction;
+use crate::backends::energy::profiles::Profiles;
+use crate::backends::network::status::NetStatus;
+use crate::backends::notifications::dnd_state::DndState;
+use crate::backends::power::session_commands::SessionCommands;
+use crate::backends::sound::node_ref::NodeRef;
+use crate::backends::sound::status::AudioStatus;
+use crate::backends::sound::volume::Volume;
 use crate::config::center::Config;
 #[cfg(test)]
 use crate::displays::output::Output;

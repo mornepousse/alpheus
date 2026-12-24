@@ -7,7 +7,7 @@ use crate::app::center::tabs::diagnostics::view::View;
 use crate::app::center::tabs::journal::load::Load;
 use crate::app::center::tabs::journal::scroll::Scroll;
 use crate::app::center::tabs::journal::{JournalView, MAX_ENTRIES};
-use crate::backends::JournalRead;
+use crate::backends::diagnostics::journal_read::JournalRead;
 use crate::backends::error::BackendError;
 use crate::config::center::Config;
 use crate::diagnostics::journal::Entry;

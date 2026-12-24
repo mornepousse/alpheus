@@ -5,7 +5,7 @@ use crate::tools::catalog::builtin::builtin_action::BuiltinAction;
 use crate::tools::catalog::builtin::table::BUILTINS;
 use crate::tools::catalog::entry::Entry;
 use crate::tools::catalog::entry_kind::EntryKind;
-use alpheus_common::launcher_ipc::Reply;
+use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_vocab::vocab::NightRow;
 

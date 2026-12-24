@@ -4,7 +4,7 @@
 
 use super::*;
 use alpheus_captures::select::sel_state::SelState;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::fonts::Fonts;
 use smithay_client_toolkit::seat::pointer::PointerEventKind;
 

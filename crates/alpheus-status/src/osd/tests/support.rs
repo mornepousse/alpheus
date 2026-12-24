@@ -5,7 +5,7 @@ use crate::osd::passive::Passive;
 use crate::osd::passive::track_watch::TrackWatch;
 use crate::osd::watch::Watch;
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_state::BtState;

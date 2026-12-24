@@ -3,7 +3,7 @@
 //! executor stands in for the real one, so no program is ever started.
 
 use super::*;
-use alpheus_common::exec::ExecError;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_timer::focus::phase::Phase;
 use alpheus_timer::focus::run::Run;

@@ -20,7 +20,7 @@
 //! See: docs/features/control-center.md.
 
 use crate::app::center::App;
-use crate::backends::BtDevice;
+use crate::backends::bluetooth::device::BtDevice;
 use crate::run::worker::op::Op;
 use crate::state::intent::command::Command;
 use crate::state::intent::external::External;

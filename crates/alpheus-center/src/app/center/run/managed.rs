@@ -14,14 +14,14 @@
 use crate::app::center::App;
 use crate::app::center::run::flow::Flow;
 use crate::app::center::run::front::Front;
-use crate::backends::Displays;
+use crate::backends::displays::Displays;
 use crate::diagnostics::query::preset::Preset;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::intent::external::External;
 use crate::state::tab::Tab;
 use alpheus_common::center_control::show::Show;
-use alpheus_common::launcher_ipc::CenterThen;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use std::io;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{Receiver, Sender};

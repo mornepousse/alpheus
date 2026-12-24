@@ -1,6 +1,7 @@
 //! Tests of `Shape` (`shape.rs`): the shape each bar style gives the controls.
 
-use alpheus_common::theme::settings::{BarStyle, Family};
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::family::Family;
 
 use super::super::shape::Shape;
 

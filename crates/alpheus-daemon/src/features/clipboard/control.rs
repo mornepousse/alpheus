@@ -6,7 +6,7 @@
 
 use crate::wayland::{App, Binder};
 use alpheus_base::sys::calls::set_nonblocking;
-use alpheus_common::launcher_ipc::wipe;
+use alpheus_common::launcher_ipc::scrub::wipe;
 use alpheus_launcher_kit::clipboard::offer::ReadBuffer;
 use alpheus_launcher_kit::clipboard::offer::mime::{MARKER, SENSITIVE, TEXT_TYPES, own_offer_types};
 use alpheus_launcher_kit::clipboard::offer::step::{Step, step};

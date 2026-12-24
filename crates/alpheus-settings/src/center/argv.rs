@@ -1,6 +1,7 @@
 //! The command line of the managed window's terminal.
 
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 
 /// The command the terminal runs: `alpheus --managed TOKEN`, then the tab and the preset or tool.
 pub fn managed_argv(ask: &CenterAsk, token: &str) -> Vec<String> {

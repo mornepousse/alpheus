@@ -72,7 +72,7 @@ fn tooltips_false_turns_every_tooltip_off() {
 
 #[test]
 fn the_daemon_and_the_center_share_the_defaults() {
-    let (q, s) = (QuickConfig::default(), alpheus_common::backends::SessionCommands::default());
+    let (q, s) = (QuickConfig::default(), alpheus_common::backends::power::session_commands::SessionCommands::default());
     assert_eq!(q.rfkill_dir, s.rfkill_dir);
     assert_eq!(q.kbd_backlight_dir, s.kbd_backlight_dir);
     assert_eq!((q.airplane, q.kbd_backlight), (s.airplane, s.kbd_backlight));

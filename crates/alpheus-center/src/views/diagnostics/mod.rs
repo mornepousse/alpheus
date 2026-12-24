@@ -24,7 +24,7 @@ use crate::app::center::App;
 use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
 use crate::app::center::tabs::diagnostics::view::View;
 use crate::app::center::tabs::diagnostics::{middle_cut, unit_question_cut};
-use crate::backends::UnitAction;
+use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::diagnostics::query::scope::Scope;
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;

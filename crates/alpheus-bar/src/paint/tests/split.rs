@@ -6,8 +6,9 @@ use super::bar_shapes::{Painted, background, fonts, group, opaque, split_grid, t
 use crate::layout::grid::{Group, GroupKind, Hue};
 use crate::layout::placement::{FLOAT_MARGIN, FLOAT_SHADOW, Placement};
 use crate::paint::bar_geometry::{BarGeometry, opaque_rects};
-use alpheus_common::theme::Roles;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 const CLEAR: [u8; 4] = [0, 0, 0, 0];

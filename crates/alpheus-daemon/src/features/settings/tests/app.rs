@@ -1,6 +1,7 @@
 use crate::features::settings::SettingsApp;
 use crate::features::settings::app::{answer, body_of};
-use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
 use alpheus_common::settings::keys::Key;
 use alpheus_common::settings::keys::key;
 use alpheus_common::settings::keys::page::Page;
@@ -231,7 +232,7 @@ fn the_toml_of_appearance_is_in_theme_tomls_words() {
     let Reply::Settings(text) = answer(&mut s, &mut c, &SettingsVerb::Toml(Page::Appearance)).0 else { panic!("a text") };
     assert_eq!(text, "opacity = 0.6\nmode = \"light\"\n", "no [theme] header: it pastes into theme.toml");
     let (settings, warnings) = alpheus_common::theme::settings::parse_settings(&text);
-    assert_eq!((settings.mode, warnings.len()), (alpheus_common::theme::settings::ModeSetting::Light, 0));
+    assert_eq!((settings.mode, warnings.len()), (alpheus_common::theme::settings::mode_setting::ModeSetting::Light, 0));
 }
 
 /// A `launcher.toml` in this test's own config folder.

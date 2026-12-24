@@ -4,7 +4,7 @@ use crate::features::hooks::bt_change::BtChange;
 use crate::features::hooks::capture_kind::CaptureKind;
 use crate::features::hooks::hook_id::HookId;
 use crate::features::hooks::vars::{address_like, clean_value};
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::power::profile::Profile;
 use alpheus_vocab::vocab::{Battery, Charge};

@@ -13,7 +13,7 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::bar::Bar;
 use alpheus_bar::state::msg::Msg;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::bar::module_id::ModuleId;

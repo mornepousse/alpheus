@@ -8,7 +8,7 @@ use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
-use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::night::state::NightState;
 use std::time::Instant;

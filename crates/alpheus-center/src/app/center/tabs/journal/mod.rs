@@ -25,7 +25,7 @@ use crate::app::center::tabs::journal::held::Held;
 use crate::app::center::tabs::journal::load::Load;
 use crate::app::center::tabs::journal::picker::Picker;
 use crate::app::center::tabs::journal::scroll::Scroll;
-use crate::backends::JournalRead;
+use crate::backends::diagnostics::journal_read::JournalRead;
 use crate::backends::result::BResult;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::JournalQuery;

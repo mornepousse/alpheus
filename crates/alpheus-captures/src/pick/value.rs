@@ -3,7 +3,7 @@
 //! Never: log, or panic.
 //! See: docs/features/captures.md
 
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 /// The value's text when `[captures] pick_format` is left alone: `#RRGGBB`.
 pub const DEFAULT_FORMAT: &str = "{hex}";

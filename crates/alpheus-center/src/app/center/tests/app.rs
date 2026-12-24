@@ -5,8 +5,15 @@
 use crate::app::center::tabs::home;
 use crate::app::center::testing::*;
 use crate::app::center::{App, STEP, TOAST_TTL};
+use crate::backends::brightness;
 use crate::backends::error::BackendError;
-use crate::backends::{AudioStatus, DndState, NetStatus, NodeRef, PowerAction, SessionCommands, Volume, brightness};
+use crate::backends::network::status::NetStatus;
+use crate::backends::notifications::dnd_state::DndState;
+use crate::backends::power::action::PowerAction;
+use crate::backends::power::session_commands::SessionCommands;
+use crate::backends::sound::node_ref::NodeRef;
+use crate::backends::sound::status::AudioStatus;
+use crate::backends::sound::volume::Volume;
 use crate::config::center::Config;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
@@ -657,7 +664,7 @@ fn the_warning_survives_actions() {
 
 #[test]
 fn an_empty_session_command_hides_its_power_action() {
-    use crate::backends::SessionCommands;
+    use crate::backends::power::session_commands::SessionCommands;
     // The neutral defaults: no log out.
     let mut a = app();
     a.go_tab(Tab::Power, Instant::now());

@@ -35,8 +35,8 @@ use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::bar::Bar;
 use alpheus_bar::state::feed::Feed;
 use alpheus_bar::widgets::boxed::Boxed;
-use alpheus_common::backends::Volume;
-use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_common::backends::sound::volume::Volume;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::panels::toggle_config::ToggleConfig;
 use alpheus_config::{bar::module_id::ModuleId, panels::quick_config::QuickConfig};
@@ -1340,7 +1340,7 @@ fn the_mixer_row_runs_its_command_then_closes() {
 }
 
 pub(super) fn mixer_ask() -> CenterAsk {
-    use alpheus_common::launcher_ipc::CenterThen;
+    use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
     CenterAsk { tab: Some("sound".into()), then: Some(CenterThen::Tool("mixer".into())) }
 }
 

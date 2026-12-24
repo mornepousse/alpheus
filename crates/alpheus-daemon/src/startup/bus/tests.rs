@@ -47,7 +47,7 @@ fn bus_order_is_the_documented_order() {
         menu_changed: true,
         close_menu: true,
         bus_closed: true,
-        appearance: Some(alpheus_common::theme::Mode::Dark),
+        appearance: Some(alpheus_common::theme::mode::Mode::Dark),
         media: Some(None),
         notifications: Some(alpheus_vocab::vocab::NotifyView { unread: 0, dnd: false, serving: true }),
         bubbles: true,

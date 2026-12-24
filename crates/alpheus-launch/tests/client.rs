@@ -2,10 +2,18 @@
 //! socket that decodes and records the request, then answers a scripted
 //! reply. Never the session's real socket.
 
-use alpheus_common::launcher_ipc::{
-    DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, QuickVerb, Reply, Request, RequestDecoder, ShieldVerb, TimerVerb,
-    encode_reply, socket_path,
-};
+use alpheus_common::launcher_ipc::decode::RequestDecoder;
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::encode::encode_reply;
+use alpheus_common::launcher_ipc::limits::{MAX_DMENU_BYTES, MAX_LINES};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::socket::socket_path;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
+use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
+use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
 use alpheus_launch::{CLIENT_REPLY_TIMEOUT, EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE, run};
 use std::ffi::OsString;
 use std::io::{ErrorKind, Read, Write};

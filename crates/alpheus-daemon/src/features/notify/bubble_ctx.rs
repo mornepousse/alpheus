@@ -10,7 +10,7 @@ use crate::features::notify::BubbleSurface;
 use crate::features::notify::bubbles::{self, BubbleBox};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::cells::box_size;

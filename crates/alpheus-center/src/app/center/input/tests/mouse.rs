@@ -3,7 +3,8 @@
 
 use crate::app::center::testing::*;
 use crate::app::center::{App, PanelField};
-use crate::backends::{NodeRef, PowerAction};
+use crate::backends::power::action::PowerAction;
+use crate::backends::sound::node_ref::NodeRef;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::state::item::slider_id::SliderId;
@@ -198,7 +199,7 @@ fn palette_with_the_mouse() {
 
 use crate::app::center::tabs::appearance::focus::Focus;
 use crate::app::center::tabs::appearance::tests::appearance::open;
-use alpheus_common::theme::settings::ModeSetting;
+use alpheus_common::theme::settings::mode_setting::ModeSetting;
 
 #[test]
 fn a_click_on_a_theme_selects_it_and_writes_nothing_a_second_click_applies() {
@@ -224,7 +225,7 @@ fn a_click_on_a_mode_applies_it() {
 
 #[test]
 fn a_click_on_a_module_colours_value_applies_it() {
-    use alpheus_common::theme::settings::ModuleColors;
+    use alpheus_common::theme::settings::module_colors::ModuleColors;
     let (mut a, dir) = open("mouse-colors", &[("theme.toml", "theme = \"nord\"\n")]);
     let (x, y) = center(&a, Target::AppearanceColors(ModuleColors::Full));
     click(&mut a, x, y);
@@ -235,7 +236,7 @@ fn a_click_on_a_module_colours_value_applies_it() {
 
 #[test]
 fn a_click_on_a_style_applies_it() {
-    use alpheus_common::theme::settings::BarStyle;
+    use alpheus_common::theme::settings::style::BarStyle;
     let (mut a, dir) = open("mouse-style", &[("theme.toml", "theme = \"nord\"\n")]);
     let (x, y) = center(&a, Target::AppearanceStyle(BarStyle::Powerline));
     click(&mut a, x, y);
@@ -246,7 +247,7 @@ fn a_click_on_a_style_applies_it() {
 
 #[test]
 fn a_click_on_any_chip_applies_it() {
-    use alpheus_common::theme::settings::BarStyle;
+    use alpheus_common::theme::settings::style::BarStyle;
     let (mut a, dir) = open("mouse-every-style", &[("theme.toml", "theme = \"nord\"\n")]);
     // Every chip is reachable at 80×24 (`center` draws that), the last of each family included.
     for style in BarStyle::ALL {

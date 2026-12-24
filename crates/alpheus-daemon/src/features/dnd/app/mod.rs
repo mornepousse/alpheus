@@ -16,7 +16,7 @@
 use alpheus_base::files::state_file;
 use alpheus_base::log::write as log;
 use alpheus_common::dnd::file::{parse_saved, saved_text};
-use alpheus_common::launcher_ipc::DndVerb;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_common::paths;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_notify::dnd::Dnd;

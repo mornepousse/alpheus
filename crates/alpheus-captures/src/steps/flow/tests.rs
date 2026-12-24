@@ -7,8 +7,8 @@ use crate::pixels::rect::Rect;
 use crate::request::plan::{Plan, plan};
 use crate::request::tools::Tools;
 use crate::steps::notice::notice;
-use alpheus_common::launcher_ipc::CaptureVerb;
-use alpheus_common::theme::Rgb;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::theme::rgb::Rgb;
 
 fn rect(x: i32, y: i32, width: u32, height: u32) -> Rect {
     Rect { x, y, width, height }

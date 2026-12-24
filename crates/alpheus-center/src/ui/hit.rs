@@ -13,7 +13,9 @@
 use crate::app::center::PanelField;
 use crate::state::tab::Tab;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::theme::settings::{BarStyle, ModeSetting, ModuleColors};
+use alpheus_common::theme::settings::mode_setting::ModeSetting;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use ratatui::layout::Rect;
 
 /// What a click on a region means. The Appearance tab's targets are named `Appearance...`, its code name.

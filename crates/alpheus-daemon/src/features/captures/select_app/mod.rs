@@ -14,7 +14,7 @@ use alpheus_captures::pixels::rect::Rect;
 use alpheus_captures::select::sel_input::SelInput;
 use alpheus_captures::select::sel_key::SelKey;
 use alpheus_captures::steps::selector_answer::SelectorAnswer;
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_paint::overlay::cells::FALLBACK_OUTPUT_SIZE;
 use alpheus_paint::overlay::redraw::pool_size;

@@ -6,8 +6,12 @@ use crate::views::appearance::preview::blocks::{
     Block, Run, TITLE, active_span, blocks, fill, fit, left_end, on_hue, pills_apply, right_width,
 };
 use crate::views::appearance::preview::{frame, on};
-use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape as StyleShape};
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
+use alpheus_common::theme::settings::style::decoration::Decoration;
+use alpheus_common::theme::settings::style::shape::Shape as StyleShape;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;

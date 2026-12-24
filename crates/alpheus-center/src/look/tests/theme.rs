@@ -3,8 +3,9 @@
 
 use std::path::Path;
 
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::{Rgb, Roles};
 use ratatui::style::{Color, Modifier, Style};
 
 use super::super::shape::Shape;

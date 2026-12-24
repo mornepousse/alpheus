@@ -6,7 +6,7 @@
 use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::app::center::tabs::{bluetooth, displays, network};
 use crate::app::center::{App, DiagItem, TOAST_TTL};
-use crate::backends::UnitAction;
+use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::backends::error::BackendError;
 use crate::backends::result::BResult;
 use crate::diagnostics::query::scope::Scope;

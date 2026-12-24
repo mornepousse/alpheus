@@ -24,7 +24,8 @@ use crate::state::overlay::Overlay;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::settings::keys::{self, Key};
 use alpheus_common::theme::saved::ThemeSaved;
-use alpheus_common::theme::settings::{BarStyle, load_settings_over};
+use alpheus_common::theme::settings::load_settings_over;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_common::wire::settings::origin::Origin;
 use alpheus_common::wire::settings::quote;
 use std::time::Instant;
@@ -170,8 +171,8 @@ impl App {
         let Some(dir) = a.dir.clone() else { return };
         let (settings, _) = load_settings_over(&dir, &saved);
         let key = match &settings.source {
-            alpheus_common::theme::settings::ThemeSource::Wallpaper => crate::look::entry::WALLPAPER,
-            alpheus_common::theme::settings::ThemeSource::Preset(name) => name,
+            alpheus_common::theme::settings::source::ThemeSource::Wallpaper => crate::look::entry::WALLPAPER,
+            alpheus_common::theme::settings::source::ThemeSource::Preset(name) => name,
         };
         a.applied = a.entries.iter().position(|e| e.key == key);
         a.applied_mode = settings.mode;

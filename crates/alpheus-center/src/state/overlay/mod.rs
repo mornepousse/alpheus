@@ -8,7 +8,7 @@ use crate::app::center::Keep;
 use crate::app::center::Panel;
 use crate::app::center::SaveDialog;
 use crate::app::center::tabs::settings;
-use crate::backends::UnitAction;
+use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::diagnostics::query::scope::Scope;
 use crate::state::overlay::confirm::Confirm;
 use crate::state::overlay::palette::Palette;

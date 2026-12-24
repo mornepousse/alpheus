@@ -2,7 +2,8 @@
 //! tests are with it, in `alpheus-settings`.
 
 use super::*;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel};
 
 fn top(selector: &str, class: &str, focused: bool) -> Toplevel {
@@ -26,10 +27,10 @@ fn top_pid(selector: &str, focused: bool, pid: u32) -> Toplevel {
 use alpheus_common::center_control::{self, busy::Busy, server::Server, show::Show};
 use alpheus_common::config::terminals::window::TermColors;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::launcher_ipc::Reply;
-use alpheus_common::scope::Spawner;
+use alpheus_common::exec::scope::Spawner;
+use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::temp_path::TempPath;
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 struct Rig {
     exec: FakeExecutor,
@@ -94,7 +95,7 @@ fn a_first_press_spawns_the_scoped_terminal() {
 #[test]
 fn a_press_with_no_terminal_that_starts_is_an_error() {
     let mut rig = Rig::new("center-fails", Spawner::Detached);
-    rig.exec.watch_err("foot", alpheus_common::exec::ExecError::NotFound);
+    rig.exec.watch_err("foot", alpheus_common::exec::error::ExecError::NotFound);
     assert_eq!(rig.press(&ask(None), None), Reply::Error("the terminal could not start".into()));
     assert!(rig.center.exit_fd_to_watch().is_none());
     assert_eq!(rig.exec.children().len(), 0);

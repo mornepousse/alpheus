@@ -13,8 +13,8 @@ use crate::wire::call::call_error::CallError;
 use crate::wire::call::call_id::CallId;
 use crate::wire::outbox::Outbox;
 use alpheus_base::log::write as log;
-use alpheus_common::theme::Mode;
-use alpheus_common::theme::settings::portal_mode;
+use alpheus_common::theme::mode::Mode;
+use alpheus_common::theme::settings::mode_setting::portal_mode;
 
 /// The one match rule: `SettingChanged` from whoever owns the portal's name, for color-scheme only.
 pub const SETTING_RULE: &str = "type='signal',sender='org.freedesktop.portal.Desktop',path='/org/freedesktop/portal/desktop',interface='org.freedesktop.portal.Settings',member='SettingChanged',arg0='org.freedesktop.appearance',arg1='color-scheme'";

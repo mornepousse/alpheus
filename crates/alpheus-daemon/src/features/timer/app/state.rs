@@ -13,7 +13,7 @@ use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::files::state_file;
 use alpheus_base::log::write as log;
-use alpheus_common::exec::Watched;
+use alpheus_common::exec::watched::Watched;
 use alpheus_common::paths;
 use alpheus_surface::keys::Key;
 use alpheus_timer::focus::change::Change;

@@ -13,6 +13,7 @@ use crate::launcher_ipc::limits::{
 use crate::launcher_ipc::lines::{numbered_lines, split_lines};
 use crate::launcher_ipc::reply::Reply;
 use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::scrub::{wipe, zero};
 use crate::launcher_ipc::socket::socket_path;
 use crate::launcher_ipc::verbs::capture::CaptureVerb;
 use crate::launcher_ipc::verbs::center::then::CenterThen;
@@ -27,7 +28,6 @@ use crate::launcher_ipc::verbs::settings::SettingsVerb;
 use crate::launcher_ipc::verbs::shield::ShieldVerb;
 use crate::launcher_ipc::verbs::timer::{TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use crate::launcher_ipc::verbs::wallpaper::WallpaperVerb;
-use crate::launcher_ipc::scrub::{wipe, zero};
 use crate::settings::keys::page::Page;
 use std::io::ErrorKind;
 use std::path::Path;

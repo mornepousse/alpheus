@@ -3,7 +3,7 @@
 use crate::sound::device_name::DeviceName;
 use crate::sound::headset::Headset;
 use crate::sound::sink::Sink;
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 
 /// The default output and input (PipeWire), as the bar and the OSD read them.
 /// `sink: None`: no output at all (the volume module hidden).

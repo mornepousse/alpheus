@@ -1,7 +1,7 @@
 use super::super::bar_geometry::*;
 use crate::layout::grid::{Group, GroupKind};
 use crate::paint::rect::Rect;
-use alpheus_common::theme::settings::BarStyle;
+use alpheus_common::theme::settings::style::BarStyle;
 
 const GEOMETRY: BarGeometry = BarGeometry { width: 1280, height: 22, advance: 8.4, scale: 1, split: u16::MAX, centred: false };
 

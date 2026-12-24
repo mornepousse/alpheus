@@ -5,7 +5,7 @@ use super::SettingsTab;
 use crate::app::center::App;
 use crate::app::center::testing::ready_app;
 use crate::backends::set::Backends;
-use crate::backends::settings::FakeSettings;
+use crate::backends::settings::testing::FakeSettings;
 use crate::run::worker;
 use crate::run::worker::request::Request;
 use crate::state::tab::Tab;

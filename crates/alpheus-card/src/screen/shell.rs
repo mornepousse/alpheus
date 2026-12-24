@@ -18,7 +18,7 @@
 
 use std::time::Instant;
 
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::repeat::keyboard_with_repeat;
 use alpheus_paint::overlay::scrim::Scrim;

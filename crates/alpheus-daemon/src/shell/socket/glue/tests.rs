@@ -1,8 +1,16 @@
 use super::*;
 use crate::shell::socket::MAX_CONNECTIONS;
-use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, PopupVerb, QuickVerb, ShieldVerb, TimerVerb, WallpaperVerb,
-};
+use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
+use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
+use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
+use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 use std::io;
 
 /// Each verb to the one that answers it: the displays verbs to the output controller, never to
@@ -49,7 +57,7 @@ fn each_verb_goes_to_its_handler() {
 /// (which would open or close on it).
 #[test]
 fn every_new_verb_is_routed_and_answers_not_yet() {
-    use alpheus_common::launcher_ipc::NightSet;
+    use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
     let cases = [
         (Request::Battery, Route::Battery),
         (Request::BatteryAsk(true), Route::Battery),
@@ -69,7 +77,7 @@ fn every_new_verb_is_routed_and_answers_not_yet() {
 /// The settings verbs have their own route, never the launcher's: the settings feature answers them.
 #[test]
 fn settings_verbs_have_their_own_route() {
-    use alpheus_common::launcher_ipc::SettingsVerb;
+    use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
     for verb in [SettingsVerb::List, SettingsVerb::Apps, SettingsVerb::Reset("height".into())] {
         let request = Request::Settings(verb);
         assert_eq!(route(&request), Route::Settings, "{request:?}");

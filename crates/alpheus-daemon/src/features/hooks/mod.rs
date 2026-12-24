@@ -14,7 +14,7 @@
 
 use alpheus_bar::state::failed::Failed;
 use alpheus_bar::state::msg::Msg;
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_config::commands::hooks_config::HooksConfig;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::link::Link;

@@ -2,7 +2,7 @@
 
 use crate::app::center::App;
 use crate::app::center::testing::ready_app;
-use crate::backends::VpnProfile;
+use crate::backends::network::vpn_profile::VpnProfile;
 use crate::backends::set::Backends;
 use crate::exec::fake::FakeExecutor;
 use crate::run::worker::domain::Domain;

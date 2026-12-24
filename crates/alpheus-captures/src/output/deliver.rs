@@ -15,7 +15,7 @@ use crate::pixels::rect::Rect;
 use crate::request::goal::Goal;
 use crate::steps::finish::Finish;
 use alpheus_base::files::state_file::{dir_is_ours, remove_private, write_private};
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};

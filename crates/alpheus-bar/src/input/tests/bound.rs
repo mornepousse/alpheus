@@ -4,7 +4,7 @@ use super::super::button::Button;
 use super::actions::{full, workspace};
 use crate::layout::target::Target;
 use crate::state::bar::Bar;
-use alpheus_common::launcher_ipc::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_vocab::vocab::ModulePopup;
 

@@ -5,7 +5,8 @@
 use crate::field::{FIELD_CELLS, Show, Tone};
 use crate::layout::{self, CAPS_TEXT, DATE_CELLS, Stack, centred};
 use alpheus_common::config::font::FontConfig;
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::border::frame_ink::FrameInk;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::cells::box_size;

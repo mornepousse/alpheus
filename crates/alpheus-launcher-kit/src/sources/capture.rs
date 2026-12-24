@@ -4,7 +4,9 @@ use super::entries::Entries;
 use super::limits::{LIMITS, LIST_DEADLINE, MAX_SOURCE_BYTES, MAX_SOURCE_LINES};
 use super::lines::lines;
 use super::source_entry::SourceEntry;
-use alpheus_common::exec::{CaptureEnd, ExecError, Executor};
+use alpheus_common::exec::captured::end::CaptureEnd;
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::executor::Executor;
 use alpheus_config::launcher::source_config::SourceConfig;
 
 fn refusal(e: &ExecError) -> String {

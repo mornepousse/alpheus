@@ -6,8 +6,10 @@ use super::bar_shapes::{COLUMNS, Painted, background, fonts, group, opaque, spli
 use crate::layout::grid::{Grid, Group, GroupKind, Hue, Style};
 use crate::layout::placement::FLOAT_SHADOW;
 use alpheus_common::theme::contrast::ratio;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_common::theme::{Rgb, Roles};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::roles::Roles;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_config::bar::bar_config::DEFAULT_HEIGHT;
 
 /// Four blocks, two a side with one free joint cell between them (cells 2 and 9); the split is 6.

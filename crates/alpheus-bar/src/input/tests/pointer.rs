@@ -1,6 +1,6 @@
 use super::super::pointer::*;
 use crate::layout::grid::Group;
-use alpheus_common::theme::settings::BarStyle;
+use alpheus_common::theme::settings::style::BarStyle;
 
 /// The glow around halo's band is not clickable, nor hoverable: left, right and top of it.
 #[test]

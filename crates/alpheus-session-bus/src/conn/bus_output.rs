@@ -6,7 +6,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("One session bus owner").
 
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_sources::session::tray::item_key::ItemKey;
 use alpheus_vocab::vocab::{MediaView, NotifyView};
 

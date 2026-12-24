@@ -10,7 +10,7 @@ use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_common::theme::settings::BarStyle;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 

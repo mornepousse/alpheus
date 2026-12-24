@@ -2,7 +2,8 @@
 
 use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::backends::result::BResult;
-use crate::backends::{SettingsControl, Verdict};
+use crate::backends::settings::SettingsControl;
+use crate::backends::settings::verdict::Verdict;
 
 /// What a question brings back.
 #[derive(Debug, Clone, PartialEq, Eq)]

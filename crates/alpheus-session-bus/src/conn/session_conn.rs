@@ -45,7 +45,7 @@ use crate::wire::call::call_id::CallId;
 use crate::wire::incoming::Incoming;
 use crate::wire::messages::refusal;
 use crate::wire::session_bus::SessionBus;
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_config::modules::media_config::MediaConfig;
 use alpheus_sources::session::centre::Centre;
 use alpheus_sources::session::tray::gesture::Gesture;

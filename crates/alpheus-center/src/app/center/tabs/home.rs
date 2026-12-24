@@ -15,7 +15,7 @@
 
 use super::journal::wall_secs;
 use crate::app::center::App;
-use crate::backends::DndState;
+use crate::backends::notifications::dnd_state::DndState;
 use crate::run::worker::op::Op;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
@@ -24,7 +24,9 @@ use crate::state::item::toggle_id::ToggleId;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
 use alpheus_common::dnd::choices::{CHOICES, dnd_request, marked};
-use alpheus_common::launcher_ipc::{DndEnd, DndVerb, Request};
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_common::local_time::wall_clock::local_hm;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
@@ -160,6 +162,6 @@ impl App {
 
 /// A configured Keep awake: the test apps show its tile, so every Home snapshot keeps it.
 #[cfg(test)]
-pub(crate) fn test_keep_awake() -> crate::backends::KeepAwake {
-    crate::backends::KeepAwake { toggle: vec!["keep-awake-test".into()], state: String::new() }
+pub(crate) fn test_keep_awake() -> crate::backends::power::keep_awake::KeepAwake {
+    crate::backends::power::keep_awake::KeepAwake { toggle: vec!["keep-awake-test".into()], state: String::new() }
 }

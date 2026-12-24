@@ -2,7 +2,7 @@
 
 use crate::auto::night::NightLight;
 use crate::auto::night::local_minute::LocalMinute;
-use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
 use alpheus_config::commands::night_light_config::NightLightConfig;
 use alpheus_config::commands::place::Place;
 use alpheus_vocab::vocab::NightRow;

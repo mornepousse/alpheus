@@ -23,10 +23,13 @@ use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::log::write as log;
-use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
+use alpheus_common::exec::scope::has_program;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::request::Request;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_common::launcher_ipc::verbs::timer::TimerVerb;
 use alpheus_common::local_time::unix_secs;
 use alpheus_common::paths;
-use alpheus_common::scope::has_program;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_config::wallpaper::WallpaperConfig;
 use alpheus_launcher::state::Launcher;
@@ -73,7 +76,7 @@ pub fn is_refusal(reply: &Reply) -> bool {
 /// bare otherwise; the program is looked up on `path_dirs` first. See docs/decisions.md, "Everything
 /// a built-in spawns runs in its own scope".
 pub fn spawn_builtin(
-    exec: &dyn alpheus_common::exec::Executor,
+    exec: &dyn alpheus_common::exec::executor::Executor,
     runtime_dir: &Path,
     path_dirs: &[PathBuf],
     argv: Vec<String>,

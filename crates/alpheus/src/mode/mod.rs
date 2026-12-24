@@ -12,7 +12,9 @@ use alpheus_center::app::center::run::options::{Options, parse_options};
 use alpheus_center::state::tab::Tab;
 use alpheus_common::config::terminals::Terminals;
 use alpheus_common::config::terminals::window::window_argv;
-use alpheus_common::launcher_ipc::{CenterAsk, CenterThen, Reply};
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use std::io;
 
 /// What runs.

@@ -11,7 +11,7 @@
 //! over a capture", "A timed do-not-disturb ends on the wall clock").
 
 use alpheus_common::dnd::file::Saved;
-use alpheus_common::launcher_ipc::DndVerb;
+use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
 
 /// The do-not-disturb state: on or off, its end (Unix seconds) when it is timed, and whether a
 /// screen capture is what turned it on (so that the capture's end turns it off).

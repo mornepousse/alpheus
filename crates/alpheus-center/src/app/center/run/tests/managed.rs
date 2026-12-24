@@ -10,7 +10,7 @@ use crate::run::tools::screen::Screen;
 use crate::state::intent::external::External;
 use crate::state::tab::Tab;
 use alpheus_common::center_control::{self, show::Show};
-use alpheus_common::launcher_ipc::CenterThen;
+use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_common::temp_path::TempPath;
 use std::cell::RefCell;
 use std::io;

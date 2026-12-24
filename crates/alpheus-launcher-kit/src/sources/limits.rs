@@ -1,6 +1,6 @@
 //! The bounds of one read of a source's list: a second, 2,000 lines, 256 KiB.
 
-use alpheus_common::exec::CaptureLimits;
+use alpheus_common::exec::captured::limits::CaptureLimits;
 use std::time::Duration;
 
 /// A source's `list` gets this long in all, from its spawn.

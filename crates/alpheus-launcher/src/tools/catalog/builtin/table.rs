@@ -3,7 +3,9 @@
 use crate::tools::catalog::builtin::builtin_action::BuiltinAction;
 use crate::tools::catalog::builtin::{Builtin, b};
 use alpheus_common::diagnostics::query::preset::Preset;
-use alpheus_common::launcher_ipc::{CaptureVerb, PopupVerb, QuickVerb};
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_config::panels::toggle::Toggle;
 
 // `BUILTIN_CATEGORIES`' names, spelled out (a const cannot be indexed here without a panicking

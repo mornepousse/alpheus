@@ -5,7 +5,7 @@
 
 mod common;
 
-use alpheus_common::theme::Mode;
+use alpheus_common::theme::mode::Mode;
 use alpheus_config::modules::media_config::MediaConfig;
 use alpheus_session_bus::codec;
 use alpheus_session_bus::conn::bus_output::BusOutput;

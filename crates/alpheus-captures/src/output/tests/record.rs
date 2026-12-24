@@ -4,7 +4,7 @@
 
 use crate::output::record::{Recording, STOP_LIMIT};
 use crate::steps::finish::Finish;
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
 use alpheus_config::commands::captures_config::CapturesConfig;

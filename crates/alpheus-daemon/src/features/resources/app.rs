@@ -15,7 +15,7 @@ use alpheus_bar::state::msg::Msg;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use alpheus_config::modules::resources::ResourcesConfig;
 use alpheus_popups::resources::{popup::ResourcesPopup, resources_action::ResourcesAction};
 use alpheus_sources::resources::readings::Resources;
@@ -141,7 +141,7 @@ mod tests {
     //! what it logs. The tick's order is checked by a guardrail, and the popup by the headless tests.
 
     use super::*;
-    use alpheus_common::exec::ExecError;
+    use alpheus_common::exec::error::ExecError;
     use alpheus_common::exec::fake::FakeExecutor;
 
     /// The command as given, spawned once; the log line says "monitor", never the command (a

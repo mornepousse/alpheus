@@ -10,10 +10,11 @@ use crate::look::theme::Theme;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
 use alpheus_common::temp_path::TempPath;
-use alpheus_common::theme::Rgb;
 use alpheus_common::theme::presets::preset;
-use alpheus_common::theme::settings::ModeSetting;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::rgb::Rgb;
+use alpheus_common::theme::settings::mode_setting::ModeSetting;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
+use alpheus_common::theme::settings::style::BarStyle;
 use ratatui::style::Color;
 use std::time::Instant;
 
@@ -338,7 +339,7 @@ fn a_failed_write_is_one_status_line_and_changes_nothing_else() {
 /// A wallpaper colour file of the 16 roles whose `bar_bg` is `bg`.
 fn colours(bg: &str) -> String {
     let mut text = format!("bar_bg = \"{bg}\"\n");
-    for name in alpheus_common::theme::ROLE_NAMES.iter().skip(1) {
+    for name in alpheus_common::theme::roles::ROLE_NAMES.iter().skip(1) {
         text.push_str(&format!("{name} = \"#202020\"\n"));
     }
     text

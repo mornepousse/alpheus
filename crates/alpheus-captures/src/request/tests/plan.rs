@@ -6,7 +6,7 @@ use crate::request::plan::{Plan, plan};
 use crate::request::refusal::Refusal;
 use crate::request::scope::Scope;
 use crate::request::tools::Tools;
-use alpheus_common::launcher_ipc::CaptureVerb;
+use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
 
 fn job(scope: Scope, goal: Goal) -> Job {
     Job { scope, goal }

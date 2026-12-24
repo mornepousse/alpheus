@@ -12,7 +12,7 @@ use crate::glyphs::inventory::{find_replacement, font_inventory, no_upright_face
 use crate::glyphs::shaped_glyph::{ShapedGlyph, attrs, is_unchecked, shape};
 use crate::masks::mask_cache::MaskCache;
 use alpheus_common::config::font::FontConfig;
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 use cosmic_text::{Buffer, Color, FontSystem, Metrics, Shaping, SwashCache};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

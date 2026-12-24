@@ -8,7 +8,7 @@
 use crate::pick::lens::LENS;
 use crate::pixels::frame::{Frame, pixel};
 use crate::pixels::transform::{Transform, buffer_pixel, turned_a_quarter};
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::rgb::Rgb;
 
 /// The frame captured at open, and how the output shows it.
 pub struct Shot {

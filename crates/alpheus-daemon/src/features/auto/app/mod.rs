@@ -7,7 +7,7 @@
 
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_shield::auto::auto_shield::AutoShield;
 use alpheus_shield::auto::headset::HeadsetPause;

@@ -1,6 +1,6 @@
 //! What Open folder runs and the file's URI: the pure half of `show`, no loop and no `App`.
 
-use alpheus_common::scope::{Spawner, wrap};
+use alpheus_common::exec::scope::{Spawner, wrap};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::fmt::Write;

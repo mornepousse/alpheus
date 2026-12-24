@@ -6,7 +6,7 @@ use crate::app::center::run::front::Front;
 use crate::app::center::run::options::{Options, parse_options};
 use crate::app::center::run::{CLOSE_WAIT, backends_for, build_app, close, launcher, open_preset, revert_on_close, should_exit};
 use crate::app::center::testing::ready_app;
-use crate::backends::SessionCommands;
+use crate::backends::power::session_commands::SessionCommands;
 use crate::backends::set::Backends;
 use crate::diagnostics::query::preset::Preset;
 use crate::run::tools::newt;
@@ -179,7 +179,7 @@ fn bar_toml_keep_awake_shapes_the_first_read_of_home() {
 /// What the Power buttons run is what `run` wires from the app's `session`.
 #[test]
 fn the_backends_run_the_apps_session_commands() {
-    use crate::backends::PowerAction;
+    use crate::backends::power::action::PowerAction;
     let dir = alpheus_common::temp_path::TempPath::new("run-backends-session");
     let f = Arc::new(FakeExecutor::new());
     f.ok("session-logout", "");

@@ -23,9 +23,9 @@ pub mod limits;
 pub mod lines;
 pub mod reply;
 pub mod request;
+pub mod scrub;
 pub mod socket;
 pub mod verbs;
-pub mod scrub;
 
 #[cfg(test)]
 mod tests;

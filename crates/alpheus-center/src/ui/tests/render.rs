@@ -31,7 +31,7 @@ fn the_selected_tab_sits_on_selection_and_the_title_stays_accent() {
     assert_eq!((cell.fg, cell.bg), (a.theme.fg, a.theme.selection), "a selected tab is on selection");
     assert_ne!(a.theme.selection, a.theme.accent, "the test bites only if the two differ");
 }
-use crate::backends::PowerAction;
+use crate::backends::power::action::PowerAction;
 use crate::config::center::keys::KeysConfig;
 use crate::state::item::slider_id::SliderId;
 use crate::state::loadable::Loadable;

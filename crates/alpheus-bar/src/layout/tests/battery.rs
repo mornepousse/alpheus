@@ -5,7 +5,7 @@ use crate::layout::bar::lay_out;
 use crate::layout::segment::Segment;
 use crate::state::bar::Bar;
 use crate::state::feed::Feed;
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_config::modules::{battery_config::BatteryConfig, battery_visibility::BatteryVisibility};
 use alpheus_sources::bluetooth::bt_device::BtDevice;

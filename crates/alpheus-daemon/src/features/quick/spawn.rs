@@ -9,9 +9,10 @@ use crate::features::quick::wifi::starts_attempt;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_common::exec::{ExecError, Executor};
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::scope;
 use alpheus_common::paths;
-use alpheus_common::scope;
 use alpheus_quick::panel::quick::Quick;
 use std::path::{Path, PathBuf};
 
@@ -35,7 +36,7 @@ pub(crate) fn start(app: &mut App, how: How, argv: &[String], what: &str) {
     let line = match how {
         How::Bare => spawn_logged(exec.as_ref(), q, argv, what),
         How::Scoped => {
-            let path_dirs = alpheus_common::path_dirs::path_dirs(|k| std::env::var_os(k));
+            let path_dirs = alpheus_common::exec::path_dirs::path_dirs(|k| std::env::var_os(k));
             spawn_logged_scoped(exec.as_ref(), &paths::runtime_dir(), &path_dirs, q, argv, what)
         }
     };

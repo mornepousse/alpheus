@@ -1,6 +1,6 @@
 //! A command started through the executor, without waiting for it.
 
-use alpheus_common::exec::Executor;
+use alpheus_common::exec::executor::Executor;
 
 use alpheus_base::log::write as log;
 

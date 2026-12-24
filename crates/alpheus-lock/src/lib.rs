@@ -81,17 +81,21 @@ fn font(config_dir: &std::path::Path) -> alpheus_common::config::font::FontConfi
 
 /// The theme, once: theme.toml, presets, wallpaper colours; in mode `auto` the mode the
 /// daemon publishes, like the TUI (no D-Bus here). Each warning is one line.
-fn theme(config_dir: &std::path::Path) -> alpheus_common::theme::Roles {
+fn theme(config_dir: &std::path::Path) -> alpheus_common::theme::roles::Roles {
     let runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
     theme_in(config_dir, &paths::state_dir(), runtime.as_deref())
 }
 
 /// `theme` with the state directory (the settings file's saved theme keys, laid over theme.toml)
 /// and the runtime directory (the daemon's mode file) given.
-fn theme_in(config_dir: &std::path::Path, state_dir: &std::path::Path, runtime: Option<&std::path::Path>) -> alpheus_common::theme::Roles {
+fn theme_in(
+    config_dir: &std::path::Path,
+    state_dir: &std::path::Path,
+    runtime: Option<&std::path::Path>,
+) -> alpheus_common::theme::roles::Roles {
     use alpheus_common::theme::mode_file::read_mode;
     let saved = alpheus_common::theme::saved::ThemeSaved::read(state_dir);
-    let (_, resolved) = alpheus_common::theme::settings::resolve_dir(config_dir, &saved, || Some(read_mode(runtime)));
+    let (_, resolved) = alpheus_common::theme::settings::resolved::resolve_dir(config_dir, &saved, || Some(read_mode(runtime)));
     for line in resolved.lines() {
         log::write(&line);
     }

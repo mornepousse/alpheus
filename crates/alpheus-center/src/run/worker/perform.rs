@@ -1,7 +1,7 @@
 //! One action run through the backends.
 
 use crate::app::center::tabs::settings;
-use crate::backends::PokeAnswer;
+use crate::backends::diagnostics::poke_answer::PokeAnswer;
 use crate::backends::error::BackendError;
 use crate::backends::result::BResult;
 use crate::backends::set::Backends;

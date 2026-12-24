@@ -4,8 +4,8 @@
 use crate::app::center::App;
 use crate::app::center::run::foreground::Foreground;
 use crate::app::center::testing::ready_app;
-use crate::backends::WifiNetwork;
-use crate::backends::WifiSecurity;
+use crate::backends::network::wifi::WifiNetwork;
+use crate::backends::network::wifi::security::WifiSecurity;
 use crate::backends::set::Backends;
 use crate::exec::fake::FakeExecutor;
 use crate::run::worker::domain::Domain;

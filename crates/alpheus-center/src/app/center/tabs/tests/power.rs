@@ -110,7 +110,8 @@ fn the_worker_reads_and_asks_through_the_daemon_client() {
 
 mod rows {
     use super::*;
-    use crate::backends::{PowerAction, SessionCommands};
+    use crate::backends::power::action::PowerAction;
+    use crate::backends::power::session_commands::SessionCommands;
     use crate::state::overlay::Overlay;
     use crate::state::overlay::confirm::Confirm;
     use alpheus_common::config::power_menu::PowerConfig;
@@ -158,7 +159,7 @@ mod rows {
             std::fs::write(bin.join(program), "#!/bin/sh\n").unwrap();
             std::fs::set_permissions(bin.join(program), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
         }
-        b.power = Arc::new(crate::backends::SessionPower::new(
+        b.power = Arc::new(crate::backends::power::SessionPower::new(
             f.clone(),
             with_entries(true),
             std::env::temp_dir().join("alpheus-power-no-systemd"),

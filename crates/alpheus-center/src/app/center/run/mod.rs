@@ -21,12 +21,13 @@ use super::App;
 use crate::app::center::run::flow::event_loop;
 use crate::app::center::run::options::Options;
 use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
+use crate::backends::displays::Displays;
+use crate::backends::power::session_commands::SessionCommands;
 use crate::backends::set::Backends;
-use crate::backends::{Displays, SessionCommands};
 use crate::config::center::Config;
 use crate::diagnostics::query::preset::Preset;
 use crate::displays::profiles;
-use crate::exec::SystemExecutor;
+use crate::exec::system::SystemExecutor;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
 use crate::run::tools::newt;
@@ -178,7 +179,12 @@ impl Drop for Cleanup {
 
 /// The tool backends, the session actions running the app's own `[quick]` commands: the Power tab
 /// shows the buttons of `app.session`, so what a button runs must come from the same value.
-pub fn backends_for(app: &App, exec: Arc<dyn crate::exec::Executor>, runtime_dir: std::path::PathBuf, env: worker::env::Env) -> Backends {
+pub fn backends_for(
+    app: &App,
+    exec: Arc<dyn crate::exec::executor::Executor>,
+    runtime_dir: std::path::PathBuf,
+    env: worker::env::Env,
+) -> Backends {
     Backends::system(exec, runtime_dir, app.session.clone(), env)
 }
 

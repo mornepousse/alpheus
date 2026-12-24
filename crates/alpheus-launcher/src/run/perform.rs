@@ -15,9 +15,10 @@ use crate::tools::catalog::entry_kind::EntryKind;
 use crate::tools::nav::tool_action::ToolAction;
 use alpheus_bar::launch::run::{failure, focus_argv, launch, spawn};
 use alpheus_base::log::write as log;
-use alpheus_common::exec::ExecError;
-use alpheus_common::launcher_ipc::{Reply, wipe};
-use alpheus_common::scope::has_program;
+use alpheus_common::exec::error::ExecError;
+use alpheus_common::exec::scope::has_program;
+use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_common::launcher_ipc::scrub::wipe;
 use alpheus_launcher_kit::sources::lines::run_argv;
 use alpheus_launcher_kit::usage::keys::{app_key, command_key, source_key};
 

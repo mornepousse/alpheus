@@ -12,7 +12,7 @@ use crate::layout::segment::Segment;
 use crate::layout::segments::{down, glyphs::KEYBOARD, icon_style, module_segment, text_style};
 use crate::state::bar::Bar;
 use crate::state::feed::Feed;
-use alpheus_common::theme::settings::ModuleColors;
+use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_config::{bar::module_id::ModuleId, modules::battery_config::BatteryConfig, modules::battery_visibility::BatteryVisibility};
 use alpheus_vocab::vocab::{BATTERY_FULL, Battery, Charge, PeripheralKind, PowerState};
 

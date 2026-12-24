@@ -9,7 +9,7 @@ use crate::features::captures::Lost;
 use alpheus_captures::pick::pick_input::PickInput;
 use alpheus_captures::pick::pick_state::PickState;
 use alpheus_captures::steps::pick_answer::PickAnswer;
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_paint::fonts::Fonts;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::seat::keyboard::Keysym;
@@ -39,7 +39,7 @@ pub(crate) struct PickSurface {
 
 /// The close the model's state asks for, the colour read by `colour_at` when one is picked; None
 /// while the picking goes on (a redraw).
-pub(super) fn verdict(state: PickState, colour_at: impl FnOnce((f64, f64)) -> alpheus_common::theme::Rgb) -> Option<PickClose> {
+pub(super) fn verdict(state: PickState, colour_at: impl FnOnce((f64, f64)) -> alpheus_common::theme::rgb::Rgb) -> Option<PickClose> {
     match state {
         PickState::Picking => None,
         PickState::Picked(at) => Some(PickClose::Picked(colour_at(at))),

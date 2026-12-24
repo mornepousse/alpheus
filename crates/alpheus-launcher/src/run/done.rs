@@ -1,7 +1,7 @@
 //! `Done`, what an activation leaves for the glue to do once it has run.
 
 use crate::files::show::ShowItems;
-use alpheus_common::launcher_ipc::Reply;
+use alpheus_common::launcher_ipc::reply::Reply;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Done {

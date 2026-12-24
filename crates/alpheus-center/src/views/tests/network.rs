@@ -81,7 +81,7 @@ fn the_airplane_row_comes_first() {
 
 #[test]
 fn the_vpn_section_lists_the_profiles() {
-    use crate::backends::VpnProfile;
+    use crate::backends::network::vpn_profile::VpnProfile;
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
     a.data.vpn = Loadable::Ready(vec![
@@ -93,7 +93,8 @@ fn the_vpn_section_lists_the_profiles() {
 
 #[test]
 fn the_wifi_list_shows_signal_lock_and_tag() {
-    use crate::backends::{WifiNetwork, WifiSecurity};
+    use crate::backends::network::wifi::WifiNetwork;
+    use crate::backends::network::wifi::security::WifiSecurity;
     let net = |ssid: &str, signal, security, saved: bool, active| WifiNetwork {
         ssid: ssid.as_bytes().to_vec(),
         signal,
@@ -115,7 +116,8 @@ fn the_wifi_list_shows_signal_lock_and_tag() {
 
 #[test]
 fn share_and_log_in_are_rows_above_more() {
-    use crate::backends::{WifiNetwork, WifiSecurity};
+    use crate::backends::network::wifi::WifiNetwork;
+    use crate::backends::network::wifi::security::WifiSecurity;
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
     a.wifi_share = Some("/opt/alpheus/alpheus-wifi-qr".into());

@@ -3,8 +3,10 @@
 //! nothing touches turning displays off.
 
 use alpheus_center::app::center::tabs::settings::settings_op::SettingsOp;
+use alpheus_center::backends::network::wifi::enter_owned::WifiEnterOwned;
+use alpheus_center::backends::power::action::PowerAction;
 use alpheus_center::backends::set::Backends;
-use alpheus_center::backends::{NodeRef, PowerAction, WifiEnterOwned};
+use alpheus_center::backends::sound::node_ref::NodeRef;
 use alpheus_center::displays::plan::Plan;
 use alpheus_center::displays::step::Step;
 use alpheus_center::exec::fake::FakeExecutor;
@@ -59,7 +61,7 @@ fn systemctl_line_is_allowed(line: &str) -> bool {
 
 /// The diagnostics backend's reads and actions, all of them, on the fake executor.
 fn exercise_diagnostics(b: &Backends) {
-    use alpheus_center::backends::UnitAction;
+    use alpheus_center::backends::diagnostics::unit_action::UnitAction;
     use alpheus_center::diagnostics::query::JournalQuery;
     use alpheus_center::diagnostics::query::preset::Preset;
     use alpheus_center::diagnostics::query::scope::Scope;
@@ -124,8 +126,8 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::Vpn { uuid: "11111111-2222-4333-8444-555555555555".into(), up: false },
         Op::SetDnd(true),
         Op::SetDnd(false),
-        Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(1800)),
-        Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::Until(1_763_229_600)),
+        Op::SetDndUntil(alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd::For(1800)),
+        Op::SetDndUntil(alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd::Until(1_763_229_600)),
         Op::SetKbd("tpacpi::kbd_backlight".into(), 1),
         Op::SetKbd("tpacpi::kbd_backlight".into(), 0),
         Op::ToggleKeepAwake { now_on: true },
@@ -231,9 +233,9 @@ fn stub_bin(name: &str) -> alpheus_common::temp_path::TempPath {
     bin
 }
 
-fn session_power(fake: &Arc<FakeExecutor>, runtime: PathBuf, bin: &Path) -> Arc<dyn alpheus_center::backends::Power> {
-    let commands = alpheus_center::backends::SessionCommands::default();
-    Arc::new(alpheus_center::backends::SessionPower::new(fake.clone(), commands, runtime, vec![bin.to_path_buf()]))
+fn session_power(fake: &Arc<FakeExecutor>, runtime: PathBuf, bin: &Path) -> Arc<dyn alpheus_center::backends::power::perform::Power> {
+    let commands = alpheus_center::backends::power::session_commands::SessionCommands::default();
+    Arc::new(alpheus_center::backends::power::SessionPower::new(fake.clone(), commands, runtime, vec![bin.to_path_buf()]))
 }
 
 /// Under systemd's user manager the session operations start in a scope: the line is exactly the
@@ -244,7 +246,7 @@ fn the_session_commands_in_a_scope_are_still_on_the_allowlist() {
     std::fs::create_dir_all(runtime.join("systemd")).unwrap();
     std::fs::write(runtime.join("systemd/private"), "").unwrap();
     let bin = stub_bin("guardrails-scope-bin");
-    let prefix = format!("{} ", alpheus_common::scope::SYSTEMD_RUN.join(" "));
+    let prefix = format!("{} ", alpheus_common::exec::scope::SYSTEMD_RUN.join(" "));
     let fake = Arc::new(FakeExecutor::new());
     for inner in ["alpheus-lock", "systemctl reboot", "systemctl poweroff"] {
         fake.ok(&format!("{prefix}{inner}"), "");

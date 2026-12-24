@@ -1,7 +1,7 @@
 use super::feed::messages;
 use super::*;
 use crate::startup::windows_feed::{WindowsFeed, note_compositor_message};
-use alpheus_common::backends::Volume;
+use alpheus_common::backends::sound::volume::Volume;
 use alpheus_compositor::state::example::example;
 use alpheus_config::{bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_kind::OsdKind};
 use alpheus_sources::bluetooth::bt_state::BtState;
@@ -407,7 +407,7 @@ fn settings_absent_or_invalid() {
 #[test]
 fn the_theme_is_read_resolved_and_described() {
     use alpheus_common::theme::presets::preset;
-    use alpheus_common::theme::settings::ThemeSource;
+    use alpheus_common::theme::settings::source::ThemeSource;
     let d = std::env::temp_dir().join(format!("alpheus-theme-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();

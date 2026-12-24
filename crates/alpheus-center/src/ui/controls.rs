@@ -16,7 +16,7 @@
 
 use super::draw::put;
 use super::ink::{self, Ink};
-use crate::backends::PowerAction;
+use crate::backends::power::action::PowerAction;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::intent::command::Command;

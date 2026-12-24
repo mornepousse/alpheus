@@ -5,7 +5,7 @@
 
 mod common;
 
-use alpheus_common::theme::Roles;
+use alpheus_common::theme::roles::Roles;
 use alpheus_lock::fake::FAKE_PASSWORD;
 use common::*;
 use std::fs;

@@ -1,6 +1,6 @@
 //! The end of a timed do-not-disturb: the Unix time a requested end falls at, and how long to wait for it.
 
-use alpheus_common::launcher_ipc::{DND_MAX_SECS, DND_MIN_SECS, DndEnd};
+use alpheus_common::launcher_ipc::verbs::dnd_end::{DND_MAX_SECS, DND_MIN_SECS, DndEnd};
 use std::time::Duration;
 
 /// The slack past the longest `--for` that an `--until` may reach: a local `HH:MM` tomorrow is at
