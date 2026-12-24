@@ -3,6 +3,14 @@
 # re-export keeps an old path: a caller names the file that owns the item.
 # This file's name sorts before `a-03-daemon-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# alpheus-pinentry: `protocol/` is gpg-agent's side (`assuan.rs`, `got.rs`, `lines.rs`, `texts.rs`, `card_ask.rs`,
+# `step.rs`, `session.rs`), `card/` the card (`labels.rs`, and the driver `pinentry/mod.rs` with the program around it,
+# `pinentry/app.rs`, a child that reads the driver's fields). The guard that reads `data_line`, `send_pin` and the two
+# `field.secret()` reads them in the driver's file, where all three still are; the escape in `protocol/assuan.rs`.
+[crates/alpheus-daemon/tests/guardrails_keyring.rs]
+alpheus-pinentry/app/mod.rs => alpheus-pinentry/card/pinentry/mod.rs
+alpheus-pinentry/assuan/mod.rs => alpheus-pinentry/protocol/assuan.rs
+[]
 # alpheus-wifi-qr: `card/` holds what is shown (`code.rs`, and the driver `qr/mod.rs` with the program around it,
 # `qr/app.rs`, a child that sets the driver's turn), `network/` what is read (`key_mgmt.rs`, `refusal.rs`, `profile.rs`,
 # `payload.rs`, `nm.rs`). The guards that pinned a type, a function or a count to `app/mod.rs`, `nm/mod.rs` and

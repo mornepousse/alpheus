@@ -149,8 +149,8 @@ const STRING_FORMS: [&str; 8] = ["String", "format!", "to_string(", "to_owned(",
 #[test]
 fn pin_never_in_a_string() {
     let files = keyring_files();
-    let app = file(&files, "alpheus-pinentry/app/mod.rs");
-    let assuan = file(&files, "alpheus-pinentry/assuan/mod.rs");
+    let app = file(&files, "alpheus-pinentry/card/pinentry/mod.rs");
+    let assuan = file(&files, "alpheus-pinentry/protocol/assuan.rs");
     // The D line is built in a Secret by the escape, and written from it as bytes.
     let data_line = body(app, "pub fn data_line(");
     assert!(data_line.contains("Secret::new()") && data_line.contains("escape_into(answer, &mut line)"), "{data_line}");
