@@ -58,13 +58,13 @@ fn the_buffer_is_reused_and_does_not_keep_a_big_array() {
     let mut a = Arrays::new(text.as_bytes());
     assert_eq!(a.next_array().unwrap().unwrap().len(), big.len());
     assert_eq!(a.next_array().unwrap().unwrap(), b"[1]");
-    assert!(a.buf.capacity() <= KEEP, "{}", a.buf.capacity());
+    assert!(a.capacity() <= KEEP, "{}", a.capacity());
 }
 
 #[test]
 fn an_array_over_the_cap_is_an_error() {
     let mut a = Arrays::new(&b"[0,0,0,0,0,0]"[..]);
-    a.max = 8;
+    a.set_max(8);
     assert_eq!(a.next_array().unwrap_err().kind(), io::ErrorKind::InvalidData);
 }
 

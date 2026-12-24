@@ -10,13 +10,25 @@ pub(super) const KEEP: usize = 64 << 10;
 
 pub(super) struct Arrays<R> {
     input: R,
-    pub(super) buf: Vec<u8>,
-    pub(super) max: usize,
+    buf: Vec<u8>,
+    max: usize,
 }
 
 impl<R: BufRead> Arrays<R> {
     pub(super) fn new(input: R) -> Self {
         Self { input, buf: Vec::new(), max: MAX_ARRAY }
+    }
+
+    /// The buffer's capacity, for the tests that check it is not kept big.
+    #[cfg(test)]
+    pub(super) fn capacity(&self) -> usize {
+        self.buf.capacity()
+    }
+
+    /// Lowers the cap on one array, for the tests that cross it.
+    #[cfg(test)]
+    pub(super) fn set_max(&mut self, max: usize) {
+        self.max = max;
     }
 
     /// The next top-level array, as the bytes to parse; `None` when the stream ends between two
