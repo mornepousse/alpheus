@@ -1,23 +1,7 @@
-//! Recent files and folders (GTK's `recently-used.xbel`), read at each open of the launcher on the
-//! scan thread, and what is known of each entry. Nothing here is resident while the box is closed.
+//! `RecentFile`, one recent file or folder and what is known of it.
 
-pub mod md5;
-pub mod mounts;
-pub mod recent;
-pub mod xbel;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FileKind {
-    File,
-    Folder,
-}
-
-/// What `stat` said of an entry that is local and present.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct FileFacts {
-    pub size: u64,
-    pub mtime: i64,
-}
+use super::file_facts::FileFacts;
+use super::file_kind::FileKind;
 
 /// One recent file or folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,6 +37,3 @@ impl RecentFile {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

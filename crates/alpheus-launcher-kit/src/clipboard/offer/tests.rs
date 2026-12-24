@@ -1,7 +1,14 @@
 //! The tests of the offer's verdict, the quiet window and the read buffer.
 
+use super::mime::{MARKER, SENSITIVE};
+use super::password_quiet::{PASSWORD_QUIET, PasswordQuiet, in_quiet_window};
+use super::skip::Skip;
+use super::step::{Step, step};
+use super::verdict::{Verdict, verdict};
 use super::*;
+use std::io::ErrorKind;
 use std::time::Duration;
+use std::time::Instant;
 
 #[test]
 fn sensitive_hint_wins_over_text() {

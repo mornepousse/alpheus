@@ -1,110 +1,22 @@
-//! `.desktop` files (Desktop Entry Specification 1.5), the parts the launcher uses: entries and
-//! actions, escapes, localized keys, the visibility keys, `Exec` quoting and field codes. Hand-written
-//! rather than a crate: lenient where real files are sloppy, strict where a mistake launches the wrong thing.
-//!
-//! See: docs/features/launcher.md ("How it is built").
+//! `parse`, the reading of one desktop file: its groups, escapes, lists, localized keys and visibility keys.
 
+use super::bad_exec::BadExec;
+use super::desktop_action::DesktopAction;
+use super::desktop_entry::DesktopEntry;
+use super::exec_context::{ExecContext, exec_argv};
+use super::locale::Locale;
+use super::parse_env::ParseEnv;
+use super::verdict::Verdict;
 use std::collections::HashMap;
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Locale {
-    pub lang: String,
-    pub country: Option<String>,
-    pub modifier: Option<String>,
-}
-
-impl Locale {
-    /// "fr_FR.UTF-8@euro" → fr, FR, euro (encoding dropped); "C"/"POSIX"/"" → None.
-    pub fn parse(s: &str) -> Option<Locale> {
-        let (rest, modifier) = match s.split_once('@') {
-            Some((r, m)) => (r, Some(m)),
-            None => (s, None),
-        };
-        let rest = rest.split_once('.').map_or(rest, |(r, _)| r);
-        let (lang, country) = match rest.split_once('_') {
-            Some((l, c)) => (l, Some(c)),
-            None => (rest, None),
-        };
-        if lang.is_empty() || lang == "C" || lang == "POSIX" {
-            return None;
-        }
-        let part = |x: Option<&str>| x.filter(|v| !v.is_empty()).map(str::to_string);
-        Some(Locale { lang: lang.to_string(), country: part(country), modifier: part(modifier) })
-    }
-
-    /// LC_ALL, then LC_MESSAGES, then LANG (first non-empty).
-    pub fn from_env(var: impl Fn(&str) -> Option<String>) -> Option<Locale> {
-        ["LC_ALL", "LC_MESSAGES", "LANG"].into_iter().filter_map(&var).find(|v| !v.is_empty()).and_then(|v| Locale::parse(&v))
-    }
-
-    /// Keys to try for `key`, in the Desktop Entry spec's order: `key[lang_COUNTRY@MOD]`, `key[lang_COUNTRY]`,
-    /// `key[lang@MOD]`, `key[lang]`, then `key`.
-    pub fn keys(&self, key: &str) -> Vec<String> {
-        let l = &self.lang;
-        let mut keys = Vec::with_capacity(5);
-        if let (Some(c), Some(m)) = (&self.country, &self.modifier) {
-            keys.push(format!("{key}[{l}_{c}@{m}]"));
-        }
-        if let Some(c) = &self.country {
-            keys.push(format!("{key}[{l}_{c}]"));
-        }
-        if let Some(m) = &self.modifier {
-            keys.push(format!("{key}[{l}@{m}]"));
-        }
-        keys.push(format!("{key}[{l}]"));
-        keys.push(key.to_string());
-        keys
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DesktopAction {
-    pub key: String,
-    pub name: String,
-    pub exec: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DesktopEntry {
-    /// e.g. "org.mozilla.firefox.desktop"
-    pub id: String,
-    pub path: PathBuf,
-    /// Localized.
-    pub name: String,
-    pub generic_name: Option<String>,
-    pub comment: Option<String>,
-    /// Localized list.
-    pub keywords: Vec<String>,
-    pub icon: Option<String>,
-    /// Value-unescaped; field codes still present.
-    pub exec: String,
-    pub terminal: bool,
-    pub startup_wm_class: Option<String>,
-    /// In `Actions=` order, only those with a group, a Name and a valid Exec.
-    pub actions: Vec<DesktopAction>,
-}
-
-pub struct ParseEnv<'a> {
-    pub locale: Option<&'a Locale>,
-    /// XDG_CURRENT_DESKTOP split on ':'; empty → OnlyShowIn/NotShowIn ignored.
-    pub desktops: &'a [String],
-    /// TryExec and Exec program resolution (absolute path: executable file; bare name: on $PATH).
-    pub has_program: &'a dyn Fn(&str) -> bool,
-}
-
-// One short-lived value per file read: the size difference with `Mask` does not matter.
-#[allow(clippy::large_enum_variant)]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Verdict {
-    Show(DesktopEntry),
-    /// A valid file that must not be shown; it still claims its id (masks lower dirs).
-    /// Reasons: "NoDisplay", "Hidden", "OnlyShowIn", "NotShowIn", "TryExec", "not an application".
-    Mask(&'static str),
-}
+/// A real app uses well under ten of either: a hostile or malformed file declaring thousands
+/// of keywords or actions must not bloat the catalog kept in memory.
+const KEYWORDS_MAX: usize = 32;
+const ACTIONS_MAX: usize = 16;
 
 /// A group's keys, first occurrence wins; raw values (not yet unescaped).
-type Group<'t> = HashMap<&'t str, &'t str>;
+pub(super) type Group<'t> = HashMap<&'t str, &'t str>;
 
 /// The `[Desktop Entry]` group (which must come first) and the `[Desktop
 /// Action x]` groups; any other group is ignored, as is a repeated one.
@@ -166,7 +78,7 @@ fn groups(text: &str) -> Result<(Group<'_>, HashMap<&str, Group<'_>>), String> {
 }
 
 /// `\s \n \t \r \\` in any string; `\;` too in a list item. Unknown escapes are kept as written.
-fn escaped(c: char, in_list: bool) -> Option<char> {
+pub(super) fn escaped(c: char, in_list: bool) -> Option<char> {
     match c {
         's' => Some(' '),
         'n' => Some('\n'),
@@ -241,18 +153,13 @@ fn string(g: &Group, key: &str) -> Option<String> {
     g.get(key).map(|v| unescape(v)).filter(|v| !v.trim().is_empty())
 }
 
-fn is_true(g: &Group, key: &str) -> bool {
+pub(super) fn is_true(g: &Group, key: &str) -> bool {
     matches!(g.get(key).copied(), Some("true" | "1"))
 }
 
 fn listed(names: &[String], desktops: &[String]) -> bool {
     names.iter().any(|n| desktops.iter().any(|d| d.eq_ignore_ascii_case(n)))
 }
-
-/// A real app uses well under ten of either: a hostile or malformed file declaring thousands
-/// of keywords or actions must not bloat the catalog kept in memory.
-const KEYWORDS_MAX: usize = 32;
-const ACTIONS_MAX: usize = 16;
 
 /// Err(reason) for an invalid file (no [Desktop Entry] group first, missing Type/Name,
 /// missing or invalid Exec for an application, file not UTF-8): treated as absent by the scan.
@@ -329,120 +236,3 @@ pub fn parse(id: &str, path: &Path, text: &str, env: &ParseEnv) -> Result<Verdic
         actions,
     }))
 }
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BadExec(pub String);
-
-pub struct ExecContext<'a> {
-    pub name: &'a str,
-    pub icon: Option<&'a str>,
-    pub path: &'a Path,
-}
-
-/// Exec quoting as GLib/KDE do it (g_shell_parse_argv): double quotes (`\"` `` \` `` `\$` `\\`
-/// inside them), single quotes (literal), a backslash outside quotes escapes the next character;
-/// then field codes, outside quotes and inside double quotes alike:
-/// %f %F %u %U and deprecated %d %D %n %N %v %m → removed (no file passed);
-/// %i → "--icon" + icon when icon is Some, removed otherwise; %c → name; %k → path; %% → "%";
-/// any other %x, and a lone trailing `%`, are rejected (`Err`) — unlike GLib, which silently
-/// drops an unknown or malformed field code and runs whatever argument is left. The launcher
-/// is strict here on purpose: a misinterpreted field code could launch the wrong command, so
-/// the whole file is treated as invalid instead (the scan skips it and logs it, rather than
-/// risk running something other than what was asked for).
-/// An argument that was only removed codes (quoted or not) disappears.
-/// The Desktop Entry spec forbids field codes inside quotes; real files have them and GLib expands them
-/// there too. `%i` must be an unquoted argument of its own.
-pub fn exec_argv(exec: &str, ctx: &ExecContext) -> Result<Vec<String>, BadExec> {
-    let bad = |m: &str| Err(BadExec(m.to_string()));
-    let mut argv = Vec::new();
-    let mut chars = exec.chars().peekable();
-    loop {
-        while chars.next_if(|c| *c == ' ' || *c == '\t').is_some() {}
-        if chars.peek().is_none() {
-            break;
-        }
-        let mut arg = String::new();
-        let (mut quoted, mut code, mut icon) = (false, false, false);
-        let mut quote: Option<char> = None;
-        loop {
-            let Some(c) = chars.next() else {
-                if quote.is_some() {
-                    return bad("unterminated quote");
-                }
-                break;
-            };
-            match (quote, c) {
-                (Some('\''), '\'') | (Some('"'), '"') => quote = None,
-                // Single quotes: everything literal, field codes included.
-                (Some('\''), _) => arg.push(c),
-                (Some(_), '\\') => match chars.next() {
-                    Some(e @ ('"' | '`' | '$' | '\\')) => arg.push(e),
-                    Some(other) => {
-                        arg.push('\\');
-                        arg.push(other);
-                    }
-                    None => return bad("unterminated quote"),
-                },
-                (None, ' ' | '\t') => break,
-                (None, '"' | '\'') => {
-                    quote = Some(c);
-                    quoted = true;
-                }
-                (None, '\\') => match chars.next() {
-                    Some(e) => arg.push(e),
-                    None => return bad("lone \\ at the end"),
-                },
-                // Unquoted or inside double quotes.
-                (_, '%') => {
-                    code = true;
-                    match chars.next() {
-                        Some('%') => arg.push('%'),
-                        Some('f' | 'F' | 'u' | 'U' | 'd' | 'D' | 'n' | 'N' | 'v' | 'm') => {}
-                        Some('c') => arg.push_str(ctx.name),
-                        Some('k') => arg.push_str(&ctx.path.to_string_lossy()),
-                        Some('i') => icon = true,
-                        Some(x) => return Err(BadExec(format!("unknown field code %{x}"))),
-                        None => return bad("lone % at the end"),
-                    }
-                }
-                _ => arg.push(c),
-            }
-        }
-        if icon {
-            if !arg.is_empty() || quoted {
-                return bad("%i must be an argument of its own");
-            }
-            if let Some(i) = ctx.icon {
-                argv.push("--icon".to_string());
-                argv.push(i.to_string());
-            }
-            continue;
-        }
-        // `"%f"` disappears like `%f`; an explicit `""` (no code) stays an empty argument.
-        if arg.is_empty() && code {
-            continue;
-        }
-        argv.push(arg);
-    }
-    if argv.first().is_none_or(|p| p.is_empty()) {
-        return bad("no program");
-    }
-    Ok(argv)
-}
-
-/// `"<applications dir>/kde/foo.desktop"` → `"kde-foo.desktop"`; None if not a .desktop under it.
-pub fn desktop_id(applications_dir: &Path, file: &Path) -> Option<String> {
-    let relative = file.strip_prefix(applications_dir).ok()?;
-    let mut parts = Vec::new();
-    for c in relative.components() {
-        match c {
-            Component::Normal(p) => parts.push(p.to_str()?),
-            _ => return None,
-        }
-    }
-    let id = parts.join("-");
-    (id.len() > ".desktop".len() && id.ends_with(".desktop")).then_some(id)
-}
-
-#[cfg(test)]
-mod tests;

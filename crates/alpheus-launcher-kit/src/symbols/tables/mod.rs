@@ -10,7 +10,7 @@ mod tests;
 mod unicode;
 mod unicode_fr;
 
-use super::Set;
+use super::set::Set;
 
 /// The English and the French table of a set, line for line (the Nerd set has no French one).
 pub(super) fn table(set: Set) -> (&'static str, &'static str) {

@@ -1,19 +1,7 @@
-//! The kill list's pure half: a snapshot of the user's processes read from `/proc`, the rows built
-//! from it, and the signal that checks a pid's start time before it is sent through a `Signaller`.
-//!
-//! Never:
-//! - offer PID 1, alpheus itself, the session leader, the compositor or the user manager: `rows`
-//!   drops them (`pid_1_alpheus_and_the_session_leader_are_never_offered`);
-//! - signal a pid whose start time is not the one that was listed: a pid reused between the
-//!   listing and the key press would hit the wrong program (`a_reused_pid_is_never_signalled`);
-//! - pass `kill(2)` a pid of 1 or below, which would reach init or a whole group
-//!   (`a_pid_that_could_reach_a_group_or_init_is_refused`);
-//! - read more than `MAX_PROCESSES` processes, or more than `CMDLINE_MAX` bytes of a command line;
-//! - write a name, a pid or a command line into a log line: nothing here logs.
-//!
-//! See: docs/features/tools-menu.md ("Kill a process"), docs/decisions.md ("Only the user's own
-//! processes are offered, and a reused pid is never signalled").
+//! The snapshot of one user's processes from a `/proc`-shaped folder, and a pid's ancestors.
 
+use super::proc_sample::ProcSample;
+use alpheus_base::sys::owner;
 use std::fs;
 use std::io::Read;
 use std::path::Path;
@@ -22,41 +10,15 @@ use std::path::Path;
 pub const MAX_PROCESSES: usize = 4096;
 /// Most bytes of a command line kept, and shown.
 pub const CMDLINE_MAX: usize = 512;
+/// Most parents `ancestors` follows: far more than a session is deep.
+const ANCESTORS_MAX: usize = 64;
 
-/// One process as `/proc` described it at one moment.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ProcSample {
-    pub pid: i32,
-    /// Field 22 of `stat`: when the process started, in clock ticks after boot. With the pid it
-    /// names one process for ever; the pid alone can be reused.
-    pub start: u64,
-    pub name: String,
-    pub cmdline: String,
-    pub rss_kb: u64,
-    /// User plus system time used so far, in clock ticks.
-    pub ticks: u64,
-    /// The machine's uptime when this sample was read, in hundredths of a second.
-    pub uptime_cs: u64,
-}
-
-/// One line of the list.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ProcRow {
-    pub pid: i32,
-    pub start: u64,
-    pub name: String,
-    pub cmdline: String,
-    pub rss_kb: u64,
-    /// Share of one core since the previous snapshot: None until there is one.
-    pub cpu_pct: Option<f32>,
-}
-
-/// What `rows` never offers, besides PID 1.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Excluded {
-    pub pids: Vec<i32>,
-    /// Process names (the `comm` of `stat`).
-    pub comms: Vec<String>,
+/// What the list needs of a `stat` line.
+struct Stat {
+    name: String,
+    ppid: i32,
+    ticks: u64,
+    start: u64,
 }
 
 /// The kernel's page size in kilobytes (`statm` counts pages).
@@ -122,16 +84,6 @@ fn read_process(dir: &Path, pid: i32, uid: u32, page_kb: u64, uptime_cs: u64) ->
     })
 }
 
-use alpheus_base::sys::owner;
-
-/// What the list needs of a `stat` line.
-struct Stat {
-    name: String,
-    ppid: i32,
-    ticks: u64,
-    start: u64,
-}
-
 /// A `stat` line: `pid (comm) state field4 field5 ...`. The name may hold spaces and
 /// parentheses, so it ends at the last `)`; the fields count from the one after it.
 fn parse_stat(bytes: &[u8]) -> Option<Stat> {
@@ -164,92 +116,6 @@ fn read_cmdline(path: &Path) -> String {
     text.trim_end().chars().filter(|c| !c.is_control()).collect()
 }
 
-/// The list: the processes of `now` that may be offered, in the order the box shows them.
-///
-/// Without `prev` the order is memory, largest first. With it, each row gets the CPU it used
-/// since `prev` (a process absent from `prev`, or with another start time under the same pid, counts as
-/// idle) and the order is CPU, then memory.
-pub fn rows(prev: Option<&[ProcSample]>, now: &[ProcSample], excluded: &Excluded) -> Vec<ProcRow> {
-    let ticks_per_second = clock_ticks_per_second() as f32;
-    let mut out: Vec<ProcRow> = now
-        .iter()
-        .filter(|s| s.pid > 1 && !excluded.pids.contains(&s.pid) && !excluded.comms.contains(&s.name))
-        .map(|s| ProcRow {
-            pid: s.pid,
-            start: s.start,
-            name: s.name.clone(),
-            cmdline: s.cmdline.clone(),
-            rss_kb: s.rss_kb,
-            cpu_pct: prev.map(|p| cpu_percent(p, s, ticks_per_second)),
-        })
-        .collect();
-    out.sort_by(|a, b| {
-        let by_cpu = b.cpu_pct.unwrap_or(0.0).total_cmp(&a.cpu_pct.unwrap_or(0.0));
-        by_cpu.then(b.rss_kb.cmp(&a.rss_kb)).then(a.pid.cmp(&b.pid))
-    });
-    out
-}
-
-/// The share of one core `s` used since `prev` had it (0 when it is new or no time passed).
-fn cpu_percent(prev: &[ProcSample], s: &ProcSample, ticks_per_second: f32) -> f32 {
-    let Some(before) = prev.iter().find(|p| p.pid == s.pid && p.start == s.start) else { return 0.0 };
-    let elapsed_cs = s.uptime_cs.saturating_sub(before.uptime_cs);
-    if elapsed_cs == 0 {
-        return 0.0;
-    }
-    let used = s.ticks.saturating_sub(before.ticks) as f32 / ticks_per_second;
-    used / (elapsed_cs as f32 / 100.0) * 100.0
-}
-
-/// What a signal asks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Sig {
-    /// SIGTERM: ask to quit.
-    Term,
-    /// SIGKILL: no asking.
-    Kill,
-}
-
-/// Why a signal did not go.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SignalError {
-    /// The process is gone (ESRCH).
-    Gone,
-    /// Not allowed (EPERM).
-    Denied,
-    /// The pid now belongs to another process: nothing was sent.
-    Reused,
-    /// Anything else, including a pid that could reach a group.
-    Other,
-}
-
-/// How a signal is sent and a start time read: the real one in `app/mod.rs`, a recorder in tests.
-pub trait Signaller {
-    fn signal(&self, pid: i32, sig: Sig) -> Result<(), SignalError>;
-    /// The process's start time (`stat` field 22) now; None when it is gone.
-    fn start_time(&self, pid: i32) -> Option<u64>;
-}
-
-/// Sends `sig` to `pid` only if it still started at `start`, the time it was listed with, and it is
-/// not one of `excluded` (the list never offers those, and a refusal here is the second line).
-pub fn send(signaller: &dyn Signaller, pid: i32, start: u64, sig: Sig, excluded: &Excluded) -> Result<(), SignalError> {
-    // kill(2) with 0, -1 or a negative pid reaches a group or everything; 1 is init.
-    if pid <= 1 {
-        return Err(SignalError::Other);
-    }
-    if excluded.pids.contains(&pid) {
-        return Err(SignalError::Denied);
-    }
-    match signaller.start_time(pid) {
-        None => Err(SignalError::Gone),
-        Some(now) if now != start => Err(SignalError::Reused),
-        Some(_) => signaller.signal(pid, sig),
-    }
-}
-
-/// Most parents `ancestors` follows: far more than a session is deep.
-const ANCESTORS_MAX: usize = 64;
-
 /// The parents of `pid` under `root` (`/proc`), nearest first, up to init (not included): whoever
 /// owns them. The kill list never offers them: ending the compositor's launcher script, or the
 /// shell that started alpheus, may end the session. The walk ends on a loop, a parent whose `stat`
@@ -272,6 +138,3 @@ pub fn ancestors(root: &Path, pid: i32) -> Vec<i32> {
 pub fn start_time_in(root: &Path, pid: i32) -> Option<u64> {
     Some(parse_stat(&fs::read(root.join(pid.to_string()).join("stat")).ok()?)?.start)
 }
-
-#[cfg(test)]
-mod tests;

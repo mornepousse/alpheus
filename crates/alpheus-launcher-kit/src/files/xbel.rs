@@ -14,6 +14,8 @@ pub const MAX_PATH: usize = 4096;
 /// A path may be written with three bytes per byte (`%XX`).
 pub const MAX_HREF: usize = 3 * MAX_PATH;
 
+const OPEN: &str = "<bookmark";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bookmark {
     pub href: String,
@@ -23,6 +25,8 @@ pub struct Bookmark {
     pub folder: bool,
     pub mime: Option<String>,
 }
+
+type Attr<'a> = (&'a str, Cow<'a, str>);
 
 /// The local bookmarks of `bytes`, newest first, a path once (its newest entry), at most `limit`.
 pub fn parse(bytes: &[u8], limit: usize) -> Vec<Bookmark> {
@@ -63,8 +67,6 @@ fn newest(out: &mut Vec<Bookmark>, limit: usize) {
     out.truncate(limit);
 }
 
-const OPEN: &str = "<bookmark";
-
 /// The offset of the next `<bookmark` tag: not `<bookmark:applications>` and the like.
 fn next_bookmark(s: &str) -> Option<usize> {
     let mut from = 0;
@@ -77,8 +79,6 @@ fn next_bookmark(s: &str) -> Option<usize> {
         from = p + OPEN.len();
     }
 }
-
-type Attr<'a> = (&'a str, Cow<'a, str>);
 
 /// The attributes at the start of `s`, in any order, quoted with `"` or `'`, and what follows the last
 /// one read (from where the tag's `>` is searched).
@@ -211,7 +211,7 @@ pub fn file_href_to_path(href: &str) -> Option<String> {
 
 /// `&amp; &lt; &gt; &quot; &apos; &#N; &#xN;`; an unknown entity or a code point that is no scalar
 /// value gives `None`.
-fn unescape(s: &str) -> Option<Cow<'_, str>> {
+pub(super) fn unescape(s: &str) -> Option<Cow<'_, str>> {
     if !s.contains('&') {
         return Some(Cow::Borrowed(s));
     }
@@ -240,6 +240,3 @@ fn unescape(s: &str) -> Option<Cow<'_, str>> {
     out.push_str(rest);
     Some(Cow::Owned(out))
 }
-
-#[cfg(test)]
-mod tests;

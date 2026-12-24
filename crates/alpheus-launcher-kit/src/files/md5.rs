@@ -83,6 +83,3 @@ pub fn hex(d: &[u8; 16]) -> String {
     }
     s
 }
-
-#[cfg(test)]
-mod tests;

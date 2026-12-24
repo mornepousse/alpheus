@@ -1,6 +1,10 @@
 //! `/proc/self/mountinfo`, as far as the files need it: which paths sit on a network or FUSE mount,
 //! where a `stat` or a read can hang. Pure: text in, answers out; no log, no slice by range.
 
+/// The mount points and whether each is remote, in the file's order.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Mounts(Vec<(String, bool)>);
+
 /// Whether a filesystem type is a network or FUSE one, or an automounter's (a `stat` there can
 /// trigger the mount): `nfs*`, `9p*`, `fuse` and `fuse.*`, and `cifs`, `smb3`, `smbfs`, `ncpfs`, `afs`,
 /// `coda`, `ceph`, `glusterfs`, `lustre`, `ocfs2`, `gfs2`, `davfs`, `autofs`. This follows util-linux's
@@ -27,10 +31,6 @@ pub fn remote_type(fstype: &str) -> bool {
         || fstype.starts_with("9p")
         || fstype.starts_with("fuse.")
 }
-
-/// The mount points and whether each is remote, in the file's order.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Mounts(Vec<(String, bool)>);
 
 /// `mountinfo`'s text. The mount point is the 5th field, the type the first one after the ` - `
 /// separator; a malformed line is skipped.
@@ -84,6 +84,3 @@ impl Mounts {
         best.is_some_and(|(_, remote)| remote)
     }
 }
-
-#[cfg(test)]
-mod tests;

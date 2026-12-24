@@ -1,4 +1,5 @@
-use super::*;
+use crate::files::file_kind::FileKind;
+use crate::files::recent_file::RecentFile;
 
 fn at(path: &str) -> RecentFile {
     RecentFile {

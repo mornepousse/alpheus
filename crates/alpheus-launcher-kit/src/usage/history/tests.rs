@@ -1,5 +1,7 @@
 use super::*;
+use crate::usage::keys::{app_key, command_key, source_id, source_key, symbol_key};
 use alpheus_base::testing::TempDir;
+use alpheus_config::launcher::source_config::{LINE_MAX, NAME_MAX};
 use std::os::unix::fs::PermissionsExt;
 
 const NOW: u64 = 1_800_000_000;
@@ -328,7 +330,7 @@ fn symbol_frecency_reads_only_sym_entries() {
 
 #[test]
 fn a_symbol_id_fits_under_id_max() {
-    use crate::symbols::{Set, rows};
+    use crate::symbols::{lookup::rows, set::Set};
     let longest = rows(Set::Emoji).map(|(_, e, _)| e.symbol).max_by_key(|s| s.len()).unwrap_or_default();
     assert!(symbol_key(longest).len() <= ID_MAX, "{}", symbol_key(longest).len());
     let mut h = History::empty(10);

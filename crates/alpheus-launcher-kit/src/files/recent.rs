@@ -3,63 +3,23 @@
 //!
 //! Log words are fixed: no path, no file name.
 
+use super::file_kind::FileKind;
 use super::mounts;
+use super::recent_file::RecentFile;
+use super::recent_plan::RecentPlan;
+use super::stat::Stat;
 use super::xbel::{self, MAX_XBEL};
-use super::{FileFacts, FileKind, RecentFile};
 use alpheus_base::log::write as log;
 use std::ffi::OsString;
 use std::io::Read;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 /// `/proc/self/mountinfo` is read through this cap; a table that reaches it may have lost its late
 /// lines and counts as unknown.
-const MAX_MOUNTINFO: u64 = 8 * 1024 * 1024;
+pub(super) const MAX_MOUNTINFO: u64 = 8 * 1024 * 1024;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RecentPlan {
-    pub xbel: PathBuf,
-    pub mountinfo: PathBuf,
-    pub limit: usize,
-}
-
-impl RecentPlan {
-    /// `$XDG_DATA_HOME` (absolute) or `$HOME/.local/share`, then `recently-used.xbel`. `None` when
-    /// `limit` is 0 or no base directory is known.
-    pub fn from_env(var: impl Fn(&str) -> Option<OsString>, limit: usize) -> Option<RecentPlan> {
-        if limit == 0 {
-            return None;
-        }
-        let absolute = |p: PathBuf| p.is_absolute().then_some(p);
-        let base = var("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .and_then(absolute)
-            .or_else(|| var("HOME").map(|h| PathBuf::from(h).join(".local/share")).and_then(absolute))?;
-        Some(RecentPlan { xbel: base.join("recently-used.xbel"), mountinfo: PathBuf::from("/proc/self/mountinfo"), limit })
-    }
-}
-
-/// What `stat` found.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Stat {
-    Present(FileFacts),
-    /// Not there: the file, or a folder above it, does not exist.
-    Missing,
-    /// Something else went wrong (a folder one cannot enter, an I/O error): nothing is known, so
-    /// the entry is neither dimmed as missing nor given facts.
-    Unknown,
-}
-
-/// `std::fs::metadata` (follows links: a link to a folder is a folder); only `NotFound` and
-/// `NotADirectory` say the file is missing.
-pub fn stat_real(path: &Path) -> Stat {
-    use std::io::ErrorKind::{NotADirectory, NotFound};
-    match std::fs::metadata(path) {
-        Ok(m) => Stat::Present(FileFacts { size: m.len(), mtime: m.mtime() }),
-        Err(e) if matches!(e.kind(), NotFound | NotADirectory) => Stat::Missing,
-        Err(_) => Stat::Unknown,
-    }
-}
+/// The most links followed while resolving one path; a longer chain, or a loop, counts as remote.
+const MAX_LINKS: usize = 40;
 
 /// The plan's entries, newest first. Nothing at all when the mount table cannot be trusted or the
 /// xbel is on a network mount; a remote entry is never passed to `stat`. The xbel's bytes are
@@ -98,9 +58,6 @@ pub fn read(plan: &RecentPlan, stat: &dyn Fn(&Path) -> Stat) -> Vec<RecentFile> 
         })
         .collect()
 }
-
-/// The most links followed while resolving one path; a longer chain, or a loop, counts as remote.
-const MAX_LINKS: usize = 40;
 
 /// Whether `path`, resolved link by link, sits on or goes through a network, FUSE or automount
 /// mount. It is walked component by component from `/`: each component's own path is checked against
@@ -192,6 +149,3 @@ pub fn read_mounts(path: &Path) -> Option<mounts::Mounts> {
     std::fs::File::open(path).ok()?.take(MAX_MOUNTINFO + 1).read_to_end(&mut bytes).ok()?;
     (bytes.len() as u64 <= MAX_MOUNTINFO).then(|| mounts::parse(&String::from_utf8_lossy(&bytes)))
 }
-
-#[cfg(test)]
-mod tests;

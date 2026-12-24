@@ -1,4 +1,4 @@
-use super::*;
+use crate::files::mounts::{Mounts, parse, remote_type};
 
 const MOUNTINFO: &str = "\
 22 1 8:2 / / rw,relatime shared:1 - ext4 /dev/sda2 rw

@@ -2,11 +2,14 @@
 //! `$XDG_STATE_HOME/alpheus/launcher-history` (one line per entry, bounded, written atomically). An
 //! id is `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`, `tool:...` or `sym:<symbol>`.
 
-use alpheus_config::launcher::{
-    launcher_config::HISTORY_MAX,
-    source_config::{LINE_MAX, NAME_MAX},
-};
-use alpheus_config::tools::limits::{CHOICE_MAX, TOOL_NAME_MAX};
+pub mod stale;
+#[cfg(test)]
+mod tests;
+
+use super::keys::{ID_MAX, SOURCE_PREFIX, SYMBOL_PREFIX, TOOL_PREFIX};
+use super::one_use::Use;
+use alpheus_config::launcher::launcher_config::HISTORY_MAX;
+use stale::remove_stale_temporaries;
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Read, Write};
@@ -15,33 +18,9 @@ use std::path::{Path, PathBuf};
 
 pub const FILE_NAME: &str = "launcher-history";
 const COUNT_MAX: u32 = 10_000;
-/// A source entry's id starts so.
-const SOURCE_PREFIX: &str = "source:";
-/// A picked symbol's id starts so: `"sym:<symbol>"`, the neutral symbol alone.
-const SYMBOL_PREFIX: &str = "sym:";
-/// A tool's id starts so: `"tool:builtin:<id>"` or `"tool:user:<category>/<name>[/<choice>]"`.
-const TOOL_PREFIX: &str = "tool:";
-/// A user entry's id starts so: `"tool:user:<category>/<name>[/<choice>]"`.
-const TOOL_USER_PREFIX: &str = "tool:user:";
-/// The longest source key: "source:" + a name of NAME_MAX four-byte characters + ':' + a line of
-/// LINE_MAX bytes (648).
-const SOURCE_ID_MAX: usize = SOURCE_PREFIX.len() + 4 * NAME_MAX + 1 + LINE_MAX;
-/// The longest tool key: "tool:user:" + a category and an entry name of TOOL_NAME_MAX four-byte
-/// characters each, + a fixed choice of CHOICE_MAX four-byte characters, two '/' between.
-const TOOL_ID_MAX: usize = TOOL_USER_PREFIX.len() + 4 * TOOL_NAME_MAX + 1 + 4 * TOOL_NAME_MAX + 1 + 4 * CHOICE_MAX;
-/// Longer ids are refused (and skipped when read): the longer of the two forms above.
-pub const ID_MAX: usize = if SOURCE_ID_MAX > TOOL_ID_MAX { SOURCE_ID_MAX } else { TOOL_ID_MAX };
 /// What `load` reads at most: the largest valid file, HISTORY_MAX lines of
 /// `"<last: 20 digits>\t<count: 5 digits>\t<id>\n"` (≈ 660 KiB; 200 typical entries ≈ 12 KiB).
 const READ_MAX: u64 = (HISTORY_MAX * (20 + 1 + 5 + 1 + ID_MAX + 1)) as u64;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Use {
-    pub id: String,
-    pub count: u32,
-    /// Unix seconds.
-    pub last: u64,
-}
 
 /// `History::default()` has a limit of 0: disabled.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -228,52 +207,6 @@ impl History {
     }
 }
 
-/// `"<name>.tmp-<pid>"` files left by a process that died between its write
-/// and its rename (only ours and those of running processes are kept).
-fn remove_stale_temporaries(dir: &Path, name: &str) {
-    remove_stale_with_prefix(dir, &format!("{name}.tmp-"));
-}
-
-/// The files of `dir` named `<prefix><pid>` whose process is gone (not this one, not a running one)
-/// removed: the leftovers of a crash between a write and its rename.
-pub fn remove_stale_with_prefix(dir: &Path, prefix: &str) {
-    let Ok(entries) = fs::read_dir(dir) else { return };
-    for e in entries.flatten() {
-        let file = e.file_name();
-        let Some(pid) = file.to_str().and_then(|f| f.strip_prefix(prefix)) else { continue };
-        let dead = pid.parse::<u32>().is_ok_and(|p| p != std::process::id() && !Path::new(&format!("/proc/{p}")).exists());
-        if dead {
-            let _ = fs::remove_file(e.path());
-        }
-    }
-}
-
-pub fn app_key(desktop_id: &str) -> String {
-    format!("app:{desktop_id}")
-}
-
-pub fn command_key(name: &str) -> String {
-    format!("cmd:{name}")
-}
-
-/// A source entry's id without its prefix: what `History::source_frecency` keys by.
-pub fn source_id(name: &str, line: &str) -> String {
-    format!("{name}:{line}")
-}
-
-/// A source entry's history id: its source's name and its whole line.
-pub fn source_key(name: &str, line: &str) -> String {
-    format!("{SOURCE_PREFIX}{}", source_id(name, line))
-}
-
-/// A picked symbol's history id: the symbol alone, never the query that found it.
-pub fn symbol_key(symbol: &str) -> String {
-    format!("{SYMBOL_PREFIX}{symbol}")
-}
-
 pub fn history_path(state_dir: &Path) -> PathBuf {
     state_dir.join(FILE_NAME)
 }
-
-#[cfg(test)]
-mod tests;

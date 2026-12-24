@@ -2,7 +2,8 @@
 
 use super::pinned::pinned;
 use super::shared::{Source, check_folded_lines, parsed, table_line, wrapper_noticing, write};
-use crate::symbols::{Set, rows};
+use crate::symbols::lookup::rows;
+use crate::symbols::set::Set;
 use std::collections::{BTreeMap, HashSet};
 
 const EN: &str = super::super::nerd::NERD;

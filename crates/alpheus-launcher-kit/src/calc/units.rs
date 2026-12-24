@@ -2,41 +2,7 @@
 //! matching is case-insensitive), its symbol for output, and a factor and offset to the
 //! dimension's base (m, kg, K, B, s): `base = value * factor + offset`.
 
-use super::CalcError;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Dimension {
-    Length,
-    Mass,
-    Temperature,
-    Data,
-    Time,
-}
-
-impl Dimension {
-    fn name(self) -> &'static str {
-        match self {
-            Length => "length",
-            Mass => "mass",
-            Temperature => "temperature",
-            Data => "data size",
-            Time => "time",
-        }
-    }
-}
-
-#[derive(Debug)]
-pub(crate) struct Unit {
-    pub symbol: &'static str,
-    pub dimension: Dimension,
-    factor: f64,
-    offset: f64,
-}
-
-const fn u(symbol: &'static str, dimension: Dimension, factor: f64) -> Unit {
-    Unit { symbol, dimension, factor, offset: 0.0 }
-}
-
+use super::calc_error::CalcError;
 use Dimension::{Data, Length, Mass, Temperature, Time};
 
 static TABLE: &[(&[&str], Unit)] = &[
@@ -75,6 +41,39 @@ static TABLE: &[(&[&str], Unit)] = &[
     (&["d", "day", "days"], u("d", Time, 86_400.0)),
     (&["wk", "week", "weeks"], u("wk", Time, 604_800.0)),
 ];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Dimension {
+    Length,
+    Mass,
+    Temperature,
+    Data,
+    Time,
+}
+
+impl Dimension {
+    fn name(self) -> &'static str {
+        match self {
+            Length => "length",
+            Mass => "mass",
+            Temperature => "temperature",
+            Data => "data size",
+            Time => "time",
+        }
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct Unit {
+    pub symbol: &'static str,
+    pub dimension: Dimension,
+    factor: f64,
+    offset: f64,
+}
+
+const fn u(symbol: &'static str, dimension: Dimension, factor: f64) -> Unit {
+    Unit { symbol, dimension, factor, offset: 0.0 }
+}
 
 /// The unit called `name`, in any case.
 pub(crate) fn unit(name: &str) -> Option<&'static Unit> {

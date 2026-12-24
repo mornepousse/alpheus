@@ -1,4 +1,4 @@
-use super::*;
+use crate::files::md5::{hex, md5};
 
 #[test]
 fn rfc1321_vectors() {
