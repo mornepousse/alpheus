@@ -548,6 +548,65 @@ pub const MANGO_AND_SWAY: [&str; 6] =
 #[allow(dead_code)]
 pub const HYPR_SESSION: [&str; 2] = ["alpheus-compositor/sessions/hypr.rs", "alpheus-compositor/sessions/tests/hypr.rs"];
 
+/// The media files, which `the_media_files_have_no_panicking_path` reads: the glue and the model.
+#[allow(dead_code)]
+pub const MEDIA_FILES: [&str; 10] = [
+    "alpheus-status/media/mod.rs",
+    "alpheus-status/media/title.rs",
+    "alpheus-status/media/position.rs",
+    "features/media/mod.rs",
+    "features/media/media_app.rs",
+    "alpheus-status/media/popup/mod.rs",
+    "alpheus-status/media/popup/line.rs",
+    "alpheus-status/media/popup/chosen.rs",
+    "alpheus-status/media/popup/media_action.rs",
+    "features/media/app.rs",
+];
+
+/// The OSD's files, each checked by the OSD's guardrails; every entry must name a file
+/// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
+#[allow(dead_code)]
+pub const OSD_FILES: [&str; 13] = [
+    "alpheus-status/osd/mod.rs",
+    "alpheus-status/osd/display.rs",
+    "alpheus-status/osd/heard.rs",
+    "alpheus-status/osd/passive/mod.rs",
+    "alpheus-status/osd/passive/kinds.rs",
+    "alpheus-status/osd/passive/track_watch.rs",
+    "alpheus-status/osd/pill.rs",
+    "alpheus-status/osd/rows.rs",
+    "alpheus-status/osd/watch.rs",
+    "features/osd/mod.rs",
+    "features/osd/app/mod.rs",
+    "features/osd/app/surface.rs",
+    "alpheus-sources/backlight.rs",
+];
+
+/// The privacy model, which `the_privacy_module_has_no_panicking_path` reads whole.
+#[allow(dead_code)]
+pub const PRIVACY_MODEL: [&str; 5] = [
+    "alpheus-status/privacy/indicators.rs",
+    "alpheus-status/privacy/holders.rs",
+    "alpheus-status/privacy/ignoring.rs",
+    "alpheus-status/privacy/render_popup.rs",
+    "alpheus-status/privacy/mod.rs",
+];
+
+/// The camera's model, which the camera's guards read as one text.
+#[allow(dead_code)]
+pub const CAMERA_MODEL: [&str; 3] =
+    ["alpheus-status/privacy/camera/mod.rs", "alpheus-status/privacy/camera/camera_watch.rs", "alpheus-status/privacy/camera/record.rs"];
+
+/// The camera's two texts among `files`, the model first and then its glue, each under the name the guards print.
+#[allow(dead_code)]
+pub fn camera_texts(files: &[(PathBuf, String)]) -> Vec<(&'static str, String)> {
+    let text = |name: &str| files.iter().find(|(p, _)| daemon_path(p) == name).unwrap_or_else(|| panic!("{name}")).1.as_str();
+    vec![
+        ("alpheus-status/privacy/camera/", CAMERA_MODEL.map(text).concat()),
+        ("features/privacy/camera_app.rs", text("features/privacy/camera_app.rs").to_string()),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -619,63 +678,4 @@ mod tests {
         let twice: Vec<String> = ["media.rs", "media.rs"].map(String::from).to_vec();
         assert_eq!(unmatched_entries(&["media.rs"], &twice), ["media.rs"], "a file entry matching two files");
     }
-}
-
-/// The media files, which `the_media_files_have_no_panicking_path` reads: the glue and the model.
-#[allow(dead_code)]
-pub const MEDIA_FILES: [&str; 10] = [
-    "alpheus-status/media/mod.rs",
-    "alpheus-status/media/title.rs",
-    "alpheus-status/media/position.rs",
-    "features/media/mod.rs",
-    "features/media/media_app.rs",
-    "alpheus-status/media/popup/mod.rs",
-    "alpheus-status/media/popup/line.rs",
-    "alpheus-status/media/popup/chosen.rs",
-    "alpheus-status/media/popup/media_action.rs",
-    "features/media/app.rs",
-];
-
-/// The OSD's files, each checked by the OSD's guardrails; every entry must name a file
-/// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-#[allow(dead_code)]
-pub const OSD_FILES: [&str; 13] = [
-    "alpheus-status/osd/mod.rs",
-    "alpheus-status/osd/display.rs",
-    "alpheus-status/osd/heard.rs",
-    "alpheus-status/osd/passive/mod.rs",
-    "alpheus-status/osd/passive/kinds.rs",
-    "alpheus-status/osd/passive/track_watch.rs",
-    "alpheus-status/osd/pill.rs",
-    "alpheus-status/osd/rows.rs",
-    "alpheus-status/osd/watch.rs",
-    "features/osd/mod.rs",
-    "features/osd/app/mod.rs",
-    "features/osd/app/surface.rs",
-    "alpheus-sources/backlight.rs",
-];
-
-/// The privacy model, which `the_privacy_module_has_no_panicking_path` reads whole.
-#[allow(dead_code)]
-pub const PRIVACY_MODEL: [&str; 5] = [
-    "alpheus-status/privacy/indicators.rs",
-    "alpheus-status/privacy/holders.rs",
-    "alpheus-status/privacy/ignoring.rs",
-    "alpheus-status/privacy/render_popup.rs",
-    "alpheus-status/privacy/mod.rs",
-];
-
-/// The camera's model, which the camera's guards read as one text.
-#[allow(dead_code)]
-pub const CAMERA_MODEL: [&str; 3] =
-    ["alpheus-status/privacy/camera/mod.rs", "alpheus-status/privacy/camera/camera_watch.rs", "alpheus-status/privacy/camera/record.rs"];
-
-/// The camera's two texts among `files`, the model first and then its glue, each under the name the guards print.
-#[allow(dead_code)]
-pub fn camera_texts(files: &[(PathBuf, String)]) -> Vec<(&'static str, String)> {
-    let text = |name: &str| files.iter().find(|(p, _)| daemon_path(p) == name).unwrap_or_else(|| panic!("{name}")).1.as_str();
-    vec![
-        ("alpheus-status/privacy/camera/", CAMERA_MODEL.map(text).concat()),
-        ("features/privacy/camera_app.rs", text("features/privacy/camera_app.rs").to_string()),
-    ]
 }
