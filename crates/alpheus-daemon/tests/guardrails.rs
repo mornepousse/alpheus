@@ -44,9 +44,7 @@ use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Top
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::SourceConfig};
 use alpheus_config::panels::quick_config::{PowerEntryConfig, QuickConfig};
-use alpheus_launcher::state::activation::Activation;
-use alpheus_launcher::state::launcher::Launcher;
-use alpheus_launcher::state::outcome::Outcome;
+use alpheus_launcher::state::{activation::Activation, launcher::Launcher, outcome::Outcome};
 use alpheus_launcher::{matching::mode::Mode, run::launch::Launch, run::perform::perform};
 use alpheus_launcher_kit::desktop::{desktop_action::DesktopAction, desktop_entry::DesktopEntry};
 use alpheus_launcher_kit::sources::{entries::Entries, source_entry::SourceEntry};
