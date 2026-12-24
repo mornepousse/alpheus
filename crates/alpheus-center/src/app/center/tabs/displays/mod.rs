@@ -7,7 +7,8 @@
 //! daemon's "seconds left"), sends `Op::KeepDisplays` or `Op::RevertDisplays`, and learns from its
 //! 2-second read how a trial ended. The geometry (`crate::displays::geometry`: placements, the
 //! solver) and the profiles file (`crate::displays::profiles`) are shared model code; this file
-//! turns what the user does into a `Plan` with them.
+//! holds the tab's state, and `save.rs`, `trial_flow.rs` and `settings_panel/` turn what the user
+//! does into a `Plan` with them.
 //!
 //! Never:
 //! - talk to the compositor or run a tool: every request leaves through `send_op` and the worker
