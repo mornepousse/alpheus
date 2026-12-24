@@ -8,12 +8,9 @@ pub mod click;
 pub mod glyph_check;
 mod hints;
 pub mod icons;
-mod panel;
+pub mod panel;
 pub mod render;
-mod rows;
+pub(super) mod rows;
 mod sheet;
 #[cfg(test)]
 mod tests;
-
-pub use panel::{fit, model_rows, pane_lines, preview_area, preview_cells};
-pub(crate) use rows::window_title;

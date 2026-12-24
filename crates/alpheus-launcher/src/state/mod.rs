@@ -14,4 +14,3 @@ pub mod queries;
 // The kill list, the Tools menu and the clipboard (other features of the daemon) name these three here, not a file of this role.
 pub use clip_edit::ClipEdit;
 pub use launcher::Launcher;
-pub use outcome::Outcome;

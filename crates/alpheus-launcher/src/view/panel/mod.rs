@@ -23,16 +23,13 @@ use alpheus_bar::layout::grid::{Grid, Style, Tint, text_width, truncate, truncat
 use alpheus_bar::widgets::boxed::{self, Boxed, Shape, ShapeKind};
 use alpheus_bar::widgets::list::{EIGHTHS, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
-pub use files::{preview_area, preview_cells};
-pub(super) use launcher::{drawn as launcher_drawn, hit as launcher_hit, render as launcher_render};
 use std::borrow::Cow;
-pub(super) use tools::{level_card, level_detail, section, shown};
-mod files;
-mod launcher;
+pub mod files;
+pub(super) mod launcher;
 mod layout;
 #[cfg(test)]
 mod tests;
-mod tools;
+pub(super) mod tools;
 
 /// The rows around the panes: the ring's two, the search field, a blank row (the P1 render's gap),
 /// the tabs, the line under them, the line over the footer, the footer.

@@ -1,8 +1,9 @@
 //! Enter on a dim row: the tab that turns it on, or its reason on the help line.
 
 use super::tools_state::*;
+use crate::state::Launcher;
 use crate::state::activation::Activation;
-use crate::state::{Launcher, Outcome};
+use crate::state::outcome::Outcome;
 use crate::tools::catalog::clip::Clip;
 use crate::tools::catalog::context::Context;
 use crate::tools::catalog::program::Program;

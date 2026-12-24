@@ -23,17 +23,17 @@ pub fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Op
     if column >= b.columns || row >= b.rows {
         return None;
     }
-    if l.mode == Mode::Tools && panel::shown(l) {
+    if l.mode == Mode::Tools && panel::tools::shown(l) {
         return Some(panel::hit(l, b, column, row, eighth));
     }
     if l.mode == Mode::Tools && binds::shown(l) {
         return Some(binds::hit(l, b, column, row));
     }
-    if panel::launcher_drawn(l) {
-        return Some(panel::launcher_hit(l, b, column, row, eighth));
+    if panel::launcher::drawn(l) {
+        return Some(panel::launcher::hit(l, b, column, row, eighth));
     }
     // A level below the panel's root: the card right of its rows is no row.
-    let listed = panel::level_card(l, b).map(|(_, end, _)| list_pane(b, end));
+    let listed = panel::tools::level_card(l, b).map(|(_, end, _)| list_pane(b, end));
     let b = listed.as_ref().unwrap_or(b);
     if column >= 1 && column < b.pane_end() && row >= b.list_top && row < b.list_top + b.list_rows {
         let index = l.top + usize::from(row - b.list_top);

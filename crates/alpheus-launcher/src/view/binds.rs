@@ -114,7 +114,7 @@ pub(super) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
         }
         let y = g.pane_top + offset;
         match line.row {
-            PanelRow::Section(label) => panel::section(t, label, g.list, &mut grid[y]),
+            PanelRow::Section(label) => panel::tools::section(t, label, g.list, &mut grid[y]),
             PanelRow::Tool(k) => {
                 let on = selected == Some(line.tool);
                 if on {

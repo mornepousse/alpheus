@@ -19,7 +19,7 @@ use alpheus_paint::border::frame_ink::FrameInk;
 pub(super) const TOOLS_PLACEHOLDER: &str = "Search tools";
 
 /// The box's rows (ring dropped). Every mode but the Tools mode's own list is the command panel's
-/// sheet (`panel::launcher_render`, `panel::render`, `binds::render`); what is left is the Tools
+/// sheet (`panel::launcher::render`, `panel::render`, `binds::render`); what is left is the Tools
 /// mode below the panel's root, or with `[tools] panel = false`: its search field, its rows (a
 /// level's at the left of the entry's card), its footer.
 pub fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
@@ -28,17 +28,17 @@ pub fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
 
 /// `render`, asking `glyphs` about the symbols the page shows.
 pub fn render_with(l: &Launcher, b: &BoxLayout, glyphs: &mut dyn GlyphCheck) -> Boxed {
-    if l.mode == Mode::Tools && panel::shown(l) {
+    if l.mode == Mode::Tools && panel::tools::shown(l) {
         return Boxed { edge: edge(l), ..panel::render(l, b) };
     }
     if l.mode == Mode::Tools && binds::shown(l) {
         return Boxed { edge: edge(l), ..binds::render(l, b) };
     }
-    if panel::launcher_drawn(l) {
-        return Boxed { edge: edge(l), ..panel::launcher_render(l, b, glyphs) };
+    if panel::launcher::drawn(l) {
+        return Boxed { edge: edge(l), ..panel::launcher::render(l, b, glyphs) };
     }
     // A level below the panel's root: its rows in the list pane, the entry's card at the right.
-    let level = panel::level_card(l, b);
+    let level = panel::tools::level_card(l, b);
     let listed = level.map_or(*b, |(_, end, _)| list_pane(b, end));
     let mut shapes = Vec::new();
     let mut rows = vec![blank(b)];
@@ -74,7 +74,7 @@ pub fn render_with(l: &Launcher, b: &BoxLayout, glyphs: &mut dyn GlyphCheck) -> 
     rows.push(blank(b));
     if let Some((entry, _, card)) = level {
         let top = usize::from(b.list_top);
-        panel::level_detail(l, entry, card, (top, usize::from(b.list_rows)), &mut rows, &mut shapes);
+        panel::tools::level_detail(l, entry, card, (top, usize::from(b.list_rows)), &mut rows, &mut shapes);
     }
     let mut boxed = boxed::boxed(&rows, &[], (b.preview_columns > 0).then(|| b.pane_end()));
     boxed.shapes = shapes;

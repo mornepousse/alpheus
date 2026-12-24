@@ -11,11 +11,11 @@ use crate::view::glyph_check::GlyphCheck;
 use crate::view::icons::{PIN_ICON, SEARCH_ICON};
 use crate::view::panel::Launcher;
 use crate::view::panel::launcher::*;
+use crate::view::panel::{fit, pane_lines};
 use crate::view::render::render_with;
 use crate::view::tests::render::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
-use crate::view::{fit, pane_lines};
 use alpheus_bar::layout::grid::{Style, text_width};
 use alpheus_bar::widgets::boxed::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;

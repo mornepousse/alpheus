@@ -99,7 +99,7 @@ pub(super) fn blank(b: &BoxLayout) -> Grid {
 }
 
 /// `b` with its results' pane ending where the panel's list pane does (`end`, exclusive): a level
-/// below the panel's root draws its rows there, its card at the right (`panel::level_card`).
+/// below the panel's root draws its rows there, its card at the right (`panel::tools::level_card`).
 pub(super) fn list_pane(b: &BoxLayout, end: u16) -> BoxLayout {
     BoxLayout { preview_columns: b.columns.saturating_sub(end + TOOLS_INSET + 2), ..*b }
 }

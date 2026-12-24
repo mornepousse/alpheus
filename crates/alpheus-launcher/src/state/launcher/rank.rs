@@ -23,7 +23,7 @@ impl Launcher {
                 Source::App(i) => self.catalog.as_ref().and_then(|c| c.apps.get(i)).map(|e| e.name.as_str()),
                 Source::Command(i) => self.catalog.as_ref().and_then(|c| c.commands.get(i)).map(String::as_str),
                 // The name the row draws (`view`).
-                Source::Window(i) => self.windows.get(i).map(crate::view::window_title),
+                Source::Window(i) => self.windows.get(i).map(crate::view::rows::window_title),
                 Source::Line(i) => self.lines.get(i).map(String::as_str),
                 Source::Entry(i) => self.entries.as_ref().and_then(|e| e.items.get(i)).map(|e| e.entry.as_str()),
                 Source::Proc(i) => self.procs.get(i).map(|p| p.name.as_str()),

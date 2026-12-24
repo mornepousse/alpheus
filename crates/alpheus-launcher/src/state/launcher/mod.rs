@@ -52,13 +52,13 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 mod choose;
-mod files;
+pub(crate) mod files;
 mod keys;
 mod processes;
 mod rank;
 mod tools;
 
-pub use files::Recall;
+use files::Recall;
 
 /// Bytes reserved for a password's query at open (`for_dmenu`).
 const PASSWORD_ROOM: usize = 256;
