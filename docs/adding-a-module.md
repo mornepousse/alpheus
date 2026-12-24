@@ -207,8 +207,9 @@ A module popup is three small additions (then fill in the row's `popup` field):
 
 `alpheus-launch --timer ...` reaches the daemon through the launcher's socket:
 
-- `crates/alpheus-common/src/launcher_ipc/mod.rs`: `Request::Timer(TimerVerb)` and its wire line
-  (`alpheus-launcher/1 timer start <secs>`); `launcher_ipc/verbs.rs`: `TimerVerb` and its parser.
+- `crates/alpheus-common/src/launcher_ipc/request.rs`: `Request::Timer(TimerVerb)`; its wire line
+  (`alpheus-launcher/1 timer start <secs>`) in `launcher_ipc/encode.rs` and `launcher_ipc/decode.rs`;
+  `launcher_ipc/verbs/timer.rs`: `TimerVerb` and its parser.
 - `crates/alpheus-launch/src/lib.rs`: the flag (`"--timer" => ...`, `timer_arg`) and the usage text;
   `parse_timer_duration` reads `90s`, `25m`, `1h30m`.
 - **The old-daemon exit.** A daemon from before the verb (or a word of it) answers an "unknown
@@ -348,7 +349,7 @@ anything.
 | clock tick, start | `crates/alpheus-daemon/src/features/timer/app/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `crates/alpheus-bar/src/input/actions/direct.rs` (`timer_middle`) | `crates/alpheus-bar/src/input/tests/direct.rs` |
 | popup | `crates/alpheus-vocab/src/vocab/popup/module_popup.rs`, `crates/alpheus-timer/src/popup/timer_popup.rs`, `crates/alpheus-daemon/src/shell/popup/popup_body.rs`, `crates/alpheus-daemon/src/shell/popup/kinds.rs` | the compiler (exhaustive matches over `ModulePopup` and `PopupBody`), `the_module_popups_ask_the_host_and_the_table_is_gone` |
-| verb | `crates/alpheus-common/src/launcher_ipc/mod.rs`, `crates/alpheus-common/src/launcher_ipc/verbs.rs`, `crates/alpheus-launch/src/lib.rs`, `crates/alpheus-daemon/src/shell/socket/glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `an_unknown_request_exits_3_naming_the_option` |
+| verb | `crates/alpheus-common/src/launcher_ipc/request.rs`, `crates/alpheus-common/src/launcher_ipc/verbs/timer.rs`, `crates/alpheus-launch/src/lib.rs`, `crates/alpheus-daemon/src/shell/socket/glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `an_unknown_request_exits_3_naming_the_option` |
 | guardrails | `crates/alpheus-daemon/tests/guardrails.rs`, the lists of `crates/alpheus-daemon/tests/support/` | the ones named in step 9 |
 | ratchets, judge | `crates/alpheus-daemon/tests/ratchets.rs` (a new feature adds its one `App` field and nothing else on `App`); `crates/alpheus-arch/` (the rows of step 9) | `app_gets_no_new_field`, `app_gets_no_new_method`, `no_function_is_longer_than_its_ceiling`, `every_module_is_classified`, `every_log_word_is_golden` |
 | headless | `crates/alpheus-daemon/tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |

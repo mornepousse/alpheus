@@ -138,7 +138,7 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
 
 - `alpheus-common/src/settings/keys/mod.rs`: the table of settable keys (path, page, label, widget and
   bounds, class, the file whose words it is in), shared by both sides; `wire/settings/mod.rs` the verbs'
-  bodies; `theme/saved/mod.rs` the capped, `O_NOFOLLOW` reader of the `[theme]` table.
+  bodies; `theme/saved.rs` the capped, `O_NOFOLLOW` reader of the `[theme]` table.
 - `alpheus-settings/src/settings/`, the pure half: `saved.rs` (the saved values), `file.rs` (parse, print, read, write), `overlay.rs`
   (laid over `bar.toml` at start), `class.rs` (does this change start or stop a source),
   `launcher.rs` and `theme.rs` (the launcher's and the theme's keys).
