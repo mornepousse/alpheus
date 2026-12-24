@@ -109,6 +109,8 @@ fn the_bluetooth_logs_name_no_device() {
         "alpheus-quick/details/bt/code.rs",
         "alpheus-quick/details/bt/order.rs",
         "alpheus-quick/details/bt/step.rs",
+        "alpheus-quick/details/bt/calls.rs",
+        "alpheus-quick/details/bt/timing.rs",
         "features/quick/bt_app.rs",
         "alpheus-sources-dbus/bluetooth/bt_act/mod.rs",
         "alpheus-sources-dbus/bluetooth/bt.rs",
