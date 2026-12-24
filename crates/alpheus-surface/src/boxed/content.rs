@@ -1,23 +1,9 @@
-//! A boxed surface's content: rows of cells and the pixel shapes, lines and graphs around them.
-//!
-//! Never:
-//! - draw: the painter (`paint::GridPaint::paint_boxed`) does, from this description;
-//! - name a click's target: rows are `Grid<T>` of the caller's own target.
-//!
-//! See: docs/ARCHITECTURE.md ("The core").
+//! `Boxed`, a boxed surface's content, and the rows it is built from.
 
-mod edge;
-mod graph;
-mod series;
-mod shape;
-mod shape_kind;
-
+use crate::boxed::edge::Edge;
+use crate::boxed::graph::Graph;
+use crate::boxed::shape::Shape;
 use crate::grid::{CONT, Grid};
-pub use edge::Edge;
-pub use graph::Graph;
-pub use series::Series;
-pub use shape::Shape;
-pub use shape_kind::ShapeKind;
 
 /// A boxed surface's content: rows of cells, with the lines the painter draws in pixels between them
 /// (`Painter::paint_boxed`). The frame itself (a 1 px stroke at the surface edge, rounded corners) and

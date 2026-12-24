@@ -1,9 +1,9 @@
 //! Tests of the grid: `write`, widths and truncation, blocks, zones and the style codes.
 
-use super::*;
+use crate::grid::*;
 
 /// The tests need no target of their own.
-type Grid = super::Grid<()>;
+type Grid = crate::grid::Grid<()>;
 
 /// The ring's removal keeps the row's nudge.
 #[test]

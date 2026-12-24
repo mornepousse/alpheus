@@ -1,29 +1,6 @@
-//! Wayland objects whose last reference must not be dropped inside calloop's dispatch.
-//!
-//! Never:
-//! - drop a released keyboard where calloop is borrowing its sources: every release goes through
-//!   `Keyboard::retire`, and the loop drains this list right after each `dispatch` returns
-//!   (`a_released_keyboard_is_retired_then_dropped_after_the_dispatch`);
-//! - hold one for ever: the list drops whatever no one else references.
-//!
-//! See: docs/decisions.md ("A released keyboard is retired, then dropped after the dispatch").
+//! `Retired`, the released objects still held elsewhere, dropped after the dispatch.
 
-use smithay_client_toolkit::reexports::client::Proxy;
-use smithay_client_toolkit::reexports::client::protocol::wl_keyboard;
-use std::sync::Arc;
-
-/// Whether someone besides this handle still holds the object.
-pub trait Shared {
-    fn shared(&self) -> bool;
-}
-
-/// Its user data's other holders: wayland-backend's object map (until `delete_id`), the repeat
-/// timer's closure, a queued event.
-impl Shared for wl_keyboard::WlKeyboard {
-    fn shared(&self) -> bool {
-        self.object_data().is_some_and(|d| Arc::strong_count(d) > 1)
-    }
-}
+use crate::retired::shared::Shared;
 
 /// The released objects still held elsewhere. Empty at rest: a `delete_id` follows every release
 /// promptly, and a repeat timer's closure goes at its next firing once its key is up or its surface
@@ -60,6 +37,3 @@ impl<T: Shared> Retired<T> {
         self.held.is_empty()
     }
 }
-
-#[cfg(test)]
-mod tests;

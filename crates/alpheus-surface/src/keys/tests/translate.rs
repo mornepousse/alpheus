@@ -1,6 +1,7 @@
 //! Tests of the keys: keysyms in, `Key` out.
 
-use super::*;
+use crate::keys::*;
+use xkeysym::{Keysym, key};
 
 const NONE: Mods = Mods { ctrl: false, shift: false, alt: false, logo: false };
 const CTRL: Mods = Mods { ctrl: true, ..NONE };
@@ -12,7 +13,7 @@ fn sym(raw: u32) -> Keysym {
 
 /// `translate` for a key whose position does not matter.
 fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<Key> {
-    super::translate(sym, utf8, mods, 0)
+    crate::keys::translate(sym, utf8, mods, 0)
 }
 
 #[test]
@@ -40,7 +41,7 @@ fn the_new_ctrl_keys() {
 fn alt_digits_follow_the_key_position() {
     // SCTK's `raw_code` is the evdev code (KEY_1 = 2 ... KEY_9 = 10), as the notepad's tests pin.
     let alt = Mods { alt: true, ..NONE };
-    let at = |s, code, m| super::translate(s, None, m, code);
+    let at = |s, code, m| crate::keys::translate(s, None, m, code);
     assert_eq!(at(sym(key::ampersand), 2, alt), Some(Key::Alt(1)), "AZERTY's & is the 1 key");
     assert_eq!(at(sym(key::_9), 10, alt), Some(Key::Alt(9)));
     assert_eq!(at(sym(key::_0), 11, alt), None, "0 is not a row");
@@ -129,34 +130,4 @@ fn alt_and_logo_never_type() {
     assert_eq!(translate(Keysym::from_char('a'), Some("a"), Mods { alt: true, ..NONE }), None);
     assert_eq!(translate(Keysym::from_char('a'), Some("a"), Mods { logo: true, ..NONE }), None);
     assert_eq!(translate(Keysym::from_char('n'), Some("n"), Mods { ctrl: true, alt: true, ..NONE }), None, "Ctrl+Alt+n is not Ctrl+n");
-}
-
-#[test]
-fn a_dead_key_without_text_leaves_a_sequence_pending_until_text_comes() {
-    let mut c = Composing::default();
-    c.pressed(sym(key::dead_acute), None);
-    c.pressed(sym(key::Shift_L), None); // a modifier changes nothing
-    assert_eq!(c, Composing(true));
-    c.pressed(sym(key::e), Some("\u{e9}")); // the sequence completed
-    assert!(!c.take());
-    c.pressed(sym(key::Multi_key), None);
-    c.pressed(sym(key::o), None); // a three-key sequence goes on
-    assert!(c.take());
-    assert!(!c.take(), "taken once");
-}
-
-#[test]
-fn plain_keys_never_start_a_sequence() {
-    let mut c = Composing::default();
-    c.pressed(sym(key::e), Some("e"));
-    c.pressed(sym(key::Left), Some("")); // what SCTK sends for a key without text
-    c.pressed(sym(key::Shift_L), None);
-    assert!(!c.take());
-}
-
-#[test]
-fn a_dead_key_outside_the_old_range_still_starts_a_sequence() {
-    let mut c = Composing::default();
-    c.pressed(sym(0xfe90), None); // dead_lowline
-    assert!(c.take());
 }

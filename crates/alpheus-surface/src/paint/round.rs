@@ -106,6 +106,3 @@ pub fn round_corners(
         }
     }
 }
-
-#[cfg(test)]
-mod tests;
