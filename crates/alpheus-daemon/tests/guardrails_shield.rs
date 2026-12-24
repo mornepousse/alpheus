@@ -115,7 +115,11 @@ fn the_shield_logs_name_nothing() {
         "features/launcher/surface/mod.rs",
         "features/launcher/surface/open.rs",
         "features/hooks/app/mod.rs",
-        "watch/mod.rs",
+        "watch/app.rs",
+        "watch/reload.rs",
+        "watch/scan.rs",
+        "watch/watches/mod.rs",
+        "watch/watches/arm.rs",
     ] {
         calls.extend(
             log_calls(&src(name)).into_iter().filter(|c| c.to_lowercase().contains("shield")).map(|c| (name.to_string(), c.to_string())),
@@ -124,11 +128,14 @@ fn the_shield_logs_name_nothing() {
     // The watch's one line built apart (`shield_unwatched_line`): its `format!` is read the same
     // way, from its body in the code view, so a comment can neither end it early nor pass for a log
     // call.
-    let watch = src("watch/mod.rs");
-    calls.push(("watch/mod.rs".into(), function_body(&watch, "fn shield_unwatched_line(").to_string()));
+    let watch = src("watch/watches/mod.rs");
+    calls.push(("watch/watches/mod.rs".into(), function_body(&watch, "fn shield_unwatched_line(").to_string()));
     // The theme watch's own line for the flag's rearm.
     calls.extend(
-        log_calls(&watch).into_iter().filter(|c| c.contains("mask not restored")).map(|c| ("watch/mod.rs".to_string(), c.to_string())),
+        log_calls(&watch)
+            .into_iter()
+            .filter(|c| c.contains("mask not restored"))
+            .map(|c| ("watch/watches/mod.rs".to_string(), c.to_string())),
     );
     calls.sort();
     calls.dedup();
@@ -164,7 +171,7 @@ fn the_shield_watch_is_the_theme_watchs_instance() {
             assert!(!t.contains(never), "{never} in {name}");
         }
     }
-    let watch = production_code(&files.iter().find(|(p, _)| relative_path(p) == "watch/mod.rs").expect("watch/mod.rs").1);
+    let watch: String = files.iter().filter(|(p, _)| relative_path(p).starts_with("watch/")).map(|(_, t)| production_code(t)).collect();
     assert_eq!(watch.matches("Inotify::new()").count(), 1, "one inotify instance, the theme watch's, carries both targets");
 }
 

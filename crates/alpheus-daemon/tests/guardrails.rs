@@ -1206,7 +1206,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/launcher/show/mod.rs", "Generic::new", 1),
         // The theme's inotify fd: readable only when theme.toml or a colour file
         // changes; `drain` reads it to EAGAIN, so it never wakes the loop at rest.
-        ("watch/mod.rs", "Generic::new", 1),
+        ("watch/app.rs", "Generic::new", 1),
         // The camera watch's inotify fd (see "The camera watch is a second inotify instance" in `docs/decisions.md`): readable only on an open, close,
         // creation or removal of a video device; `drain` reads it to EAGAIN.
         ("features/privacy/camera_app.rs", "Generic::new", 1),
@@ -2195,7 +2195,7 @@ fn the_daemon_paints_with_roles_never_the_legacy_palette() {
 }
 
 /// The config directory and the video devices are only watched,
-/// never written by the daemon; inotify lives in alpheus-base/sys/inotify/ (the wrapper), watch/mod.rs (the theme) and
+/// never written by the daemon; inotify lives in alpheus-base/sys/inotify/ (the wrapper), watch/ (the theme) and
 /// privacy/camera.rs (the cameras) alone.
 #[test]
 fn the_theme_and_camera_watches_only_read() {
@@ -2204,8 +2204,9 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch/mod.rs" || name.starts_with("alpheus-status/privacy/camera/") || name.starts_with("alpheus-base/sys/inotify/") {
-            found |= name == "watch/mod.rs";
+        if name.starts_with("watch/") || name.starts_with("alpheus-status/privacy/camera/") || name.starts_with("alpheus-base/sys/inotify/")
+        {
+            found |= name == "watch/watches/mod.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
             {
@@ -2231,7 +2232,7 @@ fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
     let at = |needle: &str| prod.find(needle).unwrap_or_else(|| panic!("{needle} not found in startup.rs"));
     let last = at("state.theme_changed();");
     assert_eq!(prod.matches("state.theme_changed();").count(), 1);
-    for before in ["crate::watch::start(", "state.start_tray(want.tray)", "state.follow_portal_if_auto();", "state.publish_mode();"] {
+    for before in ["crate::watch::app::start(", "state.start_tray(want.tray)", "state.follow_portal_if_auto();", "state.publish_mode();"] {
         assert!(at(before) < last, "{before} must come before the startup re-resolve");
     }
 }
@@ -4402,11 +4403,11 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
             "a panic message: the hook never prints one",
         ),
         (
-            "watch/mod.rs",
+            "watch/app.rs",
             "theme: {e}; theme files read at startup only",
             "a String already made of fixed words (`Inotify::new`, a kind's word)",
         ),
-        ("watch/mod.rs", "shield: flag not watched ({e})", "the same: that test's closed list names this literal"),
+        ("watch/app.rs", "shield: flag not watched ({e})", "the same: that test's closed list names this literal"),
         ("alpheus-sources/sound/session.rs", "pw-dump: {e:?}", "an io::Error of the sound thread: logged as `error_word`"),
     ];
     let mut checked = 0;

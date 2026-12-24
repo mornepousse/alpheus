@@ -103,7 +103,7 @@ fn start_worker(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::watch::Watches;
+    use crate::watch::watches::Watches;
     use alpheus_common::temp_path::TempPath;
 
     #[test]

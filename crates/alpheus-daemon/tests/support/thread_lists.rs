@@ -30,7 +30,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-bar/widgets/list.rs",
     "alpheus-bar/widgets/boxed.rs",
     "alpheus-bar/widgets/row.rs",
-    "watch/mod.rs",
+    "watch/",
     "appearance/portal.rs",
     "alpheus-base/files/state_file.rs",
     "features/notify/app.rs",

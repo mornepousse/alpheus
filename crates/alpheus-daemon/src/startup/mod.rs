@@ -545,7 +545,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
 fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan) {
     let want = &plan.want;
     // Hot reload of the theme: one inotify fd, no thread, no timer.
-    crate::watch::start(state, handle);
+    crate::watch::app::start(state, handle);
     // The camera devices: an inotify fd and one scan, only with `privacy`.
     if plan.privacy {
         crate::features::privacy::camera_app::start(state, handle, &plan.camera_roots.0, &plan.camera_roots.1);

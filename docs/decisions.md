@@ -1620,7 +1620,7 @@ truncating it mid-save) keeps what is in effect instead of falling back: the col
 settings stay while the colour files and the portal's light or dark switch are still read. At start an
 empty file means the defaults.
 
-Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`, `an_unknown_style_warns_once_and_falls_back_to_flat` and `an_opacity_out_of_range_is_clamped_with_one_warning` (`theme/settings/tests.rs`); `an_empty_theme_toml_during_a_reload_keeps_the_settings`, `an_empty_theme_toml_still_reads_the_colour_files` and `a_reload_logs_only_new_warnings` (`watch/tests.rs`); headless `a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper`
+Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`, `an_unknown_style_warns_once_and_falls_back_to_flat` and `an_opacity_out_of_range_is_clamped_with_one_warning` (`theme/settings/tests.rs`); `an_empty_theme_toml_during_a_reload_keeps_the_settings`, `an_empty_theme_toml_still_reads_the_colour_files` and `a_reload_logs_only_new_warnings` (`watch/tests/reload.rs`); headless `a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper`
 
 ### The bar has six styles, and `flat` is the bar as it always was
 
@@ -1643,7 +1643,7 @@ the new placement). A bar never freezes waiting for an exact echo: only the firs
 placement, and only one that answers the previous placement, keeps the hold; the second ends it
 whatever its height, so a compositor that refuses the resize cannot hold the bar.
 
-Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_a_floating_placement_reconfigures_the_surfaces` (`watch/tests.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
+Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_a_floating_placement_reconfigures_the_surfaces` (`watch/tests/reload.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
 
 ### The Mango and Sway backends read bounded data
 

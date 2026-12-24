@@ -4,6 +4,22 @@
 # path: a caller names the file that owns the item.
 # This file's name sorts before `a-05-notify-tree.map`: the maps are undone in the files' order, these paths are the
 # newest, and the older maps read what these put back. New pairs go above the older ones.
+# watch/: the role's `mod.rs` is cut into `scan.rs`, `reload.rs`, `app.rs` and `watches/` (`mod.rs`, `arm.rs`); the guards
+# that named the one file name the piece that holds what they read, or every file of `watch/`.
+[crates/alpheus-daemon/tests/guardrails.rs]
+("watch/mod.rs", "Generic::new", 1) => ("watch/app.rs", "Generic::new", 1)
+name == "watch/mod.rs" || name.starts_with("alpheus-status => name.starts_with("watch/") || name.starts_with("alpheus-status
+found |= name == "watch/mod.rs"; => found |= name == "watch/watches/mod.rs";
+"crate::watch::start(" => "crate::watch::app::start("
+"watch/mod.rs", "theme: {e}; => "watch/app.rs", "theme: {e};
+("watch/mod.rs", "shield: flag not watched ({e})" => ("watch/app.rs", "shield: flag not watched ({e})"
+[crates/alpheus-daemon/tests/guardrails_shield.rs]
+"watch/mod.rs", ] { => "watch/app.rs", "watch/reload.rs", "watch/scan.rs", "watch/watches/mod.rs", "watch/watches/arm.rs", ] {
+let watch = production_code(&files.iter().find(|(p, _)| relative_path(p) == "watch/mod.rs").expect("watch/mod.rs").1); => let watch: String = files.iter().filter(|(p, _)| relative_path(p).starts_with("watch/")).map(|(_, t)| production_code(t)).collect();
+src("watch/mod.rs") => src("watch/watches/mod.rs")
+("watch/mod.rs".into(), => ("watch/watches/mod.rs".into(),
+("watch/mod.rs".to_string(), => ("watch/watches/mod.rs".to_string(),
+[]
 # sources/: the compositor's session thread left the role's `mod.rs` for `compositor.rs`.
 sources/mod.rs => sources/compositor.rs
 # The fixture the niri test includes is one folder further from the test file; the older pair of `judge-edits.map` is

@@ -333,7 +333,7 @@ The colours are shared by the daemon and the control center, so they live in
 
 In the daemon:
 
-- `watch/mod.rs`: the hot reload. One inotify instance on the configuration directory, one descriptor on
+- `watch/`: the hot reload. One inotify instance on the configuration directory, one descriptor on
   the event loop, no thread and no timer. A write, rename, creation or removal of `theme.toml`,
   `colors.toml` or `colors-light.toml` re-resolves the roles once per loop dispatch (the callback
   drains every queued record first), and every surface is repainted once, only when the roles
@@ -382,7 +382,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   every preset and mode.
 - `a_preset_is_a_few_hundred_bytes`: a `Roles` is 69 bytes and a `Preset` at most 160, so the fifteen
   presets stay read-only data.
-- `the_theme_and_camera_watches_only_read` (`tests/guardrails.rs`): `watch/mod.rs` and `inotify.rs` never
+- `the_theme_and_camera_watches_only_read` (`tests/guardrails.rs`): the files of `watch/` and `inotify.rs` never
   write, create or remove a file, and no other file of the daemon names inotify.
 - **The styles** (`theme/settings/tests.rs`; in the bar, `layout/tests/bar.rs`, `layout/tests/placement.rs`,
   `layout/tests/spacing.rs`, `input/tests/pointer.rs`, `paint/tests/styles.rs`, `paint/tests/painter.rs`,

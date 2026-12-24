@@ -50,7 +50,7 @@ pub const APP_METHODS_BY_FILE: &[(&str, usize)] = &[
     ("src/startup/route/mod.rs", 2),
     ("src/startup/route/outs.rs", 22),
     ("src/startup/route/shield.rs", 1),
-    ("src/watch/mod.rs", 3),
+    ("src/watch/app.rs", 3),
     ("src/wayland/mod.rs", 9),
     ("src/wayland/placing.rs", 3),
     ("src/wayland/pointer.rs", 6),

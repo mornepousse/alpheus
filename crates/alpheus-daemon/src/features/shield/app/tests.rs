@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::features::shield::Step;
-use crate::watch::Watches;
+use crate::watch::watches::Watches;
 use alpheus_common::temp_path::TempPath;
 use alpheus_shield::shield::notice_kind::NoticeKind;
 use alpheus_shield::shield::run::job::Job;
