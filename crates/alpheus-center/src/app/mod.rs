@@ -47,7 +47,7 @@ use crate::backends::{AudioStatus, BtStatus, NetStatus, PowerAction, Profiles, V
 use crate::backends::{DndState, NodeRef, SessionCommands, UnitAction, brightness};
 use crate::config::center::Config;
 #[cfg(test)]
-use crate::displays::Output;
+use crate::displays::output::Output;
 use crate::fuzzy;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;

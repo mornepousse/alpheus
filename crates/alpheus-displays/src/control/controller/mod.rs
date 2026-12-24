@@ -11,9 +11,10 @@ use super::event::Event;
 use super::reply_to::ReplyTo;
 use crate::model::head::Head;
 use crate::model::target::{NO_SCREEN, Target, is_noop, targets};
-use alpheus_common::displays::Step;
 use alpheus_common::displays::profiles::Profile;
-use alpheus_common::displays::wire::{TrialEnd, TrialState};
+use alpheus_common::displays::step::Step;
+use alpheus_common::displays::wire::trial_end::TrialEnd;
+use alpheus_common::displays::wire::trial_state::TrialState;
 use std::time::{Duration, Instant};
 
 /// Quiet time after the last `done` that changed the screens.

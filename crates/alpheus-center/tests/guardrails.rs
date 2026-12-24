@@ -4,7 +4,8 @@
 
 use alpheus_center::app::settings::SettingsOp;
 use alpheus_center::backends::{Backends, NodeRef, PowerAction, WifiEnterOwned};
-use alpheus_center::displays::{Plan, Step};
+use alpheus_center::displays::plan::Plan;
+use alpheus_center::displays::step::Step;
 use alpheus_center::exec::fake::FakeExecutor;
 use alpheus_center::run::worker::domain::Domain;
 use alpheus_center::run::worker::fetch::fetch;

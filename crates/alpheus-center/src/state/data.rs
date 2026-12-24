@@ -9,7 +9,7 @@ use crate::backends::Profiles;
 use crate::backends::Volume;
 use crate::backends::VpnProfile;
 use crate::backends::WifiNetwork;
-use crate::displays::Output;
+use crate::displays::output::Output;
 use crate::run::worker::update::Update;
 use crate::state::loadable::Loadable;
 use alpheus_common::radios::kbd_backlight::Kbd;

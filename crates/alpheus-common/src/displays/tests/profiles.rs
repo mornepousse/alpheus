@@ -1,7 +1,19 @@
-use super::*;
-use crate::displays::Step;
+//! Tests of the display profiles: the file, the match with the plugged-in outputs, the plan.
+
+use crate::displays::active::Active;
+use crate::displays::geometry::align::Align;
+use crate::displays::geometry::placement::Placement;
+use crate::displays::geometry::relation::Relation;
+use crate::displays::plan::Plan;
+use crate::displays::profiles::matching::{ProfileMatch, match_profile};
+use crate::displays::profiles::plan::plan_profile;
+use crate::displays::profiles::screen::ProfileScreen;
+use crate::displays::profiles::*;
+use crate::displays::scale::Scale;
+use crate::displays::step::Step;
 use crate::displays::testing::*;
 use crate::temp_path::TempPath;
+use std::path::Path;
 
 fn dir(name: &str) -> TempPath {
     TempPath::new(&format!("displays-{name}"))

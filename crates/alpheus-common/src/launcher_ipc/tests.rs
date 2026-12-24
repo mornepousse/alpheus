@@ -516,7 +516,10 @@ fn outputs_reply_carries_its_body() {
 
 #[test]
 fn an_unknown_trial_word_is_refused() {
-    use crate::displays::wire::{Snapshot, Status, TrialEnd, TrialState, decode_snapshot, encode_snapshot};
+    use crate::displays::wire::status::Status;
+    use crate::displays::wire::trial_end::TrialEnd;
+    use crate::displays::wire::trial_state::TrialState;
+    use crate::displays::wire::{Snapshot, decode_snapshot, encode_snapshot};
     let snapshot = Snapshot { status: Status::Ready, outputs: vec![], trial: TrialState::Ended(TrialEnd::Kept) };
     let body = encode_snapshot(&snapshot);
     // The reply passes the body whole; the snapshot reads it strictly.

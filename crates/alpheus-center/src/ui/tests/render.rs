@@ -272,7 +272,9 @@ fn last_screen_greyed_out() {
 #[test]
 fn daemon_absent_shows_its_message() {
     use crate::app::testing::FakeDisplays;
-    use crate::displays::wire::{Snapshot, Status, TrialState};
+    use crate::displays::wire::Snapshot;
+    use crate::displays::wire::status::Status;
+    use crate::displays::wire::trial_state::TrialState;
     use crate::run::worker::domain::Domain;
     use crate::run::worker::fetch::fetch;
     use std::sync::Arc;
@@ -534,7 +536,7 @@ fn apply_greyed_out_if_refused() {
     };
     assert_eq!(fg(&a), a.theme.muted, "no change: greyed out");
     if let Overlay::Panel(p) = &mut a.overlay {
-        p.scale = crate::displays::Scale(1250);
+        p.scale = crate::displays::scale::Scale(1250);
     }
     assert_ne!(fg(&a), a.theme.muted, "valid setting: active");
 }

@@ -17,8 +17,10 @@
 
 mod common;
 
-use alpheus_common::displays::wire::{self, TrialState};
-use alpheus_common::displays::{Active, Step};
+use alpheus_common::displays::active::Active;
+use alpheus_common::displays::step::Step;
+use alpheus_common::displays::wire;
+use alpheus_common::displays::wire::trial_state::TrialState;
 use alpheus_common::launcher_ipc::{
     CaptureVerb, DmenuFlags, DndVerb, QuickVerb, Reply, Request, TimerVerb, WallpaperVerb, encode_request, socket_path,
 };

@@ -3,7 +3,7 @@
 
 use super::head::{DISPLAYLINK_MAX_MHZ, Head};
 use super::head_mode::{HeadMode, hz, sane};
-use alpheus_common::displays::Mode;
+use alpheus_common::displays::mode::Mode;
 
 /// Highest mode under the DisplayLink cap: of `size` if any, else (any size)
 /// the preferred one, else the largest area, then the highest rate.

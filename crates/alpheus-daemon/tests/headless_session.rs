@@ -65,8 +65,14 @@ mod tray;
 mod wallpaper;
 use shared::*;
 
-use alpheus_common::displays::wire::{self, Snapshot, Status, TrialEnd, TrialState};
-use alpheus_common::displays::{Active, Mode, Scale, Step};
+use alpheus_common::displays::active::Active;
+use alpheus_common::displays::mode::Mode;
+use alpheus_common::displays::scale::Scale;
+use alpheus_common::displays::step::Step;
+use alpheus_common::displays::wire::status::Status;
+use alpheus_common::displays::wire::trial_end::TrialEnd;
+use alpheus_common::displays::wire::trial_state::TrialState;
+use alpheus_common::displays::wire::{self, Snapshot};
 use alpheus_common::launcher_ipc::{CaptureVerb, DmenuFlags, OsdVerb, Reply, Request, SettingsVerb, encode_request, socket_path};
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::presets::preset;

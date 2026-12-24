@@ -5,9 +5,18 @@
 //! See: docs/features/displays.md.
 
 use super::{Panel, PanelField, PlaceChoice};
-use crate::displays::geometry::{Align, Placement, Relation, Screen, deduce, logical_size, resolve};
+use crate::displays::active::{Active, rotation_label};
+use crate::displays::geometry::align::Align;
+use crate::displays::geometry::placed::deduce;
+use crate::displays::geometry::placement::Placement;
+use crate::displays::geometry::relation::Relation;
+use crate::displays::geometry::{Screen, logical_size, resolve};
+use crate::displays::mode::Mode;
+use crate::displays::output::{Output, short_from_description, short_names};
+use crate::displays::plan::Plan;
 use crate::displays::profiles::placed;
-use crate::displays::{Active, Mode, Output, Plan, Scale, Step, rotation_label, short_from_description, short_names};
+use crate::displays::scale::Scale;
+use crate::displays::step::Step;
 use std::time::Instant;
 
 /// How a placement choice reads in the panel's Placement field.

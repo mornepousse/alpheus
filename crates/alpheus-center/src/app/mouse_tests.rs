@@ -169,7 +169,7 @@ fn panel_with_the_mouse() {
     let (x, y) = center(&a, Target::PanelStep { field: PanelField::Scale, dir: 1 });
     click(&mut a, x, y);
     let Overlay::Panel(p) = &a.overlay else { panic!() };
-    assert_eq!((p.field, p.scale), (PanelField::Scale, crate::displays::Scale(1250)));
+    assert_eq!((p.field, p.scale), (PanelField::Scale, crate::displays::scale::Scale(1250)));
     let (x, y) = center(&a, Target::PanelApply);
     click(&mut a, x, y);
     assert!(matches!(a.overlay, Overlay::Keep(_)));

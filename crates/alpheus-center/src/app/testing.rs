@@ -2,8 +2,10 @@
 
 use super::*;
 use crate::backends::{AudioNode, Displays};
-use crate::displays::Step;
-use crate::displays::wire::{Snapshot, Status, TrialState};
+use crate::displays::step::Step;
+use crate::displays::wire::Snapshot;
+use crate::displays::wire::status::Status;
+use crate::displays::wire::trial_state::TrialState;
 use alpheus_common::wire::night::{NightBody, NightState};
 use std::sync::Mutex;
 

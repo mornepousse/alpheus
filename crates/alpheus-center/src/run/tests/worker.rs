@@ -3,7 +3,7 @@
 
 use crate::backends::{BackendError, Backends, DndState, NodeRef, PokeAnswer, PowerAction, UnitAction};
 use crate::diagnostics::query::scope::Scope;
-use crate::displays::Plan;
+use crate::displays::plan::Plan;
 use crate::displays::wire::Snapshot;
 use crate::exec::fake::FakeExecutor;
 use crate::run::worker::diag_read::DiagRead;
@@ -124,8 +124,9 @@ fn a_burst_of_requests_is_coalesced() {
 #[test]
 fn displays_are_read_and_changed_through_the_daemon() {
     use crate::app::testing::FakeDisplays;
-    use crate::displays::Step;
-    use crate::displays::wire::{Status, TrialState};
+    use crate::displays::step::Step;
+    use crate::displays::wire::status::Status;
+    use crate::displays::wire::trial_state::TrialState;
     let f = Arc::new(FakeExecutor::new());
     let fake = Arc::new(FakeDisplays::default());
     let mut b = backends(&f);

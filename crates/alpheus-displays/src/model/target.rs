@@ -2,7 +2,7 @@
 
 use super::head::Head;
 use super::resolve::resolve_mode;
-use alpheus_common::displays::Step;
+use alpheus_common::displays::step::Step;
 
 /// The refusal of a configuration that leaves every screen off.
 pub const NO_SCREEN: &str = "refused: no screen would stay on";

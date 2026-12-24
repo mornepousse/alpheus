@@ -1,7 +1,10 @@
 //! `Head`, one output as the protocol reports it, and its conversion to the shared `Output`.
 
 use super::head_mode::{HeadMode, sane, to_mode};
-use alpheus_common::displays::{Active, Mode, Output, Scale};
+use alpheus_common::displays::active::Active;
+use alpheus_common::displays::mode::Mode;
+use alpheus_common::displays::output::Output;
+use alpheus_common::displays::scale::Scale;
 
 /// DisplayLink docks cannot drive more than this (millihertz).
 pub const DISPLAYLINK_MAX_MHZ: i32 = 120_000;
