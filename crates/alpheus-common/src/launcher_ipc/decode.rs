@@ -401,7 +401,7 @@ fn parse_settings(words: &[&str]) -> Result<Header, IpcError> {
         crate::settings::keys::key(k).map(|k| k.path).ok_or_else(|| IpcError::Malformed(format!("unknown setting key {:?}", cut(k))))
     };
     let page = |p: &str| {
-        crate::settings::keys::Page::from_slug(p).ok_or_else(|| IpcError::Malformed(format!("unknown settings page {:?}", cut(p))))
+        crate::settings::keys::page::Page::from_slug(p).ok_or_else(|| IpcError::Malformed(format!("unknown settings page {:?}", cut(p))))
     };
     match words {
         [] => Ok(Header::Settings(SettingsVerb::List)),

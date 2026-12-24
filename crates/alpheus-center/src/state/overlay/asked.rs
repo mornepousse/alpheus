@@ -17,7 +17,7 @@ pub enum Asked {
         reason: String,
     },
     /// Reset this page of the Settings tab.
-    ResetPage(alpheus_common::settings::keys::Page),
+    ResetPage(alpheus_common::settings::keys::page::Page),
     /// A reset that restarts the daemon (a key's or a page's), and why (the daemon's phrase).
     Reset {
         target: settings::ResetTarget,

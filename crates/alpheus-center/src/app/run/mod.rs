@@ -38,7 +38,7 @@ use crate::ui;
 use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::process::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
-use alpheus_common::settings::keys::Page;
+use alpheus_common::settings::keys::page::Page;
 use alpheus_common::theme::saved::ThemeSaved;
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{DisableFocusChange, DisableMouseCapture, EnableFocusChange, EnableMouseCapture};

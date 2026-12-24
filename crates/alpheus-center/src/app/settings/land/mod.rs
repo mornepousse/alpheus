@@ -5,7 +5,8 @@ use super::SettingItem;
 use crate::app::App;
 use crate::state::item::Item;
 use crate::state::tab::Tab;
-use alpheus_common::settings::keys::{Page, key};
+use alpheus_common::settings::keys::key;
+use alpheus_common::settings::keys::page::Page;
 use std::time::Instant;
 
 impl App {

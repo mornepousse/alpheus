@@ -6,7 +6,7 @@
 
 use super::super::rows::{RowView, list_of};
 use super::generic;
-use alpheus_common::settings::keys::Page;
+use alpheus_common::settings::keys::page::Page;
 use alpheus_common::wire::settings::SettingsBody;
 
 const NEEDS_NOTIFICATIONS: &str = "needs \"notifications\" in modules";

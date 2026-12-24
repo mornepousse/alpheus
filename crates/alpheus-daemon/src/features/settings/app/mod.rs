@@ -19,7 +19,9 @@ use super::{SettingsApp, overlay};
 use super::{launcher, theme};
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, SettingsVerb};
-use alpheus_common::settings::keys::{self, File, KEYS, Key, Page};
+use alpheus_common::settings::keys::file::File;
+use alpheus_common::settings::keys::page::Page;
+use alpheus_common::settings::keys::{self, KEYS, Key};
 use alpheus_common::wire::settings::row::Row;
 use alpheus_common::wire::settings::{self, SettingsBody};
 use alpheus_config::bar::{

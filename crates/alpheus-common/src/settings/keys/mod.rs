@@ -9,116 +9,15 @@
 //!
 //! See: docs/features/settings.md, docs/features/control-center.md (the Settings tab).
 
-/// Where a key is drawn: the four pages of the Settings tab, and Appearance's own rows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Page {
-    Bar,
-    Launcher,
-    Notifications,
-    Automations,
-    Appearance,
-}
+pub mod class;
+pub mod file;
+pub mod page;
+pub mod widget;
 
-impl Page {
-    /// The pages the Settings tab lists, in its rail's order.
-    pub const LISTED: [Page; 4] = [Page::Bar, Page::Launcher, Page::Notifications, Page::Automations];
-
-    pub fn slug(self) -> &'static str {
-        match self {
-            Page::Bar => "bar",
-            Page::Launcher => "launcher",
-            Page::Notifications => "notifications",
-            Page::Automations => "automations",
-            Page::Appearance => "appearance",
-        }
-    }
-
-    pub fn from_slug(s: &str) -> Option<Page> {
-        Page::LISTED.into_iter().chain([Page::Appearance]).find(|p| p.slug() == s)
-    }
-
-    pub fn title(self) -> &'static str {
-        match self {
-            Page::Bar => "Bar",
-            Page::Launcher => "Launcher",
-            Page::Notifications => "Notifications",
-            Page::Automations => "Automations",
-            Page::Appearance => "Appearance",
-        }
-    }
-}
-
-/// Whose words a key is in (what Show as TOML prints, what its checks say).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum File {
-    Bar,
-    Launcher,
-    Theme,
-}
-
-impl File {
-    pub fn name(self) -> &'static str {
-        match self {
-            File::Bar => "bar.toml",
-            File::Launcher => "launcher.toml",
-            File::Theme => "theme.toml",
-        }
-    }
-}
-
-/// How a change applies: **L** in place, **R** a surface or a reader rebuilt in place, **S** the
-/// daemon restarts itself when the change starts or stops a source (else as L or R).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Class {
-    InPlace,
-    Rebuild,
-    MayRestart,
-}
-
-/// What a row is drawn as, with the bounds the center needs.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Widget {
-    Switch,
-    /// `off`: the value that reads "off" (at or below `min`).
-    Slider {
-        min: f64,
-        max: f64,
-        step: f64,
-        off: Option<f64>,
-    },
-    Chooser(&'static [&'static str]),
-    Text {
-        max: usize,
-    },
-    Path,
-    /// A list of fixed words, each a switch; `ordered` when the order is the user's.
-    Words {
-        all: &'static [&'static str],
-        ordered: bool,
-    },
-    /// A list of free strings.
-    Strings {
-        max_items: usize,
-        max_len: usize,
-        ordered: bool,
-    },
-    Rules,
-    NightLight,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Key {
-    pub path: &'static str,
-    pub page: Page,
-    pub label: &'static str,
-    pub widget: Widget,
-    pub class: Class,
-    pub file: File,
-}
-
-// The bounds are never NaN (`slider_bounds_match_the_spec`): a key equals itself, which the
-// center's overlays rely on to be `Eq`.
-impl Eq for Key {}
+use class::Class;
+use file::File;
+use page::Page;
+use widget::Widget;
 
 /// Every module of `bar.toml`'s `modules`, in the daemon's order.
 pub const MODULES: &[&str] = &[
@@ -144,28 +43,14 @@ pub const MODULES: &[&str] = &[
     "clock",
     "power",
 ];
+
 pub const RESOURCE_ITEMS: &[&str] = &["cpu", "memory", "temperature", "net", "disk", "gpu"];
+
 pub const OSD_KINDS: &[&str] = &["volume", "mic", "brightness", "bluetooth", "dnd", "profile", "layout", "track"];
+
 pub const SKIN_TONES: &[&str] = &["none", "light", "medium-light", "medium", "medium-dark", "dark"];
+
 pub const BAR_STYLES: &[&str] = &["flat", "underline", "powerline", "powerline-round", "floating", "ghost", "gradient"];
-
-/// A row of the table; the file follows the page (the launcher's keys, the theme's keys).
-const fn row(path: &'static str, page: Page, label: &'static str, widget: Widget, class: Class) -> Key {
-    let file = match page {
-        Page::Launcher => File::Launcher,
-        Page::Appearance => File::Theme,
-        _ => File::Bar,
-    };
-    Key { path, page, label, widget, class, file }
-}
-
-const fn slider(min: f64, max: f64, step: f64) -> Widget {
-    Widget::Slider { min, max, step, off: None }
-}
-
-const fn slider_off(min: f64, max: f64, step: f64, off: f64) -> Widget {
-    Widget::Slider { min, max, step, off: Some(off) }
-}
 
 /// In the spec's order: the order of a page's rows and of the settings file.
 pub const KEYS: &[Key] = {
@@ -223,6 +108,38 @@ pub const KEYS: &[Key] = {
     ]
 };
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Key {
+    pub path: &'static str,
+    pub page: Page,
+    pub label: &'static str,
+    pub widget: Widget,
+    pub class: Class,
+    pub file: File,
+}
+
+// The bounds are never NaN (`slider_bounds_match_the_spec`): a key equals itself, which the
+// center's overlays rely on to be `Eq`.
+impl Eq for Key {}
+
+/// A row of the table; the file follows the page (the launcher's keys, the theme's keys).
+const fn row(path: &'static str, page: Page, label: &'static str, widget: Widget, class: Class) -> Key {
+    let file = match page {
+        Page::Launcher => File::Launcher,
+        Page::Appearance => File::Theme,
+        _ => File::Bar,
+    };
+    Key { path, page, label, widget, class, file }
+}
+
+const fn slider(min: f64, max: f64, step: f64) -> Widget {
+    Widget::Slider { min, max, step, off: None }
+}
+
+const fn slider_off(min: f64, max: f64, step: f64, off: f64) -> Widget {
+    Widget::Slider { min, max, step, off: Some(off) }
+}
+
 /// The key `path` names, None for any other.
 pub fn key(path: &str) -> Option<&'static Key> {
     KEYS.iter().find(|k| k.path == path)
@@ -232,6 +149,3 @@ pub fn key(path: &str) -> Option<&'static Key> {
 pub fn on_page(page: Page) -> impl Iterator<Item = &'static Key> {
     KEYS.iter().filter(move |k| k.page == page)
 }
-
-#[cfg(test)]
-mod tests;

@@ -8,7 +8,8 @@
 //!
 //! See: docs/features/settings.md, docs/features/control-center.md (Settings).
 
-use alpheus_common::settings::keys::{Key, Widget};
+use alpheus_common::settings::keys::Key;
+use alpheus_common::settings::keys::widget::Widget;
 use alpheus_common::wire::settings::origin::Origin;
 use alpheus_common::wire::settings::quote;
 use alpheus_common::wire::settings::row::Row;

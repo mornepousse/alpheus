@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::keys::Page;
+use crate::settings::keys::page::Page;
 
 fn requests() -> Vec<Request> {
     vec![

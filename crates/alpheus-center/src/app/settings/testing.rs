@@ -9,7 +9,8 @@ use crate::backends::settings::FakeSettings;
 use crate::run::worker;
 use crate::run::worker::request::Request;
 use crate::state::tab::Tab;
-use alpheus_common::settings::keys::{KEYS, Key, Widget};
+use alpheus_common::settings::keys::widget::Widget;
+use alpheus_common::settings::keys::{KEYS, Key};
 use alpheus_common::wire::settings::SettingsBody;
 use alpheus_common::wire::settings::origin::Origin;
 use alpheus_common::wire::settings::row::Row;
@@ -60,7 +61,7 @@ pub fn app(body: SettingsBody) -> App {
 }
 
 /// An app on `page` and a daemon that answers like `FakeSettings` over `body`.
-pub fn rig(page: alpheus_common::settings::keys::Page, body: SettingsBody) -> (App, Arc<FakeSettings>, Backends) {
+pub fn rig(page: alpheus_common::settings::keys::page::Page, body: SettingsBody) -> (App, Arc<FakeSettings>, Backends) {
     let fake = Arc::new(FakeSettings::new(body.clone()));
     let mut b = Backends::system_isolated(
         Arc::new(crate::exec::fake::FakeExecutor::new()),

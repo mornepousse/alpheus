@@ -10,7 +10,7 @@
 use super::daemon::{self, UNEXPECTED};
 use super::{BResult, BackendError};
 use crate::launcher_ipc::{Reply, Request, SettingsVerb};
-use crate::settings::keys::Page;
+use crate::settings::keys::page::Page;
 use crate::wire::settings::{SettingsBody, decode, decode_apps};
 use std::path::PathBuf;
 

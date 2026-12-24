@@ -15,7 +15,7 @@ mod launcher;
 mod notifications;
 
 use super::rows::{RowView, row_view};
-use alpheus_common::settings::keys::Page;
+use alpheus_common::settings::keys::page::Page;
 use alpheus_common::wire::settings::SettingsBody;
 
 /// The rows of `page` from the daemon's reply.

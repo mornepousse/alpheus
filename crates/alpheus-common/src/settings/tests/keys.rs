@@ -1,4 +1,10 @@
-use super::*;
+//! Tests of the table of settable keys.
+
+use crate::settings::keys::class::Class;
+use crate::settings::keys::file::File;
+use crate::settings::keys::page::Page;
+use crate::settings::keys::widget::Widget;
+use crate::settings::keys::*;
 use std::collections::HashSet;
 
 fn paths(page: Page) -> Vec<&'static str> {

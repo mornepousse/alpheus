@@ -2,7 +2,7 @@
 
 use super::super::rows::RowView;
 use super::generic;
-use alpheus_common::settings::keys::Page;
+use alpheus_common::settings::keys::page::Page;
 use alpheus_common::wire::settings::SettingsBody;
 
 pub(super) fn rows(body: &SettingsBody) -> Vec<RowView> {

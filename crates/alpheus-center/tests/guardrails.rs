@@ -11,7 +11,7 @@ use alpheus_center::run::worker::domain::Domain;
 use alpheus_center::run::worker::fetch::fetch;
 use alpheus_center::run::worker::op::Op;
 use alpheus_center::run::worker::perform::perform;
-use alpheus_common::settings::keys::Page;
+use alpheus_common::settings::keys::page::Page;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

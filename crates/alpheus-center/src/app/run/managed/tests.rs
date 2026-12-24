@@ -27,7 +27,7 @@ fn show_switches_tab_and_opens_the_preset() {
 
 #[test]
 fn a_settings_page_rides_on_the_tab_word() {
-    use alpheus_common::settings::keys::Page;
+    use alpheus_common::settings::keys::page::Page;
     let mut a = ready_app();
     apply(&mut a, &show("settings/notifications", None), Instant::now());
     assert_eq!((a.tab, a.settings.page), (Tab::Settings, Page::Notifications));

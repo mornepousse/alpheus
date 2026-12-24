@@ -117,7 +117,7 @@ fn disks_measured_caps_at_four() {
 #[test]
 fn fallback_fonts_is_an_ordered_list() {
     let k = key("font.fallback").unwrap();
-    assert!(matches!(k.widget, alpheus_common::settings::keys::Widget::Strings { ordered: true, max_items: 8, .. }));
+    assert!(matches!(k.widget, alpheus_common::settings::keys::widget::Widget::Strings { ordered: true, max_items: 8, .. }));
     let mut b = body();
     set(&mut b, "font.fallback", Origin::Default, r#"["Example Sans", "Example Symbols"]"#, None);
     let mut a = app(b);

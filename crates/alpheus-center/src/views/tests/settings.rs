@@ -45,7 +45,7 @@ fn settings_bar_page_classic() {
 #[test]
 fn a_wide_body_has_the_page_rail() {
     let mut a = bar_app();
-    a.settings.set_page(alpheus_common::settings::keys::Page::Notifications);
+    a.settings.set_page(alpheus_common::settings::keys::page::Page::Notifications);
     a.focus = 0;
     shot("notifications_wide", &a, &[(120, 36)]);
 }
@@ -108,7 +108,7 @@ fn settings_launcher_page() {
     set(&mut b, "launcher.skin_tone", Origin::Saved, "\"medium-dark\"", None);
     set(&mut b, "launcher.wallpaper.dir", Origin::Saved, "\"~/Pictures/Walls\"", None);
     let mut a = app(b);
-    a.settings.set_page(alpheus_common::settings::keys::Page::Launcher);
+    a.settings.set_page(alpheus_common::settings::keys::page::Page::Launcher);
     a.focus = 0;
     shot("launcher_page", &a, &[(87, 26)]);
 }
@@ -120,7 +120,7 @@ fn a_long_value_leaves_its_tag_whole() {
     let mut b = body();
     set(&mut b, "launcher.search", Origin::File, "\"https://search.example.org/results?q={query}&lang=en\"", None);
     let mut a = app(b);
-    a.settings.set_page(alpheus_common::settings::keys::Page::Launcher);
+    a.settings.set_page(alpheus_common::settings::keys::page::Page::Launcher);
     a.focus = 0;
     let rows = draw(&a, 87, 26).0;
     let row = rows.iter().find(|r| r.contains("Web search URL")).expect("the row");
