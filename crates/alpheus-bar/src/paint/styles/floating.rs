@@ -132,6 +132,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[expect(clippy::float_cmp, reason = "the first row's alpha is the constant 0.35 and an empty row's is 0.0: both set exactly")]
     fn the_shadow_alpha_falls_from_0_35_to_0() {
         assert_eq!(shadow_alpha(0, 4), 0.35);
         assert_eq!(shadow_alpha(3, 4), 0.0);

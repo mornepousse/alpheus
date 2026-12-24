@@ -197,6 +197,7 @@ fn an_unknown_style_warns_once_and_falls_back_to_flat() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "the opacity is the default constant, stored unchanged")]
 fn opacity_is_read_and_defaults_to_0_8() {
     assert_eq!(parse_settings("").0.opacity, 0.8);
     for (text, want) in [("0.3", 0.3), ("0.55", 0.55), ("1.0", 1.0), ("1", 1.0)] {
@@ -206,6 +207,7 @@ fn opacity_is_read_and_defaults_to_0_8() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "the opacity is a bound or the literal read, stored unchanged")]
 fn an_opacity_out_of_range_is_clamped_with_one_warning() {
     for (text, want) in [("0.1", 0.3), ("0", 0.3), ("-2", 0.3), ("1.5", 1.0), ("7", 1.0), ("inf", 1.0), ("-inf", 0.3)] {
         let (s, w) = parse_settings(&format!("opacity = {text}\n"));
@@ -216,6 +218,7 @@ fn an_opacity_out_of_range_is_clamped_with_one_warning() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "the opacity is the default constant, stored unchanged")]
 fn a_bad_opacity_warns_once_and_keeps_0_8() {
     for text in ["opacity = \"0.5\"\n", "opacity = nan\n", "opacity = true\n", "opacity = [0.5]\n"] {
         let (s, w) = parse_settings(text);

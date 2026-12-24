@@ -157,7 +157,7 @@ fn set_opacity(s: &mut ThemeSettings, w: &mut Vec<String>, value: &toml::Value) 
     match value.as_float().or_else(|| value.as_integer().map(|i| i as f64)) {
         Some(v) if !v.is_nan() => {
             let clamped = v.clamp(OPACITY_MIN_F64, OPACITY_MAX_F64);
-            if clamped != v {
+            if !(OPACITY_MIN_F64..=OPACITY_MAX_F64).contains(&v) {
                 w.push(format!("{THEME_FILE}: opacity {v} is outside 0.3..=1.0, using {clamped}"));
             }
             s.opacity = clamped as f32;

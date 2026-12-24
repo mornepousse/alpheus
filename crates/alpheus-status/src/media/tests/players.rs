@@ -177,6 +177,7 @@ fn the_17th_player_is_refused_and_a_name_counts_once() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "the rate is the literal sent, stored unchanged")]
 fn apply_reads_the_player_properties_and_asks_for_invalidated_metadata() {
     let mut p = players_from(&[("spotify", ":1.4", "Paused")]);
     let changed = properties(&[

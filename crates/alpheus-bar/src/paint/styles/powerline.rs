@@ -136,6 +136,7 @@ mod tests {
 
     /// W = 10, h = 20: the edges run from (0, 0) and (0, 20) to the tip (10, 10).
     #[test]
+    #[expect(clippy::float_cmp, reason = "at these sample points the coverage is 0, 1/2 or 1, exact in binary, and the symmetry is exact")]
     fn arrow_coverage_is_one_inside_half_on_an_edge_and_zero_outside() {
         let (w, h) = (10.0, 20.0);
         assert_eq!(arrow_coverage(0.5, 10.0, w, h), 1.0, "by the base, on the axis");
@@ -150,6 +151,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::float_cmp, reason = "a degenerate arrow returns the constant 0.0")]
     fn a_degenerate_arrow_covers_nothing() {
         assert_eq!(arrow_coverage(0.5, 0.5, 0.0, 20.0), 0.0);
         assert_eq!(arrow_coverage(0.5, 0.5, 10.0, 0.0), 0.0);

@@ -63,7 +63,7 @@ pub(crate) fn shape_change(old: &ThemeSettings, new: &ThemeSettings) -> ShapeCha
         note.push_str(new.style.name());
     }
     // Only `ghost` reads the opacity: under any other style a new value changes no pixel.
-    if new.style.parts().surface == Surface::Ghost && old.opacity != new.opacity {
+    if new.style.parts().surface == Surface::Ghost && (old.opacity - new.opacity).abs() > f32::EPSILON {
         note.push_str(&format!(", opacity {}", new.opacity));
     }
     // Compared at a fixed height: only the shape of the placement matters here.

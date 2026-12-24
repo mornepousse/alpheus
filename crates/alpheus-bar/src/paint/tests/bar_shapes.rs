@@ -512,6 +512,7 @@ fn powerline_pills_blocks_and_arrows_take_the_hue() {
 /// theme. The glyph is painted in the higher-contrast of bar_bg and fg against the block's own
 /// fill, never against flat's bar_bg (which would hide it on a hue close to the bar).
 #[test]
+#[expect(clippy::float_cmp, reason = "the best ratio is computed by the same function on the same pair: identical bits are the claim")]
 fn powerline_pills_text_contrasts_with_its_block() {
     let light = alpheus_common::theme::presets::preset("catppuccin").unwrap().light.unwrap();
     let mut p = fonts();
@@ -705,6 +706,7 @@ fn floating_pills_blocks_are_rounded_hue_blocks_inside_the_bar() {
 /// Under floating, pills text reads on its block for every hue, in a dark and a light
 /// theme. The ink is chosen against the hue block floating paints, never against the bar.
 #[test]
+#[expect(clippy::float_cmp, reason = "the best ratio is computed by the same function on the same pair: identical bits are the claim")]
 fn floating_pills_text_contrasts_with_its_block() {
     let light = alpheus_common::theme::presets::preset("catppuccin").unwrap().light.unwrap();
     let mut p = fonts();

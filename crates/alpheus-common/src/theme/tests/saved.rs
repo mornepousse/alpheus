@@ -43,6 +43,7 @@ fn saved(text: &str) -> ThemeSaved {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "the opacity is the literal saved, stored unchanged")]
 fn saved_over_theme_toml_over_default_key_by_key() {
     let dir = TempDir::new("precedence");
     dir.write("theme.toml", "theme = \"gruvbox\"\nmode = \"dark\"\nstyle = \"islands\"\n");
@@ -55,6 +56,7 @@ fn saved_over_theme_toml_over_default_key_by_key() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "the opacity is the default constant, stored unchanged")]
 fn an_invalid_saved_value_is_dropped_with_theme_tomls_words() {
     let dir = TempDir::new("invalid");
     dir.write("theme.toml", "mode = \"light\"\n");

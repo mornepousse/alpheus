@@ -8,6 +8,7 @@ fn close(a: f32, b: f32, eps: f32) -> bool {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "black's luminance is an exact 0.0")]
 fn luminance_of_the_extremes_and_of_each_channel() {
     assert_eq!(luminance(Rgb(0, 0, 0)), 0.0);
     assert!(close(luminance(Rgb(255, 255, 255)), 1.0, 1e-6));

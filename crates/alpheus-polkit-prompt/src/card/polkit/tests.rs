@@ -61,6 +61,7 @@ fn dir_with(bar: &str) -> std::path::PathBuf {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "the size is the literal read, stored unchanged")]
 fn font_config_reads_only_the_font_table() {
     let dir = dir_with("height = 30\n\n[clock]\nformat = \"%H\"\n\n[unknown]\nx = 1\n\n[font]\nsize = 18\n");
     let font = font_config(&dir);

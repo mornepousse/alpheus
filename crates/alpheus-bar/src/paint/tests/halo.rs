@@ -86,6 +86,7 @@ fn halo_room_holds_only_glow() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "inside and past its reach the glow is the constant 0.4 or 0.0")]
 fn the_glow_alpha_falls_linearly_to_zero() {
     assert_eq!(halo::glow_alpha(0.0, 4.0), 0.4);
     assert_eq!(halo::glow_alpha(-3.0, 4.0), 0.4, "inside: the full glow, under the band");

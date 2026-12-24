@@ -3,6 +3,7 @@
 use crate::auto::night::ramp::whitepoint;
 
 #[test]
+#[expect(clippy::float_cmp, reason = "6500 K is white and 1000 K's blue is clamped to 0.0: both set exactly")]
 fn whitepoint_of_day_is_white_and_of_candle_has_no_blue() {
     assert_eq!(whitepoint(6500), [1.0, 1.0, 1.0]);
     let w = whitepoint(4000);

@@ -121,6 +121,7 @@ mod tests {
     /// The lock draws with bar.toml's `[font]` and asks nothing else of the file: a key it does not
     /// know in another table neither resets the font nor says anything.
     #[test]
+    #[expect(clippy::float_cmp, reason = "the size is the literal read or the default constant, stored unchanged")]
     fn the_lock_reads_only_the_font_table_of_bar_toml() {
         let config = TempPath::dir("lock-font");
         std::fs::write(config.join("bar.toml"), "[bar]\nbogus_key = 1\n\n[font]\nsize = 18\n").unwrap();
@@ -130,6 +131,7 @@ mod tests {
     /// A font the bar would refuse never reaches the painter: a zero size makes cosmic-text assert
     /// once the session is locked, and a huge one allocates without end.
     #[test]
+    #[expect(clippy::float_cmp, reason = "the size is the literal read or the default constant, stored unchanged")]
     fn a_font_the_bar_would_refuse_is_the_default() {
         let default = alpheus_common::config::font::FontConfig::default();
         for bad in ["size = 0", "size = inf", "size = nan", "size = 1e9", "size = 5.9", "size = 48.1", "family = \"  \""] {

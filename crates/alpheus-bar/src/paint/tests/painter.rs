@@ -140,6 +140,7 @@ fn paint_reshaping_every_glyph(p: &mut Fonts, grid: &Grid, palette: &Roles, px: 
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "the memo hands back the advance shaping computed: identical bits are the claim")]
 fn memoized_shaping_is_pixel_identical_to_reshaping_every_glyph() {
     let mut memo = fonts();
     let mut fresh = fonts();

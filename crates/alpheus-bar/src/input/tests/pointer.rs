@@ -20,6 +20,7 @@ fn a_click_in_the_halo_glow_does_nothing() {
 /// row, the bar down to its band's bottom, and the popups hang from that bottom (6 + the bar),
 /// with no shift in x.
 #[test]
+#[expect(clippy::float_cmp, reason = "whole pixels minus a whole inset: exact in f64")]
 fn the_notch_takes_its_whole_top_and_popups_hang_below_its_band() {
     let notch = |x, y| on_band(BarStyle::Notch, x, y, 1268, 22);
     assert!(notch(600.0, 0.0) && notch(600.0, 27.9) && notch(0.0, 10.0), "the tab, the band");
@@ -44,6 +45,7 @@ fn a_popup_anchor_follows_the_band() {
 
 /// Halo's cells start 4 px into the surface; every other style's start at its edge.
 #[test]
+#[expect(clippy::float_cmp, reason = "whole pixels minus a whole inset: exact in f64")]
 fn only_halo_shifts_the_pointer() {
     for style in BarStyle::ALL {
         let want = if style == BarStyle::Halo { 6.0 } else { 10.0 };

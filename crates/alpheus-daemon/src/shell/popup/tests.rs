@@ -201,6 +201,7 @@ fn placement_under_the_icon_cells() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "8.25 is 16.5 / 2, exact in binary")]
 fn placement_at_scale_2() {
     // popup_open's conversion: the physical advance at scale 2 (16.5 px) is 8.25 logical px,
     // so the popup takes the same logical place and size as at scale 1 — never twice as wide.

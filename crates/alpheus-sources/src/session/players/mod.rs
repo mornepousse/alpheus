@@ -143,7 +143,7 @@ impl Players {
                 ("Rate", v) => {
                     // A rate that is not a number, or is the one already known, changes nothing.
                     if let Some(r) = rate(v)
-                        && r != p.rate
+                        && (r - p.rate).abs() > f64::EPSILON
                     {
                         p.rate = r;
                         p.position = None;

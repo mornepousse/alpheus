@@ -132,6 +132,7 @@ fn sliders_have_min_below_max_and_a_step_that_divides_the_range() {
 }
 
 #[test]
+#[expect(clippy::float_cmp, reason = "the bounds are whole numbers, stored exactly")]
 fn slider_bounds_match_the_spec() {
     assert_eq!(slider("height"), (12.0, 64.0, 1.0, None));
     assert_eq!(slider("font.size"), (6.0, 48.0, 0.5, None));
