@@ -637,7 +637,7 @@ checked". Their figures only go down.
 | [Hooks](features/hooks.md) | none: whole in the daemon | `features/hooks/` |
 | [Launcher](features/launcher.md) | `crates/alpheus-launcher/src/`, `crates/alpheus-launcher-kit/src/` | `features/launcher/`, `features/processes/` |
 | [Media](features/media.md) | `crates/alpheus-status/src/media/`, `crates/alpheus-session-bus/src/session_bus/mpris/` | `features/media/` |
-| [Notes](features/notes.md) | `crates/alpheus-notes/src/pad/` | `features/notes/` |
+| [Notes](features/notes.md) | `crates/alpheus-notes/src/` | `features/notes/` |
 | [Notifications](features/notifications.md) | `crates/alpheus-notify/src/notify/`, `crates/alpheus-session-bus/src/session_bus/notifications/` | `features/notify/` |
 | [On-screen display](features/osd.md) | `crates/alpheus-status/src/osd/` | `features/osd/` |
 | [Portal](features/network.md) | `crates/alpheus-notify/src/portal/` | `features/portal/` |

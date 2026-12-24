@@ -1787,7 +1787,7 @@ open. A file that cannot be read safely (too large, not UTF-8, not a regular fil
 directory that is not theirs) opens the pad read only and is never written, so a hand-edited file is
 never truncated. The write is private and atomic, and an empty pad removes the file.
 
-Date: 2026-11-15 · Source: tests `the_save_deadline_exists_only_while_open_and_dirty` and `save_is_private_and_atomic` (`crates/alpheus-notes/src/pad/store/tests.rs`), `a_refused_file_is_never_written` and `load_refuses_too_large_and_not_utf8_showing_their_start`, `a_failed_save_stays_edited_so_the_close_saves_again` (`features/notes/app.rs`); headless `notes_a_failed_close_save_is_kept_for_the_next_open` and `notes_autosaves_while_open`
+Date: 2026-11-15 · Source: tests `the_save_deadline_exists_only_while_open_and_dirty` and `save_is_private_and_atomic` (`crates/alpheus-notes/src/disk/tests/store.rs`), `a_refused_file_is_never_written` and `load_refuses_too_large_and_not_utf8_showing_their_start`, `a_failed_save_stays_edited_so_the_close_saves_again` (`features/notes/app.rs`); headless `notes_a_failed_close_save_is_kept_for_the_next_open` and `notes_autosaves_while_open`
 
 ### The control center reads only the visible tab, and a failed domain waits
 
@@ -2833,7 +2833,7 @@ Ctrl+W on a tab with text asks once, then renames the tab's file to `notes-close
 
 Why not delete, or a trash of several: a delete after a confirmation is still a delete, and a trash is a feature (listing, naming, emptying) the pad does not need; the slot answers the one accident, closing the wrong tab.
 
-Date: 2026-12-15 · Source: `a_refused_slot_stops_the_close`, `close_sets_aside_and_renumbers`, `an_edited_tab_is_saved_before_it_is_set_aside`, `a_refused_file_keeps_its_number`, `a_failed_rename_leaves_holes_and_loses_nothing` (`crates/alpheus-notes/src/pad/switch/tests.rs`), `notes_tabs_close_asks_and_sets_aside` (`crates/alpheus-daemon/tests/headless_session/notes_tabs.rs`)
+Date: 2026-12-15 · Source: `a_refused_slot_stops_the_close`, `close_sets_aside_and_renumbers`, `an_edited_tab_is_saved_before_it_is_set_aside`, `a_refused_file_keeps_its_number`, `a_failed_rename_leaves_holes_and_loses_nothing` (`crates/alpheus-notes/src/disk/tests/switch.rs`), `notes_tabs_close_asks_and_sets_aside` (`crates/alpheus-daemon/tests/headless_session/notes_tabs.rs`)
 
 ### Alt+digit reads the key's position
 
@@ -2841,7 +2841,7 @@ Alt+1 to Alt+9 go to a tab by the evdev code of the key (`KEY_1` to `KEY_9`, raw
 
 Why: a shortcut that depends on which symbol a layout puts on a key moves with the layout, and the position of the digit row does not. The cost is that a layout that moves the row moves the shortcut; a compositor bind on Ctrl+Tab or Alt+digit takes the key before the pad, and Ctrl+Page Up and Down then work.
 
-Date: 2026-12-15 · Source: `alt_digit_by_position`, `altgr_still_types`, `ctrl_t_w_by_latin_keysym` (`crates/alpheus-notes/src/pad/keys.rs`)
+Date: 2026-12-15 · Source: `alt_digit_by_position`, `altgr_still_types`, `ctrl_t_w_by_latin_keysym` (`crates/alpheus-notes/src/edit/tests/keys.rs`)
 
 ### Quick Look loads off the loop
 
