@@ -2,10 +2,13 @@
 //! its end means, and the daemon's shutdown. The executor is a `FakeExecutor`: no recorder runs; the
 //! test plays it by writing its file and ending its fake child.
 
-use super::*;
+use crate::output::record::{Recording, STOP_LIMIT};
+use crate::steps::finish::Finish;
+use alpheus_common::exec::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
 use alpheus_config::commands::captures_config::CapturesConfig;
+use std::time::Duration;
 
 const NAME: &str = "screenrecord-20261125-101500.mp4";
 

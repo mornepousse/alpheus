@@ -5,8 +5,8 @@
 
 mod common;
 
-use alpheus_captures::model::Rect;
-use alpheus_captures::model::encode::encode_png;
+use alpheus_captures::pixels::encode::encode_png;
+use alpheus_captures::pixels::rect::Rect;
 use alpheus_daemon::features::captures::screencopy::{CaptureError, Frame, Screencopy, to_rgba};
 use alpheus_paint::memory::release_memory;
 use common::Sway;

@@ -1,11 +1,22 @@
 //! Tests of what the worker does with a capture (`deliver/mod.rs`): render it, copy it or save it, and
 //! say how it ended. The executor is always a `FakeExecutor`; the files are in a temporary folder.
 
-use super::*;
-use crate::model::frame::Format;
-use crate::model::{Scope, notice};
+use crate::output::deliver::{Work, copy_argv, deliver, remove_stale, render, run};
+use crate::output::delivery::Delivery;
+use crate::pixels::format::Format;
+use crate::pixels::frame::Frame;
+use crate::pixels::rect::Rect;
+use crate::request::goal::Goal;
+use crate::request::job::Job;
+use crate::request::scope::Scope;
+use crate::steps::finish::Finish;
+use crate::steps::notice::notice;
+use alpheus_base::state_file::write_private;
+use alpheus_common::exec::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
+use std::path::Path;
+use std::time::Duration;
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\nfake image bytes";
 

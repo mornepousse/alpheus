@@ -4,11 +4,12 @@
 //! Never: draw or hold a frame when none is open.
 //! See: docs/features/captures.md
 
-use super::super::model::select::{SelInput, SelState};
 use super::open_select::OpenSelect;
 use super::{SelectClose, pointer_input, released_input, sel_key};
 use crate::features::captures::Lost;
-use alpheus_captures::model::SelectorAnswer;
+use alpheus_captures::select::sel_input::SelInput;
+use alpheus_captures::select::sel_state::SelState;
+use alpheus_captures::steps::selector_answer::SelectorAnswer;
 use alpheus_common::theme::Roles;
 use alpheus_paint::fonts::Fonts;
 use alpheus_surface::keys::Mods;

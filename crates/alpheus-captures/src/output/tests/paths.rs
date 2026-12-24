@@ -1,7 +1,10 @@
 //! Tests of where a screenshot goes and what it is called (`paths.rs`): pure, nothing is read.
 
-use super::*;
+use crate::output::paths::{file_name, geometry, numbered, save_dir, user_dir, video_name, videos_dir};
+use crate::pixels::rect::Rect;
+use alpheus_base::clock::LocalTime;
 use std::path::Path;
+use std::path::PathBuf;
 
 fn home() -> Option<&'static Path> {
     Some(Path::new("/home/test"))

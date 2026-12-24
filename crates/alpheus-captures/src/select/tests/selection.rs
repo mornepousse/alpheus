@@ -1,23 +1,12 @@
 //! Tests of the area selector's model (`select/mod.rs`): the gestures, the clamping and the label's
 //! place. No Wayland and no clock: each test feeds the inputs it wants.
 
-use super::*;
-
-const NONE: Mods = Mods { ctrl: false, shift: false, alt: false, logo: false };
-const SHIFT: Mods = Mods { ctrl: false, shift: true, alt: false, logo: false };
-const CTRL: Mods = Mods { ctrl: true, shift: false, alt: false, logo: false };
-
-fn rect(x: i32, y: i32, width: u32, height: u32) -> Rect {
-    Rect { x, y, width, height }
-}
-
-/// A selection on a 1000 × 600 output with a drag from (100, 100) to (300, 250), button down.
-fn dragged() -> Selection {
-    let mut s = Selection::new(1000, 600);
-    s.apply(SelInput::Press(100, 100));
-    s.apply(SelInput::Motion(300, 250));
-    s
-}
+use super::support::*;
+use crate::select::sel_input::SelInput;
+use crate::select::sel_key::SelKey;
+use crate::select::sel_state::SelState;
+use crate::select::selection::Selection;
+use alpheus_surface::keys::Mods;
 
 #[test]
 fn drag_selects_and_release_confirms() {
@@ -164,18 +153,4 @@ fn enter_confirms_the_current_rect() {
 fn the_label_reads_width_by_height() {
     assert_eq!(dragged().label().as_deref(), Some("200×150"));
     assert_eq!(Selection::new(10, 10).label(), None);
-}
-
-#[test]
-fn the_label_goes_under_the_corner_then_above_then_inside() {
-    let bounds = (1000, 600);
-    let label = (80, 24);
-    // Room below: under the bottom left corner.
-    assert_eq!(label_origin(rect(100, 100, 200, 150), label, bounds), (100, 100 + 150 + LABEL_GAP));
-    // No room below: above the top left corner.
-    assert_eq!(label_origin(rect(100, 300, 200, 300), label, bounds), (100, 300 - LABEL_GAP - 24));
-    // The whole height: inside, near the top left corner.
-    assert_eq!(label_origin(rect(100, 0, 200, 600), label, bounds), (100 + LABEL_GAP, LABEL_GAP));
-    // Near the right edge: pulled back so it stays on the output.
-    assert_eq!(label_origin(rect(950, 100, 50, 50), label, bounds).0, 1000 - 80);
 }

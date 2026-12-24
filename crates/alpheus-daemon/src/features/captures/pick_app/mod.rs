@@ -7,9 +7,6 @@
 //! See: docs/features/captures.md, docs/decisions.md ("A capture never touches the clipboard unless
 //! it succeeded")
 
-use super::model::frame::Transform;
-use super::model::pick::{DEFAULT_FORMAT, LENS, PickInput, Picker, Shot, ZOOM, lens_origin, value_text};
-use super::model::select::LABEL_GAP;
 use super::screencopy::Frame;
 use super::screencopy::transform_of;
 use super::select_app::{fill_rect, guarded, lay_over};
@@ -19,7 +16,14 @@ use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::widgets::boxed;
 use alpheus_base::log::write as log;
-use alpheus_captures::model::PickAnswer;
+use alpheus_captures::pick::lens::{LENS, ZOOM, lens_origin};
+use alpheus_captures::pick::pick_input::PickInput;
+use alpheus_captures::pick::picker::Picker;
+use alpheus_captures::pick::shot::Shot;
+use alpheus_captures::pick::value::{DEFAULT_FORMAT, value_text};
+use alpheus_captures::pixels::transform::Transform;
+use alpheus_captures::select::label::LABEL_GAP;
+use alpheus_captures::steps::pick_answer::PickAnswer;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::frame::FrameInk;

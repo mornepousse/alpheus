@@ -5,7 +5,7 @@
 //! `$HOME` that opens a `user-dirs.dirs` value.
 //! See: docs/features/captures.md, docs/configuration.md (`[captures] dir`)
 
-use super::Rect;
+use crate::pixels::rect::Rect;
 use alpheus_base::clock::LocalTime;
 use std::path::{Path, PathBuf};
 
@@ -72,6 +72,3 @@ pub fn numbered(name: &str, n: u32) -> String {
         (n, None) => format!("{name}-{n}"),
     }
 }
-
-#[cfg(test)]
-mod tests;

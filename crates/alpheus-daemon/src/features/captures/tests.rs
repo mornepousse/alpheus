@@ -20,7 +20,7 @@ fn a_refused_capture_sends_the_flows_ignored_notice() {
 #[test]
 fn each_output_transform_is_the_frame_s_transform_of_the_same_name() {
     use crate::features::captures::screencopy::transform_of;
-    use alpheus_captures::model::frame::Transform;
+    use alpheus_captures::pixels::transform::Transform;
     use smithay_client_toolkit::reexports::client::protocol::wl_output::Transform as Wl;
     let pairs = [
         (Wl::Normal, Transform::Normal),

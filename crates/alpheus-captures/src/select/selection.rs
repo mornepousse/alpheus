@@ -4,41 +4,15 @@
 //! Wayland connection; change its answer once it has given `Done` or `Cancelled`.
 //! See: docs/features/captures.md
 
-use super::Rect;
+use crate::pixels::rect::Rect;
+use crate::select::sel_input::SelInput;
+use crate::select::sel_key::SelKey;
+use crate::select::sel_state::SelState;
 use alpheus_surface::keys::Mods;
 
 /// Pixels an arrow key moves the selection, and with Shift.
 const NUDGE: i32 = 1;
 const NUDGE_SHIFT: i32 = 10;
-
-/// The keys the selector answers to, as the surface turns them from keysyms.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SelKey {
-    Left,
-    Right,
-    Up,
-    Down,
-    Enter,
-    Escape,
-    /// Space went down: while it is held the selection moves instead of resizing.
-    SpaceDown,
-    SpaceUp,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SelInput {
-    Press(i32, i32),
-    Motion(i32, i32),
-    Release,
-    Key(SelKey, Mods),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SelState {
-    Selecting,
-    Done(Rect),
-    Cancelled,
-}
 
 /// A drag in progress: where the button went down, and the corner that follows the pointer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,27 +150,3 @@ impl Selection {
         (x.clamp(0, self.bounds.0), y.clamp(0, self.bounds.1))
     }
 }
-
-/// Logical px between the selection and its label.
-pub const LABEL_GAP: i32 = 6;
-
-/// Where the label's top left goes: under the rectangle's bottom left corner; above its top left
-/// when that would leave the output at the bottom; inside it when neither fits. Always kept
-/// within the output as far as the label's own size allows.
-pub fn label_origin(rect: Rect, label: (u32, u32), bounds: (u32, u32)) -> (i32, i32) {
-    let (lw, lh) = (label.0 as i32, label.1 as i32);
-    let (bw, bh) = (bounds.0 as i32, bounds.1 as i32);
-    let x_for = |x: i32| x.min(bw - lw).max(0);
-    let below = rect.y + rect.height as i32 + LABEL_GAP;
-    if below + lh <= bh {
-        return (x_for(rect.x), below);
-    }
-    let above = rect.y - LABEL_GAP - lh;
-    if above >= 0 {
-        return (x_for(rect.x), above);
-    }
-    (x_for(rect.x + LABEL_GAP), (rect.y + LABEL_GAP).min(bh - lh).max(0))
-}
-
-#[cfg(test)]
-mod tests;

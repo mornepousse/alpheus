@@ -3,6 +3,10 @@
 //! successful capture only, a failure is critical), the clipboard being the worker's (`deliver/mod.rs`).
 
 use super::*;
+use crate::pixels::rect::Rect;
+use crate::request::plan::{Plan, plan};
+use crate::request::tools::Tools;
+use crate::steps::notice::notice;
 use alpheus_common::launcher_ipc::CaptureVerb;
 use alpheus_common::theme::Rgb;
 
@@ -16,49 +20,6 @@ fn job(scope: Scope, goal: Goal) -> Job {
 
 /// Every external tool named, as the defaults do.
 const EVERY_TOOL: Tools = Tools { annotate: true, ocr: true, record: true };
-
-#[test]
-fn each_verb_is_planned_and_a_tool_set_to_nothing_refuses_its_verb() {
-    let planned = |v| plan(v, true, EVERY_TOOL);
-    assert_eq!(planned(CaptureVerb::Full), Plan::Capture(job(Scope::Screen, Goal::Copy)));
-    assert_eq!(planned(CaptureVerb::Area), Plan::Capture(job(Scope::Area, Goal::Copy)));
-    assert_eq!(planned(CaptureVerb::AreaSave), Plan::Capture(job(Scope::Area, Goal::Save)));
-    assert_eq!(planned(CaptureVerb::Annotate), Plan::Capture(job(Scope::Area, Goal::Annotate)));
-    assert_eq!(planned(CaptureVerb::Ocr), Plan::Capture(job(Scope::Area, Goal::Ocr)));
-    assert_eq!(planned(CaptureVerb::Record), Plan::Capture(job(Scope::Screen, Goal::Record)));
-    assert_eq!(planned(CaptureVerb::RecordArea), Plan::Capture(job(Scope::Area, Goal::Record)));
-    assert_eq!(planned(CaptureVerb::Stop), Plan::Stop);
-    assert_eq!(planned(CaptureVerb::Select), Plan::Select);
-    // Each key set to `[]` refuses its own verbs, and only those.
-    let none = Tools::default();
-    for (v, tools) in [
-        (CaptureVerb::Annotate, Tools { annotate: false, ..EVERY_TOOL }),
-        (CaptureVerb::Ocr, Tools { ocr: false, ..EVERY_TOOL }),
-        (CaptureVerb::Record, Tools { record: false, ..EVERY_TOOL }),
-        (CaptureVerb::RecordArea, Tools { record: false, ..EVERY_TOOL }),
-    ] {
-        assert_eq!(plan(v, true, tools), Plan::Refuse(Refusal::NoTool), "{v:?}");
-    }
-    assert_eq!(plan(CaptureVerb::Annotate, true, Tools { annotate: true, ..none }), planned(CaptureVerb::Annotate));
-    for v in [CaptureVerb::Full, CaptureVerb::Area, CaptureVerb::AreaSave, CaptureVerb::Pick, CaptureVerb::Stop] {
-        assert_eq!(plan(v, true, none), planned(v), "{v:?} needs no tool");
-    }
-}
-
-#[test]
-fn no_screencopy_refuses_every_capture_but_not_the_debug_selector_nor_a_stop() {
-    for v in CaptureVerb::ALL {
-        let expected = match v {
-            CaptureVerb::Select => Plan::Select,
-            CaptureVerb::Stop => Plan::Stop,
-            _ => Plan::Refuse(Refusal::NoScreencopy),
-        };
-        assert_eq!(plan(v, false, EVERY_TOOL), expected, "{v:?}");
-    }
-    assert!(Refusal::NoScreencopy.text().contains("screencopy"));
-    let texts = [Refusal::NoScreencopy.text(), Refusal::NoTool.text(), Refusal::NotRecording.text()];
-    assert!(texts.iter().all(|t| texts.iter().filter(|u| *u == t).count() == 1), "{texts:?}");
-}
 
 /// A flow at the point of waiting for its frame: begun, selected when it is an area, settled.
 /// Returns it with its generation.
@@ -170,34 +131,6 @@ fn a_late_frame_from_an_old_generation_is_ignored() {
     assert_eq!(flow.grabbed(old, false), Step::Nothing, "nor N's failure");
     assert!(flow.is_busy(), "N+1 still waits for its own");
     assert_eq!(flow.grabbed(new, true), Step::Encode);
-}
-
-#[test]
-fn copy_failure_reads_copy_failed() {
-    assert_eq!(notice(&Finish::CopyFailed, job(Scope::Screen, Goal::Copy)).unwrap().body, "Copy failed");
-}
-
-#[test]
-fn save_failure_reads_save_failed() {
-    assert_eq!(notice(&Finish::SaveFailed, job(Scope::Screen, Goal::Copy)).unwrap().body, "Save failed");
-}
-
-#[test]
-fn the_notices_say_what_happened_and_only_a_success_is_a_calm_one() {
-    let n = |f: Finish| notice(&f, job(Scope::Screen, Goal::Copy)).unwrap();
-    let copied = n(Finish::Copied(Scope::Screen));
-    assert_eq!((copied.summary, copied.body.as_str(), copied.critical), ("Screenshot", "Screen copied", false));
-    assert_eq!(n(Finish::Copied(Scope::Area)).body, "Area copied");
-    let saved = n(Finish::Saved("20261104-090507.png".into()));
-    assert_eq!((saved.summary, saved.body.as_str(), saved.critical), ("Screenshot", "Saved: 20261104-090507.png", false));
-    for failure in [Finish::CaptureFailed, Finish::CopyFailed, Finish::SaveFailed] {
-        let f = n(failure.clone());
-        assert!(f.critical, "{failure:?} is critical");
-        assert!(!failure.touches_the_clipboard(), "{failure:?} leaves the clipboard alone");
-    }
-    assert_eq!(notice(&Finish::Cancelled, job(Scope::Area, Goal::Copy)), None);
-    assert!(Finish::Copied(Scope::Area).touches_the_clipboard());
-    assert!(!Finish::Saved("x.png".into()).touches_the_clipboard());
 }
 
 /// A worker's ending carries its capture's number: one left over from a capture the glue reset (a
@@ -446,19 +379,6 @@ fn a_recording_starts_once_settled_and_leaves_the_slot_free() {
     // A cancelled selection records nothing, silently.
     flow.begin(job(Scope::Area, Goal::Record));
     assert_eq!(flow.selected(flow.generation(), SelectorAnswer::Cancelled), Step::Finish(Finish::Cancelled));
-}
-
-#[test]
-fn a_recording_notice_names_its_file_and_a_failed_one_is_critical() {
-    let record = job(Scope::Screen, Goal::Record);
-    let saved = notice(&Finish::Recorded("screenrecord-20261125-101500.mp4".into()), record).unwrap();
-    assert_eq!(
-        (saved.summary, saved.body.as_str(), saved.critical),
-        ("Screen recording", "Recording saved: screenrecord-20261125-101500.mp4", false)
-    );
-    let failed = notice(&Finish::RecordFailed, job(Scope::Area, Goal::Record)).unwrap();
-    assert_eq!((failed.summary, failed.body.as_str(), failed.critical), ("Screen recording", "Recording failed", true));
-    assert!(!Finish::Recorded("x.mp4".into()).touches_the_clipboard());
 }
 
 /// A capture asked while the annotation editor is open says so, calmly: nothing else would show why

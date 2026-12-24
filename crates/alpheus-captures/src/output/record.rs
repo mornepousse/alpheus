@@ -6,9 +6,9 @@
 //! See: docs/features/captures.md, docs/decisions.md ("Recording is the external tool's, driven and
 //! stopped by alpheus")
 
-use super::Finish;
-use super::paths::numbered;
-use super::tools::{GEOMETRY, OUT};
+use crate::output::paths::numbered;
+use crate::output::tools::{GEOMETRY, OUT};
+use crate::steps::finish::Finish;
 use alpheus_base::argv::fill;
 use alpheus_common::exec::{Executor, Watched};
 use std::path::{Path, PathBuf};
@@ -26,6 +26,13 @@ pub static LIVE: AtomicBool = AtomicBool::new(false);
 /// The most numbered tries for a taken name: past it the recording does not start.
 const MAX_TRIES: u32 = 99;
 
+/// The recorder running, and the file it writes.
+pub struct Recording {
+    child: Box<dyn Watched>,
+    path: PathBuf,
+    name: String,
+}
+
 /// A name in `dir` (made when missing) that no file holds: `name`, else `name` numbered. None when
 /// the folder cannot be made or every try is taken. The recorder creates the file; a file another
 /// program makes between this look and its start is the recorder's to refuse.
@@ -41,13 +48,6 @@ pub fn free_path(dir: &Path, name: &str) -> Option<(PathBuf, String)> {
         }
     }
     None
-}
-
-/// The recorder running, and the file it writes.
-pub struct Recording {
-    child: Box<dyn Watched>,
-    path: PathBuf,
-    name: String,
 }
 
 impl Recording {
@@ -110,6 +110,3 @@ impl Recording {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

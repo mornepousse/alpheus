@@ -5,13 +5,15 @@
 //! geometry, an output name or a key in a log line; keep a timer or a thread.
 //! See: docs/features/captures.md
 
-use super::model::select::{SelInput, SelKey};
 use crate::shell::host::OpenAsk;
 use crate::wayland::App;
 use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
-use alpheus_captures::model::{Rect, SelectorAnswer};
+use alpheus_captures::pixels::rect::Rect;
+use alpheus_captures::select::sel_input::SelInput;
+use alpheus_captures::select::sel_key::SelKey;
+use alpheus_captures::steps::selector_answer::SelectorAnswer;
 use alpheus_common::theme::Rgb;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, pool_size};

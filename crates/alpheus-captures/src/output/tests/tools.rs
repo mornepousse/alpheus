@@ -1,13 +1,22 @@
 //! Tests of the external tools' run (`tools.rs`) and of the worker's copy of what they gave
 //! (`deliver/mod.rs`); the executor is always a `FakeExecutor`: no tool runs.
 
-use super::*;
-use crate::model::deliver::{Delivery, Work, remove_stale, run};
-use crate::model::{Finish, Goal, Job, Scope};
+use crate::output::deliver::{Work, remove_stale, run};
+use crate::output::delivery::Delivery;
+use crate::output::tool_files::ToolFiles;
+use crate::output::tools::{FILE, MAX_TEXT, OUT, Tool, is_tool_file, judge, start};
+use crate::request::goal::Goal;
+use crate::request::job::Job;
+use crate::request::scope::Scope;
+use crate::steps::finish::Finish;
+use crate::steps::tool_end::ToolEnd;
+use alpheus_base::argv::fill;
+use alpheus_base::state_file::{remove_private, write_private};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
 use alpheus_config::commands::captures_config::CapturesConfig;
 use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\nthe area";
 
@@ -31,7 +40,7 @@ fn prepare(dir: &Path, files: &ToolFiles, goal: Goal) {
         temp_dir: dir,
         tool_input: Some(&files.input),
     };
-    assert_eq!(crate::model::deliver::deliver(&FakeExecutor::new(), PNG, &d), Finish::Prepared);
+    assert_eq!(crate::output::deliver::deliver(&FakeExecutor::new(), PNG, &d), Finish::Prepared);
 }
 
 /// The worker's second run, on `work`, with `copy` as `launcher.toml`'s copy.

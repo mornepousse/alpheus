@@ -4,13 +4,16 @@
 //! Never: keep a timer or a thread, or put a geometry in a log line.
 //! See: docs/features/captures.md
 
-use super::super::model::select::{SelInput, SelState, Selection, label_origin};
 use super::{BORDER, SelectClose, SelectOut, lay_over, paint_dim};
 use crate::wayland::{Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_bar::layout::grid::{Grid, Style, text_width};
 use alpheus_bar::widgets::boxed;
 use alpheus_base::log::write as log;
-use alpheus_captures::model::Rect;
+use alpheus_captures::pixels::rect::Rect;
+use alpheus_captures::select::label::label_origin;
+use alpheus_captures::select::sel_input::SelInput;
+use alpheus_captures::select::sel_state::SelState;
+use alpheus_captures::select::selection::Selection;
 use alpheus_common::theme::Roles;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::frame::FrameInk;

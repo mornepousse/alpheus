@@ -5,17 +5,10 @@
 //! answer once it has given `Picked` or `Cancelled`.
 //! See: docs/features/captures.md
 
-use super::frame::{Frame, Transform, buffer_pixel, pixel, turned_a_quarter};
+use crate::pick::lens::LENS;
+use crate::pixels::frame::{Frame, pixel};
+use crate::pixels::transform::{Transform, buffer_pixel, turned_a_quarter};
 use alpheus_common::theme::Rgb;
-
-/// The lens's side, in source pixels: the pointer's and four on each side.
-pub const LENS: usize = 9;
-/// Logical px per source pixel in the lens: 9 pixels make a 90 px lens.
-pub const ZOOM: u32 = 10;
-/// Logical px between the pointer and the lens, so the pixel being picked stays in view.
-pub const LENS_GAP: i32 = 24;
-/// The value's text when `[captures] pick_format` is left alone: `#RRGGBB`.
-pub const DEFAULT_FORMAT: &str = "{hex}";
 
 /// The frame captured at open, and how the output shows it.
 pub struct Shot {
@@ -99,89 +92,3 @@ impl Shot {
         }
     }
 }
-
-/// The value's text: `format` with `{r}`, `{g}` and `{b}` (0 to 255) and `{hex}` (`#RRGGBB`, upper
-/// case) filled in; anything else is kept as written. A configured `pick_format` never holds any
-/// other `{…}`: the config refuses it (`check_pick_format`), so a literal brace pair cannot occur.
-pub fn value_text(colour: Rgb, format: &str) -> String {
-    let Rgb(r, g, b) = colour;
-    format
-        .replace("{hex}", &format!("#{r:02X}{g:02X}{b:02X}"))
-        .replace("{r}", &r.to_string())
-        .replace("{g}", &g.to_string())
-        .replace("{b}", &b.to_string())
-}
-
-/// What the surface tells the model.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum PickInput {
-    /// The pointer is at this logical position on the surface.
-    Motion(f64, f64),
-    /// A left click or Enter: the pixel under the pointer.
-    Pick,
-    /// Escape or a right click.
-    Cancel,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum PickState {
-    Picking,
-    /// Picked at this logical position.
-    Picked((f64, f64)),
-    Cancelled,
-}
-
-/// One pick in progress: where the pointer is, and how it ended.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Picker {
-    pointer: Option<(f64, f64)>,
-    end: PickState,
-}
-
-impl Default for Picker {
-    fn default() -> Picker {
-        Picker { pointer: None, end: PickState::Picking }
-    }
-}
-
-impl Picker {
-    /// Where the pointer is, once it has come over the surface.
-    pub fn pointer(&self) -> Option<(f64, f64)> {
-        self.pointer
-    }
-
-    /// Applies one input and gives the state after it. A pick before the pointer ever came over the
-    /// surface has nothing to pick and is ignored.
-    pub fn apply(&mut self, input: PickInput) -> PickState {
-        if self.end != PickState::Picking {
-            return self.end;
-        }
-        match input {
-            PickInput::Motion(x, y) => self.pointer = Some((x, y)),
-            PickInput::Pick => {
-                if let Some(at) = self.pointer {
-                    self.end = PickState::Picked(at);
-                }
-            }
-            PickInput::Cancel => self.end = PickState::Cancelled,
-        }
-        self.end
-    }
-}
-
-/// Where the lens block (`block`: width, height, logical px) goes for a pointer at `pointer` on an
-/// output of `bounds`: right of and below the pointer, past `LENS_GAP`; left of it or above it when
-/// it would leave the output; kept on the output as far as its size allows.
-pub fn lens_origin(pointer: (i32, i32), block: (u32, u32), bounds: (u32, u32)) -> (i32, i32) {
-    let (bw, bh) = (block.0 as i32, block.1 as i32);
-    let (ow, oh) = (bounds.0 as i32, bounds.1 as i32);
-    let place = |at: i32, size: i32, room: i32| {
-        let after = at + LENS_GAP;
-        let spot = if after + size <= room { after } else { at - LENS_GAP - size };
-        spot.min(room - size).max(0)
-    };
-    (place(pointer.0, bw, ow), place(pointer.1, bh, oh))
-}
-
-#[cfg(test)]
-mod tests;

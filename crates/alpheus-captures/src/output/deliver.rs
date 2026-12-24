@@ -6,11 +6,14 @@
 //! See: docs/features/captures.md, docs/decisions.md ("A screenshot reaches the copy command as a
 //! file on its standard input")
 
-use super::encode::{EncodeError, encode_png};
-use super::frame::{Frame, cut_size, to_rgba};
-use super::paths::numbered;
-use super::tools::is_tool_file;
-use super::{Finish, Goal, Job, Rect};
+use crate::output::delivery::Delivery;
+use crate::output::paths::numbered;
+use crate::output::tools::is_tool_file;
+use crate::pixels::encode::{EncodeError, encode_png};
+use crate::pixels::frame::{Frame, cut_size, to_rgba};
+use crate::pixels::rect::Rect;
+use crate::request::goal::Goal;
+use crate::steps::finish::Finish;
 use alpheus_base::state_file::{dir_is_ours, remove_private, write_private};
 use alpheus_common::exec::Executor;
 use std::fs::OpenOptions;
@@ -18,23 +21,6 @@ use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::time::Duration;
-
-/// Where a capture goes, and under what name.
-pub struct Delivery<'a> {
-    pub job: Job,
-    /// `launcher.toml`'s `copy`: the program and its arguments; empty: no copy command.
-    pub copy: &'a [String],
-    /// Where `Goal::Save` writes, made when missing; None: no folder could be chosen (no home to
-    /// anchor the default), and a save fails rather than land in the working directory.
-    pub save_dir: Option<&'a Path>,
-    /// The dated name a save takes (`paths::file_name`).
-    pub file_name: String,
-    /// The private folder of the copy's file (`$XDG_RUNTIME_DIR/alpheus`).
-    pub temp_dir: &'a Path,
-    /// For an annotation or a recognition: the name, in `temp_dir`, of the image the tool opens
-    /// (`tools::ToolFiles::input`).
-    pub tool_input: Option<&'a str>,
-}
 
 /// The name of the private file the copy command reads: one capture at a time, so one name.
 const COPY_FILE: &str = "capture.png";
@@ -48,6 +34,30 @@ pub const COPY_LIMIT: Duration = Duration::from_secs(5);
 
 /// The most numbered tries for a save name taken already: past it the save fails.
 const MAX_TRIES: u32 = 99;
+
+/// What the worker is handed.
+pub enum Work {
+    /// A frame, and its area in buffer pixels (None: all of it), to encode and deliver.
+    Image { frame: Frame, area: Option<Rect> },
+    /// The colour picker's value, to copy as text.
+    Text(String),
+    /// The annotation tool's image, the file of this name in `temp_dir`: copied as a PNG, then
+    /// removed.
+    Annotated(String),
+    /// The text a recognition printed, to copy as text.
+    Recognised(String),
+}
+
+impl Work {
+    /// The private file this work owns, which goes on every path once it is handed over: the
+    /// annotation tool's image. None for the others (they hold their bytes, not a file).
+    pub fn private_file(&self) -> Option<&str> {
+        match self {
+            Work::Annotated(name) => Some(name),
+            _ => None,
+        }
+    }
+}
 
 /// Clears what a daemon killed mid-copy or mid-tool left in `dir` (the private folder):
 /// `capture.png`, `pick.txt`, `ocr.txt`, a tool run's `capture-<n>.png`, `capture-<n>-out.png` and
@@ -74,30 +84,6 @@ pub fn render(frame: &Frame, area: Option<Rect>) -> Result<Vec<u8>, EncodeError>
     let area = area.unwrap_or(Rect { x: 0, y: 0, width: frame.width, height: frame.height });
     let (width, height) = cut_size(frame, area);
     encode_png(&to_rgba(frame, area), width, height)
-}
-
-/// What the worker is handed.
-pub enum Work {
-    /// A frame, and its area in buffer pixels (None: all of it), to encode and deliver.
-    Image { frame: Frame, area: Option<Rect> },
-    /// The colour picker's value, to copy as text.
-    Text(String),
-    /// The annotation tool's image, the file of this name in `temp_dir`: copied as a PNG, then
-    /// removed.
-    Annotated(String),
-    /// The text a recognition printed, to copy as text.
-    Recognised(String),
-}
-
-impl Work {
-    /// The private file this work owns, which goes on every path once it is handed over: the
-    /// annotation tool's image. None for the others (they hold their bytes, not a file).
-    pub fn private_file(&self) -> Option<&str> {
-        match self {
-            Work::Annotated(name) => Some(name),
-            _ => None,
-        }
-    }
 }
 
 /// Removes the private file `name` (`Work::private_file`) of a work the worker never ran or gave up
@@ -247,6 +233,3 @@ fn save(png: &[u8], d: &Delivery) -> Finish {
     }
     Finish::SaveFailed
 }
-
-#[cfg(test)]
-mod tests;
