@@ -314,7 +314,7 @@ Date: 2026-11-15 · Source: tests `a_hook_runs_in_a_systemd_scope`, `a_hook_runs
 The month title (`October 2026`) and the weekday initials (`Mo Tu We`) are in English, as the
 clock's text is.
 
-Date: 2026-10-05 · Source: test `the_day_and_month_names_are_english` (`alpheus-common/src/local_time/clock/tests.rs`)
+Date: 2026-10-05 · Source: test `the_day_and_month_names_are_english` (`alpheus-common/src/local_time/tests/clock.rs`)
 
 ### The calendar's first day comes from the locale, read at each open
 
