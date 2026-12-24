@@ -334,7 +334,7 @@ pub const STARTUP_RUN: [&str; 5] =
 /// The captures' production files that log fixed words only and hold no panicking call
 /// (`the_capture_logs_fixed_words_only`): the pure half in `alpheus-captures`, the glue in the daemon.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const CAPTURES_FIXED_WORDS: [&str; 63] = [
+pub const CAPTURES_FIXED_WORDS: [&str; 65] = [
     "features/captures/app/mod.rs",
     "features/captures/app/flow.rs",
     "features/captures/app/deliver.rs",
@@ -398,12 +398,14 @@ pub const CAPTURES_FIXED_WORDS: [&str; 63] = [
     "features/captures/select_app/open_select.rs",
     "features/captures/select_app/select_surface.rs",
     "features/captures/pick_app/pick_surface.rs",
+    "features/captures/pick_app/paint.rs",
+    "features/captures/pick_app/pick_close.rs",
 ];
 
 /// The captures' production files that never log at all (`the_capture_logs_fixed_words_only`): the worker, the
 /// protocol, the encoder and the pure files.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const CAPTURES_SILENT: [&str; 55] = [
+pub const CAPTURES_SILENT: [&str; 57] = [
     "alpheus-captures/output/deliver.rs",
     "alpheus-captures/output/delivery.rs",
     "alpheus-captures/lib.rs",
@@ -459,12 +461,14 @@ pub const CAPTURES_SILENT: [&str; 55] = [
     "alpheus-captures/select/sel_state.rs",
     "features/captures/select_app/select_surface.rs",
     "features/captures/pick_app/pick_surface.rs",
+    "features/captures/pick_app/paint.rs",
+    "features/captures/pick_app/pick_close.rs",
 ];
 
 /// The captures' production files that read no clock, no environment and no file, and start no thread
 /// (`the_capture_flow_and_paths_are_pure`).
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const CAPTURES_PURE: [&str; 55] = [
+pub const CAPTURES_PURE: [&str; 57] = [
     "alpheus-captures/lib.rs",
     "alpheus-captures/output/mod.rs",
     "alpheus-captures/pick/mod.rs",
@@ -518,6 +522,8 @@ pub const CAPTURES_PURE: [&str; 55] = [
     "features/captures/select_app/open_select.rs",
     "features/captures/select_app/select_surface.rs",
     "features/captures/pick_app/pick_surface.rs",
+    "features/captures/pick_app/paint.rs",
+    "features/captures/pick_app/pick_close.rs",
     "alpheus-captures/output/delivery.rs",
     "alpheus-captures/output/tool_files.rs",
 ];
