@@ -1,5 +1,6 @@
-//! What the quick panel shows: the row a section opens on, the selection kept on a shown row, and
-//! the window over the lines that follows it.
+//! What the quick panel shows: the row a section opens on and the window over the lines.
+//!
+//! The selection is kept on a shown row, and the window follows it.
 //!
 //! Never: run a command, or panic. Same guardrails as `mod.rs`.
 

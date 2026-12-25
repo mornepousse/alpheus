@@ -1,5 +1,7 @@
-//! The Wi-Fi detail's state: the radio, the detail opened and closed, the D-Bus thread's state
-//! followed, and the panel's timer (the attempt's timeout, the `failed` mark, the missing field).
+//! The Wi-Fi detail's state: the radio, the detail's opening and the panel's timer.
+//!
+//! It follows the D-Bus thread's state; the timer covers the attempt's timeout, the `failed` mark
+//! and the missing field.
 //!
 //! Never: write a byte of the password, run a command, panic. Same guardrails as `mod.rs`.
 

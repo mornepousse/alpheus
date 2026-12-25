@@ -1,5 +1,6 @@
-//! The quick panel's do-not-disturb detail: the six choices behind the row, and what a key or a click
-//! on them asks for.
+//! The quick panel's do-not-disturb detail: the six choices behind the row.
+//!
+//! It also says what a key or a click on them asks for.
 //!
 //! Never: write a file, run a command, start a thread, arm a timer, read a clock or a file, or panic.
 //! See: docs/features/quick-settings.md, docs/decisions.md ("The do-not-disturb detail marks and opens

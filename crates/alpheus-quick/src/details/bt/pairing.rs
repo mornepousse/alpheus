@@ -1,5 +1,6 @@
-//! The Bluetooth pairing's codes: BlueZ's agent requests answered for the device being paired, and
-//! a passkey's text.
+//! The Bluetooth pairing's codes: BlueZ's agent requests and a passkey's text.
+//!
+//! The requests are answered for the device being paired.
 //!
 //! Never: put a device in a log line, or panic. Same guardrails as `mod.rs`.
 

@@ -1,5 +1,6 @@
-//! What the open quick panel takes from the bar's messages: the sinks and headset at the open, the
-//! Wi-Fi, Bluetooth and VPN states, and the panel's own view of them.
+//! What the open quick panel takes from the bar's messages, and its own view of them.
+//!
+//! They are the sinks and headset at the open, and the Wi-Fi, Bluetooth and VPN states.
 //!
 //! Never: keep a Wi-Fi, Bluetooth or VPN state in the bar, put a device or profile name in a log
 //!   line, or panic.

@@ -1,5 +1,6 @@
-//! The quick panel's Bluetooth: the row, the list of devices behind it and the pairing codes (the pure
-//! half; the wiring is `bt_app.rs`).
+//! The quick panel's Bluetooth: the row, the devices behind it and the pairing codes.
+//!
+//! This is the pure half; the wiring is `bt_app.rs`.
 //!
 //! Never: write a file, run a command, start a thread, arm a timer, read a clock, call BlueZ itself,
 //!   put a device in a log line, or panic.

@@ -1,5 +1,6 @@
-//! The quick panel's keys and the session countdown: what a key or a press does to the selection
-//! and the rows' state.
+//! The quick panel's keys and the session countdown.
+//!
+//! It says what a key or a press does to the selection and the rows' state.
 //!
 //! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 

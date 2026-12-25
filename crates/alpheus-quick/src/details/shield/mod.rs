@@ -1,5 +1,6 @@
-//! The quick panel's Shield detail: the USB devices the daemon read as blocked, and the keys and clicks
-//! that allow one.
+//! The quick panel's Shield detail: the USB devices read as blocked, and how to allow one.
+//!
+//! The devices are those the daemon read; keys and clicks allow one.
 //!
 //! Never: run a command, start a thread, arm a timer, read a clock, put a device's name or id in a log
 //!   line, or panic.

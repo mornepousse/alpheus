@@ -1,5 +1,6 @@
-//! The quick panel following what the rest of the daemon learns: the details opening, and the states,
-//! scopes and answers the wiring hands the panel.
+//! The quick panel following what the rest of the daemon learns.
+//!
+//! That is the details opening, and the states, scopes and answers the wiring hands the panel.
 //!
 //! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 

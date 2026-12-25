@@ -1,5 +1,6 @@
-//! The Bluetooth actions on a device: started by Enter or the forget question, then followed call
-//! by call through BlueZ's answers.
+//! The Bluetooth actions on a device, followed call by call.
+//!
+//! They are started by Enter or the forget question, then followed through BlueZ's answers.
 //!
 //! Never: run a command, put a device in a log line, or panic. Same guardrails as `mod.rs`.
 

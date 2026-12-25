@@ -1,5 +1,6 @@
-//! The Bluetooth detail's lines and their drawing: the devices' rows, their glyphs and tags, the
-//! pairing code's line.
+//! The Bluetooth detail's lines and their drawing.
+//!
+//! They are the devices' rows, their glyphs and tags, and the pairing code's line.
 //!
 //! Never: put a device in a log line, or panic. Same guardrails as `mod.rs`.
 

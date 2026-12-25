@@ -1,5 +1,6 @@
-//! The quick settings panel's model: which rows it shows, what a key, a click or the wheel does to
-//! them, and the commands it asks for.
+//! The quick settings panel's model: its rows, what input does to them, and the commands it asks for.
+//!
+//! Input is a key, a click or the wheel.
 //!
 //! Never: write a file, make a raw system call, run a command, start a thread, arm a timer, read a
 //!   clock (the wiring passes `now`), log a command's argv, or panic.

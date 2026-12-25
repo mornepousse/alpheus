@@ -1,5 +1,6 @@
-//! The commands the quick panel's rows ask for: a slider's level, airplane mode, the next power
-//! profile, and the reads that go with them.
+//! The commands the quick panel's rows ask for, and the reads that go with them.
+//!
+//! They are a slider's level, airplane mode and the next power profile.
 //!
 //! Never: run a command (each is handed back as a `QuickAction`), log a command's argv, or panic.
 //! Same guardrails as `mod.rs`.

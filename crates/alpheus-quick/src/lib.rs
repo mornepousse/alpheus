@@ -1,4 +1,7 @@
-//! The quick settings panel's pure half: its rows, keys and drawing, the Wi-Fi, Bluetooth, VPN and Shield details and the battery panel.
+//! The quick settings panel's pure half: its rows, keys, drawing and details.
+//!
+//! The details are Wi-Fi, Bluetooth, VPN and Shield, and the battery panel.
+
 pub mod details;
 pub mod layout;
 pub mod panel;

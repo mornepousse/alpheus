@@ -1,5 +1,6 @@
-//! What the panel reads of do-not-disturb, as plain values the wiring fills: the panel names no
-//! other feature's state.
+//! What the panel reads of do-not-disturb, as plain values the wiring fills.
+//!
+//! The panel names no other feature's state.
 //!
 //! Never: read a clock, run a command, or panic.
 //! See: docs/features/quick-settings.md

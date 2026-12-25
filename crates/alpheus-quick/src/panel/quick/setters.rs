@@ -1,5 +1,6 @@
-//! The quick panel's sound outputs and headset, and the readings the wiring sets while it is open
-//! (the sinks, the backlights, airplane mode, the toggles).
+//! The quick panel's sound outputs and headset, and the readings the wiring sets while it is open.
+//!
+//! The readings are the sinks, the backlights, airplane mode and the toggles.
 //!
 //! Never: run a command (each is handed back), log a command's argv, or panic. Same guardrails as
 //! `mod.rs`.

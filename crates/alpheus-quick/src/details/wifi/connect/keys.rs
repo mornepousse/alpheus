@@ -1,5 +1,6 @@
-//! The Wi-Fi detail's keys and clicks: moving over the list, Enter on a network (the nmcli command
-//! for its kind), and sharing the connected one as a QR code.
+//! The Wi-Fi detail's keys and clicks, from moving over the list to sharing a QR code.
+//!
+//! Enter on a network asks for the nmcli command of its kind; the connected one can be shared as a QR code.
 //!
 //! Never: write a byte of the password, run a command, panic. Same guardrails as `wifi/mod.rs`.
 

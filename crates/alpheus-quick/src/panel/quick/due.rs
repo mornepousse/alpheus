@@ -1,5 +1,6 @@
-//! What the quick panel's one timer finds due: the sliders' levels sent, the re-reads asked, the
-//! details' own deadlines; and the levels flushed when the panel closes.
+//! What the quick panel's one timer finds due, and the levels flushed when the panel closes.
+//!
+//! Due are the sliders' levels sent, the re-reads asked and the details' own deadlines.
 //!
 //! Never: run a command (each is handed back), log a command's argv, or panic. Same guardrails as
 //! `mod.rs`.
