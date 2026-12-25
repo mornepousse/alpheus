@@ -1,5 +1,6 @@
-//! The authentication card of alpheus-polkit: the helper's line protocol and the identities a
-//! request may use; the card itself (rows, drawing, password field and buffer) is `alpheus-card`.
+//! The authentication card of alpheus-polkit: the helper's line protocol and the identities.
+//!
+//! The identities are the ones a request may use; the card itself (rows, drawing, password field and buffer) is `alpheus-card`.
 //!
 //! Never:
 //! - log or `Debug` anything of a request or of what the helper says;

@@ -1,5 +1,6 @@
-//! The prompt's program: the request on stdin, the exit status says how it went (0 authenticated,
-//! 1 cancelled, 2 failed).
+//! The prompt's program: the request on stdin, the exit status says how it went.
+//!
+//! The status is 0 authenticated, 1 cancelled, 2 failed.
 //!
 //! Never:
 //! - print anything but `log`'s fixed words: a request's text must not reach a log.

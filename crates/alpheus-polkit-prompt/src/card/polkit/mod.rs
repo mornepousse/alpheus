@@ -1,4 +1,6 @@
-//! The prompt program: reads one request on stdin, shows the card over a dimmed screen, talks to
+//! The prompt program's driver: one request in, the card shown, the helper's answer out.
+//!
+//! It reads one request on stdin, shows the card over a dimmed screen, talks to
 //! polkit's helper and exits with what happened. The card on screen is `alpheus_card::screen::shell`; this
 //! is its driver: the request, the users, the conversation with the helper.
 //!
