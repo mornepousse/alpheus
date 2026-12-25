@@ -1,6 +1,7 @@
-//! The bug report: a short text built from a fixed list of fields and nothing else, redacted
-//! before anyone sees it (so what is shown is exactly what is copied), and held under the copy
-//! program's 4 KiB standard-input bound. Pure: the facts come in as plain strings.
+//! The bug report: a short text built from a fixed list of fields and nothing else.
+//!
+//! It is redacted before anyone sees it (so what is shown is exactly what is copied), and held
+//! under the copy program's 4 KiB standard-input bound. Pure: the facts come in as plain strings.
 //!
 //! What it never holds, by construction: an environment, a command line, a boot id, a machine id
 //! (replaced if it slipped into a message), a cursor, a pid, a host name. The inputs have no

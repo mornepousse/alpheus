@@ -1,5 +1,6 @@
-//! The rules the control center (`bluetoothctl`) and the bar's panel (BlueZ over D-Bus) both
-//! apply to Bluetooth, decided once. Each side keeps its own transport and its own data.
+//! The Bluetooth rules the control center and the bar's panel both apply, decided once.
+//!
+//! The center speaks `bluetoothctl`, the panel BlueZ over D-Bus. Each side keeps its own transport and its own data.
 //!
 //! Never: read a device, run a command or name a transport.
 //!

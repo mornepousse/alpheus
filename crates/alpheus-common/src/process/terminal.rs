@@ -1,5 +1,6 @@
-//! Whether the process runs in a terminal: what `alpheus` uses to choose between its own screen
-//! and the daemon's managed window.
+//! Whether the process runs in a terminal.
+//!
+//! `alpheus` uses it to choose between its own screen and the daemon's managed window.
 //!
 //! Never:
 //! - read the environment: the TTY and the controlling terminal are the rule (docs/cli.md).

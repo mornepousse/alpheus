@@ -1,5 +1,6 @@
-//! The six alpheus designs: Ember, Glacier, Ink, High contrast, Sorbet and Phosphor (their `Roles`,
-//! one const per half).
+//! The six alpheus designs, as `Roles`, one const per half.
+//!
+//! Ember, Glacier, Ink, High contrast, Sorbet and Phosphor.
 
 use super::h;
 use crate::theme::hues::Hues;

@@ -1,5 +1,6 @@
-//! Compiled-in themes: fifteen families, each a dark half and (but
-//! for Nord, Dracula and Phosphor) a light half of the 16 roles, taken from the
+//! Compiled-in themes: fifteen families, each a dark half and usually a light half.
+//!
+//! Each half is 16 roles (no light half for Nord, Dracula and Phosphor), taken from the
 //! official palettes (the last six are alpheus's own designs). Role
 //! choices follow Catppuccin's UI style guide and map the other families by
 //! analogy. Where an official

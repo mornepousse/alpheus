@@ -1,5 +1,6 @@
-//! The text a displays snapshot and a desired state travel in, between the
-//! daemon and the TUI, as the body of the socket's `outputs` verbs
+//! The text a displays snapshot and a desired state travel in, between the daemon and the TUI.
+//!
+//! It is the body of the socket's `outputs` verbs
 //! (`launcher_ipc`). Line-based, fields separated by a tab, std only. Text a
 //! screen reports (its names) is cleaned before it is written, and what is
 //! read is checked: an unknown word, a wrong field count, a count past the

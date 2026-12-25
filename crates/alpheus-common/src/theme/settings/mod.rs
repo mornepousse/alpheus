@@ -1,5 +1,7 @@
-//! theme.toml: which theme, which mode, how the modules take the hues, and per-role and per-hue overrides;
-//! the resolver that turns them and the wallpaper colour files into `Roles`,
+//! theme.toml, and the resolver that turns it and the wallpaper colour files into `Roles`.
+//!
+//! The file says which theme, which mode, how the modules take the hues, and the per-role and
+//! per-hue overrides. The resolver turns them and the wallpaper colour files into `Roles`,
 //! with its fallbacks (one line each, never fatal; docs/decisions.md "A bad theme input falls back
 //! one line at a time, and a reload keeps the colours"); and the portal's
 //! `color-scheme` value. Pure apart from reading the files it is given.

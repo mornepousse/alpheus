@@ -1,4 +1,6 @@
-//! alpheus-common — shared foundation for the TUI (`alpheus`) and the
+//! alpheus-common: the foundation the TUI and the daemon share, with no display dependency.
+//!
+//! It is shared by the TUI (`alpheus`) and the
 //! resident daemon (`alpheus-demon`): injectable executor, configuration,
 //! theme, backends, displays. No display dependency (neither ratatui nor
 //! Wayland): checked by tests/boundaries.rs.

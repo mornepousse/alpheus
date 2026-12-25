@@ -1,5 +1,7 @@
-//! The battery's charge limit, asked of the alpheus daemon (UPower is the daemon's connection):
-//! the last reading from its memory, and the one-shot full charge. Never a tool, never D-Bus.
+//! The battery's charge limit and one-shot full charge, asked of the alpheus daemon.
+//!
+//! UPower is the daemon's connection: the last reading comes from its memory.
+//! Never a tool, never D-Bus.
 //!
 //! See: docs/features/control-center.md (Power), docs/features/power.md.
 

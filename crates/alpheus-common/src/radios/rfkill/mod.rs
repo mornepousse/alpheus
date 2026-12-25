@@ -1,4 +1,6 @@
-//! The radios' kill switches, read when the quick panel opens (or 300 ms after a radio command)
+//! The radios' kill switches, read from the rfkill tree of sysfs.
+//!
+//! They are read when the quick panel opens (or 300 ms after a radio command)
 //! and when the control center's Network tab is shown:
 //! at most `MAX_ENTRIES` entries `<rfkill_dir>/rfkill*/{type,soft,hard}`, each a short word or a
 //! `0`/`1`. Only the Wi-Fi, Bluetooth and WWAN switches count (`Kind`); a GPS, NFC or UWB one is

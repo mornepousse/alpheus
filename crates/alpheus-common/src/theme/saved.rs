@@ -1,5 +1,7 @@
-//! The theme keys saved in the settings file (`$XDG_STATE_HOME/alpheus/settings.toml`, its
-//! `[theme]` table), laid over theme.toml by the one resolver so every reader (the daemon, the
+//! The theme keys saved in the settings file, read-only, laid over theme.toml.
+//!
+//! The file is `$XDG_STATE_HOME/alpheus/settings.toml`, its
+//! `[theme]` table, laid over theme.toml by the one resolver so every reader (the daemon, the
 //! control center, the cards, the lock) sees the same theme. The daemon alone writes the file; this
 //! reader is read-only, takes the `[theme]` table and nothing else, and never follows a link.
 //!

@@ -1,5 +1,6 @@
-//! The launcher's wire protocol, shared by `alpheus-launch` (client) and
-//! `alpheus-demon` (server) over `$XDG_RUNTIME_DIR/alpheus-launcher.sock`.
+//! The launcher's wire protocol, shared by `alpheus-launch` (client) and `alpheus-demon` (server).
+//!
+//! It runs over `$XDG_RUNTIME_DIR/alpheus-launcher.sock`.
 //! Std only, no serde: one header line, then (dmenu only) two
 //! length-prefixed blobs. Every size is bounded and checked as soon as it is
 //! known, so a hostile or broken client can never make the daemon buffer

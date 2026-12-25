@@ -1,4 +1,6 @@
-//! The keyboard's backlight, read when the quick panel opens (or 150 ms after its keyboard
+//! The keyboard's backlight, read from sysfs: the first LED's brightness and its maximum.
+//!
+//! It is read when the quick panel opens (or 150 ms after its keyboard
 //! backlight command) and when the control center's Home tab is shown: the first
 //! `<kbd_backlight_dir>/*::kbd_backlight` LED in sorted order, its
 //! `brightness` and `max_brightness`, each a small number. Read only and capped (`read_capped`);

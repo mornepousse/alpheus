@@ -1,5 +1,7 @@
-//! The Wi-Fi list of the control center: `nmcli device wifi list` as a bounded, ordered list, the
-//! saved profiles matched by SSID, and the commands Enter runs (the panel's lines, `quick_argv`).
+//! The control center's Wi-Fi list: `nmcli` read as a bounded, ordered list, and what Enter runs.
+//!
+//! The list is `nmcli device wifi list`, the saved profiles matched by SSID, and the commands
+//! Enter runs are the panel's lines (`quick_argv`).
 //!
 //! Never:
 //! - rescan on a read: `--rescan no`, the rescan is one explicit request (`Network::rescan`);

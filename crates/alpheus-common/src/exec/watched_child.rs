@@ -1,5 +1,7 @@
-//! The handle of a watched program (`spawn_watched`): its pidfd, its reaped end, its standard input
-//! and output as the caller asked. A move out of `system.rs`, kept verbatim: that file stays under its ceiling.
+//! The handle of a watched program (`spawn_watched`): its pidfd, its reaped end, its pipes.
+//!
+//! Its standard input and output are as the caller asked. A move out of `system.rs`, kept
+//! verbatim: that file stays under its ceiling.
 
 use std::process::{Child, Stdio};
 use std::time::{Duration, Instant};

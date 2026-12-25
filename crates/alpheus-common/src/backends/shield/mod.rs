@@ -1,5 +1,7 @@
-//! Shield, asked of the alpheus daemon: the blocked devices it last listed, the switch, and
-//! allowing one device by the id of that listing. Never `usbguard` itself.
+//! Shield, asked of the alpheus daemon: its blocked devices, the switch, and allowing one.
+//!
+//! The devices are the ones the daemon last listed; one is allowed by the id of that listing.
+//! Never `usbguard` itself.
 //!
 //! See: docs/features/control-center.md (Network), docs/features/shield.md.
 

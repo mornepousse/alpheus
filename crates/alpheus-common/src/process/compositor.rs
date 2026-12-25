@@ -1,5 +1,7 @@
-//! Which compositor the session runs, from its environment variables: shared by the daemon (which
-//! opens its IPC read-only) and the TUI (which never writes to it). Nothing here opens a socket.
+//! Which compositor the session runs, from its environment variables.
+//!
+//! Shared by the daemon (which opens its IPC read-only) and the TUI (which never writes to it).
+//! Nothing here opens a socket.
 //!
 //! Never:
 //! - open a socket or run a command: this only reads the session's environment variables, which is

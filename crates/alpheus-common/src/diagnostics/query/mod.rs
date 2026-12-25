@@ -1,5 +1,6 @@
-//! A journal read as a typed query: the one place that turns it into `journalctl` arguments, so
-//! nothing the user typed or a tool printed ever becomes an option (a unit is checked against
+//! A journal read as a typed query, and the one place that turns it into `journalctl` arguments.
+//!
+//! So nothing the user typed or a tool printed ever becomes an option (a unit is checked against
 //! systemd's name characters and attached as `--unit=<name>`, a cursor against printable ASCII).
 //!
 //! Never:

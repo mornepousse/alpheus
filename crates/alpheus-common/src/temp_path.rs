@@ -1,5 +1,6 @@
-//! A test's own temporary directory, removed when its guard drops (even while a
-//! failed assert unwinds), so test runs leave nothing behind in `$TMPDIR`.
+//! A test's own temporary directory, removed when its guard drops.
+//!
+//! It is removed even while a failed assert unwinds, so test runs leave nothing behind in `$TMPDIR`.
 //!
 //! Never:
 //! - leave a directory behind: the guard removes it even while a failed assert unwinds, so a test

@@ -1,5 +1,7 @@
-//! Keys that are on their way out: each is accepted with one log line per start for one release,
-//! then refused through the file's existing unknown-key (or bad-value) rule, and leaves the table.
+//! Keys that are on their way out, one table so the policy has a single place to read.
+//!
+//! Each is accepted with one log line per start for one release, then refused through the file's
+//! existing unknown-key (or bad-value) rule, and leaves the table.
 //!
 //! One table, so the policy has a single place to read and a test can ring when a deadline
 //! passes. A key's name may appear in a log line, never its value.

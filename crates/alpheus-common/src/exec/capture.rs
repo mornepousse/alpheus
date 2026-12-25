@@ -1,6 +1,7 @@
-//! The reading half of a capture: where a read is cut (`Cutter`), how it stops (`Stop`), the read
-//! loop that watches the pipe, the child, the delay and the caps (`read_until`), and the stream a
-//! `stream` hands back (`ChildStream`).
+//! The reading half of a capture: where a read is cut, how it stops, and the loop that reads.
+//!
+//! `Cutter` cuts a read, `Stop` says how it stops, `read_until` is the loop that watches the
+//! pipe, the child, the delay and the caps, and `ChildStream` is what a `stream` hands back.
 
 use std::io::Read;
 use std::process::{Child, ChildStdout};

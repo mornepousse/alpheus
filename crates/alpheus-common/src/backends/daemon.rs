@@ -1,6 +1,7 @@
-//! The alpheus daemon's socket as the control center's backends use it: one request, one reply,
-//! the owner-only socket of the runtime directory (`launcher_ipc`). Every error is a sentence the
-//! tab shows as it is.
+//! The daemon's socket as the control center's backends use it: one request, one reply.
+//!
+//! The socket is the owner-only one of the runtime directory (`launcher_ipc`). Every error is a
+//! sentence the tab shows as it is.
 //!
 //! Never:
 //! - spell the socket's path out: the caller hands `launcher_ipc::socket::socket_path`'s;

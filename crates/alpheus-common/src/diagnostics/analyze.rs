@@ -1,5 +1,6 @@
-//! `systemd-analyze blame`: lines of systemd's own time spans, which it never localises (`1min
-//! 2.345s`, `44.764s`, `812ms`).
+//! `systemd-analyze blame`, parsed: one unit per line, with systemd's own time span.
+//!
+//! The spans are never localised (`1min 2.345s`, `44.764s`, `812ms`).
 //!
 //! Never:
 //! - launch a tool or open a file: the backend does that, and these only read what it printed;

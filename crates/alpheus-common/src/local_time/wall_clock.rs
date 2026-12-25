@@ -1,5 +1,7 @@
-//! The next instant the local clock reads a given time: how `alpheus-launch --dnd on --until
-//! HH:MM` turns a wall-clock time into a Unix time the daemon needs no time zone for.
+//! The next instant the local clock reads a given time, as a Unix time.
+//!
+//! It is how `alpheus-launch --dnd on --until HH:MM` turns a wall-clock time into a Unix time the
+//! daemon needs no time zone for.
 //!
 //! Never:
 //! - need a time zone in the daemon: the client turns `HH:MM` into a Unix time, which is what the

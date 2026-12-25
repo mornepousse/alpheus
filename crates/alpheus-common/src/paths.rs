@@ -1,5 +1,6 @@
-//! alpheus's directories, shared by the TUI and the daemon: configuration
-//! (~/.config/alpheus), runtime ($XDG_RUNTIME_DIR) and state
+//! alpheus's directories, shared by the TUI and the daemon.
+//!
+//! Configuration (~/.config/alpheus), runtime ($XDG_RUNTIME_DIR) and state
 //! ($XDG_STATE_HOME/alpheus: the launcher's history).
 //!
 //! Never:

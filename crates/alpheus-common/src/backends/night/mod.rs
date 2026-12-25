@@ -1,5 +1,7 @@
-//! The night light of `[auto]`, asked of the alpheus daemon (the gamma controls are its Wayland
-//! connection): its state from memory, and the switch. Never a tool.
+//! The night light of `[auto]`, asked of the alpheus daemon: its state, and the switch.
+//!
+//! The gamma controls are the daemon's Wayland connection, so the state comes from its memory.
+//! Never a tool.
 //!
 //! See: docs/features/control-center.md (Displays), docs/features/auto.md.
 

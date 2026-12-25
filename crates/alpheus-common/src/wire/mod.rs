@@ -1,5 +1,7 @@
-//! The bodies of the control center's feature replies (`battery`, `night-light`, `shield-devices`),
-//! between the daemon and the center, beside `displays::wire`. Line-based, std only.
+//! The bodies of the control center's feature replies, between the daemon and the center.
+//!
+//! The replies are `battery`, `night-light` and `shield-devices`, beside `displays::wire`.
+//! Line-based, std only.
 //! Every size is checked as it is read: the body, each line, the number of fields; an unknown
 //! field, a field twice, a count past its cap or a value out of its range is refused, never
 //! guessed at.

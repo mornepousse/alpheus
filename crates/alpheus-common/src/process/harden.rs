@@ -1,6 +1,7 @@
-//! The process's protections against dumps, as plain syscalls: no core file (`RLIMIT_CORE` 0) and,
-//! unless a test binary asks otherwise, not dumpable (`PR_SET_DUMPABLE` 0: no ptrace by the same
-//! user, no `/proc/<pid>/mem`, no smaps).
+//! The process's protections against dumps, as plain syscalls.
+//!
+//! No core file (`RLIMIT_CORE` 0) and, unless a test binary asks otherwise, not dumpable
+//! (`PR_SET_DUMPABLE` 0: no ptrace by the same user, no `/proc/<pid>/mem`, no smaps).
 //!
 //! Never: allocate (a unit test runs `apply` in a forked child of a threaded process).
 //! See: docs/features/lock.md, docs/features/polkit.md

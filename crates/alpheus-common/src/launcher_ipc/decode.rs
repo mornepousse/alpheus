@@ -1,5 +1,7 @@
-//! Reading the protocol: the server's `RequestDecoder` (a header line, then bounded blobs) and
-//! the client's `decode_reply`, with the header grammar and the bounded field readers they share.
+//! Reading the protocol: the server's `RequestDecoder` and the client's `decode_reply`.
+//!
+//! A request is a header line, then bounded blobs; both sides share the header grammar and the
+//! bounded field readers.
 
 use super::dmenu_flags::DmenuFlags;
 use super::error::IpcError;

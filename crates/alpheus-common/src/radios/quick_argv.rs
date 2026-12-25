@@ -1,5 +1,6 @@
-//! The exact command lines of the quick panel's radio, keyboard backlight, Wi-Fi and VPN rows,
-//! built once for the two sides that run them: the daemon's panel and the control center.
+//! The exact command lines of the quick panel's radio, backlight, Wi-Fi and VPN rows.
+//!
+//! They are built once for the two sides that run them: the daemon's panel and the control center.
 //!
 //! Never:
 //! - run anything: each function returns the argv, and the caller sends it to its own executor;

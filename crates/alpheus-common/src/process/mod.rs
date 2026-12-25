@@ -1,5 +1,7 @@
-//! What the process does to itself and learns of where it runs: its protections against dumps,
-//! its stop signals, whether it has a terminal, and which compositor its session runs.
+//! What the process does to itself and learns of where it runs.
+//!
+//! Its protections against dumps, its stop signals, whether it has a terminal, and which
+//! compositor its session runs.
 
 pub mod compositor;
 pub mod harden;

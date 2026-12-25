@@ -1,5 +1,6 @@
-//! Displays: asked of the alpheus daemon, which owns the compositor's output
-//! management, over the launcher's owner-only socket.
+//! Displays, asked of the alpheus daemon over the launcher's owner-only socket.
+//!
+//! The daemon owns the compositor's output management.
 //! Never the compositor directly, never a command.
 //!
 //! Never:

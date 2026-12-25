@@ -1,5 +1,7 @@
-//! A password's only home: N bytes on a page of their own, locked in RAM, wiped with volatile
-//! writes after each use and on drop. It cannot be printed or copied; `bytes()` reads it.
+//! `SecretBuffer`, a password's only home: N bytes on a locked page of their own.
+//!
+//! The page is locked in RAM and wiped with volatile writes after each use and on drop. It cannot
+//! be printed or copied; `bytes()` reads it.
 //!
 //! Never: a copy, a printout or a comparison of the bytes, a password in a growable type, or more
 //! `unsafe` than the volatile write, `mlock`/`munlock` and the page's allocation (`page.rs`), each

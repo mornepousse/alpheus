@@ -1,5 +1,6 @@
-//! Colours: 16 named roles and 7 named hues shared by the daemon and the TUI,
-//! read from a colour file holding the 16 roles. Independent of any display: the TUI converts to
+//! Colours: 16 named roles and 7 named hues shared by the daemon and the TUI.
+//!
+//! The roles are read from a colour file holding the 16. Independent of any display: the TUI converts to
 //! ratatui colours (alpheus::theme), the daemon to pixels.
 //!
 //! Never:

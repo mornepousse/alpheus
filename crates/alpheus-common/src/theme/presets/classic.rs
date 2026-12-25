@@ -1,5 +1,6 @@
-//! The nine families from official palettes: Catppuccin, Gruvbox, Tokyo Night, Rose Pine,
-//! Everforest, Kanagawa, Solarized, Nord and Dracula (their `Roles`, one const per half).
+//! The nine families from official palettes, as `Roles`, one const per half.
+//!
+//! Catppuccin, Gruvbox, Tokyo Night, Rose Pine, Everforest, Kanagawa, Solarized, Nord and Dracula.
 
 use super::h;
 use crate::theme::hues::Hues;

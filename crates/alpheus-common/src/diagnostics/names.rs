@@ -1,5 +1,6 @@
-//! What may become an argument: a unit name and a journal cursor, checked before any command line
-//! is built (a name from a list or a file is never trusted to be only a name).
+//! What may become an argument: a unit name and a journal cursor, checked before any command line.
+//!
+//! A name from a list or a file is never trusted to be only a name.
 //!
 //! Never:
 //! - let a name or a cursor become an option: a unit is checked against systemd's own characters

@@ -1,5 +1,6 @@
-//! `systemctl show --property=Id,NRestarts,ActiveState,SubState` on several units: `key=value`
-//! blocks separated by an empty line.
+//! `systemctl show` on several units, parsed: `key=value` blocks separated by an empty line.
+//!
+//! The properties asked are `Id,NRestarts,ActiveState,SubState`.
 //!
 //! Never:
 //! - launch a tool or open a file: the backend does that, and these only read what it printed;

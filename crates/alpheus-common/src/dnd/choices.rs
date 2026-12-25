@@ -1,5 +1,6 @@
-//! The do-not-disturb choices the quick panel's detail and the control center's Home tab offer: the
-//! six entries, their labels, the one a state marks, and the request each one sends.
+//! The six do-not-disturb choices the quick panel and the control center's Home tab offer.
+//!
+//! Their labels, the one a state marks, and the request each one sends.
 //!
 //! Never:
 //! - read a clock or a file, or run anything: `dnd_request` takes the time it is given, and the

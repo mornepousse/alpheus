@@ -1,5 +1,7 @@
-//! Airplane mode: the radios' soft-blocks read from the rfkill tree, and the panel's own
-//! `rfkill block|unblock wlan bluetooth wwan` to change them.
+//! Airplane mode: the radios' soft-blocks read from rfkill, and the command that changes them.
+//!
+//! The soft-blocks come from the rfkill tree, and the panel's own
+//! `rfkill block|unblock wlan bluetooth wwan` changes them.
 //!
 //! Never:
 //! - write to the rfkill tree: it is read, the tool changes it;

@@ -1,5 +1,7 @@
-//! Where a program the user asked for is started: in its own `systemd-run --user --scope`, or bare
-//! when systemd's user manager is not reachable. Shared by the daemon (the launcher, the hooks, the
+//! Where a program the user asked for is started: in its own systemd scope, or bare.
+//!
+//! The scope is `systemd-run --user --scope`; bare is when systemd's user manager is not
+//! reachable. Shared by the daemon (the launcher, the hooks, the
 //! session rows) and the control center's Power tab, whose locker must outlive a daemon restart.
 //!
 //! See: docs/decisions.md ("Everything a built-in spawns runs in its own scope").

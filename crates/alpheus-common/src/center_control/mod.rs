@@ -1,4 +1,6 @@
-//! The control channel of the managed control-center window: per window, a socket the managed
+//! The control channel of the managed control-center window: a socket and a lock file.
+//!
+//! Per window, a socket the managed
 //! `alpheus` serves (the daemon sends it a tab or tool switch) and a lock file it holds while a
 //! child tool runs (the daemon asks whether the window is busy). Both are named by a token the
 //! daemon picks before it spawns the window.

@@ -1,5 +1,6 @@
-//! The sysfs readers of the radios and the keyboard backlight, shared by the quick panel (the
-//! daemon) and the control center: `rfkill` (the airplane switch) and `kbd_backlight` (the
+//! The sysfs readers of the radios and the keyboard backlight, shared by the panel and the center.
+//!
+//! The quick panel (the daemon) and the control center share `rfkill` (the airplane switch) and `kbd_backlight` (the
 //! keyboard's LEDs), and the two checks they share, a plain directory entry name and a sysfs number.
 //!
 //! Never:

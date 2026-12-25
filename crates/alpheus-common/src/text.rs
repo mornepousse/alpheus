@@ -1,5 +1,6 @@
-//! Text from outside (a unit's description, a journal message) made safe to put in a terminal
-//! cell: no control character, no escape sequence, no bidirectional override gets through.
+//! Text from outside (a unit's description, a journal message) made safe for a terminal cell.
+//!
+//! No control character, no escape sequence, no bidirectional override gets through.
 //!
 //! Never:
 //! - let an escape sequence or a bidirectional override through: a unit's description and a journal

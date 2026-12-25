@@ -1,6 +1,8 @@
-//! Diagnostics: systemd's own tools (`systemctl`, `journalctl`, `coredumpctl`, `systemd-analyze`)
-//! read through `Executor::capture` (a deadline, a byte cap and a line cap, the process group
-//! killed after), plus the bug report's clipboard program. Only the Diag tab's worker calls these.
+//! Diagnostics: systemd's own tools read through `Executor::capture`, plus the report's clipboard program.
+//!
+//! The tools are `systemctl`, `journalctl`, `coredumpctl` and `systemd-analyze`, read with a
+//! deadline, a byte cap and a line cap, the process group killed after. Only the Diag tab's
+//! worker calls these.
 //!
 //! Never:
 //! - call the service behind the tool: the tool is the interface, and a missing one leaves the row

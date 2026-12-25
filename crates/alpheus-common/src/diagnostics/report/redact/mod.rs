@@ -1,6 +1,7 @@
-//! The redaction half of the bug report: the exact strings replaced first (names, homes, host,
-//! machine id), then the shapes (commands, addresses, ids, e-mails). The scanners take and return
-//! text.
+//! The redaction half of the bug report: exact strings replaced first, then shapes.
+//!
+//! The strings are names, homes, host and machine id; the shapes are commands, addresses, ids and
+//! e-mails. The scanners take and return text.
 
 mod addresses;
 mod commands;

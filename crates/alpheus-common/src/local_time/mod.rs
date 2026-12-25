@@ -1,5 +1,7 @@
-//! Local time with no dependency: the wall clock turned into a Unix time (`wall_clock`) and the
-//! local date and its strftime-style formatting (`clock`).
+//! Local time with no dependency: a wall clock to a Unix time, and the local date, formatted.
+//!
+//! `wall_clock` turns the wall clock into a Unix time; `clock` gives the local date and its
+//! strftime-style formatting.
 
 pub mod clock;
 pub mod wall_clock;

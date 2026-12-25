@@ -1,5 +1,4 @@
-//! The state of a configured toggle: whether the keep-awake or night-light toggle is on, read from
-//! the `state` setting you gave it.
+//! Whether a configured toggle (keep-awake, night light) is on, read from its `state` setting.
 //!
 //! The panel asks when it opens and 300 ms after the toggle ran, and never watches. `file:<path>` is
 //! on while the file exists; `process:<name>` is on while a process with that `comm` (the name the

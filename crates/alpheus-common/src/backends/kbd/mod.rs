@@ -1,5 +1,6 @@
-//! The keyboard backlight of the control center's Home tab: the LED read from sysfs, a level set
-//! with `brightnessctl --class=leds`.
+//! The keyboard backlight of the control center's Home tab: the LED read, a level set.
+//!
+//! The LED is read from sysfs, a level is set with `brightnessctl --class=leds`.
 //!
 //! The read is `radios::kbd_backlight::find` (the panel's own), the command is
 //! `quick_argv::kbd_argv` (the panel's own); `[quick] kbd_backlight = false` hides the row and the

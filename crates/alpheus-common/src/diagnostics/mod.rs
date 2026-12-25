@@ -1,5 +1,7 @@
-//! Pure parsers and validators for the Diag tab: what `systemctl`, `journalctl`, `coredumpctl` and
-//! `systemd-analyze` print, read into small typed values. Nothing here launches a tool or opens a
+//! Pure parsers and validators for the Diag tab, from systemd's tools' output to small typed values.
+//!
+//! They read what `systemctl`, `journalctl`, `coredumpctl` and
+//! `systemd-analyze` print. Nothing here launches a tool or opens a
 //! file (the backend does, through the executor); every string that came from outside passes
 //! `text::clean_line` before it is kept.
 //!

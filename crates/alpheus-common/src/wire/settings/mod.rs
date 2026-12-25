@@ -1,5 +1,6 @@
-//! The bodies of the control center's settings replies, between the daemon and the center:
-//! the listing (`settings`) and the apps of the notification history (`settings apps`). Text,
+//! The bodies of the control center's settings replies, between the daemon and the center.
+//!
+//! They are the listing (`settings`) and the apps of the notification history (`settings apps`). Text,
 //! line by line, std only. A value is one line of TOML (`quote` and `list` print it), so a tab or a
 //! line break in a name is escaped inside it and can never add a field or a line.
 //!

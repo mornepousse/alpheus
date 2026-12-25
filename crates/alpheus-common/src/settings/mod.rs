@@ -1,5 +1,6 @@
-//! What the control center can set in the daemon's configuration: the one table of keys the two
-//! sides share (`keys`).
+//! What the control center can set in the daemon's configuration, as one table of keys.
+//!
+//! The two sides share that table (`keys`).
 //!
 //! Never:
 //! - accept a key that is not in the table: the daemon refuses it, the center draws nothing for it;

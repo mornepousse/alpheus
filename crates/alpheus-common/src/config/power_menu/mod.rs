@@ -1,5 +1,7 @@
-//! `[power]`: the ⏻ menu's own settings and their check, shared by the daemon (`bar.toml`'s loader)
-//! and the control center's Power tab, which reads the same `[[power.entry]]` rows.
+//! `[power]`: the ⏻ menu's own settings and their check, shared by the daemon and the center.
+//!
+//! The daemon is `bar.toml`'s loader; the control center's Power tab reads the same
+//! `[[power.entry]]` rows.
 //!
 //! Never:
 //! - read a file or run anything: the loaders parse, this checks;
