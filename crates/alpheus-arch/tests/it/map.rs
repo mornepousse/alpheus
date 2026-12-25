@@ -48,6 +48,7 @@ const MAPPED: &[&str] = &[
     "alpheus",
     "alpheus-common",
     "alpheus-vocab",
+    "alpheus-daemon",
 ];
 
 /// One file a map lists: its path under the crate's folder, the text beside it, the page's line.
