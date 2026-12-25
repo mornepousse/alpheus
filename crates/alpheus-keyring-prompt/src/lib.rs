@@ -1,4 +1,6 @@
-//! alpheus-keyring-prompt: gcr's system prompter (`org.gnome.keyring.SystemPrompter`), so
+//! gcr's system prompter, so every gcr client asks for a password on the shared alpheus card.
+//!
+//! It is `org.gnome.keyring.SystemPrompter`, so
 //! gnome-keyring, oo7-daemon and every gcr client ask for a password on the shared alpheus card.
 //! The secret exchange is `exchange`, the prompter's state is `prompter` over the prompt's
 //! properties (`props`), `bus` serves it on the session bus, and `app` is the program around them.

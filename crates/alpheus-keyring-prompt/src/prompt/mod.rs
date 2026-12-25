@@ -1,5 +1,6 @@
-//! The prompter's state, kept apart from the bus and the card: its callers, what comes in, what goes out, the
-//! properties of a prompt.
+//! The prompter's state, kept apart from the bus and the card.
+//!
+//! It holds its callers, what comes in, what goes out and the properties of a prompt.
 
 pub mod answer;
 pub mod caller;

@@ -1,5 +1,6 @@
-//! The keyring prompt's log lines: fixed words on stderr, written by `alpheus_card::log` under this
-//! program's name.
+//! The keyring prompt's log lines: fixed words on stderr.
+//!
+//! They are written by `alpheus_card::log` under this program's name.
 //!
 //! Never:
 //! - take anything but a `&'static str`: a title, a description, a keyring name, a bus name or a

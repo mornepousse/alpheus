@@ -1,5 +1,7 @@
-//! gcr's system prompter, started by D-Bus (`org.gnome.keyring.SystemPrompter` and
-//! `org.gnome.keyring.PrivatePrompter`): serves the session bus, shows the card on the compositor
+//! The program of gcr's system prompter, started by D-Bus on its two names.
+//!
+//! The names are `org.gnome.keyring.SystemPrompter` and `org.gnome.keyring.PrivatePrompter`.
+//! It serves the session bus, shows the card on the compositor
 //! `WAYLAND_DISPLAY` names, and exits a few seconds after the last prompt.
 //!
 //! See: docs/features/keyring-prompt.md.

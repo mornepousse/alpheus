@@ -1,5 +1,6 @@
-//! gcr's `sx-aes-1` secret exchange: how the typed password reaches gnome-keyring without crossing
-//! the session bus in clear.
+//! gcr's `sx-aes-1` secret exchange: the typed password reaches gnome-keyring encrypted.
+//!
+//! It never crosses the session bus in clear.
 //!
 //! Each side sends a Diffie-Hellman public key over the 1536-bit IKE MODP group (RFC 3526,
 //! group 5; generator 2), both derive the same 16-byte AES key with HKDF-SHA256 (no salt, no info)

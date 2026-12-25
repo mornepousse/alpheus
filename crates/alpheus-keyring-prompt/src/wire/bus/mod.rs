@@ -1,4 +1,6 @@
-//! gcr's prompter on the session bus: the names, the object, the method calls decoded to `In` and
+//! gcr's prompter on the session bus: the names, the object, the calls in and the replies out.
+//!
+//! The method calls are decoded to `In` and
 //! the `Out`s written back as replies and callback calls. Non-blocking past `connect`: the program
 //! polls `fd`, then `read` drains what libdbus holds, as the polkit resident does.
 //!

@@ -1,4 +1,6 @@
-//! The keyring prompt program: started by D-Bus for gcr's prompter names, it serves the calls
+//! The keyring prompt program: serves gcr's calls, steps the prompter and shows the card.
+//!
+//! Started by D-Bus for gcr's prompter names, it serves the calls
 //! (`bus`), steps the prompter (`prompter`) and shows the card (`alpheus_card::screen::shell`, this is its
 //! driver), then exits once nobody has called for `IDLE`.
 //!

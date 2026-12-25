@@ -1,4 +1,6 @@
-//! The properties of one gcr prompt (`GcrPrompt`, gcr's `gcr-prompt.c`): what the caller sends with
+//! The properties of one gcr prompt: what the caller sends and what the prompter sends back.
+//!
+//! They are `GcrPrompt`'s (gcr's `gcr-prompt.c`): what the caller sends with
 //! `PerformPrompt`, and what the prompter sends back with `PromptReady`.
 //!
 //! The caller's `a{sv}` lists only what changed; `merge` folds it into what is kept for the card.
