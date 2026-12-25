@@ -1,5 +1,5 @@
-//! Low-battery alerts, pure: the laptop's percentage against `[battery] warn`, one alert per threshold
-//! crossed while discharging, re-armed by any charge.
+//! Low-battery alerts, pure: one alert per threshold crossed while discharging.
+//! The laptop's percentage is set against `[battery] warn`; any charge re-arms the alerts.
 //!
 //! Never: read a clock or a setting or start anything; count an alert as given while nobody can show
 //! it (`feed` takes `serving`, an alert held back stays armed); panic.

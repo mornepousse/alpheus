@@ -1,5 +1,5 @@
-//! The privacy indicators' model: which apps hold the microphone, the camera or the screen, and what
-//! the bar and the popup show of it.
+//! The privacy indicators' model: which apps hold the microphone, the camera or the screen.
+//! It also says what the bar and the popup show of it.
 //!
 //! Never: read a clock, a file or a socket, start a thread or a process, run a command, or panic.
 //! See: docs/features/privacy.md, docs/decisions.md ("Every stream that records the microphone
