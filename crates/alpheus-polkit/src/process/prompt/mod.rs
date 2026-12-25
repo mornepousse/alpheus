@@ -1,5 +1,7 @@
-//! The prompt child: started with the request on its stdin, watched through a pidfd, stopped by
-//! SIGTERM, reaped for its exit status.
+//! The prompt child: started, watched, stopped and reaped.
+//!
+//! It is started with the request on its stdin, watched through a pidfd, stopped by SIGTERM and
+//! reaped for its exit status.
 //!
 //! Never:
 //! - put anything of the request on the command line: it is visible in `/proc`;
