@@ -1,4 +1,6 @@
-//! What a pad keeps across a close and checks at the next open: the text a failed save leaves, the
+//! What a pad keeps across a close and checks at the next open.
+//!
+//! That is the text a failed save leaves, the
 //! file as the pad last saw it, and the flags a save sets. Pure: no clock, no surface.
 //!
 //! Never: write a file, or log the text.

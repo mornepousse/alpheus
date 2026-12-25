@@ -1,4 +1,6 @@
-//! The notes files: read and written, what a pad keeps across a close, the switch that saves a tab before it loads the next.
+//! The notes files: read and written, and the switch from one tab to the next.
+//!
+//! It also holds what a pad keeps across a close, and the switch saves a tab before it loads the next.
 //!
 //! Never: a Wayland object, the loop or the daemon's socket; log a note's text or a file's name.
 //! See: docs/features/notes.md
