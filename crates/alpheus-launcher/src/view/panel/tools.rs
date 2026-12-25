@@ -1,4 +1,6 @@
-//! The Super+X menu read as a `Sheet`: its tabs, the open tab's rows or the search's results
+//! The Super+X menu read as a `Sheet`.
+//!
+//! It has its tabs, the open tab's rows or the search's results
 //! under their category's label, the selected tool's card and the footer that goes with them.
 //!
 //! See: docs/features/tools-menu.md ("The command panel").

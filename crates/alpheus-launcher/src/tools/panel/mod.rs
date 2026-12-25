@@ -1,4 +1,6 @@
-//! The Super+X command panel's model: its tabs, the rows of the open tab and the actions a
+//! The Super+X command panel's model: its tabs, rows and actions.
+//!
+//! The rows are those of the open tab; the actions are the ones a
 //! tool's detail card lists. Pure: no thread, no command, no log.
 //!
 //! See: docs/features/tools-menu.md ("The command panel").

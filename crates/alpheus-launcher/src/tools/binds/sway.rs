@@ -1,5 +1,7 @@
-//! Sway's config lines: `bindsym` and `bindcode` become binds, `set` defines a variable, `include`
-//! names the next files, a `mode` block is a group; every other block is skipped whole.
+//! Sway's config lines read as binds, variables, includes and groups.
+//!
+//! `bindsym` and `bindcode` become binds, `set` defines a variable, `include` names the next
+//! files, a `mode` block is a group; every other block is skipped whole.
 
 use crate::tools::binds::describe::{self, rule_name};
 use crate::tools::binds::dialect::Dialect;

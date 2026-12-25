@@ -1,4 +1,6 @@
-//! How a bind reads: its combo in title case (`Super+Shift+A`), a function humanised from a fixed
+//! How a bind reads: its combo, its function and its group header.
+//!
+//! The combo is in title case (`Super+Shift+A`), a function is humanised from a fixed
 //! table when no comment describes it (`spawn,firefox` → `Run firefox`; an unknown function shows
 //! raw; Mango's and Sway's tables), and the group headers of the comments (`# ── Name ──`).
 

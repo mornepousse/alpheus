@@ -1,4 +1,6 @@
-//! `Thumb`, a decoded freedesktop thumbnail: which cache files exist for a file, the bounded decode, the stamp's check.
+//! `Thumb`, a decoded freedesktop thumbnail.
+//!
+//! It holds which cache files exist for a file, the bounded decode and the stamp's check.
 
 use super::preview_env::PreviewEnv;
 use super::regular::read_regular;

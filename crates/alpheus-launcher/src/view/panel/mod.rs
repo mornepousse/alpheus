@@ -1,5 +1,6 @@
-//! The command panel drawn from a `Sheet`: search field, tab strip, the list beside the selected
-//! item's card, the footer. Every number is in the ring's coordinates; what a source puts in the
+//! The command panel drawn from a `Sheet`: search field, tabs, list, card and footer.
+//!
+//! The list sits beside the selected item's card. Every number is in the ring's coordinates; what a source puts in the
 //! sheet is its own module.
 //!
 //! See: docs/features/tools-menu.md ("The command panel").

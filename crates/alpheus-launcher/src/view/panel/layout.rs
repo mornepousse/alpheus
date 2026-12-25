@@ -1,4 +1,6 @@
-//! Where the rows of a sheet's list lie, in eighths of a row: `render_sheet` draws them there and
+//! Where the rows of a sheet's list lie, in eighths of a row.
+//!
+//! `render_sheet` draws them there and
 //! `hit_sheet` answers a click from the same places, so a click lands on the row drawn under it.
 //!
 //! See: docs/features/tools-menu.md ("The command panel").

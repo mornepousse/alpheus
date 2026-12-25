@@ -1,4 +1,6 @@
-//! Quick Look's loader thread, one at a time, and the model's side of it: what to ask before a draw, which result to adopt.
+//! Quick Look's loader thread, one job at a time, and the model's side of it.
+//!
+//! The model's side is what to ask before a draw and which result to adopt.
 
 use super::job::Job;
 use super::loaded::Loaded;

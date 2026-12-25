@@ -1,5 +1,6 @@
-//! Matching and ranking: `nucleo-matcher` (fzf scoring, smart case, Unicode folding), then frecency
-//! from the history. Pure: the lists come in through `Query`, the hits go out as indices. The `Ranker`
+//! Matching and ranking: `nucleo-matcher`, then frecency from the history.
+//!
+//! The matcher gives fzf scoring, smart case and Unicode folding. Pure: the lists come in through `Query`, the hits go out as indices. The `Ranker`
 //! owns the matcher's scratch memory, built at open and dropped at close.
 
 pub mod hit;

@@ -1,4 +1,6 @@
-//! `PreviewContent`, what the pane shows for a file: a thumbnail, a text head, nothing, or the wait for the loader.
+//! `PreviewContent`, what the pane shows for a file.
+//!
+//! It is a thumbnail, a text head, nothing, or the wait for the loader.
 
 use super::preview_env::PreviewEnv;
 use super::regular::read_regular;

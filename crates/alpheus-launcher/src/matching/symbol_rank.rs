@@ -1,4 +1,6 @@
-//! The ranking of the symbol picker: the needle and the tables' text are both folded; a row is
+//! The ranking of the symbol picker, by tier and then by fuzzy match.
+//!
+//! The needle and the tables' text are both folded; a row is
 //! kept by the tier of its best language (name prefix, then keywords prefix) and, only when no row
 //! reached a tier, by a fuzzy match. Pure: tables in, hits out, nothing can panic.
 

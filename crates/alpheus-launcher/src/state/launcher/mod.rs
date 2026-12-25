@@ -1,4 +1,6 @@
-//! The launcher's state and every key rule, pure: the query, the mode and its prefixes, the
+//! `Launcher`, the launcher's state and every key rule, pure.
+//!
+//! It holds the query, the mode and its prefixes, the
 //! selection and the visible results, what Enter and Ctrl+Enter activate. Wayland feeds it keys and
 //! applies the `Outcome`; nothing here touches the session.
 

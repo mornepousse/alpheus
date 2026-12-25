@@ -1,5 +1,7 @@
-//! Mango's config lines: `bind*` lines become binds, `source=` names the next file, `env=` defines a
-//! variable, `# ── Name ──` opens a group; mouse, axis and gesture binds are skipped.
+//! Mango's config lines read as binds, sources, variables and groups.
+//!
+//! `bind*` lines become binds, `source=` names the next file, `env=` defines a variable,
+//! `# ── Name ──` opens a group; mouse, axis and gesture binds are skipped.
 
 use crate::tools::binds::describe::{self, rule_name};
 use crate::tools::binds::dialect::Dialect;

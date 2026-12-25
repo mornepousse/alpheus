@@ -1,5 +1,6 @@
-//! The Tools menu's levels, rows and confirmation question: what each level lists, what Enter does,
-//! how the question is asked and expires. Pure: no thread, no command, no log; the model owns the
+//! The Tools menu's levels, rows and confirmation question.
+//!
+//! That is what each level lists, what Enter does, how the question is asked and expires. Pure: no thread, no command, no log; the model owns the
 //! query and the selection, the host runs the jobs.
 
 pub mod counts;

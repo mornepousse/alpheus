@@ -1,5 +1,7 @@
-//! The launcher's query history, opt-in (`query_history`, 0 by default): the searches that led to
-//! an action, for Ctrl+R. It is typed text, so it is private state and held to a short list of
+//! The launcher's query history for Ctrl+R, opt-in (`query_history`, 0 by default).
+//!
+//! It keeps the searches that led to
+//! an action. It is typed text, so it is private state and held to a short list of
 //! rules: one line per query, newest first, at most `limit` lines of at most `QUERY_MAX` bytes, in
 //! `$XDG_STATE_HOME/alpheus/launcher-queries` (a 0700 folder, a 0600 file, renamed over the old
 //! one: `state_file`). With the key at 0 the file is never opened, read or written; nothing is

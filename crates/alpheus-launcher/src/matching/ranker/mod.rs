@@ -1,5 +1,6 @@
-//! The ranker: the matcher's scratch memory, what a list prepares once per open, and the sort
-//! that keeps the top results.
+//! `Ranker`, the matcher's scratch memory and the sort that keeps the top results.
+//!
+//! It also holds what a list prepares once per open.
 
 use crate::matching::hit::Hit;
 use crate::matching::mode::Mode;

@@ -1,4 +1,6 @@
-//! The Keybindings level drawn in the command panel's box: search field, tab strip, the list of
+//! The Keybindings level drawn in the command panel's box.
+//!
+//! It has a search field, a tab strip, the list of
 //! bindings beside the selected one's card, the footer. Every number is in the ring's coordinates.
 //!
 //! See: docs/features/tools-menu.md ("Keybindings").

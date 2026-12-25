@@ -1,5 +1,7 @@
-//! The diagnostics tools of the Tools menu, pure half: the ten nmap scans' argv built from a target
-//! and ports typed in the box, and the `Subnet` seam the host sweep reads from `/proc/net/route`.
+//! The Tools menu's diagnostics tools, pure half: the nmap scans' argv and the `Subnet` seam.
+//!
+//! The ten scans' argv are built from a target and ports typed in the box; the `Subnet` seam is
+//! what the host sweep reads from `/proc/net/route`.
 //!
 //! Never:
 //! - go through a shell for a scan: each value (target, ports, subnet) is one whole argv element,

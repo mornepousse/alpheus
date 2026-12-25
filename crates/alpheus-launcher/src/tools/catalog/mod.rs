@@ -1,5 +1,7 @@
-//! The Tools menu's catalog: the built-in table, the `Context` that decides which rows show, ready or
-//! dim, and the merged categories and entries. Built at each open, dropped at close. Pure: no thread,
+//! The Tools menu's catalog: the built-in table, the rows' `Context` and the merged entries.
+//!
+//! The `Context` decides which rows show, ready or
+//! dim. Built at each open, dropped at close. Pure: no thread,
 //! no command, no log.
 
 pub mod availability;

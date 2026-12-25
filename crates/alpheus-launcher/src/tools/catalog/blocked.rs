@@ -1,5 +1,6 @@
-//! Why a built-in row shows dim instead of running (docs/features/tools-menu.md, "Rows that cannot
-//! run"): what the open found, and the words the row says. Pure, and never logged: a reason may name
+//! Why a built-in row shows dim instead of running, and the words the row says.
+//!
+//! See docs/features/tools-menu.md, "Rows that cannot run". It holds what the open found. Pure, and never logged: a reason may name
 //! a program.
 
 use std::borrow::Cow;

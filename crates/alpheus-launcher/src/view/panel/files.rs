@@ -1,4 +1,6 @@
-//! The launcher's recent files as rows and a card: a tile by kind, the name with the marks, the
+//! The launcher's recent files as rows and a card.
+//!
+//! A row is a tile by kind, the name with the marks and the
 //! folder holding it as the description; the card adds the kind, the size and the modified date.
 //! A name is arbitrary bytes, but the grid cleans every text it writes (`grid::write`), so a control
 //! or bidi character in one never reaches a cell (`a_name_with_control_characters_is_drawn_safely`).

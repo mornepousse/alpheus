@@ -1,5 +1,6 @@
-//! The launcher's modes (All, Apps, Windows, Commands and the prefixes' rows) read as a `Sheet`:
-//! a tab per mode, a tile in a hue per source, the name over what says more about it, the
+//! The launcher's modes read as a `Sheet`: All, Apps, Windows, Commands and the prefixes' rows.
+//!
+//! It has a tab per mode, a tile in a hue per source, the name over what says more about it, the
 //! selected row's card with its actions, the footer's keys.
 //!
 //! See: docs/features/launcher.md ("How it is built").

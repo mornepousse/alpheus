@@ -1,5 +1,6 @@
-//! The keybinding cheatsheet's parser: the compositor's key bindings read from its config files,
-//! grouped and described. Pure: the files come through the `Files` seam. The dialects are `mango.rs`
+//! The keybinding cheatsheet's parser: the compositor's binds, read, grouped and described.
+//!
+//! They are read from its config files. Pure: the files come through the `Files` seam. The dialects are `mango.rs`
 //! and `sway.rs`; descriptions come from `describe.rs`.
 //!
 //! Never:
