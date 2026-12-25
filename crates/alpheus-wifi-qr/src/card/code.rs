@@ -1,5 +1,7 @@
-//! The QR code: the payload's bytes, error correction Medium (a phone reads a code off a screen, no
-//! damage to survive), no boosting, as a `Picture` the card draws.
+//! The QR code of the payload, as a `Picture` the card draws.
+//!
+//! The payload's bytes, error correction Medium (a phone reads a code off a screen, no
+//! damage to survive), no boosting.
 //!
 //! qrcodegen keeps its own, unwiped copies of the payload while it encodes: the process is undumpable
 //! (`harden`) and ends when the card closes.

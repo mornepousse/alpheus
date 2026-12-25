@@ -1,5 +1,7 @@
-//! The Wi-Fi QR program: `alpheus-wifi-qr [--uuid <uuid>]` shows the connected network's QR code on
-//! a card and exits 0 when it closes (2 when no card can be shown, 2 on bad arguments).
+//! The Wi-Fi QR program: `alpheus-wifi-qr [--uuid <uuid>]`.
+//!
+//! It shows the connected network's QR code on a card and exits 0 when it closes (2 when no card
+//! can be shown, 2 on bad arguments).
 //!
 //! Never:
 //! - print anything but `alpheus_card::log`'s fixed words: the network and its password must not

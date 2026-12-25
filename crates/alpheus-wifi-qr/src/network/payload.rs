@@ -1,5 +1,6 @@
-//! The pure half of the program: what a profile's `nmcli` lines say, which networks may be shared,
-//! and the `WIFI:` string a phone reads.
+//! The pure half of the program: a profile's `nmcli` lines, and the `WIFI:` string a phone reads.
+//!
+//! It also says which networks may be shared.
 //!
 //! nmcli's output, as read from its source (`nmcli -g <fields> connection show uuid <uuid>`): one
 //! line per field, in the order asked, an empty line for an empty value; in terse mode a `:` or a

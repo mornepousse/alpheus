@@ -1,5 +1,7 @@
-//! The Wi-Fi QR card: reads the connected network's profile and password through `nmcli`, builds the
-//! `WIFI:` payload, and shows its QR code on a card of `alpheus-card`.
+//! The Wi-Fi QR card: the connected network's QR code, shown on a card of `alpheus-card`.
+//!
+//! It reads the network's profile and password through `nmcli`, builds the `WIFI:` payload and
+//! shows its QR code.
 //!
 //! Never:
 //! - put the password in an argument, a log line or a `Debug`;

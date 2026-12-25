@@ -1,5 +1,6 @@
-//! The nmcli steps, each through the executor: which connection is the Wi-Fi, its profile, then (only
-//! when the profile may be shared) its password, which goes straight into a `Secret`.
+//! The nmcli steps, each through the executor: the Wi-Fi connection, its profile, its password.
+//!
+//! The password is read only when the profile may be shared, and goes straight into a `Secret`.
 //!
 //! The secret is never an argument, a log line or a `Debug`; the buffer `capture` returned is wiped
 //! once its bytes are in the `Secret`, on every path.
