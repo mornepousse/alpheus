@@ -1,4 +1,5 @@
-//! The shutdown's steps: its refusal, the warning's wait for the server, the step a clock check takes, and the power off command.
+//! The shutdown's steps: its refusal, the warning's wait for the server, and the power off command.
+//! It also holds the step a clock check takes.
 
 use crate::poweroff::shutdown::{Shutdown, warning_holds};
 use crate::poweroff::shutdown_step::{ShutdownStep, next};

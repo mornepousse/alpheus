@@ -1,4 +1,5 @@
-//! The focus timer itself: a countdown, a Pomodoro or a stopwatch, what a change makes of it, what it shows and what it keeps.
+//! The focus timer itself: a countdown, a Pomodoro or a stopwatch.
+//! It holds what a change makes of it, what it shows and what it keeps.
 
 pub mod change;
 pub mod chip;

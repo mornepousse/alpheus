@@ -1,4 +1,5 @@
-//! The deadlines the wiring arms: how long to wait, when the shutdown's one deadline fires, and whether two are the same.
+//! The deadlines the wiring arms: how long to wait, and when the shutdown's one deadline fires.
+//! It also says whether two deadlines are the same.
 
 use crate::poweroff::shutdown::{self, Shutdown, warning_holds};
 use crate::poweroff::shutdown_step::{next, wake};

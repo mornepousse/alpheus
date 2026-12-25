@@ -1,4 +1,5 @@
-//! The steps of the timer itself: an end that is due applied once, before any change, and seen when the popup closes.
+//! The steps of the timer itself: an end that is due, applied once before any change.
+//! The end is also seen when the popup closes.
 
 use crate::focus::change::Change;
 use crate::focus::end::End;

@@ -1,5 +1,6 @@
-//! The focus timer's steps that need no app: the effects and log lines of an end, the load of the saved
-//! state, the shutdown's step and its lock hold, and the commands it spawns.
+//! The focus timer's steps that need no app, and the commands they spawn.
+//! They are the effects and log lines of an end, the load of the saved
+//! state, the shutdown's step and its lock hold.
 //!
 //! Never: wait for the sound or the power off command, log a command or a path, or panic.
 //! See: docs/features/timer.md
