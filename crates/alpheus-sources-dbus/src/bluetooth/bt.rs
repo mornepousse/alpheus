@@ -1,5 +1,6 @@
-//! BlueZ's Bluetooth for the quick panel, read only and only while the
-//! panel is open: the first adapter (`BtScope::Row`); with the detail open, the paired devices and
+//! BlueZ's Bluetooth for the quick panel, read only while the panel is open.
+//!
+//! It reads the first adapter (`BtScope::Row`); with the detail open, the paired devices and
 //! the ones scanning has seen nearby too (`BtScope::Detail`), followed through the bar's own BlueZ
 //! signals (`Signal::bt_change`). The loop asks through a `BtTap`; the D-Bus thread reads here,
 //! through BlueZ's unique name as every reader does. A device's address is never read; its object

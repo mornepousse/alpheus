@@ -1,6 +1,7 @@
-//! The system bus through dbus-rs (the `dbus` crate over libdbus, its
-//! blocking `Channel`): the ONLY file of the daemon that knows the D-Bus
-//! library (tests/guardrails.rs). One connection, on the D-Bus thread, and
+//! The system bus through dbus-rs, the only file of the daemon that knows the D-Bus library.
+//!
+//! It is the `dbus` crate over libdbus, its
+//! blocking `Channel`; guarded by tests/guardrails.rs. One connection, on the D-Bus thread, and
 //! no thread of its own (libdbus has none): a method call waits for its
 //! reply at most `TIMEOUT`, `next_signal` sleeps on the socket with no
 //! timeout at all — nothing wakes the thread while the bus is quiet.

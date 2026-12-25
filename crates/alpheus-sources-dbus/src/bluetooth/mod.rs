@@ -1,5 +1,6 @@
-//! BlueZ on the system bus: the reader of the adapter and its devices (`bluez`) and the Bluetooth
-//! source built on it (`bt`).
+//! BlueZ on the system bus: the adapter and devices reader (`bluez`) and the Bluetooth source (`bt`).
+//!
+//! The Bluetooth source is built on the reader.
 
 pub mod bluez;
 pub mod bt;

@@ -1,6 +1,8 @@
-//! A system bus in memory for the tests, filled with the replies recorded on
-//! the workstation (tests/fixtures/dbus-*.json, anonymized). Never a real
-//! bus. Records every call, and refuses — panics on — a call addressed to a
+//! A system bus in memory for the tests, never a real bus.
+//!
+//! It is filled with the replies recorded on
+//! the workstation (tests/fixtures/dbus-*.json, anonymized). Records every call, and refuses —
+//! panics on — a call addressed to a
 //! well-known name: on a real bus, that call could start the service.
 //!
 //! Never:

@@ -1,5 +1,4 @@
-//! Outages: why a session ended (`Outage`, tagged on the `io::Error`), a service gone, and the
-//! per-domain log rate limit.
+//! Why a session ended (`Outage`), a service gone, and the per-domain log rate limit.
 //!
 //! Never:
 //! - say more than a fixed word: a log line names the domain and the reason, never a service's

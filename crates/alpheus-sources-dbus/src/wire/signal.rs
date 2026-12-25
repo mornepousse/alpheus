@@ -1,5 +1,6 @@
-//! Which signals matter: the allowlists of properties per object, and what a `Signal` says
-//! (the domain to re-read, a detail change, a wake, a poke).
+//! Which signals matter: the allowlists of properties per object, and what a `Signal` says.
+//!
+//! A `Signal` is the domain to re-read, a detail change, a wake, a poke.
 //!
 //! Never:
 //! - widen a match rule to a whole interface: the lists here are what keeps the daemon from waking

@@ -1,5 +1,6 @@
-//! NetworkManager's Wi-Fi for the quick panel, read only and only while the
-//! panel is open: the radio, the first Wi-Fi device and the access point it is on
+//! NetworkManager's Wi-Fi for the quick panel, read only while the panel is open.
+//!
+//! It reads the radio, the first Wi-Fi device and the access point it is on
 //! (`WifiScope::Row`); with the detail open, every access point and the saved Wi-Fi profiles too,
 //! their signals followed through five match rules added and removed with it (`WifiScope::Detail`).
 //! The loop asks through a `WifiTap`; the D-Bus thread reads here, through NetworkManager's unique

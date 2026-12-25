@@ -1,5 +1,6 @@
-//! systemd's failed-units count: `NFailedUnits` of the Manager object, read
-//! through the owner's unique name like every other domain, and nothing else. Never `GetAll` (the
+//! systemd's failed-units count, `NFailedUnits` of the Manager object, and nothing else.
+//!
+//! It is read through the owner's unique name like every other domain. Never `GetAll` (the
 //! Manager's own carries its `Environment`, which may hold secrets), never a unit name: the daemon
 //! counts, it does not list.
 //!

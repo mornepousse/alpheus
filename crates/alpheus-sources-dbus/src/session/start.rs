@@ -1,4 +1,6 @@
-//! The system D-Bus, READ ONLY: NetworkManager, UPower, BlueZ, power-profiles-daemon and
+//! The system D-Bus thread, READ ONLY: one connection that starts every reader.
+//!
+//! It serves NetworkManager, UPower, BlueZ, power-profiles-daemon and
 //! systemd's failed-units count (`units`: `Get` of one property, and `Subscribe` so that systemd
 //! sends its change; the one call of this connection that asks a service to do something, and
 //! it changes nothing on the machine).

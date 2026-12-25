@@ -1,4 +1,6 @@
-//! VPN profiles as the quick panel reads them from NetworkManager's `GetSettings`: name, uuid,
+//! VPN profiles for the quick panel, read from NetworkManager's `GetSettings`.
+//!
+//! They carry the name, uuid,
 //! kind, last use and whether a secret is asked at connection time. No secret is ever decoded.
 //!
 //! Never:

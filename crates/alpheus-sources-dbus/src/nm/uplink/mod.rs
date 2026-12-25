@@ -1,4 +1,6 @@
-//! The Wi-Fi uplink, read on the D-Bus thread only while `[auto] shield` is set: which kind of link
+//! The Wi-Fi uplink, read only while `[auto] shield` is set.
+//!
+//! It is read on the D-Bus thread: which kind of link
 //! carries the machine, the number of its active connection, and whether the Wi-Fi's SSID is one
 //! the user trusts. The comparison is made here and the SSID is dropped: it is never stored, sent or
 //! logged.

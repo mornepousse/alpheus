@@ -1,4 +1,6 @@
-//! What the loop asks the D-Bus thread, for the quick panel's Wi-Fi and Bluetooth readings: the
+//! What the loop asks the D-Bus thread for the quick panel's Wi-Fi and Bluetooth readings.
+//!
+//! It is the
 //! scope the open panel shows, and a socket pair whose first end the thread polls beside the bus's
 //! own socket; the loop writes one byte to the second when the scope changes, never otherwise (no
 //! wake-up at rest). Without the pair (`default()`, the tests' tap) the scope is still kept, and
