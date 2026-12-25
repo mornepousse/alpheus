@@ -1,5 +1,6 @@
-//! The pinentry gpg-agent starts (`pinentry-program`): Assuan on stdin and stdout, the card on the
-//! compositor `WAYLAND_DISPLAY` names, exit 0 when gpg-agent says `BYE` or closes the pipe.
+//! The pinentry gpg-agent starts (`pinentry-program`): Assuan on stdio, the card on screen.
+//!
+//! The card is on the compositor `WAYLAND_DISPLAY` names, exit 0 when gpg-agent says `BYE` or closes the pipe.
 //!
 //! Never:
 //! - print anything but `log`'s fixed words on stderr: stdout is gpg-agent's.

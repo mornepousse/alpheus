@@ -1,5 +1,6 @@
-//! Assuan's line format, the protocol gpg-agent speaks to a pinentry: one command per line, its
-//! argument percent-escaped, data lines escaped the same way.
+//! Assuan's line format, the protocol gpg-agent speaks to a pinentry.
+//!
+//! One command per line, its argument percent-escaped, data lines escaped the same way.
 //!
 //! An argument (`SETDESC` and the other texts) is unescaped into a `String`: it is gpg-agent's text,
 //! not a secret. An answer (the PIN) is escaped straight into a `Secret`, never into a growable type.
