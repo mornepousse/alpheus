@@ -15,7 +15,40 @@ use crate::tidy::{rel, tidied};
 
 /// The tidied crates that have their map. Every name here is also in `TIDY` (`crates/alpheus-arch/tests/it/tidy.rs`):
 /// a crate is tidied first and mapped in a later pass. The table only grows.
-const MAPPED: &[&str] = &["alpheus-bar"];
+const MAPPED: &[&str] = &[
+    "alpheus-bar",
+    "alpheus-card",
+    "alpheus-quick",
+    "alpheus-sources",
+    "alpheus-compositor",
+    "alpheus-config",
+    "alpheus-displays",
+    "alpheus-timer",
+    "alpheus-notes",
+    "alpheus-captures",
+    "alpheus-shield",
+    "alpheus-status",
+    "alpheus-popups",
+    "alpheus-settings",
+    "alpheus-notify",
+    "alpheus-sources-dbus",
+    "alpheus-session-bus",
+    "alpheus-launcher",
+    "alpheus-paint",
+    "alpheus-surface",
+    "alpheus-base",
+    "alpheus-center",
+    "alpheus-launch",
+    "alpheus-wifi-qr",
+    "alpheus-pinentry",
+    "alpheus-polkit-prompt",
+    "alpheus-keyring-prompt",
+    "alpheus-polkit",
+    "alpheus-lock",
+    "alpheus",
+    "alpheus-common",
+    "alpheus-vocab",
+];
 
 /// One file a map lists: its path under the crate's folder, the text beside it, the page's line.
 #[derive(Debug, PartialEq)]

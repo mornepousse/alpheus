@@ -199,36 +199,36 @@ large ones, one at a time. `alpheus-arch` is the judge and has no production cod
        ! -name '*_tests.rs' ! -name testing.rs | xargs cat | wc -l -->
 
 - `alpheus-bar` (5900): tidied.
-- `alpheus-quick` (5800): tidied; its map is to write (`MAPPED`).
-- `alpheus-sources` (4500): tidied; its map is to write (`MAPPED`).
-- `alpheus-compositor` (3800): tidied; its map is to write (`MAPPED`).
-- `alpheus-config` (3700): tidied; its map is to write (`MAPPED`).
-- `alpheus-sources-dbus` (6300): tidied; its map is to write (`MAPPED`).
-- `alpheus-session-bus` (5500): tidied; its map is to write (`MAPPED`).
+- `alpheus-quick` (5800): tidied and mapped.
+- `alpheus-sources` (4500): tidied and mapped.
+- `alpheus-compositor` (3800): tidied and mapped.
+- `alpheus-config` (3700): tidied and mapped.
+- `alpheus-sources-dbus` (6300): tidied and mapped.
+- `alpheus-session-bus` (5500): tidied and mapped.
 - `alpheus-launcher-kit` (4000): tidied; its map is to write (`MAPPED`).
-- `alpheus-lock` (4500): tidied; its map is to write (`MAPPED`).
-- `alpheus-status` (2400): tidied; its map is to write (`MAPPED`).
-- `alpheus-notify` (1900): tidied; its map is to write (`MAPPED`).
-- `alpheus-surface` (1900): tidied; its map is to write (`MAPPED`).
-- `alpheus-captures` (1800): tidied; its map is to write (`MAPPED`).
-- `alpheus-notes` (2200): tidied; its map is to write (`MAPPED`).
-- `alpheus-card` (1700): tidied; its map is to write (`MAPPED`).
-- `alpheus-shield` (1600): tidied; its map is to write (`MAPPED`).
-- `alpheus-base` (1600): tidied; its map is to write (`MAPPED`).
-- `alpheus-paint` (1500): tidied; its map is to write (`MAPPED`).
-- `alpheus-popups` (1400): tidied; its map is to write (`MAPPED`).
-- `alpheus-timer` (1500): tidied; its map is to write (`MAPPED`).
-- `alpheus-displays` (1000): tidied; its map is to write (`MAPPED`).
-- `alpheus-polkit` (800): tidied; its map is to write (`MAPPED`).
-- `alpheus-vocab` (500): tidied; its map is to write (`MAPPED`).
-- `alpheus` (200): tidied; its map is to write (`MAPPED`).
-- `alpheus-keyring-prompt` (1800): tidied; its map is to write (`MAPPED`).
-- `alpheus-polkit-prompt` (900): tidied; its map is to write (`MAPPED`).
-- `alpheus-pinentry` (900): tidied; its map is to write (`MAPPED`).
-- `alpheus-launch` (900): tidied; its map is to write (`MAPPED`).
-- `alpheus-wifi-qr` (600): tidied; its map is to write (`MAPPED`).
-- `alpheus-settings` (600): tidied; its map is to write (`MAPPED`).
-- `alpheus-launcher` (11200): tidied; its map is to write (`MAPPED`).
-- `alpheus-center` (18000): tidied; its map is to write (`MAPPED`).
-- `alpheus-common` (19400): tidied; its map is to write (`MAPPED`).
+- `alpheus-lock` (4500): tidied and mapped.
+- `alpheus-status` (2400): tidied and mapped.
+- `alpheus-notify` (1900): tidied and mapped.
+- `alpheus-surface` (1900): tidied and mapped.
+- `alpheus-captures` (1800): tidied and mapped.
+- `alpheus-notes` (2200): tidied and mapped.
+- `alpheus-card` (1700): tidied and mapped.
+- `alpheus-shield` (1600): tidied and mapped.
+- `alpheus-base` (1600): tidied and mapped.
+- `alpheus-paint` (1500): tidied and mapped.
+- `alpheus-popups` (1400): tidied and mapped.
+- `alpheus-timer` (1500): tidied and mapped.
+- `alpheus-displays` (1000): tidied and mapped.
+- `alpheus-polkit` (800): tidied and mapped.
+- `alpheus-vocab` (500): tidied and mapped.
+- `alpheus` (200): tidied and mapped.
+- `alpheus-keyring-prompt` (1800): tidied and mapped.
+- `alpheus-polkit-prompt` (900): tidied and mapped.
+- `alpheus-pinentry` (900): tidied and mapped.
+- `alpheus-launch` (900): tidied and mapped.
+- `alpheus-wifi-qr` (600): tidied and mapped.
+- `alpheus-settings` (600): tidied and mapped.
+- `alpheus-launcher` (11200): tidied and mapped.
+- `alpheus-center` (18000): tidied and mapped.
+- `alpheus-common` (19400): tidied and mapped.
 - `alpheus-daemon` (32200): tidied; its map is to write (`MAPPED`).
