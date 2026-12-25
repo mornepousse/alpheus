@@ -1,5 +1,6 @@
-//! The notifications' vocabulary: what a client asks the server to show (the decoded `Notify`
-//! call), and what the bell shows.
+//! The notifications' vocabulary: what a client asks the server to show, and what the bell shows.
+//!
+//! What a client asks is the decoded `Notify` call.
 //!
 //! See: docs/features/notifications.md
 

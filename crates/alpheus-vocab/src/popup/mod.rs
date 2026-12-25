@@ -1,4 +1,6 @@
-//! What every popup names: where it hangs, how it is placed and which module opens it; and the
+//! What every popup names: where it hangs, how it is placed and which module opens it.
+//!
+//! It also names the
 //! surfaces that take the screen alone.
 //!
 //! See: docs/features/bar.md

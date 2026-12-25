@@ -1,4 +1,6 @@
-//! Data that two crates both need and neither owns: types, constants and tiny accessors; no logic, no I/O, nothing that names a feature, a surface, a bus or a paint type.
+//! Data that two crates both need and neither owns: types, constants and tiny accessors.
+//!
+//! No logic, no I/O, nothing that names a feature, a surface, a bus or a paint type.
 //!
 //! The vocabulary the daemon's parts share: data that crosses from one part to another and that
 //! neither side defines. The views the bar paints, the asks one feature sends another, and the
