@@ -1,5 +1,6 @@
-//! What `run` builds before the loop runs: the plan the configuration asks for, the fonts, the
-//! Wayland connection, the app and its event loop.
+//! What `run` builds before the loop runs: the plan the configuration asks for, and the fonts.
+//!
+//! It also builds the Wayland connection, the app and its event loop.
 
 use super::{Core, Loaded, Plan};
 use crate::startup::mail::Mail;
