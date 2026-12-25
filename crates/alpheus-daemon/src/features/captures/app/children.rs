@@ -1,5 +1,6 @@
-//! The capture's watched children: the external tool started and judged, and the pidfd watches
-//! that tell when the tool or the recorder ended.
+//! The capture's watched children: the external tool started and judged.
+//!
+//! The pidfd watches tell when the tool or the recorder ended.
 
 use super::{Child, ToolRun, tool_of};
 use crate::wayland::App;

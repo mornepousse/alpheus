@@ -1,5 +1,7 @@
-//! Placing the bars: a bar's layer-surface placement applied on creation and again when the style
-//! (or an output's size) changes it, and the repaint that follows a restyle.
+//! Placing the bars: a bar's layer-surface placement, applied on creation and on a restyle.
+//!
+//! It is applied again when the style (or an output's size) changes it, and the repaint that
+//! follows a restyle is here too.
 //!
 //! Never:
 //! - leave a popup hanging from a bar that moves: it is closed before the bar is re-placed;

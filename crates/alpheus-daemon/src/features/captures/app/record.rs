@@ -1,5 +1,6 @@
-//! The screen recording on the daemon: the recorder started on the capture's output, its ending
-//! judged and noticed, and what the daemon's stop does to it and to an open tool.
+//! The screen recording on the daemon: the recorder started on the capture's output.
+//!
+//! Its ending is judged and noticed, and the daemon's stop acts on it and on an open tool.
 
 use super::{Child, RECORD_JOB, RecordRun, user_folder};
 use crate::wayland::App;

@@ -1,5 +1,7 @@
-//! The automatic behaviours of the desktop: one pure machine per behaviour (`alpheus-shield`, `auto/`), and the glue
-//! that carries out what a machine orders (`app/`) and holds the gamma controls (`gamma/`).
+//! The automatic behaviours of the desktop: the glue of one pure machine per behaviour.
+//!
+//! The machines are in `alpheus-shield` (`auto/`); here are what carries out what a machine orders
+//! (`app/`) and the gamma controls (`gamma/`).
 
 use alpheus_shield::auto as model;
 use model::night;

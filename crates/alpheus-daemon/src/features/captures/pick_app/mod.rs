@@ -1,5 +1,7 @@
-//! The colour picker's layer surface: the focused output frozen as it was captured, a zoom lens that
-//! follows the pointer, a swatch and the `#RRGGBB` of the pixel under it.
+//! The colour picker's layer surface: the focused output frozen, with a zoom lens on the pointer.
+//!
+//! It shows the output as it was captured, a lens that follows the pointer, a swatch and the
+//! `#RRGGBB` of the pixel under it.
 //!
 //! Never: capture anything; stay alive after its answer or draw when the pixel under the pointer did
 //! not change; put a colour, a position, an output name or a key in a log line; keep a timer or a

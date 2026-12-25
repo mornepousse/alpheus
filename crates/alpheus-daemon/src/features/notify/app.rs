@@ -1,4 +1,6 @@
-//! The notifications module on the daemon's state: the server's start, the bell, Clear all, the battery and failed-units notices, and the `alpheus-launch` verbs.
+//! The notifications module on the daemon's state: the server's start, the bell and Clear all.
+//!
+//! It also has the battery and failed-units notices, and the `alpheus-launch` verbs.
 //!
 //! Never:
 //! - start a thread or run a command (a guardrail, `the_tray_spawns_no_thread`, covers this file);

@@ -1,5 +1,6 @@
-//! Notifications: the centre, its text and the bubbles' rows (`model/`), and the glue that serves
-//! them on the bus, draws them and opens the panel.
+//! Notifications' glue: it serves them on the bus, draws them and opens the panel.
+//!
+//! The centre, its text and the bubbles' rows are the model (`model/`).
 
 use alpheus_notify::notify as model;
 use model::bubbles;

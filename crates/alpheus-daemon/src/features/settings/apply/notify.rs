@@ -1,5 +1,6 @@
-//! The notify page's changes, carried to what is running: the center takes the timeouts, the count,
-//! the history and the rules (`Center::reconfigure`); the width, the do-not-disturb option and the
+//! The notify page's changes, carried to what is running.
+//!
+//! The center takes the timeouts, the count, the history and the rules (`Center::reconfigure`); the width, the do-not-disturb option and the
 //! OSD's keys are read from the configuration in effect at each stack, capture and pill, so the
 //! configuration the change already replaced is all they need.
 //!

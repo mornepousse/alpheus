@@ -1,5 +1,6 @@
-//! The Wi-Fi attempt that outlives the quick panel: held while the panel is closed so a failed new
-//! profile is still deleted, and the scope the D-Bus thread reads while it is.
+//! The Wi-Fi attempt that outlives the quick panel, so a failed new profile is still deleted.
+//!
+//! It is held while the panel is closed, with the scope the D-Bus thread reads while it is.
 //!
 //! Never: hold a password (the field closed when it was sent), format a name or an SSID into a
 //! log, run a command itself (the cleanup goes through `spawn_logged`, the detail's two through

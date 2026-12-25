@@ -1,5 +1,6 @@
-//! The settings the control center saves:
-//! the file `$XDG_STATE_HOME/alpheus/settings.toml`, which only this daemon reads and writes
+//! The settings the control center saves, held in memory and laid over `bar.toml` at start.
+//!
+//! The file is `$XDG_STATE_HOME/alpheus/settings.toml`, which only this daemon reads and writes
 //! (`file`), the values held in memory with where each came from (`SettingsApp`), their laying over
 //! `bar.toml` at start one key at a time (`overlay`), and one function per page that applies a
 //! change to what is running (`apply`).

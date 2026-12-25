@@ -1,5 +1,6 @@
-//! The bar's shared-memory buffers: the pool's size and when it shrinks, which buffer a frame
-//! paints into, and when a draw waits for the compositor's release.
+//! The bar's shared-memory buffers: the pool's size and when it shrinks.
+//!
+//! It also says which buffer a frame paints into, and when a draw waits for the compositor's release.
 //!
 //! See: docs/decisions.md.
 

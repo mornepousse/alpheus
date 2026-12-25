@@ -1,6 +1,7 @@
-//! The control center's settings verbs: what `settings`, `check`, `set`, `reset`, `reset-page`,
-//! `toml` and `apps` answer, from the memory of `SettingsApp` and the configuration in effect.
-//! `answer` decides and saves, `request` then carries each changed key to what is running.
+//! The control center's settings verbs: what `settings`, `check`, `set`, `reset` and the rest answer.
+//!
+//! The verbs are `settings`, `check`, `set`, `reset`, `reset-page`, `toml` and `apps`, answered
+//! from the memory of `SettingsApp` and the configuration in effect. `answer` decides and saves, `request` then carries each changed key to what is running.
 //!
 //! Never:
 //! - save a value that did not pass the very checks of `bar.toml` (the candidate is the

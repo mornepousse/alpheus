@@ -1,5 +1,6 @@
-//! The notification panel's wiring: opening it from the bell, carrying out what a key or a press
-//! asks for, and repainting it after each change.
+//! The notification panel's wiring: opened from the bell, repainted after each change.
+//!
+//! It carries out what a key or a press asks for.
 //!
 //! Never:
 //! - mark the history read before the popup has opened (a guardrail,

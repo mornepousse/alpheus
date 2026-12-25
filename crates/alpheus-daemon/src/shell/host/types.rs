@@ -1,5 +1,6 @@
-//! What an ask is for, what the host can close and in what vocabulary, and its answer: the small types
-//! of the host's protocol.
+//! The small types of the host's protocol: an ask, what it can close, and its answer.
+//!
+//! They say what an ask is for, what the host can close and in what vocabulary.
 
 use super::*;
 

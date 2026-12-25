@@ -1,5 +1,7 @@
-//! The `alpheus-demon` binary: one call into `startup::run`, whose answer is the exit code, or the
-//! daemon starting itself again after a change of the control center's settings.
+//! The `alpheus-demon` binary: one call into `startup::run`, whose answer is the exit code.
+//!
+//! The answer can also be the daemon starting itself again after a change of the control
+//! center's settings.
 //!
 //! See: docs/cli.md (the exit codes), docs/ARCHITECTURE.md ("Entry points").
 

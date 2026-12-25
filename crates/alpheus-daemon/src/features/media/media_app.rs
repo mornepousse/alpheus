@@ -1,6 +1,8 @@
-//! The media module as a leaf: the popup's state, and its redraw tick: one timer, armed only while
-//! the popup is open (or the panel shows its card) and the active player plays, up to the track's
-//! end. A key or a press answers a `MediaAction`; the players are handed in, never read from the bus.
+//! `MediaApp`, the media module as a leaf: the popup's state and its redraw tick.
+//!
+//! The tick is one timer, armed only while the popup is open (or the panel shows its card) and the
+//! active player plays, up to the track's end. A key or a press answers a `MediaAction`; the
+//! players are handed in, never read from the bus.
 //!
 //! Never: arm the tick at rest, or for a paused player (`sync_tick` takes `due` from
 //! `popup::player_tick`, which says None for both); move an armed tick that is still ahead.

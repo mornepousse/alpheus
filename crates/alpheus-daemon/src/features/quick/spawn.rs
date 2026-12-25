@@ -1,5 +1,6 @@
-//! How the quick panel starts a command: never waiting, one log line of fixed words, the Wi-Fi
-//! password on a standard input only.
+//! How the quick panel starts a command: never waiting, one log line of fixed words.
+//!
+//! The Wi-Fi password goes on a standard input only.
 //!
 //! Never: put the Wi-Fi password in a command's arguments or format it with `Debug`, or name a program
 //!   in a log line.

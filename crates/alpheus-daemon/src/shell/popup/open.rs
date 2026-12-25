@@ -1,4 +1,6 @@
-//! Opening a popup: `popup_prepare` makes everything that can fail with nothing torn down, then
+//! Opening a popup, in two steps: `popup_prepare`, then `popup_show`.
+//!
+//! `popup_prepare` makes everything that can fail with nothing torn down, then
 //! `popup_show` creates the `xdg_popup` once the host has closed what the ask excludes. The owners ask
 //! the host (`OpenAsk::popup`) and are answered in `route_answers`.
 //!

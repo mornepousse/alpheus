@@ -1,5 +1,7 @@
-//! The clipboard history on `App` (docs/features/clipboard.md): the control, the history, the read
-//! deadline and the episode flags. Logs fixed words only: never a text, a length, a type or a count.
+//! The clipboard history on `App` (docs/features/clipboard.md).
+//!
+//! It holds the control, the history, the read deadline and the episode flags. Logs fixed words
+//! only: never a text, a length, a type or a count.
 
 use crate::features::clipboard::control::{self, Offer};
 use crate::features::clipboard::destroy::DestroyOnDrop;

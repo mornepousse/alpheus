@@ -1,5 +1,7 @@
-//! What Shield mode answered, carried out by the root: its transitions are `ShieldApp`'s
-//! (`features/shield/app/leaf.rs`) and each answers one `Out`, mapped here by `map_shield`, the one
+//! What Shield mode answered, carried out by the root.
+//!
+//! Its transitions are `ShieldApp`'s (`features/shield/app/leaf.rs`) and each answers one `Out`,
+//! mapped here by `map_shield`, the one
 //! `App` method of the feature in this folder. The dispatch sites call the leaf's field.
 //!
 //! Never: put a decision of the mode here (it is in the leaf); start a worker but through

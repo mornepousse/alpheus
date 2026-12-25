@@ -1,5 +1,6 @@
-//! The host's steps: what `next_step` yields over the facts and the asks, and what `settled` does
-//! with how each went.
+//! The host's steps: what `next_step` yields over the facts and the asks.
+//!
+//! It also has what `settled` does with how each step went.
 
 use super::*;
 

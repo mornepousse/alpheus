@@ -1,6 +1,7 @@
-//! The popup host as one object: the open popup, the keyboard it shares with the launcher, the
-//! `xdg_wm_base` it is made through and what the pointer remembers about it. One field of `App`
-//! (`App::popup`); what needs more than these (the launcher, the menu's session, the module hooks)
+//! The popup host as one object, one field of `App` (`App::popup`).
+//!
+//! It holds the open popup, the keyboard it shares with the launcher, the `xdg_wm_base` it is
+//! made through and what the pointer remembers about it. What needs more than these (the launcher, the menu's session, the module hooks)
 //! stays on `App`: `popup_open` and `popup_close` (open.rs, mod.rs).
 //!
 //! See: docs/ARCHITECTURE.md ("The core").

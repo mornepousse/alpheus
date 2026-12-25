@@ -1,5 +1,6 @@
-//! Hot reload of the theme: one inotify instance on the config directory
-//! (~/.config/alpheus), one fd in the event loop — no thread, no timer. A write, rename, creation
+//! Hot reload of the theme: one inotify instance on the config directory, one fd in the loop.
+//!
+//! The directory is ~/.config/alpheus; no thread, no timer. A write, rename, creation
 //! or removal of theme.toml, colors.toml or colors-light.toml re-resolves the roles once per loop
 //! dispatch (the callback drains every queued record first), and every surface is repainted once,
 //! only when the roles changed. While the directory does not exist, its parent is watched until it

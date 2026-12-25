@@ -1,5 +1,7 @@
-//! What an entry of the panel asks of the other features: a small `Out` the root maps once (`map_quick`,
-//! `startup/route/outs.rs`), so the panel never reaches into Shield or do-not-disturb. One ask per entry.
+//! What an entry of the panel asks of the other features: a small `Out` the root maps once.
+//!
+//! The root maps it in `map_quick` (`startup/route/outs.rs`), so the panel never reaches into
+//! Shield or do-not-disturb. One ask per entry.
 //!
 //! Never: name Shield's or do-not-disturb's object here; say what is wanted, the root asks.
 //!

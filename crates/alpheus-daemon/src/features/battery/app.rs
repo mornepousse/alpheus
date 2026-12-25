@@ -1,5 +1,6 @@
-//! The battery's wiring on the daemon: feeds the alerts from the power readings and hands an alert
-//! to the notification server.
+//! The battery's wiring on the daemon: power readings in, alerts out to the notification server.
+//!
+//! It feeds the alerts from the power readings and hands an alert to the server.
 //!
 //! Never: give an alert while the server does not hold the name; start a thread or run a command; panic.
 //! See: docs/features/notifications.md, docs/decisions.md ("A battery alert is given only while the server serves")

@@ -1,5 +1,6 @@
-//! What the notification service hands around: a notice's owner, the click that comes back to it,
-//! and how a notice is posted.
+//! What the notification service hands around: a notice's owner and how a notice is posted.
+//!
+//! It also has the click that comes back to the owner.
 
 /// Who asked for the click of a notice back. A closed list: the root's match is exhaustive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

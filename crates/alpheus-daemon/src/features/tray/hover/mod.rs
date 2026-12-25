@@ -1,6 +1,8 @@
-//! The tooltip's delay (hover ½ s on a tray icon: tooltip with ToolTip title, else Title, else
-//! Id; on a module with a tooltip: its text from `tooltips/mod.rs`; the timer runs only while
-//! hovering), pure: which icon or module the pointer rests on and since when. The wiring arms one
+//! The tooltip's delay, pure: which icon or module the pointer rests on and since when.
+//!
+//! Hover ½ s on a tray icon gives the tooltip with ToolTip title, else Title, else Id; on a
+//! module with a tooltip, its text from `tooltips/mod.rs`; the timer runs only while
+//! hovering. The wiring arms one
 //! `DeadlineTimer` on `Arm`, removes it on `Cancel`; with the pointer anywhere else, nothing is
 //! armed.
 //!

@@ -1,5 +1,6 @@
-//! How the daemon stops: the exit code, the grace a signal leaves the loop, and the shutdown that
-//! closes what is open and drops the app. Moved out of `startup/run/mod.rs` for room.
+//! How the daemon stops: the exit code, the grace a signal leaves the loop, and the shutdown.
+//!
+//! The shutdown closes what is open and drops the app. Moved out of `startup/run/mod.rs` for room.
 
 use super::*;
 

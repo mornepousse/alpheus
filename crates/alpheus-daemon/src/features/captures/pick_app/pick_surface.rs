@@ -1,5 +1,7 @@
-//! The open colour picker, or none: what `App` holds, and the two questions the loop's handlers ask
-//! of it (is one open, is this surface its) without `App` knowing what is inside.
+//! The open colour picker, or none: what `App` holds, and what the loop's handlers ask of it.
+//!
+//! The two questions (is one open, is this surface its) are answered without `App` knowing what
+//! is inside.
 //!
 //! Never: draw or hold a frame when none is open.
 //! See: docs/features/captures.md

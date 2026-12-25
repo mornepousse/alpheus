@@ -1,5 +1,6 @@
-//! The clipboard history (docs/features/clipboard.md): the Wayland side; the pure parts are
-//! `alpheus_launcher_kit::clipboard`.
+//! The clipboard history (docs/features/clipboard.md), the Wayland side.
+//!
+//! The pure parts are `alpheus_launcher_kit::clipboard`.
 
 pub(crate) mod app;
 pub(crate) mod control;

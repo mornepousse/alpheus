@@ -1,5 +1,7 @@
-//! The steps of `launcher_open` and of an activation: the output the box opens on, its geometry, scrims and
-//! layer surface, a pool that failed, the run of the selected row.
+//! The steps of `launcher_open` and of an activation.
+//!
+//! They are the output the box opens on, its geometry, scrims and layer surface, a pool that
+//! failed, and the run of the selected row.
 //!
 //! See: docs/features/launcher.md
 

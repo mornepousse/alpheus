@@ -1,5 +1,6 @@
-//! What the notification bubbles paint with: the fonts, the roles, the bar's row height and the
-//! compositor, borrowed out of `App` for the length of one call.
+//! What the notification bubbles paint with, borrowed out of `App` for the length of one call.
+//!
+//! It is the fonts, the roles, the bar's row height and the compositor.
 //!
 //! Never: be kept in a field, or paint outside the buffer band it is handed (the caller's bounds
 //! check), or panic.

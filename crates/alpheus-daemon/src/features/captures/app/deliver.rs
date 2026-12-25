@@ -1,5 +1,6 @@
-//! A capture's result handed on: the colour's value or the frame given to the worker thread, the
-//! ending's log word and notice.
+//! A capture's result handed on: the colour's value, or the frame given to the worker thread.
+//!
+//! The ending's log word and notice are here too.
 
 use super::{Mail, tool_of, user_folder};
 use crate::features::captures::capture_mail::CaptureMail;

@@ -1,5 +1,7 @@
-//! The capture's flow carried out on the daemon: the verb, the guard, the reset, the frame's
-//! deadline, the selector's and the picker's answers, and the frame asked and answered.
+//! The capture's flow carried out on the daemon, from the verb to the frame answered.
+//!
+//! Its steps: the verb, the guard, the reset, the frame's deadline, the selector's and the
+//! picker's answers, and the frame asked and answered.
 
 use super::{Mail, Settled};
 use crate::features::captures::capture_mail::CaptureMail;

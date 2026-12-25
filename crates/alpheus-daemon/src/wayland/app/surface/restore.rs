@@ -1,5 +1,7 @@
-//! Which outputs the bar is restored on after the compositor closed its surface: pure decisions over
-//! the outputs still known, generic so they are tested without a Wayland connection.
+//! Which outputs the bar is restored on after the compositor closed its surface.
+//!
+//! These are pure decisions over the outputs still known, generic so they are tested without a
+//! Wayland connection.
 //!
 //! See: docs/ARCHITECTURE.md.
 

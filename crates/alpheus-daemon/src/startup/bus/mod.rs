@@ -1,6 +1,7 @@
-//! The session bus on the daemon: the one connection every client rides (`BusApp`), the rule that
-//! decides who opens it, and the one fan-out (`bus_output`) that tells the features what it
-//! delivered, in the order of `BUS_ORDER`.
+//! The session bus on the daemon: the one connection every client rides (`BusApp`).
+//!
+//! It also has the rule that decides who opens it, and the one fan-out (`bus_output`) that tells
+//! the features what it delivered, in the order of `BUS_ORDER`.
 //!
 //! Never:
 //! - open a second connection, or reconnect once it closed: whoever needs the bus first opens it

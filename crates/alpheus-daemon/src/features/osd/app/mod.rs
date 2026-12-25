@@ -1,5 +1,6 @@
-//! The OSD's leaf: the trigger memory, the pill's hide timer and what the surface must do about
-//! a message, a verb or the timer. No Wayland: the glue (`surface.rs`) owns the layer, the pool
+//! The OSD's leaf: the trigger memory and the pill's hide timer.
+//!
+//! It says what the surface must do about a message, a verb or the timer. No Wayland: the glue (`surface.rs`) owns the layer, the pool
 //! and the buffers, and the root maps the `Out` (`App::map_osd`).
 //!
 //! Never:

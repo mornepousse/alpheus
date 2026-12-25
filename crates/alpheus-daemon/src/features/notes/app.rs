@@ -1,4 +1,6 @@
-//! The pad as one feature of the `App`: the toggle, its guard, the key outcomes, the autosave timer, the copy command.
+//! The pad as one feature of the `App`: the toggle and its guard.
+//!
+//! It also has the key outcomes, the autosave timer and the copy command.
 //!
 //! Never: log the note, or let a pad error close the bar.
 //! See: docs/features/notes.md

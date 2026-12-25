@@ -1,5 +1,6 @@
-//! The Keybindings level's disk: which dialect reads the session's compositor, and the one
-//! synchronous read of its config when the level opens.
+//! The Keybindings level's disk: which dialect reads the session's compositor.
+//!
+//! It also has the one synchronous read of its config when the level opens.
 
 use alpheus_common::process::compositor::Compositor;
 use alpheus_launcher::tools::binds;

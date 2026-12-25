@@ -1,5 +1,6 @@
-//! The quick settings panel's wiring: opens the panel, feeds it what the daemon knows, and carries out
-//! what it asks.
+//! The quick settings panel's wiring: it opens the panel and feeds it what the daemon knows.
+//!
+//! It also carries out what the panel asks.
 //!
 //! Never: put the Wi-Fi password in a command's arguments or format it with `Debug`, put a VPN profile
 //!   in a log line, or panic.

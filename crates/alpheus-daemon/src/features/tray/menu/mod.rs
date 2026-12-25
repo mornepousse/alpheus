@@ -1,5 +1,6 @@
-//! A tray item's menu as the bar draws it: rows of
-//! cells inside a pixel frame (the painter's), the launcher's list rendering and keys
+//! A tray item's menu as the bar draws it: rows of cells inside a pixel frame.
+//!
+//! The frame is the painter's; the launcher's list rendering and keys
 //! (`alpheus_bar::widgets::list`, `alpheus_surface::keys`), one level at a time — a submenu replaces
 //! the list in the same popup, its first row `◂ <parent>` (drill-down; see
 //! docs/decisions.md, "A submenu opens in the same popup"). Pure: it reads the session's `Layout` and answers with a

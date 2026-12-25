@@ -1,5 +1,6 @@
-//! What the overlays (the launcher's box, the notepad) share beyond `alpheus_paint::overlay`: why one
-//! closed, whose surface an event is, and which keyboard errors are worth a log line.
+//! What the overlays (the launcher's box, the notepad) share beyond `alpheus_paint::overlay`.
+//!
+//! It says why one closed, whose surface an event is, and which keyboard errors are worth a log line.
 //!
 //! See: docs/features/launcher.md
 

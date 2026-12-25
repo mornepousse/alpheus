@@ -1,6 +1,7 @@
-//! The launcher's Wayland side, kept thin: one centred `Overlay` surface with exclusive keyboard
-//! focus, one transparent scrim per output to catch a click outside, a pool of its own. All of it
-//! lives in `OpenLauncher`, dropped whole on close.
+//! The launcher's Wayland side, kept thin: one centred `Overlay` surface and a scrim per output.
+//!
+//! The surface has exclusive keyboard focus, each transparent scrim catches a click outside, and
+//! the pool is its own. All of it lives in `OpenLauncher`, dropped whole on close.
 
 use crate::features::launcher::host::script_owner::ScriptOwner;
 use crate::shell::host::ask::OpenAsk;

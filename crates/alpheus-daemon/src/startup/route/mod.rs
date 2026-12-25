@@ -1,5 +1,6 @@
-//! The order a `Mail::Bar` message reaches the features: one constant, one test
-//! (`feed_order_is_the_documented_order`).
+//! The order a `Mail::Bar` message reaches the features: one constant, one test.
+//!
+//! The test is `feed_order_is_the_documented_order`.
 //!
 //! Never: reorder `FEED_ORDER` without writing why, or call a feeder in the middle of
 //! `on_bar_message`: a new feature adds a variant and a row here. One feeder's panic loses that

@@ -1,5 +1,6 @@
-//! The privacy indicators' off-delay on the daemon: one timer, the bar's, armed only while an
-//! indicator is pending off, popup open or not.
+//! The privacy indicators' off-delay on the daemon: one timer, the bar's.
+//!
+//! It is armed only while an indicator is pending off, popup open or not.
 //!
 //! Never: let the popup own the timer, or arm it without a pending off (`sync_off` takes the
 //! model's deadline, which is None without one).

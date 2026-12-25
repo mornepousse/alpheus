@@ -1,5 +1,7 @@
-//! The managed window on the daemon: the `center` verb answered, the terminal's pidfd on the event
-//! loop, and what its end leads to; `launcher.toml` is read again at each press.
+//! The managed window on the daemon: the `center` verb answered and the terminal's pidfd watched.
+//!
+//! The pidfd is on the event loop, and what its end leads to is decided here; `launcher.toml` is
+//! read again at each press.
 //! See: docs/features/control-center.md
 
 use super::Setup;

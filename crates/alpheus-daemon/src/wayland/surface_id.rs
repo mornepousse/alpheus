@@ -1,5 +1,6 @@
-//! Whose surface is this? One lookup over each owner's own `owns*`, and the handlers of
-//! `layer.rs`, `pointer.rs` and the keyboard's `leave` route by one exhaustive `match` on its
+//! Whose surface is this? One lookup over each owner's own `owns*`.
+//!
+//! The handlers of `layer.rs`, `pointer.rs` and the keyboard's `leave` route by one exhaustive `match` on its
 //! answer: a new kind of surface that forgets a handler fails to compile. Nothing is stored: a
 //! registry would be a second copy of what each owner knows.
 //!

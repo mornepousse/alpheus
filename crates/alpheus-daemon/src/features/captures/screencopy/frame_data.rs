@@ -1,5 +1,6 @@
-//! `FrameData`, the user data of one screencopy frame: the state of its capture, from the buffer the
-//! compositor announces to the one answer.
+//! `FrameData`, the user data of one screencopy frame: the state of its capture.
+//!
+//! That state runs from the buffer the compositor announces to the one answer.
 
 use super::capture_done::CaptureDone;
 use super::capture_error::CaptureError;

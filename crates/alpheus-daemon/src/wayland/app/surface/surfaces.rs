@@ -1,5 +1,6 @@
-//! A bar surface's life on its output: placed when the output appears, dropped when it goes, its
-//! pool shrunk when a screen leaves, and drawn when its grid changed.
+//! A bar surface's life on its output: placed when the output appears, dropped when it goes.
+//!
+//! Its pool shrinks when a screen leaves, and it is drawn when its grid changed.
 //!
 //! See: docs/ARCHITECTURE.md ("The core").
 

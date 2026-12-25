@@ -1,5 +1,6 @@
-//! What the configured modules ask the daemon to start: a module that is not shown costs no
-//! thread, child, timer or connection.
+//! What the configured modules ask the daemon to start.
+//!
+//! A module that is not shown costs no thread, child, timer or connection.
 //!
 //! See: docs/ARCHITECTURE.md ("The core").
 

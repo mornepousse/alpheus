@@ -1,5 +1,6 @@
-//! The area selector's layer surface: a live dim over the focused output, the rubber band, a size
-//! label and the keys.
+//! The area selector's layer surface: a live dim over the focused output, the rubber band and keys.
+//!
+//! It also draws a size label.
 //!
 //! Never: capture anything; stay alive after its answer or draw when nothing changed; put a
 //! geometry, an output name or a key in a log line; keep a timer or a thread.

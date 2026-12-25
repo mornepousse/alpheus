@@ -1,5 +1,7 @@
-//! The displays' wiring on the daemon's state: the output manager bound by `wlr/mod.rs`, its events turned
-//! into the controller's, the controller's actions run, and the replies to the socket's displays verbs.
+//! The displays' wiring on the daemon's state: the output manager's events, the controller, the replies.
+//!
+//! The manager is bound by `wlr/mod.rs`; its events are turned into the controller's, the
+//! controller's actions run, and the socket's displays verbs answered.
 //!
 //! Never: send a configuration the controller did not ask for, or write to the compositor in any other
 //! way (power management included); write a screen's identity or an error text that may quote one into

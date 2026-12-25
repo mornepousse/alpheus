@@ -1,5 +1,6 @@
-//! The application launcher: one more pair of layer-shell surfaces of the daemon, built at open and
-//! freed at close. This folder is the glue: the host, the Wayland side, Open folder's call. The pure
+//! The application launcher: layer-shell surfaces built at open and freed at close.
+//!
+//! This folder is the glue: the host, the Wayland side, Open folder's call. The pure
 //! half (matching, model, run, view, the Tools menu) is `alpheus-launcher`; the sources it lists
 //! (desktop entries, history, symbols, recent files, ...) are `alpheus-launcher-kit`.
 //!

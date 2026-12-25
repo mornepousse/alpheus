@@ -1,5 +1,6 @@
-//! The clock's one source on the loop and the period it was armed for: a minute, or a second when
-//! `[clock] format` or `date` shows seconds. A change of the format that changes the period arms
+//! The clock's one source on the loop and the period it was armed for.
+//!
+//! The period is a minute, or a second when `[clock] format` or `date` shows seconds. A change of the format that changes the period arms
 //! the source again, in place of the old one: never a second timer.
 //!
 //! Never:

@@ -1,5 +1,6 @@
-//! The only file that speaks `zwlr_gamma_control_manager_v1`: one gamma control per output, held
-//! only while the screen is warm. At day (6500 K) every control is destroyed, which gives the
+//! The only file that speaks `zwlr_gamma_control_manager_v1`: one gamma control per output.
+//!
+//! A control is held only while the screen is warm. At day (6500 K) every control is destroyed, which gives the
 //! compositor's own ramp back; the manager is bound only with `[auto] night_light`. A control that
 //! fails (another gamma client holds the output, or the output refuses gamma) is left alone until the
 //! day; `in_use` says so only when every control asked for has failed.

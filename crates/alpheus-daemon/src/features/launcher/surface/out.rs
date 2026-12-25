@@ -1,5 +1,7 @@
-//! What the launcher's entries ask of the other features: an `Out` the root maps once (`map_launcher`,
-//! `startup/route/outs.rs`), so the box never reaches into another feature.
+//! What the launcher's entries ask of the other features: an `Out` the root maps once.
+//!
+//! The root maps it in `map_launcher` (`startup/route/outs.rs`), so the box never reaches into
+//! another feature.
 //!
 //! Never: name another feature's object here; say what is wanted, the root asks.
 //!

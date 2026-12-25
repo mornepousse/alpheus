@@ -1,5 +1,6 @@
-//! The captures on the daemon's state: the verbs, the flow's steps, the frame, the worker thread
-//! that encodes and delivers it, and the notice.
+//! The captures on the daemon's state: the verbs, the flow's steps and the frame.
+//!
+//! The worker thread that encodes and delivers the frame, and the notice, are here too.
 //!
 //! Never: ask for a frame in the turn the selector was destroyed; keep a frame, a thread or a file
 //! once the capture has ended; write a path, a geometry, an output name or a file name into a log

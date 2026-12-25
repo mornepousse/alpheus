@@ -1,5 +1,6 @@
-//! The quick panel's acting Bluetooth connection, on the event loop: its whole life (the wiring half;
-//! the model is `bt.rs`).
+//! The quick panel's acting Bluetooth connection, on the event loop: its whole life.
+//!
+//! This is the wiring half; the model is `bt.rs`.
 //!
 //! Never: reach BlueZ except through that connection, keep it beyond the panel's need, run a command or
 //!   start a thread, put a device in a log line, or panic.

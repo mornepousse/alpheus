@@ -1,5 +1,6 @@
-//! The keys down on the bound keyboard and the rule that decides when it may be released
-//! (`App::keyboard_release`, in the parent module).
+//! The keys down on the bound keyboard, and when it may be released.
+//!
+//! The rule is `App::keyboard_release`, in the parent module.
 
 /// Most keys `KeysDown` follows at once (more than a hand can hold).
 pub(super) const MAX_KEYS_DOWN: usize = 16;

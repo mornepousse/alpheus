@@ -1,5 +1,6 @@
-//! The quick panel's open: the click or the verb that toggles it, where it opens, what it reads at
-//! the open and the panel built and asked of the host.
+//! The quick panel's open: the click or the verb that toggles it, and where it opens.
+//!
+//! It also has what is read at the open, and the panel built and asked of the host.
 
 use super::out::Out;
 use super::{airplane_at_open, panel_live, toggle_state};

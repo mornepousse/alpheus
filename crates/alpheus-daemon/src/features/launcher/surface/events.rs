@@ -1,4 +1,6 @@
-//! What the open launcher does when its surfaces change: ownership, scale, configure, close, a released buffer, a click.
+//! What the open launcher does when its surfaces change.
+//!
+//! The changes: ownership, scale, configure, close, a released buffer, a click.
 //!
 //! See: docs/features/launcher.md
 

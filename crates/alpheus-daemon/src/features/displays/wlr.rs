@@ -1,5 +1,7 @@
-//! The only file that speaks `zwlr_output_manager_v1`: heads and modes followed as the compositor
-//! announces them, and a configuration built, checked and applied in one call.
+//! The only file that speaks `zwlr_output_manager_v1`: heads and modes, and a configuration applied.
+//!
+//! Heads and modes are followed as the compositor announces them; a configuration is built,
+//! checked and applied in one call.
 //!
 //! Never: anything about power; a configuration that is not checked first (every head of the `done`
 //! exactly once, valid modes).

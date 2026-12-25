@@ -1,6 +1,7 @@
-//! One way to bind a global, from the start's `GlobalList` or, later, from the `App`'s own
-//! registry: a feature that is switched on or off while the daemon runs (the night light's gamma
-//! manager, the clipboard's data control) binds through this and so works at both times.
+//! One way to bind a global, from the start's `GlobalList` or, later, from the `App`'s registry.
+//!
+//! A feature that is switched on or off while the daemon runs (the night light's gamma manager,
+//! the clipboard's data control) binds through this and so works at both times.
 //!
 //! Never: bind anything itself; it only hands the call to the registry it was given.
 //!

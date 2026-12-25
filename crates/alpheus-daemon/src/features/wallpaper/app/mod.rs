@@ -1,5 +1,6 @@
-//! The wallpaper on the daemon's state: a backdrop per output, the short-lived decode thread and what
-//! a set's ending leads to.
+//! The wallpaper on the daemon's state: a backdrop per output and the short-lived decode thread.
+//!
+//! It also says what a set's ending leads to.
 //!
 //! Never: decode on the loop's thread; keep the decoded image or a frame after its commit; log a file
 //! name, the folder or a size; start a process but `then`.

@@ -1,5 +1,6 @@
-//! A pointer event on a bar: the glue between the seat's event and the band's geometry
-//! (`alpheus_bar::input::pointer`).
+//! A pointer event on a bar, handed to the band's geometry (`alpheus_bar::input::pointer`).
+//!
+//! This is the glue between the seat's event and that geometry.
 //!
 //! An event off the band is not the bar's; one on it is handed on with its x in the band's
 //! coordinates. Under `dividers` the block under the pointer is followed (`Bar::hover`): a repaint

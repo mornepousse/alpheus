@@ -1,5 +1,6 @@
-//! The hook points of the Tools menu for the clipboard, the shield and the diagnostics tab: the only
-//! file of the menu that calls their own functions and types.
+//! The hook points of the Tools menu for the clipboard, the shield and the diagnostics tab.
+//!
+//! It is the only file of the menu that calls their own functions and types.
 //!
 //! Never:
 //! - hold any state or start a thread, a process or a timer: each function asks the app or hands it a

@@ -1,7 +1,9 @@
-//! Open folder: the file shown in the file manager through `org.freedesktop.FileManager1.ShowItems`
+//! Open folder: the file shown in the file manager, and the file's URI for a user action.
+//!
+//! The file is shown through `org.freedesktop.FileManager1.ShowItems`
 //! (`gdbus call`, bounded by D-Bus's default reply timeout, about 25 s, plus its own 2 s `--timeout`
 //! on the method call), falling back on `open` of the parent folder when `gdbus`
-//! fails, times out or cannot start; and the file's URI for a user action's `{uri}`.
+//! fails, times out or cannot start. The URI is the user action's `{uri}`.
 //!
 //! `gdbus call` prints `Error: ...` and exits 1 when the call fails: no service on the bus
 //! (`ServiceUnknown`) and its own `--timeout` both end that way (read from GLib's `gdbus-tool.c`

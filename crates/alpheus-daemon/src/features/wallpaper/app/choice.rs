@@ -1,5 +1,6 @@
-//! The name the daemon applies on its own: the remembered one at start, the folder's next one, and what a change
-//! of the folder asks.
+//! The name the daemon applies on its own: the remembered one at start, the folder's next one.
+//!
+//! It also says what a change of the folder asks.
 
 use crate::features::wallpaper::next_after;
 use alpheus_base::files::images::{MAX_FILES, is_image_name, list, resolve_dir};

@@ -1,5 +1,7 @@
-//! The open area selector, or none: what `App` holds, and the questions the loop's handlers ask of
-//! it (whose surface, which output, drawn again) without `App` knowing what is inside.
+//! The open area selector, or none: what `App` holds, and what the loop's handlers ask of it.
+//!
+//! The questions (whose surface, which output, drawn again) are answered without `App` knowing
+//! what is inside.
 //!
 //! Never: draw or hold a frame when none is open.
 //! See: docs/features/captures.md

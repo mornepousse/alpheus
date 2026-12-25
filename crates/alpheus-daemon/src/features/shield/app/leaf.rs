@@ -1,6 +1,7 @@
-//! Shield mode's transitions, without the daemon's state: each takes what it reads as arguments (the
-//! flag is watched, the quick panel is open, the instant) and answers one `Out`, which the root
-//! carries out (`startup/route/shield.rs`).
+//! Shield mode's transitions, without the daemon's state: each answers one `Out`.
+//!
+//! Each takes what it reads as arguments (the flag is watched, the quick panel is open, the
+//! instant); the root carries the `Out` out (`startup/route/shield.rs`).
 //!
 //! Never: name `App`, start a worker, open a surface or touch the bar, the hooks, automatic Shield or
 //! the quick panel: those are `Out`s. Run only the argv the user configured; log no device, command

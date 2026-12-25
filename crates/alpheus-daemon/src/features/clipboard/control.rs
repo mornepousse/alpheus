@@ -1,5 +1,6 @@
-//! The only file that names a data-control protocol: ext-data-control-v1 first, wlr-data-control as
-//! the fallback, with the device, the offers and the one pending read on the loop.
+//! The only file that names a data-control protocol: ext-data-control-v1, else wlr-data-control.
+//!
+//! It holds the device, the offers and the one pending read on the loop.
 //!
 //! Never: log, or show an offer's types or text.
 //! See: docs/decisions.md ("One file names the clipboard protocol, and only it sets the selection")

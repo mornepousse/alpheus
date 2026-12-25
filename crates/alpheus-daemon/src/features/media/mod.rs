@@ -1,4 +1,6 @@
-//! The media module: the players' model and the popup (`alpheus-status`, `media/`) and the feature's object on `App`.
+//! The media module's glue: the feature's object on `App`.
+//!
+//! The players' model and the popup are in `alpheus-status` (`media/`).
 
 pub mod app;
 mod media_app;

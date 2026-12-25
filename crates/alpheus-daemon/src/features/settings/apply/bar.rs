@@ -1,5 +1,6 @@
-//! The bar page's changes, carried to what is running: the clock's tick, the bar's size and
-//! fonts, the layout, the resources reader. What a key reaches is one table (`steps`), so each
+//! The bar page's changes, carried to what is running.
+//!
+//! They are the clock's tick, the bar's size and fonts, the layout, the resources reader. What a key reaches is one table (`steps`), so each
 //! reach is tested without a compositor.
 //!
 //! Never:

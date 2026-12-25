@@ -1,5 +1,7 @@
-//! The bar's messages for what the system bus readers publish (`feed::messages`): their count and
-//! order, the panels when the bus is down, and the uplink riding last. A fake bus.
+//! The tests of the bar's messages for the system bus readers (`feed::messages`), on a fake bus.
+//!
+//! They check the count and order of the messages, the panels when the bus is down, and the
+//! uplink riding last.
 
 use super::feed::messages as feed_messages;
 use alpheus_bar::state::msg::Msg;

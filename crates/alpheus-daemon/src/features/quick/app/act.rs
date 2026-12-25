@@ -1,5 +1,6 @@
-//! The open quick panel at work: keys and the pointer, the actions carried out, the refresh, the
-//! timer's tick, and what its close lets go of.
+//! The open quick panel at work: keys, the pointer and the actions carried out.
+//!
+//! It also has the refresh, the timer's tick, and what the close lets go of.
 
 use super::out::Out;
 use super::wifi_follow::{WifiFollow, followed, run_each, wifi_closed};

@@ -1,5 +1,6 @@
-//! The wallpaper picker's pure part: `launcher.toml`'s `[wallpaper]`, the folder's listing, the name
-//! guard and the rotation's next name.
+//! The wallpaper picker's pure part: the config, the folder's listing and the name guard.
+//!
+//! It reads `launcher.toml`'s `[wallpaper]` and finds the rotation's next name.
 //!
 //! Never: log (a file name, the folder or an argv never reaches one).
 //! See: docs/configuration.md (`[wallpaper]`), docs/features/wallpaper.md ("How it is built")

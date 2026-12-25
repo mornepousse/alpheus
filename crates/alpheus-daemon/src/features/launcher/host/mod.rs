@@ -1,5 +1,7 @@
-//! The launcher as one feature: socket requests decided purely (`decide`), the bar button, the
-//! scan's catalog, the compositor's windows and a dmenu client's hang-up, every entry point behind
+//! The launcher as one feature: its socket requests, bar button, catalog and windows.
+//!
+//! Socket requests are decided purely (`decide`); the bar button, the scan's catalog, the
+//! compositor's windows and a dmenu client's hang-up follow. Every entry point is behind
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
 pub(super) mod action;

@@ -1,6 +1,8 @@
-//! The Automations page's changes, carried to what is running: the machines of `[auto]` made,
-//! told or dropped, the night light's gamma bound or released, the clipboard bound or dropped, the
-//! display profiles' switch, the Pomodoro's lengths. Each applies at its own
+//! The Automations page's changes, carried to what is running.
+//!
+//! They are the machines of `[auto]` made, told or dropped, the night light's gamma bound or
+//! released, the clipboard bound or dropped, the display profiles' switch, the Pomodoro's
+//! lengths. Each applies at its own
 //! next use, as the key's row says; a change that starts or stops a source (or that a thread keeps
 //! for its life: the trusted Wi-Fi list, the charge limit) has restarted the daemon instead, and the
 //! start reads it.

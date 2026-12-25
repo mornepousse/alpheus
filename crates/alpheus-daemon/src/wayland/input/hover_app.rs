@@ -1,5 +1,6 @@
-//! The pointer's resting place on the bar, on the daemon: what `Hover` tracks, its tooltip timer and
-//! the bar surface the tracked zone was seen on.
+//! The pointer's resting place on the bar, on the daemon: what `Hover` tracks.
+//!
+//! It also has the tooltip timer and the bar surface the tracked zone was seen on.
 //!
 //! Never:
 //! - arm the timer except on an `Arm` (`follow`): with the pointer anywhere else nothing is armed;

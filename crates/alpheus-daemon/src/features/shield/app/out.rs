@@ -1,5 +1,6 @@
-//! What the root does after a Shield transition (`startup/route/shield.rs`): one small fixed
-//! struct per event, never a list. Each field is one thing to carry out; `steps` hands them to the
+//! What the root does after a Shield transition (`startup/route/shield.rs`).
+//!
+//! It is one small fixed struct per event, never a list. Each field is one thing to carry out; `steps` hands them to the
 //! root one by one, in a fixed order, with no allocation.
 //!
 //! Never: grow a field into a `Vec` (a repeated step is merged: a publish twice is one publish).

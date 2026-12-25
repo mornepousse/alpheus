@@ -1,5 +1,7 @@
-//! The managed window's one terminal: started, focused, closed or switched on a press, and forgotten
-//! when it ends; it takes everything it needs as arguments, so a test drives it with the fake executor.
+//! The managed window's one terminal: started, focused, closed or switched on a press.
+//!
+//! It is forgotten when it ends; it takes everything it needs as arguments, so a test drives it
+//! with the fake executor.
 //!
 //! Never: signal a process this did not start, or by a pattern; log anything but fixed words.
 //! See: docs/features/control-center.md

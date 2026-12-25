@@ -1,6 +1,7 @@
-//! The launcher socket's side of the event loop: the listener and each connection registered on
-//! calloop, the connection cap, the request deadline, and the verbs answered before the launcher's
-//! guard (`socket.rs` keeps the socket itself, pure of calloop). Started by `startup::run`.
+//! The launcher socket's side of the event loop: the listener and each connection on calloop.
+//!
+//! It also has the connection cap, the request deadline, and the verbs answered before the
+//! launcher's guard (`socket.rs` keeps the socket itself, pure of calloop). Started by `startup::run`.
 
 use crate::features::displays::OutputsApp;
 use crate::features::notify::verb as notify_verb;

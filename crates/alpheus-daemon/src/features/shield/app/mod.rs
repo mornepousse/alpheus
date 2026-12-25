@@ -1,5 +1,6 @@
-//! Shield mode's own state: the model, the configuration, the timer, who waits for a read; its
-//! transitions are in `leaf.rs` and answer `Out`s.
+//! Shield mode's own state: the model, the configuration, the timer, who waits for a read.
+//!
+//! Its transitions are in `leaf.rs` and answer `Out`s.
 //!
 //! Never: run anything but the argv the user configured, log a device, a command or a path, poll, or
 //!   create a watch of its own.

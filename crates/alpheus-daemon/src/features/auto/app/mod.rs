@@ -1,5 +1,6 @@
-//! The automatic behaviours' wiring on the daemon: feeds each machine from the messages the bar
-//! already receives and carries out what they order.
+//! The automatic behaviours' wiring on the daemon, one machine fed per message.
+//!
+//! It feeds each machine from the messages the bar already receives and carries out what they order.
 //!
 //! Never: read a clock or a file inside a machine; keep anything on disk; start a thread; run a
 //! command through a shell; log a name, an address or a percentage other than the battery's.

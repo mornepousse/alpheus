@@ -1,6 +1,7 @@
-//! The Tools menu's wiring on the daemon's state: the catalog's `Context`, the built-ins replayed after
-//! the box closed, the reader's schedule and mail, and the confirmation question's timer. The
-//! deciding functions take plain values, so they are tested without an `App`.
+//! The Tools menu's wiring on the daemon's state: the catalog's `Context` and the built-ins replayed.
+//!
+//! The built-ins are replayed after the box closed. It also has the reader's schedule and mail,
+//! and the confirmation question's timer. The deciding functions take plain values, so they are tested without an `App`.
 //!
 //! Never:
 //! - start a process itself, through a shell or otherwise: a built-in that spawns goes through the

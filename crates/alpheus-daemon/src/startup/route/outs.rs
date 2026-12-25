@@ -1,5 +1,7 @@
-//! What the quiet leaves answered, mapped by the root: one `map_<feature>` per leaf (arms of at
-//! most five lines), the calls into the other features made here and nowhere else. The dispatch
+//! What the quiet leaves answered, mapped by the root: one `map_<feature>` per leaf.
+//!
+//! Its arms are at most five lines, and the calls into the other features are made here and
+//! nowhere else. The dispatch
 //! sites (the socket, the mail, the timers, the popups) call the leaf's field and hand its answer
 //! to the mapper.
 //!

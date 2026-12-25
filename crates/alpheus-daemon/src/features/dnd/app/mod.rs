@@ -1,5 +1,7 @@
-//! Do-not-disturb on the daemon's state: the one object that holds it (`DndApp`), the one path
-//! that changes it (`DndApp::apply`), its end's timer and the follow of a screen capture.
+//! `DndApp`, do-not-disturb on the daemon's state: the one object that holds it.
+//!
+//! It also has the one path that changes it (`DndApp::apply`), its end's timer and the follow of
+//! a screen capture.
 //!
 //! Never:
 //! - hold the state twice: `App` has this one object, and `on()` is read from its model;

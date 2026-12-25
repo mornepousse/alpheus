@@ -1,5 +1,7 @@
-//! What the timer's state does on its own, handed the few things it reads: the event loop's handle
-//! for a deadline or a watch, the popup for the Timer row. Nothing here calls `App`.
+//! What the timer's state does on its own, handed the few things it reads.
+//!
+//! They are the event loop's handle for a deadline or a watch, and the popup for the Timer row.
+//! Nothing here calls `App`.
 //!
 //! Never: start a thread, wait for the power off command, or arm a deadline already armed for the
 //! same instant.

@@ -1,6 +1,7 @@
-//! The data-control device under its own owner (docs/decisions.md, "The data-control device has one
-//! owner"): the manager's bound device, the read deadline's
-//! timer, the protocol bound and the `finished` flag. Nothing here knows the history. Never logs.
+//! The data-control device under its own owner (docs/decisions.md, "The data-control device has one owner").
+//!
+//! It holds the manager's bound device, the read deadline's timer, the protocol bound and the
+//! `finished` flag. Nothing here knows the history. Never logs.
 
 use crate::features::clipboard::control::{self, Control};
 use crate::wayland::App;

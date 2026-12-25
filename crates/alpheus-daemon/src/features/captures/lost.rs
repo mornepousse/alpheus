@@ -1,6 +1,7 @@
-//! What the compositor took from an open capture overlay (selector or picker), and the reason each
-//! loss closes it with: the shared handlers (layers, keyboard, outputs) say what happened,
-//! and the lookup of the surface (`wayland/surface_id.rs`) says whose it is.
+//! What the compositor took from an open capture overlay (selector or picker), and why it closes.
+//!
+//! The shared handlers (layers, keyboard, outputs) say what happened, and the lookup of the
+//! surface (`wayland/surface_id.rs`) says whose it is.
 //!
 //! Never: close anything here; read a clock, a file or the environment; log.
 //! See: docs/features/captures.md

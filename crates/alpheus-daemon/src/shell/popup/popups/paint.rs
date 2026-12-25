@@ -1,5 +1,6 @@
-//! Painting the open popup: its rows into a buffer of its own, and the reposition that comes first
-//! when their size changed.
+//! Painting the open popup: its rows into a buffer of its own.
+//!
+//! When their size changed, the reposition comes first.
 //!
 //! See: docs/features/bar.md.
 

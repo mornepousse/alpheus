@@ -1,5 +1,6 @@
-//! Three answers of `launcher_outcome_inner` that need no more than the app: a history row's copy, a
-//! dmenu client's reply and a symbol typed after the box closes.
+//! Three answers of `launcher_outcome_inner` that need no more than the app.
+//!
+//! They are a history row's copy, a dmenu client's reply and a symbol typed after the box closes.
 
 use super::*;
 use alpheus_launcher::state::queries::Queries;

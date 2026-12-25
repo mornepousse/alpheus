@@ -1,5 +1,7 @@
-//! The pure decisions of a press on the bar: the launcher button, a tray menu closed by the button
-//! that opened it, and the compositor's `done` racing the press that follows.
+//! The pure decisions of a press on the bar: the launcher button and a tray menu.
+//!
+//! A tray menu is closed by the button that opened it, and the compositor's `done` can race the
+//! press that follows.
 //!
 //! A move out of `wayland/app/mod.rs`, kept verbatim (items now `pub(in crate::wayland)`): the ceiling of that file
 //! only goes down.
