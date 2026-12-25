@@ -1,5 +1,5 @@
-//! What the controller does by itself once the screens settled: the matching profile, at most three
-//! times a minute, then the DisplayLink cap.
+//! What the controller does by itself once the screens settled.
+//! It applies the matching profile, at most three times a minute, then the DisplayLink cap.
 
 use super::{
     AUTO_WINDOW, Controller, LOG_LOWERED, LOG_NO_PROFILE, LOG_TOO_MANY, LOG_TWINS, MAX_AUTO_APPLIES, MAX_AUTO_HISTORY, Purpose, WATCHDOG,

@@ -1,4 +1,5 @@
-//! `Controller`, the state machine of the outputs: the one configuration in flight and its answer, the debounce and the
+//! `Controller`, the state machine of the outputs.
+//! It holds the one configuration in flight and its answer, the debounce and the
 //! deadlines. Its trial is `trial.rs`, what it does by itself `auto.rs`.
 
 mod auto;
