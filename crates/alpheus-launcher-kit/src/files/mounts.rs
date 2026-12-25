@@ -1,5 +1,6 @@
-//! `/proc/self/mountinfo`, as far as the files need it: which paths sit on a network or FUSE mount,
-//! where a `stat` or a read can hang. Pure: text in, answers out; no log, no slice by range.
+//! `/proc/self/mountinfo`, as far as the files need it: which paths sit on a remote mount.
+//!
+//! Network and FUSE mounts are where a `stat` or a read can hang. Pure: text in, answers out; no log, no slice by range.
 
 /// The mount points and whether each is remote, in the file's order.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

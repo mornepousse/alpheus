@@ -1,4 +1,6 @@
-//! The launcher's history, for frecency ranking: entry ids and numbers only, never typed text, in
+//! The launcher's history, for frecency ranking: entry ids and numbers only, never typed text.
+//!
+//! It is kept in
 //! `$XDG_STATE_HOME/alpheus/launcher-history` (one line per entry, bounded, written atomically). An
 //! id is `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`, `tool:...` or `sym:<symbol>`.
 

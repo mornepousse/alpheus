@@ -1,4 +1,6 @@
-//! The one fold of the symbol search: the needle and the table text go through it, so `coeur`
+//! The one fold of the symbol search, for the needle and the table text alike.
+//!
+//! Both go through it, so `coeur`
 //! finds `cœur` and `fleche` finds `flèche`. Pure: text in, text out, nothing can panic.
 
 use unicode_normalization::UnicodeNormalization;

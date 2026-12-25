@@ -1,5 +1,7 @@
-//! The in-memory history (docs/decisions.md, "The clipboard history is off by default, kept in memory, and
-//! wiped when removed"): the last `MAX_ENTRIES` plain-text copies of at most `MAX_BYTES`, newest first, with pins. Nothing here logs, panics or prints a text: `Debug` shows
+//! The clipboard's in-memory history: the last copies, newest first, with pins.
+//!
+//! See docs/decisions.md, "The clipboard history is off by default, kept in memory, and
+//! wiped when removed". It keeps the last `MAX_ENTRIES` plain-text copies of at most `MAX_BYTES`, newest first, with pins. Nothing here logs, panics or prints a text: `Debug` shows
 //! ids and flags only, and every text that leaves is zeroed before it is freed.
 
 pub mod clip_row;

@@ -1,5 +1,6 @@
-//! What to do with an offer (docs/features/clipboard.md): the verdict on its MIME types, the password quiet
-//! window, and the bounded read buffer. Pure: no log, no panic, no text in `Debug`.
+//! What to do with a clipboard offer: the MIME verdict, the password quiet window, the read buffer.
+//!
+//! See docs/features/clipboard.md. The read buffer is bounded. Pure: no log, no panic, no text in `Debug`.
 
 pub mod mime;
 pub mod password_quiet;

@@ -1,5 +1,6 @@
-//! The scan thread's read of the recent files: the xbel (bounded), the mount table, and one `stat` per
-//! local entry. Runs only at an open of the app launcher; nothing is kept between opens.
+//! The scan thread's read of the recent files: the xbel, the mount table, one `stat` per entry.
+//!
+//! The xbel is bounded and only local entries are stat'ed. Runs only at an open of the app launcher; nothing is kept between opens.
 //!
 //! Log words are fixed: no path, no file name.
 

@@ -1,4 +1,6 @@
-//! The symbol tables: one `&'static str` per set and language in `.rodata`, each pulled in by a
+//! The symbol tables: one `&'static str` per set and language, in `.rodata`.
+//!
+//! Each is pulled in by a
 //! generated wrapper (the licence notice and the sources are in its header). The line format is
 //! `line.rs`'s.
 

@@ -1,4 +1,6 @@
-//! The launcher's catalog, rebuilt at each open on a short-lived thread: `.desktop` files and the
+//! The launcher's catalog, rebuilt at each open on a short-lived thread.
+//!
+//! It lists `.desktop` files and the
 //! executables on $PATH, bounded everywhere and never cached, then the sources' lines (`sources.rs`)
 //! delivered second. Nothing outlives the delivery.
 

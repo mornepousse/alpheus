@@ -1,4 +1,6 @@
-//! `.desktop` files (Desktop Entry Specification 1.5), the parts the launcher uses: entries and
+//! `.desktop` files (Desktop Entry Specification 1.5), the parts the launcher uses.
+//!
+//! They are entries and
 //! actions, escapes, localized keys, the visibility keys, `Exec` quoting and field codes. Hand-written
 //! rather than a crate: lenient where real files are sloppy, strict where a mistake launches the wrong thing.
 //!

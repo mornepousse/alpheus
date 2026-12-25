@@ -1,5 +1,7 @@
-//! Recent files and folders (GTK's `recently-used.xbel`), read at each open of the launcher on the
-//! scan thread, and what is known of each entry. Nothing here is resident while the box is closed.
+//! Recent files and folders (GTK's `recently-used.xbel`) and what is known of each entry.
+//!
+//! They are read at each open of the launcher on the
+//! scan thread. Nothing here is resident while the box is closed.
 
 pub mod file_facts;
 pub mod file_kind;

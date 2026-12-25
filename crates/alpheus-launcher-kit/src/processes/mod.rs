@@ -1,4 +1,6 @@
-//! The kill list's pure half: a snapshot of the user's processes read from `/proc`, the rows built
+//! The kill list's pure half: the process snapshot, its rows and the checked signal.
+//!
+//! The snapshot is of the user's processes read from `/proc`, the rows are built
 //! from it, and the signal that checks a pid's start time before it is sent through a `Signaller`.
 //!
 //! Never:

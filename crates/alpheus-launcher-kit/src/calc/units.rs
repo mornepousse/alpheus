@@ -1,4 +1,6 @@
-//! The calculator's units: one static table, each entry with its aliases (lower case,
+//! The calculator's units: one static table of aliases, symbols and factors to a base.
+//!
+//! Each entry has its aliases (lower case,
 //! matching is case-insensitive), its symbol for output, and a factor and offset to the
 //! dimension's base (m, kg, K, B, s): `base = value * factor + offset`.
 
