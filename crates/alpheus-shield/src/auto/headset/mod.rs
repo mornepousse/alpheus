@@ -1,4 +1,6 @@
-//! Smart audio: a Bluetooth headset that was the default sink leaves, the players that play are
+//! Smart audio: the players pause when a Bluetooth headset leaves, and play again if it returns.
+//!
+//! A Bluetooth headset that was the default sink leaves, the players that play are
 //! paused; it comes back within ten minutes, the ones still paused where alpheus left them play
 //! again. Pure: the glue reads the sound state and the players and sends the orders.
 //!

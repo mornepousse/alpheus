@@ -1,4 +1,6 @@
-//! The night light's schedule: when the night starts and ends, the colour temperature at a minute
+//! The night light's schedule: when the night starts and ends, and the temperature in between.
+//!
+//! It gives the colour temperature at a minute
 //! of the day, and the next minute it changes. Pure: the glue reads the clock and arms the timer.
 //!
 //! The change is gradual: from 6500 K down to the night's temperature over the 30 minutes that end

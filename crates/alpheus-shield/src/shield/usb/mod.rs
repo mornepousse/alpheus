@@ -1,4 +1,6 @@
-//! USBGuard's `list-devices` text, read by alpheus itself: the blocked devices a `[shield] blocked`
+//! USBGuard's `list-devices` text, read by alpheus itself.
+//!
+//! It lists the blocked devices a `[shield] blocked`
 //! command prints.
 //!
 //! Never: start a thread or a command, read a file, write a log line, or panic; a device's name is

@@ -1,5 +1,6 @@
-//! Sunrise and sunset by NOAA's general solar position (the fractional-year series), offline and
-//! with no dependency. Pure. Never: a network lookup; a result the caller cannot tell from a day
+//! Sunrise and sunset by NOAA's general solar position, offline and with no dependency.
+//!
+//! It uses the fractional-year series. Pure. Never: a network lookup; a result the caller cannot tell from a day
 //! with no sunrise or no sunset (`Sun::MidnightSun`, `Sun::PolarNight`).
 
 use alpheus_base::sys::clock::days_from_civil;

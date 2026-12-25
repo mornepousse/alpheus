@@ -1,4 +1,6 @@
-//! Shield mode's pure half: the state the flag gives and its attempts, what a verb is answered, the worker, the USB listing and the notices.
+//! Shield mode's pure half: its state, the verb answers, the worker, the USB listing and the notices.
+//!
+//! The state is what the flag gives and its attempts; a verb is answered here.
 
 pub mod notice_kind;
 pub mod run;

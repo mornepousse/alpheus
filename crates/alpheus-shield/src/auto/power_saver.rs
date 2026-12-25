@@ -1,5 +1,7 @@
-//! Automatic power saving: on battery at or under a threshold, the power-saver profile and a
-//! dimmer screen, once; both back when the charger comes. Pure: the glue reads and runs.
+//! Automatic power saving: on a low battery, the power-saver profile and a dimmer screen, once.
+//!
+//! It acts on battery at or under a threshold; both are
+//! back when the charger comes. Pure: the glue reads and runs.
 //!
 //! Never: touch what the user changed by hand since (a profile chosen after ours, a brightness
 //! moved after ours); fire again before the charger came back; act on a charge it cannot read.

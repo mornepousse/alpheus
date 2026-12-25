@@ -1,5 +1,6 @@
-//! Automatic Shield: an untrusted Wi-Fi turns Shield on; a trusted network or a cable turns it off,
-//! but only when alpheus turned it on. Pure: the glue reads the flag, runs the switch and tells what
+//! Automatic Shield: an untrusted Wi-Fi turns Shield on, a trusted network or a cable turns it off.
+//!
+//! It turns it off only when alpheus turned it on. Pure: the glue reads the flag, runs the switch and tells what
 //! happened.
 //!
 //! Never: turn off what the user turned on; turn on again, on one connection, what the user turned

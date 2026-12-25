@@ -1,5 +1,6 @@
-//! Runs one Shield job: a command or a read of the blocked devices, on a short-lived thread that mails
-//! its outcome back.
+//! Runs one Shield job on a short-lived thread that mails its outcome back.
+//!
+//! A job is a command or a read of the blocked devices.
 //!
 //! Never: keep or log what a command prints, build a shell command, read an action's output through
 //!   `capture`, or panic.

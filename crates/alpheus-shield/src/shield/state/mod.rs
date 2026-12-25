@@ -1,4 +1,6 @@
-//! Shield mode's model: the state read from the flag file, its edges, and what the bar and the quick
+//! Shield mode's model: the state read from the flag file, and its edges.
+//!
+//! It also holds what the bar and the quick
 //! panel read of it.
 //!
 //! Never: read a clock (the caller passes `now`), start a thread, run a command, write a log line, or

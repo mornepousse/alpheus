@@ -1,4 +1,6 @@
-//! A colour temperature as gamma tables: Tanner Helland's blackbody approximation, scaled so that
+//! A colour temperature as gamma tables, from Tanner Helland's blackbody approximation.
+//!
+//! It is scaled so that
 //! the day's 6500 K is exactly white. Pure. Never: a table whose entry 0 is not black.
 
 /// The day's temperature: white, the identity ramp.
