@@ -1,5 +1,5 @@
-//! The terminal front: ratatui's drawing, crossterm's input, and the external tools and system
-//! units in the control center's own window.
+//! The terminal front: ratatui's drawing and crossterm's input in the control center's own window.
+//! It also opens the external tools and the system units there.
 //!
 //! Never: draw or decide anything itself; `turn` and `App` do.
 //!

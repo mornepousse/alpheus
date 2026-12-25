@@ -1,5 +1,5 @@
-//! The worker thread: the one place that runs the backends (`wpctl`, `nmcli`, the daemon's socket,
-//! `systemctl` and the rest) while the program is up. Closing is the exception: `run.rs`'s
+//! The worker thread: the one place that runs the backends while the program is up.
+//! The backends are `wpctl`, `nmcli`, the daemon's socket, `systemctl` and the rest. Closing is the exception: `run.rs`'s
 //! `revert_on_close` asks the daemon to revert an open display trial itself, once the loop is over.
 //!
 //! The `App` sends `Request`s (read these domains, do this action, make this Diag read) down a

@@ -1,5 +1,5 @@
-//! The block digits of Home's dashboard clock: a 3×5 font drawn three cells tall with half blocks
-//! (the `spike/tui-dashboard` font, ported as is).
+//! The block digits of Home's dashboard clock, a 3×5 font drawn three cells tall with half blocks.
+//! It is the `spike/tui-dashboard` font, ported as is.
 //!
 //! Never:
 //! - write outside the clip it is given (`draw::put`);

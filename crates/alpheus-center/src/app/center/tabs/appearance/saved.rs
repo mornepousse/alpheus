@@ -1,5 +1,5 @@
-//! What the Appearance tab does with the daemon's settings: a choice goes there when `theme.toml`
-//! cannot be written, the opacity always does, a saved value is reset when `theme.toml` takes the
+//! What the Appearance tab does with the daemon's settings, when `theme.toml` cannot take a choice.
+//! A choice goes there when `theme.toml` cannot be written, the opacity always does, a saved value is reset when `theme.toml` takes the
 //! choice, and the rows show where each value comes from. The verbs are the Settings tab's own
 //! (`SettingsOp`); the checks and the file are the daemon's.
 //!

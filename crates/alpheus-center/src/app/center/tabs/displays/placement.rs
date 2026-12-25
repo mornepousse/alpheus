@@ -1,5 +1,5 @@
-//! The pure helpers of the Displays tab's placement: how a placement choice reads, which panel
-//! fields show, the labels of the outputs, and the plans that switch an output on or keep the
+//! The Displays tab's placement, pure: how a choice reads, which panel fields show, the output labels.
+//! It also holds the plans that switch an output on or keep the
 //! others in place. Nothing here touches the `App`, a clock or the daemon.
 //!
 //! See: docs/features/displays.md.

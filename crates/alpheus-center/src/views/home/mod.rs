@@ -1,5 +1,6 @@
-//! The Home tab as a dashboard: a block-digit clock with the date, a greeting and a one-line
-//! summary; a card per setting; three or four tiles; the connections and the devices.
+//! The Home tab as a dashboard: a clock, a greeting, a card per setting, tiles, connections and devices.
+//! The clock is in block digits with the date, the greeting has a one-line
+//! summary; there are three or four tiles.
 //!
 //! The cards are volume and brightness (big digits and a gauge) and the energy profiles; the tiles
 //! are Wi-Fi, Bluetooth, do not disturb and, when bar.toml configures it, keep awake, filled with

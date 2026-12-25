@@ -1,5 +1,5 @@
-//! The control center's theme: the shared resolver (`alpheus_common::theme::settings`) turned into
-//! ratatui colours, plus the shape the bar's `style` gives the controls.
+//! The control center's theme: the shared resolver's answer as ratatui colours.
+//! The resolver is `alpheus_common::theme::settings`; the file also holds the shape the bar's `style` gives the controls.
 //!
 //! The control center is short-lived, so it resolves at start (theme.toml, the mode, the colour
 //! files) and again only when the Theme tab writes theme.toml (`appearance.rs` reloads it). In mode `auto` the mode is the one the daemon publishes in

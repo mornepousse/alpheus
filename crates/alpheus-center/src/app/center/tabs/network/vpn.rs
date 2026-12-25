@@ -1,5 +1,5 @@
-//! VPN profiles in the Network tab: the saved `vpn` and WireGuard profiles of the quick panel's
-//! VPN row, one item each; Enter brings a profile up or down with the panel's own line
+//! VPN profiles in the Network tab, one item each. They are the saved `vpn` and WireGuard profiles of the quick panel's
+//! VPN row; Enter brings a profile up or down with the panel's own line
 //! (`quick_argv::vpn_argv`). The section is hidden without a profile.
 //!
 //! Never: run `nmcli` (the worker does); put a profile's name in a log line.

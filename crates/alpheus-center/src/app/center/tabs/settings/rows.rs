@@ -1,5 +1,5 @@
-//! What a row of the Settings tab shows and what a step of it sends: pure functions over the
-//! daemon's `Row` and the key's widget. A value travels as one line of TOML; this file reads it for
+//! What a row of the Settings tab shows and what a step of it sends, as pure functions.
+//! They work over the daemon's `Row` and the key's widget. A value travels as one line of TOML; this file reads it for
 //! the screen (`display`) and prints the next one (`step`, `chooser_next`, `switch_value`).
 //!
 //! Never:

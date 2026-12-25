@@ -1,5 +1,5 @@
-//! The Settings tab: a page rail (or a row of chips when the body is narrow), then the page's rows,
-//! each with its value, where the value comes from, and under the list the hint of the selected
+//! The Settings tab's drawing: a page rail, then the page's rows with their values and hints.
+//! The rail is a row of chips when the body is narrow; each row shows its value, where the value comes from, and under the list the hint of the selected
 //! row. The boxes it opens (text, Show as TOML, the restart question) are drawn here too.
 //!
 //! Never:

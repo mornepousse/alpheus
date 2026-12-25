@@ -1,5 +1,5 @@
-//! Opening an external tool (wiremix, nmtui, bluetui, or a systemd action that asks for a password)
-//! inside the control center's own window.
+//! Opening an external tool inside the control center's own window.
+//! A tool is wiremix, nmtui, bluetui, or a systemd action that asks for a password.
 //!
 //! The control center gives up the terminal (`Screen::suspend`), the tool runs in the foreground
 //! (`Launcher::run`), then the control center takes its screen back (`Screen::resume`). `open` is

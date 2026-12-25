@@ -1,5 +1,5 @@
-//! The Displays tab's drawing: the profile bar, the scaled map, one row per output, the shortcut
-//! hints, and the three boxes that open over the tab (the settings panel, "Keep these settings?" and
+//! The Displays tab's drawing: the profile bar, the scaled map, the output rows and the three boxes.
+//! It also draws the shortcut hints, and the boxes that open over the tab (the settings panel, "Keep these settings?" and
 //! saving a profile).
 //!
 //! `row::render` draws the rows this file lists (`rows`) with its shared item drawing, which calls

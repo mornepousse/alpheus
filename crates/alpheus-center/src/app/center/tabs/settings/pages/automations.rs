@@ -1,5 +1,5 @@
-//! The Automations page's rows: the table's keys of the page, as `generic` makes them, with the
-//! night light's group (its own fields, `night.rs`) and the rows whose feature is off for a reason
+//! The Automations page's rows: the page's keys as `generic` makes them, plus a few of its own.
+//! These are the night light's group (its own fields, `night.rs`) and the rows whose feature is off for a reason
 //! the person can read: the module they work through is not in `modules`, or no `[shield]`.
 //!
 //! Never:

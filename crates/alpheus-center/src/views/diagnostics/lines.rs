@@ -1,4 +1,5 @@
-//! The overview's lines, built from what the worker read: health, failed units, loops, crashes, the boot, the journal.
+//! The Diag overview's lines, built from what the worker read.
+//! They cover health, failed units, loops, crashes, the boot and the journal.
 
 use crate::app::center::App;
 use crate::app::center::tabs::diagnostics::diag_item::DiagItem;

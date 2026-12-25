@@ -1,5 +1,5 @@
-//! The night light's group on the Automations page: one key (`auto.night_light`, saved as one
-//! value) shown as a row that opens on its fields, by mode. `off` has the mode alone, `hours` adds
+//! The night light's group on the Automations page: one row that opens on its fields, by mode.
+//! The key is `auto.night_light`, saved as one value. `off` has the mode alone, `hours` adds
 //! From, To and Temperature, `sun` adds Latitude, Longitude and Temperature. The arrows step a
 //! field (the mode cycles, a time moves a quarter of an hour, the temperature a hundred kelvin, a
 //! place a degree), Enter opens the text box on a field for an exact value.

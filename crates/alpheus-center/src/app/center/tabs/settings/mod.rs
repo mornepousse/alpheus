@@ -1,4 +1,5 @@
-//! The Settings tab: four pages of the daemon's saved settings, drawn from the table of keys
+//! The Settings tab's state: four pages of the daemon's saved settings.
+//! They are drawn from the table of keys
 //! (`alpheus_common::settings::keys`) and the daemon's one `settings` reply. A change goes to the
 //! daemon (`SettingsOp`), which validates it with the checks of the files, saves it and applies it;
 //! this side only sends what a row shows, one step at a time.

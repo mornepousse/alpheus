@@ -1,6 +1,6 @@
-//! The Theme tab's state and logic: the theme list, the light/dark mode, the module colours, the
-//! bar style and (under `ghost`) the opacity, their preview, and the write of `theme.toml`, or of the
-//! daemon's settings when `theme.toml` cannot be written (`saved.rs`).
+//! The Theme tab's state and logic: the theme list, the choices made on it and the write of them.
+//! The choices are the light/dark mode, the module colours, the bar style and (under `ghost`) the opacity, with their preview.
+//! They are written to `theme.toml`, or to the daemon's settings when `theme.toml` cannot be written (`saved.rs`).
 //!
 //! Nothing is computed until the tab is shown (`appearance_open`). Moving the cursor or a chip only
 //! changes the preview; Enter (or a click on a chip, which applies at once) writes the settings with

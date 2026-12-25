@@ -1,4 +1,5 @@
-//! The Diag tab's overview and the confirmation of a unit action: Session health, failed units,
+//! The Diag tab's overview and the confirmation of a unit action, drawn.
+//! The overview shows Session health, failed units,
 //! loops, crashes, the boot line, the journal presets and the bug report button.
 //!
 //! `row::render` calls `render`, which draws the overview itself and hands the other views to

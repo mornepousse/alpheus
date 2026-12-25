@@ -1,4 +1,4 @@
-//! What the worker's answers do to the `App`: a read is stored, an action's answer becomes a
+//! What the worker's answers do to the `App`. A read is stored, an action's answer becomes a
 //! message and a toast, and the toast list is bounded.
 //!
 //! Never: touch the terminal, or read the clock (`now` comes from the caller).

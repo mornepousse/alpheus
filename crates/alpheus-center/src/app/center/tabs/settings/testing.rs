@@ -1,4 +1,4 @@
-//! Fixtures of the Settings tab's tests: a reply with every key, an app on the tab, and a pump that
+//! Fixtures of the Settings tab's tests. They are a reply with every key, an app on the tab, and a pump that
 //! runs the app's requests through the worker's own functions against `FakeSettings`.
 
 use super::SettingsTab;

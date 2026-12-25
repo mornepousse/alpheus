@@ -1,4 +1,5 @@
-//! The Displays tab's state and logic: the profile bar, switching an output on or off, the settings
+//! The Displays tab's state and logic: profiles, outputs, their settings panel and the trial.
+//! That is the profile bar, switching an output on or off, the settings
 //! panel of an output, saving the current layout as a profile, and the "Keep these settings?" trial.
 //!
 //! The alpheus daemon owns everything that touches the screens: it speaks the Wayland output

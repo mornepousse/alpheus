@@ -1,5 +1,5 @@
-//! The control center's vocabulary: tabs, keyboard intents (`Action`), what a button or a palette
-//! entry does (`Command`), the external tools, and the palette's entries.
+//! The control center's vocabulary: tabs, intents (`Action`), commands (`Command`), tools, palette entries.
+//! An `Action` is a keyboard intent; a `Command` is what a button or a palette entry does.
 //!
 //! These are closed sets, so a `match` over one (`do_action` over `Action`, `run_command` over
 //! `Command`) lists its variants and the compiler flags a missing one; the inner matches on the

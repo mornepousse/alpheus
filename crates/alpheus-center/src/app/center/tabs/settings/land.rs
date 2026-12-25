@@ -1,5 +1,5 @@
-//! The palette's settings: every key is an entry named by its label, and choosing one opens the
-//! tab on its page with the cursor on its row.
+//! The palette's settings: one entry per key, named by its label.
+//! Choosing one opens the tab on its page with the cursor on its row.
 
 use crate::app::center::App;
 use crate::app::center::tabs::settings::setting_item::SettingItem;

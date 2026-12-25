@@ -1,5 +1,6 @@
-//! The Notifications page's rows: the bubbles' keys, the rules, the failed-units notice, then the OSD's (which pills, then
-//! how long). A row whose module is not in `modules` is drawn dim with what to add, never hidden;
+//! The Notifications page's rows: the bubbles' keys, the rules, the failed-units notice, the OSD's.
+//! The OSD's are which pills, then
+//! how long. A row whose module is not in `modules` is drawn dim with what to add, never hidden;
 //! the OSD's `dnd` pill is dim on its own without the notification server.
 //!
 //! Never: hide a row, or decide what the daemon would refuse (it checks, with the file's words).

@@ -1,5 +1,6 @@
-//! The rail layout's frame: a left rail with the brand and one entry per tab, a header in the tab's
-//! hue with a one-line summary, and the shortcut hints drawn as keycaps on the last row.
+//! The rail layout's frame: a left rail of tabs, a header and the shortcut keycaps.
+//! The rail has the brand and one entry per tab, the header is in the tab's
+//! hue with a one-line summary, and the shortcut hints are drawn as keycaps on the last row.
 //!
 //! It is drawn when the terminal is at least `RAIL_MIN_W` × `RAIL_MIN_H`; 84×26 was chosen after
 //! measuring a real 87×26 window (docs/decisions.md "The control center draws its rail from 84 by 26 cells, and its dashboard from 64 by 20"). Below them `ui::render::render` draws the classic layout. `render`

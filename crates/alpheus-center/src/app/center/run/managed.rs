@@ -1,5 +1,5 @@
-//! The control center the daemon manages (`alpheus --managed <token>`): it serves a control socket
-//! for the daemon's `show` lines and holds a busy lock while a child tool runs, so a reflex press
+//! The managed control center (`alpheus --managed <token>`), served over a control socket by the daemon.
+//! It answers the daemon's `show` lines and holds a busy lock while a child tool runs, so a reflex press
 //! never closes a window with a tool in it.
 //!
 //! Never:

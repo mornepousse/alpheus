@@ -1,5 +1,5 @@
-//! The Wi-Fi list of the Network tab: the networks in range, one item each, joined with the quick
-//! panel's own `nmcli` line for their kind (`quick_argv::wifi_enter_argv`), and `More…` for the
+//! The Wi-Fi list of the Network tab: the networks in range, one item each, and `More…`.
+//! Each joins with the quick panel's own `nmcli` line for its kind (`quick_argv::wifi_enter_argv`); `More…` opens the
 //! network tool.
 //!
 //! The list is read when the tab is shown and after an action, never on its period (`Domain::on_period`),

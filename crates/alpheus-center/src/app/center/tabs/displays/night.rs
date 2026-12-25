@@ -1,5 +1,5 @@
-//! The Displays tab's night light row: `auto`, `on until 07:12` or `off until 07:12`, cycled with
-//! ←/→ and sent to the daemon as `night-light auto|on|off`.
+//! The Displays tab's night light row, cycled with ←/→ and sent as `night-light auto|on|off`.
+//! It reads `auto`, `on until 07:12` or `off until 07:12`.
 //!
 //! The light itself is the daemon's (its gamma controls, its schedule, its clock tick); this row
 //! only asks and reads again. A choice the daemon refuses is said in the row, never as a toast.

@@ -1,5 +1,5 @@
-//! A command that takes the window for itself: the editor of the pronunciation file, and
-//! `nmcli --ask device wifi connect` with its password prompt. Queued by a tab, started by the
+//! A command that takes the window for itself, with a prompt of its own. Such a command is the editor
+//! of the pronunciation file, or `nmcli --ask device wifi connect` with its password prompt. Queued by a tab, started by the
 //! terminal front beside the external tools and the system units (`run/terminal.rs`), never through
 //! the executor: these ask the person something on the terminal they are given.
 //!

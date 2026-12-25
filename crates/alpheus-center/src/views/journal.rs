@@ -1,5 +1,5 @@
-//! The journal view of the Diag tab, drawn: a header (what is asked, the filters), a row for the state of the read, and
-//! the entries, newest at the bottom, or the unit picker over them.
+//! The journal view of the Diag tab, drawn: a header, a state row, and the entries.
+//! The header says what is asked and the filters; the entries are newest at the bottom, or the unit picker is over them.
 //!
 //! `diagnostics::render` calls `render` while the journal view is open, and `hints` gives the keys of the
 //! shortcut bar (the keycaps row in the rail). The state it draws is `app/center/tabs/journal/mod.rs`'s.

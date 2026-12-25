@@ -1,5 +1,5 @@
-//! The per-app rules of the Notifications page as a list of rows: each rule reads `Fictional Chat ·
-//! mute · low`, `←`/`→` choose its action, `Enter` its urgency, `Delete` removes it and
+//! The per-app rules of the Notifications page as a list of rows.
+//! Each rule reads `Fictional Chat · mute · low`, `←`/`→` choose its action, `Enter` its urgency, `Delete` removes it and
 //! `Shift+↑`/`Shift+↓` moves it (the first match wins). The list is saved whole after each change.
 //!
 //! Never:

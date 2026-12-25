@@ -1,5 +1,5 @@
-//! A small fuzzy search for the command palette and the lists' filter: the query's characters
-//! must appear in order in the candidate, case- and accent-insensitive ("cafe" finds "Café").
+//! A small fuzzy search for the command palette and the lists' filter.
+//! The query's characters must appear in order in the candidate, case- and accent-insensitive ("cafe" finds "Café").
 //!
 //! `score` says whether and how well one candidate matches; `rank` orders a list of labels by it.
 //! A match scores higher when its characters are contiguous or start a word, and a longer

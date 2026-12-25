@@ -1,5 +1,5 @@
-//! The words of the control center's actions and the domain each read answers: pure functions over
-//! `Op` and `Update`, kept out of `mod.rs`.
+//! The words of the control center's actions, and the domain each read answers, kept out of `mod.rs`.
+//! They are pure functions over `Op` and `Update`.
 //!
 //! Never: read the `App`, run anything or draw.
 //!

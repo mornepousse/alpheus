@@ -1,5 +1,5 @@
-//! The Diag tab's state: what `systemctl`, `coredumpctl` and the health checks last said, the view it
-//! shows (the overview, or one of the three views opened from it) and the rules that turn those reads
+//! The Diag tab's state: what `systemctl`, `coredumpctl` and the health checks last said.
+//! It holds the view shown (the overview, or one of the three views opened from it) and the rules that turn those reads
 //! into rows.
 //!
 //! The tab reads only while it is shown. The failed units and the health checks go to the worker

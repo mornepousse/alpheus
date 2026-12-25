@@ -1,5 +1,5 @@
-//! The journal view of the Diag tab: what was asked of the journal, the entries held, the local text
-//! filter, the unit picker and the follow.
+//! The journal view of the Diag tab, as state: the request, the entries held and the follow.
+//! It also holds the local text filter and the unit picker.
 //!
 //! At most 2,000 entries are held (`MAX_ENTRIES`, the oldest dropped first). A read is a
 //! `Request::Diag(DiagRead::Journal(..))` for the worker, one at a time: the view never asks again

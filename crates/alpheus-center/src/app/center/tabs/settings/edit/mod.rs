@@ -1,6 +1,7 @@
-//! The two boxes of the Settings tab: the text box (one line for a text, a path or an entry of a
-//! list: `Ctrl+U` clears, Enter saves, Esc cancels, a refusal stays under the text) and the
-//! read-only view of a page's TOML (Show as TOML: Enter copies exactly what is shown, Esc closes).
+//! The two boxes of the Settings tab: the text box and the read-only view of a page's TOML.
+//! The text box is one line for a text, a path or an entry of a
+//! list: `Ctrl+U` clears, Enter saves, Esc cancels, a refusal stays under the text. The view
+//! (Show as TOML): Enter copies exactly what is shown, Esc closes.
 //!
 //! Never:
 //! - check the text: the daemon does, with the words of the file's own checks; the box only keeps

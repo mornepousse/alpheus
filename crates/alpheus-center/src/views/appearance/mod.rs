@@ -1,4 +1,5 @@
-//! The Theme tab's drawing: the theme list on the left, the preview of the theme under the cursor on
+//! The Theme tab's drawing: the theme list, the preview of the one under the cursor, the choice rows.
+//! The list is on the left, the preview on
 //! the right, and the mode, module-colours and style rows below.
 //!
 //! The preview is a mini bar in the chosen style and a mini menu, drawn in cells with the previewed

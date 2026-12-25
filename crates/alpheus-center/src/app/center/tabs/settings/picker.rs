@@ -1,5 +1,5 @@
-//! The picker of `Add a rule…`: the apps of the notification history, newest first, then `Other…`
-//! which opens the text box. The name picked is stored as the daemon listed it, in the form the
+//! The picker of `Add a rule…`: the apps of the notification history, newest first, then `Other…`.
+//! `Other…` opens the text box. The name picked is stored as the daemon listed it, in the form the
 //! rule matcher compares, so the rule matches that app's next notification.
 //!
 //! Never:

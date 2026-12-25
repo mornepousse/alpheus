@@ -1,6 +1,6 @@
-//! The Theme tab's data and its one write: the theme list with its display names, and
-//! `theme.toml`'s `theme`, `mode`, `module_colors` and `style` lines, edited in place (everything
-//! else byte for byte).
+//! The Theme tab's data and its one write: the theme list, and `theme.toml`'s lines edited in place.
+//! The list has display names; the lines are `theme`, `mode`, `module_colors` and `style` (everything
+//! else is kept byte for byte).
 //!
 //! The tab's code name is Appearance (`app/center/tabs/appearance/mod.rs`, `views/appearance/mod.rs`). The text editing
 //! (`set_one`, `set_keys`) is pure and takes and returns strings; `write_settings` is the one

@@ -1,5 +1,5 @@
-//! The control center's drawing: `render` draws the whole screen from an `App` and returns the map
-//! of clickable regions.
+//! The control center's drawing: `render` paints the whole screen from an `App`.
+//! It returns the map of clickable regions.
 //!
 //! Two layouts share the work. The classic one (a terminal smaller than `rail::RAIL_MIN_W` by
 //! `rail::RAIL_MIN_H`) has the tab bar on top, the tab in the middle, then the status line and the
