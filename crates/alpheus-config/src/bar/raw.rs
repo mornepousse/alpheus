@@ -1,5 +1,6 @@
-//! What `bar.toml` holds, section by section (`Raw`), and the one place the checks run: `finish`
-//! turns a `Raw` into a `BarConfig`, whether the `Raw` was read from the file (`from_table`) or
+//! `Raw`, what `bar.toml` holds section by section, and the one place the checks run.
+//!
+//! `finish` turns a `Raw` into a `BarConfig`, whether the `Raw` was read from the file (`from_table`) or
 //! built from the effective configuration with one key changed (`from_config`, `set_key`): the
 //! settings of the control center are checked by the very code the file is.
 //!

@@ -1,4 +1,6 @@
-//! Every config struct and its parser: nothing that acts on one, nothing that names a feature, a surface, a bus or a protocol.
+//! Every config struct and its parser.
+//!
+//! Nothing here acts on a config, and nothing names a feature, a surface, a bus or a protocol.
 pub mod bar;
 pub mod commands;
 pub mod launcher;

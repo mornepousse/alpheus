@@ -1,4 +1,6 @@
-//! The sections of `bar.toml` for what the bar runs: a click, a binding, a hook, the captures, the shield, the automatic rules.
+//! The sections of `bar.toml` for what the bar runs.
+//!
+//! A click, a binding, a hook, the captures, the shield, the automatic rules.
 
 pub mod actions_config;
 pub mod auto_config;

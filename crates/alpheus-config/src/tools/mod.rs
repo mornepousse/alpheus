@@ -1,5 +1,6 @@
-//! `[tools]`, `[[tools.category]]` and `[[tools.entry]]` of launcher.toml: the
-//! structure, its validation and its bounds. Pure: no thread, no command, no log (the bound
+//! The `[tools]` tables of launcher.toml: their structure, validation and bounds.
+//!
+//! The tables are `[tools]`, `[[tools.category]]` and `[[tools.entry]]`. Pure: no thread, no command, no log (the bound
 //! notes go through a callback the caller logs).
 
 pub mod builtin_commands;

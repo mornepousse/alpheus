@@ -1,5 +1,6 @@
-//! launcher.toml with the launcher keys the control center saved laid over it, in the very text
-//! `from_text` checks: the same checks, the same words, and a saved value that no longer passes is
+//! launcher.toml with the launcher keys the control center saved laid over it.
+//!
+//! The result is the very text `from_text` checks: the same checks, the same words, and a saved value that no longer passes is
 //! dropped alone and reported by its key (the file's own errors keep their message and the defaults).
 //! The saved values are held by the daemon (`SettingsApp.saved.launcher`): no settings file is read here.
 
