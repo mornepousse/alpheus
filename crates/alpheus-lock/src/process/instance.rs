@@ -1,4 +1,6 @@
-//! One locker at a time: an exclusive `flock` on `$XDG_RUNTIME_DIR/alpheus/lock.pid`,
+//! One locker at a time, by an exclusive `flock` on a pid file under `$XDG_RUNTIME_DIR`.
+//!
+//! The file is `$XDG_RUNTIME_DIR/alpheus/lock.pid`,
 //! held while the locker lives and released by the kernel when it ends, even killed. A second
 //! `alpheus-lock` (hypridle's `lock_cmd` run again, a key pressed twice) finds it held and exits 0
 //! at once: the session is already locked.

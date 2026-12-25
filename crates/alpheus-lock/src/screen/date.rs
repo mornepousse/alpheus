@@ -1,4 +1,6 @@
-//! The date line under the clock: "{weekday} {day} {month}", in the locale's words when
+//! The date line under the clock: "{weekday} {day} {month}", in the locale's words.
+//!
+//! The words are the locale's when
 //! LC_TIME names a simple UTF-8 locale, else English. Read once at start.
 
 use alpheus_common::local_time::clock::LocalTime;

@@ -1,5 +1,6 @@
-//! The painting of `App`: the stretched pixel, the content box, the whole-output fallback and the
-//! stale-buffer retry. Moved out of `session.rs` to keep it under the size ceiling; the code is
+//! The painting of `App`: the stretched pixel, the content box and the buffer retries.
+//!
+//! It holds the whole-output fallback and the stale-buffer retry. Moved out of `session.rs` to keep it under the size ceiling; the code is
 //! unchanged (three methods gain `pub(super)` to stay reachable from the parent).
 
 use super::*;

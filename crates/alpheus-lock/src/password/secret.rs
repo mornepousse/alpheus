@@ -1,5 +1,6 @@
-//! The lock's password buffer: the common one at the wire's capacity, with the once-only word when
-//! the kernel refuses to lock it in memory.
+//! The lock's password buffer: the common one at the wire's capacity.
+//!
+//! It says a once-only word when the kernel refuses to lock it in memory.
 //!
 //! See: docs/features/lock.md
 

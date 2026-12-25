@@ -1,4 +1,6 @@
-//! The Wayland side of the lock:
+//! The Wayland side of the lock: the session lock, a surface per output and the content on them.
+//!
+//! It holds:
 //! - one ext-session-lock-v1 lock, asked for at once;
 //! - one lock surface per output, created as each output is announced (the compositor sends
 //!   `locked` once the outputs show one; sway even says it before the client knows its outputs) and

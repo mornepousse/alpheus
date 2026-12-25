@@ -1,4 +1,6 @@
-//! What the lock shows, painted into an ARGB8888 buffer: the clock and date on bar_bg
+//! What the lock shows, painted into an ARGB8888 buffer: the clock, the date and the field.
+//!
+//! The clock and date are on bar_bg
 //! (every output), the field and Caps Lock under them (the active one), all in one small content box
 //! whose size depends on the fonts and the scale only, never on the output's.
 

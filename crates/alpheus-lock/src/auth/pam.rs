@@ -1,5 +1,7 @@
-//! The system libpam, by hand: pam_start, pam_authenticate, pam_acct_mgmt, pam_end and a
-//! conversation that answers the hidden prompt with the password. No crate, no bindgen; linked
+//! The system libpam, by hand: the PAM calls and a conversation that answers with the password.
+//!
+//! The calls are pam_start, pam_authenticate, pam_acct_mgmt and pam_end; the conversation answers
+//! the hidden prompt. No crate, no bindgen; linked
 //! through Nix (`pkgs.pam`). Service `alpheus-lock`, for the current user. Called only in the
 //! authentication child, never in a test (guardrail). Values from Linux-PAM's _pam_types.h.
 //!
