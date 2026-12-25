@@ -1,5 +1,6 @@
-//! Captures: the daemon takes screenshots natively; this file is the pure flow (`plan`, `Flow`,
-//! `Finish`, `notice`) and the files beside it are the pipeline.
+//! The pure flow of a capture (`plan`, `Flow`, `Finish`, `notice`); the files beside it are the pipeline.
+//!
+//! The daemon takes screenshots natively.
 //!
 //! Never: hold anything at rest; read a clock, a file or the environment, start anything or log
 //! here (the glue does); notify a cancel, or a success that did not happen; log a path, a geometry

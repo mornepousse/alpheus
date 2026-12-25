@@ -1,5 +1,6 @@
-//! The frame of a capture and its maths: the pixel formats, the stride and the crop, the output's
-//! scale and rotation. Pure: no protocol, no buffer, no thread.
+//! The frame of a capture and its maths: pixel formats, stride, crop, the output's scale and rotation.
+//!
+//! Pure: no protocol, no buffer, no thread.
 //!
 //! Never: read outside `data` (a short buffer gives opaque black rows, never a panic); name the
 //! protocol (the shm side of a `Format` is in `screencopy`); log.

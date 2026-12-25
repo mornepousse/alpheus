@@ -1,5 +1,6 @@
-//! The colour picker's model: the frozen frame read under the pointer, the lens, the value's text and
-//! what the pointer and the keys make of a pick.
+//! The colour picker's model: the frame read under the pointer, the lens and the value's text.
+//!
+//! It also holds what the pointer and the keys make of a pick.
 //!
 //! Never: read a clock, a file or the Wayland connection, or log; read outside the frame; change its
 //! answer once it has given `Picked` or `Cancelled`.

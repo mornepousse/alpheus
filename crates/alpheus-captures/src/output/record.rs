@@ -1,5 +1,6 @@
-//! The screen recording: the recorder alpheus starts as its own child, stops with SIGINT, and judges
-//! by the file it leaves.
+//! The screen recording: the recorder child, started, stopped with SIGINT, judged by its file.
+//!
+//! The recorder is alpheus's own child; it is judged by the file it leaves.
 //!
 //! Never: signal anything but the recorder it started, nor a process found by name; write over a
 //! file of the user; log or panic (never the file's name or path).

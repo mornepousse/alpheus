@@ -1,5 +1,6 @@
-//! Where a screenshot or a recording is saved and what it is called, and the recorder's geometry:
-//! pure arithmetic on strings and paths.
+//! Where a screenshot or a recording is saved, what it is called, and the recorder's geometry.
+//!
+//! Pure arithmetic on strings and paths.
 //!
 //! Never: read the environment, a file or the clock (the glue does); expand more than `~/` and the
 //! `$HOME` that opens a `user-dirs.dirs` value.

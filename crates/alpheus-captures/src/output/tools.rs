@@ -1,5 +1,6 @@
-//! The external tools of a capture: an annotation editor and a text recognizer, started on a private
-//! copy of the area and judged by what they leave.
+//! The external tools of a capture: an annotation editor and a text recognizer.
+//!
+//! They are started on a private copy of the area and judged by what they leave.
 //!
 //! Never: put a path inside a longer argument or run a shell; read more than `MAX_TEXT` of a
 //! recognition or follow a link; log or panic (the glue logs one fixed word per ending).

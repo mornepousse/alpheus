@@ -1,5 +1,7 @@
-//! What the capture's worker thread does with a frame: cut it to its area, encode it, then copy it
-//! to the clipboard or save it, and say how it ended; or, for the colour picker, copy its value.
+//! What the worker thread does with a frame: cut, encode, copy or save, and say how it ended.
+//!
+//! It cuts the frame to its area, encodes it, then copies it to the clipboard or saves it; for the
+//! colour picker it copies the value.
 //!
 //! Never: copy or save a capture that failed; write over a file of the user; keep a frame, a buffer
 //! or a file once it has ended; panic or log (the glue logs one fixed word per ending).
