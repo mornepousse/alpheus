@@ -1,4 +1,6 @@
-//! The network and disk figures: the default route's counters and rate, a filesystem's fullness, and
+//! The network and disk figures read from /proc and statvfs.
+//!
+//! The default route's counters and rate, a filesystem's fullness, and
 //! the mounts on a network filesystem a disk figure never reads.
 
 use super::*;

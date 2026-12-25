@@ -1,4 +1,6 @@
-//! What a player says about the track it plays, decoded from MPRIS `Metadata`: bounded and cleaned
+//! What a player says about its track, decoded from MPRIS `Metadata`.
+//!
+//! It is bounded and cleaned
 //! at the door (every text through `text::clean`, a blank one absent, at most `MAX_ARTISTS` artists).
 //! Plain wire data: no decision about what the bar shows.
 

@@ -1,4 +1,6 @@
-//! Sound: `pw-dump -m -N -R`, a child process read on this source's thread
+//! Sound: the supervised `pw-dump -m -N -R` child, read on this source's thread.
+//!
+//! It is `pw-dump -m -N -R`, a child process read on this source's thread
 //! (silent at rest: PipeWire only writes on a change). Supervised like the
 //! compositor: "–" then a restart with a growing delay when it exits; killed
 //! with the thread that launched it (PDEATHSIG) and at the end of every

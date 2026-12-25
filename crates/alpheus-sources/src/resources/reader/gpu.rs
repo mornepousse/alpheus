@@ -1,5 +1,7 @@
-//! The GPU's usage from its card's sysfs files: the card picked by its driver, amdgpu's busy share, Intel's
-//! estimate from idle residency, and the pass that keeps a sleeping card asleep.
+//! The GPU's usage from its card's sysfs files, and the pass that keeps a sleeping card asleep.
+//!
+//! The card is picked by its driver: amdgpu's busy share, Intel's
+//! estimate from idle residency.
 
 use super::*;
 use crate::resources::reader::gpu_driver::GpuDriver;

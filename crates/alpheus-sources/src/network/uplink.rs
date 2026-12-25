@@ -1,5 +1,7 @@
-//! What carries the machine, as automatic Shield judges it: the verdict the system bus's reader
-//! hands over, with no network's name in it.
+//! What carries the machine, as automatic Shield judges it, with no network's name in it.
+//!
+//! It is the verdict the system bus's reader
+//! hands over.
 //!
 //! Pure data. `alpheus-sources-dbus` reads it (`dbus/uplink`), the bar's `Msg::Uplink` carries it,
 //! the daemon's automatic Shield judges it; so the bar links no D-Bus.

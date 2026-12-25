@@ -1,4 +1,4 @@
-//! The readers below the buses: resources, backlight, sound and the PipeWire graph, and the supervision of a source thread.
+//! The readers below the buses: resources, backlight, sound and PipeWire, and source supervision.
 //!
 //! What the system sources say, normalised for the bar: the sound, the network, Bluetooth, the
 //! power and the resources.

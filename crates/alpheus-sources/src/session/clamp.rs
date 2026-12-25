@@ -1,4 +1,6 @@
-//! What a notification's text goes through before it is kept: byte caps, control and invisible
+//! What a notification's text goes through before it is kept: the decoder's clamp.
+//!
+//! Byte caps, control and invisible
 //! characters, the markup subset, the per-field cleaners, an action's label and key. It is the
 //! decoder's clamp (what a client sends is cut here, once, at the wire); what the notification
 //! then means is the notify feature's.

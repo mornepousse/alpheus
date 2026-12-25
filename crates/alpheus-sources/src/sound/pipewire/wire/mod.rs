@@ -1,4 +1,6 @@
-//! The shapes `pw-dump -m` prints, as far as alpheus reads them: every field not named here is
+//! The shapes `pw-dump -m` prints, as far as alpheus reads them.
+//!
+//! Every field not named here is
 //! skipped, and a field of an unexpected type is absent, never a failed batch.
 
 pub mod info;

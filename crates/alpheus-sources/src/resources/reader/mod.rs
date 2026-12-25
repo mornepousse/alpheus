@@ -1,5 +1,6 @@
-//! Resources, read from /proc and /sys with no command at all, on the event
-//! loop (a few µs per reading, every `[resources] interval` seconds): CPU use
+//! Resources, read from /proc and /sys with no command, on the event loop.
+//!
+//! A reading takes a few µs, every `[resources] interval` seconds: CPU use
 //! since the previous reading (the aggregate `cpu` line only, so CPU hotplug
 //! never confuses it), memory in use like htop (tenths of GiB, caches left
 //! out, shared memory kept; see `parse_meminfo`), the chosen sensor's

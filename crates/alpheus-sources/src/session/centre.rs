@@ -1,4 +1,6 @@
-//! What the notification server asks of whoever decides about a notification, as plain data and a
+//! What the notification server asks of whoever decides about a notification.
+//!
+//! It is plain data and a
 //! trait: the server on the bus is generic over it, and the centre that implements it links no bus.
 
 use crate::session::wire::Wire;

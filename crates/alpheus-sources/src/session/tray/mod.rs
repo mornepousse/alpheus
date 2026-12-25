@@ -1,4 +1,6 @@
-//! What the tray says, normalised for the bar: an item's key and status, what the pointer did on an
+//! What the tray says, normalised for the bar: an item's key, status, pointer events and glyph.
+//!
+//! It covers an item's key and status, what the pointer did on an
 //! icon, and the glyph or letter the bar draws for it.
 //!
 //! Pure data. The session bus's host fills these (`alpheus-session-bus`), `state::bar::Bar` keeps the

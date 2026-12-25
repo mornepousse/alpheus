@@ -1,4 +1,6 @@
-//! The laptop's backlight, read once per `alpheus-launch --osd brightness`, and when
+//! The laptop's backlight level, read on demand from sysfs, never watched.
+//!
+//! It is read once per `alpheus-launch --osd brightness`, and when
 //! the quick panel opens (or 150 ms after its brightness command):
 //! `<backlight_dir>/<device>/brightness` and `max_brightness`, each a small number. Read only and
 //! capped (`read_capped`); never watched, never written. The brightness keys change it outside

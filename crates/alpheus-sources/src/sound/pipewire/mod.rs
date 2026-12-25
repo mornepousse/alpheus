@@ -1,4 +1,6 @@
-//! PipeWire as `pw-dump -m` describes it: a stream of JSON arrays, the first
+//! PipeWire as `pw-dump -m` describes it, kept as each sink's and source's volume and label.
+//!
+//! It is a stream of JSON arrays, the first
 //! one the whole graph (≈ 600 KB on the workstation), then only the objects
 //! that changed (re-dumped whole) or were removed (`{"id": N, "info":
 //! null}`, with no "type"). Read array by array: nothing is kept but each

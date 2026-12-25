@@ -1,4 +1,6 @@
-//! The MPRIS players the bus follows, as the wire tells them: status, track, capabilities, rate,
+//! The MPRIS players the bus follows, as the wire tells them, bounded and pure.
+//!
+//! Status, track, capabilities, rate,
 //! position, the one the user pinned. Bounded (at most 16 players, strings cleaned and cut), pure
 //! (the caller passes `now`), and free of any view: what the bar and the popup show of it is the
 //! media feature's.
