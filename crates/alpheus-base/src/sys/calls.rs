@@ -1,5 +1,6 @@
-//! The daemon's raw system calls, each wrapped once: `poll(2)`, the non-blocking flag of
-//! `fcntl(2)`, and `statvfs(2)`.
+//! The daemon's raw system calls, each wrapped once.
+//!
+//! They are `poll(2)`, the non-blocking flag of `fcntl(2)`, and `statvfs(2)`.
 //!
 //! The compositor's sockets, the D-Bus thread and the launcher's hang-up check all wait through
 //! `poll`, so the `unsafe` and the retry after a signal live in one place. `set_nonblocking` is

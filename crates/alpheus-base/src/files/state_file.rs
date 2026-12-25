@@ -1,4 +1,6 @@
-//! Small files the daemon keeps: the mode for the TUI (`$XDG_RUNTIME_DIR/alpheus/mode`),
+//! The small files the daemon keeps, and the one hardened writer they share.
+//!
+//! The mode for the TUI (`$XDG_RUNTIME_DIR/alpheus/mode`),
 //! do-not-disturb (`$XDG_STATE_HOME/alpheus/dnd`), the focus timer and the wallpaper's last name
 //! (`$XDG_STATE_HOME/alpheus/wallpaper`), and the notepad's tab files (`rename_private` and
 //! `rename_over_private` move them, the first never replacing). One hardened writer: an owner-only directory
