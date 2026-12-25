@@ -1,4 +1,6 @@
-//! Painting the shapes of a `Boxed` and where its rows start: `row_y`, the one function the
+//! Painting the shapes of a `Boxed` and where its rows start.
+//!
+//! `row_y` is the one function the
 //! painter and the hit test share to place a row, a shape edge or a separator.
 
 use super::boxes::BoxPieces;

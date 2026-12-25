@@ -1,4 +1,6 @@
-//! What a flat grid and a boxed surface add to the cell loops: the flat backgrounds, a shape's
+//! What a flat grid and a boxed surface add to the cell loops.
+//!
+//! The flat backgrounds, a shape's
 //! corners and glyph, and a box's own glyph rows.
 
 use super::color::color;
