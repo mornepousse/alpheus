@@ -1,5 +1,6 @@
-//! Mango (0.18), pure parsing (no I/O here, see sources::mango): the snapshots of the two `watch`
-//! connections, one JSON object per line, each a full state — `{"monitors":[…]}` and
+//! Mango (0.18), pure parsing of the snapshots of its two `watch` connections.
+//!
+//! No I/O here (see sources::mango). One JSON object per line, each a full state — `{"monitors":[…]}` and
 //! `{"clients":[…]}`. Unknown fields are ignored and missing ones take their default (`appid` may
 //! be null); `last_open_surface` (layer surfaces, the bar's own included) is never read. Mango
 //! gives no focus history: the model keeps one (`mru`). The keyboard layout and bind mode

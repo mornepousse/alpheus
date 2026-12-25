@@ -1,4 +1,6 @@
-//! Mango, READ ONLY: two connections to the socket `$MANGO_INSTANCE_SIGNATURE` names, one request
+//! Mango's session, READ ONLY: two connections that only receive its full snapshots.
+//!
+//! The socket is the one `$MANGO_INSTANCE_SIGNATURE` names; one request
 //! line each (`REQUESTS`, checked by tests/guardrails.rs), then the full snapshots Mango writes
 //! on every change, one JSON line each. Nothing else is ever written. The thread blocks in one
 //! `poll` on both connections, never with a timeout: no wake-up at rest. Mango's command-line

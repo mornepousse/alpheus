@@ -1,5 +1,6 @@
-//! What the bar knows about the compositor, whichever it is: workspaces,
-//! windows per workspace, urgency, active window, keyboard layout and mode. `hypr`, `niri`, `mango` and `sway`
+//! What the bar knows about the compositor, whichever it is, as one normalized state.
+//!
+//! Workspaces, windows per workspace, urgency, active window, keyboard layout and mode. `hypr`, `niri`, `mango` and `sway`
 //! translate their compositor into this normalized state; the rest of the
 //! daemon only ever sees this one.
 

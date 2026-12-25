@@ -1,6 +1,6 @@
-//! Hyprland, pure parsing (no I/O here, see sources::hypr, which names the
-//! two sockets): lines from the event stream ("name>>data") and JSON
-//! responses of the four read requests. The stream never gives back the
+//! Hyprland, pure parsing: the event stream's lines and the JSON replies of the four read requests.
+//!
+//! No I/O here (see sources::hypr, which names the two sockets). The lines are "name>>data". The stream never gives back the
 //! initial state nor past urgency: state comes from the JSON responses,
 //! urgency from `urgent>>` events alone.
 

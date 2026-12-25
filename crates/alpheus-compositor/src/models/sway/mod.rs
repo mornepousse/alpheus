@@ -1,5 +1,6 @@
-//! Sway (1.12), pure parsing (no I/O here, see sources::sway): the replies to GET_WORKSPACES and
-//! GET_TREE, both read again after each burst of events. Workspaces in GET_WORKSPACES' order; the
+//! Sway (1.12), pure parsing of the replies to GET_WORKSPACES and GET_TREE.
+//!
+//! No I/O here (see sources::sway). Both are read again after each burst of events. Workspaces in GET_WORKSPACES' order; the
 //! window counts, the focused window and the launcher's list from the tree, walked without
 //! recursion (bounded depth) along each container's `focus` array, most recent first. The
 //! scratchpad (`__i3` output, `__i3_scratch` workspace) is skipped. `Model` keeps one focus

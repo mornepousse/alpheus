@@ -1,5 +1,6 @@
-//! niri, READ ONLY: a connection to `$NIRI_SOCKET`, the `"EventStream"`
-//! request, then the event stream until it closes. No other request.
+//! niri's session, READ ONLY: one connection to `$NIRI_SOCKET` and its event stream.
+//!
+//! The `"EventStream"` request, then the event stream until it closes. No other request.
 //! Blocking read with no delay: no wakeup for nothing.
 //!
 //! Never:

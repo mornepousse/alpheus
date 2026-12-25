@@ -1,5 +1,7 @@
-//! Sway, READ ONLY, over the i3 IPC on `$SWAYSOCK`: one connection SUBSCRIBEd to the workspace and
-//! window events, one for GET_WORKSPACES and GET_TREE, read at session start and once after each
+//! Sway's session, READ ONLY, over the i3 IPC on `$SWAYSOCK`: one connection subscribed, one asking.
+//!
+//! One connection is SUBSCRIBEd to the workspace and
+//! window events, one is for GET_WORKSPACES and GET_TREE, read at session start and once after each
 //! burst of workspace or window events. With the keyboard wanted, the subscription adds the
 //! `input` and `mode` events and GET_INPUTS is read once per session; those events carry what
 //! they change, so they never cost a read. `Message` is the whole list of what is ever sent

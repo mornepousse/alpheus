@@ -1,5 +1,6 @@
-//! niri, pure parsing (no I/O here, see sources::niri): the event stream
-//! from `$NIRI_SOCKET` after the `"EventStream"` request, one JSON line per
+//! niri, pure parsing of its event stream, one JSON line per event.
+//!
+//! No I/O here (see sources::niri). The stream is `$NIRI_SOCKET` after the `"EventStream"` request, one JSON line per
 //! event, in the niri-ipc 26.04 format. The stream starts with the full
 //! state (WorkspacesChanged, WindowsChanged): nothing else to read.
 //! Unknown variants are ignored: niri adds more over its versions, and its

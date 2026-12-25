@@ -1,5 +1,6 @@
-//! Whose program listens on the compositor's socket: the pid the kernel reports for the peer of a
-//! connection made and dropped at once.
+//! Whose program listens on the compositor's socket, as the kernel reports it.
+//!
+//! It is the pid of the peer of a connection made and dropped at once.
 //!
 //! The kill list uses it to know the compositor's pid (a name is not enough: a Nix-wrapped
 //! compositor runs under another name). It lives here, with the compositor's other sockets, because
