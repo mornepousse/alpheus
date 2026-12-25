@@ -1,5 +1,6 @@
-//! The `alpheus` program: reads the command line (`alpheus [--terminal] [--tab <name>] [--preset
-//! <slug> | --tool <name>]`) and runs the terminal control center, or, without a TTY, asks the
+//! The `alpheus` program: reads the command line and starts the control center.
+//! The line is `alpheus [--terminal] [--tab <name>] [--preset
+//! <slug> | --tool <name>]`; it runs the terminal control center, or, without a TTY, asks the
 //! daemon for its managed window (`center`). A bad option prints a message and exits with code 2;
 //! everything else is in the library (`app::run`, `start`).
 //!

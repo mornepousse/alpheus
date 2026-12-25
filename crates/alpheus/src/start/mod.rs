@@ -1,5 +1,5 @@
-//! What the `alpheus` program does: run the control center here (a terminal, or `--terminal`), or
-//! ask the daemon for the window it manages (no terminal).
+//! What the `alpheus` program does: run the control center here, or ask the daemon for its window.
+//! Here is a terminal, or `--terminal`; the daemon's window is for when there is no terminal.
 //!
 //! Never:
 //! - read the environment: a `WAYLAND_DISPLAY` inherited over SSH must not turn a terminal into a
