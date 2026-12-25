@@ -1,5 +1,5 @@
-//! The launcher keys of the settings: checked by the launcher's own checks against launcher.toml,
-//! and listed with the value an open would read. launcher.toml is read when a launcher key is
+//! The launcher keys of the settings, checked and listed with the value an open would read.
+//! They are checked by the launcher's own checks against launcher.toml. launcher.toml is read when a launcher key is
 //! checked or the listing is asked for, as an open reads it, never on a period.
 
 use super::{file::inline, saved::Saved};

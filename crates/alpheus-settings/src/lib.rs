@@ -1,3 +1,4 @@
-//! The settings family's pure halves, one module per leaf: the saved settings (the file, its laying over bar.toml, what a change restarts, the launcher's and the theme's keys) and the managed control-center window's press.
+//! The settings family's pure halves, one module per leaf: the saved settings and the managed window.
+//! The saved settings are the file, its laying over bar.toml, what a change restarts, the launcher's and the theme's keys; the window's part is its press.
 pub mod center;
 pub mod settings;

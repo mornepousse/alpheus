@@ -1,5 +1,5 @@
-//! The saved values laid over `bar.toml`'s configuration at start, one key at a time in the table's
-//! order, each through the very checks of the file (`config::assemble`): a value that no longer
+//! The saved values laid over `bar.toml`'s configuration at start, one key at a time.
+//! The order is the table's, each key goes through the very checks of the file (`config::assemble`): a value that no longer
 //! passes (a bound moved, a module gone) is dropped alone and reported by key.
 
 use super::saved::Saved;

@@ -1,5 +1,5 @@
-//! The theme keys of the settings: checked by theme.toml's own checks (`apply_key`, the same words)
-//! and listed with the value the theme in effect holds. theme.toml is read when the listing is
+//! The theme keys of the settings, checked and listed with the value the theme in effect holds.
+//! They are checked by theme.toml's own checks (`apply_key`, the same words). theme.toml is read when the listing is
 //! asked for, as the launcher's file is, never on a period; the saved values lie over it as the
 //! resolver lays them (`ThemeSaved::lay_over`).
 
