@@ -1,4 +1,6 @@
-//! The `org.kde.StatusNotifierWatcher` object, dispatched by hand on the incoming `dbus::Message`
+//! The `org.kde.StatusNotifierWatcher` object, dispatched by hand on the incoming message.
+//!
+//! It is dispatched on the incoming `dbus::Message`
 //! (as `router.rs` does for the other objects): what real clients check
 //! before registering — Chromium reads
 //! `IsStatusNotifierHostRegistered`, KDE reads `ProtocolVersion`,

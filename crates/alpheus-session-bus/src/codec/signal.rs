@@ -1,5 +1,7 @@
-//! Signals the tray reads, reduced to `Signal`: what the watcher, the item, the menu, the bus
-//! driver and the settings portal send, each checked for its sender and its shape.
+//! Signals the tray reads, reduced to `Signal`, each checked for its sender and its shape.
+//!
+//! They come from the watcher, the item, the menu, the bus
+//! driver and the settings portal.
 
 use crate::codec::menu::menu_props::{MENU_PROPERTY_NAMES, MenuProps, menu_props};
 use crate::codec::reply::MAX_SERVICE;

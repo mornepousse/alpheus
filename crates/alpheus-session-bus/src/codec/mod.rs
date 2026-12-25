@@ -1,4 +1,6 @@
-//! What the tray reads from the session bus, decoded in place with libdbus's
+//! What the tray reads from the session bus, decoded in place and bounded.
+//!
+//! It is decoded with libdbus's
 //! iterators (`dbus::arg::Iter`), bounded while decoding: applications are
 //! untrusted peers. Replies are read by the call they answer (its kind
 //! decides the expected body); a body of the wrong type is `BadReply`, never

@@ -1,4 +1,6 @@
-//! The user manager's count of failed units: the session bus's half of the failed module, and its
+//! The user manager's count of failed units, read on the session bus.
+//!
+//! It is the session bus's half of the failed module, and its
 //! wiring on the daemon.
 //!
 //! Never: name the dbus crate or build a call by hand (the tray's typed calls do), read more than the

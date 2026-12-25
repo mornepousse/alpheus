@@ -1,5 +1,7 @@
-//! The tray's connection to the session bus (dbus-rs, libdbus's low-level
-//! `Channel`), never blocking after the connect: calls are sent and
+//! The tray's connection to the session bus, never blocking after the connect.
+//!
+//! It is dbus-rs, libdbus's low-level
+//! `Channel`: calls are sent and
 //! remembered by serial, answers matched when they arrive, each call gives
 //! up after `TIMEOUT` (`expire`, driven by a `DeadlineTimer` armed only
 //! while something is pending). Every call is a typed `Call` from the

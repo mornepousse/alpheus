@@ -1,5 +1,7 @@
-//! One open `com.canonical.dbusmenu` menu, the D-Bus side only, pure over
-//! `Outbox`: `AboutToShow(0)` first (Electron builds its menu then), then
+//! One open `com.canonical.dbusmenu` menu, the D-Bus side only, pure over `Outbox`.
+//!
+//! It asks
+//! `AboutToShow(0)` first (Electron builds its menu then), then
 //! `GetLayout(0)` one level deep; a submenu is fetched when it opens; the
 //! menu's signals (`LayoutUpdated`, `ItemsPropertiesUpdated`) patch it in
 //! place while it is open — their match rule exists only that long; a

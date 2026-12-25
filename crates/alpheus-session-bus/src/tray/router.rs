@@ -1,5 +1,6 @@
-//! The tray as a client of the session connection (`Tray`): the watcher, the host and the menu,
-//! and the protocol around the name: try to own `org.kde.StatusNotifierWatcher` without replacing
+//! `Tray`, the tray as a client of the session connection: the watcher, the host and the menu.
+//!
+//! It also runs the protocol around the name: try to own `org.kde.StatusNotifierWatcher` without replacing
 //! anyone; if another watcher has it, be a host only and follow its list; when it leaves, take
 //! the name. It owns no connection: `SessionConn` (conn.rs) owns it and hands the tray its
 //! answers, signals and incoming calls, with `&mut SessionBus` for what the tray sends.

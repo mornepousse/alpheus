@@ -1,5 +1,7 @@
-//! The tray menu's wire shapes: a node's properties (`MenuProps`), the tree (`MenuNode`,
-//! `Layout`) and their bounded decoding.
+//! The tray menu's wire shapes and their bounded decoding.
+//!
+//! A node's properties (`MenuProps`), the tree (`MenuNode`,
+//! `Layout`).
 
 pub mod layout;
 pub mod menu_node;

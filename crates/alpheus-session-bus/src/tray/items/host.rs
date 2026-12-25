@@ -1,5 +1,7 @@
-//! The StatusNotifierItem host, a pure state machine over `Outbox` (no
-//! socket, no D-Bus library): which items exist, what the bar knows of each,
+//! The StatusNotifierItem host, a pure state machine over `Outbox`.
+//!
+//! It has no
+//! socket, no D-Bus library: which items exist, what the bar knows of each,
 //! and the calls that keep it current — one `Get` per property (never
 //! `GetAll`, never a pixmap), well-known names resolved once, items keyed by
 //! (unique name, path), departures by `NameOwnerChanged` only, signals

@@ -1,5 +1,6 @@
-//! The session bus: the one connection, its codec, the tray's watcher and host, MPRIS, the notification
-//! server's wire, the user's units and the appearance setting.
+//! The session bus: the one connection, its codec, the tray, MPRIS, notifications and followed services.
+//!
+//! The tray is the watcher and the host; the followed services are the user's units and the appearance setting.
 
 pub mod codec;
 pub mod conn;

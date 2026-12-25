@@ -1,5 +1,6 @@
-//! The names the session bus is spoken with: services, objects, interfaces, match rules, and the
-//! bounds held against a misbehaving application.
+//! The names the session bus is spoken with, and the bounds held against a misbehaving application.
+//!
+//! The names are services, objects, interfaces and match rules.
 
 pub const ITEM_INTERFACE: &str = "org.kde.StatusNotifierItem";
 pub const WATCHER_NAME: &str = "org.kde.StatusNotifierWatcher";

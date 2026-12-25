@@ -1,4 +1,6 @@
-//! The system tray: StatusNotifierItem watcher and host, dbusmenu menus, on a second
+//! The system tray: StatusNotifierItem watcher and host, and dbusmenu menus.
+//!
+//! It runs on a second
 //! dbus-rs connection, to the session bus, driven by the bar's own calloop
 //! loop (no thread). This file is the tray's vocabulary; it knows no D-Bus
 //! library.

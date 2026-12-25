@@ -1,4 +1,4 @@
-//! The services the bar follows as a client of the session bus: the players, the user's units, the appearance setting.
+//! The services the bar follows on the session bus: players, the user's units, the appearance.
 
 pub mod appearance;
 pub mod mpris;

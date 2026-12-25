@@ -1,4 +1,6 @@
-//! What the wiring must do after a callback of the session connection (`BusOutput`): the tray's
+//! `BusOutput`, what the wiring must do after a callback of the session connection.
+//!
+//! It holds the tray's
 //! changes and what each client reported, merged in the order the callbacks come.
 //!
 //! Never: carry a payload that is not already on the bar's side (a view, a count, a key): the
