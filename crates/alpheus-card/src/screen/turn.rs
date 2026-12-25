@@ -1,4 +1,6 @@
-//! One card on screen across alpheus: the polkit prompt, the keyring prompt and the pinentry are
+//! The turn of a card: one card on screen across alpheus, taken with an exclusive `flock`.
+//!
+//! The polkit prompt, the keyring prompt and the pinentry are
 //! separate programs, and two cards with the keyboard to themselves would fight for the keys. Each
 //! takes its turn, an exclusive `flock` on one file under `$XDG_RUNTIME_DIR`, before it shows its
 //! card, and lets go when it ends.

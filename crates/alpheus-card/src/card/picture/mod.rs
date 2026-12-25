@@ -1,5 +1,6 @@
-//! A square grid of dark and light modules the card can draw: a QR code, which is a secret (it
-//! carries a Wi-Fi password).
+//! `Picture`, a square grid of dark and light modules the card draws: a QR code, which is a secret.
+//!
+//! It carries a Wi-Fi password.
 //!
 //! Never:
 //! - derive `Debug` or `Clone` on `Picture`: its modules are the payload;
