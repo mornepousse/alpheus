@@ -1,5 +1,6 @@
-//! The captive portal (`docs/features/bar.md`, the network module): one `Wi-Fi login needed` bubble per portal
-//! episode, whose click opens the login page. A pure machine fed by the `NetState` the network
+//! The captive portal (`docs/features/bar.md`, the network module), as a pure machine.
+//! It gives one `Wi-Fi login needed` bubble per portal
+//! episode, whose click opens the login page. It is fed by the `NetState` the network
 //! reader already produces; the wiring that carries out its orders is in `app.rs`.
 //!
 //! Never: open anything without the click, read or keep an SSID, a password or a link's name (the

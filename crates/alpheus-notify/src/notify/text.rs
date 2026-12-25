@@ -1,5 +1,5 @@
-//! What the notify feature does with a notification's text beyond the decoder's clamp
-//! (`alpheus-sources`, `clamp.rs`): the glyph of a category and the name of an app.
+//! A notification's text beyond the decoder's clamp: the glyph of a category and the name of an app.
+//! The clamp is in `alpheus-sources`, `clamp.rs`.
 
 use alpheus_bar::layout::{grid::text_width, icons};
 

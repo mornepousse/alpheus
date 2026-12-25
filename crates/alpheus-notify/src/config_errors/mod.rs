@@ -1,5 +1,5 @@
-//! Configuration errors said on screen, once (docs/features/bar.md, "When a file is wrong"):
-//! an invalid `bar.toml` (or its `[voice]` section left from a removed feature, the file kept) in
+//! Configuration errors said on screen, once (docs/features/bar.md, "When a file is wrong").
+//! An invalid `bar.toml` (or its `[voice]` section left from a removed feature, the file kept) is said in
 //! one bubble when the daemon's own server first holds the name, and a bar
 //! click whose command could not start in one bubble per module and button.
 //!

@@ -1,5 +1,5 @@
-//! The notification bubbles' layout: each shown notification as a boxed set of rows, where it sits in
-//! the stack, and what a click on it does; and how the settings of the control center reach the center
+//! The notification bubbles' layout: each shown notification as a boxed set of rows.
+//! It also says where a bubble sits in the stack, what a click on it does, and how the settings of the control center reach the center
 //! (`reconfigure`, `apps`).
 //!
 //! Never:
