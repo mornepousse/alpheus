@@ -14,8 +14,9 @@ use alpheus_bar::paint::bar_geometry::BarGeometry;
 use alpheus_bar::paint::painter::BarPaint;
 use alpheus_bar::paint::rect::Rect;
 use alpheus_bar::state::bar::Bar;
+use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
-use smithay_client_toolkit::compositor::Region;
+use smithay_client_toolkit::compositor::{CompositorState, Region};
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use smithay_client_toolkit::reexports::client::{Proxy, QueueHandle};
@@ -151,9 +152,6 @@ impl App {
             return;
         };
         fonts.paint_bar(&grid, roles, &bar_background(bar, &s.name, &theme.settings, &grid), pixels, w, h, e);
-        let surface = s.layer.wl_surface();
-        // The compositor skips blending what the style paints opaque: told again only
-        // when it changes (a new width, style or block layout).
         let geometry = BarGeometry {
             width: s.width,
             height: bar.config.height,
@@ -162,25 +160,8 @@ impl App {
             split: grid.split(),
             centred: grid.centred(),
         };
-        paint::bar_geometry::opaque_rects(bar.style, grid.groups(), &geometry, opaque_scratch);
-        let sent = send_opaque(
-            &mut s.opaque,
-            opaque_scratch,
-            |rects| {
-                let region = Region::new(&*compositor)?;
-                for r in rects {
-                    region.add(r.x, r.y, r.width, r.height);
-                }
-                surface.set_opaque_region(Some(region.wl_region()));
-                Ok::<(), smithay_client_toolkit::error::GlobalError>(())
-            },
-            || surface.set_opaque_region(None),
-        );
-        if first_failure(&mut s.opaque_failing, sent.is_err())
-            && let Err(e) = sent
-        {
-            log(&format!("opaque region: {word}", word = alpheus_base::log::error_word(&e)));
-        }
+        tell_opaque(s, compositor, opaque_scratch, (bar.style, &grid, &geometry));
+        let surface = s.layer.wl_surface();
         surface.set_buffer_scale(e);
         send_damage(surface, damage(bar.style, s.last.as_ref(), &grid, fonts.advance(e), (w, h), same_size), (w, h));
         if s.buffers[used].0.attach_to(surface).is_err() {
@@ -188,6 +169,36 @@ impl App {
         }
         s.layer.commit();
         s.last = Some(grid);
+    }
+}
+
+/// The compositor skips blending what the style paints opaque: told again only when it changes
+/// (a new width, style or block layout).
+fn tell_opaque(
+    s: &mut Surface,
+    compositor: &CompositorState,
+    scratch: &mut Vec<Rect>,
+    (style, grid, geometry): (BarStyle, &Grid, &BarGeometry),
+) {
+    paint::bar_geometry::opaque_rects(style, grid.groups(), geometry, scratch);
+    let surface = s.layer.wl_surface();
+    let sent = send_opaque(
+        &mut s.opaque,
+        scratch,
+        |rects| {
+            let region = Region::new(compositor)?;
+            for r in rects {
+                region.add(r.x, r.y, r.width, r.height);
+            }
+            surface.set_opaque_region(Some(region.wl_region()));
+            Ok::<(), smithay_client_toolkit::error::GlobalError>(())
+        },
+        || surface.set_opaque_region(None),
+    );
+    if first_failure(&mut s.opaque_failing, sent.is_err())
+        && let Err(e) = sent
+    {
+        log(&format!("opaque region: {word}", word = alpheus_base::log::error_word(&e)));
     }
 }
 
