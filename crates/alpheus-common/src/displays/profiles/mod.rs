@@ -62,7 +62,7 @@ pub fn parse(text: &str) -> Result<Vec<Profile>, String> {
 /// Absent → no profile, no message; unreadable or invalid → no profile +
 /// a message for the status line.
 pub fn load(path: &Path) -> (Vec<Profile>, Option<String>) {
-    match std::fs::read_to_string(path) {
+    match crate::files::read::read_config(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Vec::new(), None),
         Err(e) => (Vec::new(), Some(format!("displays.toml unreadable: {e}"))),
         Ok(s) => match parse(&s) {

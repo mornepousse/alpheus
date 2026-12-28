@@ -30,7 +30,7 @@ pub struct Config {
 impl Config {
     /// Absent → defaults with no message; unreadable or invalid → defaults + a message.
     pub fn load(path: &Path) -> (Config, Option<String>) {
-        match std::fs::read_to_string(path) {
+        match crate::files::read::read_config(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Config::default(), None),
             Err(e) => (Config::default(), Some(format!("config.toml unreadable: {e}"))),
             Ok(s) => match toml::from_str::<Config>(&s) {

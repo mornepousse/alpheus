@@ -106,7 +106,7 @@ impl BarConfig {
     /// Absent → defaults with no message; unreadable or invalid → defaults + message; a `[voice]`
     /// section left in a valid file → the file without it + a message that starts with `KEPT`.
     pub fn load(path: &Path) -> (BarConfig, Option<String>) {
-        match std::fs::read_to_string(path) {
+        match alpheus_common::files::read::read_config(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (BarConfig::default(), None),
             Err(e) => (BarConfig::default(), Some(format!("bar.toml unreadable: {}", alpheus_base::log::kind_word(e.kind())))),
             Ok(s) => match Self::read(&s) {
@@ -127,5 +127,29 @@ impl BarConfig {
     pub fn read(s: &str) -> Result<(BarConfig, Option<String>), String> {
         let (raw, removed) = Raw::from_table(s)?;
         Ok((finish(raw)?, removed))
+    }
+}
+
+#[cfg(test)]
+mod refused_file_tests {
+    use super::*;
+    use alpheus_common::temp_path::{TempPath, mkfifo, promptly};
+
+    #[test]
+    fn a_fifo_named_bar_toml_is_unreadable_and_does_not_block() {
+        let dir = TempPath::dir("bar-toml-fifo");
+        let path = dir.join("bar.toml");
+        mkfifo(&path);
+        let (config, message) = promptly(move || BarConfig::load(&path));
+        assert_eq!(config, BarConfig::default());
+        assert_eq!(message.as_deref(), Some("bar.toml unreadable: invalid"));
+    }
+
+    #[test]
+    fn a_bar_toml_over_the_cap_is_unreadable() {
+        let dir = TempPath::dir("bar-toml-big");
+        let path = dir.join("bar.toml");
+        std::fs::write(&path, format!("#{}\n", "x".repeat(2 << 20))).unwrap();
+        assert_eq!(BarConfig::load(&path).1.as_deref(), Some("bar.toml unreadable: io"));
     }
 }

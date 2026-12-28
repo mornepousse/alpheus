@@ -66,6 +66,21 @@ impl Drop for TempPath {
     }
 }
 
+/// A FIFO at `path`, with no writer: a reader that opens it blocking hangs for ever.
+pub fn mkfifo(path: &Path) {
+    let c = std::ffi::CString::new(std::os::unix::ffi::OsStrExt::as_bytes(path.as_os_str())).unwrap();
+    // SAFETY: `c` is a NUL-terminated string that outlives the call.
+    assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0, "mkfifo {}", path.display());
+}
+
+/// `f`'s result, or a failure after five seconds: a read that blocks fails its test instead of
+/// hanging the run. The blocked thread is left to die with the test process.
+pub fn promptly<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(f()));
+    rx.recv_timeout(std::time::Duration::from_secs(5)).expect("the read blocked")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

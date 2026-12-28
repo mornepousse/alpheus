@@ -21,6 +21,7 @@ pub mod diagnostics;
 pub mod displays;
 pub mod dnd;
 pub mod exec;
+pub mod files;
 pub mod launcher_ipc;
 pub mod local_time;
 pub mod paths;

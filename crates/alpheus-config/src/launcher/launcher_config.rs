@@ -147,7 +147,7 @@ impl LauncherConfig {
 
     /// Absent → (defaults, None); unreadable/invalid → (defaults, Some("launcher.toml …")).
     pub fn load(path: &Path) -> (LauncherConfig, Option<String>) {
-        match std::fs::read_to_string(path) {
+        match alpheus_common::files::read::read_config(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (LauncherConfig::default(), None),
             Err(e) => (LauncherConfig::default(), Some(format!("launcher.toml unreadable: {}", alpheus_base::log::kind_word(e.kind())))),
             Ok(s) => match Self::from_text(&s) {
@@ -278,4 +278,20 @@ pub fn read_config(config_dir: &Path, saved: &toml::Table, log: &mut dyn FnMut(&
         log(note);
     }
     config
+}
+
+#[cfg(test)]
+mod refused_file_tests {
+    use super::*;
+    use alpheus_common::temp_path::{TempPath, mkfifo, promptly};
+
+    #[test]
+    fn a_fifo_named_launcher_toml_is_unreadable_and_does_not_block() {
+        let dir = TempPath::dir("launcher-toml-fifo");
+        let path = dir.join("launcher.toml");
+        mkfifo(&path);
+        let (config, message) = promptly(move || LauncherConfig::load(&path));
+        assert_eq!(config, LauncherConfig::default());
+        assert_eq!(message.as_deref(), Some("launcher.toml unreadable: invalid"));
+    }
 }

@@ -199,11 +199,8 @@ fn default_source(dir: &Path) -> ThemeSource {
 /// directory is an error (`InvalidInput`) without being opened, so nothing blocks.
 pub fn read_capped(path: &Path) -> std::io::Result<String> {
     use std::io::Read;
-    if !std::fs::metadata(path)?.is_file() {
-        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a regular file"));
-    }
     let mut text = String::new();
-    std::fs::File::open(path)?.take(MAX_FILE).read_to_string(&mut text)?;
+    crate::files::read::open_regular(path)?.take(MAX_FILE).read_to_string(&mut text)?;
     Ok(text)
 }
 

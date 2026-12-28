@@ -78,12 +78,27 @@ impl LauncherConfig {
 /// launcher.toml as a table, and the warning `load` would give; an absent, unreadable or invalid file
 /// is an empty table (the defaults).
 fn file_table(path: &Path) -> (Table, Option<String>) {
-    match std::fs::read_to_string(path) {
+    match alpheus_common::files::read::read_config(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Table::new(), None),
         Err(e) => (Table::new(), Some(format!("launcher.toml unreadable: {}", alpheus_base::log::kind_word(e.kind())))),
         Ok(text) => match LauncherConfig::from_text(&text) {
             Ok(_) => (toml::from_str(&text).unwrap_or_default(), None),
             Err(m) => (Table::new(), Some(format!("launcher.toml invalid: {m}"))),
         },
+    }
+}
+
+#[cfg(test)]
+mod refused_file_tests {
+    use super::*;
+    use alpheus_common::temp_path::{TempPath, mkfifo, promptly};
+
+    #[test]
+    fn a_fifo_under_the_saved_settings_is_unreadable_and_does_not_block() {
+        let dir = TempPath::dir("launcher-saved-fifo");
+        let path = dir.join("launcher.toml");
+        mkfifo(&path);
+        let (_, message) = promptly(move || file_table(&path));
+        assert_eq!(message.as_deref(), Some("launcher.toml unreadable: invalid"));
     }
 }

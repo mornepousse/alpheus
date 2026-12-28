@@ -52,6 +52,6 @@ pub fn font_config(dir: &Path) -> FontConfig {
         #[serde(default)]
         font: FontConfig,
     }
-    let Ok(text) = std::fs::read_to_string(dir.join("bar.toml")) else { return FontConfig::default() };
+    let Ok(text) = crate::files::read::read_config(&dir.join("bar.toml")) else { return FontConfig::default() };
     toml::from_str::<Bar>(&text).map(|b| b.font).ok().filter(|f| f.check().is_ok()).unwrap_or_default()
 }
