@@ -26,8 +26,10 @@ const PHRASES: [&str; 13] = [
 /// What a comment text cites or narrates, if anything: the matched phrase.
 pub fn finding(text: &str) -> Option<String> {
     let t = text.to_lowercase();
-    if t.contains("docs/superpowers/") {
-        return Some("docs/superpowers/".to_string());
+    for archive in ["docs/history/superpowers/", "docs/superpowers/"] {
+        if t.contains(archive) {
+            return Some(archive.to_string());
+        }
     }
     for phrase in PHRASES {
         if has_word(&t, phrase, |_| true) {
@@ -117,6 +119,7 @@ mod tests {
             ("// Renamed from `old`\n", "renamed from"),
             ("// now removed\n", "now removed"),
             ("// See docs/superpowers/specs/x.md\n", "docs/superpowers/"),
+            ("// See docs/history/superpowers/specs/x.md\n", "docs/history/superpowers/"),
             ("// it used to send two\n", "it used to"),
             ("// as before, but wider\n", "as before"),
         ] {
