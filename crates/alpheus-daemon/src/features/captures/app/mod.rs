@@ -29,13 +29,13 @@ use alpheus_captures::request::job::Job;
 use alpheus_captures::request::scope::Scope;
 use alpheus_captures::steps::flow::Flow;
 use alpheus_common::exec::watched::Watched;
+use alpheus_common::theme::settings::read_capped;
 use alpheus_surface::deadline::DeadlineTimer;
 use smithay_client_toolkit::dispatch2::Dispatch2;
 use smithay_client_toolkit::reexports::calloop::RegistrationToken;
 use smithay_client_toolkit::reexports::client::protocol::wl_callback::{self, WlCallback};
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
-use std::io::Read;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -156,7 +156,5 @@ fn user_folder(key: &str) -> Option<PathBuf> {
     }
     let home = absolute("HOME")?;
     let config = absolute("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"));
-    let mut text = String::new();
-    std::fs::File::open(config.join("user-dirs.dirs")).ok()?.take(64 * 1024).read_to_string(&mut text).ok()?;
-    user_dir(&text, key, &home)
+    user_dir(&read_capped(&config.join("user-dirs.dirs")).ok()?, key, &home)
 }

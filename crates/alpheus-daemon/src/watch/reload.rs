@@ -9,7 +9,7 @@ use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_common::theme::settings::resolved::{Resolved, resolve_detailed, resolve_dir};
 use alpheus_common::theme::settings::style::surface::Surface;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
-use alpheus_common::theme::settings::{THEME_FILE, load_settings_over};
+use alpheus_common::theme::settings::{THEME_FILE, load_settings_over, read_capped};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -78,7 +78,7 @@ pub(crate) fn shape_change(old: &ThemeSettings, new: &ThemeSettings) -> ShapeCha
 /// still apply (a new wallpaper, a dark/light switch). Startup does not go through here: an empty
 /// file there is the defaults.
 pub(crate) fn reload_settings(dir: &Path, saved: &ThemeSaved, previous: &ThemeSettings, portal: impl FnOnce() -> Option<Mode>) -> Reload {
-    let blank = matches!(std::fs::read(dir.join(THEME_FILE)), Ok(text) if text.iter().all(u8::is_ascii_whitespace));
+    let blank = matches!(read_capped(&dir.join(THEME_FILE)), Ok(text) if text.bytes().all(|b| b.is_ascii_whitespace()));
     if !blank {
         let (settings, resolved) = resolve_dir(dir, saved, portal);
         return Reload { settings, resolved, kept: false };
@@ -91,4 +91,19 @@ pub(crate) fn reload_settings(dir: &Path, saved: &ThemeSaved, previous: &ThemeSe
     let resolved = resolve_detailed(&settings, effective_mode(settings.mode, portal), dir);
     let kept = load_settings_over(dir, saved).0 != settings;
     Reload { settings, resolved, kept }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alpheus_common::temp_path::{TempPath, mkfifo, promptly};
+
+    #[test]
+    fn a_reload_over_a_fifo_theme_toml_does_not_block() {
+        let dir = TempPath::dir("reload-fifo");
+        mkfifo(&dir.join(THEME_FILE));
+        let path = dir.to_path_buf();
+        let kept = promptly(move || reload_settings(&path, &ThemeSaved::default(), &ThemeSettings::default(), || None).kept);
+        assert!(!kept);
+    }
 }
