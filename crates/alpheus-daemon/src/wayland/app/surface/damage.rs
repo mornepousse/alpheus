@@ -99,7 +99,7 @@ impl Damage {
 }
 
 #[cfg(test)]
-mod covering_tests {
+mod tests {
     use super::*;
     use alpheus_bar::paint::background::Background;
     use alpheus_bar::paint::bar_frame::BarFrame;
