@@ -23,6 +23,7 @@ use super::geometry::placed::{Placed, deduce};
 use super::geometry::placement::Placement;
 use super::output::Output;
 use super::scale::Scale;
+use crate::files::replace::replace_file;
 use file::{FileToml, from_toml, to_toml};
 use screen::ProfileScreen;
 use std::path::Path;
@@ -77,12 +78,7 @@ pub fn load(path: &Path) -> (Vec<Profile>, Option<String>) {
 pub fn save(path: &Path, profiles: &[Profile]) -> Result<(), String> {
     let body = toml::to_string(&to_toml(profiles)).map_err(|e| e.to_string())?;
     let text = format!("# alpheus's display profiles (Displays tab), editable by hand.\n\n{body}");
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    }
-    let tmp = path.with_extension("toml.tmp");
-    std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, path).map_err(|e| e.to_string())
+    replace_file(path, text.as_bytes()).map_err(|e| e.to_string())
 }
 
 /// Screens as laid out by Hyprland's report (logical size), for inference.

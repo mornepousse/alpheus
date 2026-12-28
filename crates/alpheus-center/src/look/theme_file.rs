@@ -19,6 +19,7 @@
 //!
 //! See: docs/features/themes.md, docs/features/control-center.md (Theme).
 
+use alpheus_common::files::replace::replace_file;
 use alpheus_common::theme::settings::THEME_FILE;
 use std::fmt::Write as _;
 use std::io;
@@ -112,21 +113,12 @@ pub(crate) fn falls_back(e: &io::Error) -> bool {
 /// `set_keys`, creates `dir` if needed, then writes a temporary file beside it and renames it.
 /// An unreadable existing file is an error, never overwritten.
 pub fn write_settings(dir: &Path, keys: &[(&str, &str)]) -> io::Result<()> {
-    // A symlinked theme.toml (dotfiles managers) keeps its link: the target is what gets replaced,
-    // so a read-only target (a store path) is an error, not a silent swap for a regular file.
-    let link = dir.join(THEME_FILE);
-    let path = std::fs::canonicalize(&link).unwrap_or(link);
+    let path = dir.join(THEME_FILE);
     let old = match std::fs::read_to_string(&path) {
         Ok(t) => t,
         Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e),
     };
-    let parent = path.parent().unwrap_or(dir);
-    std::fs::create_dir_all(parent)?;
-    let tmp = parent.join(format!(".{THEME_FILE}.{}.tmp", std::process::id()));
-    let result = std::fs::write(&tmp, set_keys(&old, keys)).and_then(|()| std::fs::rename(&tmp, &path));
-    if result.is_err() {
-        let _ = std::fs::remove_file(&tmp);
-    }
-    result
+    // Keeps a symlinked theme.toml a link: a read-only target is an error `falls_back` knows.
+    replace_file(&path, set_keys(&old, keys).as_bytes())
 }

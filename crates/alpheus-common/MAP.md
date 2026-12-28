@@ -170,8 +170,9 @@ src/
       detached.rs          The detached starts of `SystemExecutor`: with an environment, with a standard input
       pre_exec.rs          What a child runs between fork and exec: signals unblocked, and the second fork of a detached start
       start_watched.rs     The start of a watched program by `SystemExecutor`: its child, its pidfd, its output file
-  files/                   The user's files: read so that nothing blocks and nothing grows without bound
+  files/                   The user's files: read so that nothing blocks or grows without bound, replaced in one go
     read.rs                A file read without blocking and without growing past a cap
+    replace.rs             A user's file replaced in one go: a link to it stays a link, and no temporary file is left
   launcher_ipc/            The launcher's wire protocol, shared by `alpheus-launch` (client) and `alpheus-demon` (server)
     client.rs              The client's side of the socket: one request, one reply, under a deadline
     decode.rs              Reading the protocol: the server's `RequestDecoder` and the client's `decode_reply`
