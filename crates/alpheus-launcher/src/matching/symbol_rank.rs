@@ -17,6 +17,9 @@ use nucleo_matcher::{Matcher, Utf32Str};
 use std::cmp::Reverse;
 use std::collections::HashMap;
 
+/// The bytes looked at in one block; under 256, the newlines of a block are counted in a `u8`.
+const BLOCK: usize = 64;
+
 /// How a row matched: the order of the list (`Fuzzy` is last).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Tier {
@@ -73,6 +76,26 @@ pub(super) fn prefix_tier(needle: &[&str], name: &str, keywords: &str) -> Option
     } else {
         None
     }
+}
+
+/// Reads `text`'s lines by number: line `k` and the byte it starts at, `(0, "")` past the end.
+/// `k` never goes back.
+fn line_reader<'a>(text: &'a str) -> impl FnMut(usize) -> (usize, &'a str) {
+    let (mut line, mut start, mut number) = (first_line(text), 0, 0);
+    move |k| {
+        if k > number {
+            // The next line starts where this one ends; a farther one is found by its newlines.
+            start = skip_lines(text, start + line.len(), k - number - 1);
+            line = first_line(&text[start..]);
+            number = k;
+        }
+        (if line.is_empty() { 0 } else { start }, line)
+    }
+}
+
+/// The first line of `text`, its newline included.
+fn first_line(text: &str) -> &str {
+    text.split_inclusive('\n').next().unwrap_or("")
 }
 
 impl Scan<'_> {
@@ -140,6 +163,95 @@ fn walk<'a>(tables: &'a [Table], must: Option<&'a str>) -> impl Iterator<Item = 
     })
 }
 
+/// The rows of `t` that `walk` keeps with this `must`, from one search of each whole table: the
+/// lines without a hit are neither searched again nor parsed. For a `must` of two bytes or more; one
+/// byte is on most lines, where `walk` is the faster.
+fn searched<'a>(t: &'a Table, must: &'a str) -> impl Iterator<Item = (Row, Line<'static>, Line<'static>)> + 'a {
+    let (mut english, mut french) = (line_reader(t.en), line_reader(t.fr));
+    either(lines_with(t.en, must), lines_with(t.fr, must))
+        .map_while(move |k| {
+            let en = english(k);
+            // Past the English table's end there is no row.
+            (!en.1.is_empty()).then(|| (en, french(k)))
+        })
+        .filter_map(move |((start, en_raw), (fr_start, fr_raw))| {
+            let e = line::parse(en_raw.trim_end_matches('\n'))?;
+            let f = line::parse(fr_raw.trim_end_matches('\n')).unwrap_or_default();
+            let at = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+            Some((Row { set: t.set, en: at(start), fr: at(fr_start), french: false }, e, f))
+        })
+}
+
+/// The numbers of the lines of `text` that contain `must` (not empty), in order, each once.
+fn lines_with<'a>(text: &'a str, must: &'a str) -> impl Iterator<Item = usize> + 'a {
+    // `from` is where the line after the last hit's starts, `after` that line's number.
+    let (mut from, mut after) = (0, 0);
+    std::iter::from_fn(move || {
+        let at = find(text.as_bytes(), from, must.as_bytes())?;
+        let line = after + newlines(&text.as_bytes()[from..at]);
+        (from, after) = (skip_lines(text, at, 1), line + 1);
+        Some(line)
+    })
+}
+
+/// Where `needle` (not empty) first occurs in `bytes` from `from` on. A block of places is ruled
+/// out at once when none has both the needle's first and last bytes, which the compiler does with
+/// vector instructions; std's search of a long text does not, and it is most of a keystroke.
+fn find(bytes: &[u8], mut from: usize, needle: &[u8]) -> Option<usize> {
+    let (&first, &last) = (needle.first()?, needle.last()?);
+    let tail = needle.len() - 1;
+    let here = |at: &usize| bytes[*at..].starts_with(needle);
+    while from + BLOCK + tail <= bytes.len() {
+        let heads = &bytes[from..from + BLOCK];
+        let tails = &bytes[from + tail..from + tail + BLOCK];
+        let any = heads.iter().zip(tails).fold(0u8, |any, (h, t)| any | (u8::from(*h == first) & u8::from(*t == last)));
+        if any != 0
+            && let Some(at) = (from..from + BLOCK).find(here)
+        {
+            return Some(at);
+        }
+        from += BLOCK;
+    }
+    (from..bytes.len()).find(here)
+}
+
+/// The newlines in `bytes`.
+fn newlines(bytes: &[u8]) -> usize {
+    // Summed a block at a time in a `u8`, which the compiler does with vector instructions.
+    bytes.chunks(BLOCK).map(|c| usize::from(c.iter().map(|b| u8::from(*b == b'\n')).sum::<u8>())).sum()
+}
+
+/// The byte where the `n`th line after the one at `from` starts; the text's length past its end.
+fn skip_lines(text: &str, mut from: usize, mut n: usize) -> usize {
+    let bytes = text.as_bytes();
+    // Whole blocks first, then line by line inside the block that holds the line.
+    while n > 0 && from + BLOCK <= bytes.len() {
+        let here = newlines(&bytes[from..from + BLOCK]);
+        if here >= n {
+            break;
+        }
+        n -= here;
+        from += BLOCK;
+    }
+    while n > 0 && from < text.len() {
+        // By bytes: a block may have ended inside a character.
+        from = bytes[from..].iter().position(|b| *b == b'\n').map_or(bytes.len(), |i| from + i + 1);
+        n -= 1;
+    }
+    from
+}
+
+/// The numbers of two ascending lists, in order, one that is in both once.
+fn either(a: impl Iterator<Item = usize>, b: impl Iterator<Item = usize>) -> impl Iterator<Item = usize> {
+    let (mut a, mut b) = (a.peekable(), b.peekable());
+    std::iter::from_fn(move || {
+        let next = a.peek().into_iter().chain(b.peek()).min().copied()?;
+        a.next_if_eq(&next);
+        b.next_if_eq(&next);
+        Some(next)
+    })
+}
+
 /// The rows whose name or keywords match `needle`, best first, at most `limit`; `frecency` (keyed
 /// by symbol) breaks the ties. A needle with no word lists the symbols of `frecency` instead,
 /// the most used first.
@@ -171,20 +283,9 @@ pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize,
         if t.set == Set::Nerd && counts[0].iter().sum::<usize>() >= limit {
             continue;
         }
-        for (row, en, fr) in walk(std::slice::from_ref(t), must) {
-            let (te, tf) = (scan.tier(&en), scan.tier(&fr));
-            let Some(best) = te.into_iter().chain(tf).min() else { continue };
-            let (nerd, rank) = (usize::from(row.set == Set::Nerd), best as usize);
-            let ahead: usize = counts[..nerd].iter().flatten().sum::<usize>() + counts[nerd][..rank].iter().sum::<usize>();
-            if ahead >= limit {
-                continue;
-            }
-            counts[nerd][rank] += 1;
-            let e = te.filter(|t| *t == best).map(|t| scan.prefix(&en, t));
-            let f = tf.filter(|t| *t == best).map(|t| scan.prefix(&fr, t));
-            if let Some((tier, score, french)) = better(e, f) {
-                found.push(found_row(Row { french, ..row }, [&en, &fr], tier, score, frecency));
-            }
+        match must.filter(|m| m.len() > 1) {
+            Some(m) => keep_tiered(searched(t, m), &mut scan, &mut counts, &mut found, limit, frecency),
+            None => keep_tiered(walk(std::slice::from_ref(t), must), &mut scan, &mut counts, &mut found, limit, frecency),
         }
     }
     if found.is_empty() {
@@ -198,6 +299,32 @@ pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize,
     found.sort_unstable_by_key(sort_key);
     found.truncate(limit);
     found.into_iter().map(|f| f.hit).collect()
+}
+
+/// Adds to `found` the rows that reach a tier and can still be shown under `limit`.
+fn keep_tiered(
+    rows: impl Iterator<Item = (Row, Line<'static>, Line<'static>)>,
+    scan: &mut Scan<'_>,
+    counts: &mut [[usize; 2]; 2],
+    found: &mut Vec<Found>,
+    limit: usize,
+    frecency: &HashMap<&str, u32>,
+) {
+    for (row, en, fr) in rows {
+        let (te, tf) = (scan.tier(&en), scan.tier(&fr));
+        let Some(best) = te.into_iter().chain(tf).min() else { continue };
+        let (nerd, rank) = (usize::from(row.set == Set::Nerd), best as usize);
+        let ahead: usize = counts[..nerd].iter().flatten().sum::<usize>() + counts[nerd][..rank].iter().sum::<usize>();
+        if ahead >= limit {
+            continue;
+        }
+        counts[nerd][rank] += 1;
+        let e = te.filter(|t| *t == best).map(|t| scan.prefix(&en, t));
+        let f = tf.filter(|t| *t == best).map(|t| scan.prefix(&fr, t));
+        if let Some((tier, score, french)) = better(e, f) {
+            found.push(found_row(Row { french, ..row }, [&en, &fr], tier, score, frecency));
+        }
+    }
 }
 
 /// A matched row: `lines` are its English and French lines, `row.french` says which one matched.
@@ -231,4 +358,64 @@ fn recents(tables: &[Table], limit: usize, frecency: &HashMap<&str, u32>) -> Vec
     });
     hits.truncate(limit);
     hits
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The reference: every line of both tables looked at, as (English byte, French byte).
+    fn every_line(tables: &[Table], must: &str) -> Vec<(usize, usize)> {
+        let mut rows = Vec::new();
+        for t in tables {
+            let mut french = t.fr.split_inclusive('\n');
+            let (mut en_at, mut fr_at) = (0, 0);
+            for en in t.en.split_inclusive('\n') {
+                let fr = french.next().unwrap_or("");
+                if (en.contains(must) || fr.contains(must)) && line::parse(en.trim_end_matches('\n')).is_some() {
+                    rows.push((en_at, if fr.is_empty() { 0 } else { fr_at }));
+                }
+                en_at += en.len();
+                fr_at += fr.len();
+            }
+        }
+        rows
+    }
+
+    fn walked(tables: &[Table], must: &str) -> Vec<(usize, usize)> {
+        tables.iter().flat_map(|t| searched(t, must)).map(|(r, _, _)| (r.en as usize, r.fr as usize)).collect()
+    }
+
+    #[test]
+    fn the_search_keeps_the_rows_that_a_look_at_every_line_keeps() {
+        let tables = alpheus_launcher_kit::symbols::lookup::tables();
+        // One byte and more, English, French only (`coeur`, `droite`, `fleche`), in every table, in none.
+        for must in ["e", "sm", "smile", "coeur", "droite", "fleche", "arrow", "nf", "qqqzz"] {
+            assert_eq!(walked(&tables, must), every_line(&tables, must), "{must}");
+        }
+    }
+
+    #[test]
+    fn a_hit_is_found_wherever_it_falls() {
+        // Filler lines push the hits past several blocks; the last line has no newline, and the
+        // French table stops one line short of the English one.
+        let en: &'static str = concat!(
+            "a\tone\t\t\t\n",
+            "b\ttwo words that make a line longer than one block of the search, é é é é é é é é\t\t\t\n",
+            "c\tthree\t\t\t\n",
+            "d\tfour\t\t\t\n",
+            "e\tfive zed\t\t\t"
+        );
+        let fr: &'static str = concat!(
+            "a\tun\t\t\t\n",
+            "b\tdeux\t\t\t\n",
+            "c\ttrois zed, une ligne assez longue pour passer un bloc entier de la recherche\t\t\t\n",
+            "d\tquatre\t\t\t\n"
+        );
+        let tables = [Table { set: Set::Emoji, en, fr }, Table { set: Set::Nerd, en, fr: "" }];
+        for must in ["one", "un", "deux", "zed", "é é", "longue", "quatre", "five zed", "absent"] {
+            assert_eq!(walked(&tables, must), every_line(&tables, must), "{must}");
+        }
+        assert_eq!(walked(&tables, "zed").len(), 3, "a French hit, the English last line, and the last line again");
+    }
 }
