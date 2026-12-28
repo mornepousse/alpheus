@@ -70,6 +70,7 @@ RUSTDOCFLAGS="-D warnings" nix develop -c cargo doc --workspace --no-deps --docu
 nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1
 nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1
 nice -n 19 tests/ignored.sh                      # every #[ignore] suite, one cargo line each (--list prints them; heavy)
+scripts/mutants.sh <base-ref> <crate>...         # mutation testing of the lines a branch changed (heavy: build machine)
 nix build .#alpheus-demon .#alpheus .#alpheus-launch
 nix flake check
 tests/vm/run.sh <host flake> [--on <builder>]     # the session VM test of a host configuration (tests/vm/README.md)
@@ -86,6 +87,9 @@ tests/vm/run.sh <host flake> [--on <builder>]     # the session VM test of a hos
   bounds read anonymous memory. The tests of `tests/memory/` carry their module in the path
   (`--exact startup_tray::pss_under_budget_and_stable`); `--test memory -- --list` prints every
   path, and a plain filter still matches the bare name.
+- **Every batch's changed lines go through `scripts/mutants.sh` on the build machine** before its
+  review: a mutant that survives is a line no test protects. Either a test is missing, or the line
+  should not be there; the batch's report lists each survivor and what was done about it.
 - Measure a cost back to back against a base commit built in its own target directory
   (`docs/measurements.md` gives the method); trust deltas, not absolute figures.
 
