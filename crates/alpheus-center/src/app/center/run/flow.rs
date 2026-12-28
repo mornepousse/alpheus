@@ -2,7 +2,7 @@
 
 use crate::app::center::App;
 use crate::app::center::run::front::Front;
-use crate::app::center::run::terminal::TerminalFront;
+use crate::app::center::run::terminal::{BufferedTerminal, TerminalFront};
 use crate::app::center::run::{CLOSE_WAIT, close, should_exit};
 use crate::app::center::run::{control, managed};
 use crate::backends::displays::Displays;
@@ -11,7 +11,6 @@ use crate::run::worker::update::Update;
 use crate::state::intent::external::External;
 use crate::ui;
 use alpheus_common::process::shutdown::STOP_REQUESTED;
-use ratatui::DefaultTerminal;
 use std::io;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{Receiver, Sender};
@@ -65,7 +64,7 @@ pub fn turn(
 /// The loop: see the header. It returns when `turn` says `Done`; the `Cleanup` guard restores the
 /// terminal after it.
 pub(super) fn event_loop(
-    terminal: &mut DefaultTerminal,
+    terminal: &mut BufferedTerminal,
     mut app: App,
     tool: Option<External>,
     control: Option<control::Control>,

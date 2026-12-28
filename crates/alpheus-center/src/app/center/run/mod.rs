@@ -216,7 +216,8 @@ pub fn run(options: Options) -> io::Result<()> {
     let (tx, rx) = worker::spawn_with(backends, process_env());
     spawn_guard(exec.clone());
     let r = {
-        let mut terminal = ratatui::init(); // also installs terminal restoration on panic
+        // Also installs terminal restoration on panic; panics itself as `ratatui::init` does.
+        let mut terminal = terminal::init().expect("failed to initialize terminal");
         let _cleanup = Cleanup { exec };
         // A socket that cannot be bound leaves a window that works and is never asked anything.
         let control = options.managed.as_deref().and_then(|t| control::Control::bind(&center_control::token::dir(), t).ok());

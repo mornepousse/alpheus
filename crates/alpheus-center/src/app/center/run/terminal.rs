@@ -12,14 +12,23 @@ use crate::app::center::run::front::Front;
 use crate::run::tools::crossterm_screen::CrosstermScreen;
 use crate::run::tools::hand_over;
 use crate::ui;
-use ratatui::DefaultTerminal;
+use ratatui::Terminal;
+use ratatui::backend::CrosstermBackend;
 use ratatui::crossterm::event::{self, Event};
-use std::io;
+use ratatui::crossterm::execute;
+use ratatui::crossterm::terminal::{EnterAlternateScreen, enable_raw_mode};
+use std::io::{self, BufWriter, Stdout, Write};
 use std::time::Instant;
+
+/// The room of the output buffer: a whole frame goes out in one write.
+const OUTPUT: usize = 64 * 1024;
+
+/// The terminal the control center draws on: stdout behind one buffer, flushed once per frame.
+pub(super) type BufferedTerminal = Terminal<CrosstermBackend<BufWriter<Stdout>>>;
 
 /// The terminal: ratatui's, crossterm's input, and the external tools in its own window.
 pub(super) struct TerminalFront<'a> {
-    pub(super) terminal: &'a mut DefaultTerminal,
+    pub(super) terminal: &'a mut BufferedTerminal,
     pub(super) hits: ui::hit_map::HitMap,
     /// The daemon's control socket and busy lock, for a managed window.
     pub(super) control: Option<control::Control>,
@@ -84,4 +93,22 @@ impl Front for TerminalFront<'_> {
         }
         Ok(())
     }
+}
+
+/// The backend that writes to `out` through the buffer; `Terminal::draw` flushes it.
+fn backend<W: Write>(out: W) -> CrosstermBackend<BufWriter<W>> {
+    CrosstermBackend::new(BufWriter::with_capacity(OUTPUT, out))
+}
+
+/// `ratatui::init` with the buffered backend: a panic restores the terminal before it is
+/// reported, then raw mode and the alternate screen. `ratatui::restore` undoes it.
+pub(super) fn init() -> io::Result<BufferedTerminal> {
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        ratatui::restore();
+        hook(info);
+    }));
+    enable_raw_mode()?;
+    execute!(io::stdout(), EnterAlternateScreen)?;
+    Terminal::new(backend(io::stdout()))
 }
