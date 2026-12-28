@@ -19,6 +19,7 @@
 //!
 //! See: docs/features/themes.md, docs/features/control-center.md (Theme).
 
+use alpheus_common::files::read::read_config;
 use alpheus_common::files::replace::replace_file;
 use alpheus_common::theme::settings::THEME_FILE;
 use std::fmt::Write as _;
@@ -114,11 +115,26 @@ pub(crate) fn falls_back(e: &io::Error) -> bool {
 /// An unreadable existing file is an error, never overwritten.
 pub fn write_settings(dir: &Path, keys: &[(&str, &str)]) -> io::Result<()> {
     let path = dir.join(THEME_FILE);
-    let old = match std::fs::read_to_string(&path) {
+    let old = match read_config(&path) {
         Ok(t) => t,
         Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e),
     };
     // Keeps a symlinked theme.toml a link: a read-only target is an error `falls_back` knows.
     replace_file(&path, set_keys(&old, keys).as_bytes())
+}
+
+#[cfg(test)]
+mod fifo_tests {
+    use super::*;
+    use alpheus_common::temp_path::{TempPath, mkfifo, promptly};
+
+    #[test]
+    fn saving_over_a_fifo_theme_toml_is_an_error_and_does_not_block() {
+        let dir = TempPath::dir("appearance-fifo");
+        mkfifo(&dir.join(THEME_FILE));
+        let path = dir.to_path_buf();
+        let error = promptly(move || write_settings(&path, &[("theme", "nord")])).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+    }
 }
