@@ -260,12 +260,13 @@ impl App {
         }
     }
 
-    /// One entry's state, from the reader: the open launcher with that generation shows its switch.
+    /// One entry's state, from the reader: the open launcher with that generation shows its switch at
+    /// its next frame, with the others that answered meanwhile.
     pub(crate) fn tools_state(&mut self, generation: u64, entry: usize, state: Option<bool>) {
         self.launcher_guarded("tools state", move |app| {
             let Some(open) = app.launcher.as_mut().filter(|o| o.generation == generation) else { return };
             open.model.adopt_state(entry, state);
-            app.launcher_redraw();
+            open.switch_changed(&app.qh);
         });
     }
 

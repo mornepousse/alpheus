@@ -72,8 +72,14 @@ impl CompositorHandler for App {
     }
     fn transform_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: wl_output::Transform) {}
     fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, _: u32) {
-        // Only the tray asks for frames: its dirty properties, re-read once.
+        // The tray asks for frames (its dirty properties, re-read once), and the open launcher's box
+        // (the switches' states, drawn once).
         if !self.tray.clear_frame_of(surface) {
+            self.launcher_guarded("tools state", |app| {
+                if app.launcher.as_mut().is_some_and(|o| o.frame_due(surface)) {
+                    app.launcher_redraw();
+                }
+            });
             return;
         }
         let Some(conn) = self.bus.conn_mut() else { return };

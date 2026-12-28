@@ -108,6 +108,8 @@ pub struct OpenLauncher {
     /// A draw found both buffers held by the compositor: drawn again after the release
     /// (`redraw_due`), so a burst of redraws coalesces instead of growing the pool.
     waiting: bool,
+    /// The switches' states that wait for a frame callback to be drawn.
+    switches: super::FrameBatch,
     /// The dmenu client's watch (host.rs), removed on drop.
     client_watch: Option<(LoopHandle<'static, App>, RegistrationToken)>,
 }
@@ -163,24 +165,24 @@ impl App {
         self.hover_apply(c);
         let (scrims, box_layer) = open_box(self, qh, size, named.as_ref());
         self.launcher_generation += 1;
-        let history_path = history_path_for(&model.config, &paths::state_dir());
         // A password prompt: nothing is stored from the clipboard while it is open.
         if let (true, Some(c)) = (model.password, self.clipboard.as_mut()) {
             c.password_opened();
         }
         self.launcher = Some(OpenLauncher {
+            history_path: history_path_for(&model.config, &paths::state_dir()), // before `model` moves in
             model,
             reply,
             owner: ScriptOwner::Client,
             generation: self.launcher_generation,
             requested_at,
             spawner: spawner(&paths::runtime_dir()),
-            history_path,
             box_layer,
             scrims,
             pool,
             buffers: Vec::new(),
             waiting: false,
+            switches: super::FrameBatch::default(),
             layout,
             size,
             imposed_size: None,

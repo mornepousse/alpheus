@@ -4,8 +4,34 @@ use super::*;
 use alpheus_common::theme::roles::Roles;
 use alpheus_launcher::files::preview::preview_content::PreviewContent;
 use alpheus_paint::pixels;
+use smithay_client_toolkit::compositor::FrameCallbackData;
+use smithay_client_toolkit::reexports::client::Dispatch;
+use smithay_client_toolkit::reexports::client::protocol::wl_callback::WlCallback;
 
 impl OpenLauncher {
+    /// A switch's state changed: drawn at the next frame callback, not now (the states are read one
+    /// by one, sixteen of them at each Tools open).
+    pub(crate) fn switch_changed<D>(&mut self, qh: &QueueHandle<D>)
+    where
+        D: Dispatch<WlCallback, FrameCallbackData> + 'static,
+    {
+        // Before the first configure there is no frame to wait for: the configure draws the box.
+        if !self.configured || !self.switches.changed() {
+            return;
+        }
+        let surface = self.box_layer.wl_surface();
+        surface.frame(qh, FrameCallbackData(surface.clone()));
+        // One pixel of damage: a commit with none may get no frame callback (docs/decisions.md,
+        // "A burst of tray changes is redrawn once per frame callback").
+        surface.damage_buffer(0, 0, 1, 1);
+        surface.commit();
+    }
+
+    /// A frame callback on `surface`. True: it is the box's, and a change waits to be drawn.
+    pub(crate) fn frame_due(&mut self, surface: &wl_surface::WlSurface) -> bool {
+        self.box_layer.wl_surface() == surface && self.switches.frame()
+    }
+
     /// Whether `rows` and `thumbnail` are what the last commit drew.
     fn is_on_screen(&self, rows: &Boxed, thumbnail: Option<(&str, u64)>) -> bool {
         self.last.as_ref().is_some_and(|(r, t)| r == rows && t.as_ref().map(|(p, g)| (p.as_str(), *g)) == thumbnail)
@@ -17,6 +43,7 @@ impl OpenLauncher {
         if !self.configured {
             return;
         }
+        self.switches.drawn();
         let e = self.scale.max(1);
         let row_height = height * e as u32;
         let rows = view::render::render_with(&self.model, &self.layout, fonts);
