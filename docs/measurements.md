@@ -1579,3 +1579,366 @@ is unchanged in sum (the daemon −399,625, `alpheus_launcher` +287,409, `alpheu
 instantiated again in the two new crates (sorts, drops, formatting), which fat LTO does not merge,
 as in wave B. `png` 0.18.1 and `nucleo-matcher` 0.3.1 are linked once each, with the features they
 had (`cargo tree -e normal -i`).
+
+## Where the CPU goes, after the split (2026-12-28)
+
+Where the processor time of each gesture goes on `main` 785605ff1 (the daemon split into crates), and
+what changed since the profile of 2026-12-21. Measured on pugin, not pc-simu: the figures in ms are
+not comparable with the earlier sections; shares (%) and user cycles are.
+
+### Method
+
+- Machine: pugin, Intel Xeon E3-1270 v6 (Kaby Lake, 4 cores / 8 threads, 3.8 GHz, turbo 4.2 GHz),
+  kernel 6.12, `intel_pstate` governor `powersave`, idle at 800 MHz. Meltdown mitigation PTI and
+  Spectre v2 IBRS are on: every syscall, page fault and `fork` costs several times what it costs on
+  pc-simu's Ryzen. `perf_event_paranoid=2`: user time only, as in 2026-12-21.
+- Figures: the `cpu` suites (`alpheus-daemon --test cpu`, `alpheus --test cpu`), release, `nice -n 19`,
+  `--test-threads=1`, three full runs; medians of the three. A budget failure was rerun alone three
+  times with `--exact`.
+- Profile: a second build in its own target directory (`target-prof`) with
+  `CARGO_PROFILE_RELEASE_STRIP=false CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
+  RUSTFLAGS="-C force-frame-pointers=yes"`. Each gated gesture recorded through the suite's own hook
+  (`CPU_PERF=1`, `perf_gate` in `tests/common/cpu.rs`): a driver script reads the daemon's PID from
+  the test's output, attaches `perf record -F 20000 -g --user-callchains -e cycles:u -e
+  task-clock/period=50000/u -p <pid>`, then touches the `before` and `after` files. The start and the
+  control center, which the hook does not gate, ran with `perf record` wrapping the test binary
+  (children followed) and were cut afterwards by process (`--pid`) and, for the control center, by
+  time (the first frame, then the Tab walk from 1.45 s later). Three runs per gesture; the shares are
+  the mean of the three, `--percentage relative`, the daemon process only (the fakes it starts are
+  left out, as the suite's sampler leaves them out).
+- Two measures per run: user time (the `task-clock:u` samples x 50 us) and user cycles (the
+  `cycles:u` periods summed). User cycles do not depend on the clock speed; user time does.
+- Not profiled: the wallpaper (on its own thread, 2026-12-21's figures stand) and the output plug.
+
+#### Why pugin's milliseconds are not pc-simu's
+
+The same gesture costs the same user cycles in every run, but not the same time: twenty
+notifications took 23.6, 25.7 and 24.2 Mcycles of user code, and 36.8, 7.9 and 34.0 ms of user time.
+That is 0.64 GHz in two runs and 3.25 GHz in the third: on this machine a gesture of a few ms often
+runs entirely before `powersave` raises the clock from its 800 MHz floor. The gestures that run the
+longest per wake-up (notifications, volume, emoji and dmenu typing, the control center's walk) are
+3 to 5 times their pc-simu figure; the ones that spend most of their time in the kernel or that
+are long enough to ramp up (Super+X, the start, the decodes) are 1.15 to 1.4 times. Compare the
+shares and the cycles below, not the ms; a regression check of the budgets needs pc-simu or a base
+build on the same machine, back to back.
+
+### Gesture figures (`cpu` suite, pugin, median of three runs, range)
+
+| Gesture | Total ms | Burst ms | User Mcycles (perf runs) | User share of total |
+|---|---|---|---|---|
+| Wallpaper 4K PNG (own thread) | 93.5 (91.9-94.0) | 91.4 (90.4-92.4) | - | - |
+| Wallpaper 4K JPEG | 70.6 (69.2-75.1) | 49.9 (36.1-51.0) | - | - |
+| `swaybg` PNG / JPEG, for reference | 106.6 / 75.3 | | - | - |
+| Twenty notifications | 33.6 (33.4-35.3) | 5.0 (4.4-5.0) | 24.2 | 80-95 % |
+| Emoji typing `:smile` | 25.2 (23.6-50.4) | 7.2 (6.4-17.6) | 43.6 | about 100 % |
+| Control center Tab walk | 20.4 (19.3-21.0) | 5.7 (5.7-5.9) | 14.2 | 61-68 % |
+| Super+X open | 19.3 (19.1-20.1) | 8.6 (6.5-10.6) | 25.3 | 53-55 % |
+| Super+X reopen | 17.6 (17.2-18.8) | 8.2 (7.5-8.6) | 16.3 | 44-47 % |
+| Volume key held, daemon | 17.6 (16.7-17.7) | 2.0 (1.8-2.1) | 13.3 | 90-92 % |
+| dmenu open, 2,000 lines | 13.5 (9.3-13.7) | 5.8 (5.3-8.4) | 5.7 | 50-60 % |
+| dmenu typing `entry-1999` | not measured (below) | | 31 | about 100 % |
+| Wi-Fi detail, 40 networks | 22.2 (21.2-22.2) | 7.7 | 13.3 | 78-82 % |
+| Bar damage, resources every second (daemon) | 11.9 (10.5-12.6) | 0.9 | - | - |
+| Quick panel open | 7.6 (5.0-8.7) | 3.9 (3.1-6.3) | 8.1 | 81-91 % |
+| Daemon start, 3 outputs | 6.5 (6.1-6.8) | 5.3 (3.4-6.4) | 9.0 | 46-55 % |
+| Control center first frame | 2.7 (2.7-2.9) | 2.3 (1.9-2.3) | - | - |
+| Theme change, 3 outputs | 1.4 (1.4-1.7) | 1.3 | - | - |
+| Output plugged / unplugged | 1.1 / 0.9 | 0.0 | - | - |
+| Volume key held, fake `pw-dump` | 1.0 | 0.0 | - | - |
+| `alpheus-launch --dmenu` client | 0.8 | 0.8 | - | - |
+
+"User share" is the perf user time over the sampler's total in the same run; the rest is the kernel
+(syscalls, `fork` and `exec`, page faults) with this CPU's mitigations.
+
+Budget failures (the budgets are pc-simu's): twenty notifications over its 28 ms total in all six
+runs (33.4-35.3); emoji typing over 27 ms in two of three lone reruns (36.3, 36.5); bursts over
+`SPIKE` (5 ms) repeated for dmenu open, emoji typing, quick panel open, Super+X reopen, the Wi-Fi
+detail and the control center's walk, and over the recorded 8.16 ms for Super+X open in two of three.
+All are gestures the clock floor inflates (above): none is called a regression until it repeats on
+pc-simu. dmenu typing was never reached in a plain run: the test checks the open's burst first and
+stops there on this machine; under perf it ran twice (9.9 and 52.2 ms, the same 31 Mcycles).
+
+### Hot spots, per gesture
+
+Mean share of the daemon's user cycles over three runs. "Inclusive" counts a function with
+everything it calls.
+
+**Super+X open** (25 Mcycles user; kernel about 45 % of the total, the sixteen state probes'
+fork, exec and wait):
+1. Panel drawing, `App::launcher_redraw` (`alpheus-daemon` `features/launcher/surface/draw.rs`):
+   70 % inclusive; `paint_boxed` 52 %, glyphs (`Fonts::glyph`, `alpheus-paint` `fonts.rs`) 37 %.
+2. TrueType hinting of cold glyphs, `skrifa` `glyf::hint::engine::Engine::run`: 19 % self, the largest
+   single function. `cosmic-text`'s `SwashCache::get_image` rasterizes each new glyph with hinting on.
+3. Each state probe's answer redraws the whole panel: `tools_state` (`features/tools/app/mod.rs`)
+   calls `launcher_redraw` for each of the 16 answers: 22 % inclusive.
+4. The rest of painting, self: `paint_boxed` 6 %, `Fonts::glyph` (the blend) 6 %, `Grid::eq` (the
+   unchanged-grid check) 4 %, `rounded` corners 2.5 %.
+5. `malloc`/`free`: about 9 % self in all.
+
+**Super+X reopen** (16 Mcycles; kernel about 55 %):
+1. `launcher_redraw`: 56 % inclusive; of it, the 16 state answers' redraws (`tools_state`) 34 %.
+2. Painting: `paint_boxed` 30 % inclusive; `Fonts::glyph` 10 % self; `Grid::eq` 6 % self.
+3. `malloc`/`free`: 12 % self (`_int_malloc`, `malloc`, `__libc_malloc2`, `_int_free_chunk`), unchanged
+   since 2026-12-21.
+4. `launcher.toml` parsed again (`toml::de::parser::parse_document`): 2 % (Lot P2 measured and
+   dropped this).
+5. No ranking in the top: the 1.2 ms of ranking of 2026-12-21 is gone.
+
+**Emoji typing `:smile`** (44 Mcycles):
+1. The symbol walk, `rank::symbol_hits` (`alpheus-launcher` `state/launcher/rank.rs`) then
+   `matching::symbol_rank::walk` (`matching/symbol_rank.rs`): 37 % inclusive, 35 % in the walk itself:
+   per keystroke, both the English and the French tables split line by line (`CharSearcher` 16 % self)
+   and each line searched (`StrSearcher` 4 %, `StrSearcher::new` 2 %, `is_contained_in` 5 %).
+2. The locale's Compose table parsed on the first keyboard grab: SCTK's `KeyboardData::init_compose`
+   to `xkb_compose_table_new_from_locale` (libxkbcommon's `parse`, `lex`, `xkb_keysym_from_name`,
+   `strcmp`): 33 % inclusive. Once per daemon life (the keyboard is kept after a close).
+3. Painting the rows: `Fonts::glyph` 6 % self, `paint_boxed` 5 %, hinting 4 %.
+4. The prefix tier (`prefix_tier`): 6 %.
+5. The `PATH` rescan: under 1 % of user time (its `statx` calls are kernel time, not visible here).
+
+**dmenu typing `entry-1999`, 2,000 lines** (31 Mcycles):
+1. The Compose table parse on the first keyboard grab: 43 % inclusive (`parse` 12 %, `lex` 10 %,
+   `xkb_keysym_from_name` 8 %, `strcmp` 5 % self).
+2. Painting the list: `paint_boxed` 13 % self.
+3. Ranking: `nucleo_matcher` (prefilter, score, fuzzy match) about 6 %, `ranker::finish` 3 %,
+   `Ranker::rank` 2 %.
+4. `Fonts::glyph` 5 % self.
+
+**dmenu open, 2,000 lines** (6 Mcycles): drawing 66 % inclusive; hinting 19 % self, `paint_boxed`
+17 %; sorting the lines (`sort_unstable` on `(Cow<str>, u32)`) 3 %; the request decoder
+(`RequestDecoder::feed`) 3 %.
+
+**Twenty notifications** (24 Mcycles):
+1. The bubbles drawn, `BubbleSurface::draw` via `notify_pass` and `bubbles_sync`
+   (`features/notify/`): 42 % inclusive.
+2. `Fonts::glyph`: 45 % inclusive, 19 % self (the blend); hinting of cold glyphs 11 % self.
+3. The bars redrawn (`App::draw`, `redraw_all`, `paint_bar`): 21 % inclusive.
+4. The session bus read (`bus_readable`): 13 % inclusive.
+5. `DefaultHasher::write` (SipHash, the glyph caches' `HashMap`s): 2.5 % self; `memset` 3 %.
+
+**Volume key held** (13 Mcycles):
+1. The whole bar repainted at each step: `App::draw`, `redraw_all`, `paint_bar`: 53 % inclusive; its
+   glyphs 33 %. `draw` skips an unchanged grid and the compositor is told only the changed spans
+   (`surface/surfaces.rs`), but `paint_bar` repaints every pixel of the buffer.
+2. `Fonts::glyph` 21 % self; its `blit` (`composite`) 18 % inclusive.
+3. The OSD pill, `OsdApp::draw`: 17 % inclusive.
+4. `DefaultHasher::write` 4 % self, hinting 6 %, `pixels::fill` 3 %, `cell_backgrounds` 2.5 %.
+
+**Quick panel open** (8 Mcycles): `Popups::draw` 67 % inclusive; hinting of cold glyphs 35 % self
+(`Engine::run` and `op_push`), 50 % inclusive in `SwashCache::get_image`.
+
+**Wi-Fi detail, 40 networks** (13 Mcycles): the session thread's reread,
+`WifiReader::reread` 39 % inclusive, of which `get_all` per access point through libdbus
+(`dbus_connection_send_with_reply_and_block`) 36 %; hinting 8 %; `text::clean` 3 %.
+
+**Daemon start, 3 outputs** (9 Mcycles): the bars' first paint, `paint_bar` 55 % inclusive, of which
+hinting 30 % self (`Engine::run` 30 %, `op_push` 2 %, `do_def` 1 %); the dynamic loader's relocations
+(`_dl_relocate_object`, `do_lookup_x`, `check_match`) 14 %; `build_app` 13 %.
+
+**Control center Tab walk** (14 Mcycles; kernel about 35 %, the Diag tab's tools):
+1. `draw`: 72 % inclusive.
+2. Terminal output, ratatui's `apply_buffer` and crossterm's `flush`: 39 % inclusive;
+   `Stdout::write_all` 8 % self. `ratatui::init()` gives a `CrosstermBackend<Stdout>`: every
+   queued command goes through `Stdout`'s lock and its 1 KiB line buffer.
+3. The rendering itself, `ui::render::render_at`: 31 % inclusive; `ui::draw::clear` 9 % self (each
+   cell reset then styled), `ui::draw::put` 7 %, `Cell::eq` (ratatui's diff) 6 %.
+4. `run::run` 8 % self; `core::fmt::write` 3-5 %.
+5. Exec, `SystemExecutor::capture`: 2 % self.
+
+### Against 2026-12-21
+
+| Gesture | 2026-12-21 (pc-simu) | 2026-12-28 (pugin) |
+|---|---|---|
+| Super+X open | spawns 20 %, glyphs 14 %, config and theme reread 1.6 ms, ranking 0.4 ms | painting 70 %, hinting 19 % self, state redraws 22 %; spawns in the kernel (45 %), not in user code |
+| Super+X reopen | spawns 2.4 ms, ranking 1.2 ms, rows 1.1 ms, `malloc` 12.6 % | state redraws 34 %, `malloc` 12 %, no ranking |
+| First launcher open | "xkb keymap compile" 3.0-3.4 ms | it is the Compose table (`xkb_compose_table_new_from_locale`), 13-15 Mcycles, 33-43 % of the first typing gesture |
+| Emoji typing | `symbol_hits` 1.5 ms, `PATH` rescan 0.9 ms | symbol walk 37 %, Compose 33 %, `PATH` not visible in user time |
+| Notifications | glyph 34 %, blend 15 %, painting 44 %, Wayland 28 % | glyph 45 % (blend 19 % self, hinting 11 %), bubbles 42 %, bars 21 % |
+| Control center | exec 44 % (`run_within` 4.9 ms), drawing 15 %, ratatui invisible | drawing 72 %, terminal output 39 %, exec 2 % |
+
+Better:
+- The Super+X reopen's ranking is out of the top (the 1.2 ms of 2026-12-21 is not visible).
+- The control center's exec is down from 44 % to 2 % of its user time (the poll(2) executor and the
+  per-domain refresh of the 2026-12-21 batch); its walk is now drawing and terminal output.
+- Spawn's user side is small in every gesture; what is left of spawn is kernel time.
+
+Unchanged:
+- Painting is still most of every panel gesture, and the glyph's blend is still the largest painting
+  function (`Fonts::glyph` self 6-21 %). The rule of 2026-12-21 holds: almost no hot code is `impl App`
+  bookkeeping.
+- `malloc` at 12 % of the reopen; `launcher.toml` reparsed at each open (2 %).
+- The symbol walk per keystroke (Lot P5 removed the parse question; the walk is the floor it named).
+
+New or larger:
+- Hinting. `skrifa`'s TrueType bytecode interpreter is the largest single function of the start
+  (30 %), the quick panel (35 %), Super+X open (19 %), dmenu open (19 %) and notifications (11 %). The
+  profile of 2026-12-21 did not name it (its glyph figure folded it in). It is a cold-cache cost: each
+  test starts a new daemon; in a long session it is paid at the first use of each glyph and size, and
+  again after an eviction.
+- The redraw per state answer on Super+X (22 % open, 34 % reopen): 17 full panel paints per open.
+- On a CPU with PTI and IBRS the kernel is 45 to 55 % of Super+X (16 forks and execs), against
+  20 to 25 % on pc-simu: the spawn method matters more on Intel machines of the X230t's generation
+  than pc-simu showed.
+
+### Targets, cheapest and most valuable first
+
+Estimates are shares of the gesture's user cycles on pugin, turned into ms at pc-simu speed where
+the 2026-12-21 figures allow; each needs its own back-to-back measurement on pc-simu before it is kept
+(the rule of Lot P: at least 10 % of the gesture).
+
+1. **One panel redraw per batch of state answers (Super+X).** `tools_state` redraws the launcher at
+   each of the 16 answers. Adopt the state and mark the panel dirty; draw once when the loop has
+   drained its channel (or at the next frame callback). Helps Super+X open (up to 22 %) and reopen
+   (up to 34 % of user cycles, about 1 to 1.5 ms on pc-simu, and fewer commits for the compositor).
+   Files: `crates/alpheus-daemon/src/features/tools/app/mod.rs` (`tools_state`), the launcher's
+   draw in `features/launcher/surface/draw.rs`. Risk: low; the switches could appear together instead
+   of one by one (the answers arrive within a few ms). Decisions: does not cache states (the
+   2026-12-21 decision that Super+X reads its toggles at every open stands); a "never cache the
+   state" guard is untouched.
+2. **A buffered terminal for the control center.** Build the terminal on
+   `CrosstermBackend::new(BufWriter::with_capacity(64 KiB, stdout()))` (with the same panic hook
+   `ratatui::init` installs) and flush once per frame. Helps the Tab walk and every TUI frame: output
+   is 39 % of the walk's user time, and fewer `write` syscalls also cut its kernel share. Estimated
+   gain: a third to a half of the output part, 1 to 2 ms of the walk. Files:
+   `crates/alpheus-center/src/app/center/run/mod.rs` (the `ratatui::init()` call), `terminal.rs`
+   and `flow.rs` (the `DefaultTerminal` type). Risk: low (a missed flush shows as a late frame; the
+   TUI's snapshot tests use `TestBackend` and are unaffected). No decision involved.
+3. **The symbol walk without a per-line search.** Find `must` once in each table with one
+   substring search over the whole text (`str::match_indices`, or `memchr::memmem`, which is already in
+   the lock file through other crates but is not a direct dependency), then parse only
+   the lines that hold a hit, instead of splitting both tables into lines and searching each.
+   Helps emoji and Unicode typing: the walk is 35 % of the emoji gesture's user cycles; a memmem pass
+   over about 3,400 short lines should take a fraction of the per-line split and searcher setup
+   (estimate: the walk two to four times faster, 0.5 to 1 ms over `:smile` on pc-simu). Files:
+   `crates/alpheus-launcher/src/matching/symbol_rank.rs` (`walk`). Risk: low to medium (the English and
+   French tables are walked in step; a hit in either language must keep its row). Not the rejected
+   P5 (which parsed once per open and held an index): no resident cost.
+4. **Glyph hinting: off, or the light hinter.** `cosmic-text` hints every glyph unless the cache key
+   carries `CacheKeyFlags::DISABLE_HINTING`; `skrifa`'s bytecode interpreter is 11 to 35 % of the
+   start, the quick panel, Super+X open, dmenu open and notifications. Setting the flag in
+   `Fonts::shaped`/`glyph` would remove it. Files: `crates/alpheus-paint/src/fonts.rs`. Risk:
+   product-visible (stems and heights at small sizes change, the monospace grid may look softer).
+   The owner's choice: show both renderings before deciding. Cost on a running session is lower
+   than these tests show (a cold-cache cost).
+5. **Bar repaint limited to the changed spans.** `draw` already computes the changed column spans
+   for `damage_buffer`; `paint_bar` repaints the whole buffer anyway. Repainting only those spans
+   into a buffer that holds the previous frame (copy the unchanged columns from the last buffer, or
+   keep a per-buffer age) would cut the volume key's bar part (53 % of its user cycles) and every
+   bar update (clock, workspaces, resources: the 11.9 ms of the bar-damage run). Files:
+   `crates/alpheus-daemon/src/wayland/app/surface/surfaces.rs` (`draw`), `alpheus-paint`'s
+   `paint_bar`. Risk: medium (double buffering, scale changes, a stale column is a visible bug);
+   the larger change of the list.
+6. **Spawn without `fork` for the probes.** The 16 state probes go through `capture`, whose
+   `pre_exec` (`unblock_signals`, `PR_SET_PDEATHSIG`) forces std to `fork` the daemon instead of
+   `posix_spawn` (a `vfork`-like clone that copies no page tables). On pugin the kernel is 45-55 %
+   of Super+X; on pc-simu 20-25 %. Not measurable with user-only perf: prototype first. Files:
+   `crates/alpheus-common/src/exec/system.rs` (`capture`, `run_inner`), `exec/spawn/pre_exec.rs`.
+   Risk: high. std's `posix_spawn` path empties the signal mask (the test
+   `children_start_with_no_blocked_signal` still holds) but keeps ignored dispositions and cannot set
+   `PDEATHSIG`; `a_child_starts_with_default_dispositions` and the PDEATHSIG behaviour pin what the
+   fork gives. A direct `libc::posix_spawn` with `POSIX_SPAWN_SETSIGDEF` over every signal covers
+   the dispositions, not `PDEATHSIG`. Owner's call on dropping `PDEATHSIG` for short probes that a
+   timeout kills anyway.
+
+Checked and not proposed:
+- The Compose table (33-43 % of the first typing gesture): once per daemon life, inside SCTK's
+  `get_keyboard_with_repeat`; making it lazy or moving it off the first open means working around
+  SCTK, and dead keys need it. Worth an upstream question, not a change here.
+- `launcher.toml` reread at each open: 2 % of the reopen; Lot P2 measured it under the line.
+- The `PATH` rescan per keystroke: under 1 % of the user time; its cost is kernel `statx`, which
+  this profile cannot see.
+- The `DefaultHasher` (SipHash) of the glyph caches: 2.5-4 % of the notification and volume
+  gestures; a faster hasher for `Fonts::last_use` would take a new dependency or a hand-written
+  hasher for a few percent.
+- Caching the toggle states: excluded by the 2026-12-21 decision.
+
+Scripts, perf data and logs: `~/projets/alpheus/.worktrees/cpu/prof/` on pugin (`gate.sh`,
+`profall.sh`, `analyze.sh`, `counts.sh`, `under.sh`; `p/*.data`).
+
+## The CPU batch 1 (2026-12-28)
+
+Base `785605ff1` (main) against `b95a178da` (`feat/cpu-lot1`): the Super+X Tools panel drawn once per
+frame instead of once per state answer, the control center's terminal output buffered with one flush
+per frame, and the symbol search run once per table (needles of 2 bytes or more) instead of line by line.
+
+### Method
+
+- Machine: pugin (Xeon E3-1270 v6, 4 cores / 8 threads, `powersave`, 800 MHz floor; see "Where the CPU
+  goes, after the split" for why its milliseconds are unreliable). Release builds, each commit in its
+  own worktree and target directory, `nice -n 19`, no other build running during the measured rounds
+  (1-minute load 0.3 at the end).
+- Figure: **user cycles** of the measured process, which do not depend on the clock speed. The daemon's
+  gestures were recorded through the suite's own hook (`CPU_PERF=1`, `perf_gate`): the driver attaches
+  `perf record -e cycles:u -c 200000 -p <daemon pid>` at the `before` gate and stops it at `after`;
+  the gesture's cycles are the sample periods summed over the daemon's process (its forked fakes left
+  out). The period is fixed at 200,000 because pugin caps sampling at 25,000 per second: a smaller
+  period is throttled and undercounts. Checked against `perf stat -e cycles:u --no-inherit` on the
+  same gesture: 41.00 against 41.04 Mcycles (emoji typing), 24.40 against 23.99 (Super+X open).
+- Control center: the test binary (`alpheus --test cpu`, `the_control_center_tui_open_cpu`) run under
+  `perf record -e cycles:u -c 200000`, the `alpheus` process cut by time: first frame = its first
+  0.5 s; Tab walk = 0.55 s from the first burst after 1.3 s (it landed at 1.27 s in every run, just
+  before the walk at about 1.5 s). The walk window also holds the Home tab's background refreshes
+  (about 0.8 Mcycles per 100 ms, the same on both sides, about 4.4 Mcycles of the window).
+- Six rounds, base and tip interleaved, the order swapped every round (base first on odd rounds).
+  Median, then range, in Mcycles. `perf_event_paranoid=2`: user code only; the syscalls the batch
+  saves (writes of the control center, frames of the Tools panel) are kernel time and not in these
+  figures.
+
+### The gestures the batch targets
+
+| Gesture | base | tip | delta | runs |
+|---|---|---|---|---|
+| Super+X open | 23.4 (23.2-23.8) | 21.3 (20.6-22.2) | -9 % | 6 / 6 |
+| Super+X reopen | 16.1 (15.4-16.4) | 12.8 (12.4-13.6) | -20 % | 6 / 6 |
+| Emoji typing `:smile` | 37.5 (37.2-37.6) | 34.4 (34.2-37.6) | -8 % | 6 / 6 |
+| dmenu typing `entry-1999`, 2,000 lines | 29.2 (28.0-31.2) | 30.2 (29.2-30.6) | +3 % | 6 / 4 |
+| Control center Tab walk (window) | 14.6 (13.6-15.2) | 13.1 (12.6-16.0) | -10 % | 6 / 6 |
+| Control center first frame | 8.1 (6.8-8.4) | 6.2 (6.0-6.2) | -23 % | 6 / 6 |
+
+The ranges do not overlap for Super+X open, Super+X reopen and the first frame; for emoji typing one
+tip run of six (37.6) sat at the base's level, the five others at 34.2-34.6. The walk with the Home
+tab's background taken out is about 10.2 against 8.7 Mcycles (-15 %). dmenu typing has four tip runs:
+the test reaches it only when the dmenu open's burst check passes, and on this machine it failed in
+two tip rounds (and passed in all six base rounds); its plain-line search was not changed by the batch
+(only symbol tables were), and +3 % is inside the controls' spread.
+
+### Controls (gestures the batch does not touch)
+
+| Gesture | base | tip | delta | runs |
+|---|---|---|---|---|
+| Quick panel open | 7.1 (5.6-8.0) | 7.0 (6.2-8.6) | -1 % | 6 / 6 |
+| Twenty notifications | 23.4 (22.4-26.4) | 23.9 (22.8-24.6) | +2 % | 6 / 6 |
+| dmenu open, 2,000 lines | 5.4 (5.2-5.6) | 5.6 (5.2-5.8) | +4 % | 6 / 6 |
+| Wi-Fi detail, 40 networks | 14.0 (11.8-15.2) | 13.7 (11.4-16.4) | -2 % | 5 / 6 |
+
+The controls move by -2 to +4 %: read a delta under about 5 % as noise on this machine.
+
+### The `cpu` suite on the tip
+
+`cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1` on the
+tip: 17 passed, 5 failed (emoji typing, twenty notifications, `wifi_detail_forty_networks_cpu` on the
+quick panel's burst, Super+X open, Super+X reopen). Each was rerun alone three times with `--exact`,
+interleaved with the base's binary:
+
+| Test | tip, 3 lone runs | base, 3 lone runs |
+|---|---|---|
+| Emoji typing | burst 5.9-6.7 ms over 5 ms, 3 of 3 | burst 6.0-16.1 ms, 3 of 3 (one also total 37.3 ms over 27) |
+| Twenty notifications | total 30.9-37.4 ms over 28 ms, 3 of 3 | total 34.4-36.9 ms, 3 of 3 |
+| Quick panel open (Wi-Fi test) | burst 5.4-7.2 ms over 5 ms, 3 of 3 | burst 7.3-7.6 ms, 2 of 3; Wi-Fi detail burst 8.7 ms in the third |
+| Super+X open | burst 10.5 ms over 8.16 ms, 2 of 3 | burst 8.5-13.7 ms, 3 of 3 |
+| Super+X reopen | burst 6.3-7.9 ms over 5 ms, 3 of 3 | burst 7.6-8.2 ms, 3 of 3 |
+
+Every failure repeats on the base in the same sitting: they are pugin's 800 MHz floor against
+pc-simu's budgets (as in the profile of main), not regressions of the batch. A budget verdict needs
+pc-simu.
+
+### Verdict
+
+The batch does what it set out to do, in user cycles and back to back: Super+X reopen -20 % and open
+-9 % (the panel drawn once per frame), emoji typing -8 % (the block search per table), the control
+center's first frame -23 % and its Tab walk -10 % (about -15 % once the Home tab's background is taken
+out: the buffered output with one flush per frame). The four controls stay within -2 to +4 %, and
+dmenu typing, which the batch does not change, stays within that noise. For Super+X, about half of the
+gesture's time on this machine is kernel time (the profile of main: user share 44-55 %), and the frames
+and syscalls the batch saves there are not counted by these user-cycle figures. No `cpu` suite failure is the batch's:
+all five repeat on the base on this machine.
