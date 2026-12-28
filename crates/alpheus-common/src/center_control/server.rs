@@ -66,7 +66,7 @@ impl Server {
         let start = Instant::now();
         while start.elapsed() < SERVE_BUDGET {
             let Ok((s, _)) = self.listener.accept() else { return };
-            out.extend(read_line(s, uid));
+            out.extend(read_line(s, uid, READ_WAIT));
         }
     }
 }
@@ -95,12 +95,12 @@ pub(super) fn peer_is(s: &UnixStream, uid: u32) -> bool {
 }
 
 /// The line one connection sends: at most `MAX_LINE` bytes with its newline, from our own user,
-/// all of it within `READ_WAIT`. None for anything else.
-fn read_line(mut s: UnixStream, uid: u32) -> Option<String> {
+/// all of it within `wait`. None for anything else.
+fn read_line(mut s: UnixStream, uid: u32, wait: Duration) -> Option<String> {
     if !peer_is(&s, uid) {
         return None;
     }
-    let deadline = Instant::now() + READ_WAIT;
+    let deadline = Instant::now() + wait;
     let mut buf = [0u8; MAX_LINE + 1];
     let mut n = 0;
     while n < buf.len() && !buf[..n].contains(&b'\n') {
@@ -110,8 +110,33 @@ fn read_line(mut s: UnixStream, uid: u32) -> Option<String> {
         match s.read(&mut buf[n..]) {
             Ok(0) => break,
             Ok(k) => n += k,
+            // A signal cut the read short: again, under what is left of the delay.
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
             Err(_) => return None,
         }
     }
     String::from_utf8(buf[..n].to_vec()).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::launcher_ipc::client::tests::interrupting;
+    use std::io::Write;
+
+    #[test]
+    fn a_line_read_a_signal_interrupted_is_retried() {
+        let (reader, mut writer) = UnixStream::pair().unwrap();
+        // SAFETY: geteuid(2) takes nothing.
+        let uid = unsafe { libc::geteuid() };
+        let line = interrupting(
+            move |interrupt| {
+                interrupt();
+                // A reader that gave up has hung up: its own result says why.
+                let _ = writer.write_all(b"home\n");
+            },
+            || read_line(reader, uid, Duration::from_secs(5)),
+        );
+        assert_eq!(line.as_deref(), Some("home\n"));
+    }
 }

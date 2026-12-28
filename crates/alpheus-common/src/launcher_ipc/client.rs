@@ -86,10 +86,82 @@ fn read_reply(stream: &mut UnixStream, answer: &mut Vec<u8>, deadline: Option<In
         match stream.read(&mut chunk[..want]) {
             Ok(0) => return Ok(()),
             Ok(n) => answer.extend_from_slice(&chunk[..n]),
+            // A signal cut the read short: again, under what is left of the deadline.
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
                 return Err(io::Error::new(ErrorKind::TimedOut, "deadline exceeded"));
             }
             Err(e) => return Err(e),
         }
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::launcher_ipc::encode::encode_reply;
+    use crate::temp_path::TempPath;
+    use std::os::unix::net::UnixListener;
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::thread;
+
+    static HANDLED: AtomicUsize = AtomicUsize::new(0);
+    /// The handler is the whole process's: one test at a time installs it.
+    static HANDLER: Mutex<()> = Mutex::new(());
+
+    extern "C" fn count(_: libc::c_int) {
+        HANDLED.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// Runs `blocked` on this thread and `peer` on another. `peer` is handed a function that
+    /// waits for this thread to sit in its system call, then interrupts it: SIGUSR1, handled
+    /// without SA_RESTART, so the call fails with EINTR.
+    pub(crate) fn interrupting<T>(peer: impl FnOnce(&dyn Fn()) + Send + 'static, blocked: impl FnOnce() -> T) -> T {
+        let _one = HANDLER.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        // SAFETY: sigaction is a plain C struct, valid when zero-filled (no flags, empty mask).
+        let mut action: libc::sigaction = unsafe { std::mem::zeroed() };
+        // SAFETY: as above.
+        let mut old: libc::sigaction = unsafe { std::mem::zeroed() };
+        action.sa_sigaction = count as extern "C" fn(libc::c_int) as libc::sighandler_t;
+        // SAFETY: the handler only adds to an atomic.
+        assert_eq!(unsafe { libc::sigaction(libc::SIGUSR1, &action, &mut old) }, 0);
+        // SAFETY: pthread_self(3) takes nothing.
+        let me = unsafe { libc::pthread_self() };
+        let before = HANDLED.load(Ordering::SeqCst);
+        let other = thread::spawn(move || {
+            peer(&|| {
+                thread::sleep(Duration::from_millis(100));
+                // SAFETY: the signalled thread joins this one, so it is alive.
+                assert_eq!(unsafe { libc::pthread_kill(me, libc::SIGUSR1) }, 0);
+                thread::sleep(Duration::from_millis(100));
+            });
+        });
+        let out = blocked();
+        let joined = other.join();
+        // SAFETY: `old` is what sigaction gave back above.
+        assert_eq!(unsafe { libc::sigaction(libc::SIGUSR1, &old, std::ptr::null_mut()) }, 0);
+        joined.unwrap();
+        assert_eq!(HANDLED.load(Ordering::SeqCst), before + 1, "the signal never arrived");
+        out
+    }
+
+    #[test]
+    fn a_read_a_signal_interrupted_is_retried() {
+        let dir = TempPath::dir("ipc-eintr");
+        let socket = dir.join("alpheus-launcher.sock");
+        let listener = UnixListener::bind(&socket).unwrap();
+        let reply = interrupting(
+            move |interrupt| {
+                let (mut conn, _) = listener.accept().unwrap();
+                let mut request = vec![0; encode_request(&Request::Toggle).len()];
+                conn.read_exact(&mut request).unwrap();
+                interrupt();
+                // A client that gave up has hung up: its own result says why.
+                let _ = conn.write_all(&encode_reply(&Reply::Done));
+            },
+            || exchange(&socket, &Request::Toggle, Duration::from_secs(5)),
+        );
+        assert_eq!(reply.unwrap(), Reply::Done);
     }
 }
