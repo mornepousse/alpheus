@@ -2,13 +2,13 @@
 //! for pixel, under every style. Each case paints A, then B over it, into a buffer of garbage, and
 //! compares with B painted whole by `paint_bar`.
 
-use super::background::Background;
-use super::bar_frame::BarFrame;
-use super::*;
+use super::super::*;
 use crate::layout::grid::group_kind::GroupKind;
 use crate::layout::grid::hue::Hue;
 use crate::layout::grid::style::Style;
 use crate::layout::placement::Placement;
+use crate::paint::background::Background;
+use crate::paint::bar_frame::BarFrame;
 use crate::paint::tests::bar_shapes::fonts;
 use alpheus_common::theme::rgb::Rgb;
 use alpheus_common::theme::settings::module_colors::ModuleColors;

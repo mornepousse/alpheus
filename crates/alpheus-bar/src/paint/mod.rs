@@ -4,8 +4,6 @@
 
 pub mod background;
 pub mod bar_frame;
-#[cfg(test)]
-mod bar_frame_tests;
 pub mod bar_geometry;
 mod decorations;
 #[cfg(test)]

@@ -1,6 +1,8 @@
 //! The painter's tests, one file per tested file; `support` holds what they share.
 
 mod background;
+/// A frame repainted in columns is the frame painted whole, under every style.
+mod bar_frame;
 mod bar_geometry;
 pub(in crate::paint) mod bar_shapes;
 mod decorations;
