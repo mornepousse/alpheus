@@ -61,7 +61,7 @@ impl SystemExecutor {
     /// `run_within`, with the pidfd wait optional so that the fallback can be tested.
     pub(super) fn run_inner(&self, prog: &str, args: &[&str], limit: Duration, use_pidfd: bool) -> Result<Output, ExecError> {
         // alpheus is shutting down (`kill_running` already called): no launch.
-        if self.running.lock().unwrap().closed {
+        if self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner).closed {
             return Err(ExecError::Io("alpheus is shutting down".into()));
         }
         let mut command = Command::new(prog);
@@ -80,7 +80,7 @@ impl SystemExecutor {
         let mut child = command.spawn().map_err(io_err)?;
         let pid = child.id();
         {
-            let mut guard = self.running.lock().unwrap();
+            let mut guard = self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if guard.closed {
                 // Shutdown happened between the check and the spawn: the
                 // child was just born without our being able to announce it
@@ -99,7 +99,7 @@ impl SystemExecutor {
         let pidfd = if use_pidfd { pidfd_open(pid) } else { None };
         let (ended, out, err) = collect(pid, &out, &err, pidfd.as_ref(), Instant::now() + limit);
         // Removed from the list BEFORE being reaped (see `kill_running`).
-        self.running.lock().unwrap().pids.remove(&pid);
+        self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner).pids.remove(&pid);
         if let Err(e) = ended {
             let _ = child.kill();
             let _ = child.wait();
@@ -243,7 +243,7 @@ impl Executor for SystemExecutor {
     }
 
     fn run_with_stdin_file(&self, prog: &str, args: &[&str], file: &std::path::Path, limit: Duration) -> Result<Option<i32>, ExecError> {
-        if self.running.lock().unwrap_or_else(|p| p.into_inner()).closed {
+        if self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner).closed {
             return Err(ExecError::Io("alpheus is shutting down".into()));
         }
         // Never through a link: the caller checked the file by its path, a link swapped in since must
@@ -302,7 +302,7 @@ impl Executor for SystemExecutor {
     }
 
     fn stream(&self, prog: &str, args: &[&str]) -> Result<Stream, ExecError> {
-        if self.running.lock().unwrap().closed {
+        if self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner).closed {
             return Err(ExecError::Io("alpheus is shutting down".into()));
         }
         let parent = std::process::id();
@@ -337,7 +337,7 @@ impl Executor for SystemExecutor {
             return Err(ExecError::Io("no standard output".into()));
         };
         {
-            let mut guard = self.running.lock().unwrap();
+            let mut guard = self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if guard.closed {
                 // Shutdown between the check and the spawn (see `run`).
                 drop(guard);
@@ -350,7 +350,7 @@ impl Executor for SystemExecutor {
         Ok(Box::new(ChildStream { child, stdout, running: self.running.clone() }))
     }
     fn capture(&self, prog: &str, args: &[&str], limits: CaptureLimits) -> Result<Captured, ExecError> {
-        if self.running.lock().unwrap_or_else(|p| p.into_inner()).closed {
+        if self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner).closed {
             return Err(ExecError::Io("alpheus is shutting down".into()));
         }
         let parent = std::process::id();
@@ -380,7 +380,7 @@ impl Executor for SystemExecutor {
             return Err(ExecError::Io("no standard output".into()));
         };
         {
-            let mut guard = self.running.lock().unwrap_or_else(|p| p.into_inner());
+            let mut guard = self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if guard.closed {
                 // Shutdown between the check and the spawn (see `run`).
                 drop(guard);
@@ -395,7 +395,7 @@ impl Executor for SystemExecutor {
         {
             // Never panic here: a poisoned lock still holds a valid set. Still listed = neither
             // reaped nor killed by `kill_running`: its PID (= PGID) is still ours.
-            let mut guard = self.running.lock().unwrap_or_else(|p| p.into_inner());
+            let mut guard = self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if guard.pids.remove(&pid) {
                 kill_group(pid);
             }
@@ -411,7 +411,7 @@ impl Executor for SystemExecutor {
     }
 
     fn run_silent(&self, prog: &str, args: &[&str]) -> Result<Option<i32>, ExecError> {
-        if self.running.lock().unwrap_or_else(|p| p.into_inner()).closed {
+        if self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner).closed {
             return Err(ExecError::Io("alpheus is shutting down".into()));
         }
         let parent = std::process::id();
@@ -433,7 +433,7 @@ impl Executor for SystemExecutor {
         let mut child = command.spawn().map_err(io_err)?;
         let pid = child.id();
         {
-            let mut guard = self.running.lock().unwrap_or_else(|p| p.into_inner());
+            let mut guard = self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if guard.closed {
                 drop(guard);
                 kill_group(pid);
@@ -444,7 +444,7 @@ impl Executor for SystemExecutor {
         }
         // Without reaping (WNOWAIT): the PID stays ours until it leaves the list, then it is reaped.
         wait_exited(pid);
-        self.running.lock().unwrap_or_else(|p| p.into_inner()).pids.remove(&pid);
+        self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner).pids.remove(&pid);
         let status = child.wait().map_err(|e| ExecError::Io(e.to_string()))?;
         Ok(status.code())
     }
@@ -485,5 +485,23 @@ mod tests {
         let out = command.output().expect("sh runs");
         let text = String::from_utf8_lossy(&out.stdout);
         assert_eq!(text.trim(), "SigIgn:\t0000000000000000", "no signal left ignored");
+    }
+
+    /// A panic while the list of running commands is held poisons its mutex: the pid set and the
+    /// closing flag cannot be half-written, so the executor goes on running commands.
+    #[test]
+    fn a_poisoned_list_of_running_commands_does_not_stop_the_executor() {
+        let e = SystemExecutor::new(Duration::from_secs(5));
+        let running = e.running.clone();
+        let panicked = std::thread::spawn(move || {
+            let _held = running.lock().unwrap();
+            panic!("poisons the lock, on purpose");
+        })
+        .join();
+        assert!(panicked.is_err() && e.running.is_poisoned());
+        assert_eq!(e.run("true", &[]).map(|o| o.code), Ok(Some(0)));
+        drop(e.stream("true", &[]).expect("a stream starts"));
+        e.kill_running();
+        assert!(e.run("true", &[]).is_err(), "the closing flag still holds");
     }
 }
