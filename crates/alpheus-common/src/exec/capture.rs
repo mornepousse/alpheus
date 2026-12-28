@@ -205,7 +205,7 @@ impl Drop for ChildStream {
         let pid = self.child.id();
         {
             // Never panic in a drop: a poisoned lock still holds a valid set.
-            let mut guard = self.running.lock().unwrap_or_else(|p| p.into_inner());
+            let mut guard = self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             // Still listed = not killed by `kill_running`, not reaped: its
             // PID (= PGID) is still ours.
             if guard.pids.remove(&pid) {

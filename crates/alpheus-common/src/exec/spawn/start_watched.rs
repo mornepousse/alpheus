@@ -26,7 +26,7 @@ impl SystemExecutor {
     }
 
     fn refuse_when_closed(&self) -> Result<(), ExecError> {
-        if self.running.lock().unwrap_or_else(|p| p.into_inner()).closed {
+        if self.running.lock().unwrap_or_else(std::sync::PoisonError::into_inner).closed {
             return Err(ExecError::Io("alpheus is shutting down".into()));
         }
         Ok(())
