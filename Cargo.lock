@@ -251,6 +251,7 @@ dependencies = [
 name = "alpheus-lock"
 version = "0.4.11"
 dependencies = [
+ "alpheus-card",
  "alpheus-common",
  "alpheus-paint",
  "alpheus-surface",

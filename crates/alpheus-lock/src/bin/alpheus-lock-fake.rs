@@ -7,6 +7,8 @@ use alpheus_lock::Hardening;
 use alpheus_lock::fake::Fake;
 
 fn main() {
+    alpheus_card::log::set_program("alpheus-lock");
+    alpheus_card::log::install_panic_hook();
     let hardening = if std::env::var_os("ALPHEUS_LOCK_FAKE_DUMPABLE").is_some() { Hardening::KeepDumpable } else { Hardening::Full };
     std::process::exit(alpheus_lock::run(hardening, || Some(Fake)));
 }

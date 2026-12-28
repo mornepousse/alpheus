@@ -14,6 +14,8 @@ default = []
 fake-auth = []
 
 [dependencies]
+# The silent panic hook.
+alpheus-card.workspace = true
 alpheus-common.workspace = true
 alpheus-paint.workspace = true
 # The grid and its painting, the keys, the deadline timer and the retired keyboards.
