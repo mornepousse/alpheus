@@ -593,3 +593,31 @@ fn reload_with_no_command_restarts_the_daemon_in_place() {
     assert!(d.child.try_wait().unwrap().is_none(), "same process, still running");
     assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar keeps running");
 }
+
+/// A state answer that comes after the panel's first draw shows with no key pressed: the answer
+/// marks the panel dirty and the next frame callback draws it. The state script waits for a gate
+/// file the test creates once the first draw is on screen; the output before and after the answer
+/// must differ.
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn tools_a_late_state_shows_with_no_key() {
+    let (sway, _hypr) = compositor("tools-late-state", 1);
+    let gate = sway.runtime.join("state.gate");
+    std::fs::write(&gate, "").unwrap();
+    let on = tools_script(&sway, "fake-late-on", &format!("while [ ! -e '{}' ]; do sleep 0.02; done\nexit 0", gate.display()));
+    wait_until_executable(&on);
+    std::fs::remove_file(&gate).unwrap();
+    let toml = format!("[tools]\nbuiltins = false\n[[tools.entry]]\nname = \"Late\"\nrun = [\"x\"]\nstate = [\"{}\"]\n", on.display());
+    let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
+    ready(&d);
+    assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
+    assert!(d.wait_for(SHOWN, DELAY), "{:?}", d.log());
+    thread::sleep(Duration::from_millis(150));
+    let before = sway.screenshot("HEADLESS-1").expect("grim reads the output");
+    std::fs::write(&gate, "").unwrap();
+    assert!(d.wait_for("tools: states read (1 on, 0 off, 0 unknown)", DELAY), "{:?}", d.log());
+    thread::sleep(Duration::from_millis(300));
+    let after = sway.screenshot("HEADLESS-1").expect("grim reads the output");
+    let differs = (0..after.height).any(|y| (0..after.width).any(|x| before.at(x, y) != after.at(x, y)));
+    assert!(differs, "the late state answer was not drawn without a key: {:?}", d.log());
+}
