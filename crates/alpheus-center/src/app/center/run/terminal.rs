@@ -100,22 +100,25 @@ fn backend<W: Write>(out: W) -> CrosstermBackend<BufWriter<W>> {
     CrosstermBackend::new(BufWriter::with_capacity(OUTPUT, out))
 }
 
-/// From now on a panic runs `restore` first, then the hook that was there.
-fn restore_on_panic(restore: impl Fn() + Send + Sync + 'static) {
+/// `ratatui::init` with the buffered backend: a panic restores the terminal before it is
+/// reported, then raw mode and the alternate screen. `ratatui::restore` undoes it.
+pub(super) fn init() -> io::Result<BufferedTerminal> {
+    init_with(ratatui::restore, || {
+        enable_raw_mode()?;
+        execute!(io::stdout(), EnterAlternateScreen)?;
+        Terminal::new(backend(io::stdout()))
+    })
+}
+
+/// `enter`s the terminal with the panic hook already in place: from here on a panic runs
+/// `restore` first, then the hook that was there.
+fn init_with<T>(restore: impl Fn() + Send + Sync + 'static, enter: impl FnOnce() -> io::Result<T>) -> io::Result<T> {
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         restore();
         hook(info);
     }));
-}
-
-/// `ratatui::init` with the buffered backend: a panic restores the terminal before it is
-/// reported, then raw mode and the alternate screen. `ratatui::restore` undoes it.
-pub(super) fn init() -> io::Result<BufferedTerminal> {
-    restore_on_panic(ratatui::restore);
-    enable_raw_mode()?;
-    execute!(io::stdout(), EnterAlternateScreen)?;
-    Terminal::new(backend(io::stdout()))
+    enter()
 }
 
 #[cfg(test)]
@@ -156,7 +159,7 @@ mod tests {
 
     /// The hook is the process's: what another test's thread panics with in between is left out.
     #[test]
-    fn a_panic_restores_the_terminal_before_it_is_reported() {
+    fn a_panic_while_entering_restores_the_terminal_before_it_is_reported() {
         let steps = Arc::new(Mutex::new(Vec::new()));
         let me = thread::current().id();
         let note = |step: &'static str| {
@@ -170,8 +173,7 @@ mod tests {
         let original = std::panic::take_hook();
         let report = note("report");
         std::panic::set_hook(Box::new(move |_| report()));
-        restore_on_panic(note("restore"));
-        let caught = std::panic::catch_unwind(|| panic!("a panic of the test"));
+        let caught = std::panic::catch_unwind(|| init_with::<()>(note("restore"), || panic!("a panic of the test")));
         std::panic::set_hook(original);
         assert!(caught.is_err());
         assert_eq!(*steps.lock().unwrap(), ["restore", "report"]);
