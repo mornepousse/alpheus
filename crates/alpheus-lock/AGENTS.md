@@ -4,7 +4,7 @@ The lock screen (`alpheus-lock`): `ext-session-lock-v1`, PAM in a forked authent
 locked buffer. Every way out but a checked password leaves the session locked.
 
 - Layer: L6, a root (a program). It may name any layer below; another root only by a row of `ALLOWED`
-  (`crates/alpheus-arch/tests/it/edges.rs`). It names today: common, paint, surface.
+  (`crates/alpheus-arch/tests/it/edges.rs`). It names today: common, paint, surface, and card (its silent panic hook).
 - Read first: `crates/alpheus-lock/src/lib.rs`, `crates/alpheus-lock/src/session/app/mod.rs`,
   `crates/alpheus-lock/src/auth/child/children.rs`. Five roles: `auth/` the check (children, PAM, wire), `password/`
   what is typed, `process/` the locker's own, `screen/` the drawing, `session/` the lock on Wayland.
