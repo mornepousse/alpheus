@@ -17,11 +17,16 @@ pub fn open_regular(path: &Path) -> io::Result<File> {
     if !std::fs::metadata(path)?.is_file() {
         return Err(refused());
     }
-    let file = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY).open(path)?;
+    let file = open_without_waiting(path)?;
     if !file.metadata()?.is_file() {
         return Err(refused());
     }
     Ok(file)
+}
+
+/// The open step alone: it returns at once on a FIFO, and never takes a controlling terminal.
+fn open_without_waiting(path: &Path) -> io::Result<File> {
+    std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK | libc::O_NOCTTY).open(path)
 }
 
 /// A configuration file's text, read through `open_regular`. One over `CONFIG_CAP` is an error
@@ -51,6 +56,13 @@ mod tests {
         let path = dir.join(file);
         mkfifo(&path);
         (dir, path)
+    }
+
+    /// The path may become a FIFO between `open_regular`'s check and its open.
+    #[test]
+    fn the_open_itself_does_not_wait_on_a_fifo() {
+        let (_dir, path) = fifo("open-fifo", "file");
+        promptly(move || open_without_waiting(&path).map(drop)).unwrap();
     }
 
     #[test]

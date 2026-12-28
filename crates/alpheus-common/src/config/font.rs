@@ -55,3 +55,17 @@ pub fn font_config(dir: &Path) -> FontConfig {
     let Ok(text) = crate::files::read::read_bounded(&dir.join("bar.toml")) else { return FontConfig::default() };
     toml::from_str::<Bar>(&text).map(|b| b.font).ok().filter(|f| f.check().is_ok()).unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::temp_path::TempPath;
+
+    #[test]
+    fn the_font_keys_of_bar_toml_are_read() {
+        let dir = TempPath::dir("font-keys");
+        let text = "height = 30\n[font]\nfamily = \"Test Mono\"\nsize = 21.0\nfallback = []\n";
+        std::fs::write(dir.join("bar.toml"), text).unwrap();
+        assert_eq!(font_config(&dir), FontConfig { family: "Test Mono".into(), size: 21.0, fallback: vec![] });
+    }
+}
