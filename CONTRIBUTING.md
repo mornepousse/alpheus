@@ -172,9 +172,14 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 
 ## Files and who may edit them
 
-Every file of the repository is in one of four classes (the agents' rules,
-[`docs/superpowers/specs/2026-12-23-agent-rules.md`](docs/superpowers/specs/2026-12-23-agent-rules.md),
-§1, give the full paths).
+Every file of the repository is in one of four classes, and each role may edit only some of them.
+A hook (`.claude/hooks/judge-guard.sh`) enforces it for the agents.
+
+| Role | Who | May edit |
+|---|---|---|
+| **Orchestrator** | the main session, with the owner | anything; the only author of judge and spec commits, and the only runner of scripted moves |
+| **Implementer** | the `alpheus-implementer` subagent | code, and the **new** tests of its task |
+| **Reviewer** | the `alpheus-reviewer` subagent | nothing in the implementer's worktree; scratch in its own |
 
 | Class | What it is | Paths |
 |---|---|---|
@@ -182,6 +187,18 @@ Every file of the repository is in one of four classes (the agents' rules,
 | **Spec** | what says what to build | `docs/`, every `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `scripts/split/`, plans and progress notes |
 | **Tool** | what runs the work | `.claude/`, `.githooks/`, another agent's worktree, `flake.nix`, `flake.lock` |
 | **Code** | everything else | `crates/*/src/`, and the dependency lines of a crate's `Cargo.toml` |
+
+- **A `Cargo.toml` can switch tests off**, so its test-shaping keys are judge: `autotests`, `autobenches`,
+  `[[test]]`, `[[bench]]`, `[lib] test|doctest|harness`, `[workspace] members|exclude|default-members`,
+  `[features]`, and any `build.rs`. An implementer may still edit its crate's `[dependencies]`.
+- **A test that exists at the base is frozen by content, not by path.** A test created in the branch is
+  code, free to edit; a base test cannot be weakened, deleted or `#[ignore]`d, and a `git mv` does not
+  free it: the tripwires of `crates/alpheus-arch/tests/it/keep.rs` find every base `#[test]` function,
+  inline ones included, by name and body, anywhere in the workspace. Changing one takes a judge commit
+  that names the test and the reason.
+
+The design these rules came from (2026-12-23) is archived in
+[`docs/history/superpowers/specs/2026-12-23-agent-rules.md`](docs/history/superpowers/specs/2026-12-23-agent-rules.md).
 
 Who edits which:
 
