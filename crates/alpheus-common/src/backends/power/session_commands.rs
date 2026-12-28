@@ -127,7 +127,7 @@ impl SessionCommands {
     /// bar.toml at `path`. Absent: the defaults and no message; unreadable or invalid: the
     /// defaults and a message (the bar then runs on its defaults too).
     pub fn load(path: &Path) -> (SessionCommands, Option<String>) {
-        match crate::files::read::read_config(path) {
+        match crate::files::read::read_bounded(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (SessionCommands::default(), None),
             Err(e) => (SessionCommands::default(), Some(format!("bar.toml unreadable: {e}"))),
             Ok(s) => match SessionCommands::from_text(&s) {

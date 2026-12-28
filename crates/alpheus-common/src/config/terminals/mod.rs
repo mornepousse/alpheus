@@ -40,7 +40,7 @@ pub fn launcher_terminals(path: &Path) -> (Terminals, Option<String>) {
             Keys { terminal: d.terminal, terminal_hold: d.terminal_hold }
         }
     }
-    match crate::files::read::read_config(path) {
+    match crate::files::read::read_bounded(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Terminals::default(), None),
         Err(_) => (Terminals::default(), Some("launcher.toml: unreadable, defaults used".into())),
         Ok(s) => match toml::from_str::<Keys>(&s) {

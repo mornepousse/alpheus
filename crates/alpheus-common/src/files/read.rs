@@ -7,7 +7,7 @@ use std::path::Path;
 
 /// The most a configuration file holds: far above any hand-written one, far below what would hurt
 /// the resident memory of a program that reads it.
-pub const CONFIG_CAP: u64 = 1 << 20;
+pub(crate) const CONFIG_CAP: u64 = 1 << 20;
 
 /// A regular file opened for reading (symlinks followed). A FIFO, a device or a directory is an
 /// error (`InvalidInput`) without being opened; the open never waits, and what was opened is checked
@@ -26,7 +26,7 @@ pub fn open_regular(path: &Path) -> io::Result<File> {
 
 /// A configuration file's text, read through `open_regular`. One over `CONFIG_CAP` is an error
 /// (`FileTooLarge`), never a truncated text.
-pub fn read_config(path: &Path) -> io::Result<String> {
+pub fn read_bounded(path: &Path) -> io::Result<String> {
     let mut text = Vec::new();
     open_regular(path)?.take(CONFIG_CAP + 1).read_to_end(&mut text)?;
     if text.len() as u64 > CONFIG_CAP {
@@ -93,8 +93,8 @@ mod tests {
         let dir = TempPath::dir("config-cap");
         let path = dir.join("config.toml");
         std::fs::write(&path, vec![b'#'; CONFIG_CAP as usize]).unwrap();
-        assert_eq!(read_config(&path).unwrap().len() as u64, CONFIG_CAP);
+        assert_eq!(read_bounded(&path).unwrap().len() as u64, CONFIG_CAP);
         std::fs::write(&path, vec![b'#'; CONFIG_CAP as usize + 1]).unwrap();
-        assert_eq!(read_config(&path).unwrap_err().kind(), io::ErrorKind::FileTooLarge);
+        assert_eq!(read_bounded(&path).unwrap_err().kind(), io::ErrorKind::FileTooLarge);
     }
 }

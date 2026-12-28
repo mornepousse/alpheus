@@ -19,7 +19,7 @@
 //!
 //! See: docs/features/themes.md, docs/features/control-center.md (Theme).
 
-use alpheus_common::files::read::read_config;
+use alpheus_common::files::read::read_bounded;
 use alpheus_common::files::replace::replace_file;
 use alpheus_common::theme::settings::THEME_FILE;
 use std::fmt::Write as _;
@@ -115,7 +115,7 @@ pub(crate) fn falls_back(e: &io::Error) -> bool {
 /// An unreadable existing file is an error, never overwritten.
 pub fn write_settings(dir: &Path, keys: &[(&str, &str)]) -> io::Result<()> {
     let path = dir.join(THEME_FILE);
-    let old = match read_config(&path) {
+    let old = match read_bounded(&path) {
         Ok(t) => t,
         Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e),

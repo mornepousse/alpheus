@@ -78,7 +78,7 @@ impl LauncherConfig {
 /// launcher.toml as a table, and the warning `load` would give; an absent, unreadable or invalid file
 /// is an empty table (the defaults).
 fn file_table(path: &Path) -> (Table, Option<String>) {
-    match alpheus_common::files::read::read_config(path) {
+    match alpheus_common::files::read::read_bounded(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Table::new(), None),
         Err(e) => (Table::new(), Some(format!("launcher.toml unreadable: {}", alpheus_base::log::kind_word(e.kind())))),
         Ok(text) => match LauncherConfig::from_text(&text) {

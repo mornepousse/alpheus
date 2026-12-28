@@ -147,7 +147,7 @@ impl LauncherConfig {
 
     /// Absent → (defaults, None); unreadable/invalid → (defaults, Some("launcher.toml …")).
     pub fn load(path: &Path) -> (LauncherConfig, Option<String>) {
-        match alpheus_common::files::read::read_config(path) {
+        match alpheus_common::files::read::read_bounded(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (LauncherConfig::default(), None),
             Err(e) => (LauncherConfig::default(), Some(format!("launcher.toml unreadable: {}", alpheus_base::log::kind_word(e.kind())))),
             Ok(s) => match Self::from_text(&s) {

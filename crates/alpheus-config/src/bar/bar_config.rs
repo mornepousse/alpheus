@@ -106,7 +106,7 @@ impl BarConfig {
     /// Absent → defaults with no message; unreadable or invalid → defaults + message; a `[voice]`
     /// section left in a valid file → the file without it + a message that starts with `KEPT`.
     pub fn load(path: &Path) -> (BarConfig, Option<String>) {
-        match alpheus_common::files::read::read_config(path) {
+        match alpheus_common::files::read::read_bounded(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (BarConfig::default(), None),
             Err(e) => (BarConfig::default(), Some(format!("bar.toml unreadable: {}", alpheus_base::log::kind_word(e.kind())))),
             Ok(s) => match Self::read(&s) {
