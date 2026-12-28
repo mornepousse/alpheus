@@ -247,7 +247,7 @@ The split is done: the layers above are the code. What is left is written here a
   `alpheus-sources`: the theme's hot reload is still one module of the root.
 
 How the split was made, wave by wave, is history:
-[`superpowers/specs/2026-12-23-split-in-place.md`](superpowers/specs/2026-12-23-split-in-place.md).
+[`history/superpowers/specs/2026-12-23-split-in-place.md`](history/superpowers/specs/2026-12-23-split-in-place.md).
 
 ## Entry points
 

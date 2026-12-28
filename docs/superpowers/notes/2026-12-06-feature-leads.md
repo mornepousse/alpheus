@@ -103,4 +103,4 @@ muted by default, per-device volume, a profile on display hotplug, lock when the
   read-only), and every row of the quick panel reachable from Super+A (Shield, the battery's charge
   limit, airplane mode, keyboard backlight, night light, VPN, Wi-Fi and Bluetooth lists, timed
   do-not-disturb, the microphone). **wanted** (2026-12-16); spec
-  `docs/superpowers/specs/2026-12-16-control-center-parity-design.md`.
+  `docs/history/superpowers/specs/2026-12-16-control-center-parity-design.md`.

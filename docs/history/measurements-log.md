@@ -586,9 +586,9 @@ figures at rest are otherwise equal (loop-thread wake-ups 0 in every other rest 
 
 ## The lightening pass
 
-Goal: less code, smaller files, more useful tests, no visible change (`docs/superpowers/plans/2026-11-30-lighten.md`).
+Goal: less code, smaller files, more useful tests, no visible change (`docs/history/superpowers/plans/2026-11-30-lighten.md`).
 Every batch is measured against the base below: `main` at `08df73e5`, release memory suites, three
-runs each, KB. The full tables are in `docs/superpowers/audits/2026-11-30-lighten-inventory.md`
+runs each, KB. The full tables are in `docs/history/superpowers/audits/2026-11-30-lighten-inventory.md`
 ("Figures", section 5). A pure move or split changes no binary and is measured once per batch.
 
 | Measure | Base (runs 1 / 2 / 3) |

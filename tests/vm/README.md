@@ -4,7 +4,7 @@ A NixOS VM test of a real host configuration, with alpheus replaced by the revis
 It boots the host's own configuration (plus a thin VM layer), logs in, and drives the session: lock,
 prompt, bar, polkit. Nothing here touches a live session: the guest is QEMU.
 
-Design: `docs/superpowers/specs/2026-12-04-session-vm-test-design.md`.
+Design: `docs/history/superpowers/specs/2026-12-04-session-vm-test-design.md`.
 
 ## What it proves
 

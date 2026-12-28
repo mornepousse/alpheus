@@ -2123,7 +2123,7 @@ launcher's existing history (no new file), so a tool run from Mod+Space counts t
 sized once per open and keeps that size, so nothing jumps on the first key; one font size only, so
 no second font is loaded. `[tools] panel = false` keeps the category list.
 
-Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`crates/alpheus-launcher/src/state/launcher/tests/tools.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`crates/alpheus-launcher/src/matching/tests/ranker.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
+Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`crates/alpheus-launcher/src/state/launcher/tests/tools.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`crates/alpheus-launcher/src/matching/tests/ranker.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/history/superpowers/specs/2026-11-26-superx-panel-design.md`
 
 ### Every part is measured, resident or not
 
@@ -2152,7 +2152,7 @@ tests. The state is read from sysfs when the panel opens and 300 ms after a radi
 `/dev/rfkill` fd, watch or thread. A radio held off by a kill switch does not count, and when every
 one is, the row says `hard blocked` and does nothing.
 
-Date: 2026-11-27 · Source: test `airplane_toggle_runs_one_rfkill_for_the_three_types_and_nothing_when_hard_blocked` (`crates/alpheus-quick/src/panel/tests/airplane.rs`), `airplane_state_from_sysfs` (`rfkill.rs`), `every_quick_command_stays_on_the_allowlist` (`tests/guardrails_quick.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decisions 1 and 2)
+Date: 2026-11-27 · Source: test `airplane_toggle_runs_one_rfkill_for_the_three_types_and_nothing_when_hard_blocked` (`crates/alpheus-quick/src/panel/tests/airplane.rs`), `airplane_state_from_sysfs` (`rfkill.rs`), `every_quick_command_stays_on_the_allowlist` (`tests/guardrails_quick.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/history/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decisions 1 and 2)
 
 ### The keyboard backlight steps through the device's own levels, and 0 is allowed
 
@@ -2163,7 +2163,7 @@ A 5 % step like the screen's would move nothing on a keyboard with two lit level
 screen, which the panel never sets below 1 % (a black screen leaves no way back), 0 is allowed: an
 unlit keyboard is a normal state, and the screen still shows the row to light it again.
 
-Date: 2026-11-27 · Source: tests `kbd_backlight_steps_by_level_or_by_percent` (`kbd_backlight.rs`), `kbd_backlight_keys_clicks_and_the_wheel_ask_the_leds_class_command` (`crates/alpheus-quick/src/panel/tests/kbd_backlight.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decision 3)
+Date: 2026-11-27 · Source: tests `kbd_backlight_steps_by_level_or_by_percent` (`kbd_backlight.rs`), `kbd_backlight_keys_clicks_and_the_wheel_ask_the_leds_class_command` (`crates/alpheus-quick/src/panel/tests/kbd_backlight.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/history/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decision 3)
 
 ### The bar shows the fullest disk, the popup one block per path
 
@@ -2174,7 +2174,7 @@ mounts apart); with no list, the single block keeps its name `Disk` and measures
 paths stay out of logs and config errors, which name an entry by its position: a mount's name can
 be private.
 
-Date: 2026-11-27 · Source: tests `the_bar_shows_the_fullest_disk`, `one_block_per_mount_and_monitor_row_follows`, `a_mount_block_is_named_by_its_path_left_truncated`, `no_mounts_keeps_the_disk_block_name`, `disk_mounts_rejects_bad_entries_without_naming_them`; spec `docs/superpowers/specs/2026-11-27-resources-gpu-design.md`
+Date: 2026-11-27 · Source: tests `the_bar_shows_the_fullest_disk`, `one_block_per_mount_and_monitor_row_follows`, `a_mount_block_is_named_by_its_path_left_truncated`, `no_mounts_keeps_the_disk_block_name`, `disk_mounts_rejects_bad_entries_without_naming_them`; spec `docs/history/superpowers/specs/2026-11-27-resources-gpu-design.md`
 
 ### Disks are read every `disk_interval` seconds, the last figures repeat between reads
 
@@ -2196,7 +2196,7 @@ share is not followed, and a listed path holding a `..` is refused at load (it w
 against the wrong mount point). `$HOME`, used when the list is empty, is read whatever it lies on,
 as before: a session whose home hangs has worse troubles than its bar. Paths are never logged.
 
-Date: 2026-11-27 · Source: tests `disks_are_read_once_per_disk_interval`, `disk_mounts_statfs_only_the_listed_paths`, `a_network_mount_is_found_by_its_longest_mount_point`, `a_disk_mount_on_a_network_filesystem_is_never_statvfs_ed`, `disk_mounts_rejects_bad_entries_without_naming_them`; spec `docs/superpowers/specs/2026-11-27-resources-gpu-design.md`
+Date: 2026-11-27 · Source: tests `disks_are_read_once_per_disk_interval`, `disk_mounts_statfs_only_the_listed_paths`, `a_network_mount_is_found_by_its_longest_mount_point`, `a_disk_mount_on_a_network_filesystem_is_never_statvfs_ed`, `disk_mounts_rejects_bad_entries_without_naming_them`; spec `docs/history/superpowers/specs/2026-11-27-resources-gpu-design.md`
 
 ### GPU usage comes from sysfs only; NVIDIA proprietary shows —
 
@@ -2213,7 +2213,7 @@ NVML a library loaded into the daemon; neither fits a bar that runs no command f
 (owner's decision, 2026-11-27). `gpu_metric` decides at start what is read (`auto`: usage when a card
 offering it is found, else the temperature), so a metric not shown costs no read.
 
-Date: 2026-11-27 · Source: tests `gpu_usage_reads_amdgpu_busy_and_vram`, `a_monitor_only_card_never_wins`, `gpu_nvidia_proprietary_gives_nothing_and_no_panic`, `a_suspended_gpu_is_not_read`, `gpu_metric_temp_reads_no_usage_file`, `gpu_metric_auto_prefers_usage_and_skips_the_sensor`, `the_resources_reader_never_logs_a_mount_an_interface_or_a_card` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-resources-gpu-design.md`
+Date: 2026-11-27 · Source: tests `gpu_usage_reads_amdgpu_busy_and_vram`, `a_monitor_only_card_never_wins`, `gpu_nvidia_proprietary_gives_nothing_and_no_panic`, `a_suspended_gpu_is_not_read`, `gpu_metric_temp_reads_no_usage_file`, `gpu_metric_auto_prefers_usage_and_skips_the_sensor`, `the_resources_reader_never_logs_a_mount_an_interface_or_a_card` (`tests/guardrails.rs`); spec `docs/history/superpowers/specs/2026-11-27-resources-gpu-design.md`
 
 ### A GPU's usage is read without keeping it awake
 
@@ -2261,7 +2261,7 @@ CPU's. The reads follow "A GPU's usage is read without keeping it awake" (once p
 delay and a second, about 11 s on i915). The xe tree is taken from the kernel's driver
 (`xe_tile_sysfs.c`, `xe_gt_sysfs.c`, `xe_gt_idle.c`), not checked on xe hardware.
 
-Date: 2026-11-27 · Source: tests `gpu_usage_from_rc6_is_one_minus_the_idle_share`, `busy_from_idle_clamps_and_refuses_a_counter_going_back`, `the_older_rc6_path_is_read_when_gt0_is_absent`, `a_suspension_drops_the_idle_baseline`, `xe_idle_residency_is_read_from_the_tile_tree`, `the_intel_estimate_reads_active`; spec `docs/superpowers/specs/2026-11-27-resources-gpu-design.md` (draft Q2)
+Date: 2026-11-27 · Source: tests `gpu_usage_from_rc6_is_one_minus_the_idle_share`, `busy_from_idle_clamps_and_refuses_a_counter_going_back`, `the_older_rc6_path_is_read_when_gt0_is_absent`, `a_suspension_drops_the_idle_baseline`, `xe_idle_residency_is_read_from_the_tile_tree`, `the_intel_estimate_reads_active`; spec `docs/history/superpowers/specs/2026-11-27-resources-gpu-design.md` (draft Q2)
 
 ### The keyboard layout comes from the compositor's own state, never from the keyboard
 
@@ -2276,7 +2276,7 @@ snapshot, but it publishes nothing, so the main loop does not wake. The
 Caps Lock and Num Lock indicators are left out: no source is both event-driven and private without
 keyboard focus (see the spec).
 
-Date: 2026-11-27 · Source: tests `mango_the_monitors_carry_keymode_and_keyboardlayout`, `mango_layout_comes_from_the_active_monitor`, `mango_without_keyboard_publishes_no_layout_nor_mode` (`crates/alpheus-compositor/src/models/mango/tests.rs`), `a_layout_change_without_keyboard_publishes_nothing`, `a_layout_change_with_keyboard_publishes_it` (`crates/alpheus-compositor/src/sessions/tests/mango.rs`), `keyboard_wanted_follows_needs` (`startup/run/tests.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
+Date: 2026-11-27 · Source: tests `mango_the_monitors_carry_keymode_and_keyboardlayout`, `mango_layout_comes_from_the_active_monitor`, `mango_without_keyboard_publishes_no_layout_nor_mode` (`crates/alpheus-compositor/src/models/mango/tests.rs`), `a_layout_change_without_keyboard_publishes_nothing`, `a_layout_change_with_keyboard_publishes_it` (`crates/alpheus-compositor/src/sessions/tests/mango.rs`), `keyboard_wanted_follows_needs` (`startup/run/tests.rs`); spec `docs/history/superpowers/specs/2026-11-27-osd-keyboard-design.md`
 
 ### Sway is asked for its inputs once per session, and only with the keyboard
 
@@ -2312,7 +2312,7 @@ pill's rules (`osd::Passive`): the first state after its source (re)starts is th
 grace follows, a source going down takes a new baseline. Bluetooth shows on a power flip only,
 never a device, and no pill or log line names a device or a profile.
 
-Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`crates/alpheus-config/src/bar/tests/osd_config.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/run/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`crates/alpheus-status/src/osd/tests/passive.rs`, `crates/alpheus-status/src/osd/tests/kinds.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
+Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`crates/alpheus-config/src/bar/tests/osd_config.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/run/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`crates/alpheus-status/src/osd/tests/passive.rs`, `crates/alpheus-status/src/osd/tests/kinds.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/history/superpowers/specs/2026-11-27-osd-keyboard-design.md`
 
 ### A user binding replaces a module's default for that button only; a verb runs no new command
 
@@ -2334,7 +2334,7 @@ message names the key, never the command. The workspaces and the tray take no bi
 clicks are navigation. Prior art: waybar's `on-click` keys and i3status-rust's `[[click]]` arrays;
 one table per module with one key per button leaves no duplicate to detect.
 
-Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today` (`input/tests/bound.rs`), `empty_bindings_change_no_click_byte_for_byte` (`input/tests/actions.rs`), `bindings_refuse_the_sleep_words` (`crates/alpheus-config/src/commands/tests/button_bindings.rs`), `bindings_default_empty_and_tooltips_on` (`crates/alpheus-config/src/bar/tests/button_bindings.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
+Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today` (`input/tests/bound.rs`), `empty_bindings_change_no_click_byte_for_byte` (`input/tests/actions.rs`), `bindings_refuse_the_sleep_words` (`crates/alpheus-config/src/commands/tests/button_bindings.rs`), `bindings_default_empty_and_tooltips_on` (`crates/alpheus-config/src/bar/tests/button_bindings.rs`); spec `docs/history/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
 
 ### A tooltip spells out only what the bar draws (no SSID, device label or window class)
 
@@ -2347,7 +2347,7 @@ tooltip may show them whole, cleaned and capped like any application text. A too
 taken when it shows and never refreshed while shown, and it is never logged. One top-level key,
 `tooltips`, turns every tooltip off, the tray's included; `[tray] tooltips = false` still does.
 
-Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guardrails.rs`), `the_network_tooltip_says_link_vpns_and_limits` (`input/tests/tooltips.rs`), `a_hostile_title_is_drawn_clean_and_capped`, `nothing_left_to_read_shows_no_tooltip` (`crates/alpheus-daemon/src/features/tray/hover/tests.rs`), `tray::no_hover_timer_where_none_may_arm` (`tests/headless_session/tray.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (decision 7)
+Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guardrails.rs`), `the_network_tooltip_says_link_vpns_and_limits` (`input/tests/tooltips.rs`), `a_hostile_title_is_drawn_clean_and_capped`, `nothing_left_to_read_shows_no_tooltip` (`crates/alpheus-daemon/src/features/tray/hover/tests.rs`), `tray::no_hover_timer_where_none_may_arm` (`tests/headless_session/tray.rs`); spec `docs/history/superpowers/specs/2026-11-27-bar-actions-design.md` (decision 7)
 
 ### Child tools run on the control center's own TTY; `terminal_hold` stays for the Tools menu's diagnostics
 
@@ -2402,7 +2402,7 @@ Why: the box kept a terminal's limits (a cell grid, frames in characters) withou
 tools were opened as loose terminal windows that stacked and never closed. Replacing `nmtui` or
 `wiremix` by native code is too large and is not wanted.
 
-Date: 2026-12-01 · Source: `docs/superpowers/specs/2026-12-01-menus-unify-design.md`; tests
+Date: 2026-12-01 · Source: `docs/history/superpowers/specs/2026-12-01-menus-unify-design.md`; tests
 `a_child_that_ends_at_once_is_forgotten`, `no_child_no_window_is_ours`, `a_busy_focused_window_is_not_closed`,
 `every_ask_survives_the_wire`, `no_daemon_starts_the_terminal_itself`
 
@@ -2449,7 +2449,7 @@ neighbours merged.
 - **`opacity` is `ghost`'s alone**, the veil being half of it (0.4 by default) so that the default
   looks like the mockup.
 
-Date: 2026-12-03 · Source: `docs/superpowers/specs/2026-12-02-bar-styles-design.md`; tests
+Date: 2026-12-03 · Source: `docs/history/superpowers/specs/2026-12-02-bar-styles-design.md`; tests
 `every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`, `parts_of_the_old_styles`
 (`theme/settings/tests.rs`); `a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style` (`app/center/tabs/appearance/tests/appearance.rs`);
 `raised_shadow_is_deeper_and_unreserved` (`placement.rs`);
@@ -2492,7 +2492,7 @@ on the condition that the memory suite measures what ten JPEG sets leave behind
 and given to both decoders. The listed formats shrink to `png jpg jpeg`; WebP, BMP and GIF would
 each be a dependency of their own, decided on a measurement.
 
-Date: 2026-12-03 · Source: spec `docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md`; tests `the_wallpaper_spawns_nothing_but_then` and `the_wallpaper_logs_fixed_words_only` (`tests/guardrails.rs`), `a_fifo_is_refused_without_blocking`, `every_png_format_decodes_to_the_same_colour` (`features/wallpaper/decode/tests.rs`), `peak_while_setting_one_output`, `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets` (`tests/memory/wallpaper.rs`)
+Date: 2026-12-03 · Source: spec `docs/history/superpowers/specs/2026-12-03-wallpaper-drawn-design.md`; tests `the_wallpaper_spawns_nothing_but_then` and `the_wallpaper_logs_fixed_words_only` (`tests/guardrails.rs`), `a_fifo_is_refused_without_blocking`, `every_png_format_decodes_to_the_same_colour` (`features/wallpaper/decode/tests.rs`), `peak_while_setting_one_output`, `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets` (`tests/memory/wallpaper.rs`)
 
 ### One card on screen: a shared lock under the runtime directory
 
@@ -2512,7 +2512,7 @@ socket and no timer, and its waiting is the kernel's, never a poll. A turn that 
 (no runtime directory, no lock file) does not keep a card from showing: the lock is a courtesy
 between alpheus's own cards, not a security boundary.
 
-Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("One card on screen across alpheus", the builder's call); tests `busy_lock_is_later_then_arrives`, `abandoned_wait_releases`, `lock_file_is_private` (`alpheus-card/src/screen/tests/turn.rs`), `two_prompts_never_show_together` (`tests/polkit_prompt_headless.rs`)
+Date: 2026-12-05 · Source: spec `docs/history/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("One card on screen across alpheus", the builder's call); tests `busy_lock_is_later_then_arrives`, `abandoned_wait_releases`, `lock_file_is_private` (`alpheus-card/src/screen/tests/turn.rs`), `two_prompts_never_show_together` (`tests/polkit_prompt_headless.rs`)
 
 ### The card asks for the keyboard only once the compositor has presented it
 
@@ -2574,7 +2574,7 @@ counted: a neighbour on the same page would unlock it), as the card's `Secret` i
 of reach: the temporaries inside crypto-bigint's `pow` and the SHA-256 state, both on the stack for
 microseconds.
 
-Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("Secret transport `sx-aes-1`"); tests `reference_vector`, `oo7_vector_opens`, `hkdf_matches_rfc_5869_case_3`, `base64_matches_rfc_4648`, `keys_are_wiped_on_drop`, `the_keys_are_locked_in_memory` (`alpheus-keyring-prompt/src/wire/exchange/tests.rs`)
+Date: 2026-12-05 · Source: spec `docs/history/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("Secret transport `sx-aes-1`"); tests `reference_vector`, `oo7_vector_opens`, `hkdf_matches_rfc_5869_case_3`, `base64_matches_rfc_4648`, `keys_are_wiped_on_drop`, `the_keys_are_locked_in_memory` (`alpheus-keyring-prompt/src/wire/exchange/tests.rs`)
 
 ### The keyring prompt and the pinentry: two binaries over one card library, no application name, no checkbox, a 5-minute limit
 
@@ -2640,7 +2640,7 @@ cards ([measurements](measurements.md#the-keyring-prompt-and-the-pinentry)). The
 grown by 472 KB of PSS in the same branch, a second buffer drawn on the configure that follows
 taking the keyboard; once fixed it reads the merge base's figures again.
 
-Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md`; tests `five_minute_limit`, `idle_exit`, `an_answered_card_hides_after_its_grace_then_shows_for_a_retry`, `escape_hides_an_answered_card` (`tests/keyring_prompt_headless.rs`), `errors_are_the_ones_gcr_sends` (`alpheus-keyring-prompt/tests/private_bus.rs`), `no_cache_status` (`tests/guardrails_keyring.rs`), `no_display_cancels_at_once` (`alpheus-pinentry/tests/no_display.rs`)
+Date: 2026-12-05 · Source: spec `docs/history/superpowers/specs/2026-12-05-keyring-prompt-design.md`; tests `five_minute_limit`, `idle_exit`, `an_answered_card_hides_after_its_grace_then_shows_for_a_retry`, `escape_hides_an_answered_card` (`tests/keyring_prompt_headless.rs`), `errors_are_the_ones_gcr_sends` (`alpheus-keyring-prompt/tests/private_bus.rs`), `no_cache_status` (`tests/guardrails_keyring.rs`), `no_display_cancels_at_once` (`alpheus-pinentry/tests/no_display.rs`)
 
 ### The typed text passes through sctk
 
@@ -2764,13 +2764,13 @@ The `:` search has no popularity rank: `:heart` and `:coeur` do not put ❤️ f
 
 Why: no source of a popularity order may be redistributed under alpheus's MIT licence. Unicode's "Frequency of Emoji Use 2019" is website content under the Unicode Terms of Use, which forbid redistribution without written permission, and the Emoji Sentiment Ranking is CC BY-SA 4.0, whose ShareAlike would reach the tables that carry it. The owner asked for the rank, then chose to ask Unicode first and ship none until the answer comes.
 
-Date: 2026-12-15 · Source: none (the absence of a rank; `docs/superpowers/specs/2026-12-15-symbol-picker-design.md`, "Answered by the owner")
+Date: 2026-12-15 · Source: none (the absence of a rank; `docs/history/superpowers/specs/2026-12-15-symbol-picker-design.md`, "Answered by the owner")
 
 ### The Nerd Fonts glyph names ship under their MIT licence
 
 The `:` search carries the 10,615 glyph names of Nerd Fonts' `glyphnames.json` (v3.5.1): each glyph's identifier and code point, nothing else, no outline and no artwork. Nerd Fonts' own licence, MIT, is reproduced in `NOTICE`. The glyphs are listed only when a configured font family or fallback contains `Nerd Font` (or names one by the whole word `NF`, `NFM` or `NFP`), and no font is ever downloaded or bundled.
 
-Why: the file sits at the repository's root, is generated by an MIT-licensed script, and carries no licence line of its own, so it is MIT. The names are taken from icon sets under CC BY 4.0, Apache 2.0, OFL and one "Unlicensed" set, and Nerd Fonts' audit does not say whether a bare identifier is covered; the owner read the caveat and chose to ship. The reading of the licence is in `docs/superpowers/notes/2026-12-15-nerd-glyphnames-licence.md`.
+Why: the file sits at the repository's root, is generated by an MIT-licensed script, and carries no licence line of its own, so it is MIT. The names are taken from icon sets under CC BY 4.0, Apache 2.0, OFL and one "Unlicensed" set, and Nerd Fonts' audit does not say whether a bare identifier is covered; the owner read the caveat and chose to ship. The reading of the licence is in `docs/history/superpowers/notes/2026-12-15-nerd-glyphnames-licence.md`.
 
 Date: 2026-12-15 · Source: `regenerate_the_nerd_table` (`crates/alpheus-launcher-kit/src/symbols/tables/tests/nerd.rs`), `NOTICE`
 ### The Wi-Fi QR code is a program of its own

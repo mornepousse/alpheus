@@ -108,4 +108,4 @@ the polkit prompt, the pinentry and the keyring prompt all get it when you take 
   and see the card ask for the login password; a wrong one is refused and asked again on the same card.
 - `ssh-add -L` still shows `cardno:...` and `echo $SSH_AUTH_SOCK` is gpg-agent's socket.
 - The design's acceptance numbers (memory, binary size) are measured on the X230t, in a disposable
-  session (`docs/superpowers/specs/2026-12-05-keyring-prompt-design.md`).
+  session (`docs/history/superpowers/specs/2026-12-05-keyring-prompt-design.md`).

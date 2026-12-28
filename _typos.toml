@@ -13,7 +13,7 @@ extend-exclude = [
     # Generated Unicode and CLDR data (names and keywords in several languages).
     "crates/alpheus-daemon/src/features/launcher/symbols/tables/*.txt",
     # Mockups shown to the owner, written in French for him.
-    "docs/superpowers/specs/*-mockup.html",
+    "docs/history/superpowers/specs/*-mockup*.html",
 ]
 
 [default.extend-words]

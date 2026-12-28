@@ -5,8 +5,8 @@ started when you want the screen locked and gone when you unlock: nothing of it 
 while you work, and it is not part of the bar daemon. This page says what it does, how to use it,
 what it reads, how it is built, which rules the tests enforce on it and what it costs. It describes
 the code as it is today. The design is in
-[the 2026-12-03 spec](../superpowers/specs/2026-12-03-lock-screen-design.md); the measured
-comparison with hyprlock is in [the audit](../superpowers/audits/2026-12-03-lock-screen.md).
+[the 2026-12-03 spec](../history/superpowers/specs/2026-12-03-lock-screen-design.md); the measured
+comparison with hyprlock is in [the audit](../history/superpowers/audits/2026-12-03-lock-screen.md).
 
 ## What it does
 
@@ -118,7 +118,7 @@ children in `child/`, `pam.rs`, `wire.rs`), `password/` the field and the locked
 ## What it costs
 
 Release build, on the X230t, headless sway, one 1280x720 output, medians of three rounds back to
-back with hyprlock ([the audit](../superpowers/audits/2026-12-03-lock-screen.md), and
+back with hyprlock ([the audit](../history/superpowers/audits/2026-12-03-lock-screen.md), and
 [../measurements.md](../measurements.md)). The harness has no GPU, so hyprlock draws in software
 there: read the comparison as same-harness, not as a real session.
 
