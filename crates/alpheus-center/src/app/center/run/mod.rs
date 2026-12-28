@@ -39,7 +39,7 @@ use crate::run::worker::update::Update;
 use crate::state::tab::Tab;
 use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
-use alpheus_common::process::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
+use alpheus_common::process::shutdown::{STOP_REQUESTED, block, wait_signal, watch};
 use alpheus_common::theme::saved::ThemeSaved;
 use ratatui::crossterm::event::{DisableFocusChange, DisableMouseCapture, EnableFocusChange, EnableMouseCapture};
 use ratatui::crossterm::execute;
@@ -107,16 +107,28 @@ pub fn close(app: &mut App, tx: &Sender<Request>, rx: &Receiver<Update>, display
     revert_on_close(app, displays);
 }
 
-/// Starts the guard thread. Window closed (SIGHUP): crossterm can spin
-/// forever in `event::poll` on the hung-up terminal (read → 0/EIO, retried
-/// in a loop): the loop never sees the flag again. The guard thread does
-/// not depend on crossterm: once the grace period has passed, it kills the
-/// tools in progress and ends the process.
-fn spawn_guard(exec: Arc<SystemExecutor>) {
+/// Blocks the signals the guard waits for, in this thread and those it spawns afterwards. SIGINT
+/// is not one: `ProcessLauncher` handles it while a tool has the window.
+fn block_guarded() -> io::Result<libc::sigset_t> {
+    block(&[libc::SIGTERM, libc::SIGHUP])
+}
+
+/// The guard thread's whole life: asleep until a stop signal, it asks the loop to stop and calls
+/// `force` if the loop has not ended within the grace period. Window closed (SIGHUP): crossterm
+/// can spin forever in `event::poll` on the hung-up terminal (read → 0/EIO, retried in a loop) and
+/// the loop never sees the flag again, so this thread does not depend on crossterm.
+fn guard(signals: &libc::sigset_t, stop: &AtomicBool, done: &AtomicBool, force: impl FnOnce(libc::c_int)) {
+    let sig = wait_signal(signals);
+    stop.store(true, Ordering::SeqCst);
+    watch(stop, done, GRACE, Duration::from_millis(50), || force(sig));
+}
+
+/// Starts the guard thread. A forced exit kills the tools in progress first.
+fn spawn_guard(signals: libc::sigset_t, exec: Arc<SystemExecutor>) {
     std::thread::spawn(move || {
-        watch(&STOP_REQUESTED, &LOOP_DONE, GRACE, Duration::from_millis(50), || {
+        guard(&signals, &STOP_REQUESTED, &LOOP_DONE, |sig| {
             exec.kill_running(); // no tool left behind
-            std::process::exit(128 + SIGNAL_RECEIVED.load(Ordering::SeqCst));
+            std::process::exit(128 + sig);
         });
     });
 }
@@ -202,7 +214,8 @@ fn launcher(env: &worker::env::Env) -> ProcessLauncher {
 
 /// Runs the control center until the user quits or a stop signal arrives.
 pub fn run(options: Options) -> io::Result<()> {
-    install_signals()?;
+    // Before any thread: the worker inherits the mask.
+    let signals = block_guarded()?;
     let mut app = build_app(&config_dir(), options.tab, Instant::now());
     if let Some(page) = options.page {
         app.open_settings_page(page);
@@ -214,7 +227,7 @@ pub fn run(options: Options) -> io::Result<()> {
     let backends = backends_for(&app, exec.clone(), runtime_dir(), process_env());
     let displays = backends.displays.clone();
     let (tx, rx) = worker::spawn_with(backends, process_env());
-    spawn_guard(exec.clone());
+    spawn_guard(signals, exec.clone());
     let r = {
         // Also installs terminal restoration on panic; panics itself as `ratatui::init` does.
         let mut terminal = terminal::init().expect("failed to initialize terminal");
@@ -230,3 +243,7 @@ pub fn run(options: Options) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/guard.rs"]
+mod guard_tests;

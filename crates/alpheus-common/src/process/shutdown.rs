@@ -1,9 +1,9 @@
 //! Clean shutdown on signal, shared by the TUI and the daemon.
-//! - TUI: a handler raises `STOP_REQUESTED`, the loop sees it on the next
-//!   turn (`install_signals`).
-//! - Daemon: the terminating signals are BLOCKED in every thread and
-//!   awaited by the watchdog thread (`block_signals`, `wait_signal`): no
-//!   periodic wake-up while the daemon runs.
+//! The stop signals are BLOCKED in every thread and awaited by a guard thread
+//! (`block`, `wait_signal`): no periodic wake-up while the program runs. The
+//! TUI's guard then raises `STOP_REQUESTED`, which its loop sees on the next
+//! turn; the daemon's tells its loop. A program that spawns a command while
+//! they are blocked unblocks them in the child (a mask survives `exec`).
 //!
 //! In both cases, `watch` forces the exit if the loop does not finish on
 //! its own within the grace period.
@@ -30,16 +30,20 @@ pub static SIGNAL_RECEIVED: AtomicI32 = AtomicI32::new(0);
 /// SIGHUP, SIGINT.
 pub const STOP_SIGNALS: [libc::c_int; 3] = [libc::SIGTERM, libc::SIGHUP, libc::SIGINT];
 
-/// Blocks the terminating signals in the calling thread and in every
-/// thread spawned AFTERWARDS (they inherit the mask): call before any
-/// thread exists.
+/// Blocks the daemon's terminating signals: see `block`.
 pub fn block_signals() -> io::Result<libc::sigset_t> {
+    block(&STOP_SIGNALS)
+}
+
+/// Blocks `signals` in the calling thread and in every thread spawned
+/// AFTERWARDS (they inherit the mask): call before any thread exists.
+pub fn block(signals: &[libc::c_int]) -> io::Result<libc::sigset_t> {
     // SAFETY: sigset_t is a plain C struct, initialised by sigemptyset
     // before use; pthread_sigmask keeps no pointer.
     unsafe {
         let mut set: libc::sigset_t = std::mem::zeroed();
         libc::sigemptyset(&mut set);
-        for s in STOP_SIGNALS {
+        for &s in signals {
             libc::sigaddset(&mut set, s);
         }
         let r = libc::pthread_sigmask(libc::SIG_BLOCK, &set, std::ptr::null_mut());

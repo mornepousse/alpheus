@@ -2,6 +2,7 @@
 
 use super::launcher::Launcher;
 use std::io;
+use std::os::unix::process::CommandExt;
 use std::process::Command;
 use std::sync::Mutex;
 
@@ -51,6 +52,10 @@ impl Launcher for ProcessLauncher {
         let (old_int, old_quit) = unsafe { (libc::signal(libc::SIGINT, handler), libc::signal(libc::SIGQUIT, handler)) };
         let mut cmd = Command::new(prog);
         cmd.args(args);
+        // The control center blocks its stop signals for its guard thread, and a mask survives
+        // `exec`: the tool starts with none blocked, so that closing the window ends it too.
+        // SAFETY: the closure only makes async-signal-safe calls.
+        unsafe { cmd.pre_exec(unblock_all) };
         // Only newt programs (nmtui, nmtui-edit) read it; the others ignore it.
         if let Some(palette) = self.newt_colors {
             cmd.env("NEWT_COLORS", palette);
@@ -70,5 +75,37 @@ impl Launcher for ProcessLauncher {
     }
 }
 
+/// Empties the signal mask, in the child between fork and exec.
+fn unblock_all() -> io::Result<()> {
+    // SAFETY: sigset_t is a plain C struct, initialised by sigemptyset before use; neither call
+    // keeps a pointer, and both are async-signal-safe.
+    let r = unsafe {
+        let mut none: libc::sigset_t = std::mem::zeroed();
+        libc::sigemptyset(&mut none);
+        libc::sigprocmask(libc::SIG_SETMASK, &none, std::ptr::null_mut())
+    };
+    if r == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
+}
+
 /// A signal handler that does nothing: see `SIGNALS` and `ProcessLauncher::run`.
 extern "C" fn ignore_signal(_: libc::c_int) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alpheus_common::process::shutdown::block;
+
+    /// The control center blocks its stop signals and a mask survives `exec`: a tool that
+    /// inherited it would outlive the window it was started in.
+    #[test]
+    fn a_tool_starts_with_no_signal_blocked() {
+        let argv = ["grep", "-q", "^SigBlk:\t0000000000000000$", "/proc/self/status"].map(String::from);
+        let ran = std::thread::spawn(move || {
+            block(&[libc::SIGTERM, libc::SIGHUP]).unwrap();
+            ProcessLauncher::new(None).run(&argv)
+        })
+        .join()
+        .unwrap();
+        assert_eq!(ran, Ok(()));
+    }
+}
