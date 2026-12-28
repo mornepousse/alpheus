@@ -37,36 +37,6 @@ fn watchdog_lets_the_loop_exit_in_time() {
     assert_eq!(h.join().unwrap(), (false, false), "no forced exit");
 }
 
-/// Current disposition of signal `sig`.
-fn handler(sig: libc::c_int) -> libc::sighandler_t {
-    // SAFETY: read-only lookup of the disposition (new action null).
-    unsafe {
-        let mut old: libc::sigaction = std::mem::zeroed();
-        assert_eq!(libc::sigaction(sig, std::ptr::null(), &mut old), 0);
-        old.sa_sigaction
-    }
-}
-
-#[test]
-fn sigterm_and_sighup_raise_the_flag() {
-    install_signals().unwrap();
-    let expected = on_signal as extern "C" fn(libc::c_int) as libc::sighandler_t;
-    for sig in [libc::SIGTERM, libc::SIGHUP] {
-        // Checked BEFORE raise: without a handler, the signal would kill the tests.
-        assert_eq!(handler(sig), expected, "signal {sig} without a handler");
-        STOP_REQUESTED.store(false, Ordering::SeqCst);
-        // SAFETY: raise(3) targets ourselves, handler installed above.
-        assert_eq!(unsafe { libc::raise(sig) }, 0);
-        assert!(STOP_REQUESTED.load(Ordering::SeqCst), "signal {sig}: flag not raised");
-    }
-    STOP_REQUESTED.store(false, Ordering::SeqCst);
-    // SAFETY: restores the default disposition for the rest of the tests.
-    unsafe {
-        libc::signal(libc::SIGTERM, libc::SIG_DFL);
-        libc::signal(libc::SIGHUP, libc::SIG_DFL);
-    }
-}
-
 #[test]
 fn blocked_signal_awaited_by_the_watchdog_thread() {
     let h = std::thread::spawn(|| {

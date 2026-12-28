@@ -18,13 +18,11 @@
 //! See: docs/cli.md (the exit codes and the grace period), docs/ARCHITECTURE.md ("Entry points").
 
 use std::io;
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 /// Raised by SIGTERM or SIGHUP (TUI): the loop exits normally.
 pub static STOP_REQUESTED: AtomicBool = AtomicBool::new(false);
-/// Number of the signal received (exit code 128 + n if the exit is forced).
-pub static SIGNAL_RECEIVED: AtomicI32 = AtomicI32::new(0);
 
 /// The daemon's terminating signals: SIGTERM (pkill, end of session),
 /// SIGHUP, SIGINT.
@@ -63,34 +61,6 @@ pub fn wait_signal(set: &libc::sigset_t) -> libc::c_int {
             return sig;
         }
     }
-}
-
-/// Signal handler: two atomic stores, async-signal-safe.
-pub(super) extern "C" fn on_signal(sig: libc::c_int) {
-    SIGNAL_RECEIVED.store(sig, Ordering::SeqCst);
-    STOP_REQUESTED.store(true, Ordering::SeqCst);
-}
-
-/// Installs the handler for SIGTERM and SIGHUP. SA_RESTART: an interrupted
-/// system call (reading the terminal, waiting on a tool) resumes instead of
-/// failing; the loop sees the flag on the next turn (≤ 100 ms).
-pub fn install_signals() -> io::Result<()> {
-    for sig in [libc::SIGTERM, libc::SIGHUP] {
-        // SAFETY: sigaction is a plain C struct, valid when zero-filled.
-        let mut sa: libc::sigaction = unsafe { std::mem::zeroed() };
-        sa.sa_sigaction = on_signal as extern "C" fn(libc::c_int) as libc::sighandler_t;
-        sa.sa_flags = libc::SA_RESTART;
-        // SAFETY: `sa` is valid for the duration of the call; the handler
-        // only does an atomic store (async-signal-safe).
-        let r = unsafe {
-            libc::sigemptyset(&mut sa.sa_mask);
-            libc::sigaction(sig, &sa, std::ptr::null_mut())
-        };
-        if r != 0 {
-            return Err(io::Error::last_os_error());
-        }
-    }
-    Ok(())
 }
 
 /// Watchdog thread: waits for the stop flag, gives the loop `grace` to exit

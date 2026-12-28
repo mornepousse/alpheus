@@ -1378,7 +1378,6 @@ test	alpheus-common	src/settings/keys/tests.rs	slider_bounds_match_the_spec	17e8
 test	alpheus-common	src/settings/keys/tests.rs	sliders_have_min_below_max_and_a_step_that_divides_the_range	827e6f47ce9ed6a9
 test	alpheus-common	src/settings/keys/tests.rs	the_keys_a_thread_keeps_for_its_life_are_asked_about_first	42fe43a01681d169
 test	alpheus-common	src/shutdown.rs	blocked_signal_awaited_by_the_watchdog_thread	2f75a9d1ea0222bb
-test	alpheus-common	src/shutdown.rs	sigterm_and_sighup_raise_the_flag	270f660d93bf4119
 test	alpheus-common	src/shutdown.rs	watchdog_forces_exit_if_the_loop_is_stuck	ce8fbfed64e488ef
 test	alpheus-common	src/shutdown.rs	watchdog_lets_the_loop_exit_in_time	e95419bffedd291f
 test	alpheus-common	src/temp_path.rs	a_clone_is_a_plain_path_and_the_guard_still_owns_the_directory	413bd4e8dc95048f
