@@ -63,6 +63,7 @@ use out::Out;
 pub(super) mod closing;
 pub(super) mod draw;
 mod events;
+mod frame_batch;
 pub(super) mod layout;
 mod open;
 pub(super) mod opening;
@@ -109,7 +110,7 @@ pub struct OpenLauncher {
     /// (`redraw_due`), so a burst of redraws coalesces instead of growing the pool.
     waiting: bool,
     /// The switches' states that wait for a frame callback to be drawn.
-    switches: super::FrameBatch,
+    switches: frame_batch::FrameBatch,
     /// The dmenu client's watch (host.rs), removed on drop.
     client_watch: Option<(LoopHandle<'static, App>, RegistrationToken)>,
 }
@@ -182,7 +183,7 @@ impl App {
             pool,
             buffers: Vec::new(),
             waiting: false,
-            switches: super::FrameBatch::default(),
+            switches: frame_batch::FrameBatch::default(),
             layout,
             size,
             imposed_size: None,

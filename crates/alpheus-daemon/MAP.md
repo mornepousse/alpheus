@@ -94,6 +94,7 @@ src/
         closing.rs         The answer to a waiting client when the launcher closes without a choice
         draw.rs            The box's draw: the frame the model renders, painted into the box's buffer and committed
         events.rs          What the open launcher does when its surfaces change
+        frame_batch.rs     `FrameBatch`, the switches' draws coalesced into one per frame
         layout.rs          The box's layout: its cells and the refit inside an imposed size
         open.rs            The steps of `launcher_open` and of an activation
         opening.rs         The small decisions around an open: the order of a failed pool, the history path, the scan's `$PATH`
