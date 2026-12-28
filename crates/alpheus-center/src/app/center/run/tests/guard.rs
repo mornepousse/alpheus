@@ -1,7 +1,7 @@
 //! The guard thread: asleep in the kernel until a stop signal, which raises the stop flag and, when
 //! the loop does not end, forces the exit.
 
-use super::{block_guarded, guard};
+use super::super::{block_guarded, guard};
 use std::os::unix::thread::JoinHandleExt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

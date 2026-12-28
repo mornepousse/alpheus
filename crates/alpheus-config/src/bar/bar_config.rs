@@ -131,7 +131,7 @@ impl BarConfig {
 }
 
 #[cfg(test)]
-mod refused_file_tests {
+mod tests {
     use super::*;
     use alpheus_common::temp_path::{TempPath, mkfifo, promptly};
 

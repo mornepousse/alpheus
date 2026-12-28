@@ -125,7 +125,7 @@ pub fn write_settings(dir: &Path, keys: &[(&str, &str)]) -> io::Result<()> {
 }
 
 #[cfg(test)]
-mod fifo_tests {
+mod tests {
     use super::*;
     use alpheus_common::temp_path::{TempPath, mkfifo, promptly};
 

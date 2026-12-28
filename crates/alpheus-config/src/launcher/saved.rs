@@ -89,7 +89,7 @@ fn file_table(path: &Path) -> (Table, Option<String>) {
 }
 
 #[cfg(test)]
-mod refused_file_tests {
+mod tests {
     use super::*;
     use alpheus_common::temp_path::{TempPath, mkfifo, promptly};
 

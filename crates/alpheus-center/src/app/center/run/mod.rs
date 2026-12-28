@@ -243,7 +243,3 @@ pub fn run(options: Options) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-#[path = "tests/guard.rs"]
-mod guard_tests;

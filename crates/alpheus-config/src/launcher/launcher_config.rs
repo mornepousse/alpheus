@@ -281,7 +281,7 @@ pub fn read_config(config_dir: &Path, saved: &toml::Table, log: &mut dyn FnMut(&
 }
 
 #[cfg(test)]
-mod refused_file_tests {
+mod tests {
     use super::*;
     use alpheus_common::temp_path::{TempPath, mkfifo, promptly};
 
