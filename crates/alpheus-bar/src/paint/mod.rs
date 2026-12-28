@@ -3,6 +3,9 @@
 //! The look is what the painter reads of a style; the geometry is the background's.
 
 pub mod background;
+pub mod bar_frame;
+#[cfg(test)]
+mod bar_frame_tests;
 pub mod bar_geometry;
 mod decorations;
 #[cfg(test)]
@@ -10,6 +13,7 @@ pub(crate) mod doc_renders;
 mod look;
 pub mod painter;
 pub mod rect;
+mod spans;
 pub(crate) mod styles;
 mod surfaces;
 #[cfg(any(test, feature = "testing"))]

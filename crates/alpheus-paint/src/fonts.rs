@@ -257,6 +257,15 @@ impl Fonts {
         (left <= right).then_some((left, top, right, bottom))
     }
 
+    /// How many cells past its own `ch`'s ink reaches, on the wider side, at the current scale:
+    /// 0 for a glyph that stays in its cell. A column repainted alone must count with it.
+    pub fn overhang(&mut self, ch: char, bold: bool) -> u16 {
+        let shaped = self.shaped(ch, bold);
+        let Some((left, _, right, _)) = self.ink_bounds(&shaped, Color::rgb(255, 255, 255)) else { return 0 };
+        let past = (-left).max(right + 1 - self.advance.floor() as i32).max(0);
+        (past as f32 / self.advance.max(1.0)).ceil() as u16
+    }
+
     /// Drops the glyphs drawn least recently: keeps those stamped after the median of `last_use`
     /// (fewer than half; a glyph only measured by `ink_bounds` has no stamp and goes first).
     fn evict_cold(&mut self) {

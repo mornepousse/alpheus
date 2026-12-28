@@ -26,6 +26,8 @@
 
 use super::background::{self, Background};
 use super::look::Look;
+use super::spans::MAX_SKIPPED;
+use super::styles::blocks::{MAX_INKS, OnBlock};
 use super::styles::{blocks, floating, halo, powerline, roundcaps, split};
 use super::{decorations, surfaces};
 use crate::layout::grid::Grid;
@@ -75,6 +77,18 @@ pub trait BarPaint {
     /// for byte.
     #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
     fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32);
+
+    /// `paint_bar` without the glyphs of the cells in the `skipped` [start, end) columns (at most
+    /// `MAX_SKIPPED` runs): for `BarFrame`, which keeps those columns from its last frame.
+    fn paint_bar_skipping(
+        &mut self,
+        grid: &Grid,
+        roles: &Roles,
+        bg: &Background,
+        px: &mut [u8],
+        size: (u32, u32, i32),
+        skipped: &[(u16, u16)],
+    );
 }
 
 /// What the bar's painting adds to the cell loops of `alpheus-surface`: its blocks' clipping.
@@ -171,8 +185,39 @@ fn band_edges(
     decorations::edges(masks, px, width, band, scale, advance, roles, bg, grid.cells());
 }
 
+/// The glyph blocks of a frame: first a hidden one per run of columns in `skipped` (a column's
+/// first block wins), then the style's inks. No inks unless pills applies (`blocks::pills`): the
+/// other styles draw their glyphs in the foreground role.
+fn glyph_blocks(grid: &Grid, roles: &Roles, bg: &Background, skipped: &[(u16, u16)]) -> ([OnBlock; MAX_INKS + MAX_SKIPPED], usize) {
+    let (inks, m) = match bg.style.parts().decoration {
+        Decoration::Chips | Decoration::Dots => decorations::icon_inks(grid.cells(), roles, bg),
+        _ => blocks::pill_inks(roles, bg),
+    };
+    let black = Rgb(0, 0, 0);
+    let mut on = [OnBlock { start: 0, end: 0, ink: black, muted: black, hidden: true }; MAX_INKS + MAX_SKIPPED];
+    let n = skipped.len().min(MAX_SKIPPED);
+    for (to, &(start, end)) in on.iter_mut().zip(&skipped[..n]) {
+        (to.start, to.end) = (start, end);
+    }
+    on[n..n + m].copy_from_slice(&inks[..m]);
+    (on, n + m)
+}
+
 impl BarPaint for Fonts {
     fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32) {
+        self.paint_bar_skipping(grid, roles, bg, px, (width, height, scale), &[]);
+    }
+
+    fn paint_bar_skipping(
+        &mut self,
+        grid: &Grid,
+        roles: &Roles,
+        bg: &Background,
+        px: &mut [u8],
+        size: (u32, u32, i32),
+        skipped: &[(u16, u16)],
+    ) {
+        let (width, height, scale) = size;
         if px.len() < (width as usize) * (height as usize) * 4 {
             return; // inconsistent buffer: do nothing rather than panic
         }
@@ -215,12 +260,7 @@ impl BarPaint for Fonts {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.
             background::underline_lines(px, width, band, roles, bg, background::active_runs(grid.cells()), edge, self.scale);
         }
-        // No inks unless pills applies (`blocks::pills`): the other styles draw their glyphs in the
-        // foreground role.
-        let (on, n) = match parts.decoration {
-            Decoration::Chips | Decoration::Dots => decorations::icon_inks(grid.cells(), roles, bg),
-            _ => blocks::pill_inks(roles, bg),
-        };
+        let (on, n) = glyph_blocks(grid, roles, bg, skipped);
         self.glyphs(grid, roles, roles.bar_bg, px, width, band, 0, &on[..n], parts.decoration == Decoration::Underline);
         if inset > 0 {
             halo::place(&mut self.masks, px, full_w, full_h, width, band, inset, scale, roles);
