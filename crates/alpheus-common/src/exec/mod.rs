@@ -28,6 +28,8 @@ pub mod stream;
 pub mod system;
 pub mod watched;
 
+pub use spawn::pre_exec::unblock_signals;
+
 mod capture;
 mod spawn;
 mod watched_child;

@@ -9,7 +9,7 @@
 /// ignored (`nohup`, a background script) would hand that to its children, and a
 /// recorder stopped with SIGINT could never be stopped; every catchable signal
 /// goes back to SIG_DFL. Async-signal-safe (sigemptyset, sigprocmask, signal).
-pub(in crate::exec) fn unblock_signals() -> std::io::Result<()> {
+pub fn unblock_signals() -> std::io::Result<()> {
     // SAFETY: a zero-filled sigset_t is valid storage, initialized by
     // sigemptyset; sigprocmask only changes the calling (child) process.
     unsafe {

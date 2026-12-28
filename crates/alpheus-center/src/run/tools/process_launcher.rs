@@ -1,6 +1,7 @@
 //! `ProcessLauncher`, the real launcher: the program run and waited for, Ctrl+C kept from the control center.
 
 use super::launcher::Launcher;
+use alpheus_common::exec::unblock_signals;
 use std::io;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
@@ -55,7 +56,7 @@ impl Launcher for ProcessLauncher {
         // The control center blocks its stop signals for its guard thread, and a mask survives
         // `exec`: the tool starts with none blocked, so that closing the window ends it too.
         // SAFETY: the closure only makes async-signal-safe calls.
-        unsafe { cmd.pre_exec(unblock_all) };
+        unsafe { cmd.pre_exec(unblock_signals) };
         // Only newt programs (nmtui, nmtui-edit) read it; the others ignore it.
         if let Some(palette) = self.newt_colors {
             cmd.env("NEWT_COLORS", palette);
@@ -73,18 +74,6 @@ impl Launcher for ProcessLauncher {
             Err(e) => Err(format!("{prog}: {e}")),
         }
     }
-}
-
-/// Empties the signal mask, in the child between fork and exec.
-fn unblock_all() -> io::Result<()> {
-    // SAFETY: sigset_t is a plain C struct, initialised by sigemptyset before use; neither call
-    // keeps a pointer, and both are async-signal-safe.
-    let r = unsafe {
-        let mut none: libc::sigset_t = std::mem::zeroed();
-        libc::sigemptyset(&mut none);
-        libc::sigprocmask(libc::SIG_SETMASK, &none, std::ptr::null_mut())
-    };
-    if r == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
 }
 
 /// A signal handler that does nothing: see `SIGNALS` and `ProcessLauncher::run`.
@@ -106,6 +95,18 @@ mod tests {
         })
         .join()
         .unwrap();
+        assert_eq!(ran, Ok(()));
+    }
+
+    /// A SIGHUP ignored by `nohup` must not survive into a tool.
+    #[test]
+    fn a_tool_starts_with_no_signal_ignored() {
+        let argv = ["grep", "-q", "^SigIgn:\t0000000000000000$", "/proc/self/status"].map(String::from);
+        // SAFETY: signal(2) with SIG_IGN, restored below; this binary has no SIGHUP handler.
+        let before = unsafe { libc::signal(libc::SIGHUP, libc::SIG_IGN) };
+        let ran = ProcessLauncher::new(None).run(&argv);
+        // SAFETY: as above.
+        unsafe { libc::signal(libc::SIGHUP, before) };
         assert_eq!(ran, Ok(()));
     }
 }

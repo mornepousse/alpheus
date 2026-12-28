@@ -12,6 +12,7 @@
 
 pub mod outcome;
 
+use alpheus_common::exec::unblock_signals;
 use alpheus_common::polkit_request::{self, request::Request};
 use libc::c_int;
 use outcome::PromptOutcome;
@@ -33,8 +34,9 @@ impl Prompt {
     pub fn start(path: &Path, request: &Request) -> io::Result<Prompt> {
         let mut command = Command::new(path);
         command.stdin(Stdio::piped()).stdout(Stdio::null());
-        // SAFETY: the closure runs in the forked child before exec and calls only
-        // async-signal-safe functions (sigemptyset, sigprocmask) on a stack sigset.
+        // The resident blocks SIGTERM and SIGINT for its signalfd, and a child inherits the mask:
+        // the prompt is born with every signal unblocked, so that `stop` reaches it.
+        // SAFETY: `unblock_signals` only makes async-signal-safe calls.
         unsafe {
             command.pre_exec(unblock_signals);
         }
@@ -83,20 +85,6 @@ impl Drop for Prompt {
             end(self.pid);
         }
     }
-}
-
-/// The resident blocks SIGTERM and SIGINT for its signalfd, and a child inherits the mask: the
-/// prompt must be born with every signal unblocked, or `stop` would not reach it.
-fn unblock_signals() -> io::Result<()> {
-    // SAFETY: a zeroed sigset emptied by sigemptyset, then installed as the whole mask.
-    unsafe {
-        let mut set: libc::sigset_t = std::mem::zeroed();
-        libc::sigemptyset(&mut set);
-        if libc::sigprocmask(libc::SIG_SETMASK, &set, std::ptr::null_mut()) != 0 {
-            return Err(io::Error::last_os_error());
-        }
-    }
-    Ok(())
 }
 
 fn pidfd_open(pid: i32) -> io::Result<OwnedFd> {
