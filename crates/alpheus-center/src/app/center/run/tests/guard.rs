@@ -1,7 +1,8 @@
 //! The guard thread: asleep in the kernel until a stop signal, which raises the stop flag and, when
 //! the loop does not end, forces the exit.
 
-use super::super::{block_guarded, guard};
+use super::super::{TOOL_TIMEOUT, block_guarded, guard, spawn_guard};
+use alpheus_common::exec::system::SystemExecutor;
 use std::os::unix::thread::JoinHandleExt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -53,6 +54,26 @@ fn a_stop_signal_forces_the_exit_of_a_stuck_loop() {
 #[test]
 fn a_loop_that_ends_is_not_forced() {
     assert_eq!(signalled(libc::SIGTERM, true), (None, true));
+}
+
+/// What `run` starts: a thread of its own that, the loop not ending, exits with 128 + the signal.
+#[test]
+fn the_spawned_guard_exits_with_128_plus_the_signal() {
+    for signal in [libc::SIGTERM, libc::SIGHUP] {
+        let (code_tx, code_rx) = mpsc::channel();
+        let guarded = thread::spawn(move || {
+            // The guard's thread inherits this mask, as in `run`.
+            let signals = block_guarded().unwrap();
+            let exec = Arc::new(SystemExecutor::new(TOOL_TIMEOUT));
+            spawn_guard(signals, exec, move |code| code_tx.send(code).unwrap())
+        })
+        .join()
+        .unwrap();
+        // SAFETY: a thread not yet joined, which has `signal` blocked: it stays pending for its sigwait.
+        assert_eq!(unsafe { libc::pthread_kill(guarded.as_pthread_t(), signal) }, 0);
+        assert_eq!(code_rx.recv_timeout(Duration::from_secs(5)), Ok(128 + signal));
+        guarded.join().unwrap();
+    }
 }
 
 /// SIGINT stays as it was: Ctrl+C in a foreground tool must reach the launcher's handler, not end

@@ -48,6 +48,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 pub mod control;
@@ -123,14 +124,14 @@ fn guard(signals: &libc::sigset_t, stop: &AtomicBool, done: &AtomicBool, force: 
     watch(stop, done, GRACE, Duration::from_millis(50), || force(sig));
 }
 
-/// Starts the guard thread. A forced exit kills the tools in progress first.
-fn spawn_guard(signals: libc::sigset_t, exec: Arc<SystemExecutor>) {
+/// Starts the guard thread. A forced exit kills the tools in progress first, then calls `exit`.
+fn spawn_guard(signals: libc::sigset_t, exec: Arc<SystemExecutor>, exit: impl FnOnce(i32) + Send + 'static) -> JoinHandle<()> {
     std::thread::spawn(move || {
         guard(&signals, &STOP_REQUESTED, &LOOP_DONE, |sig| {
             exec.kill_running(); // no tool left behind
-            std::process::exit(128 + sig);
+            exit(128 + sig);
         });
-    });
+    })
 }
 
 /// Should the loop stop? ("q" or a stop signal received.)
@@ -227,7 +228,7 @@ pub fn run(options: Options) -> io::Result<()> {
     let backends = backends_for(&app, exec.clone(), runtime_dir(), process_env());
     let displays = backends.displays.clone();
     let (tx, rx) = worker::spawn_with(backends, process_env());
-    spawn_guard(signals, exec.clone());
+    spawn_guard(signals, exec.clone(), |code| std::process::exit(code));
     let r = {
         // Also installs terminal restoration on panic; panics itself as `ratatui::init` does.
         let mut terminal = terminal::init().expect("failed to initialize terminal");
