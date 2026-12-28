@@ -144,7 +144,7 @@ fn a_repaint_in_columns_is_the_whole_repaint_under_every_style() {
 #[test]
 fn anything_but_the_cells_changing_repaints_whole() {
     let mut fonts = fonts();
-    for style in [BarStyle::Flat, BarStyle::Floating, BarStyle::Halo, BarStyle::Islands] {
+    for style in [BarStyle::Flat, BarStyle::Floating, BarStyle::Halo, BarStyle::Islands, BarStyle::Ghost] {
         let look = Look::new(style, ModuleColors::Pills, 1);
         let roles = Roles { bar_bg: Rgb(1, 2, 3), fg: Rgb(200, 100, 50), ..look.roles };
         let others = [
@@ -228,4 +228,16 @@ fn a_chip_square_is_repainted_up_to_its_icon() {
             assert_eq!(differs(&got, &look.whole(&mut fonts, &g), look.size(&mut fonts).0), None, "scale {scale} {}", g.text());
         }
     }
+}
+
+/// Other fonts at the same advance: nothing of the frame they drew holds, `forget` or not.
+#[test]
+fn other_fonts_repaint_whole() {
+    let (mut old, mut new) = (fonts(), fonts());
+    let look = Look::new(BarStyle::Flat, ModuleColors::Icons, 1);
+    assert_eq!(old.advance(1).to_bits(), new.advance(1).to_bits());
+    let mut frame = BarFrame::default();
+    check(look, &mut old, &mut frame, A, Some(false));
+    check(look, &mut old, &mut frame, A, Some(true));
+    check(look, &mut new, &mut frame, A, Some(false));
 }

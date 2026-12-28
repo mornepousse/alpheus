@@ -5,8 +5,8 @@
 //! glyphs near the changed columns only, then takes every other column back from this copy: the
 //! same pixels as a whole repaint, without blending the other glyphs.
 //!
-//! It repaints whole when nothing is kept (`forget`), when the size, scale, colours, style or
-//! hovered block differ, and, under every style but `flat`, when a block moved, grew or changed
+//! It repaints whole when nothing is kept (`forget`), when the fonts, size, scale, colours, style
+//! or hovered block differ, and, under every style but `flat`, when a block moved, grew or changed
 //! hue (its shapes reach past the cells that changed).
 //!
 //! Never:
@@ -35,6 +35,8 @@ struct Key {
     width: u32,
     height: u32,
     scale: i32,
+    /// The `Fonts` that drew: others, at the same advance, draw other pixels.
+    fonts: u64,
     advance: f32,
     roles: Roles,
     style: BarStyle,
@@ -56,12 +58,21 @@ pub struct BarFrame {
     nudge: i16,
     /// The most cells any glyph drawn into the frame inks past its own.
     overhang: u16,
+    /// Whether the last `paint` repainted whole, and if not, the px spans it changed.
+    whole: bool,
+    damaged: Vec<(u32, u32)>,
 }
 
 impl BarFrame {
     /// The next `paint` repaints whole.
     pub fn forget(&mut self) {
         self.key = None;
+    }
+
+    /// What the last `paint` changed of the frame before it, as `(x, width)` px spans of the whole
+    /// height, left to right; `None` when it repainted whole.
+    pub fn repainted(&self) -> Option<&[(u32, u32)]> {
+        (!self.whole).then_some(&self.damaged)
     }
 
     /// `grid` into `px`, a buffer of any earlier content, as `paint_bar` would paint it. True when
@@ -76,15 +87,18 @@ impl BarFrame {
         (width, height, scale): (u32, u32, i32),
     ) -> bool {
         let len = width as usize * height as usize * 4;
+        self.damaged.clear();
         let Some(px) = px.get_mut(..len) else {
+            self.whole = true;
             self.forget();
             return false;
         };
         let &Background { style, opacity, module_colors, hovered, .. } = bg;
         fonts.set_scale(scale);
         let advance = fonts.advance;
-        let key = Key { width, height, scale, advance, roles: *roles, style, opacity, module_colors, hovered };
+        let key = Key { width, height, scale, fonts: fonts.generation(), advance, roles: *roles, style, opacity, module_colors, hovered };
         let spans = if self.key == Some(key) && self.same_layout(grid, style) { self.changed(fonts, grid, style) } else { None };
+        self.whole = spans.is_none();
         if let Some(spans) = &spans {
             self.paint_columns(fonts, grid, roles, bg, px, &key, spans);
         } else {
@@ -153,11 +167,12 @@ impl BarFrame {
         // The first and last columns take what lies beyond the cells with them.
         let left = |col: u16| if col == 0 { 0 } else { (inset + cell_edge(col, key.advance)).min(key.width) };
         let right = |col: u16| if col >= columns { key.width } else { left(col) };
+        self.damaged.extend(spans.as_slice().iter().map(|&(start, end)| (left(start), right(end) - left(start))));
         let row = key.width as usize * 4;
         for (new, kept) in px.chunks_exact_mut(row).zip(self.pixels.chunks_exact_mut(row)) {
             let mut at = 0;
-            for &(start, end) in spans.as_slice() {
-                let (x0, x1) = (left(start) as usize * 4, right(end) as usize * 4);
+            for &(x, width) in &self.damaged {
+                let (x0, x1) = (x as usize * 4, (x + width) as usize * 4);
                 new[at..x0].copy_from_slice(&kept[at..x0]);
                 kept[x0..x1].copy_from_slice(&new[x0..x1]);
                 at = x1;

@@ -17,6 +17,7 @@ use cosmic_text::{Buffer, CacheKey, Color, FontSystem, Metrics, Shaping, SwashCa
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Rasterized glyphs kept at most (≈ 1 MB at 14 px).
 pub const MAX_CACHE: usize = 2048;
@@ -38,6 +39,7 @@ pub struct Fonts {
     pub height: u32,
     pub scale: i32,
     pub advance: f32,
+    generation: u64,
     /// Advance already measured for each scale seen (a small table: in
     /// practice there are only ever a handful of distinct scales per
     /// session). Avoids reshaping "M" on every alternation.
@@ -56,7 +58,15 @@ pub struct Fonts {
     pub masks: MaskCache,
 }
 
+/// The `Fonts` made so far.
+static GENERATIONS: AtomicU64 = AtomicU64::new(0);
+
 impl Fonts {
+    /// Which `Fonts` this is, never the same twice: what one drew is not what another draws.
+    pub fn generation(&self) -> u64 {
+        self.generation
+    }
+
     pub fn load(font: &FontConfig, height: u32) -> Result<(Fonts, Option<String>), String> {
         let directory = std::env::var_os("ALPHEUS_POLICES")
             .filter(|v| !v.is_empty())
@@ -90,6 +100,7 @@ impl Fonts {
         let mut fs = FontSystem::new_with_locale_and_db("en-US".into(), db);
         let buffer = Buffer::new(&mut fs, Metrics::new(font.size, height as f32));
         let mut p = Fonts {
+            generation: GENERATIONS.fetch_add(1, Ordering::Relaxed),
             fs,
             cache: SwashCache::new(),
             last_use: HashMap::new(),
