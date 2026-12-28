@@ -1942,3 +1942,137 @@ dmenu typing, which the batch does not change, stays within that noise. For Supe
 gesture's time on this machine is kernel time (the profile of main: user share 44-55 %), and the frames
 and syscalls the batch saves there are not counted by these user-cycle figures. No `cpu` suite failure is the batch's:
 all five repeat on the base on this machine.
+
+## The bar's kept frame (2026-12-28)
+
+Base `873cc7091` (main) against `4ec588315` (`perf/bar-damage`): each bar surface keeps its last frame
+(width x height x 4 bytes) and, when only cells changed, repaints the glyphs near the changed cells and
+copies every other column back from the kept pixels; under the `flat` style the compositor's damage is
+the repainted spans.
+
+### Method
+
+- Machine: pugin (Xeon E3-1270 v6, `powersave`, 800 MHz floor), as in "The CPU batch 1". Release
+  builds, each commit in its own worktree and target directory, `nice -n 19`, nothing else built
+  during the measured rounds (1-minute load 0.4-0.8).
+- Figure: **user cycles**, recorded through the suite's hook (`CPU_PERF=1`, `perf_gate`) with
+  `perf record -e cycles:u -c 200000 -p <pid>` per gated process. The recorder keeps one `perf` per
+  gated PID, since two tests gate two processes at once (the volume key: the daemon and the fake
+  `pw-dump`; the bar-damage run: the compositor and the daemon). One sample is 0.2 Mcycles: the
+  bar-damage run (18-23 samples) and the theme change (2-4 samples) sit at the edge of that resolution.
+- Six rounds, base and tip interleaved, the order swapped every round. Median (range), Mcycles.
+- The suite has no clock or workspace update gesture; the theme change (every bar repainted whole on
+  3 outputs) stands in as the whole-repaint path.
+- Where the cycles go: the tip rebuilt with frame pointers and symbols (`target-prof`), the volume key
+  recorded with call graphs (`perf record -F 20000 -g`), 3 runs, against the same profile of main
+  785605ff1 from "Where the CPU goes, after the split" (the bar's code is the same on 873cc7091).
+
+### The gestures the batch targets
+
+| Gesture | base | tip | delta | runs |
+|---|---|---|---|---|
+| Volume key held, daemon | 12.0 (11.4-12.6) | 11.1 (10.4-13.2) | -8 % | 6 / 6 |
+| Bar damage, resources every second, 20 s, daemon | 3.6 (3.6-4.2) | 4.1 (3.2-4.6) | +14 % | 6 / 6 |
+| Bar damage, the same 20 s, compositor (sway) | 1.3 (1.0-1.6) | 1.0 (0.8-1.4) | -23 % | 6 / 6 |
+| Theme change, 3 outputs (whole repaint) | 0.6 (0.4-0.6) | 0.8 (0.6-0.8) | +33 % | 6 / 6 |
+
+Only the volume key leans the right way, and its ranges overlap (five tip runs of six at 10.4-11.6,
+one at 13.2). The bar-damage figures move by 0.4 and 0.3 Mcycles, two samples, both ways, with
+overlapping ranges: no reading, either way, at this resolution. The theme change gains one sample
+(0.2 Mcycles) in five runs of six: plausible, since a whole repaint now also copies the frame into the
+kept one and measures every cell's overhang.
+
+Profile of the volume key (share of the daemon's user cycles, 3 runs each):
+
+| | main | tip |
+|---|---|---|
+| `App::draw` (the bars) | 54 % | 42 % |
+| `paint_bar` / `paint_bar_skipping` | 39 % | 12 % |
+| `Fonts::glyph`, self | 21 % | 9 % |
+| `Fonts::overhang` (new) | - | 10 % |
+| `memmove`, self (columns copied back) | 3 % | 7 % |
+| `OsdApp::draw` (the pill) | 17 % | 19 % |
+
+The painting itself went from about 5.2 to 1.4 Mcycles, as designed; but `BarFrame::changed` calls
+`Fonts::overhang` for every changed cell at every frame, and `overhang` shapes the glyph and scans its
+ink bounds each time, uncached: about 1.2 Mcycles, a third of what the painting saved. The copy-back
+adds about 0.5. That is why the gesture gains 8 % and not the 30-40 % the bar's share promised. A cache
+of the overhang per (character, bold, scale), cleared with the fonts' generation, would give most of
+the rest back.
+
+### Controls (gestures the batch does not touch)
+
+| Gesture | base | tip | delta | runs |
+|---|---|---|---|---|
+| Quick panel open | 7.2 (6.2-8.0) | 6.1 (5.8-8.0) | -15 % | 6 / 6 |
+| Wi-Fi detail, 40 networks | 13.0 (11.4-16.2) | 14.4 (11.6-17.4) | +11 % | 6 / 6 |
+| Super+X open | 21.4 (20.2-22.8) | 21.9 (20.4-22.8) | +2 % | 6 / 6 |
+
+The controls moved by -15 to +11 % in this sitting, wider than the batch 1 sitting (-2 to +4 %): read
+any delta under about 15 % here as noise, the volume key's -8 % included.
+
+### Memory
+
+`startup_tray::startup_pss_per_source` and `startup_tray::pss_under_budget_and_stable`, release, each
+alone with `--exact`, `--test-threads=1`, 3 pairings base/tip alternated (no measurement lock exists on
+pugin; nothing else ran). 3 outputs of 1280 x 720 at scale 1, bar height 22 px: one kept frame is
+1280 x 22 x 4 = 112,640 bytes (110 KiB), 330 KiB for three, under the 128 KiB mmap threshold, so on the
+heap (anonymous).
+
+| Reading (KB) | base | tip | delta |
+|---|---|---|---|
+| `bar only`, anonymous | 968 / 968 / 968 | 1,300 / 1,300 / 1,276 | +332 / +332 / +308 |
+| `everything`, anonymous | 1,172 / 1,176 / 1,172 | 1,508 / 1,508 / 1,600 | +336 / +332 / +428 |
+| `bar only`, PSS | 10,013 ×3 | 10,225 / 10,225 / 10,093 | +212 / +212 / +80 |
+| `everything`, PSS | 11,021 / 11,025 / 11,021 | 11,237 / 11,237 / 11,329 | +216 / +212 / +308 |
+| budget test, at start | 11,654 / 11,648 / 11,628 | 11,872 / 11,884 / 11,852 | +218 / +236 / +224 |
+| budget test, after about 8,176 events and 5 plug cycles | 12,653 / 12,661 / 12,605 | 12,853 / 12,783 / 12,921 | +200 / +122 / +316 |
+
+The anonymous step is the expected 330 KiB to within 2 KB in four runs of six (+332, +336): three
+kept frames, nothing else. Total PSS rises less (+212 at start) because the binary's file pages moved
+the other way in this build; the budget test passes on both sides (under 15 MB, growth within its
+bounds, back near its start), and its end reading stays +122 to +316 KB over the base, the frames and
+noise, with no sign of growth across the plug cycles.
+
+### With the overhang cache (`37c69a676`)
+
+The tip rebuilt at `37c69a676` (`Fonts::overhang` kept per character, bold and scale), against the same
+base, same method: 8 interleaved pairs, the controls in the same sitting.
+
+| Gesture | base | tip | delta | runs |
+|---|---|---|---|---|
+| Volume key held, daemon | 11.8 (11.8-12.8) | 10.8 (10.4-11.2) | -8 % | 8 / 8 |
+| Quick panel open (control) | 7.8 (5.8-8.8) | 6.6 (5.6-7.8) | -15 % | 8 / 8 |
+| Wi-Fi detail, 40 networks (control) | 12.4 (11.8-15.6) | 14.5 (11.8-15.6) | +17 % | 8 / 8 |
+| Super+X open (control) | 21.0 (20.4-22.0) | 21.1 (20.8-21.8) | +0 % | 8 / 8 |
+
+The volume key's ranges no longer overlap: every tip run (10.4-11.2) is below every base run
+(11.8-12.8), about 1 Mcycle, -8 %, the same median gain as without the cache. The controls repeat the
+first sitting's signs (quick panel -15 %, Wi-Fi detail +11 % then +17 %, Super+X flat): code the batch
+does not run, so a layout or machine effect rather than the batch, and the reason a -8 % needs the
+non-overlap to be read.
+
+Profile of the volume key on the cached build (frame pointers, 3 runs, 11.2-12.1 Mcycles):
+`App::draw` 42 %, `paint_bar_skipping` 12 % (`paint_columns` 12 %), `Fonts::glyph` 10 % self,
+`memmove` 8 % self, `OsdApp::draw` 20 %, and `Fonts::overhang` still 10 % (`measure_overhang` inside it).
+Binned by time, every overhang sample falls in the gesture's first 0.3 s (0.9-1.4 Mcycles, none after):
+the cache works, and what is left is each new glyph's first measure (the shaping and hinting of a cold
+glyph) in a daemon started for the test. The uncached build most likely paid the same cold cost (its
+shapes were already cached after the first measure), which is why the cache does not move the total
+here; on a session running for hours these glyphs are warm, and the 10 % is a test-start artefact.
+
+Memory, one pairing (each test alone): `startup_pss_per_source` anonymous `bar only` 968 → 1,304 KB
+(+336), `everything` 1,172 → 1,512 KB (+340), against +332 / +336 without the cache: the cache adds
+about 4 KB. PSS `bar only` +220, `everything` +224 KB. `pss_under_budget_and_stable`: 11,621 → 11,821 KB
+at start (+200), 12,690 → 12,957 KB after about 8,177 events (+267), passing on both sides.
+
+### Verdict
+
+The memory cost is what the design said: one frame per bar surface, 110 KiB per 1280 x 22 bar, +330 KiB
+anonymous on three outputs, steady through plugs and events; the overhang cache adds about 4 KB. The
+CPU gain is real but modest on this machine: the volume key -8 % (about 1 Mcycle), now with no overlap
+across 8 pairs, against controls that move -15 to +17 % in code the batch does not touch. The repaint
+itself is cut by three quarters (39 % to 12 % of the gesture); what keeps the total from following is
+the column copy-back (`memmove` 3 % to 8 %) and each new glyph's first overhang measure in the test's
+fresh daemon (10 %, all in the first 0.3 s, gone on a warm session). The bar-damage run and the theme
+change stay within one or two samples. A budget verdict still needs pc-simu.
