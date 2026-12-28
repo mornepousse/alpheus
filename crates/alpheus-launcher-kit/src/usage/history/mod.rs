@@ -4,19 +4,22 @@
 //! `$XDG_STATE_HOME/alpheus/launcher-history` (one line per entry, bounded, written atomically). An
 //! id is `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`, `tool:...` or `sym:<symbol>`.
 
+#[cfg(test)]
+mod planted_tests;
 pub mod stale;
 #[cfg(test)]
 mod tests;
 
 use super::keys::{ID_MAX, SOURCE_PREFIX, SYMBOL_PREFIX, TOOL_PREFIX};
 use super::one_use::Use;
+use alpheus_common::files::replace::replace_file;
 use alpheus_config::launcher::launcher_config::HISTORY_MAX;
 use stale::remove_stale_temporaries;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
-use std::fs::{self, DirBuilder, File, OpenOptions};
-use std::io::{self, Read, Write};
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::fs::{self, DirBuilder};
+use std::io::{self, Read};
+use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 
 pub const FILE_NAME: &str = "launcher-history";
@@ -89,7 +92,7 @@ impl History {
             return (History::empty(0), None);
         }
         let mut bytes = Vec::new();
-        match File::open(path).and_then(|f| f.take(READ_MAX).read_to_end(&mut bytes)) {
+        match fs::File::open(path).and_then(|f| f.take(READ_MAX).read_to_end(&mut bytes)) {
             Ok(_) => {
                 if bytes.len() as u64 == READ_MAX {
                     // Cut at the limit: the last line may be partial, i.e. a shorter id that looks valid.
@@ -186,9 +189,9 @@ impl History {
         s
     }
 
-    /// Atomic: write `"<path>.tmp-<pid>"` in the same directory, rename; directory created 0700;
-    /// no fsync (it runs on the event loop; a crash may lose the last launches, never the file);
-    /// stale `"<name>.tmp-<pid>"` files of dead processes removed. limit 0 → Ok(()) without touching the disk.
+    /// Atomic (`replace_file`): directory created 0700, a new file 0600; no fsync (it runs on the
+    /// event loop; a crash may lose the last launches, never the file); temporary files of dead
+    /// processes removed. limit 0 → Ok(()) without touching the disk.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if self.limit == 0 {
             return Ok(());
@@ -196,16 +199,11 @@ impl History {
         let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
         let name = path.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "history path without a file name"))?;
         DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
-        let tmp = dir.join(format!("{}.tmp-{}", name.to_string_lossy(), std::process::id()));
-        let written = OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp).and_then(|mut f| {
-            f.write_all(self.to_text().as_bytes())?;
-            fs::rename(&tmp, path)
-        });
-        if written.is_err() {
-            let _ = fs::remove_file(&tmp);
-        }
-        written?;
-        remove_stale_temporaries(dir, &name.to_string_lossy());
+        replace_file(path, self.to_text().as_bytes(), 0o600)?;
+        let name = name.to_string_lossy();
+        remove_stale_temporaries(dir, &name);
+        // `replace_file` puts a dot in front; older histories' leftovers have none.
+        remove_stale_temporaries(dir, &format!(".{name}"));
         Ok(())
     }
 }

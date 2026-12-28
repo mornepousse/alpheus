@@ -78,7 +78,7 @@ pub fn load(path: &Path) -> (Vec<Profile>, Option<String>) {
 pub fn save(path: &Path, profiles: &[Profile]) -> Result<(), String> {
     let body = toml::to_string(&to_toml(profiles)).map_err(|e| e.to_string())?;
     let text = format!("# alpheus's display profiles (Displays tab), editable by hand.\n\n{body}");
-    replace_file(path, text.as_bytes()).map_err(|e| e.to_string())
+    replace_file(path, text.as_bytes(), 0o666).map_err(|e| e.to_string())
 }
 
 /// Screens as laid out by Hyprland's report (logical size), for inference.

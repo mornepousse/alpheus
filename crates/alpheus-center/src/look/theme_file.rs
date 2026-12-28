@@ -121,7 +121,7 @@ pub fn write_settings(dir: &Path, keys: &[(&str, &str)]) -> io::Result<()> {
         Err(e) => return Err(e),
     };
     // Keeps a symlinked theme.toml a link: a read-only target is an error `falls_back` knows.
-    replace_file(&path, set_keys(&old, keys).as_bytes())
+    replace_file(&path, set_keys(&old, keys).as_bytes(), 0o666)
 }
 
 #[cfg(test)]
