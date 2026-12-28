@@ -42,12 +42,14 @@ src/
       workspaces.rs   The workspaces' segment: one piece and one click zone per workspace of the output.
   paint/              The bar's painting: the painter, its per-style passes, the look, the geometry.
     background.rs     `Background`, the bar's shapes: everything of a style that is not text.
+    bar_frame.rs      `BarFrame`, a bar's last frame, kept so that the next one draws only the columns that changed.
     bar_geometry.rs   `BarGeometry`, a bar's cells in logical px, and the opaque region each style claims.
     decorations.rs    The decorations of the band styles: what is drawn around or under each group.
     doc_renders.rs    The documentation's images: the sample bar under every style, on a wallpaper.
     look.rs           What a bar's style asks of its background pass, and the cell-background clip it implies.
     painter.rs        `BarPaint`, the grid drawn into a shared-memory buffer, cell by cell.
     rect.rs           `Rect`, a rectangle of a surface in logical px: what an opaque region is made of.
+    spans.rs          `Spans`, the runs of columns a frame draws again, and the runs it skips around them.
     surfaces.rs       The band surfaces: how the one rounded band `floating` draws is filled and edged.
     styles/
       mod.rs          The passes of the bar styles, one file per look.
