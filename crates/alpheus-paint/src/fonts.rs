@@ -54,6 +54,9 @@ pub struct Fonts {
     /// at.
     /// A tile's glyph, drawn larger (`TILE_GLYPH_ZOOM`), is memoized apart: (char, bold, zoomed).
     pub shapes: HashMap<(char, bool, bool), Rc<[ShapedGlyph]>>,
+    /// `overhang`'s answers per (char, bold, scale). At most `MAX_CACHE`, cleared past it (about
+    /// 64 KB full); kept over a scale change, gone with these `Fonts`.
+    overhangs: HashMap<(char, bool, i32), u16>,
     /// The bar shapes' corner masks, made on first use per radius and scale.
     pub masks: MaskCache,
 }
@@ -114,6 +117,7 @@ impl Fonts {
             advances: Vec::new(),
             frames: Vec::new(),
             shapes: HashMap::new(),
+            overhangs: HashMap::new(),
             masks: MaskCache::default(),
         };
         p.set_scale(1);
@@ -271,6 +275,20 @@ impl Fonts {
     /// How many cells past its own `ch`'s ink reaches, on the wider side, at the current scale:
     /// 0 for a glyph that stays in its cell. A column repainted alone must count with it.
     pub fn overhang(&mut self, ch: char, bold: bool) -> u16 {
+        let key = (ch, bold, self.scale);
+        if let Some(&cells) = self.overhangs.get(&key) {
+            return cells;
+        }
+        let cells = self.measure_overhang(ch, bold);
+        if self.overhangs.len() >= MAX_CACHE {
+            self.overhangs.clear();
+        }
+        self.overhangs.insert(key, cells);
+        cells
+    }
+
+    /// `overhang`, from the glyph's inked pixels.
+    fn measure_overhang(&mut self, ch: char, bold: bool) -> u16 {
         let shaped = self.shaped(ch, bold);
         let Some((left, _, right, _)) = self.ink_bounds(&shaped, Color::rgb(255, 255, 255)) else { return 0 };
         let past = (-left).max(right + 1 - self.advance.floor() as i32).max(0);
@@ -313,6 +331,48 @@ impl Fonts {
                 let origin = (x0 + g.dx + image.placement.left, g.y - image.placement.top);
                 blit(px, width, rows, origin, image, tint);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fonts() -> Fonts {
+        Fonts::load(&FontConfig::default(), 22).expect("fonts (nix develop)").0
+    }
+
+    /// The bar asks the overhang of every changed cell of every frame: a glyph measured once at a
+    /// scale is neither shaped nor scanned again, and other fonts measure for themselves.
+    #[test]
+    fn an_overhang_is_measured_once_per_glyph_scale_and_fonts() {
+        let mut p = fonts();
+        let first = p.overhang('\u{21f}', false);
+        assert!(first > 0 && p.shaped_glyphs() == 1, "measured through a shaping: {first}");
+        p.shapes.clear();
+        assert_eq!(p.overhang('\u{21f}', false), first);
+        assert_eq!(p.shaped_glyphs(), 0, "kept: not shaped again");
+        p.overhang('\u{21f}', true);
+        assert_eq!(p.shaped_glyphs(), 1, "bold is another glyph");
+        // Another scale, and back: each measured once, though the shapes are dropped.
+        p.set_scale(2);
+        p.overhang('\u{21f}', false);
+        assert_eq!(p.shaped_glyphs(), 1, "scale 2 measures for itself");
+        p.set_scale(1);
+        assert_eq!(p.overhang('\u{21f}', false), first);
+        assert_eq!(p.shaped_glyphs(), 0, "scale 1 was kept");
+        let mut other = fonts();
+        other.overhang('\u{21f}', false);
+        assert_eq!(other.shaped_glyphs(), 1, "new fonts hold nothing of the old");
+    }
+
+    #[test]
+    fn the_overhangs_kept_are_bounded() {
+        let mut p = fonts();
+        for c in ('\u{4e00}'..).take(MAX_CACHE + 10) {
+            p.overhang(c, false);
+            assert!(p.overhangs.len() <= MAX_CACHE, "{}", p.overhangs.len());
         }
     }
 }
