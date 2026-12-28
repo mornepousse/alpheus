@@ -11,7 +11,7 @@ extend-exclude = [
     # Vendored third-party code (site/vendor/), not ours to spell-check.
     "site/vendor/",
     # Generated Unicode and CLDR data (names and keywords in several languages).
-    "crates/alpheus-daemon/src/features/launcher/symbols/tables/*.txt",
+    "crates/alpheus-launcher-kit/src/symbols/tables/*.txt",
     # Mockups shown to the owner, written in French for him.
     "docs/history/superpowers/specs/*-mockup*.html",
 ]
