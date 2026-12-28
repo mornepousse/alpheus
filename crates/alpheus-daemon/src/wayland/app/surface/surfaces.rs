@@ -168,8 +168,10 @@ impl App {
         tell_opaque(s, compositor, opaque_scratch, (bar.style, &grid, &geometry));
         let surface = s.layer.wl_surface();
         surface.set_buffer_scale(e);
-        send_damage(surface, damage(bar.style, s.last.as_ref(), &grid, fonts.advance(e), (w, h), same_size), (w, h));
+        let changed = damage(bar.style, s.last.as_ref(), &grid, fonts.advance(e), (w, h), same_size);
+        send_damage(surface, changed.covering(s.frame.repainted()), (w, h));
         if s.buffers[used].0.attach_to(surface).is_err() {
+            s.frame.forget(); // never shown: the next damage must not count from it
             return;
         }
         s.layer.commit();

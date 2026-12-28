@@ -5,6 +5,8 @@
 //! compositor keeps what it shows (the last frame committed) and reads the damaged part of the new
 //! buffer over it: so the damage is the difference between the last grid drawn and this one,
 //! whichever of the two buffers the frame went into.
+//! `damage` decides between all and parts from the grids; the parts sent are the ones the frame
+//! repainted (`Damage::covering`).
 
 use alpheus_bar::layout::grid::Grid;
 use alpheus_common::theme::settings::style::BarStyle;
@@ -82,4 +84,62 @@ pub(in crate::wayland) fn damage(
             })
             .collect(),
     )
+}
+
+impl Damage {
+    /// The damage of a frame `BarFrame` painted: `Full` stays; else the spans it repainted, which
+    /// hold every pixel that differs, however far a glyph reaches; all of it after a whole repaint.
+    pub(in crate::wayland) fn covering(self, repainted: Option<&[(u32, u32)]>) -> Damage {
+        match (self, repainted) {
+            (Damage::Full, _) | (_, None) => Damage::Full,
+            (_, Some([])) => Damage::Nothing,
+            (_, Some(spans)) => Damage::Spans(spans.to_vec()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod covering_tests {
+    use super::*;
+    use alpheus_bar::paint::background::Background;
+    use alpheus_bar::paint::bar_frame::BarFrame;
+    use alpheus_common::theme::roles::Roles;
+    use alpheus_common::theme::settings::module_colors::ModuleColors;
+    use alpheus_config::bar::bar_config::{DEFAULT_HEIGHT, FontConfig};
+    use alpheus_paint::fonts::Fonts;
+    use alpheus_surface::grid::style::Style;
+
+    /// U+021F, U+1E27 and U+1E38 ink two cells past their own in the test fonts: when one comes or
+    /// goes, or its neighbour changes, every pixel that differs between the two frames is damaged.
+    #[test]
+    fn the_damage_holds_every_pixel_a_far_reaching_glyph_changes() {
+        let (mut fonts, _) = Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("fonts (nix develop)");
+        let advance = fonts.advance(1);
+        let size = (cell_edge(30, advance), DEFAULT_HEIGHT);
+        let bg = Background { style: BarStyle::Flat, opacity: 1.0, module_colors: ModuleColors::Icons, groups: &[], hovered: None };
+        for far in ['\u{21f}', '\u{1e27}', '\u{1e38}'] {
+            let with = |ch: char| {
+                let mut g = Grid::empty(30);
+                g.write(10, 11, &ch.to_string(), Style::NORMAL);
+                g
+            };
+            let (mut frame, mut before) = (BarFrame::default(), None);
+            let mut shown = vec![0; (size.0 * size.1 * 4) as usize];
+            for grid in [with(' '), with(far), with(' '), with(far), with('a')] {
+                let mut px = vec![0; shown.len()];
+                frame.paint(&mut fonts, &grid, &Roles::default(), &bg, &mut px, (size.0, size.1, 1));
+                let damage = damage(BarStyle::Flat, before.as_ref(), &grid, advance, size, true).covering(frame.repainted());
+                for (at, (a, b)) in shown.as_chunks::<4>().0.iter().zip(px.as_chunks::<4>().0).enumerate() {
+                    let x = at as u32 % size.0;
+                    let held = match &damage {
+                        Damage::Full => true,
+                        Damage::Nothing => false,
+                        Damage::Spans(spans) => spans.iter().any(|&(x0, width)| (x0..x0 + width).contains(&x)),
+                    };
+                    assert!(a == b || held, "{far:?} {}: column {x} changed outside {damage:?}", grid.text());
+                }
+                (shown, before) = (px, Some(grid));
+            }
+        }
+    }
 }
