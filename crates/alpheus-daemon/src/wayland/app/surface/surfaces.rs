@@ -10,8 +10,8 @@ use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::placement::band_inset;
 use alpheus_bar::paint;
 use alpheus_bar::paint::background::Background;
+use alpheus_bar::paint::bar_frame::BarFrame;
 use alpheus_bar::paint::bar_geometry::BarGeometry;
-use alpheus_bar::paint::painter::BarPaint;
 use alpheus_bar::paint::rect::Rect;
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::theme::settings::style::BarStyle;
@@ -76,6 +76,7 @@ impl App {
             answered: 0,
             last: None,
             buffers: Vec::new(),
+            frame: BarFrame::default(),
             opaque: Vec::new(),
             opaque_failing: false,
         });
@@ -151,7 +152,11 @@ impl App {
             log(&format!("buffer {w}×{h}: unexpectedly busy right after allocation or reuse"));
             return;
         };
-        fonts.paint_bar(&grid, roles, &bar_background(bar, &s.name, &theme.settings, &grid), pixels, w, h, e);
+        // `last` cleared (a reload, new fonts, a resize): nothing of the old frame holds.
+        if s.last.is_none() {
+            s.frame.forget();
+        }
+        s.frame.paint(fonts, &grid, roles, &bar_background(bar, &s.name, &theme.settings, &grid), pixels, (w, h, e));
         let geometry = BarGeometry {
             width: s.width,
             height: bar.config.height,

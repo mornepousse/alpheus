@@ -2,6 +2,7 @@
 
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::placement::Placement;
+use alpheus_bar::paint::bar_frame::BarFrame;
 use alpheus_bar::paint::rect::Rect;
 use smithay_client_toolkit::output::OutputState;
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
@@ -40,6 +41,9 @@ pub(crate) struct Surface {
     /// invalidated by a pool recreation (`shrink_pool_if_needed`: a buffer
     /// only belongs to the pool that created it).
     pub(crate) buffers: Vec<(Buffer, u32, u32)>,
+    /// The pixels last painted, so that a frame draws only the columns that changed. Forgotten
+    /// whenever `last` is None.
+    frame: BarFrame,
     /// The opaque region last sent (logical px, `paint::opaque_rects`): sent again only when it
     /// changes. Empty before the first draw.
     opaque: Vec<Rect>,

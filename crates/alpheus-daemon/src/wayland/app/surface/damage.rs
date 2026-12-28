@@ -1,9 +1,10 @@
 //! `Damage`, which pixels of a bar's buffer the compositor must read again after a frame.
 //!
-//! The whole buffer is repainted each frame; only the damage handed to the compositor shrinks, so
-//! the pixels are the same. The compositor keeps what it shows (the last frame committed) and reads
-//! the damaged part of the new buffer over it: so the damage is the difference between the last grid
-//! drawn and this one, whichever of the two buffers the frame went into.
+//! The buffer is written whole each frame (`BarFrame` draws only what changed and copies the
+//! rest); only the damage handed to the compositor shrinks, so the pixels are the same. The
+//! compositor keeps what it shows (the last frame committed) and reads the damaged part of the new
+//! buffer over it: so the damage is the difference between the last grid drawn and this one,
+//! whichever of the two buffers the frame went into.
 
 use alpheus_bar::layout::grid::Grid;
 use alpheus_common::theme::settings::style::BarStyle;
