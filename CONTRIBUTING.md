@@ -24,8 +24,8 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   gamma ramps in `features/auto/gamma/mod.rs`), never manages output
   power, and keeps nothing resident while unused. The guardrail tests are
   `crates/alpheus-daemon/tests/guardrails.rs`,
-  `crates/alpheus-center/tests/guardrails.rs` and
-  `crates/alpheus-common/tests/boundaries.rs`. A change leaves them untouched
+  `crates/alpheus-center/tests/guardrails.rs` and the `boundaries.rs` tests
+  (`crates/*/tests/`, `crates/alpheus-arch/tests/it/`). A change leaves them untouched
   or makes them stricter; it never loosens one to pass. If a guardrail looks
   wrong, open an issue first.
 - **Settled decisions** are in [`docs/decisions.md`](docs/decisions.md). A

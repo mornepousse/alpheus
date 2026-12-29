@@ -158,7 +158,10 @@ draw a surface; `cosmic-text` to `alpheus-paint`, `alpheus-surface`, `alpheus-ba
 `nucleo-matcher` to `alpheus-launcher`. The daemon's end-to-end tests name `alpheus-launch`, the
 guard group's name `alpheus-keyring-prompt`: two rows of `ALLOWED`.
 
-`crates/alpheus-common/tests/boundaries.rs` enforces these boundaries from `Cargo.lock`. The control
+The `boundaries.rs` tests enforce these boundaries from `Cargo.lock`, each group beside its own
+crates: core in `alpheus-common/tests`, the control center's in `alpheus-center/tests`, the cards'
+in `alpheus-guard-tests/tests`, the daemon's and the workspace-wide ones in `alpheus-arch/tests/it`.
+The control
 center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostics`, `displays`,
 `exec`).
 
@@ -694,7 +697,7 @@ plus transient command reapers).
 
 Unit tests sit beside the code, in each crate ("Inside a feature" gives the shapes). Guardrail tests
 read the *source files* (`crates/alpheus-daemon/tests/guardrails.rs`,
-`crates/alpheus-center/tests/guardrails.rs`, `crates/alpheus-common/tests/boundaries.rs`).
+`crates/alpheus-center/tests/guardrails.rs`, `crates/*/tests/boundaries.rs`).
 `crates/alpheus-arch/` checks the layers between crates and that no symbolic link is committed.
 Integration tests use a private `dbus-daemon`, fake compositor
 sockets, a headless sway and fake `pw-dump` and MPRIS peers; those that need sway are
