@@ -218,7 +218,8 @@ fn not_started() -> Reply {
 
 /// Brings the window `selector` names to the front through the launcher's `focus` command.
 fn focus(s: &Setup, selector: &str) -> Reply {
-    let focused = Argv::new(focus_argv(s.focus, selector)).map_err(ExecError::from).and_then(|argv| s.exec.spawn_argv(&argv));
+    let command = Argv::new(s.focus.to_vec()).and_then(|template| focus_argv(&template, selector));
+    let focused = command.map_err(ExecError::from).and_then(|argv| s.exec.spawn_argv(&argv));
     if focused.is_err() {
         log("center: focus failed");
         return Reply::Error("the window could not be focused".into());

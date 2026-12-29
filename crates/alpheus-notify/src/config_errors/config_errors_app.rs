@@ -48,7 +48,7 @@ impl ConfigErrorsApp {
         exec: &dyn alpheus_common::exec::executor::Executor,
         module: ModuleId,
         button: Button,
-        argv: &[String],
+        argv: &alpheus_common::exec::argv::Argv,
         serving: bool,
     ) -> Out {
         self.click_result(module, button, alpheus_bar::input::actions::run::run(exec, argv), serving)

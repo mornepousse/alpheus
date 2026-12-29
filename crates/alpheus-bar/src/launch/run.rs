@@ -6,7 +6,7 @@
 //! See: docs/decisions.md ("Everything a built-in spawns runs in its own scope")
 
 use alpheus_base::log::write as log;
-use alpheus_common::exec::argv::{Argv, substitute};
+use alpheus_common::exec::argv::{Argv, ArgvError};
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope::{Spawner, has_program, spawn_in};
@@ -19,9 +19,9 @@ pub struct RunContext<'a> {
     pub path_dirs: &'a [PathBuf],
 }
 
-/// The `focus` template with {window} replaced by the selector (single pass, like actions::substitute).
-pub fn focus_argv(template: &[String], selector: &str) -> Vec<String> {
-    template.iter().map(|a| substitute(a, &[("{window}", selector)])).collect()
+/// The `focus` template with {window} replaced by the selector (single pass, checked again).
+pub fn focus_argv(template: &Argv, selector: &str) -> Result<Argv, ArgvError> {
+    template.substitute(&[("{window}", selector)])
 }
 
 pub fn failure(program: &str, e: ExecError) -> String {
@@ -37,19 +37,26 @@ pub fn failure(program: &str, e: ExecError) -> String {
 /// Terminal=true): `systemd-run` starts detached, so a program it cannot
 /// find would fail after its caller's surface closed, silently (the
 /// caller says so instead, and stays open).
-pub fn launch(ctx: &RunContext, argv: Vec<String>) -> Result<(), String> {
-    let program = argv.first().cloned().unwrap_or_default();
-    let argv = Argv::new(argv).map_err(|e| failure(&program, e.into()))?;
-    if !has_program(ctx.path_dirs, &program) {
-        return Err(failure(&program, ExecError::NotFound));
+pub fn launch(ctx: &RunContext, argv: &Argv) -> Result<(), String> {
+    let program = argv.program();
+    if !has_program(ctx.path_dirs, program) {
+        return Err(failure(program, ExecError::NotFound));
     }
-    let (bare, started) = spawn_in(ctx.exec, ctx.spawner, &argv);
+    let (bare, started) = spawn_in(ctx.exec, ctx.spawner, argv);
     if bare {
         log("systemd-run not found: launching detached");
     }
     started.map_err(|e| {
         // Any other failure wrapping in a scope: systemd-run itself is the
         // program that failed to run, not the app it was asked to start.
-        failure(if ctx.spawner == Spawner::SystemdScope && !bare { "systemd-run" } else { &program }, e)
+        failure(if ctx.spawner == Spawner::SystemdScope && !bare { "systemd-run" } else { program }, e)
     })
+}
+
+/// `launch` of words not yet checked (a row's command, a config list): what is no command fails as
+/// a launch does, naming its first word, and starts nothing.
+pub fn launch_words(ctx: &RunContext, words: Vec<String>) -> Result<(), String> {
+    let program = words.first().cloned().unwrap_or_default();
+    let argv = Argv::new(words).map_err(|e| failure(&program, e.into()))?;
+    launch(ctx, &argv)
 }

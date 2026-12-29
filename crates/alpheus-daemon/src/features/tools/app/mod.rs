@@ -83,7 +83,7 @@ pub fn spawn_builtin(
     argv: Vec<String>,
 ) -> Result<(), String> {
     let ctx = RunContext { exec, spawner: spawner(runtime_dir), path_dirs };
-    run::launch(&ctx, argv)
+    run::launch_words(&ctx, argv)
 }
 
 impl ToolsApp {

@@ -296,10 +296,10 @@ pub(crate) fn wants_backdrops(on: bool) -> bool {
 }
 
 /// After a set that worked: the name saved under `state_dir` when `save`, then `then` (empty: none)
-/// filled with `file` and started in its scope (`run::launch`, fire and forget).
+/// filled with `file` and started in its scope (`run::launch_words`, fire and forget).
 pub(crate) fn apply_outcome(ctx: &RunContext, state_dir: &Path, name: &str, file: &Path, then: &[String], save: bool) -> Outcome {
     let saved = save.then(|| save_wallpaper(state_dir, name).is_ok());
-    let then = (!then.is_empty()).then(|| run::launch(ctx, fill(then, file)).is_ok());
+    let then = (!then.is_empty()).then(|| run::launch_words(ctx, fill(then, file)).is_ok());
     Outcome { saved, then }
 }
 

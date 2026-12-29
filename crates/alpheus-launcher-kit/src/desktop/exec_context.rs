@@ -1,6 +1,7 @@
 //! `ExecContext`, what the field codes of an `Exec` value expand to, and the argument list built from it.
 
 use super::bad_exec::BadExec;
+use alpheus_common::exec::argv::Argv;
 use std::path::Path;
 
 pub struct ExecContext<'a> {
@@ -98,4 +99,9 @@ pub fn exec_argv(exec: &str, ctx: &ExecContext) -> Result<Vec<String>, BadExec> 
         return bad("no program");
     }
     Ok(argv)
+}
+
+/// `exec_argv` as a command: one that is none (a blank program, a NUL) is a bad Exec too.
+pub fn exec_command(exec: &str, ctx: &ExecContext) -> Result<Argv, BadExec> {
+    Argv::new(exec_argv(exec, ctx)?).map_err(|e| BadExec(e.to_string()))
 }

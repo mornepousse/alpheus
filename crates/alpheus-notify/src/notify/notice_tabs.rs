@@ -1,8 +1,8 @@
 //! The tab a click on one of the shell's own notices opens.
 
 use crate::notify::{activation::activation, center::Center};
-use alpheus_bar::input::actions::Action;
-use alpheus_common::exec::argv::substitute;
+use alpheus_bar::input::actions::{Action, checked};
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_vocab::notify::incoming::{BATTERY_TAG, FAILED_TAG};
 
@@ -20,9 +20,8 @@ pub fn click_action(center: &Center, id: u32, revision: u32, open_tab: &[String]
     }
     let tag = center.tag(id)?;
     let tab = TAB_OF_TAG.iter().find(|(t, _)| *t == tag).map(|(_, tab)| *tab)?;
-    Some(if open_tab.is_empty() {
-        Action::Center(CenterAsk { tab: Some(tab.to_string()), then: None })
-    } else {
-        Action::Run(open_tab.iter().map(|a| substitute(a, &[("{tab}", tab)])).collect())
-    })
+    if open_tab.is_empty() {
+        return Some(Action::Center(CenterAsk { tab: Some(tab.to_string()), then: None }));
+    }
+    checked(Argv::new(open_tab.to_vec()).and_then(|a| a.substitute(&[("{tab}", tab)]))).map(Action::Run)
 }

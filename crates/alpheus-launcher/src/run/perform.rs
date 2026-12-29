@@ -14,7 +14,7 @@ use crate::tools::catalog::builtin::table::BUILTINS;
 use crate::tools::catalog::choices::Choices;
 use crate::tools::catalog::entry_kind::EntryKind;
 use crate::tools::nav::tool_action::ToolAction;
-use alpheus_bar::launch::run::{failure, focus_argv, launch};
+use alpheus_bar::launch::run::{failure, focus_argv, launch_words};
 use alpheus_base::log::write as log;
 use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
@@ -53,17 +53,17 @@ fn perform_file(l: &mut Launcher, index: usize, action: FileAction, ctx: &Launch
     let gone = || "the list changed: try again".to_string();
     let file = l.recent.as_ref().and_then(|r| r.get(index)).ok_or_else(gone)?.clone();
     match action {
-        FileAction::Open => launch(ctx.run(), l.config.open.iter().cloned().chain([file.path]).collect())?,
+        FileAction::Open => launch_words(ctx.run(), l.config.open.iter().cloned().chain([file.path]).collect())?,
         FileAction::OpenFolder if has_program(ctx.run().path_dirs, "gdbus") => {
             return Ok(Done::ShowFolder(show_items(&file, &l.config, ctx.run().spawner)));
         }
         FileAction::OpenFolder if l.config.open.is_empty() => return Err(failure("gdbus", ExecError::NotFound)),
-        FileAction::OpenFolder => launch(ctx.run(), l.config.open.iter().cloned().chain([file.parent().to_string()]).collect())?,
+        FileAction::OpenFolder => launch_words(ctx.run(), l.config.open.iter().cloned().chain([file.parent().to_string()]).collect())?,
         FileAction::CopyPath => copy(l, ctx, &file.path, None)?,
         FileAction::CopyName => copy(l, ctx, file.name(), None)?,
         FileAction::User(n) => {
             let run = &l.config.files.actions.get(n).ok_or_else(gone)?.run;
-            launch(ctx.run(), user_argv(run, &file))?;
+            launch_words(ctx.run(), user_argv(run, &file))?;
         }
     }
     Ok(Done::Close)
@@ -124,7 +124,7 @@ fn perform_tool(l: &mut Launcher, action: ToolAction, ctx: &Launch) -> Result<Do
                 (Choices::None, Some(_)) => None,
             };
             let i = config.position;
-            launch(ctx.run(), argv)?;
+            launch_words(ctx.run(), argv)?;
             log(&format!("tools: entry {i} run"));
             if let Some(key) = key {
                 remember(l, ctx, &key);
@@ -152,10 +152,10 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, St
 
 /// Brings the window `selector` names to the front through the `focus` command.
 fn focus_window(template: &[String], selector: &str, ctx: &Launch) -> Result<(), String> {
-    let words = focus_argv(template, selector);
-    let program = words.first().cloned().unwrap_or_else(|| "focus".to_string());
-    let focused = Argv::new(words).map_err(ExecError::from).and_then(|argv| ctx.run().exec.spawn_argv(&argv));
-    focused.map_err(|e| failure(&program, e))
+    let program = template.first().map_or("focus", String::as_str);
+    let command = Argv::new(template.to_vec()).and_then(|template| focus_argv(&template, selector));
+    let focused = command.map_err(ExecError::from).and_then(|argv| ctx.run().exec.spawn_argv(&argv));
+    focused.map_err(|e| failure(program, e))
 }
 
 /// The search that led to the action just done goes on top of the query history (read and written
@@ -183,14 +183,14 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
             let entry = l.catalog.as_ref().and_then(|c| c.apps.get(index)).ok_or_else(gone)?;
             let argv = app_argv(entry, action, &l.config.terminal)?;
             let key = app_key(&entry.id);
-            launch(ctx.run(), argv)?;
+            launch_words(ctx.run(), argv)?;
             remember(l, ctx, &key);
         }
         Activation::Command { index, terminal } => {
             let name = l.catalog.as_ref().and_then(|c| c.commands.get(index)).ok_or_else(gone)?.clone();
             // By itself, never through `sh -c`: the held terminal runs the name as its argv.
             let terminal = if terminal { &l.config.terminal_hold[..] } else { &[] };
-            launch(ctx.run(), terminal.iter().cloned().chain([name.clone()]).collect())?;
+            launch_words(ctx.run(), terminal.iter().cloned().chain([name.clone()]).collect())?;
             remember(l, ctx, &command_key(&name));
         }
         Activation::Entry(i) => {
@@ -199,19 +199,19 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
             let source = entries.sources.get(item.source).ok_or_else(gone)?;
             let argv = run_argv(&source.run, &item.line);
             let key = source_key(&source.name, &item.line);
-            launch(ctx.run(), argv)?;
+            launch_words(ctx.run(), argv)?;
             remember(l, ctx, &key);
         }
         Activation::Shell { text, terminal } => {
             let terminal = terminal.then_some(&l.config.terminal_hold[..]);
-            launch(ctx.run(), shell_argv(&text, terminal))?;
+            launch_words(ctx.run(), shell_argv(&text, terminal))?;
         }
         Activation::Copy { text, record } => copy(l, ctx, &text, record)?,
         Activation::Type { text, record } => return type_pick(l, ctx, text, &record),
         // The `?` row: `open` with the URL as its last argument, in a scope like an app; never
         // recorded, and a failure names the program only (the URL holds what the user typed).
         Activation::Open { url } => {
-            launch(ctx.run(), l.config.open.iter().cloned().chain([url]).collect())?;
+            launch_words(ctx.run(), l.config.open.iter().cloned().chain([url]).collect())?;
         }
         Activation::File { index, action } => return perform_file(l, index, action, ctx),
         // A history row never runs here: the app copies it from its own history first.

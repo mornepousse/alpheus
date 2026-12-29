@@ -1,7 +1,7 @@
 //! `Commands`, what a built-in that spawns runs, and the argv each built-in comes to.
 
 use alpheus_bar::launch::run;
-use alpheus_common::exec::argv::substitute;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
 use alpheus_config::panels::quick_config::QuickConfig;
@@ -53,10 +53,11 @@ fn program_is_present(argv: &[String], path_dirs: &[PathBuf]) -> bool {
 /// otherwise. An empty `open_tab` is the managed window (`Builtin::center_ask`). See
 /// docs/decisions.md, "A tab opens in the managed window unless `[actions] open_tab` is set".
 pub fn tab_argv(open_tab: &[String], slug: &str, path_dirs: &[PathBuf]) -> Option<Vec<String>> {
-    if program_is_present(open_tab, path_dirs) {
-        return Some(open_tab.iter().map(|a| substitute(a, &[("{tab}", slug)])).collect());
+    if !program_is_present(open_tab, path_dirs) {
+        return None;
     }
-    None
+    let filled = Argv::new(open_tab.to_vec()).and_then(|a| a.substitute(&[("{tab}", slug)]));
+    filled.ok().map(|a| a.as_slice().to_vec())
 }
 
 /// `rest` behind `terminal` (its first element's program must be on the `$PATH`); `name` is what

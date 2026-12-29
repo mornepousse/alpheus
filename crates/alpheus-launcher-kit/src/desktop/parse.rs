@@ -3,7 +3,7 @@
 use super::bad_exec::BadExec;
 use super::desktop_action::DesktopAction;
 use super::desktop_entry::DesktopEntry;
-use super::exec_context::{ExecContext, exec_argv};
+use super::exec_context::{ExecContext, exec_command};
 use super::locale::Locale;
 use super::parse_env::ParseEnv;
 use super::verdict::Verdict;
@@ -186,7 +186,7 @@ pub fn parse(id: &str, path: &Path, text: &str, env: &ParseEnv) -> Result<Verdic
     let exec = string(&main, "Exec").ok_or_else(|| "missing Exec".to_string())?;
     let icon = string(&main, "Icon");
     let ctx = ExecContext { name: &name, icon: icon.as_deref(), path };
-    let argv = exec_argv(&exec, &ctx).map_err(|BadExec(m)| format!("invalid Exec: {m}"))?;
+    let argv = exec_command(&exec, &ctx).map_err(|BadExec(m)| format!("invalid Exec: {m}"))?;
     if !env.desktops.is_empty() {
         if main.get("OnlyShowIn").is_some_and(|only| !listed(&list(only), env.desktops)) {
             return Ok(Verdict::Mask("OnlyShowIn"));
@@ -201,7 +201,7 @@ pub fn parse(id: &str, path: &Path, text: &str, env: &ParseEnv) -> Result<Verdic
     // An app removed without its .desktop file (a store path collected by the GC, an /opt
     // directory deleted) leaves an Exec program that no longer exists: as if the file were
     // absent, so a valid entry of the same id in a lower directory still shows.
-    if argv.first().is_some_and(|program| !(env.has_program)(program)) {
+    if !(env.has_program)(argv.program()) {
         return Err("program not found".into());
     }
     let mut actions: Vec<DesktopAction> = Vec::new();
@@ -215,7 +215,7 @@ pub fn parse(id: &str, path: &Path, text: &str, env: &ParseEnv) -> Result<Verdic
         let Some(group) = action_groups.get(key.as_str()) else { continue };
         let Some(action_name) = localized(group, env.locale, "Name").map(unescape).filter(|n| !n.trim().is_empty()) else { continue };
         let Some(action_exec) = string(group, "Exec") else { continue };
-        if exec_argv(&action_exec, &ctx).is_err() {
+        if exec_command(&action_exec, &ctx).is_err() {
             continue;
         }
         actions.push(DesktopAction { key, name: action_name, exec: action_exec });

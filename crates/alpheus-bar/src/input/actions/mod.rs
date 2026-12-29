@@ -30,7 +30,8 @@ use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
-use alpheus_common::exec::argv::substitute;
+use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::{Argv, ArgvError};
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_compositor::state::workspace::Workspace;
 use alpheus_config::bar::module_id::ModuleId;
@@ -50,7 +51,7 @@ pub const VOLUME_DOWN: &str = "5%-";
 /// What a click does: a command run as written, or the managed window asked for a tab.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
-    Run(Vec<String>),
+    Run(Argv),
     Center(CenterAsk),
 }
 
@@ -63,8 +64,25 @@ fn neighbor<'a>(bar: &'a Bar, output: &str, next: bool) -> Option<&'a Workspace>
     l.get(j).copied()
 }
 
-fn wpctl(args: &[&str]) -> Vec<String> {
-    std::iter::once("wpctl").chain(args.iter().copied()).map(String::from).collect()
+fn wpctl(args: &[&'static str]) -> Argv {
+    Argv::fixed(&[&["wpctl"], args].concat())
+}
+
+/// `command`, or None when it is none: an empty list is nothing to run, and any other refusal (a
+/// value filled into it holds a NUL) is logged, in fixed words, as a start that failed.
+pub fn checked(command: Result<Argv, ArgvError>) -> Option<Argv> {
+    command
+        .map_err(|e| {
+            if e != ArgvError::Empty {
+                log(&format!("action: could not start ({})", alpheus_base::log::exec_word(&e.into())));
+            }
+        })
+        .ok()
+}
+
+/// The config's command `words` with the placeholders of `values` filled in: see `checked`.
+fn filled(words: &[String], values: &[(&str, &str)]) -> Option<Argv> {
+    checked(Argv::new(words.to_vec()).and_then(|a| a.substitute(values)))
 }
 
 /// TUI tab opened by a left click on a module (alpheus `--tab`).
@@ -79,17 +97,17 @@ fn open_tab(bar: &Bar, m: ModuleId) -> Option<Action> {
     if set.is_empty() {
         return Some(Action::Center(CenterAsk { tab: Some(t.to_string()), then: None }));
     }
-    Some(Action::Run(set.iter().map(|a| substitute(a, &[("{tab}", t)])).collect()))
+    filled(set, &[("{tab}", t)]).map(Action::Run)
 }
 
 /// The control center with no tab, the managed window as it opens: the `quick` button's right click.
 /// `[actions] open_tab` as given when set, its `{tab}` the home tab.
-fn open_center(bar: &Bar) -> Action {
+fn open_center(bar: &Bar) -> Option<Action> {
     let set = &bar.config.actions.open_tab;
     if set.is_empty() {
-        return Action::Center(CenterAsk { tab: None, then: None });
+        return Some(Action::Center(CenterAsk { tab: None, then: None }));
     }
-    Action::Run(set.iter().map(|a| substitute(a, &[("{tab}", "home")])).collect())
+    filled(set, &[("{tab}", "home")]).map(Action::Run)
 }
 
 /// The popup a press of `b` on `target` toggles: a left press on its module's zone. `quick`:
@@ -108,15 +126,15 @@ fn popup_applies(bar: &Bar, m: ModuleId) -> bool {
 }
 
 pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
-    let run = |argv: Vec<String>| Some(Action::Run(argv));
+    let run = |argv: Argv| Some(Action::Run(argv));
     match (m, b) {
         // Opens the launcher inside the daemon (`toggles_launcher`): no command.
         (ModuleId::Launcher, _) => None,
         // One rule (docs/features/bar.md): the left click is the module's popup when it applies (no
         // command), else its tab; the right click is its tab, never a mute.
         (_, Button::Left) if popup_applies(bar, m) => None,
-        (ModuleId::Quick, Button::Right) => Some(open_center(bar)),
-        (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
+        (ModuleId::Quick, Button::Right) => open_center(bar),
+        (ModuleId::Resources, Button::Right) => checked(Argv::new(bar.config.actions.resources.clone())).map(Action::Run),
         (m, Button::Left | Button::Right) => open_tab(bar, m),
         // The sink's mute, with or without the quick panel.
         (ModuleId::Volume, Button::Middle) => run(wpctl(&["set-mute", SINK, "toggle"])),
@@ -146,9 +164,7 @@ pub fn action(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Act
                 Button::Right | Button::Middle => return None,
             };
             let template = &bar.config.workspaces.command;
-            Some(Action::Run(
-                template.iter().map(|a| substitute(a, &[("{workspace}", &workspace), ("{output}", &workspace_output)])).collect(),
-            ))
+            filled(template, &[("{workspace}", &workspace), ("{output}", &workspace_output)]).map(Action::Run)
         }
         Target::Module(m) => module_action(bar, *m, b),
         // A `Passive` zone has no click of its own (`bound` has its bindings'); the tray never
@@ -161,7 +177,7 @@ pub fn action(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Act
 /// and guardrails use it; the daemon goes through `action`.
 pub fn command(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Vec<String>> {
     match action(bar, output, target, b)? {
-        Action::Run(argv) => Some(argv),
+        Action::Run(argv) => Some(argv.as_slice().to_vec()),
         Action::Center(_) => None,
     }
 }

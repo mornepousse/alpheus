@@ -8,7 +8,7 @@ use alpheus_config::tools::{
 };
 use alpheus_launcher_kit::desktop::bad_exec::BadExec;
 use alpheus_launcher_kit::desktop::desktop_entry::DesktopEntry;
-use alpheus_launcher_kit::desktop::exec_context::{ExecContext, exec_argv};
+use alpheus_launcher_kit::desktop::exec_context::{ExecContext, exec_command};
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 
 /// Main Exec or action `action`; Terminal=true → terminal + argv.
@@ -18,11 +18,9 @@ pub fn app_argv(entry: &DesktopEntry, action: Option<usize>, terminal: &[String]
         Some(i) => &entry.actions.get(i).ok_or_else(|| format!("{}: no action {i}", entry.name))?.exec,
     };
     let ctx = ExecContext { name: &entry.name, icon: entry.icon.as_deref(), path: &entry.path };
-    let argv = exec_argv(exec, &ctx).map_err(|BadExec(m)| format!("{}: invalid Exec ({m})", entry.name))?;
-    if argv.is_empty() {
-        return Err(format!("{}: empty Exec", entry.name));
-    }
-    Ok(if entry.terminal { terminal.iter().cloned().chain(argv).collect() } else { argv })
+    let command = exec_command(exec, &ctx).map_err(|BadExec(m)| format!("{}: invalid Exec ({m})", entry.name))?;
+    let front: &[String] = if entry.terminal { terminal } else { &[] };
+    Ok(front.iter().chain(command.as_slice()).cloned().collect())
 }
 
 /// ["sh", "-c", "--", text], prefixed by `terminal` when Some: typed text
