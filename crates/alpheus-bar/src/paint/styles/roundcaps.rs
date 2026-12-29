@@ -121,7 +121,7 @@ mod tests {
     use super::*;
 
     #[test]
-    #[expect(clippy::float_cmp, reason = "at these sample points the coverage is 0, 1/2 or 1, exact in binary, and the symmetry is exact")]
+    #[allow(clippy::float_cmp, reason = "at these sample points the coverage is 0, 1/2 or 1, exact in binary, and the symmetry is exact")]
     fn cap_coverage_is_full_inside_half_on_the_edge_and_none_behind() {
         let (rx, h) = (10.0, 20.0);
         assert_eq!(cap_coverage(0.5, 10.0, rx, h), 1.0, "by the flat side, on the axis");
@@ -133,7 +133,7 @@ mod tests {
     }
 
     #[test]
-    #[expect(clippy::float_cmp, reason = "a degenerate cap returns the constant 0.0")]
+    #[allow(clippy::float_cmp, reason = "a degenerate cap returns the constant 0.0")]
     fn a_degenerate_cap_covers_nothing() {
         assert_eq!(cap_coverage(0.5, 0.5, 0.0, 20.0), 0.0);
         assert_eq!(cap_coverage(0.5, 0.5, 10.0, 0.0), 0.0);

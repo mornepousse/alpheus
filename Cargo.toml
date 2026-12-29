@@ -105,7 +105,8 @@ dbg_macro = "warn"
 todo = "warn"
 # Real waste or real defects, out of pedantic and nursery: a clone never used again, a fallback
 # computed when not needed, a &mut that only reads, a time subtraction silent on underflow, an
-# exact float compare (a test that means one says so with #[expect(clippy::float_cmp, reason)]).
+# exact float compare (a test that means one says so with #[expect(clippy::float_cmp, reason)], or
+# #[allow] where a newer clippy, the CI's stable one, no longer flags the compare).
 redundant_clone = "warn"
 or_fun_call = "warn"
 needless_pass_by_ref_mut = "warn"

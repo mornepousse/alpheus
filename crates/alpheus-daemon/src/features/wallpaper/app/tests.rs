@@ -381,9 +381,8 @@ fn set(name: &str) -> Intent {
 /// What `refresh` answers for a leaf with these facts, as the generation and name it starts.
 fn refreshed(w: &mut Wallpaper) -> Option<(u64, String)> {
     match w.refresh() {
-        Out::Nothing => None,
+        Out::Nothing | Out::Unreadable(..) => None,
         Out::Run(generation, intent) => Some((generation, intent.name.to_string())),
-        Out::Unreadable(..) => None,
     }
 }
 
