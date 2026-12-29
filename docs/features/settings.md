@@ -97,7 +97,8 @@ opacity = 0.6
 - The file is rewritten only when a value changes, whole, in the keys' fixed order, and removed when its
   last key is reset. You may edit it by hand while the daemon is stopped; the daemon does not watch it.
 - A file that is not ours (a link, another owner), over 16 KiB or not TOML is ignored with one fixed log
-  line and kept.
+  line and kept: until the daemon restarts, a change or a reset writes nothing and answers `settings
+  file unreadable: fix it, then reload the bar`.
 
 ## Precedence and checks
 

@@ -83,6 +83,17 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Fixed
 
+- **A file alpheus could not read is no longer written over** (29). A control center settings file
+  that was refused at start (not ours, too large, not TOML) was replaced, whole, by the first change
+  made in Super+A; it is now kept, and a change answers that the file must be fixed first
+  ([settings](docs/features/settings.md)). The launcher's usage history, when it could not be read
+  whole, was saved back with one entry; it is now left as it is.
+- **The control center no longer hides its failures** (29): a worker that stopped ends the program
+  with `alpheus: the worker stopped` instead of drawing into a restored terminal, a window that
+  could not be focused is answered as an error instead of a silent success, and without a running
+  bar an invalid `launcher.toml` is said before the defaults are used
+  ([control center](docs/features/control-center.md)).
+
 - **A config file that is not a regular file no longer freezes anything** (28). A named pipe, a
   device or a directory in place of `bar.toml`, `launcher.toml`, `theme.toml`, `config.toml` or
   `displays.toml` made its reader wait forever (the bar on a theme reload, the control center, the

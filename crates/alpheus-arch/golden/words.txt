@@ -78,6 +78,7 @@ capture: waiting for the compositor
 center: busy
 center: closed
 center: ended
+center: focus failed
 center: focused
 center: not watched
 center: opened
@@ -116,6 +117,7 @@ launcher files: folder fallback failed
 launcher files: the previous open's are still being read
 launcher files: too large
 launcher files: unreadable
+launcher history not updated
 launcher queries: unwritable
 launcher scan failed
 launcher scan: a scan is already running, waiting for it

@@ -360,6 +360,8 @@ struct Probe {
     sent: Receiver<Request>,
     tool: bool,
     quit_on_wait: bool,
+    /// The worker's end of the updates: held, so the loop never finds the worker stopped.
+    _worker: Sender<Update>,
 }
 
 impl Front for Probe {
@@ -381,9 +383,9 @@ impl Front for Probe {
 
 fn probe(tool: bool, quit_on_wait: bool) -> (Probe, Sender<Request>, Receiver<Update>, Log) {
     let (tx, sent) = std::sync::mpsc::channel::<Request>();
-    let (_up, rx) = std::sync::mpsc::channel::<Update>();
+    let (worker, rx) = std::sync::mpsc::channel::<Update>();
     let log = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-    (Probe { log: log.clone(), sent, tool, quit_on_wait }, tx, rx, log)
+    (Probe { log: log.clone(), sent, tool, quit_on_wait, _worker: worker }, tx, rx, log)
 }
 
 /// Requests go to the worker before the draw, a stop closes before anything is drawn, a tool
