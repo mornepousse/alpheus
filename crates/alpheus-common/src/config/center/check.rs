@@ -30,6 +30,7 @@ impl RawCheck {
         let plain = |t: &str| !t.chars().any(|ch| ch.is_control() || crate::text::invisible(ch));
         let name = (1..=40).contains(&self.name.chars().count()) && plain(&self.name);
         let fix = self.fix.as_ref().is_none_or(|f| f.chars().count() <= 200 && plain(f));
+        // Read as words and checked here, so that a bad `run` drops this check and not the file.
         let run = Argv::new(self.run).ok()?;
         (name && fix).then_some(Check { name: self.name, run, fix: self.fix })
     }

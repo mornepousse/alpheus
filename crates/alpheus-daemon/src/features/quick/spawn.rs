@@ -53,6 +53,8 @@ pub(crate) fn start(app: &mut App, how: How, argv: &[String], what: &str) {
 /// connection whose nmcli never started (NotFound) ends its attempt at once: nothing to follow.
 pub(crate) fn spawn_logged(exec: &dyn Executor, q: Option<&mut Quick>, argv: &[String], what: &str) -> Option<String> {
     let program = argv.first()?;
+    // The panel's one way out: its lines are built at run time (a UUID, a device) beside the
+    // config's own commands, so they are checked here.
     let started = Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv));
     log_spawn(started, q, program, what)
 }
@@ -116,6 +118,7 @@ pub(crate) fn spawn_logged_scoped(
     what: &str,
 ) -> Option<String> {
     let program = argv.first()?;
+    // Checked here, as `spawn_logged`'s lines are.
     let argv = Argv::new(argv.to_vec()).map_err(ExecError::from);
     log_spawn(argv.and_then(|argv| scope::spawn_scoped(exec, runtime_dir, path_dirs, &argv)), q, program, what)
 }

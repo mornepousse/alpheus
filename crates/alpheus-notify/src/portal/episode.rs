@@ -108,6 +108,6 @@ impl Portal {
     fn command(&self) -> Option<Argv> {
         let opener = self.argv.as_ref()?;
         let url = login_url(self.uri.as_deref()).to_string();
-        Argv::new(opener.as_slice().iter().cloned().chain([url]).collect()).ok()
+        opener.with_arg(&url).ok()
     }
 }

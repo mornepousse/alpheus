@@ -1,8 +1,7 @@
 //! The system under the daemon: its raw calls, its clock, its file watch, and its commands.
 //!
-//! The commands started on it are the argv template and the executor that never blocks.
+//! The commands started on it go through the executor that never blocks.
 
-pub mod argv;
 pub mod calls;
 pub mod clock;
 pub mod inotify;

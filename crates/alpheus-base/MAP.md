@@ -14,7 +14,6 @@ src/
     images.rs       A folder's images by name: the listing, capped, and the name guard
     state_file.rs   The small files the daemon keeps, and the one hardened writer they share
   sys/              The system under the daemon: its raw calls, its clock, its file watch, and its commands
-    argv.rs         Filling the placeholders of an argv template
     calls.rs        The daemon's raw system calls, each wrapped once
     clock.rs        The local time and the strftime-style formatting the bar uses: the common clock
     nonblocking.rs  The daemon's only executor: a wrapper that refuses the one call that blocks

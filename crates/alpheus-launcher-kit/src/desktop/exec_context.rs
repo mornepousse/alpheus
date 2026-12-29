@@ -102,6 +102,7 @@ pub fn exec_argv(exec: &str, ctx: &ExecContext) -> Result<Vec<String>, BadExec> 
 }
 
 /// `exec_argv` as a command: one that is none (a blank program, a NUL) is a bad Exec too.
+/// Words from another program's file, built at run time: they are checked here.
 pub fn exec_command(exec: &str, ctx: &ExecContext) -> Result<Argv, BadExec> {
     Argv::new(exec_argv(exec, ctx)?).map_err(|e| BadExec(e.to_string()))
 }

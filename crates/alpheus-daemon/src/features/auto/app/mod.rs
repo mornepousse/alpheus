@@ -270,6 +270,7 @@ fn run_logged(exec: &dyn Executor, argv: &[String], what: &'static str) -> bool 
     if argv.is_empty() {
         return false;
     }
+    // An order's line is built at run time (a device, a percentage): checked here.
     match Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv)) {
         Ok(()) => {
             log(what);

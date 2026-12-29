@@ -52,11 +52,3 @@ pub fn launch(ctx: &RunContext, argv: &Argv) -> Result<(), String> {
         failure(if ctx.spawner == Spawner::SystemdScope && !bare { "systemd-run" } else { program }, e)
     })
 }
-
-/// `launch` of words not yet checked (a row's command, a config list): what is no command fails as
-/// a launch does, naming its first word, and starts nothing.
-pub fn launch_words(ctx: &RunContext, words: Vec<String>) -> Result<(), String> {
-    let program = words.first().cloned().unwrap_or_default();
-    let argv = Argv::new(words).map_err(|e| failure(&program, e.into()))?;
-    launch(ctx, &argv)
-}

@@ -51,6 +51,7 @@ pub fn window_argv(terminal: &Argv, colors: Option<&TermColors>, command: &Argv)
     }
     words.extend(terminal.args().iter().cloned());
     words.extend(command.as_slice().iter().cloned());
-    // Never refused: each word is one of a checked command, or an option written here.
+    // A line built at run time (the colours), checked here. Never refused: each word is one of a
+    // checked command, or an option written here.
     Argv::new(words).unwrap_or_else(|_| command.clone())
 }
