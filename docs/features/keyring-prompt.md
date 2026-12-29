@@ -67,18 +67,18 @@ None. The theme is read from `theme.toml` like the polkit prompt's.
 
 Three crates over a fourth; no program links another.
 
-- **`alpheus-card`** (`crates/alpheus-card`): what the polkit prompt had and is not polkit's: the
+- **`alpheus-card`** (`crates/guard/alpheus-card`): what the polkit prompt had and is not polkit's: the
   card, the field, the `Secret`, the drawing, the style, the layer-shell loop (`screen::shell`), the lock
   that keeps one card on screen (`screen::turn`) and `harden`. It was moved out of
   `alpheus-polkit-prompt` as its own commit, without a change of behaviour. It carries no crypto
   and no D-Bus.
-- **`alpheus-keyring-prompt`** (`crates/alpheus-keyring-prompt`): `bus` (the session bus through
+- **`alpheus-keyring-prompt`** (`crates/guard/alpheus-keyring-prompt`): `bus` (the session bus through
   dbus-rs, as the polkit resident: no async runtime), `prompter` (the pure state: a FIFO of
   callers, one card at a time, the answers), `props` (`PerformPrompt`'s properties),
   `exchange` (the `sx-aes-1` secret transport) and `app` (the card, the deadline, the idle exit).
   Before the first card there is no Wayland connection: one `poll` on the bus, whose only timeout
   is the idle exit.
-- **`alpheus-pinentry`** (`crates/alpheus-pinentry`): `assuan` (parsing and escaping by hand, no
+- **`alpheus-pinentry`** (`crates/guard/alpheus-pinentry`): `assuan` (parsing and escaping by hand, no
   libassuan), `session` (the commands and their answers) and `app`. Before the first card it reads
   stdin blocking; with a card, stdin is a calloop source.
 - **The secret transport** is gcr's `sx-aes-1`: Diffie-Hellman over the 1536-bit IKE MODP group,
@@ -108,14 +108,14 @@ Three crates over a fourth; no program links another.
 
 ## Rules they keep
 
-The `tests/` files below are in `crates/alpheus-guard-tests/`, unless a crate is named.
+The `tests/` files below are in `crates/guard/alpheus-guard-tests/`, unless a crate is named.
 
 - `tests/guardrails_keyring.rs`: `logs_are_fixed_words` (a log line is a fixed word, never a
   description, title, keyring name, bus name or caller path), `pin_never_in_a_string`,
   `no_secret_in_a_string`, `no_cache_status`, `the_pinentry_hardens_itself_before_reading`,
   `the_keyring_prompt_hardens_itself_before_serving`, `crypto_stays_in_the_keyring_prompt` (the
   crypto crates are in no other program's dependencies).
-- `crates/alpheus-keyring-prompt/tests/private_bus.rs` (a private `dbus-daemon`, a fake gcr
+- `crates/guard/alpheus-keyring-prompt/tests/private_bus.rs` (a private `dbus-daemon`, a fake gcr
   client): the unlock flow with the password opened from the exchange, a wrong password then the
   right one on one card, cancel, `StopPrompting`, a second client waiting, a caller that vanishes,
   the errors gcr sends (`org.freedesktop.DBus.Error.Failed` and `.InvalidArgs`).
@@ -124,7 +124,7 @@ The `tests/` files below are in `crates/alpheus-guard-tests/`, unless a crate is
   its grace and on `Esc`, `five_minute_limit`, `idle_exit`, `card_hidden_while_locked` and
   `no_key_reaches_the_card_under_a_lock` (a test locker records what its keyboard receives),
   `polkit_and_keyring_never_together`, and a pinentry whose stdin closes.
-- `crates/alpheus-pinentry/tests/no_display.rs`: the real binary, environment cleared, answers a
+- `crates/guard/alpheus-pinentry/tests/no_display.rs`: the real binary, environment cleared, answers a
   `GETPIN` with a cancel within a second.
 - `tests/keyring_memory.rs` and `tests/pinentry_memory.rs` (release): memory with a card up, and
   nothing left after the card closes (below).

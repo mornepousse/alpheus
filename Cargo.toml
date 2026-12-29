@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core/alpheus-common", "crates/alpheus-ipc", "crates/control/alpheus-center","crates/core/alpheus-paint", "crates/core/alpheus-surface","crates/alpheus-card", "crates/control/alpheus","crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-polkit-request", "crates/alpheus-keyring-prompt","crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/core/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar", "crates/alpheus-displays", "crates/alpheus-popups", "crates/alpheus-status", "crates/alpheus-timer", "crates/alpheus-notify", "crates/alpheus-shield", "crates/alpheus-quick", "crates/alpheus-captures", "crates/alpheus-notes", "crates/alpheus-settings", "crates/alpheus-launcher-kit", "crates/alpheus-launcher", "crates/alpheus-guard-tests"]
+members = ["crates/core/alpheus-common", "crates/alpheus-ipc", "crates/control/alpheus-center","crates/core/alpheus-paint", "crates/core/alpheus-surface","crates/guard/alpheus-card","crates/control/alpheus","crates/alpheus-daemon", "crates/alpheus-launch", "crates/guard/alpheus-polkit-prompt", "crates/guard/alpheus-pinentry", "crates/guard/alpheus-polkit", "crates/guard/alpheus-lock", "crates/guard/alpheus-polkit-request", "crates/guard/alpheus-keyring-prompt","crates/guard/alpheus-wifi-qr","crates/alpheus-arch", "crates/core/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar", "crates/alpheus-displays", "crates/alpheus-popups", "crates/alpheus-status", "crates/alpheus-timer", "crates/alpheus-notify", "crates/alpheus-shield", "crates/alpheus-quick", "crates/alpheus-captures", "crates/alpheus-notes", "crates/alpheus-settings", "crates/alpheus-launcher-kit", "crates/alpheus-launcher", "crates/guard/alpheus-guard-tests"]
 
 [workspace.package]
 version = "0.4.12"
@@ -14,8 +14,8 @@ alpheus-ipc = { path = "crates/alpheus-ipc" }
 alpheus-center = { path = "crates/control/alpheus-center" }
 alpheus-paint = { path = "crates/core/alpheus-paint" }
 alpheus-surface = { path = "crates/core/alpheus-surface" }
-alpheus-card = { path = "crates/alpheus-card" }
-alpheus-polkit-request = { path = "crates/alpheus-polkit-request" }
+alpheus-card = { path = "crates/guard/alpheus-card" }
+alpheus-polkit-request = { path = "crates/guard/alpheus-polkit-request" }
 alpheus-base = { path = "crates/core/alpheus-base" }
 alpheus-config = { path = "crates/alpheus-config" }
 alpheus-vocab = { path = "crates/alpheus-vocab" }

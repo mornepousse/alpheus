@@ -118,7 +118,7 @@
           # The user unit, pointing at this store path; packages install it, never enable it.
           postInstall = ''
             install -d $out/lib/systemd/user
-            substitute crates/alpheus-polkit/alpheus-polkit.service \
+            substitute crates/guard/alpheus-polkit/alpheus-polkit.service \
               $out/lib/systemd/user/alpheus-polkit.service --subst-var-by bindir $out/bin
           '';
         };
@@ -144,7 +144,7 @@
           postInstall = ''
             install -d $out/share/dbus-1/services
             for name in SystemPrompter PrivatePrompter; do
-              substitute crates/alpheus-keyring-prompt/org.gnome.keyring.$name.service.in \
+              substitute crates/guard/alpheus-keyring-prompt/org.gnome.keyring.$name.service.in \
                 $out/share/dbus-1/services/org.gnome.keyring.$name.service --subst-var-by bindir $out/bin
             done
           '';

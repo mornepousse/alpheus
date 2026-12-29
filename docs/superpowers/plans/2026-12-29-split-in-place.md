@@ -107,7 +107,7 @@ cycle. Order: A1, B1, A2, A3, B2.
 
 ### Task B2: polkit's request and the retired-key helper
 
-- `alpheus-common/src/polkit_request` → a new crate `crates/alpheus-polkit-request` (no
+- `alpheus-common/src/polkit_request` → a new crate `crates/guard/alpheus-polkit-request` (no
   dependency, guard group): a module of alpheus-polkit would have made the prompt depend on the
   agent and its D-Bus, which `the_polkit_prompt_carries_no_dbus` forbids.
   `config/retired` → `crates/alpheus-config/src/`.
@@ -122,12 +122,12 @@ cycle. Order: A1, B1, A2, A3, B2.
   `crates/control/alpheus-center/src/app/center/run/mod.rs`; the old beside-only lookups go.
 - Tests: found in the first `PATH` folder that has it; beside the program when no `PATH` folder
   has it; `None` when neither; a center with `None` shows no Share row and no Tools item.
-- `crates/alpheus-wifi-qr/src/network/nm.rs`: its own `valid_uuid`, so it no longer names
+- `crates/guard/alpheus-wifi-qr/src/network/nm.rs`: its own `valid_uuid`, so it no longer names
   `alpheus_common::backends::network`.
 
 ### Task C2: the guard tests leave the daemon (orchestrator, scripted)
 
-- Create `crates/alpheus-guard-tests` (test-only, `publish = false`, empty `lib.rs`, guard group).
+- Create `crates/guard/alpheus-guard-tests` (test-only, `publish = false`, empty `lib.rs`, guard group).
 - Move `crates/alpheus-daemon/tests/{keyring_prompt_headless, pinentry_headless,
   polkit_prompt_headless, wifi_qr_headless, keyring_memory, pinentry_memory, polkit_memory,
   wifi_qr_memory, polkit_private_bus, guardrails_keyring, guardrails_polkit, guardrails_wifi_qr}.rs`,

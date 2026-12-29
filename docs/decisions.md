@@ -2791,7 +2791,7 @@ polkit's business ([the page](features/network.md#does-networkmanager-ask-polkit
 price is one more binary to package and one more process at the moment of use; the gain is a resident
 daemon that cost nothing for it (measured equal to `main`, `docs/measurements.md`).
 
-Date: 2026-12-15 · Source: `crates/alpheus-guard-tests/tests/guardrails_wifi_qr.rs`, `crates/alpheus-guard-tests/tests/wifi_qr_memory.rs`
+Date: 2026-12-15 · Source: `crates/guard/alpheus-guard-tests/tests/guardrails_wifi_qr.rs`, `crates/guard/alpheus-guard-tests/tests/wifi_qr_memory.rs`
 
 ### The QR encoder is a crate, not a copy
 
@@ -2807,7 +2807,7 @@ penalty, so production keeps its automatic mask and a second test checks it only
 mask patterns differ or in the format bits). Error correction Medium: a payload of about 100 bytes
 stays at version 5 to 8, and Medium survives a screen's glare.
 
-Date: 2026-12-15 · Source: `encodes_like_qrencode`, `the_automatic_mask_only_differs_by_the_mask` (`crates/alpheus-wifi-qr/src/card/tests/code.rs`), `Cargo.toml`
+Date: 2026-12-15 · Source: `encodes_like_qrencode`, `the_automatic_mask_only_differs_by_the_mask` (`crates/guard/alpheus-wifi-qr/src/card/tests/code.rs`), `Cargo.toml`
 
 ### A portal opens only on a click, over http
 

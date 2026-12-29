@@ -25,14 +25,14 @@ while read -r s; do
   install -m755 "$s" "$stage/$name/$(basename "$s")"
 done < .github/release/scripts
 # The agent's unit, for /usr/bin as the packages do; a tarball user adjusts ExecStart to where the binary goes.
-sed 's|@bindir@|/usr/bin|' crates/alpheus-polkit/alpheus-polkit.service > "$stage/$name/alpheus-polkit.service"
+sed 's|@bindir@|/usr/bin|' crates/guard/alpheus-polkit/alpheus-polkit.service > "$stage/$name/alpheus-polkit.service"
 chmod 644 "$stage/$name/alpheus-polkit.service"
-for svc in crates/alpheus-keyring-prompt/*.service.in; do
+for svc in crates/guard/alpheus-keyring-prompt/*.service.in; do
   sed 's|@bindir@|/usr/bin|' "$svc" > "$stage/$name/$(basename "$svc" .in)"
   chmod 644 "$stage/$name/$(basename "$svc" .in)"
 done
 mkdir -p "$stage/$name/pam"
-install -m644 crates/alpheus-lock/pam/alpheus-lock.debian crates/alpheus-lock/pam/alpheus-lock.redhat "$stage/$name/pam/"
+install -m644 crates/guard/alpheus-lock/pam/alpheus-lock.debian crates/guard/alpheus-lock/pam/alpheus-lock.redhat "$stage/$name/pam/"
 install -m644 LICENSE NOTICE README.md "$stage/$name/"
 install -m644 .github/release/INSTALL "$stage/$name/INSTALL"
 

@@ -356,7 +356,7 @@ the workspace; the release `.deb`, `.rpm` and tarball do not carry them yet.
 1. **Install the two D-Bus service files** where your session bus finds them
    (`/usr/share/dbus-1/services/` or `~/.local/share/dbus-1/services/`):
    `org.gnome.keyring.SystemPrompter.service` and `org.gnome.keyring.PrivatePrompter.service`, from
-   `crates/alpheus-keyring-prompt/*.service.in` with `@bindir@` replaced by the directory of
+   `crates/guard/alpheus-keyring-prompt/*.service.in` with `@bindir@` replaced by the directory of
    `alpheus-keyring-prompt`. The Nix package installs them.
 2. **Make sure gcr's two prompter service files lose.** gcr 3 installs files for the same two
    names, `org.gnome.keyring.SystemPrompter.service` and `org.gnome.keyring.PrivatePrompter.service`.

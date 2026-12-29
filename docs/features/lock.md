@@ -74,14 +74,14 @@ A font that cannot be loaded leaves the colour alone and says so in the log. A m
   so a resume or a clock jump shows the right time. Key repeat and the 2 s message run only while
   typing or right after an attempt. Idle, the loop does not wake.
 
-Code: `crates/alpheus-lock/src/`, by role: `session/` the Wayland side (`app/` the lock and its
+Code: `crates/guard/alpheus-lock/src/`, by role: `session/` the Wayland side (`app/` the lock and its
 surfaces), `screen/` the drawing (`painter.rs`, `layout.rs`), `auth/` the authentication (the
 children in `child/`, `pam.rs`, `wire.rs`), `password/` the field and the locked buffer
 (`secret.rs`), `process/` the hardening and the one instance (`harden.rs`, `instance.rs`).
 
 ## The rules its tests enforce
 
-- `crates/alpheus-lock/tests/guardrails.rs` (text checks on the production code, each with a
+- `crates/guard/alpheus-lock/tests/guardrails.rs` (text checks on the production code, each with a
   fixture that proves the scanner bites):
   - `no_panicking_path`, `nothing_is_debug_formatted`,
     `no_signal_handler_no_command_no_compositor_word`;
@@ -93,12 +93,12 @@ children in `child/`, `pam.rs`, `wire.rs`), `password/` the field and the locked
     `no_unit_test_touches_wayland`;
   - `the_content_takes_no_pointer`, `no_buffer_is_sized_from_the_output`,
     `the_lock_depends_on_no_daemon`.
-- `crates/alpheus-lock/src/auth/pam.rs` tests: the service file is looked for in each directory, a
+- `crates/guard/alpheus-lock/src/auth/pam.rs` tests: the service file is looked for in each directory, a
   directory or a file the user cannot open does not count (`an_unreadable_service_file_is_not_installed`,
   skipped as root), and a missing service refuses before anything is locked. In `guardrails.rs`,
   `the_binary_checks_the_pam_service_before_locking`: in `main.rs`, comments stripped, the
   `preflight` result must decide the exit (`if let Some(code) = …` then `exit(code)`) before `run`.
-- `crates/alpheus-lock/tests/headless_lock.rs`: against a disposable sway, a second locker exits 0, a
+- `crates/guard/alpheus-lock/tests/headless_lock.rs`: against a disposable sway, a second locker exits 0, a
   refused lock exits 2, killing the locker leaves sway locked, every output (resized, hot-plugged,
   tiny) is covered in the theme colour, the clock shows on every output and the field on one and
   follows when its output goes, the content is centred and whole at scale 2, a click keeps typing in
@@ -107,11 +107,11 @@ children in `child/`, `pam.rs`, `wire.rs`), `password/` the field and the locked
   unlocks, and a hung check is killed (`the_right_password_unlocks_and_the_locker_exits_0`,
   `a_wrong_password_says_so_and_stays_locked`, `the_password_never_reaches_the_log`,
   `with_no_child_left_nothing_unlocks`, `idle_locked_it_does_not_wake`, among others).
-- `crates/alpheus-lock/tests/memory.rs` (release, `--test-threads=1`):
+- `crates/guard/alpheus-lock/tests/memory.rs` (release, `--test-threads=1`):
   `pss_locked_3_outputs_within_10_mb`, `an_output_costs_its_content_only` (at most 1 MB per extra
   output), `twenty_wrong_attempts_do_not_grow` (at most 256 KB), `idle_between_minutes_it_never_wakes`
   (0 wake-ups and under 0.5 ms of CPU in 40 s), `wakeups_over_two_minutes` (at most 5).
-- `crates/alpheus-lock/tests/acceptance.rs`: `lock_cpu_and_time` prints the CPU and time to lock and
+- `crates/guard/alpheus-lock/tests/acceptance.rs`: `lock_cpu_and_time` prints the CPU and time to lock and
   the PSS, and bounds them at hyprlock's documented figures (2400 ms, 400 ms).
 - No test calls the real PAM: they use `alpheus-lock-fake`, a separate binary.
 
@@ -156,9 +156,9 @@ edits no system configuration; what a system needs:
   that is the idle daemon's log. A system with only a `pam.conf`, or a custom vendor directory,
   needs the file in `/etc/pam.d`. An empty file, or one that includes a missing stack, still
   denies every password and no file check can catch it. Per distribution:
-  - Debian and Ubuntu: the `.deb` ships the file (`crates/alpheus-lock/pam/alpheus-lock.debian`).
+  - Debian and Ubuntu: the `.deb` ships the file (`crates/guard/alpheus-lock/pam/alpheus-lock.debian`).
   - Fedora and RHEL: the rpm ships it (`alpheus-lock.redhat`).
-  - Arch: copy `crates/alpheus-lock/pam/alpheus-lock.redhat` to `/etc/pam.d/alpheus-lock`. Arch's
+  - Arch: copy `crates/guard/alpheus-lock/pam/alpheus-lock.redhat` to `/etc/pam.d/alpheus-lock`. Arch's
     `login` stack includes `pam_faillock`, so three wrong passwords lock the account for its
     configured time, as with swaylock.
   - NixOS: `security.pam.services.alpheus-lock = {};` in the system configuration.

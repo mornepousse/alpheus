@@ -139,7 +139,7 @@ jobs:
           set -o pipefail
           log="$RUNNER_TEMP/private-bus.log"
           cargo test -q -p alpheus-daemon -p alpheus-guard-tests --test '*_private_bus' --test screencopy_headless -- --include-ignored 2>&1 | tee "$log"
-          expected=$(( $(ls crates/alpheus-daemon/tests/*_private_bus.rs crates/alpheus-guard-tests/tests/*_private_bus.rs | wc -l) + 1 ))
+          expected=$(( $(ls crates/alpheus-daemon/tests/*_private_bus.rs crates/guard/alpheus-guard-tests/tests/*_private_bus.rs | wc -l) + 1 ))
           passed=$(grep -c '^test result: ok\.' "$log")
           echo "suites passed: $passed of $expected"
           test "$passed" -eq "$expected"

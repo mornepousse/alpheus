@@ -5,7 +5,7 @@
 #
 # The packages install the programs of .github/release/programs and the scripts of .github/release/scripts in /usr/bin, the
 # lock's PAM service in /etc/pam.d (a conffile: the Debian or the Red Hat flavour,
-# crates/alpheus-lock/pam), the polkit agent's user unit in /usr/lib/systemd/user
+# crates/guard/alpheus-lock/pam), the polkit agent's user unit in /usr/lib/systemd/user
 # (installed, never enabled: no maintainer script), the keyring prompter's D-Bus
 # services as examples only (installed, they would take gcr's prompts from every
 # user) and the license and readme in /usr/share/doc/alpheus. They require only the
@@ -37,9 +37,9 @@ test -n "$glibc"
 root=$stage/root
 for b in "${bins[@]}"; do install -Dm755 "$bindir/$b" "$root/usr/bin/$b"; done
 for s in "${scripts[@]}"; do install -Dm755 "$s" "$root/usr/bin/$(basename "$s")"; done
-sed 's|@bindir@|/usr/bin|' crates/alpheus-polkit/alpheus-polkit.service > "$stage/alpheus-polkit.service"
+sed 's|@bindir@|/usr/bin|' crates/guard/alpheus-polkit/alpheus-polkit.service > "$stage/alpheus-polkit.service"
 install -Dm644 "$stage/alpheus-polkit.service" "$root/usr/lib/systemd/user/alpheus-polkit.service"
-for svc in crates/alpheus-keyring-prompt/*.service.in; do
+for svc in crates/guard/alpheus-keyring-prompt/*.service.in; do
   name=$(basename "$svc" .in)
   sed 's|@bindir@|/usr/bin|' "$svc" > "$stage/$name"
   install -Dm644 "$stage/$name" "$root/usr/share/alpheus/examples/$name"
@@ -52,7 +52,7 @@ find "$root" -exec touch -h -d "@$epoch" {} +
 # .deb
 deb=$stage/deb
 cp -a "$root" "$deb"
-install -Dm644 crates/alpheus-lock/pam/alpheus-lock.debian "$deb/etc/pam.d/alpheus-lock"
+install -Dm644 crates/guard/alpheus-lock/pam/alpheus-lock.debian "$deb/etc/pam.d/alpheus-lock"
 touch -h -d "@$epoch" "$deb/etc" "$deb/etc/pam.d" "$deb/etc/pam.d/alpheus-lock"
 mkdir -p "$deb/DEBIAN"
 echo /etc/pam.d/alpheus-lock > "$deb/DEBIAN/conffiles"
@@ -79,7 +79,7 @@ dpkg-deb --root-owner-group -Zxz --build "$deb" "$out/alpheus_${version}_amd64.d
 top=$stage/rpm
 rpmroot=$stage/rpmroot
 cp -a "$root" "$rpmroot"
-install -Dm644 crates/alpheus-lock/pam/alpheus-lock.redhat "$rpmroot/etc/pam.d/alpheus-lock"
+install -Dm644 crates/guard/alpheus-lock/pam/alpheus-lock.redhat "$rpmroot/etc/pam.d/alpheus-lock"
 touch -h -d "@$epoch" "$rpmroot/etc" "$rpmroot/etc/pam.d" "$rpmroot/etc/pam.d/alpheus-lock"
 mkdir -p "$top/SPECS"
 cat > "$top/SPECS/alpheus.spec" <<EOF

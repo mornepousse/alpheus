@@ -750,7 +750,7 @@ Failures of the full run, rerun alone with `--exact`, three times on each side:
 ### The polkit agent
 
 `alpheus-polkit` (the resident) and `alpheus-polkit-prompt` (started per request, exits when the
-card closes) are measured by `crates/alpheus-guard-tests/tests/polkit_memory.rs`, release only. The
+card closes) are measured by `crates/guard/alpheus-guard-tests/tests/polkit_memory.rs`, release only. The
 resident runs against a private `dbus-daemon` with a fake polkitd (`tests/support/polkit.rs`) and,
 for the request, a fake prompt (`exit 0`); the prompt runs on the isolated headless sway with a fake
 helper script. No real polkitd, helper, password or session is touched.
@@ -819,7 +819,7 @@ it on the context switches (18 against 8); a leaked 512-byte box per `BeginAuthe
 ### The keyring prompt and the pinentry
 
 `alpheus-keyring-prompt` and `alpheus-pinentry` (neither resident) are measured by
-`crates/alpheus-guard-tests/tests/keyring_memory.rs` and `pinentry_memory.rs`, release only, on the
+`crates/guard/alpheus-guard-tests/tests/keyring_memory.rs` and `pinentry_memory.rs`, release only, on the
 isolated headless sway. The keyring prompt runs against a private `dbus-daemon` with a fake gcr
 client, the pinentry against a fake gpg-agent on pipes; no real keyring, gpg-agent, card or session
 is touched. Each program runs in its own user namespace (`harden` makes its `smaps_rollup`
@@ -1343,7 +1343,7 @@ hyprlock renders in software there). Lock at `d2308d8d`, hyprlock through
 | CPU of the unlock (ms) | 33.7 | 740.2 |
 
 The lock's unlock time is not comparable with hyprlock's (its clock starts after the typing), so only
-the CPU is compared. The acceptance bounds are the tests of `crates/alpheus-lock/tests/memory.rs`.
+the CPU is compared. The acceptance bounds are the tests of `crates/guard/alpheus-lock/tests/memory.rs`.
 
 ### The lock without the daemon crate (2026-12-21)
 

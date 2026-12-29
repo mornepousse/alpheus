@@ -66,7 +66,7 @@ resident's own binary; `--prompt <path>` names another one (used by the tests).
 
 Two programs, two crates, so that neither links the other's stack.
 
-- **`alpheus-polkit`** (`crates/alpheus-polkit`, the resident): dbus-rs on the system bus, libc,
+- **`alpheus-polkit`** (`crates/guard/alpheus-polkit`, the resident): dbus-rs on the system bus, libc,
   `alpheus-common`. No Wayland, no font, no thread, no timer. It sleeps in one `poll(…, -1)` on the
   bus descriptor, a signalfd and the prompt's pidfd. `BeginAuthentication` is answered only after
   the prompt exits; it serves only the unique name that owned `org.freedesktop.PolicyKit1` at
@@ -74,7 +74,7 @@ Two programs, two crates, so that neither links the other's stack.
   user's display session, as polkit's own agents do. Before reading the owner it asks the bus to
   start polkitd (`StartServiceByName`), as polkit-gnome's proxy does: polkitd is bus-activated, and
   at login nothing may have woken it yet.
-- **`alpheus-polkit-prompt`** (`crates/alpheus-polkit-prompt`, one per request): layer-shell and
+- **`alpheus-polkit-prompt`** (`crates/guard/alpheus-polkit-prompt`, one per request): layer-shell and
   calloop through `alpheus-paint`, like the launcher. It resolves the identities itself (NSS loads
   modules into the process that calls it; the resident must stay small), speaks polkit's helper
   protocol (the socket `/run/polkit/agent-helper.socket`, else the setuid helper), and exits.
@@ -89,7 +89,7 @@ Two programs, two crates, so that neither links the other's stack.
 
 ## Rules it keeps
 
-The `tests/` files below are in `crates/alpheus-guard-tests/`.
+The `tests/` files below are in `crates/guard/alpheus-guard-tests/`.
 
 - `the_polkit_agent_logs_fixed_words_only`, `the_polkit_password_stays_in_its_buffer`,
   `the_polkit_request_never_goes_on_a_command_line`, `the_polkit_agent_kills_only_its_prompt` and
