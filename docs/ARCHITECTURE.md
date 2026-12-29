@@ -160,8 +160,9 @@ guard group's name `alpheus-keyring-prompt`: two rows of `ALLOWED`.
 
 The table also puts each crate in one of four products: core (`alpheus-common`, `alpheus-base`,
 `alpheus-paint`, `alpheus-surface`), the control center (`alpheus`, `alpheus-center`), the guard
-(the lock, the polkit agent, the cards and their tests) and the shell (the rest). A crate names its
-own group and core; the control center also names `alpheus-ipc`
+(the lock, the polkit agent, the cards and their tests) and the shell (the rest). Each has its
+folder: `crates/core/`, `crates/control/`, `crates/guard/`, `crates/shell/`. A crate names its own
+group and core; the control center also names `alpheus-ipc`
 (`no_crate_names_another_product`).
 
 The `boundaries.rs` tests enforce these boundaries from `Cargo.lock`, each group beside its own
@@ -703,7 +704,7 @@ plus transient command reapers).
 
 Unit tests sit beside the code, in each crate ("Inside a feature" gives the shapes). Guardrail tests
 read the *source files* (`crates/shell/alpheus-daemon/tests/guardrails.rs`,
-`crates/control/alpheus-center/tests/guardrails.rs`, `crates/*/tests/boundaries.rs`).
+`crates/control/alpheus-center/tests/guardrails.rs`, `crates/*/*/tests/boundaries.rs`).
 `crates/shell/alpheus-arch/` checks the layers between crates and that no symbolic link is committed.
 Integration tests use a private `dbus-daemon`, fake compositor
 sockets, a headless sway and fake `pw-dump` and MPRIS peers; those that need sway are

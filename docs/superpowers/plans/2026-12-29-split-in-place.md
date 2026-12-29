@@ -144,6 +144,10 @@ cycle. Order: A1, B1, A2, A3, B2.
   started the daemon (the prompt's dim) covers sway's own bar instead. The two site pictures of
   guard cards moved too, and the daemon also drops alpheus-polkit-request. `alpheus-lock` and
   `alpheus-common/tests/durability.rs` still include daemon test files by `#[path]`: D2 to settle.
+- D2 as done: each of the two has its own trimmed copy. A test that reads another crate's files now
+  finds it by name (`alpheus_common::workspace`), so the move commits rewrote paths only. Guardrails
+  that still read across products by design: core's durability and argv rules (the whole workspace),
+  the daemon's read of the control center's tab slugs.
 
 ## Batch D: the groups are checked, then get their folders
 

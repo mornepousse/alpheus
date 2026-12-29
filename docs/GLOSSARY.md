@@ -98,7 +98,7 @@ parameter).
 
 A test that reads the source files and fails on a forbidden pattern (a write to the compositor, a
 D-Bus method that acts, a thread in a file that must have none); they are in
-`crates/*/tests/guardrails.rs` and the `boundaries.rs` tests of each group.
+`crates/*/*/tests/guardrails.rs` and the `boundaries.rs` tests of each group.
 
 ### Host
 
