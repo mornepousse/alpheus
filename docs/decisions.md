@@ -1473,7 +1473,7 @@ other action runs. The reason is that GNOME does the same.
 
 Date: 2026-10-22 · Source: test `space_powers_the_adapter_or_unblocks_a_blocked_radio_first`; `Bt::toggle` and `Bt::set_view`, and the flag that powers the radio once it is unblocked
 
-Date: 2026-12-21 · The control center follows the panel: with `bluetoothctl show` saying `PowerState: off-blocked`, the Bluetooth switch runs `rfkill unblock bluetooth` through its executor, then `bluetoothctl power on`; the decision is `backends::bluetooth::power_plan`, shared with the panel. Tests `unblocked_at_the_first_reread_powers_on_at_once`, `a_failed_unblock_powers_nothing_on` (`crates/core/alpheus-common/src/backends/bluetooth/power_tests.rs`).
+Date: 2026-12-21 · The control center follows the panel: with `bluetoothctl show` saying `PowerState: off-blocked`, the Bluetooth switch runs `rfkill unblock bluetooth` through its executor, then `bluetoothctl power on`; the decision is `backends::bluetooth::power_plan`, shared with the panel. Tests `unblocked_at_the_first_reread_powers_on_at_once`, `a_failed_unblock_powers_nothing_on` (`crates/shell/alpheus-ipc/src/backends/bluetooth/power_tests.rs`).
 
 ### Nearby Bluetooth devices are inserted once, by signal strength
 
@@ -2887,7 +2887,7 @@ Date: 2026-12-16 · Source: `exit_1_or_a_signal_runs_the_fallback`, `a_gdbus_tha
 
 Every row of the quick panel has a place in the control center, by one of two paths. What a tool answers (`wpctl`, `nmcli`, `rfkill`, sysfs) the control center reads itself through its worker, with the panel's own argv builders moved to `alpheus-common`: it needs no daemon. What only the daemon knows (the battery's limit and its one-shot, the night light, the shield's devices, the portal state) goes through one verb on the socket and one bounded line-based body in `alpheus-ipc/src/wire/`. A section of the second kind shows `the alpheus daemon is not running` without the daemon (as Displays does) and `the alpheus daemon is older than the control center; restart it` with an older one, while the tool rows keep working. Why not read the daemon's state files from the window: a second reader would drift from the first and would have to repeat the daemon's checks (a file that is not ours, a value outside its bounds); why not tools for everything: the daemon's state is not in any tool. The daemon gains no thread, timer or poll for it: each verb is a free function answering from memory, and a tab that is not shown is never read.
 
-Date: 2026-12-16 · Source: `crates/core/alpheus-common/src/backends/tests/shield.rs` (`shield_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`)
+Date: 2026-12-16 · Source: `crates/control/alpheus-center/src/backends/tests/shield.rs` (`shield_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`)
 
 ### The control center has no Suspend button
 

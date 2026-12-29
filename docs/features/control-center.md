@@ -1001,7 +1001,7 @@ keys, the palette and the mouse reach the same things.)
 
 **Do not disturb for a while.** Space still turns it on or off, and a click on the tile too; Enter or →
 opens the panel's own list (`Off`, `30 minutes`, `1 hour`, `2 hours`, `Until <dnd_until>`, `Until I
-turn it off`, from `alpheus_common::dnd_choices`), the choice the state matches marked `●`, and a
+turn it off`, from `alpheus_ipc::dnd::choices`), the choice the state matches marked `●`, and a
 choice sends the request the panel sends (`dnd on for <seconds>`, `dnd on until <time>`). A timed state
 reads `until HH:MM` on the tile (the end the daemon keeps in its file, shown in local time).
 **Keyboard backlight** is a slider after Brightness, over the LED's own levels (three on a ThinkPad), 0
