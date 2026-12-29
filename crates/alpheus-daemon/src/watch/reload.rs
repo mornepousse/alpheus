@@ -1,6 +1,7 @@
 //! What a reload of the theme resolves and what it changes in the bar's shape.
 
 use alpheus_bar::layout::placement::Placement;
+use alpheus_common::files::read::read_bounded;
 use alpheus_common::theme::mode::Mode;
 use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::saved::ThemeSaved;
@@ -9,7 +10,7 @@ use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_common::theme::settings::resolved::{Resolved, resolve_detailed, resolve_dir};
 use alpheus_common::theme::settings::style::surface::Surface;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
-use alpheus_common::theme::settings::{THEME_FILE, load_settings_over, read_capped};
+use alpheus_common::theme::settings::{THEME_FILE, load_settings_over};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -78,7 +79,7 @@ pub(crate) fn shape_change(old: &ThemeSettings, new: &ThemeSettings) -> ShapeCha
 /// still apply (a new wallpaper, a dark/light switch). Startup does not go through here: an empty
 /// file there is the defaults.
 pub(crate) fn reload_settings(dir: &Path, saved: &ThemeSaved, previous: &ThemeSettings, portal: impl FnOnce() -> Option<Mode>) -> Reload {
-    let blank = matches!(read_capped(&dir.join(THEME_FILE)), Ok(text) if text.bytes().all(|b| b.is_ascii_whitespace()));
+    let blank = matches!(read_bounded(&dir.join(THEME_FILE)), Ok(text) if text.bytes().all(|b| b.is_ascii_whitespace()));
     if !blank {
         let (settings, resolved) = resolve_dir(dir, saved, portal);
         return Reload { settings, resolved, kept: false };
@@ -105,5 +106,17 @@ mod tests {
         let path = dir.to_path_buf();
         let kept = promptly(move || reload_settings(&path, &ThemeSaved::default(), &ThemeSettings::default(), || None).kept);
         assert!(!kept);
+    }
+
+    /// Neither file is judged on a first part of it.
+    #[test]
+    fn a_reload_reads_no_config_file_in_part() {
+        let dir = TempPath::dir("reload-whole");
+        std::fs::write(dir.join(THEME_FILE), format!("{}theme = \"wallpaper\"\n", "\n".repeat(70 * 1024))).unwrap();
+        std::fs::write(dir.join("colors.toml"), "#".repeat((1 << 20) + 1)).unwrap();
+        let reload = reload_settings(&dir, &ThemeSaved::default(), &ThemeSettings::default(), || None);
+        assert!(!reload.kept, "a theme.toml whose first 64 KiB are blank is not blank");
+        let warnings = &reload.resolved.warnings;
+        assert!(warnings.iter().any(|w| w.starts_with("colors.toml unreadable:")), "{warnings:?}");
     }
 }

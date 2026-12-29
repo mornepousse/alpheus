@@ -26,6 +26,7 @@ use super::presets::{self, DEFAULT_PRESET, PRESETS};
 use super::rgb::{Rgb, parse_hex};
 use super::roles::{ROLE_NAMES, Roles};
 use super::saved::ThemeSaved;
+use crate::files::read::read_bounded;
 use mode_setting::ModeSetting;
 use module_colors::ModuleColors;
 use source::ThemeSource;
@@ -54,8 +55,7 @@ const OPACITY_MIN_F64: f64 = 0.3;
 
 const OPACITY_MAX_F64: f64 = 1.0;
 
-/// The most a theme or colour file may hold: far above any real one, so a `/dev/zero` named as a
-/// theme file cannot grow the daemon.
+/// The most `read_capped` reads.
 pub const MAX_FILE: u64 = 64 * 1024;
 
 /// Validated `[colors]` entries, in file order.
@@ -195,7 +195,8 @@ fn default_source(dir: &Path) -> ThemeSource {
     if dir.join(DARK_FILE).is_file() { ThemeSource::Wallpaper } else { ThemeSource::Preset(DEFAULT_PRESET.name) }
 }
 
-/// A regular file's text, at most `MAX_FILE` bytes (symlinks followed). A FIFO, a device or a
+/// The first `MAX_FILE` bytes of a small kernel, proc or state file (symlinks followed), never of a
+/// configuration file, which `read_bounded` reads whole or refuses. A FIFO, a device or a
 /// directory is an error (`InvalidInput`) without being opened, so nothing blocks.
 pub fn read_capped(path: &Path) -> std::io::Result<String> {
     use std::io::Read;
@@ -213,7 +214,7 @@ pub fn load_settings(dir: &Path) -> (ThemeSettings, Vec<String>) {
 /// `load_settings` with the settings file's saved keys on top of theme.toml, key by key.
 pub fn load_settings_over(dir: &Path, saved: &ThemeSaved) -> (ThemeSettings, Vec<String>) {
     let source = default_source(dir);
-    let (mut settings, mut warnings) = match read_capped(&dir.join(THEME_FILE)) {
+    let (mut settings, mut warnings) = match read_bounded(&dir.join(THEME_FILE)) {
         Ok(text) => parse_settings_or(&text, source),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (ThemeSettings { source, ..ThemeSettings::default() }, Vec::new()),
         Err(e) => (ThemeSettings { source, ..ThemeSettings::default() }, vec![format!("{THEME_FILE} unreadable: {e}")]),

@@ -3,7 +3,8 @@
 use super::mode_setting::{ModeSetting, effective_mode};
 use super::source::ThemeSource;
 use super::theme_settings::ThemeSettings;
-use super::{DARK_FILE, LIGHT_FILE, load_settings_over, read_capped};
+use super::{DARK_FILE, LIGHT_FILE, load_settings_over};
+use crate::files::read::read_bounded;
 use crate::theme::color_file::parse_colors;
 use crate::theme::mode::Mode;
 use crate::theme::presets::{self, DEFAULT_PRESET, Preset};
@@ -59,7 +60,7 @@ fn half(p: &Preset, mode: Mode, w: &mut Lines) -> Roles {
 }
 
 fn read_colors(dir: &Path, file: &str, mode: Mode) -> ColorFile {
-    match read_capped(&dir.join(file)) {
+    match read_bounded(&dir.join(file)) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => ColorFile::Absent,
         Err(e) => ColorFile::Bad(format!("{file} unreadable: {e}")),
         Ok(text) => match parse_colors(&text, mode) {

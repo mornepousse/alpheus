@@ -1,7 +1,7 @@
 //! `InvalidFile`: displays.toml read within bounds, and the one log line an invalid file is due.
 
 use alpheus_common::displays::profiles::{self, Profile};
-use alpheus_common::theme::settings::read_capped;
+use alpheus_common::files::read::read_bounded;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 
@@ -15,14 +15,14 @@ pub(crate) struct InvalidFile {
 }
 
 /// displays.toml's profiles, and a fingerprint of the file when it is invalid or unreadable
-/// (None when absent or valid). Read through `read_capped`: bounded, and a FIFO never blocks.
+/// (None when absent or valid). Read through `read_bounded`: whole or refused, and a FIFO never blocks.
 pub(crate) fn read_profiles(path: &Path) -> (Vec<Profile>, Option<u64>) {
     read_profiles_with(path, &mut alpheus_paint::memory::release_memory)
 }
 
 /// `read_profiles`; `release` runs after a parse of more than `RELEASE_AFTER` bytes.
 pub(super) fn read_profiles_with(path: &Path, release: &mut dyn FnMut()) -> (Vec<Profile>, Option<u64>) {
-    match read_capped(path) {
+    match read_bounded(path) {
         Ok(text) => {
             let read = if let Ok(p) = profiles::parse(&text) {
                 (p, None)
