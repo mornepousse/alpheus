@@ -3111,3 +3111,16 @@ Voice (read aloud and dictation) is no longer part of alpheus: the `[voice]` sec
 What is left on purpose: a `[voice]` section in `bar.toml` is dropped and the rest of the file is kept and applied, and one error is reported the usual way (the log, the bubble of a wrong file under the title `bar.toml: a section is ignored`), with the fixed words `the voice feature was removed: delete the [voice] section, line N`, so a person learns why instead of having keys ignored in silence. It is not an error of the whole file, as it first was: the owner's own `bar.toml` held the section, and a removed feature must not cost a bar all its settings. Any other unknown section still discards the file. The verbs are unknown requests and the options unknown options, as any other; a `voice.max_seconds` in the settings file is counted with the unknown keys; a state file left in `$XDG_STATE_HOME/alpheus/voice` is never read.
 
 Date: 2026-12-23 · Source: the owner's decision; the tests of the `[voice]` error in the configuration's loader
+
+### A command from a file is an Argv, checked where it is read
+
+A command a file gives (`bar.toml`, `launcher.toml`, `config.toml`) is read as an `Argv`: a list of
+strings, not empty, with a program that is not blank and no NUL anywhere. A file that breaks this is
+refused at load (defaults and a message), where before the checks differed from key to key and some
+commands failed silently at the click. The one exception: a bad `run` in `[[diagnostics.checks]]`
+drops that check alone. The error gives the line, no longer the key's name, and never quotes the
+value. A command whose placeholders are filled is checked again. A program that starts with a dash
+is not refused.
+
+Date: 2026-12-29 · Source: the owner's decision (one rule everywhere, the line rather than the key);
+the tests of `crates/alpheus-common/src/exec/argv/`

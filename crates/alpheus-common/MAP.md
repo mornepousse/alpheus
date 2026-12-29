@@ -159,6 +159,11 @@ src/
     system.rs              `SystemExecutor`, the real executor: its `Executor` methods and the process-group signals they rely on
     watched.rs             `Watched`, a program started by `spawn_watched` and held until it is reaped
     watched_child.rs       The handle of a watched program (`spawn_watched`): its pidfd, its reaped end, its pipes
+    argv/                  `Argv`, a command line checked once: a program that is not blank, its arguments, no NUL
+      de.rs                The reading of a command from a file: a list of strings, refused in fixed words
+      error.rs             `ArgvError`, why a list of words is not a command, in words that never hold one of them
+      fill.rs              Filling the placeholders of a command
+      override.rs          `Override`, a command that has a default: left to it, turned off, or replaced
     captured/              `Captured`, a command's standard output read by `capture`; how it ended and its limits beside it
       end.rs               `CaptureEnd`, how a capture ended
       limits.rs            `CaptureLimits`, what a capture reads at most and for how long

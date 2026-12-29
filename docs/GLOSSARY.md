@@ -10,6 +10,13 @@ What a leaf wants of the host: open a popup or an overlay, close one, repaint (`
 a request, not an action: the host applies it in the refresh pass that ends the same loop pass and
 answers by event (`opened`, or `refused` with the body back). Target; the pilot builds it.
 
+### argv
+
+A command line as a list of words, the program first, run without a shell. The type `Argv`
+(`crates/alpheus-common/src/exec/argv/`) is one that has been checked: it is not empty, its program
+is not blank and no word holds a NUL. `Override` is the three states of a command that has a
+default: the key absent, `[]` (off), or a command of its own.
+
 ### Block
 
 A run of adjacent modules that share a `GroupKind`, drawn as one unit by the block styles
