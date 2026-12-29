@@ -87,7 +87,8 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   device or a directory in place of `bar.toml`, `launcher.toml`, `theme.toml`, `config.toml` or
   `displays.toml` made its reader wait forever (the bar on a theme reload, the control center, the
   launcher); it is now refused at once, with a warning and the defaults, and a configuration file
-  over 1 MiB is refused too. A config linked to `/dev/null` now warns that it is unreadable.
+  over 1 MiB is refused too (the theme files and the daemon's `displays.toml` were cut at 64 KiB
+  without a word, while the control center refused the same `displays.toml`). A config linked to `/dev/null` now warns that it is unreadable.
   Saving the theme or the screen profiles writes a fresh file beside the old one and renames it
   over, keeping the old file's permissions, and no longer follows a link planted at the temporary
   name (the launcher's history neither) ([configuration](docs/configuration.md#where-the-files-are-and-when-they-are-read)).

@@ -965,7 +965,7 @@ the debounce that follows a change of screens ends (the first one follows the fi
 when the re-check of a profile skipped by the 3-a-minute limit comes due. It does not watch the file and
 does not keep it between evaluations (reason not recorded).
 
-Date: 2026-10-30 · Source: tests `a_burst_of_dones_evaluates_once_after_the_debounce`, `a_skipped_profile_is_retried_when_the_window_ends` and `displays_toml_is_read_capped_from_a_regular_file_only`; `displays_tick`
+Date: 2026-10-30 · Source: tests `a_burst_of_dones_evaluates_once_after_the_debounce`, `a_skipped_profile_is_retried_when_the_window_ends` and `displays_toml_is_read_whole_to_the_config_cap_from_a_regular_file_only`; `displays_tick`
 
 ### A DisplayLink screen is told from the DRM directory, once per screen name
 

@@ -470,8 +470,8 @@ fn a_fifo_is_unreadable_and_never_blocks() {
     assert_eq!(r.roles, named("catppuccin").dark, "the existing fallback");
 }
 
-/// Only the first 64 KB of a file are read: `/dev/zero` as a symlink target would otherwise grow
-/// the daemon without bound. The cut text is then (almost surely) not valid TOML: one warning.
+/// A theme file is read whole up to the config cap and refused past it, never cut: `/dev/zero` as a
+/// symlink target would otherwise grow the daemon without bound.
 #[test]
 fn a_theme_file_is_read_whole_up_to_the_config_cap_and_refused_past_it() {
     let dir = TempDir::new("theme-big");

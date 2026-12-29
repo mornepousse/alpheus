@@ -54,9 +54,8 @@ The bar follows theme changes without a restart; the control center reads them w
 
 Each file must be a regular file (a link to one is followed). Anything else (a directory, a named
 pipe, a device such as `/dev/null`) is refused without waiting on it, and counts as unreadable:
-a warning, then the defaults. `bar.toml`, `launcher.toml`, `config.toml` and the
-control center's reading of `displays.toml` refuse a file over 1 MiB the same way; the theme files,
-and the daemon's reading of `displays.toml`, read their first 64 KiB.
+a warning, then the defaults. A file over 1 MiB is refused the same way: no file is ever read in
+part.
 
 ## Settable from the control center
 

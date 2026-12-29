@@ -144,5 +144,5 @@ Measured in release, back to back, 3 runs (the [memory tables](../measurements.m
   plugs: flat, no leak found (`docs/measurements.md`).
 - **At rest:** 0 loop and 0 whole-daemon wake-ups after the start, a trial and the plug and unplug cycles.
 - **Parked:** a 64 KiB `displays.toml` raises the heap by about 2.8 MB once, because the parse peaks at
-  about 44 times the file's size and the allocator keeps the high-water mark; a real file of a few
-  profiles costs 20 to 60 KB.
+  about 44 times the file's size (the memory is handed back after a parse of more than 8 KiB); a
+  real file of a few profiles costs 20 to 60 KB. A file over 1 MiB is refused.
