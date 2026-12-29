@@ -8,7 +8,7 @@
 use alpheus_base::log::write as log;
 use alpheus_common::exec::argv::{Argv, ArgvError};
 use alpheus_common::exec::error::ExecError;
-use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::executor::{Executor, spawn_checked};
 use alpheus_common::exec::scope::{Spawner, has_program, spawn_in};
 use std::path::PathBuf;
 
@@ -22,6 +22,12 @@ pub struct RunContext<'a> {
 /// The `focus` template with {window} replaced by the selector (single pass, checked again).
 pub fn focus_argv(template: &Argv, selector: &str) -> Result<Argv, ArgvError> {
     template.substitute(&[("{window}", selector)])
+}
+
+/// Brings the window `selector` names to the front through the `focus` template (`focus_argv`): the
+/// control center's and the launcher's.
+pub fn focus_window(exec: &dyn Executor, template: &Argv, selector: &str) -> Result<(), ExecError> {
+    spawn_checked(exec, focus_argv(template, selector))
 }
 
 pub fn failure(program: &str, e: ExecError) -> String {

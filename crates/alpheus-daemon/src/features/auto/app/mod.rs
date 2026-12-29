@@ -10,8 +10,7 @@ use crate::features::notify::plain_notice;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::argv::Argv;
-use alpheus_common::exec::error::ExecError;
-use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::executor::{Executor, spawn_checked};
 use alpheus_config::bar::bar_config::BarConfig;
 use alpheus_shield::auto::auto_shield::AutoShield;
 use alpheus_shield::auto::headset::HeadsetPause;
@@ -271,7 +270,7 @@ fn run_logged(exec: &dyn Executor, argv: &[String], what: &'static str) -> bool 
         return false;
     }
     // An order's line is built at run time (a device, a percentage): checked here.
-    match Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv)) {
+    match spawn_checked(exec, Argv::new(argv.to_vec())) {
         Ok(()) => {
             log(what);
             true

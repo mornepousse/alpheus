@@ -50,10 +50,9 @@ pub(crate) fn resources_opened(config: &ResourcesConfig) {
 }
 
 impl ResourcesApp {
-    /// The popup made for an open: `monitor` is whether `[actions] resources` has a command. Returns
-    /// its first rows.
-    pub(crate) fn open(&mut self, monitor: bool, r: &Resources, c: &ResourcesConfig) -> Boxed {
-        let popup = ResourcesPopup::new(monitor);
+    /// The popup made for an open. Returns its first rows.
+    pub(crate) fn open(&mut self, r: &Resources, c: &ResourcesConfig) -> Boxed {
+        let popup = ResourcesPopup::default();
         let rows = popup.render(r, c);
         self.popup = Some(popup);
         rows
@@ -83,15 +82,14 @@ impl ResourcesApp {
 }
 
 impl App {
-    /// A left press on the module: toggles the popup under it (a second press closes it). The
-    /// popup has the `Monitor…` row: `[actions] resources` is always a command.
+    /// A left press on the module: toggles the popup under it (a second press closes it).
     #[cold]
     pub(crate) fn resources_toggle(&mut self, anchor: PopupAnchor) {
         if self.popup.resources_shown() {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
-        let rows = self.resources.open(true, &self.bar.resources, &self.bar.config.resources);
+        let rows = self.resources.open(&self.bar.resources, &self.bar.config.resources);
         self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Resources, Input::Grab, rows));
     }
 

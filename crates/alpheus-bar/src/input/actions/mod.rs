@@ -68,16 +68,10 @@ fn wpctl(args: &[&'static str]) -> Argv {
     Argv::fixed(&[&["wpctl"], args].concat())
 }
 
-/// `command`, or None when it is none: an empty list is nothing to run, and any other refusal (a
-/// value filled into it holds a NUL) is logged, in fixed words, as a start that failed.
+/// `command`, or None when a value filled into it made it none (a blank program, a NUL): logged,
+/// in fixed words, as a start that failed.
 pub fn checked(command: Result<Argv, ArgvError>) -> Option<Argv> {
-    command
-        .map_err(|e| {
-            if e != ArgvError::Empty {
-                log(&format!("action: could not start ({})", alpheus_base::log::exec_word(&e.into())));
-            }
-        })
-        .ok()
+    command.map_err(|e| log(&format!("action: could not start ({})", alpheus_base::log::exec_word(&e.into())))).ok()
 }
 
 /// The config's `command` with the placeholders of `values` filled in: see `checked`.

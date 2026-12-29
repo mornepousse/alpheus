@@ -1,6 +1,6 @@
 //! `Executor`, the one point through which a program is started, and the most it writes to one.
 
-use super::argv::Argv;
+use super::argv::{Argv, ArgvError};
 use super::captured::Captured;
 use super::captured::limits::CaptureLimits;
 use super::error::ExecError;
@@ -121,4 +121,10 @@ pub trait Executor: Send + Sync {
     fn spawn_watched_free(&self, _prog: &str, _args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
         Err(ExecError::Io("watched programs are not supported".into()))
     }
+}
+
+/// `spawn_argv` of a command built at run time (`Argv::new`, `substitute`): one that is refused is
+/// a start that failed.
+pub fn spawn_checked(exec: &dyn Executor, command: Result<Argv, ArgvError>) -> Result<(), ExecError> {
+    command.map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv))
 }

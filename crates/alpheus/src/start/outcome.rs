@@ -42,8 +42,10 @@ pub fn alone_command(launcher_toml: &Path, args: &[String], warn: &mut dyn FnMut
 /// The user's terminal running `alpheus --terminal <args>`: no `--managed`, no colours (the daemon
 /// owns the theme), so this window serves nothing.
 pub fn alone_argv(t: &Terminals, args: &[String]) -> Vec<String> {
-    let mut command = vec!["alpheus".to_string(), "--terminal".to_string()];
-    // `--managed` names a live window's socket: a typed one never goes on to a new window.
+    let command = Argv::fixed(&["alpheus", "--terminal"]);
+    let mut line = window_argv(&t.terminal, None, &command).as_slice().to_vec();
+    // The words typed on this command line follow: they came as process arguments, which hold no
+    // NUL. `--managed` names a live window's socket: a typed one never goes on to a new window.
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -51,13 +53,8 @@ pub fn alone_argv(t: &Terminals, args: &[String]) -> Vec<String> {
                 it.next();
             }
             a if a.starts_with("--managed=") => {}
-            _ => command.push(a.clone()),
+            _ => line.push(a.clone()),
         }
     }
-    // The words typed on this command line: checked here.
-    match Argv::new(command.clone()) {
-        Ok(command) => window_argv(&t.terminal, None, &command).as_slice().to_vec(),
-        // No command to make of it: run as written, and the start says why it failed.
-        Err(_) => t.terminal.as_slice().iter().cloned().chain(command).collect(),
-    }
+    line
 }

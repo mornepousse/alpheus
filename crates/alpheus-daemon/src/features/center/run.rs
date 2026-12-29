@@ -7,12 +7,11 @@
 //! See: docs/features/control-center.md
 
 use super::{GRACE, Seen, Step, managed_argv, press};
-use alpheus_bar::launch::run::focus_argv;
+use alpheus_bar::launch::run::focus_window;
 use alpheus_base::log::write as log;
 use alpheus_common::center_control::{self, show::Show};
 use alpheus_common::config::terminals::window::{TermColors, window_argv};
 use alpheus_common::exec::argv::Argv;
-use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope::{Spawner, wrap};
 use alpheus_common::exec::watched::Watched;
@@ -217,9 +216,7 @@ fn not_started() -> Reply {
 
 /// Brings the window `selector` names to the front through the launcher's `focus` command.
 fn focus(s: &Setup, selector: &str) -> Reply {
-    let command = focus_argv(s.focus, selector);
-    let focused = command.map_err(ExecError::from).and_then(|argv| s.exec.spawn_argv(&argv));
-    if focused.is_err() {
+    if focus_window(s.exec, s.focus, selector).is_err() {
         log("center: focus failed");
         return Reply::Error("the window could not be focused".into());
     }

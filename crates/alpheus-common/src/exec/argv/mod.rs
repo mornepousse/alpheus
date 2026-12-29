@@ -78,6 +78,13 @@ impl Argv {
     pub fn after(&self, front: &Self) -> Self {
         Self(front.0.iter().chain(&self.0).cloned().collect())
     }
+
+    /// This command with `options` between its program and its arguments: words the caller writes
+    /// itself, with no NUL, so what comes out is still a command.
+    pub(crate) fn with_options(&self, options: Vec<String>) -> Self {
+        debug_assert!(options.iter().all(|o| !o.contains('\0')), "not a command");
+        Self([self.0[0].clone()].into_iter().chain(options).chain(self.args().iter().cloned()).collect())
+    }
 }
 
 /// The words of a command that may be turned off, none for one that is: for a config check that

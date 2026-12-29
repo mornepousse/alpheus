@@ -19,32 +19,23 @@ use alpheus_config::modules::resources::{ResourcesConfig, resource_item::Resourc
 use alpheus_sources::resources::readings::Resources;
 use alpheus_surface::keys::key::Key;
 
-/// The open popup's own state: whether `Monitor…` is selected, and whether it is there at all
-/// (`[actions] resources` empty: no row, no separator, nothing to select or run).
+/// The open popup's own state: whether `Monitor…` is selected.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResourcesPopup {
     pub selected: bool,
-    pub monitor: bool,
 }
 
-/// A popup with the `Monitor…` row, which is what the default `[actions] resources` gives.
+/// `Monitor…` selected: the first row of the list, as in every popup.
 impl Default for ResourcesPopup {
     fn default() -> Self {
-        Self::new(true)
+        Self { selected: true }
     }
 }
 
 impl ResourcesPopup {
-    /// A popup with the `Monitor…` row when `monitor`, which is then selected: the first row of the
-    /// list, as in every popup.
-    pub fn new(monitor: bool) -> Self {
-        Self { selected: monitor, monitor }
-    }
-
     /// The rows, `WIDTH` cells wide inside `boxed::boxed`'s ring: the header, a block per item of
     /// `show` (kept whether or not it has a figure, so the size never changes: see docs/decisions.md,
-    /// "Every resources item keeps its block in the popup"), and, with the row, a separator and
-    /// `Monitor…`. The graphs are set after `boxed`, in its coordinates (it drops the ring's first
+    /// "Every resources item keeps its block in the popup"), a separator and `Monitor…`. The graphs are set after `boxed`, in its coordinates (it drops the ring's first
     /// row and column).
     pub fn render(&self, r: &Resources, c: &ResourcesConfig) -> Boxed {
         let columns = WIDTH + 2;
@@ -89,17 +80,14 @@ impl ResourcesPopup {
             }
         }
         rows.push(Grid::empty(columns));
-        let mut separators = Vec::new();
-        if self.monitor {
-            // The separator sits on the blank row just pushed, above `Monitor…`.
-            separators.push(rows.len() - 1);
-            let mut monitor = Grid::empty(columns);
-            let row =
-                Row { icon: None, icon_style: Style::NORMAL, text: "Monitor…", right: "", style: Style::NORMAL, selected: self.selected };
-            row::row(&mut monitor, 1, columns - 1, &row);
-            rows.push(monitor);
-            rows.push(Grid::empty(columns));
-        }
+        // The separator sits on the blank row just pushed, above `Monitor…`.
+        let separators = [rows.len() - 1];
+        let mut monitor = Grid::empty(columns);
+        let row =
+            Row { icon: None, icon_style: Style::NORMAL, text: "Monitor…", right: "", style: Style::NORMAL, selected: self.selected };
+        row::row(&mut monitor, 1, columns - 1, &row);
+        rows.push(monitor);
+        rows.push(Grid::empty(columns));
         let mut boxed = boxed::boxed(&rows, &separators, None);
         for (i, &(item, index)) in blocks.iter().enumerate() {
             boxed.graphs.push(Graph {
@@ -114,11 +102,8 @@ impl ResourcesPopup {
     }
 
     /// Selects `Monitor…`: Redraw when that changed something, Nothing when it was already
-    /// selected or there is no such row.
+    /// selected.
     fn select(&mut self) -> ResourcesAction {
-        if !self.monitor {
-            return ResourcesAction::Nothing;
-        }
         if self.selected {
             return ResourcesAction::Nothing;
         }
@@ -141,7 +126,7 @@ impl ResourcesPopup {
     /// The pointer on content row `row` (`None`: off every cell): hovering `Monitor…` selects it, a
     /// left press on it runs it; anything else does nothing.
     pub fn pointer(&mut self, row: Option<u16>, kind: PopupPointer, c: &ResourcesConfig) -> ResourcesAction {
-        if !self.monitor || row != Some(monitor_row(c)) {
+        if row != Some(monitor_row(c)) {
             return ResourcesAction::Nothing;
         }
         match kind {

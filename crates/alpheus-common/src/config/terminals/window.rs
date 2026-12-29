@@ -38,20 +38,16 @@ const EMULATORS: [Emulator; 3] = [
 pub fn window_argv(terminal: &Argv, colors: Option<&TermColors>, command: &Argv) -> Argv {
     let program = terminal.program();
     let file = Path::new(program).file_name().and_then(|f| f.to_str()).unwrap_or(program);
-    let mut words = vec![program.to_string()];
+    let mut options: Vec<String> = Vec::new();
     if let Some(known) = EMULATORS.iter().find(|e| e.name == file) {
-        words.extend(known.app_id.iter().map(|a| a.to_string()));
+        options.extend(known.app_id.iter().map(|a| a.to_string()));
         if let (true, Some(c)) = (known.colors, colors) {
             let hex = |Rgb(r, g, b): Rgb| format!("{r:02x}{g:02x}{b:02x}");
             for (key, v) in [("background", c.background), ("foreground", c.foreground), ("selection-background", c.selection)] {
-                words.push("-o".into());
-                words.push(format!("colors-dark.{key}={}", hex(v)));
+                options.push("-o".into());
+                options.push(format!("colors-dark.{key}={}", hex(v)));
             }
         }
     }
-    words.extend(terminal.args().iter().cloned());
-    words.extend(command.as_slice().iter().cloned());
-    // A line built at run time (the colours), checked here. Never refused: each word is one of a
-    // checked command, or an option written here.
-    Argv::new(words).unwrap_or_else(|_| command.clone())
+    command.after(&terminal.with_options(options))
 }
