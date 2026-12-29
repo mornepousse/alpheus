@@ -334,7 +334,7 @@ pub const STARTUP_RUN: [&str; 5] =
 /// The captures' production files that log fixed words only and hold no panicking call
 /// (`the_capture_logs_fixed_words_only`): the pure half in `alpheus-captures`, the glue in the daemon.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const CAPTURES_FIXED_WORDS: [&str; 65] = [
+pub const CAPTURES_FIXED_WORDS: [&str; 66] = [
     "features/captures/app/mod.rs",
     "features/captures/app/flow.rs",
     "features/captures/app/deliver.rs",
@@ -360,6 +360,7 @@ pub const CAPTURES_FIXED_WORDS: [&str; 65] = [
     "alpheus-captures/steps/flow/mod.rs",
     "alpheus-captures/steps/flow/stage.rs",
     "alpheus-captures/steps/notice.rs",
+    "alpheus-captures/steps/cause.rs",
     "alpheus-captures/steps/pick_answer.rs",
     "alpheus-captures/steps/selector_answer.rs",
     "alpheus-captures/steps/step.rs",
@@ -405,7 +406,7 @@ pub const CAPTURES_FIXED_WORDS: [&str; 65] = [
 /// The captures' production files that never log at all (`the_capture_logs_fixed_words_only`): the worker, the
 /// protocol, the encoder and the pure files.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const CAPTURES_SILENT: [&str; 57] = [
+pub const CAPTURES_SILENT: [&str; 58] = [
     "alpheus-captures/output/deliver.rs",
     "alpheus-captures/output/delivery.rs",
     "alpheus-captures/lib.rs",
@@ -426,6 +427,7 @@ pub const CAPTURES_SILENT: [&str; 57] = [
     "alpheus-captures/steps/flow/mod.rs",
     "alpheus-captures/steps/flow/stage.rs",
     "alpheus-captures/steps/notice.rs",
+    "alpheus-captures/steps/cause.rs",
     "alpheus-captures/steps/pick_answer.rs",
     "alpheus-captures/steps/selector_answer.rs",
     "alpheus-captures/steps/step.rs",
@@ -468,7 +470,7 @@ pub const CAPTURES_SILENT: [&str; 57] = [
 /// The captures' production files that read no clock, no environment and no file, and start no thread
 /// (`the_capture_flow_and_paths_are_pure`).
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const CAPTURES_PURE: [&str; 57] = [
+pub const CAPTURES_PURE: [&str; 58] = [
     "alpheus-captures/lib.rs",
     "alpheus-captures/output/mod.rs",
     "alpheus-captures/pick/mod.rs",
@@ -487,6 +489,7 @@ pub const CAPTURES_PURE: [&str; 57] = [
     "alpheus-captures/steps/flow/mod.rs",
     "alpheus-captures/steps/flow/stage.rs",
     "alpheus-captures/steps/notice.rs",
+    "alpheus-captures/steps/cause.rs",
     "alpheus-captures/steps/pick_answer.rs",
     "alpheus-captures/steps/selector_answer.rs",
     "alpheus-captures/steps/step.rs",

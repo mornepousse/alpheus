@@ -12,12 +12,12 @@ fn job(scope: Scope, goal: Goal) -> Job {
 
 #[test]
 fn copy_failure_reads_copy_failed() {
-    assert_eq!(notice(&Finish::CopyFailed, job(Scope::Screen, Goal::Copy)).unwrap().body, "Copy failed");
+    assert_eq!(notice(&Finish::CopyFailed(None), job(Scope::Screen, Goal::Copy)).unwrap().body, "Copy failed");
 }
 
 #[test]
 fn save_failure_reads_save_failed() {
-    assert_eq!(notice(&Finish::SaveFailed, job(Scope::Screen, Goal::Copy)).unwrap().body, "Save failed");
+    assert_eq!(notice(&Finish::SaveFailed(None), job(Scope::Screen, Goal::Copy)).unwrap().body, "Save failed");
 }
 
 #[test]
@@ -28,7 +28,7 @@ fn the_notices_say_what_happened_and_only_a_success_is_a_calm_one() {
     assert_eq!(n(Finish::Copied(Scope::Area)).body, "Area copied");
     let saved = n(Finish::Saved("20261104-090507.png".into()));
     assert_eq!((saved.summary, saved.body.as_str(), saved.critical), ("Screenshot", "Saved: 20261104-090507.png", false));
-    for failure in [Finish::CaptureFailed, Finish::CopyFailed, Finish::SaveFailed] {
+    for failure in [Finish::CaptureFailed, Finish::CopyFailed(None), Finish::SaveFailed(None)] {
         let f = n(failure.clone());
         assert!(f.critical, "{failure:?} is critical");
         assert!(!failure.touches_the_clipboard(), "{failure:?} leaves the clipboard alone");

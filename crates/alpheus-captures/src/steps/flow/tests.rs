@@ -253,7 +253,7 @@ fn a_picker_answer_of_an_earlier_capture_is_ignored() {
 /// notice once the flow is at rest.
 #[test]
 fn a_picks_failure_notice_is_the_colour_pickers() {
-    for failure in [Finish::CaptureFailed, Finish::CopyFailed] {
+    for failure in [Finish::CaptureFailed, Finish::CopyFailed(None)] {
         let pick = notice(&failure, job(Scope::Pick, Goal::Copy)).unwrap();
         assert_eq!((pick.summary, pick.critical), ("Colour picker", true), "{failure:?}");
         assert_eq!(notice(&failure, job(Scope::Screen, Goal::Copy)).unwrap().summary, "Screenshot");
@@ -300,7 +300,7 @@ fn an_annotation_runs_the_tool_then_copies_what_it_wrote() {
     // The copy of the tool's image may fail like any copy: critical, the clipboard untouched.
     let (mut flow, g) = tool_running(Goal::Annotate);
     flow.tool_ended(g, ToolEnd::Annotated);
-    assert_eq!(flow.delivered(g, Finish::CopyFailed), Step::Finish(Finish::CopyFailed));
+    assert_eq!(flow.delivered(g, Finish::CopyFailed(None)), Step::Finish(Finish::CopyFailed(None)));
 }
 
 /// A text recognition: the text the tool printed is copied; the notice says so without the text.

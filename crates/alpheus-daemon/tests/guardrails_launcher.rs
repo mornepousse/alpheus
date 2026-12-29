@@ -313,14 +313,7 @@ fn unfixed_logs(code: &str) -> Vec<String> {
 /// The log lines of the two launcher crates that format something, whole, each file with what its
 /// lines carry and why that is no private text. Any other line of the crates is one plain literal.
 const LAUNCHER_FORMATTED_LOGS: [(&str, &str, &[&str]); 5] = [
-    (
-        "alpheus-launcher/run/perform.rs",
-        "an error's fixed word (`error_word`) and a Tools entry's index",
-        &[
-            "log(&format!(\"launcher history not saved ({})\", alpheus_base::log::error_word(&e)))",
-            "log(&format!(\"tools: entry {i} run\"))",
-        ],
-    ),
+    ("alpheus-launcher/run/perform.rs", "a Tools entry's index", &["log(&format!(\"tools: entry {i} run\"))"]),
     (
         "alpheus-launcher/run/typing.rs",
         "an error's fixed word (`error_word`)",

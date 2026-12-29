@@ -383,6 +383,7 @@ fn refreshed(w: &mut Wallpaper) -> Option<(u64, String)> {
     match w.refresh() {
         Out::Nothing => None,
         Out::Run(generation, intent) => Some((generation, intent.name.to_string())),
+        Out::Unreadable(..) => None,
     }
 }
 
