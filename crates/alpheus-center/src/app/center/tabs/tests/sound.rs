@@ -2,8 +2,7 @@
 
 use crate::app::center::App;
 use crate::app::center::testing::ready_app;
-use crate::backends::sound::node_ref::NodeRef;
-use crate::config::center::keys::KeysConfig;
+use crate::config::keys::KeysConfig;
 use crate::input::keymap::Keymap;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::op::Op;
@@ -12,6 +11,7 @@ use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::item::slider_id::SliderId;
 use crate::state::tab::Tab;
+use alpheus_common::backends::sound::node_ref::NodeRef;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::collections::BTreeMap;
 use std::time::Instant;

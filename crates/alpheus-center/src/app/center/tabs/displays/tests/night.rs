@@ -2,12 +2,12 @@
 
 use crate::app::center::App;
 use crate::app::center::testing::ready_app;
-use crate::backends::error::BackendError;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
+use alpheus_common::backends::error::BackendError;
 use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::night::state::NightState;

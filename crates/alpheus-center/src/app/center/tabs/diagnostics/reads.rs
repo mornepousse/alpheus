@@ -5,7 +5,7 @@ use crate::app::center::tabs::diagnostics::health_inputs::{HealthInputs, health_
 use crate::app::center::tabs::diagnostics::health_row::HealthRow;
 use crate::app::center::tabs::diagnostics::view::View;
 use crate::backends::diagnostics::check_result::CheckResult;
-use crate::config::center::check::Check;
+use crate::config::check::Check;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
 use crate::run::worker::domain::Domain;

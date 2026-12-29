@@ -6,13 +6,13 @@ use crate::app::center::tabs::journal::load::Load;
 use crate::app::center::tabs::journal::picker::Picker;
 use crate::app::center::tabs::journal::{JournalView, POLL, wall_secs};
 use crate::backends::diagnostics::journal_read::JournalRead;
-use crate::backends::result::BResult;
 use crate::diagnostics::query::JournalQuery;
-use crate::diagnostics::query::preset::Preset;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
 use crate::run::worker::request::Request;
 use crate::state::tab::Tab;
+use alpheus_common::backends::result::BResult;
+use alpheus_common::diagnostics::query::preset::Preset;
 use std::time::Instant;
 
 impl App {

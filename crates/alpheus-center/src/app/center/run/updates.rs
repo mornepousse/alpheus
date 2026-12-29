@@ -8,8 +8,6 @@ use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::app::center::tabs::{bluetooth, displays, network};
 use crate::app::center::{App, TOAST_TTL};
 use crate::backends::diagnostics::unit_action::UnitAction;
-use crate::backends::error::BackendError;
-use crate::backends::result::BResult;
 use crate::diagnostics::query::scope::Scope;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
@@ -19,6 +17,8 @@ use crate::state::item::Item;
 use crate::state::item::toggle_id::{ToggleId, toggle_label};
 use crate::state::labels::{op_label, update_domain};
 use crate::state::toast::Toast;
+use alpheus_common::backends::error::BackendError;
+use alpheus_common::backends::result::BResult;
 use std::time::Instant;
 
 impl App {

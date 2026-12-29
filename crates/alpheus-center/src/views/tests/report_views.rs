@@ -4,7 +4,6 @@
 use crate::app::center::App;
 use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
 use crate::app::center::testing::diag_app;
-use crate::backends::error::BackendError;
 use crate::diagnostics::analyze::Blame;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
@@ -12,6 +11,7 @@ use crate::run::worker::update::Update;
 use crate::ui::hit::Target;
 use crate::ui::testing::{buffer_at, draw};
 use crate::views::report_views::duration;
+use alpheus_common::backends::error::BackendError;
 use std::time::Instant;
 
 fn rows(a: &App, w: u16, h: u16) -> String {

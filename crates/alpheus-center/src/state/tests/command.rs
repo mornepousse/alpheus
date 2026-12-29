@@ -1,9 +1,9 @@
 //! Tests of the palette's entries (`state/command.rs`).
 
-use crate::backends::power::action::PowerAction;
-use crate::backends::power::session_commands::SessionCommands;
 use crate::state::intent::command::Command;
 use crate::state::intent::command::palette_entries;
+use alpheus_common::backends::power::action::PowerAction;
+use alpheus_common::backends::power::session_commands::SessionCommands;
 
 #[test]
 fn the_palette_lists_every_action() {

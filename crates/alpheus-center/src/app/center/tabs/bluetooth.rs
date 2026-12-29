@@ -19,12 +19,12 @@
 //! See: docs/features/control-center.md.
 
 use crate::app::center::App;
-use crate::backends::bluetooth::device::BtDevice;
 use crate::run::worker::op::Op;
 use crate::state::intent::command::Command;
 use crate::state::intent::external::External;
 use crate::state::item::Item;
 use crate::state::item::toggle_id::ToggleId;
+use alpheus_common::backends::bluetooth::device::BtDevice;
 
 /// The paired devices the tab lists, as `(device, connected)`: connected first, then by name (the
 /// read is already by name, any case: `paired_key`), those that pass the search. None while the adapter is off, the list

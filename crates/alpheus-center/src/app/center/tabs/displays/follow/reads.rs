@@ -2,13 +2,13 @@
 
 use crate::app::center::App;
 use crate::app::center::tabs::displays::placement::remaining;
-use crate::backends::result::BResult;
 use crate::displays::wire::Snapshot;
 use crate::displays::wire::status::Status;
 use crate::displays::wire::trial_state::TrialState;
 use crate::run::worker::domain::Domain;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
+use alpheus_common::backends::result::BResult;
 use std::time::{Duration, Instant};
 
 // The tab's words for the daemon's status (the daemon's own, as it answers them in an error).

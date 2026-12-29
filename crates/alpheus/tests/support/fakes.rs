@@ -1,5 +1,5 @@
 //! The private-`PATH` fakes of the control center's tests: each tool a tab reads is a shell script
-//! that prints an anonymised fixture of `alpheus-common/tests/fixtures`, records its calls and
+//! that prints an anonymised fixture (`FIXTURES`), records its calls and
 //! fails anything it does not know, so no real session tool ever runs and nothing is changed.
 //! Included through `#[path]` by `memory.rs` and `cpu.rs`.
 
@@ -8,10 +8,15 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-common/tests/fixtures");
+/// The fixtures sit beside the crate that parses them.
+const FIXTURES: [&str; 2] = [
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-common/tests/fixtures"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/tests/fixtures"),
+];
 
 fn fixture(name: &str) -> String {
-    fs::read_to_string(Path::new(FIXTURES).join(name)).unwrap()
+    let path = FIXTURES.iter().map(|d| Path::new(d).join(name)).find(|p| p.is_file()).unwrap();
+    fs::read_to_string(path).unwrap()
 }
 
 /// `text` as one single-quoted shell word.

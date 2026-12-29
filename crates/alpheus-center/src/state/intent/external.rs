@@ -1,7 +1,7 @@
 //! `External`, a tool opened in the control center's window.
 
+use crate::config::commands::CommandsConfig;
 use crate::state::tab::Tab;
-use alpheus_common::config::center::commands::CommandsConfig;
 use alpheus_common::exec::argv::Argv;
 
 /// External TUI tool opened in the same window.

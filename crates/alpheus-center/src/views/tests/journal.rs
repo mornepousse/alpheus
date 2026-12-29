@@ -6,7 +6,6 @@ use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
 use crate::app::center::testing::diag_app;
 use crate::backends::diagnostics::journal_read::JournalRead;
 use crate::diagnostics::journal::Entry;
-use crate::diagnostics::query::preset::Preset;
 use crate::diagnostics::query::scope::Scope;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
@@ -14,6 +13,7 @@ use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::ui::testing::{T, buffer_at, draw};
+use alpheus_common::diagnostics::query::preset::Preset;
 use std::time::Instant;
 
 /// 2023-11-15 01:00:00 UTC: "today" for the tests' clock (15 November).

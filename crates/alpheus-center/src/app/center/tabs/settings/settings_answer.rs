@@ -1,9 +1,9 @@
 //! `SettingsAnswer`, what the daemon answers to a `SettingsOp`, and the one call.
 
 use crate::app::center::tabs::settings::settings_op::SettingsOp;
-use crate::backends::result::BResult;
 use crate::backends::settings::SettingsControl;
 use crate::backends::settings::verdict::Verdict;
+use alpheus_common::backends::result::BResult;
 
 /// What a question brings back.
 #[derive(Debug, Clone, PartialEq, Eq)]

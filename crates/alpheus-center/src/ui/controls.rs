@@ -16,12 +16,12 @@
 
 use super::draw::put;
 use super::ink::{self, Ink};
-use crate::backends::power::action::PowerAction;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::intent::command::Command;
 use crate::state::intent::external::External;
 use crate::state::loadable::Loadable;
+use alpheus_common::backends::power::action::PowerAction;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};

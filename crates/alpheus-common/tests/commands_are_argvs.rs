@@ -19,7 +19,7 @@ const NOT_COMMANDS: &[(&str, &str)] = &[
     ("alpheus-config/src/tools/entry_config.rs:choices", "choice labels"),
     ("alpheus-common/src/config/font.rs:fallback", "font families"),
     // A command, read through the Argv words visitor field by field so that a bad check drops alone.
-    ("alpheus-common/src/config/center/check.rs:run", "a check's command, checked by its reader"),
+    ("alpheus-center/src/config/check.rs:run", "a check's command, checked by its reader"),
 ];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -62,7 +62,7 @@ fn word_lists(crates: &Path, dirs: &[&str]) -> Vec<String> {
 #[test]
 fn every_list_of_words_in_a_config_struct_is_no_command() {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let found = word_lists(crates, &["alpheus-config/src", "alpheus-common/src/config"]);
+    let found = word_lists(crates, &["alpheus-config/src", "alpheus-common/src/config", "alpheus-center/src/config"]);
     let mut known: Vec<String> = NOT_COMMANDS.iter().map(|(at, _)| (*at).to_owned()).collect();
     known.sort();
     let new: Vec<&String> = found.iter().filter(|f| !known.contains(f)).collect();

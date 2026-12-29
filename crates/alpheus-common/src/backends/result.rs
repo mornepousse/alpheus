@@ -6,7 +6,7 @@ use crate::exec::executor::Executor;
 
 pub type BResult<T> = Result<T, BackendError>;
 
-pub(super) fn exec_error(tool: &str, e: ExecError) -> BackendError {
+pub fn exec_error(tool: &str, e: ExecError) -> BackendError {
     match e {
         ExecError::NotFound => BackendError::Missing { tool: tool.to_string() },
         ExecError::Timeout => BackendError::Timeout { tool: tool.to_string() },
@@ -15,7 +15,7 @@ pub(super) fn exec_error(tool: &str, e: ExecError) -> BackendError {
 }
 
 /// Runs a command; anything short of a success becomes a BackendError.
-pub(crate) fn run_ok(exec: &dyn Executor, prog: &str, args: &[&str]) -> BResult<String> {
+pub fn run_ok(exec: &dyn Executor, prog: &str, args: &[&str]) -> BResult<String> {
     checked(prog, exec.run(prog, args))
 }
 

@@ -19,10 +19,10 @@ pub const NOT_RUNNING: &str = "the alpheus daemon is not running";
 /// What the control center says of a daemon that does not know a verb (an upgrade not followed by
 /// a restart).
 pub const OLDER: &str = "the alpheus daemon is older than the control center; restart it";
-pub(crate) const UNEXPECTED: &str = "unexpected answer from the alpheus daemon";
+pub const UNEXPECTED: &str = "unexpected answer from the alpheus daemon";
 
 /// Sends `request` and reads its reply: an error reply is the `Err`, no socket is `NOT_RUNNING`.
-pub(crate) fn ask(socket: &Path, request: &Request) -> Result<Reply, String> {
+pub fn ask(socket: &Path, request: &Request) -> Result<Reply, String> {
     let reply = exchange_waiting(socket, request, request.reply_timeout()).map_err(|e| match e.kind() {
         ErrorKind::NotFound | ErrorKind::ConnectionRefused => NOT_RUNNING.to_string(),
         _ => e.to_string(),
@@ -44,7 +44,7 @@ pub fn is_older_refusal(error: &str) -> bool {
 }
 
 /// `ask`, for a verb answered Done.
-pub(crate) fn done(socket: &Path, request: &Request) -> Result<(), String> {
+pub fn done(socket: &Path, request: &Request) -> Result<(), String> {
     match ask(socket, request)? {
         Reply::Done => Ok(()),
         _ => Err(UNEXPECTED.into()),
@@ -53,8 +53,8 @@ pub(crate) fn done(socket: &Path, request: &Request) -> Result<(), String> {
 
 /// A daemon of one connection on a socket in the test's own directory: it reads one request,
 /// answers `reply` and hands the request back.
-#[cfg(test)]
-pub(crate) fn serve(dir: &Path, reply: Reply) -> (std::path::PathBuf, std::thread::JoinHandle<Request>) {
+#[cfg(any(test, feature = "testing"))]
+pub fn serve(dir: &Path, reply: Reply) -> (std::path::PathBuf, std::thread::JoinHandle<Request>) {
     use crate::launcher_ipc::decode::RequestDecoder;
     use crate::launcher_ipc::encode::encode_reply;
     use std::io::{Read, Write};

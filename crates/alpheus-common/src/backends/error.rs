@@ -50,6 +50,6 @@ impl fmt::Display for BackendError {
     }
 }
 
-pub(crate) fn unparsable(tool: &str, detail: impl Into<String>) -> BackendError {
+pub fn unparsable(tool: &str, detail: impl Into<String>) -> BackendError {
     BackendError::Unparsable { tool: tool.to_string(), detail: detail.into() }
 }

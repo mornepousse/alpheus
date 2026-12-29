@@ -1,7 +1,7 @@
 use super::support::{args, cli};
 use crate::start::cli::parse_cli;
-use alpheus_center::diagnostics::query::preset::Preset;
 use alpheus_center::state::tab::Tab;
+use alpheus_common::diagnostics::query::preset::Preset;
 
 #[test]
 fn terminal_flag_mixes_with_tab_and_preset() {

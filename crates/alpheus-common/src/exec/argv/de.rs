@@ -53,7 +53,7 @@ impl<'de> Visitor<'de> for Words {
 
 /// The words of a command, not yet checked: one body for every deserializer of a command.
 #[inline(never)]
-pub(crate) fn read_words<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+pub fn read_words<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
     deserializer.deserialize_any(Words)
 }
 

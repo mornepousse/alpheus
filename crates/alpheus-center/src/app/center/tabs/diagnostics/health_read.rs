@@ -2,7 +2,7 @@
 
 use crate::app::center::tabs::diagnostics::compositor_health::CompositorHealth;
 use crate::app::center::tabs::diagnostics::wayland_health::{WaylandHealth, socket_answers, wayland_health};
-use crate::backends::result::BResult;
+use alpheus_common::backends::result::BResult;
 use alpheus_common::process::compositor;
 use alpheus_common::text::clean_line;
 use std::ffi::OsString;

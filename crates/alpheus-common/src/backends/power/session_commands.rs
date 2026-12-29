@@ -149,7 +149,7 @@ impl SessionCommands {
     }
 
     /// The configured command of `a`.
-    pub(super) fn command(&self, a: PowerAction) -> Option<&Argv> {
+    pub fn command(&self, a: PowerAction) -> Option<&Argv> {
         match a {
             PowerAction::Lock => self.lock.as_ref(),
             PowerAction::Logout => self.logout.as_ref(),

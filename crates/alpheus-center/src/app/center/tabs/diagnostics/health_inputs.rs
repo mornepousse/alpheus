@@ -6,7 +6,7 @@ use crate::app::center::tabs::diagnostics::section::Section;
 use crate::app::center::tabs::diagnostics::wayland_health::WaylandHealth;
 use crate::backends::diagnostics::check_result::CheckResult;
 use crate::backends::diagnostics::poke_answer::PokeAnswer;
-use crate::config::center::check::Check;
+use crate::config::check::Check;
 use crate::diagnostics::units::FailedUnit;
 use alpheus_common::text::clean_line;
 

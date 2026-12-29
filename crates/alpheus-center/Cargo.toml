@@ -6,13 +6,21 @@ rust-version.workspace = true
 license.workspace = true
 description = "The alpheus control center's state and drawing (ratatui, no terminal and no Wayland)"
 
+[features]
+# The fakes of the backends, for tests; never in a binary.
+testing = ["alpheus-common/testing"]
+
 [dependencies]
 alpheus-common.workspace = true
 ratatui.workspace = true
 libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
 
 [dev-dependencies]
 alpheus-common = { workspace = true, features = ["testing"] }
+alpheus-config.workspace = true
 insta.workspace = true
 
 [lints]

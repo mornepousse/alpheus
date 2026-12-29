@@ -2,7 +2,6 @@
 
 use crate::app::center::App;
 use crate::app::center::testing::ready_app;
-use crate::backends::error::BackendError;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
@@ -12,6 +11,7 @@ use crate::state::item::Item;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
+use alpheus_common::backends::error::BackendError;
 use std::time::Instant;
 
 const MOUSE: &str = "00:11:22:33:44:55";

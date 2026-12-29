@@ -1,11 +1,11 @@
 //! `Command`, what a key, a click or the palette makes happen.
 
-use crate::backends::power::action::PowerAction;
-use crate::backends::power::session_commands::SessionCommands;
 use crate::state::intent::external::External;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::item::toggle_id::toggle_label;
 use crate::state::tab::Tab;
+use alpheus_common::backends::power::action::PowerAction;
+use alpheus_common::backends::power::session_commands::SessionCommands;
 
 /// Business effect, triggered by a key, the mouse or the palette.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -4,7 +4,6 @@
 use crate::app::center::tabs::power::items;
 use crate::app::center::testing::ready_app;
 use crate::backends::battery::testing::FakeBattery;
-use crate::backends::error::BackendError;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::fetch::fetch;
 use crate::run::worker::op::Op;
@@ -15,6 +14,7 @@ use crate::state::intent::command::Command;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::asked::Asked;
+use alpheus_common::backends::error::BackendError;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::battery::info::BatteryInfo;
 use std::sync::Arc;
@@ -110,10 +110,10 @@ fn the_worker_reads_and_asks_through_the_daemon_client() {
 
 mod rows {
     use super::*;
-    use crate::backends::power::action::PowerAction;
-    use crate::backends::power::session_commands::SessionCommands;
     use crate::state::overlay::Overlay;
     use crate::state::overlay::confirm::Confirm;
+    use alpheus_common::backends::power::action::PowerAction;
+    use alpheus_common::backends::power::session_commands::SessionCommands;
     use alpheus_common::config::power_menu::PowerConfig;
     use alpheus_common::config::power_menu::entry::PowerEntryConfig;
 

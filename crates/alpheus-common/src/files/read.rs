@@ -44,7 +44,6 @@ pub fn read_bounded(path: &Path) -> io::Result<String> {
 mod tests {
     use super::*;
     use crate::backends::power::session_commands::SessionCommands;
-    use crate::config::center::Config;
     use crate::config::font::font_config;
     use crate::config::terminals::launcher_terminals;
     use crate::displays::profiles;
@@ -84,13 +83,6 @@ mod tests {
         let (_dir, path) = fifo("terminals-fifo", "launcher.toml");
         let message = promptly(move || launcher_terminals(&path).1);
         assert_eq!(message.as_deref(), Some("launcher.toml: unreadable, defaults used"));
-    }
-
-    #[test]
-    fn a_fifo_config_toml_is_unreadable() {
-        let (_dir, path) = fifo("config-toml-fifo", "config.toml");
-        let message = promptly(move || Config::load(&path).1).unwrap();
-        assert!(message.starts_with("config.toml unreadable:"), "{message}");
     }
 
     #[test]

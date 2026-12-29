@@ -1,13 +1,13 @@
 //! Tests of the rail's controls (`controls.rs`): gauge, switch, button and glyphs, drawn into a
 //! plain buffer.
 
-use crate::backends::power::action::PowerAction;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;
 use crate::state::intent::command::Command;
 use crate::state::intent::external::External;
 use crate::state::loadable::Loadable;
 use crate::ui::controls::{Brush, command_glyph};
+use alpheus_common::backends::power::action::PowerAction;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier};

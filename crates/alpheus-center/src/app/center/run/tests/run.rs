@@ -6,9 +6,7 @@ use crate::app::center::run::front::Front;
 use crate::app::center::run::options::{Options, parse_options};
 use crate::app::center::run::{CLOSE_WAIT, backends_for, build_app, close, launcher, open_preset, revert_on_close, should_exit};
 use crate::app::center::testing::ready_app;
-use crate::backends::power::session_commands::SessionCommands;
 use crate::backends::set::Backends;
-use crate::diagnostics::query::preset::Preset;
 use crate::run::tools::newt;
 use crate::run::worker;
 use crate::run::worker::domain::Domain;
@@ -16,6 +14,8 @@ use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::intent::external::External;
 use crate::state::tab::Tab;
+use alpheus_common::backends::power::session_commands::SessionCommands;
+use alpheus_common::diagnostics::query::preset::Preset;
 use alpheus_common::settings::keys::page::Page;
 use std::io;
 use std::sync::Arc;
@@ -84,7 +84,7 @@ fn the_command_line_options_are_read() {
 
 #[test]
 fn parse_options_accepts_a_preset_with_the_diagnostics_tab() {
-    use crate::diagnostics::query::preset::Preset;
+    use alpheus_common::diagnostics::query::preset::Preset;
     let want = Ok(opts(Tab::Diagnostics, Some(Preset::Usb)));
     assert_eq!(parse_options(&args(&["--tab", "diagnostics", "--preset", "usb"])), want);
     assert_eq!(parse_options(&args(&["--preset=usb", "--tab=diag"])), want, "the order does not matter");
@@ -120,7 +120,7 @@ fn a_preset_without_the_diagnostics_tab_is_refused() {
 
 #[test]
 fn a_preset_opens_its_journal_on_the_diagnostics_tab() {
-    use crate::diagnostics::query::preset::Preset;
+    use alpheus_common::diagnostics::query::preset::Preset;
     let dir = alpheus_common::temp_path::TempPath::new("run-preset");
     let mut a = build_app(&dir, Tab::Diagnostics, Instant::now());
     open_preset(&mut a, Preset::OutOfMemory);
@@ -179,7 +179,7 @@ fn bar_toml_keep_awake_shapes_the_first_read_of_home() {
 /// What the Power buttons run is what `run` wires from the app's `session`.
 #[test]
 fn the_backends_run_the_apps_session_commands() {
-    use crate::backends::power::action::PowerAction;
+    use alpheus_common::backends::power::action::PowerAction;
     let dir = alpheus_common::temp_path::TempPath::new("run-backends-session");
     let f = Arc::new(FakeExecutor::new());
     f.ok("session-logout", "");
@@ -187,7 +187,7 @@ fn the_backends_run_the_apps_session_commands() {
     let bin = alpheus_common::temp_path::TempPath::dir("run-backends-session-bin");
     std::fs::write(bin.join("session-logout"), "#!/bin/sh\n").unwrap();
     std::fs::set_permissions(bin.join("session-logout"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-    let path: alpheus_common::backends::env::Env = Arc::new({
+    let path: crate::backends::env::Env = Arc::new({
         let p = bin.as_os_str().to_owned();
         move |k| (k == "PATH").then(|| p.clone())
     });

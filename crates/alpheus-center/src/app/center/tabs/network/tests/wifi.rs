@@ -4,8 +4,6 @@
 use crate::app::center::App;
 use crate::app::center::run::foreground::Foreground;
 use crate::app::center::testing::ready_app;
-use crate::backends::network::wifi::WifiNetwork;
-use crate::backends::network::wifi::security::WifiSecurity;
 use crate::backends::set::Backends;
 use crate::exec::fake::FakeExecutor;
 use crate::run::worker::domain::Domain;
@@ -18,6 +16,8 @@ use crate::state::intent::command::Command;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
+use alpheus_common::backends::network::wifi::WifiNetwork;
+use alpheus_common::backends::network::wifi::security::WifiSecurity;
 use std::sync::Arc;
 use std::time::Duration;
 use std::time::Instant;

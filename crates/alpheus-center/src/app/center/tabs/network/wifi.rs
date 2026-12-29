@@ -15,13 +15,13 @@
 
 use crate::app::center::App;
 use crate::app::center::run::foreground::Foreground;
-use crate::backends::network::wifi::WifiNetwork;
-use crate::backends::network::wifi::enter::Enter;
-use crate::backends::network::wifi::enter_owned::WifiEnterOwned;
 use crate::run::worker::op::Op;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
+use alpheus_common::backends::network::wifi::WifiNetwork;
+use alpheus_common::backends::network::wifi::enter::Enter;
+use alpheus_common::backends::network::wifi::enter_owned::WifiEnterOwned;
 use alpheus_common::radios::quick_argv::{WifiEnter, share_argv, wifi_enter_argv};
 use std::time::Instant;
 

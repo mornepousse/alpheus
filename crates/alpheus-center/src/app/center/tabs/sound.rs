@@ -14,14 +14,14 @@
 //! See: docs/features/control-center.md.
 
 use crate::app::center::App;
-use crate::backends::sound::node::AudioNode;
-use crate::backends::sound::node_ref::NodeRef;
 use crate::run::worker::op::Op;
 use crate::state::intent::command::Command;
 use crate::state::intent::external::External;
 use crate::state::item::Item;
 use crate::state::item::slider_id::SliderId;
 use crate::state::loadable::Loadable;
+use alpheus_common::backends::sound::node::AudioNode;
+use alpheus_common::backends::sound::node_ref::NodeRef;
 
 /// The focusable items of the Sound tab, in the order they are drawn: one slider per output that
 /// passes the search, one per input that passes it, then the "Per-app mixer" button.

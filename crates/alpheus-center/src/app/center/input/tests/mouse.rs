@@ -4,8 +4,6 @@
 use crate::app::center::App;
 use crate::app::center::tabs::displays::PanelField;
 use crate::app::center::testing::*;
-use crate::backends::power::action::PowerAction;
-use crate::backends::sound::node_ref::NodeRef;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
 use crate::state::item::slider_id::SliderId;
@@ -16,6 +14,8 @@ use crate::state::overlay::palette::Palette;
 use crate::state::tab::Tab;
 use crate::ui::hit::Target;
 use crate::ui::testing::draw;
+use alpheus_common::backends::power::action::PowerAction;
+use alpheus_common::backends::sound::node_ref::NodeRef;
 use ratatui::crossterm::event::KeyModifiers;
 use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 use std::time::Instant;

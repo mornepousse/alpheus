@@ -3,10 +3,7 @@
 //! nothing touches turning displays off.
 
 use alpheus_center::app::center::tabs::settings::settings_op::SettingsOp;
-use alpheus_center::backends::network::wifi::enter_owned::WifiEnterOwned;
-use alpheus_center::backends::power::action::PowerAction;
 use alpheus_center::backends::set::Backends;
-use alpheus_center::backends::sound::node_ref::NodeRef;
 use alpheus_center::displays::plan::Plan;
 use alpheus_center::displays::step::Step;
 use alpheus_center::exec::fake::FakeExecutor;
@@ -14,6 +11,9 @@ use alpheus_center::run::worker::domain::Domain;
 use alpheus_center::run::worker::fetch::fetch;
 use alpheus_center::run::worker::op::Op;
 use alpheus_center::run::worker::perform::perform;
+use alpheus_common::backends::network::wifi::enter_owned::WifiEnterOwned;
+use alpheus_common::backends::power::action::PowerAction;
+use alpheus_common::backends::sound::node_ref::NodeRef;
 use alpheus_common::settings::keys::page::Page;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -35,7 +35,7 @@ const ALLOWED: [&str; 11] = [
 /// The bug report's clipboard program, read from the config's default rather than spelled here: the
 /// daemon's guardrail keeps its name out of every test file, so that no test can start it by hand.
 fn copy_program() -> alpheus_common::exec::argv::Argv {
-    alpheus_center::config::center::diagnostics::DiagnosticsConfig::default().copy.unwrap()
+    alpheus_center::config::diagnostics::DiagnosticsConfig::default().copy.unwrap()
 }
 
 /// The only `systemctl` lines the TUI's executor may run: the two power actions, the
@@ -63,8 +63,8 @@ fn systemctl_line_is_allowed(line: &str) -> bool {
 fn exercise_diagnostics(b: &Backends) {
     use alpheus_center::backends::diagnostics::unit_action::UnitAction;
     use alpheus_center::diagnostics::query::JournalQuery;
-    use alpheus_center::diagnostics::query::preset::Preset;
     use alpheus_center::diagnostics::query::scope::Scope;
+    use alpheus_common::diagnostics::query::preset::Preset;
     for scope in [Scope::System, Scope::User] {
         let _ = b.diagnostics.failed(scope);
         let _ = b.diagnostics.restarts(scope, 3);
@@ -234,7 +234,7 @@ fn stub_bin(name: &str) -> alpheus_common::temp_path::TempPath {
 }
 
 fn session_power(fake: &Arc<FakeExecutor>, runtime: PathBuf, bin: &Path) -> Arc<dyn alpheus_center::backends::power::perform::Power> {
-    let commands = alpheus_center::backends::power::session_commands::SessionCommands::default();
+    let commands = alpheus_common::backends::power::session_commands::SessionCommands::default();
     Arc::new(alpheus_center::backends::power::SessionPower::new(fake.clone(), commands, runtime, vec![bin.to_path_buf()]))
 }
 
@@ -376,6 +376,8 @@ fn no_suspend_anywhere_in_the_center() {
     let mut files = Vec::new();
     rs_files(&crates.join("alpheus-center").join("src"), &mut files);
     rs_files(&crates.join("alpheus-common").join("src").join("backends"), &mut files);
+    // The journal queries' test names the word in a unit filter it proves refused.
+    files.retain(|f| !f.ends_with("diagnostics/tests/query.rs"));
     let mut scanned = 0;
     for f in files {
         let text = std::fs::read_to_string(&f).unwrap();
@@ -443,6 +445,10 @@ fn nothing_but_the_real_entry_point_reads_the_process_environment() {
         let n: usize = ["env::var_os", "env::var(", "env::vars"].iter().map(|call| t.matches(call).count()).sum();
         if f == root.join("alpheus-center/src/app/center/run/mod.rs") {
             run_rs = n;
+        } else if f == root.join("alpheus-center/src/diagnostics/report/host.rs") {
+            // The report's user and compositor names, read by `Backends::system`'s diagnostics
+            // only (see the test below).
+            assert_eq!(n, 2, "host.rs reads the environment for the report's facts and nothing else");
         } else {
             assert_eq!(n, 0, "an environment read in {}: the environment must be injected", f.display());
         }
@@ -459,7 +465,9 @@ fn nothing_but_the_real_entry_point_reads_the_process_environment() {
 fn only_the_real_worker_builds_the_system_backends() {
     let (root, files) = program_files();
     let mut found = Vec::new();
-    for f in files.into_iter().filter(|f| f.file_name().is_some_and(|n| n != "guardrails.rs")) {
+    // Where it is defined, and its own test, which builds it over a fake executor and reads nothing.
+    let own = [root.join("alpheus-center/src/backends/set.rs"), root.join("alpheus-center/src/backends/tests/set.rs")];
+    for f in files.into_iter().filter(|f| f.file_name().is_some_and(|n| n != "guardrails.rs") && !own.contains(f)) {
         let t = std::fs::read_to_string(&f).unwrap();
         // The text of a call, not of a doc comment that names it.
         for (n, line) in t.lines().enumerate() {
@@ -486,7 +494,7 @@ fn only_the_real_worker_builds_the_system_backends() {
 #[test]
 fn the_control_center_starts_the_known_tools_only() {
     use alpheus_center::app::center::App;
-    use alpheus_center::config::center::Config;
+    use alpheus_center::config::Config;
     use alpheus_center::input::keymap::Keymap;
     use alpheus_center::look::theme::Theme;
     use alpheus_center::state::intent::external::External;

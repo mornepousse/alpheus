@@ -3,11 +3,8 @@
 
 use crate::backends::diagnostics::poke_answer::PokeAnswer;
 use crate::backends::diagnostics::unit_action::UnitAction;
-use crate::backends::error::BackendError;
 use crate::backends::notifications::dnd_state::DndState;
-use crate::backends::power::action::PowerAction;
 use crate::backends::set::Backends;
-use crate::backends::sound::node_ref::NodeRef;
 use crate::diagnostics::query::scope::Scope;
 use crate::displays::plan::Plan;
 use crate::displays::wire::Snapshot;
@@ -23,6 +20,9 @@ use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::run::worker::{coalesce, respond, spawn};
 use crate::state::tab::Tab;
+use alpheus_common::backends::error::BackendError;
+use alpheus_common::backends::power::action::PowerAction;
+use alpheus_common::backends::sound::node_ref::NodeRef;
 use alpheus_common::wire::shield::ShieldBody;
 use std::ffi::OsString;
 use std::sync::Arc;
@@ -35,7 +35,7 @@ fn backends(f: &Arc<FakeExecutor>) -> Backends {
 /// Backends whose Keep awake has the given `state` (a toggle that runs nothing here: the fake answers).
 fn with_keep_awake(f: &Arc<FakeExecutor>, state: &str) -> Backends {
     let mut b = backends(f);
-    let ka = crate::backends::power::keep_awake::KeepAwake {
+    let ka = alpheus_common::backends::power::keep_awake::KeepAwake {
         toggle: alpheus_common::exec::argv::Argv::fixed(&["awaketoggle"]),
         state: state.into(),
     };
@@ -268,7 +268,7 @@ fn a_repeated_diag_read_is_made_once_and_the_order_is_kept() {
 #[test]
 fn a_newer_journal_read_replaces_a_queued_one() {
     use crate::diagnostics::query::JournalQuery;
-    use crate::diagnostics::query::preset::Preset;
+    use alpheus_common::diagnostics::query::preset::Preset;
     let q = |preset, n| Request::Diag(DiagRead::Journal(JournalQuery::new(preset, n)));
     let (r, dropped) =
         coalesce(vec![q(Preset::Live, 100), Request::Diag(DiagRead::Crashes), q(Preset::ErrorsThisBoot, 200), q(Preset::Live, 300)]);
@@ -302,7 +302,7 @@ fn the_thread_answers_every_request() {
     // No daemon listens in the test's runtime directory: the change says so.
     assert_eq!(
         rx.recv_timeout(t).unwrap(),
-        Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(crate::backends::daemon::NOT_RUNNING.into())))
+        Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(alpheus_common::backends::daemon::NOT_RUNNING.into())))
     );
 }
 
@@ -360,11 +360,8 @@ fn spawn_does_not_block_the_caller() {
 // ---- Shield (the Network tab's section) ----
 
 /// Backends whose daemon-path Shield is the fake, answering `body`.
-fn with_shield(
-    f: &Arc<FakeExecutor>,
-    body: Result<ShieldBody, String>,
-) -> (Backends, Arc<alpheus_common::backends::shield::testing::FakeShield>) {
-    let fake = Arc::new(alpheus_common::backends::shield::testing::FakeShield::new(body));
+fn with_shield(f: &Arc<FakeExecutor>, body: Result<ShieldBody, String>) -> (Backends, Arc<crate::backends::shield::testing::FakeShield>) {
+    let fake = Arc::new(crate::backends::shield::testing::FakeShield::new(body));
     let mut b = backends(f);
     b.shield = fake.clone();
     (b, fake)
@@ -402,7 +399,7 @@ fn the_network_tab_reads_shield_last() {
 
 #[test]
 fn the_night_light_is_read_and_set_through_the_daemon_path() {
-    use alpheus_common::backends::night::testing::FakeNightLight;
+    use crate::backends::night::testing::FakeNightLight;
     use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
     use alpheus_common::wire::night::NightBody;
     use alpheus_common::wire::night::state::NightState;

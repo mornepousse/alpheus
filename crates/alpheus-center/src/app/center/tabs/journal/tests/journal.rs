@@ -8,11 +8,9 @@ use crate::app::center::tabs::journal::load::Load;
 use crate::app::center::tabs::journal::scroll::Scroll;
 use crate::app::center::tabs::journal::{JournalView, MAX_ENTRIES};
 use crate::backends::diagnostics::journal_read::JournalRead;
-use crate::backends::error::BackendError;
-use crate::config::center::Config;
+use crate::config::Config;
 use crate::diagnostics::journal::Entry;
 use crate::diagnostics::query::JournalQuery;
-use crate::diagnostics::query::preset::Preset;
 use crate::diagnostics::query::priority::Priority;
 use crate::diagnostics::query::scope::Scope;
 use crate::input::keymap::Keymap;
@@ -21,6 +19,8 @@ use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
 use crate::run::worker::request::Request;
 use crate::state::tab::Tab;
+use alpheus_common::backends::error::BackendError;
+use alpheus_common::diagnostics::query::preset::Preset;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::crossterm::event::{KeyEventKind, KeyEventState};
 use std::time::{Duration, Instant};
@@ -387,7 +387,7 @@ fn the_wheel_scrolls_the_view() {
 }
 
 fn with_keys(keys: &[(&str, &[&str])], t0: Instant) -> App {
-    let mut cfg = crate::config::center::keys::KeysConfig::default();
+    let mut cfg = crate::config::keys::KeysConfig::default();
     for (action, chords) in keys {
         cfg.bindings.insert((*action).to_string(), chords.iter().map(|c| (*c).to_string()).collect());
     }

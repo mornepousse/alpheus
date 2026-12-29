@@ -1,14 +1,14 @@
 //! The reads: one domain, or one Diag read, read through the backends.
 
 use crate::app::center::tabs::diagnostics::health_read::health;
-use crate::backends::error::BackendError;
-use crate::backends::result::BResult;
 use crate::backends::set::Backends;
 use crate::diagnostics::query::scope::Scope;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::update::Update;
+use alpheus_common::backends::error::BackendError;
+use alpheus_common::backends::result::BResult;
 use std::ffi::OsString;
 
 /// What reading `d` gives: one update, two for the failed units (one per manager).

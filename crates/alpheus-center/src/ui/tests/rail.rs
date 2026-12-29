@@ -4,7 +4,7 @@
 use crate::app::center::App;
 use crate::app::center::tabs::appearance::tests::appearance::{open, to_row};
 use crate::app::center::testing::{app, node, ready_app};
-use crate::config::center::keys::KeysConfig;
+use crate::config::keys::KeysConfig;
 use crate::input::keymap::Keymap;
 use crate::look::shape::Shape;
 use crate::look::theme::Theme;

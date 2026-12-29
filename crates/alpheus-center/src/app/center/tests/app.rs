@@ -6,15 +6,8 @@ use crate::app::center::tabs::home;
 use crate::app::center::testing::*;
 use crate::app::center::{App, STEP, TOAST_TTL};
 use crate::backends::brightness;
-use crate::backends::error::BackendError;
-use crate::backends::network::status::NetStatus;
 use crate::backends::notifications::dnd_state::DndState;
-use crate::backends::power::action::PowerAction;
-use crate::backends::power::session_commands::SessionCommands;
-use crate::backends::sound::node_ref::NodeRef;
-use crate::backends::sound::status::AudioStatus;
-use crate::backends::sound::volume::Volume;
-use crate::config::center::Config;
+use crate::config::Config;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
 use crate::run::worker::domain::Domain;
@@ -35,6 +28,13 @@ use crate::state::overlay::palette::Palette;
 use crate::state::search::Search;
 use crate::state::tab::Tab;
 use crate::ui::hit_map::HitMap;
+use alpheus_common::backends::error::BackendError;
+use alpheus_common::backends::network::status::NetStatus;
+use alpheus_common::backends::power::action::PowerAction;
+use alpheus_common::backends::power::session_commands::SessionCommands;
+use alpheus_common::backends::sound::node_ref::NodeRef;
+use alpheus_common::backends::sound::status::AudioStatus;
+use alpheus_common::backends::sound::volume::Volume;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -679,7 +679,7 @@ fn the_warning_survives_actions() {
 
 #[test]
 fn an_empty_session_command_hides_its_power_action() {
-    use crate::backends::power::session_commands::SessionCommands;
+    use alpheus_common::backends::power::session_commands::SessionCommands;
     // The neutral defaults: no log out.
     let mut a = app();
     a.go_tab(Tab::Power, Instant::now());

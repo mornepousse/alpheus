@@ -1,7 +1,7 @@
 //! `Section`, one block of the Diagnostics tab: its data and whether it is folded.
 
-use crate::backends::error::BackendError;
-use crate::backends::result::BResult;
+use alpheus_common::backends::error::BackendError;
+use alpheus_common::backends::result::BResult;
 
 /// A list read again and again: the last good one is kept when a read fails, with its error, so a
 /// broken tool never shows a stale list dressed as fresh (the view draws the error above it).

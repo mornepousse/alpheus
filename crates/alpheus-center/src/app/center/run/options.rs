@@ -1,9 +1,9 @@
 //! `Options`, the command line of the control center, parsed.
 
-use crate::diagnostics::query::preset::Preset;
 use crate::state::intent::external::External;
 use crate::state::tab::Tab;
 use alpheus_common::center_control;
+use alpheus_common::diagnostics::query::preset::Preset;
 use alpheus_common::settings::keys::page::Page;
 
 /// Command-line options.

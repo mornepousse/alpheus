@@ -3,9 +3,9 @@
 use crate::app::center::App;
 use crate::app::center::tabs::displays::KEEP_DELAY;
 use crate::app::center::tabs::displays::placement::remaining;
-use crate::backends::result::BResult;
 use crate::displays::wire::trial_end::TrialEnd;
 use crate::run::worker::op::Op;
+use alpheus_common::backends::result::BResult;
 use std::time::Instant;
 
 // The tab's word for the daemon's answer to a keep or a revert with no trial left.
@@ -65,7 +65,7 @@ impl App {
             }
             (Op::KeepDisplays, Ok(())) => self.inform("Displays: settings kept", now),
             // The daemon restarted: the trial it held is gone, nothing to keep or roll back.
-            (Op::KeepDisplays | Op::RevertDisplays, Err(crate::backends::error::BackendError::Daemon(e))) if e == NO_TRIAL => {
+            (Op::KeepDisplays | Op::RevertDisplays, Err(alpheus_common::backends::error::BackendError::Daemon(e))) if e == NO_TRIAL => {
                 self.inform("Displays: the daemon restarted; its trial ended", now);
             }
             (op, Err(e)) => {

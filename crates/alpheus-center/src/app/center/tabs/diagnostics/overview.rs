@@ -4,9 +4,9 @@ use crate::app::center::App;
 use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
 use crate::app::center::tabs::diagnostics::view::View;
 use crate::diagnostics::query::JournalQuery;
-use crate::diagnostics::query::preset::Preset;
 use crate::diagnostics::query::scope::Scope;
 use crate::state::item::Item;
+use alpheus_common::diagnostics::query::preset::Preset;
 
 impl App {
     /// The overview's focusable rows, in the order the view draws them. A section whose tool is

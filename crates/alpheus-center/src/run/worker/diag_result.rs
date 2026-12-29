@@ -2,11 +2,11 @@
 
 use crate::backends::diagnostics::check_result::CheckResult;
 use crate::backends::diagnostics::journal_read::JournalRead;
-use crate::backends::result::BResult;
 use crate::diagnostics::analyze::Blame;
 use crate::diagnostics::crashes::Crash;
 use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::show::Restarts;
+use alpheus_common::backends::result::BResult;
 
 /// The answer to a `DiagRead`, of the same shape.
 #[derive(Debug, Clone, PartialEq, Eq)]

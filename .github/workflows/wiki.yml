@@ -1,7 +1,7 @@
 name: Wiki
 
 # Publishes docs/wiki to the GitHub Wiki when it changes on main. The pages are
-# tested first (crates/alpheus-daemon/tests/wiki.rs): a page whose example does
+# tested first (crates/alpheus-center/tests/wiki.rs): a page whose example does
 # not load is never published. examples/ is not published: the pages carry every block.
 
 on:
@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - "docs/wiki/**"
-      - "crates/alpheus-daemon/tests/wiki.rs"
+      - "crates/alpheus-center/tests/wiki.rs"
       - ".github/workflows/wiki.yml"
   workflow_dispatch:
 
@@ -42,7 +42,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2.9.3
 
       - name: Wiki test
-        run: cargo test -q --locked -p alpheus-daemon --test wiki
+        run: cargo test -q --locked -p alpheus-center --test wiki
 
   # A manual run on another branch still tests, but only main reaches the wiki.
   # The wiki repository exists only once a first page was saved from the Wiki tab.

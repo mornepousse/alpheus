@@ -3,8 +3,6 @@
 
 use crate::app::center::App;
 use crate::app::center::testing::{app, ready_app};
-use crate::backends::network::connection::Connection;
-use crate::backends::sound::node_ref::NodeRef;
 use crate::look::shape::Shape;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
@@ -22,6 +20,8 @@ use crate::ui::testing::{T, buffer_at, draw, draw_at};
 use crate::views::home::clock::clock;
 use crate::views::home::local_time::small;
 use crate::views::home::{BRIGHTNESS, VOLUME, fits, greeting, profile_index, summary};
+use alpheus_common::backends::network::connection::Connection;
+use alpheus_common::backends::sound::node_ref::NodeRef;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
@@ -291,7 +291,7 @@ fn an_unknown_keep_awake_state_shows_a_dot_never_off() {
     let f = std::sync::Arc::new(crate::exec::fake::FakeExecutor::new());
     let mut b =
         crate::backends::set::Backends::system_isolated(f.clone(), alpheus_common::temp_path::TempPath::new("home-ka-dot").to_path_buf());
-    let ka = crate::backends::power::keep_awake::KeepAwake {
+    let ka = alpheus_common::backends::power::keep_awake::KeepAwake {
         toggle: alpheus_common::exec::argv::Argv::fixed(&["awaketoggle"]),
         state: String::new(),
     };

@@ -11,7 +11,6 @@ use crate::app::center::tabs::displays::save_dialog::SaveDialog;
 use crate::app::center::tabs::displays::settings_panel::panel_field::PanelField;
 use crate::app::center::tabs::displays::settings_panel::place_choice::PlaceChoice;
 use crate::app::center::testing::{ready, ready_app};
-use crate::backends::error::BackendError;
 use crate::displays::active::Active;
 use crate::displays::geometry::align::Align;
 use crate::displays::geometry::placement::Placement;
@@ -37,6 +36,7 @@ use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
+use alpheus_common::backends::error::BackendError;
 use std::time::{Duration, Instant};
 
 fn later(t0: Instant, ms: u64) -> Instant {
