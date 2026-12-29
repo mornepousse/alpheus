@@ -5,7 +5,7 @@
 use crate::features::launcher::OpenLauncher;
 use crate::startup::mail::Mail;
 use alpheus_bar::input::actions::bound::Bound;
-use alpheus_bar::input::actions::{self, Action};
+use alpheus_bar::input::actions::{self, ClickAction};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::input::wheel::Wheel;
 use alpheus_bar::layout::target::Target;
@@ -268,7 +268,7 @@ impl App {
                 );
                 self.map_config_errors(out);
             }
-            Bound::Center(ask) => self.run_action(Some(Action::Center(ask))),
+            Bound::Center(ask) => self.run_action(Some(ClickAction::Center(ask))),
             Bound::Popup(p) => self.module_toggle(p, anchor, &target),
             Bound::Launcher => {
                 if decide_click(true, launcher_was_open) == ClickDecision::ToggleLauncher {
@@ -346,7 +346,7 @@ impl App {
         let (e, advance) = (s.scale, self.fonts.advance(s.scale));
         let Some(grid) = &s.last else { return };
         match actions::click::clicked(&self.bar, &s.name, grid, x, e, advance, b) {
-            Some((m, Action::Run(argv))) => {
+            Some((m, ClickAction::Run(argv))) => {
                 let serving = self.notifications().is_some_and(|n| n.held());
                 let out = self.config_errors.clicked(self.exec.as_ref(), m, b, &argv, serving);
                 self.map_config_errors(out);

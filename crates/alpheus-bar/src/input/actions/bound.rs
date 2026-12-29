@@ -1,7 +1,7 @@
 //! `Bound`, what a button the user bound does (`[bindings.<module>]`). It is read before any
 //! default.
 
-use super::{Action, SINK, filled, open_tab, tab, wpctl};
+use super::{ClickAction, SINK, filled, open_tab, tab, wpctl};
 use crate::input::button::Button;
 use crate::layout::target::Target;
 use crate::state::bar::Bar;
@@ -52,8 +52,8 @@ pub fn bound(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Boun
         Binding::Verb(Verb::None) => Bound::Nothing,
         Binding::Verb(Verb::Mute) => Bound::Run(wpctl(&["set-mute", SINK, "toggle"])),
         Binding::Verb(Verb::OpenTab) => match open_tab(bar, *m) {
-            Some(Action::Run(argv)) => Bound::Run(argv),
-            Some(Action::Center(ask)) => Bound::Center(ask),
+            Some(ClickAction::Run(argv)) => Bound::Run(argv),
+            Some(ClickAction::Center(ask)) => Bound::Center(ask),
             None => Bound::Nothing,
         },
         Binding::Verb(Verb::Popup) => m.spec().popup.map_or(Bound::Nothing, Bound::Popup),

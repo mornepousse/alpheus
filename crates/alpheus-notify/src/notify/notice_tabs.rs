@@ -1,7 +1,7 @@
 //! The tab a click on one of the shell's own notices opens.
 
 use crate::notify::{activation::activation, center::Center};
-use alpheus_bar::input::actions::{Action, open_center};
+use alpheus_bar::input::actions::{ClickAction, open_center};
 use alpheus_common::exec::argv::Argv;
 use alpheus_vocab::notify::incoming::{BATTERY_TAG, FAILED_TAG};
 
@@ -13,7 +13,7 @@ const TAB_OF_TAG: [(&str, &str); 2] = [(FAILED_TAG, "diagnostics"), (BATTERY_TAG
 /// asks the path a module's left click takes: `open_tab` is `[actions] open_tab` (the command with
 /// `{tab}` replaced when set, else the managed window). Read before the click is applied: invoking
 /// a notice closes it, and its tag with it.
-pub fn click_action(center: &Center, id: u32, revision: u32, open_tab: Option<&Argv>) -> Option<Action> {
+pub fn click_action(center: &Center, id: u32, revision: u32, open_tab: Option<&Argv>) -> Option<ClickAction> {
     if !activation(center.entry(id), revision).invokes() {
         return None;
     }

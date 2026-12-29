@@ -13,7 +13,7 @@ src/
     tooltips.rs       The one-line text shown when the pointer rests on a module: its glyphs spelled out.
     wheel.rs          `Wheel`, scroll events added up into notches, and a notch as a tray item's gesture.
     actions/
-      mod.rs          `Action`, a click or a wheel turn turned into a command.
+      mod.rs          `ClickAction`, a click or a wheel turn turned into a command.
       bound.rs        `Bound`, what a button the user bound does (`[bindings.<module>]`).
       click.rs        What a click at a position reaches: the zone under it, its module and its action.
       direct.rs       The clicks the daemon answers itself, starting no command.

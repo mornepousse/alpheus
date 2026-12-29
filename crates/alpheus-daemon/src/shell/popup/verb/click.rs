@@ -2,7 +2,7 @@
 
 use alpheus_bar::input::actions::bound::Bound;
 use alpheus_bar::input::actions::module_popup_of;
-use alpheus_bar::input::actions::{self, Action};
+use alpheus_bar::input::actions::{self, ClickAction};
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::target::Target;
@@ -20,7 +20,7 @@ pub(super) enum Click {
     /// The module's popup, toggled under its cells.
     Popup(ModulePopup),
     /// The module's tab or command, or nothing.
-    Action(Option<Action>),
+    Action(Option<ClickAction>),
 }
 
 /// The module a word names.

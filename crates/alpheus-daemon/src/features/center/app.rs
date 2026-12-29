@@ -6,7 +6,7 @@
 
 use super::Setup;
 use crate::wayland::App;
-use alpheus_bar::input::actions::{self, Action};
+use alpheus_bar::input::actions::{self, ClickAction};
 use alpheus_bar::state::feed::Feed;
 use alpheus_common::center_control;
 use alpheus_common::config::terminals::window::TermColors;
@@ -21,11 +21,11 @@ use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 impl App {
     /// A bar click's action: a command run as written, or the managed window asked as
     /// `alpheus-launch --center` would.
-    pub(crate) fn run_action(&mut self, action: Option<Action>) {
+    pub(crate) fn run_action(&mut self, action: Option<ClickAction>) {
         match action {
             // Not a bar click (a bubble's tab, a verb): its failure is only logged.
-            Some(Action::Run(argv)) => drop(actions::run::run(self.exec.as_ref(), &argv)),
-            Some(Action::Center(ask)) => drop(self.center_verb(&Request::Center(ask))),
+            Some(ClickAction::Run(argv)) => drop(actions::run::run(self.exec.as_ref(), &argv)),
+            Some(ClickAction::Center(ask)) => drop(self.center_verb(&Request::Center(ask))),
             None => {}
         }
     }

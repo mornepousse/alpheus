@@ -1,4 +1,4 @@
-//! `Action`, a click or a wheel turn turned into a command.
+//! `ClickAction`, a click or a wheel turn turned into a command.
 //!
 //! Going to a workspace goes through the configured command (`[workspaces] command`, `alpheus-wm
 //! workspace …` by default), never a write to the compositor; the wheel works out the neighbouring
@@ -50,7 +50,7 @@ pub const VOLUME_DOWN: &str = "5%-";
 
 /// What a click does: a command run as written, or the managed window asked for a tab.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Action {
+pub enum ClickAction {
     Run(Argv),
     Center(CenterAsk),
 }
@@ -83,15 +83,15 @@ pub(super) fn tab(m: ModuleId) -> Option<&'static str> {
 /// The control center on `tab`, or with no tab, as it opens (the `quick` button's right click):
 /// `open_tab`, `[actions] open_tab`, as given when set, its `{tab}` the home tab when there is none;
 /// else the managed window.
-pub fn open_center(open_tab: Option<&Argv>, tab: Option<&str>) -> Option<Action> {
+pub fn open_center(open_tab: Option<&Argv>, tab: Option<&str>) -> Option<ClickAction> {
     let Some(command) = open_tab else {
-        return Some(Action::Center(CenterAsk { tab: tab.map(str::to_string), then: None }));
+        return Some(ClickAction::Center(CenterAsk { tab: tab.map(str::to_string), then: None }));
     };
-    filled(command, &[("{tab}", tab.unwrap_or("home"))]).map(Action::Run)
+    filled(command, &[("{tab}", tab.unwrap_or("home"))]).map(ClickAction::Run)
 }
 
 /// The control center on the tab of `m`, None for a module that has none.
-fn open_tab(bar: &Bar, m: ModuleId) -> Option<Action> {
+fn open_tab(bar: &Bar, m: ModuleId) -> Option<ClickAction> {
     open_center(bar.config.actions.open_tab.as_ref(), Some(tab(m)?))
 }
 
@@ -109,8 +109,8 @@ fn popup_of(m: ModuleId, quick: bool) -> Option<ModulePopup> {
     spec.popup.filter(|_| quick || !spec.popup_needs_quick)
 }
 
-pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
-    let run = |argv: Argv| Some(Action::Run(argv));
+pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<ClickAction> {
+    let run = |argv: Argv| Some(ClickAction::Run(argv));
     match (m, b) {
         // Opens the launcher inside the daemon (`toggles_launcher`): no command.
         (ModuleId::Launcher, _) => None,
@@ -136,7 +136,7 @@ pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action>
 /// system modules open a TUI tab (the managed window, or `[actions] open_tab` when set), btop
 /// (`[actions] resources`), or change the volume through wpctl. Never by writing to the
 /// compositor directly.
-pub fn action(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Action> {
+pub fn action(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<ClickAction> {
     match target {
         Target::Workspace { reference, output: o } => {
             let (workspace, workspace_output) = match b {
@@ -148,7 +148,7 @@ pub fn action(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Act
                 Button::Right | Button::Middle => return None,
             };
             let template = &bar.config.workspaces.command;
-            filled(template, &[("{workspace}", &workspace), ("{output}", &workspace_output)]).map(Action::Run)
+            filled(template, &[("{workspace}", &workspace), ("{output}", &workspace_output)]).map(ClickAction::Run)
         }
         Target::Module(m) => module_action(bar, *m, b),
         // A `Passive` zone has no click of its own (`bound` has its bindings'); the tray never
@@ -161,7 +161,7 @@ pub fn action(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Act
 /// and guardrails use it; the daemon goes through `action`.
 pub fn command(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Argv> {
     match action(bar, output, target, b)? {
-        Action::Run(argv) => Some(argv),
-        Action::Center(_) => None,
+        ClickAction::Run(argv) => Some(argv),
+        ClickAction::Center(_) => None,
     }
 }

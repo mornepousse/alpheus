@@ -7,7 +7,7 @@
 
 use super::*;
 use alpheus_bar::input::actions::bound::Bound;
-use alpheus_bar::input::actions::{self, Action};
+use alpheus_bar::input::actions::{self, ClickAction};
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
 use std::time::{Duration, Instant};
@@ -52,7 +52,7 @@ pub(crate) fn popup_verb(app: &mut App, qh: &QueueHandle<App>, verb: PopupVerb) 
             let out = app.config_errors.clicked(app.exec.as_ref(), actions::click::target_module(&target), Button::Left, &argv, serving);
             app.map_config_errors(out);
         }
-        Click::Bound(Bound::Center(ask)) => app.run_action(Some(Action::Center(ask))),
+        Click::Bound(Bound::Center(ask)) => app.run_action(Some(ClickAction::Center(ask))),
         Click::Bound(Bound::Launcher) => app.launcher_toggle(qh),
         Click::Bound(Bound::Dnd) => {
             let out = app.dnd.set(!app.dnd.on());
