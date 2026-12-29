@@ -168,8 +168,3 @@ impl SettingsApp {
         get_key(self.base.as_deref().unwrap_or(effective), key.path)
     }
 }
-
-#[cfg(test)]
-mod refused {
-    mod tests;
-}

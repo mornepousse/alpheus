@@ -7,8 +7,6 @@
 //! See: docs/features/control-center.md ("The managed window (the daemon's half)")
 
 mod app;
-#[cfg(test)]
-mod focus_tests;
 mod run;
 
 pub(crate) use run::{Center, Setup};

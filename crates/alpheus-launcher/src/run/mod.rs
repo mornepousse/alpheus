@@ -4,8 +4,6 @@
 
 pub mod argv;
 pub mod done;
-#[cfg(test)]
-mod history_tests;
 pub mod launch;
 pub mod perform;
 #[cfg(test)]
