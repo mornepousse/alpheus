@@ -3,11 +3,10 @@
 //! `docs/…` or `crates/…` path a comment cites and every relative Markdown link exists (F2), every
 //! crate is named in AGENTS.md and ARCHITECTURE.md (F3), `decisions.md` names tests that exist and
 //! no replaced entry (F4), a retired key has an end (F5), every `#[ignore]` suite has a line in
-//! `tests/ignored.sh` (F7), and `measurements.md` is no work log (F8). The comment
-//! scanner is the daemon's (`support/code.rs`), reused through `#[path]`; a rule has its own module
-//! under `durability/`.
+//! `tests/ignored.sh` (F7), and `measurements.md` is no work log (F8). The comment scanner and the
+//! rules each have their own module under `durability/`.
 
-#[path = "../../alpheus-daemon/tests/support/code.rs"]
+#[path = "durability/code.rs"]
 mod code;
 #[path = "durability/comments.rs"]
 mod comment_rules;

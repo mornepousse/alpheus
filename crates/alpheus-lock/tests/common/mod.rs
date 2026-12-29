@@ -1,10 +1,9 @@
-//! The lock's headless harness: the bar's disposable sway (shared file) and `alpheus-lock-fake`
+//! The lock's headless harness: a disposable sway (`sway.rs`) and `alpheus-lock-fake`
 //! started against it with a cleared environment. Never Mae's session: the locker gets this test's
 //! sway socket by absolute path and a runtime directory under the test's temporary directory,
 //! nothing else of the environment. Never the real PAM: only the fake binary is ever started.
 #![allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 
-#[path = "../../../alpheus-daemon/tests/common/sway.rs"]
 mod sway;
 pub use sway::*;
 
