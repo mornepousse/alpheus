@@ -1,4 +1,5 @@
-//! What a command, a toggle, Enter and the adjust keys do to the app and the worker's queue.
+//! What a command, a toggle, Enter and the adjust keys do to the app and the worker's queue. What
+//! each switch shows and what pressing it sends are here too.
 
 use super::App;
 use super::STEP;
@@ -79,7 +80,14 @@ impl App {
                 self.data.dnd = Loadable::Ready(DndState { on: !on, until: None });
                 Op::SetDnd(!on)
             }
-            ToggleId::KeepAwake | ToggleId::NightLight => self.flip_quick(id, on),
+            ToggleId::KeepAwake => {
+                self.data.keep_awake = Loadable::Ready(Some(!on));
+                Op::ToggleKeepAwake { now_on: !on }
+            }
+            ToggleId::NightLight => {
+                self.data.night_quick = Loadable::Ready(Some(!on));
+                Op::ToggleNightLight { now_on: !on }
+            }
             // Shown only once the daemon has answered: the switch follows the next read.
             ToggleId::Shield => Op::ShieldToggle,
         };
@@ -88,14 +96,24 @@ impl App {
 
     /// A toggle's state as a `Loadable` (an unknown one reads as off; see `toggle_unknown`).
     pub fn toggle_loadable(&self, id: ToggleId) -> Loadable<bool> {
+        self.toggle_read(id).map(|on| on.unwrap_or(false))
+    }
+
+    /// A toggle whose state was read and cannot be told: drawn as `·`, and pressed it still runs the toggle.
+    pub fn toggle_unknown(&self, id: ToggleId) -> bool {
+        matches!(self.toggle_read(id), Loadable::Ready(None))
+    }
+
+    /// Where each toggle's state is read from. `Ready(None)`: read, and it cannot be told.
+    fn toggle_read(&self, id: ToggleId) -> Loadable<Option<bool>> {
         match id {
-            ToggleId::Wifi => self.data.network.map(|n| n.wifi_enabled),
-            ToggleId::Bluetooth => self.data.bluetooth.map(|b| b.powered),
-            ToggleId::Dnd => self.data.dnd.map(|s| s.on),
-            ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
-            ToggleId::Shield => network::shield::shield_loadable(&self.data.shield),
-            ToggleId::NightLight => self.data.night_quick.map(|on| on.unwrap_or(false)),
-            ToggleId::Airplane => self.data.airplane.map(|a| *a == Some(alpheus_common::radios::rfkill::airplane::Airplane::On)),
+            ToggleId::Wifi => self.data.network.map(|n| Some(n.wifi_enabled)),
+            ToggleId::Bluetooth => self.data.bluetooth.map(|b| Some(b.powered)),
+            ToggleId::Dnd => self.data.dnd.map(|s| Some(s.on)),
+            ToggleId::KeepAwake => self.data.keep_awake.map(|on| *on),
+            ToggleId::Shield => network::shield::shield_loadable(&self.data.shield).map(|on| Some(*on)),
+            ToggleId::NightLight => self.data.night_quick.map(|on| *on),
+            ToggleId::Airplane => self.data.airplane.map(|a| Some(*a == Some(alpheus_common::radios::rfkill::airplane::Airplane::On))),
         }
     }
 

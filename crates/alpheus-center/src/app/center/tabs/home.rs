@@ -1,10 +1,10 @@
 //! The Home tab's items: two sliders, three or four switches and the energy profile.
 //!
-//! This tab has no state and no code of its own beyond its list of items. What the items do is
-//! shared code in `mod.rs`: `App::adjust` moves the two sliders, `App::toggle` changes the three
-//! or four switches, and `Command::SetProfile` changes the energy profile. Their data
-//! (`App::data`) is read by the worker, and the tab's row in `state/tab_spec.rs` says which domains and how
-//! often.
+//! What the items do is shared code in `commands.rs`: `App::adjust` moves the sliders, `App::toggle`
+//! changes the switches and `Command::SetProfile` the energy profile. The `App` methods below are
+//! the Home tab's own: a click, the do-not-disturb durations and the keyboard backlight's levels.
+//! The data (`App::data`) is read by the worker, and the tab's row in `state/tab_spec.rs` says which
+//! domains and how often.
 //!
 //! Never:
 //! - run a tool: the worker runs `wpctl`, `brightnessctl`, `nmcli` and the others;
@@ -59,25 +59,6 @@ pub(crate) fn dnd_end_hm(state: &DndState) -> Option<(u8, u8)> {
 }
 
 impl App {
-    /// A toggle whose state was read and cannot be told: drawn as `·`, and pressed it still runs the toggle.
-    pub fn toggle_unknown(&self, id: ToggleId) -> bool {
-        match id {
-            ToggleId::KeepAwake => matches!(self.data.keep_awake, Loadable::Ready(None)),
-            ToggleId::NightLight => matches!(self.data.night_quick, Loadable::Ready(None)),
-            _ => false,
-        }
-    }
-
-    /// Presses Keep awake's or Night light's `[quick]` toggle (`on` is the state read): shown at once.
-    pub(in crate::app) fn flip_quick(&mut self, id: ToggleId, on: bool) -> Op {
-        if id == ToggleId::NightLight {
-            self.data.night_quick = Loadable::Ready(Some(!on));
-            return Op::ToggleNightLight { now_on: !on };
-        }
-        self.data.keep_awake = Loadable::Ready(Some(!on));
-        Op::ToggleKeepAwake { now_on: !on }
-    }
-
     /// A click on the focused item: a switch flips (Do not disturb's durations are Enter's and →'s),
     /// the rest does what Enter does.
     pub(in crate::app) fn click_activate(&mut self, now: Instant) {
