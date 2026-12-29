@@ -30,9 +30,7 @@ fn body(exec: &FakeExecutor, goal: Goal, temp: &Path, shots: &Path) -> String {
     let d = Delivery { job, copy: &copy, save_dir: Some(shots), file_name: "a.png".into(), temp_dir: temp, tool_input: None };
     let finish = run(exec, Work::Text("#000000".into()), &d);
     let finish = if goal == Goal::Save { deliver(exec, PNG, &d) } else { finish };
-    let mut why = None;
-    let finish = finish.telling_why(|w| why = Some(w));
-    notice(&finish, job).unwrap().because(&finish, why).body
+    notice(&finish, job).unwrap().body
 }
 
 #[test]
@@ -75,19 +73,14 @@ fn the_disk_s_words() {
     assert_eq!(of(ErrorKind::Other), None);
 }
 
-/// A cause is of one job: the next one starts without it, and a success keeps its own words.
+/// The copy's temporary file is in the runtime folder, not the user's: its errors are not said.
 #[test]
-fn a_cause_never_outlives_its_job() {
-    let dir = folder("stale");
-    let copy = ["wl-copy".to_string()];
-    let job = Job { scope: Scope::Pick, goal: Goal::Copy };
-    let d = Delivery { job, copy: &copy, save_dir: None, file_name: "a.png".into(), temp_dir: &dir.join("run"), tool_input: None };
-    let exec = FakeExecutor::new();
-    let _ = run(&exec, Work::Text("a".into()), &d);
-    exec.ok("wl-copy", "");
-    let finish = run(&exec, Work::Text("a".into()), &d);
-    let mut why = None;
-    let _ = finish.telling_why(|w| why = Some(w));
-    assert_eq!(why, None);
+fn a_copy_s_temporary_file_is_not_the_user_s_folder() {
+    let dir = folder("temp");
+    let locked = dir.join("locked");
+    std::fs::create_dir_all(&locked).unwrap();
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o500)).unwrap();
+    assert_eq!(body(&FakeExecutor::new(), Goal::Copy, &locked.join("run"), &dir), "Copy failed");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
 }

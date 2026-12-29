@@ -18,16 +18,6 @@ pub struct Notice {
     pub critical: bool,
 }
 
-impl Notice {
-    /// The notice of a copy or a save that failed, saying why when that is known.
-    pub fn because(mut self, finish: &Finish, why: Option<Cause>) -> Notice {
-        if let (Finish::CopyFailed | Finish::SaveFailed, Some(why)) = (finish, why) {
-            self.body = why.words().to_string();
-        }
-        self
-    }
-}
-
 /// The notice an ending of capture `job` gives: none for a cancel, a calm one for a success, a
 /// critical one for each failure (docs/decisions.md, "A capture never touches the clipboard unless
 /// it succeeded"). Its summary is `Colour picker` for a pick, `Text from area` for a text
@@ -46,8 +36,8 @@ pub fn notice(finish: &Finish, job: Job) -> Option<Notice> {
         Finish::TextCopied => ("Text copied".to_string(), false),
         Finish::Recorded(name) => (format!("Recording saved: {name}"), false),
         Finish::CaptureFailed => ("Capture failed".to_string(), true),
-        Finish::CopyFailed => ("Copy failed".to_string(), true),
-        Finish::SaveFailed => ("Save failed".to_string(), true),
+        Finish::CopyFailed(why) => (why.map_or("Copy failed", Cause::words).to_string(), true),
+        Finish::SaveFailed(why) => (why.map_or("Save failed", Cause::words).to_string(), true),
         Finish::ToolFailed if job.goal == Goal::Ocr => ("Text recognition failed".to_string(), true),
         Finish::ToolFailed => ("Annotation failed".to_string(), true),
         Finish::RecordFailed => ("Recording failed".to_string(), true),

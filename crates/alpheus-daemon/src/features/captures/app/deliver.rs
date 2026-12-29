@@ -78,8 +78,7 @@ impl App {
                 temp_dir: &thread_dir,
                 tool_input: tool_input.as_deref(),
             };
-            let say = |why| drop(tx.send(Mail::Capture(CaptureMail::Why(generation, why))));
-            let finish = run(exec.as_ref(), work, &delivery).telling_why(say);
+            let finish = run(exec.as_ref(), work, &delivery);
             // The frame and the image went with `run`: the loop frees what the thread's arena kept.
             let _ = tx.send(Mail::Capture(CaptureMail::Delivered(generation, finish)));
         });
@@ -91,7 +90,6 @@ impl App {
 
     /// The capture is over: one log word, the notice, and the pages its frame held given back.
     pub(super) fn capture_finish(&mut self, finish: Finish) {
-        let why = self.capture.why.take();
         self.capture_reset();
         match &finish {
             Finish::Cancelled => log("capture: cancelled"),
@@ -99,8 +97,8 @@ impl App {
             Finish::Picked(_) => log("capture: colour copied"),
             Finish::Saved(_) => log("capture: saved"),
             Finish::CaptureFailed => log("capture: failed"),
-            Finish::CopyFailed => log("capture: copy failed"),
-            Finish::SaveFailed => log("capture: save failed"),
+            Finish::CopyFailed(_) => log("capture: copy failed"),
+            Finish::SaveFailed(_) => log("capture: save failed"),
             Finish::Annotated => log("capture: annotated image copied"),
             Finish::TextCopied => log("capture: text copied"),
             Finish::ToolFailed => log("capture: tool failed"),
@@ -111,7 +109,7 @@ impl App {
             Finish::RecordFailed => log("capture: recording failed"),
         }
         if let Some(n) = notice(&finish, self.capture.flow.last_job()) {
-            self.capture_notify(n.because(&finish, why));
+            self.capture_notify(n);
         }
         alpheus_paint::memory::release_memory();
     }

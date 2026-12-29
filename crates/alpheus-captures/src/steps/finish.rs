@@ -4,6 +4,7 @@
 //! See: docs/features/captures.md
 
 use crate::request::scope::Scope;
+use crate::steps::cause::Cause;
 
 /// How a capture ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,9 +18,9 @@ pub enum Finish {
     Saved(String),
     /// The compositor gave no frame, or the area held no pixel.
     CaptureFailed,
-    /// The frame was fine but the copy command did not take it.
-    CopyFailed,
-    SaveFailed,
+    /// The frame was fine but the copy command did not take it; why, when that can be said.
+    CopyFailed(Option<Cause>),
+    SaveFailed(Option<Cause>),
     /// Not an ending: the image is written for the external tool, which runs next.
     Prepared,
     /// The annotation tool's image copied.
