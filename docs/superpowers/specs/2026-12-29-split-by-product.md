@@ -15,6 +15,20 @@ dynamic loading, no new process.
 
 ## The owner's decisions (2026-12-29)
 
+**Revised the same day, after three outside critiques:** only steps 1 to 3 are done now: the four
+products are separated inside the present repository (each with its group of crates, its judge
+rows, its CI job and its docs). Separate repositories (steps 4 to 7) wait for a decision after a
+few weeks, taken on a measure: do changes stay inside one product? The critiques found that a core
+change would cost about 12 steps and 4 CI runs across repositories, that the center would receive
+core twice when pins drift (it builds core directly and through alpheus-ipc), that the sway harness
+would be copied, and that publishing repositories cannot be undone. The repository keeps the name
+`alpheus` (its site and 53 links); the product folders inside it are named `shell`, `control`,
+`guard` and `core`. Everything below about separate repositories describes the option kept for
+that later decision.
+
+The first decisions:
+
+
 - Four separate Git repositories, one per product.
 - Names say what each holds: `alpheus-shell` (the present repository, renamed: it keeps its
   history, tags and site; GitHub redirects the old address), `alpheus-control` (the control
@@ -69,10 +83,16 @@ alpheus-common is cut by who uses each module.
   `diagnostics::query::preset`.
 - **To the center (~6.8k):** `config::center` (config.toml), `diagnostics` but `query`, and the
   rest of `backends` (airplane, battery, brightness, diagnostics, the displays, notifications,
-  settings and shield clients, energy, keyboard light, night light, portal, env, error, result).
+  settings and shield clients, energy, keyboard light, night light, portal, env).
+- **Stay in core because both sides use them** (found by `use` sites, not names; moving them
+  creates cycles): `backends::{error, result}` (the readers in alpheus-ipc and the center's
+  backends), `config::toggle_state` (the center's energy and power backends and alpheus-config),
+  `config::toml_errors` (`session_commands` and alpheus-config).
+- `crates/alpheus-daemon/tests/wiki.rs:3` reads `config::center::Config` to check the wiki's
+  config.toml examples: that test moves to the control group.
   The center's re-exports of these modules become plain modules.
 - **To prompts:** `polkit_request`, as a module of alpheus-polkit or a small crate.
-- **To the shell's alpheus-config:** `config::toggle_state`, `toml_errors`, `retired`.
+- **To the shell's alpheus-config:** `retired`.
 
 The foundation then holds no protocol: it changes when the executor, the theme or the drawing
 change, not when a verb is added. `the_foundation_carries_no_display_dependency` stays with it.
@@ -207,3 +227,21 @@ unit get new store paths at step 5: applied by `nixos-rebuild switch`, never by 
   repositories; an old daemon already answers with the "older" refusal.
 - Without the prompts package, the center's Share row and the Tools item hide themselves, as the
   center already does when the binary is missing.
+
+## For the later decision on separate repositories
+
+The critiques of 2026-12-29 leave these conditions, to settle before step 4 if it ever comes:
+
+- The center must receive core once: either alpheus-ipc names no core type in its public items (a
+  judge rule), or the center pins core at exactly the shell tag's pin, checked by `cargo tree -d`
+  in its CI.
+- Nix: `cargoLock.allowBuiltinFetchGit = true` rather than one `outputHashes` entry per pin; the
+  font folder exported once by core's flake (`lib.fontDir`), not copied.
+- The sway harness and the CI setup become a test-support crate and reusable workflows in core,
+  never copies (the harness carries the kill logic of the 2026-11-26 incident).
+- History: a file-level `--paths-from-file` built with `git log --follow` from each file at the
+  tip, `--prune-empty`, tags dropped, a README line pointing to the older history.
+- At step 5 the lock is switched alone first, with a real lock and unlock, before polkit and the
+  keyring prompt.
+- Steps 4 to 7 run back to back: once core is a git dependency, each core edit costs a tag.
+
