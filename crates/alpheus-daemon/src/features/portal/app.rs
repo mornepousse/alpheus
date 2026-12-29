@@ -73,9 +73,10 @@ impl PortalApp {
 
 /// Spawns the opener; the log line is a fixed word and, when it could not start, the executor's.
 pub(super) fn run(argv: &[String], exec: &dyn Executor) -> String {
-    let Some((program, args)) = argv.split_first() else { return "portal: open could not start (not found)".into() };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    match exec.spawn(program, &args) {
+    if argv.is_empty() {
+        return "portal: open could not start (not found)".into();
+    }
+    match exec.spawn_argv(argv) {
         Ok(()) => "portal: open".into(),
         Err(e) => format!("portal: open could not start ({})", exec_word(&e)),
     }
