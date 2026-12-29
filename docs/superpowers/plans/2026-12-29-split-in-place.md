@@ -107,8 +107,10 @@ cycle. Order: A1, B1, A2, A3, B2.
 
 ### Task B2: polkit's request and the retired-key helper
 
-- `alpheus-common/src/polkit_request` → `crates/alpheus-polkit/src/request/` (a `pub` module the
-  prompt uses); `config/retired` → `crates/alpheus-config/src/`.
+- `alpheus-common/src/polkit_request` → a new crate `crates/alpheus-polkit-request` (no
+  dependency, guard group): a module of alpheus-polkit would have made the prompt depend on the
+  agent and its D-Bus, which `the_polkit_prompt_carries_no_dbus` forbids.
+  `config/retired` → `crates/alpheus-config/src/`.
 - Batch end check.
 
 ## Batch C: the last compile-time links become run-time ones
@@ -138,6 +140,10 @@ cycle. Order: A1, B1, A2, A3, B2.
   names; core keeps its own.
 - On the build machine: `cargo test -p alpheus-guard-tests -- --include-ignored --list` counts the
   same tests the moved files had. Batch end check.
+- As done: no test calls `drive`, `images` or `fixtures`, so they were not copied. The one test that
+  started the daemon (the prompt's dim) covers sway's own bar instead. The two site pictures of
+  guard cards moved too, and the daemon also drops alpheus-polkit-request. `alpheus-lock` and
+  `alpheus-common/tests/durability.rs` still include daemon test files by `#[path]`: D2 to settle.
 
 ## Batch D: the groups are checked, then get their folders
 
