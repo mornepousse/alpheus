@@ -41,6 +41,7 @@ src/
     sel_state.rs        `SelState`, where a selection stands
     selection.rs        The area selector's model: what a pointer and a keyboard make of a selection on one output
   steps/                One capture from its verb to its end: the flow, its steps, the answers it takes, the ending and its notice
+    cause.rs            `Cause`, why a copy or a save failed, in the notice's words
     finish.rs           `Finish`, how a capture ended
     notice.rs           `Notice`, the notice an ending gives
     pick_answer.rs      `PickAnswer`, what the colour picker answered
