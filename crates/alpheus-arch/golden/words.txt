@@ -131,6 +131,7 @@ launcher sources failed
 launcher sources: the previous open's are still being read; this open adopts them
 launcher: no wp_viewporter, a click outside will not close it
 launcher: not opened
+launcher: symbol not copied
 launcher: symbol not typed
 launcher: the dmenu client hung up
 media popup shown
