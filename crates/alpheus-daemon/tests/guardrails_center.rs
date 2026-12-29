@@ -1,4 +1,4 @@
-//! The managed control-center window's guardrails: its files log fixed words only (the nine
+//! The managed control-center window's guardrails: its files log fixed words only (the ten
 //! below), never a command, tool, tab, path or token, and signal nothing but the terminal the
 //! daemon started, through its handle. Separate from `guardrails.rs`, which sits at its ceiling.
 
@@ -14,9 +14,10 @@ mod code;
 use code::production_code;
 
 /// Every line `src/features/center/` may write.
-const WORDS: [&str; 9] = [
+const WORDS: [&str; 10] = [
     "center: opened",
     "center: focused",
+    "center: focus failed",
     "center: closed",
     "center: ended",
     "center: busy",
