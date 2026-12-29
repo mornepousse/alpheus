@@ -192,6 +192,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-ipc"
+version = "0.4.12"
+dependencies = [
+ "alpheus-base",
+ "alpheus-common",
+]
+
+[[package]]
 name = "alpheus-keyring-prompt"
 version = "0.4.12"
 dependencies = [

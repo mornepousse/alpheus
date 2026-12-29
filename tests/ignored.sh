@@ -17,6 +17,7 @@
 # make it write), and `refused_mlock_child` is the child of its parent test. The `regenerate_the_*`
 # tests are generators that need downloaded Unicode and CLDR files: they stay out of the filter.
 # The kit's lib holds only those generators: its line runs `nerd_detection`, a plain test of the tables.
+# `record_golden` (alpheus-ipc) rewrites fixtures only when ALPHEUS_RECORD_GOLDEN is set (unset too).
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -56,6 +57,7 @@ alpheus-daemon socket_goldens debug 1 - -
 alpheus-daemon tray_private_bus debug - - -
 alpheus-daemon wifi_qr_headless debug - - -
 alpheus-daemon wifi_qr_memory release 1 - -
+alpheus-ipc golden debug - - -
 alpheus-bar lib debug - - render_every_style_for_the_docs
 alpheus-launcher lib debug - - render_the_tools_panel_for_review
 alpheus-launcher-kit lib debug - - nerd_detection
@@ -90,5 +92,5 @@ table | while read -r crate target mode threads features filter; do
 	[ "$threads" = 1 ] && set -- "$@" --test-threads=1
 	[ "$filter" = - ] || set -- "$@" "$filter"
 	echo "== $crate $target" >&2
-	nice -n 19 env -u ALPHEUS_RENDER_DIR nix develop -c cargo test "$@" </dev/null
+	nice -n 19 env -u ALPHEUS_RENDER_DIR -u ALPHEUS_RECORD_GOLDEN nix develop -c cargo test "$@" </dev/null
 done

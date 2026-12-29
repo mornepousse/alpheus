@@ -1,0 +1,27 @@
+height = 24
+
+[font]
+size = 13.0
+
+[quick]
+lock = ["my-lock", "--now"]
+logout = ["my-logout"]
+reboot = []
+keep_awake = { toggle = ["awake-toggle"], state = "file:/run/awake" }
+night_light = { toggle = ["night-toggle"] }
+kbd_backlight = false
+kbd_backlight_dir = "/leds"
+airplane = false
+rfkill_dir = "/rfkill"
+dnd_until = "7:30"
+
+[power]
+countdown = 10
+builtins = false
+
+[[power.entry]]
+name = "Firmware"
+icon = "F"
+run = ["systemctl", "reboot", "--firmware-setup"]
+confirm = true
+countdown = 5

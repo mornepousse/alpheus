@@ -1,0 +1,6 @@
+limitable
+limit 40 80
+one-shot on
+can-one-shot yes
+health 93 212
+on-mains no

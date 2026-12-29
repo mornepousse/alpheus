@@ -1,0 +1,14 @@
+[package]
+name = "alpheus-ipc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "What the shell and the control center share: the daemon's protocol and the readers both use"
+
+[dependencies]
+alpheus-common = { path = "../alpheus-common" }
+alpheus-base = { path = "../alpheus-base" }
+
+[lints]
+workspace = true

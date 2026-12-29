@@ -1,0 +1,3 @@
+shield yes
+height	saved	24	28
+modules	file	["clock"]		restarts the bar

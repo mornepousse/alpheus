@@ -116,6 +116,7 @@ layers below it.** The layer table is `CRATES` in `crates/alpheus-arch/tests/it/
 | L0 base | `alpheus-common` | the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends, compositor detection, the socket's wire protocol | no crate; no ratatui, no Wayland |
 | L0 base | `alpheus-paint` | fonts and their capped glyph caches, pixel primitives, corner masks, the frame of a boxed surface | `alpheus-common` (`ALLOWED`) |
 | L0 base | `alpheus-base` | the log, the clock, state files, system calls, inotify, text width, the non-blocking executor | `alpheus-common` (`ALLOWED`) |
+| L0 base | `alpheus-ipc` | what the daemon and the control center share over the socket: today the golden fixtures of its bytes | common, base (`ALLOWED`) |
 | L0 base | `alpheus-surface` | what a layer-shell surface shares: the cell grid and its painting, keys, the [deadline timer](GLOSSARY.md#deadline-timer), retired Wayland objects | common, base, paint (`ALLOWED`) |
 | L1 config | `alpheus-config` | every config struct and its parser; nothing that acts on one | L0 |
 | L2 vocab | `alpheus-vocab` | plain data two crates share and neither owns: the views the bar paints, the asks, the popup kinds and placement. Types, constants, accessors of at most five lines, one public type a file in folders by subject | L0 and L1; it names none |

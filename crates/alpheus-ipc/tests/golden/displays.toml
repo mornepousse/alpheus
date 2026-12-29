@@ -1,0 +1,23 @@
+# alpheus's display profiles (Displays tab), editable by hand.
+
+[[profile]]
+name = "desk"
+
+[[profile.display]]
+description = "Maker Model 0001"
+connector = "DP-1"
+mode = "1920x1080@60"
+placement = { x = 0, y = 120 }
+
+[[profile.display]]
+description = "Maker Other"
+connector = "DP-2"
+enabled = true
+mode = "1920x1080@60"
+scale = 1.5
+rotation = 1
+placement = { relation = "right_of", reference = "Maker Model 0001", align = "center" }
+
+[[profile.display]]
+description = "Maker Off"
+enabled = false
