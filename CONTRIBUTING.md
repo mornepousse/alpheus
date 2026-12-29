@@ -107,34 +107,18 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 - **When code is tidied.** A new feature is a leaf crate or a module of a family crate (below). A small fix tidies only
   the functions it changes and moves nothing. A move and a change are never in one commit. The
   layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-- **Moves are scripted.** The daemon was split into layered crates this way
-  ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "Crates"), and a later move follows it. A move
-  is the orchestrator running `scripts/split/move.sh` (a `git mv` and a rewrite map of paths,
-  checked by `cargo check`), committed as `refactor(<crate>): move X (scripted)`. Its commit is
-  the script's output and nothing else, and a commit that changes code moves nothing;
-  `tests_are_kept` in `alpheus-arch` checks that a move kept every test. A move that does not
-  compile after its map is a knot, cut by hand in a commit of its own.
-- **Ratchets.** `crates/alpheus-daemon/tests/ratchets.rs` counts what makes the daemon costly to
-  read: `App`'s fields, methods and free functions, the files at the daemon's root and the
-  functions over 60 lines. Each figure only goes down: a count that rises fails, and one that
-  falls asks for its constant to be lowered. The `App` counts are reported, not targeted. Inside
-  the daemon they count the glue: `App` named under `features/` outside the glue files, one
-  feature reaching another's object
-  ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "The ratchets"). Between crates, a
-  manifest and the judge's edge test (`cargo test -q -p alpheus-arch`) do that work: a leaf cannot
-  name `App` or another leaf, so nothing is left to count there.
-  A ratchet changes only in a judge commit ("Files and who may edit them").
+- **A move is its own commit** (`git mv` and the path fixes it needs, nothing else); a commit
+  that changes code moves nothing.
 - **A new feature is a leaf.** Its pure half is `crates/alpheus-<name>`, or a module of a family
   crate when it is small, at layer L5; its glue is `crates/alpheus-daemon/src/features/<name>/`. The
-  crate depends only on the layers below it (the edge test of `alpheus-arch` fails otherwise). It never names `App`,
+  crate depends only on the layers below it (the layer test of `alpheus-arch` fails otherwise). It never names `App`,
   never touches another feature's state and never touches `App`: its manifest cannot name
   `alpheus-daemon`. It takes explicit arguments and returns its own small `Out`, which the root
   maps in one mapper of `startup/route/`. The root holds one field of the leaf's type, its
   Wayland glue and that mapper, and nothing else new goes on `App`: no method, no free function
-  over `App`. Its crate is created by the orchestrator (the `alpheus-arch` table line is a judge
-  edit). What two leaves share goes down, never sideways: plain data to `alpheus-vocab`, a model a
-  reader fills to `alpheus-sources`, shared drawing and command launch to `alpheus-bar`; each
-  crate's `AGENTS.md` says what it holds. A popup or overlay
+  over `App`; a new crate gets its row in the layer table (`crates/alpheus-arch/tests/it/edges.rs`).
+  What two leaves share goes down, never sideways: plain data to `alpheus-vocab`, a model a
+  reader fills to `alpheus-sources`, shared drawing and command launch to `alpheus-bar`. A popup or overlay
   is asked of the host and answered by event; the keyboard, the repaint and the overlay
   exclusion are derived by the refresh pass, not commanded. The rules and invariants are in
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), "How a feature is laid out" and "The rules of
@@ -145,74 +129,26 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   ([`docs/STYLE.md`](docs/STYLE.md), rule 8). A leaf's tests need no Wayland and no `App`; a test
   that needs them belongs to the glue, in the daemon. A test that reads source files or runs the
   binary is in a crate's `tests/`.
-- **What the judge asks of something new.** `crates/alpheus-arch` holds only tests; a missing row
-  fails with its name. A new crate has its layer in `CRATES` (`every_crate_is_classified`), an
-  `AGENTS.md` of at most 25 lines (`every_crate_has_a_short_page_for_agents`) and, when the daemon
-  links it, its row in the lists the guards read
-  (`every_crate_the_daemon_links_is_moved_or_says_why_not`). A new file of a leaf is under the
-  no-thread and no-panic guards
-  (`every_file_of_a_family_crate_is_under_the_no_thread_and_no_panic_guards`). A new socket
-  request or bar module is classified in `crates/alpheus-arch/classify.toml`
-  (`every_request_is_classified`, `every_module_is_classified`), and a new log word is in the
-  golden list (`every_log_word_is_golden`). A document names only paths and tests that exist
-  (`the_living_documents_name_only_what_exists`). The steps of a new feature are in
-  [`AGENTS.md`](AGENTS.md) ("The code") and [`docs/adding-a-module.md`](docs/adding-a-module.md).
 - **Restructuring.** When a plan moves code toward that target, the owner's rule applies: tests
-  run at the end of a batch (clippy, workspace tests, fmt), not at each step, and a move needs no
-  mutation proof. New design logic is still tested first and mutated once, at the end of its
-  batch. Identical behaviour is not required; each behaviour change is listed in the batch's
+  run at the end of a batch (clippy, workspace tests, fmt), not at each step. New design logic
+  is still tested first. Identical behaviour is not required; each behaviour change is listed in the batch's
   report. The owner's decisions in `docs/decisions.md` and the panic guards are kept.
-- **A move keeps the guardrails.** A file that leaves a folder a guardrail scans by prefix joins
-  the scan by name or by its new folder, and a moved file is named in every list that named it; a guard never skips a
-  file it cannot find. A moved file takes the short header of [`docs/STYLE.md`](docs/STYLE.md) in
-  the commit after its move.
+- **A move keeps the guardrails.** A file that leaves a folder a privacy guard scans joins the
+  scan under its new path; a guard never skips a file it cannot find.
 - **Style.** [`docs/STYLE.md`](docs/STYLE.md) says how code and comments are
   written: the order of a file, short functions, short headers, comments that say why, names,
   early returns, no `unwrap` outside a documented invariant, a reason on every `unsafe`.
 
-## Files and who may edit them
+## Tests and tools
 
-Every file of the repository is in one of four classes, and each role may edit only some of them.
-A hook (`.claude/hooks/judge-guard.sh`) enforces it for the agents.
-
-| Role | Who | May edit |
-|---|---|---|
-| **Orchestrator** | the main session, with the owner | anything; the only author of judge and spec commits, and the only runner of scripted moves |
-| **Implementer** | the `alpheus-implementer` subagent | code, and the **new** tests of its task |
-| **Reviewer** | the `alpheus-reviewer` subagent | nothing in the implementer's worktree; scratch in its own |
-
-| Class | What it is | Paths |
-|---|---|---|
-| **Judge** | what decides whether a change is right | `crates/alpheus-arch/`; every crate's `tests/`; `tests/`; every `tests.rs` and `tests/` module that exists at the base commit, and every `#[test]` function there, inline ones included; snapshots (`*.snap`, `*.api`); `deny.toml`, `rust-toolchain*`, `rustfmt.toml`, `clippy.toml`; any `build.rs`; the test-shaping keys of a `Cargo.toml` (`autotests`, `[[test]]`, `[lib] test`, `[workspace] members`, `[features]`, ...) and the `[workspace.lints]` and `[profile.*]` tables |
-| **Spec** | what says what to build | `docs/`, every `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `scripts/split/`, plans and progress notes |
-| **Tool** | what runs the work | `.claude/`, `.githooks/`, another agent's worktree, `flake.nix`, `flake.lock` |
-| **Code** | everything else | `crates/*/src/`, and the dependency lines of a crate's `Cargo.toml` |
-
-- **A `Cargo.toml` can switch tests off**, so its test-shaping keys are judge: `autotests`, `autobenches`,
-  `[[test]]`, `[[bench]]`, `[lib] test|doctest|harness`, `[workspace] members|exclude|default-members`,
-  `[features]`, and any `build.rs`. An implementer may still edit its crate's `[dependencies]`.
-- **A test that exists at the base is frozen by content, not by path.** A test created in the branch is
-  code, free to edit; a base test cannot be weakened, deleted or `#[ignore]`d, and a `git mv` does not
-  free it: the tripwires of `crates/alpheus-arch/tests/it/keep.rs` find every base `#[test]` function,
-  inline ones included, by name and body, anywhere in the workspace. Changing one takes a judge commit
-  that names the test and the reason.
-
-The design these rules came from (2026-12-23) is archived in
-[`docs/history/superpowers/specs/2026-12-23-agent-rules.md`](docs/history/superpowers/specs/2026-12-23-agent-rules.md).
-
-Who edits which:
-
-- The **orchestrator** (the main session, with the owner) may edit every class. It alone writes
-  judge and spec commits and runs the scripted moves.
-- An **implementer** edits code, and the new tests of its task (a test created on the branch since
-  its base is code). It changes a base test only through a judge commit that names the test and
-  the reason. Its task is one knot of a wave, and it takes two or three at a time.
-- A **reviewer** edits nothing in the implementer's worktree.
-
-A test that exists at the base is kept by content, not by path: `tests_are_kept` finds every base
-`#[test]` function anywhere in the workspace, with the same body once the move's rewrite map is
-applied, so a moved test is still protected. For agents, a hook blocks every judge, spec and tool
-file; the human contributor follows the same split by review.
+- **A test is not weakened to make a change pass.** A test that is wrong is changed or removed in
+  a commit of its own that says why.
+- **The heavy checks run before a release, not per change:** mutation testing
+  (`scripts/mutants.sh`), the memory and `cpu` suites and the VM test. The owner decided on
+  2026-12-29 that the tooling stays lighter than the shell: the checks that held the code's shape
+  (ratchets, the judge's text checks, test hashes, crate maps) were removed; behaviour tests,
+  privacy guards, command allowlists and the layer test stay.
+- `.claude/` (the agents' hooks) and the flake are the owner's.
 
 ## Removing a key, a name or a format
 
@@ -234,7 +170,7 @@ libdbus, libxkbcommon, fonts, sway, `wtype`, `grim` and `wl-clipboard`:
 nix develop -c cargo fmt --all --check
 nix develop -c cargo clippy --workspace --all-targets -- -D warnings
 nix develop -c cargo test --workspace
-nix develop -c cargo test -q -p alpheus-arch      # the judge: layers, moved files, living documents
+nix develop -c cargo test -q -p alpheus-arch      # the layers between crates, no symbolic links
 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored
 nix develop -c cargo test -q -p alpheus-daemon --test '*_private_bus' --test screencopy_headless -- --include-ignored
 RUSTDOCFLAGS="-D warnings" nix develop -c cargo doc --workspace --no-deps --document-private-items
@@ -259,15 +195,13 @@ displays.
   [`docs/comparison.md`](docs/comparison.md), and
   [`docs/measurements.md`](docs/measurements.md) when it costs anything.
 - A new module follows [`docs/adding-a-module.md`](docs/adding-a-module.md).
-- A crate is tidied by [`docs/tidying-a-crate.md`](docs/tidying-a-crate.md).
 - The design of a delivery's size is discussed in an issue (or the pull request) before the
   code. Settled choices go to [`docs/decisions.md`](docs/decisions.md) with the tests that pin
   them, and the feature page documents the result. The authority on what ships today is the
   code, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and that file.
 - A release follows [`docs/releasing.md`](docs/releasing.md).
 - Each module's `//!` header says what it is and what it never does; keep it
-  true. In a tidied crate a new file gets its `//!` first sentence and its line in the crate's
-  `MAP.md` (`the_map_lists_every_file`, `the_map_says_what_the_file_says`).
+  true.
 
 ## What a comment and a doc may say
 

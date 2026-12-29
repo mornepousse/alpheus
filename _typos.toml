@@ -17,9 +17,6 @@ extend-exclude = [
     # The archive of finished work: a record, kept as written (French words,
     # other projects' names such as AGS), never edited.
     "docs/history/",
-    # The judge's records: content hashes and recorded rewrite maps, not prose.
-    "crates/alpheus-arch/base-tests.txt",
-    "crates/alpheus-arch/rewrites/",
 ]
 
 [default.extend-words]

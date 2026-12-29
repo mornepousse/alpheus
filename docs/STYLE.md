@@ -12,34 +12,9 @@ says so: the code is tidied when real work touches it, not in a sweep
 
 ## What is checked
 
-- Every ratchet below reads the production code of **every crate** (`crates/*/src`), and a listed
-  figure only goes down; a new offender fails. They live in `crates/alpheus-daemon/tests/ratchets.rs`
-  and `ratchets/`:
-  - Rule 1: constants first and the inline test module last (`file_order.rs`).
-  - Rule 2: functions of 60 lines at most (`long_functions.rs`) and at most 4 blocks deep (`nesting.rs`).
-  - Rule 3: one important type per file (`type_files.rs`); no function or file named for nothing
-    (`names.rs`).
-  - Rule 4: non-private struct fields, and bare `pub` items (methods included) in a feature's files
-    other than `mod.rs` (`visibility.rs`). A type whose fields must stay public is an exception with
-    its reason, in a table of its own.
-  - Rule 5: at most 12 source files in a folder (`folder_width.rs`, beside the daemon root's
-    `ROOT_FILES`).
-  - Rule 8: inline tests of at most 80 lines a file (`inline_tests.rs`); no file beside a folder
-    that holds its tests (`test_layout.rs`), no `#[path]` on a module (`module_paths.rs`), a
-    `#[test]` only in the places rule 8 names (`test_places.rs`).
-- The rules of a tidied crate ("A tidied crate", below) by the judge,
-  `crates/alpheus-arch/tests/it/tidy.rs`, over the crates of its `TIDY` table.
-- The shape of the daemon (`App`'s fields and methods, public submodules, deep paths and two-way
-  dependencies between features) by `crates/alpheus-daemon/tests/ratchets.rs` and `ratchets/`;
-  each figure only goes down.
-- Rule 5's ceilings (800 lines, 1 500 for tests) by `crates/alpheus-daemon/tests/size_ceiling.rs`,
-  over every crate.
-- The guards read each file's top level and its functions; shapes they do not see (a type or an
-  item inside an inline non-test module, traits and unions for the type count, tuple-struct fields)
-  are named in each guard's header. A fake gated by `cfg(any(test, ..))` is test code to them.
-- What no count can see stays in review: that the one type's file is named after it, that data and
-  its methods are not split over two files, that a name says what a thing does, rules 6 and 7 and
-  the kept rules.
+No counter holds the rules below: the owner removed the ratchets and the judge's text checks on
+2026-12-29, as costlier than they were worth. A reviewer reads for them, and clippy, the tests and
+the layer test (`cargo test -q -p alpheus-arch`) do the rest.
 
 Existing comments follow these rules when their function is touched, not before.
 
@@ -88,8 +63,8 @@ depth. Why: past four levels the reader holds the whole stack of conditions in m
 a line runs. The cure is the same as for length: extract a named step (`nesting.rs` says so when
 it fails).
 
-Before: `paint_bar` in `paint/painter.rs` is 95 lines of passes one after the other, and sits in the
-ratchet's list. After: `App::timer_do` (`timer/app/mod.rs`) is the one path of every change, and each
+Before: `paint_bar` in `paint/painter.rs` is 95 lines of passes one after the other, over the
+60-line ceiling. After: `App::timer_do` (`timer/app/mod.rs`) is the one path of every change, and each
 step has a name.
 
 ```rust
@@ -111,8 +86,8 @@ One important type, one file: a struct or enum with an `impl`, or more than 15 l
 file named after it, **with its impl**. A small type may share the module's `types.rs`; never the
 data in `types.rs` and its methods elsewhere. Why: you open the file named for the type and find
 it whole, the data and what acts on it, without reading the logic that uses it (the building
-blocks apart from the mechanics). The ratchet counts the important types a file declares; it
-cannot tell if the one type is in the file named for it, so that stays a review rule. A name says
+blocks apart from the mechanics). Whether the one type is
+in the file named for it is a review rule. A name says
 what a thing is or does: no `helper`, `utils`, `misc` or `do_` in a function, file, folder, struct,
 enum or trait name (`names.rs`); a name that is a real domain term (polkit's
 `polkit-agent-helper-1`) is an exception with its reason.
@@ -147,7 +122,7 @@ Past 500 lines, or 250 with types of its own, a file becomes a folder of the sam
 ceilings stay: 800 lines, and 1 500 for a test file. A folder holds at most 12 source files: past
 that its files are grouped by subject into subfolders, not left flat.
 
-Before: `quick/app/mod.rs` has 1 019 lines and is listed in `size_ceiling.rs`. After: the launcher's
+Before: `quick/app/mod.rs` has 1 019 lines, over the 800-line ceiling. After: the launcher's
 panel drawing is `crates/alpheus-launcher/src/view/panel/mod.rs` for what the cards share, and one file per card in the
 folder `crates/alpheus-launcher/src/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
 
@@ -240,53 +215,41 @@ integration tests).
 Why: whoever reads the code, a person or a model, should not pay for 400 lines of tests to read
 100 of code; the tests are opened when they are the point. A folder named like a file suggests
 code, so a reader who opens `app/` looking for the app's parts finds tests there and loses the
-thread. The inline module, when it stays, is the last item of the file. `ratchets/inline_tests.rs`
-counts the first, `ratchets/test_layout.rs` the second and third.
+thread. The inline module, when it stays, is the last item of the file.
+
 ## A tidied crate
 
-A crate that has been tidied is held to six rules more, with no list of offenders (the owner's
-rules of 2026-12-23). `TIDY` in `crates/alpheus-arch/tests/it/tidy.rs` names these crates; the
-table only grows, one crate per tidying batch.
+The crates tidied in December 2026 follow six rules more (the owner's rules of 2026-12-23); a
+change keeps them.
 
 - **Constants at the top.** In a production file every module-level `const` and `static` comes
-  before the first module-level `fn` or `impl` (`constants_come_first`): rule 1, with no exception
+  before the first module-level `fn` or `impl`: rule 1, with no exception
   but a `const _` assertion after its type.
 - **Types before functions.** No module-level `struct`, `enum`, `union`, `trait` or `type` alias
-  comes after the first free `fn` of a file (`types_come_before_functions`). An `impl` is not a
+  comes after the first free `fn` of a file. An `impl` is not a
   function here: a type, its `impl`, then a second small type is still "types at the top". A type
   found below a function is moved up, or the file is cut.
 - **One public type per file.** A production file declares at most one `pub` type, and the file is
-  named after it, even when the type is small (`a_file_holds_one_public_type`). A helper type that
+  named after it, even when the type is small. A helper type that
   is private or restricted (`pub(super)`, `pub(crate)`, `pub(in ..)`) may stay at the top of the
   file it serves.
 - **No folder for one module and its tests.** A folder that holds only `mod.rs` and `tests.rs` or
-  a `tests/` folder is a file of its role's folder (`no_folder_holds_only_a_module_and_its_tests`);
+  a `tests/` folder is a file of its role's folder;
   this replaces rule 8's `<name>/mod.rs` and `<name>/tests.rs` there.
 - **A tree by role.** `src/` holds at most 4 `.rs` files directly, the others sit in folders named
-  for what they do (`the_source_root_is_a_short_list`). A folder's tests are in its `tests/`
+  for what they do. A folder's tests are in its `tests/`
   folder, one file per file tested, and that folder's `mod.rs` is a list of modules
-  (`no_tests_module_list_holds_a_test`).
+ .
 - **A role folder's `mod.rs` is a list.** The `mod.rs` of a folder directly under `src/` holds its
   `//!` doc, attributes and `mod` and `use` lines, and no item of its own
-  (`a_role_folder_s_module_file_is_a_list`). A deeper folder's `mod.rs` may hold its folder's main
+ . A deeper folder's `mod.rs` may hold its folder's main
   type and functions.
-
-A tidied crate has a `MAP.md` beside its `AGENTS.md`: a tree of its production files, one line
-each, read before any source. A file's line is the first sentence of its `//!` header, so that
-sentence is short (90 characters at most), says what the file holds and starts with the public
-type's name where the file has one. A new file gets its `//!` first sentence and its line in the
-crate's `MAP.md`; a folder directly under `src/` has its `mod.rs`'s sentence on its own line
-(`the_map_lists_every_file`, `the_map_says_what_the_file_says`, in
-`crates/alpheus-arch/tests/it/map.rs`). The map is written in a pass of its own, after the tidying: the two
-guards hold the crates of `MAPPED`, a table of that file whose names are all in `TIDY`.
 
 When to cut a file: it holds one public type, with its `impl` and the functions that serve it, and
 is named after that type, even when the type is small. It is cut as soon as a second public type
 arrives, with or without functions of its own: each public type takes its functions to the file
 named after it. A helper type that is private or restricted may stay at the top of the file it
 serves. Data (a table, the constants, a plain struct) stays apart from the mechanics that read it.
-
-How to tidy a crate: [`docs/tidying-a-crate.md`](tidying-a-crate.md).
 
 ## The rules that stay
 
