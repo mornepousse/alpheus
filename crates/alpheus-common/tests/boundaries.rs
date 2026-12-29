@@ -200,13 +200,13 @@ fn nucleo_stays_in_the_daemon() {
 }
 
 /// `alpheus-launch` runs on every key press and in every script menu: std
-/// and alpheus-common only — no Wayland, no fonts, no TUI, no D-Bus, no
-/// matcher, no keyboard library.
+/// alpheus-common and alpheus-ipc (the protocol it speaks) only — no Wayland,
+/// no fonts, no TUI, no D-Bus, no matcher, no keyboard library.
 #[test]
 fn alpheus_launch_stays_tiny() {
     let g = graph();
     let direct: Vec<&str> = g["alpheus-launch"].iter().map(String::as_str).collect();
-    assert_eq!(direct, ["alpheus-common"], "alpheus-launch's direct dependencies");
+    assert_eq!(direct, ["alpheus-common", "alpheus-ipc"], "alpheus-launch's direct dependencies");
     let f = closure(&g, "alpheus-launch");
     for forbidden in [
         "wayland-client",
