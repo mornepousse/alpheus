@@ -506,7 +506,6 @@ version = "0.4.12"
 dependencies = [
  "alpheus-card",
  "alpheus-common",
- "alpheus-ipc",
  "qrcodegen",
  "smithay-client-toolkit",
 ]

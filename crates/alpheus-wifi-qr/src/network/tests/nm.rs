@@ -7,7 +7,7 @@ use alpheus_common::exec::captured::end::CaptureEnd;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
 
-use crate::network::nm::{PROFILE_FIELDS, PROFILE_LIMITS, Read, SECRET_LIMITS, read};
+use crate::network::nm::{PROFILE_FIELDS, PROFILE_LIMITS, Read, SECRET_LIMITS, read, valid_uuid};
 use crate::network::refusal::Refusal;
 
 const UUID: &str = "bbbb1111-2222-4333-8444-555555555555";
@@ -192,6 +192,14 @@ fn no_wireless_line_is_not_connected() {
     let exec = FakeExecutor::new();
     assert_eq!(refusal(read(&exec, None)), Refusal::NoNmcli, "nmcli could not start");
     assert_eq!(exec.calls(), [ACTIVE]);
+}
+
+#[test]
+fn uuids_are_checked_before_any_use() {
+    assert!(valid_uuid("11111111-2222-4333-8444-555555555555"));
+    for bad in ["", "-1111", "1111 2222", "1111;rm", "g111", &"a".repeat(65)] {
+        assert!(!valid_uuid(bad), "{bad:?}");
+    }
 }
 
 #[test]

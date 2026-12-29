@@ -148,7 +148,7 @@ layers below it.** The layer table is `CRATES` in `crates/alpheus-arch/tests/it/
 | L6 programs | `alpheus-polkit-prompt` | the polkit card, one process per request | card, common, polkit-request; no D-Bus |
 | L6 programs | `alpheus-keyring-prompt` | gcr's prompter on the session bus, with the `sx-aes-1` crypto | card, common; the crypto crates are here only |
 | L6 programs | `alpheus-pinentry` | gpg-agent's PIN card (Assuan on stdin and stdout) | card, common |
-| L6 programs | `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md): the profile read through `nmcli`, encoded with `qrcodegen` | card, common; no D-Bus |
+| L6 programs | `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md): the profile read through `nmcli`, encoded with `qrcodegen` | card, common; no D-Bus, not `alpheus-ipc` |
 | L6 programs | `alpheus-arch` | the workspace checks, dev-only: the layers between crates and no symbolic links | no crate; it reads the others as text |
 
 The same test confines some dependencies to a few crates (`CONFINED`): `dbus` to the two bus

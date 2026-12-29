@@ -19,7 +19,6 @@ use alpheus_common::exec::captured::Captured;
 use alpheus_common::exec::captured::end::CaptureEnd;
 use alpheus_common::exec::captured::limits::CaptureLimits;
 use alpheus_common::exec::executor::Executor;
-use alpheus_ipc::backends::network::valid_uuid;
 
 use super::payload::{self, active_wifi, payload as build_payload, secret_field};
 use super::profile::Profile;
@@ -33,6 +32,16 @@ const ACTIVE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_se
 
 pub(super) const PROFILE_FIELDS: &str = "802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,\
 802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags,802-11-wireless-security.wep-tx-keyidx,802-11-wireless-security.wep-key-type";
+
+/// A NetworkManager uuid's longest, in bytes.
+const UUID_MAX: usize = 64;
+
+/// NetworkManager's uuid as this program passes it to nmcli, one argument: hexadecimal digits and
+/// dashes only, never a leading dash, at most 64 bytes. The control center has its own copy: the
+/// two are in different groups.
+pub fn valid_uuid(s: &str) -> bool {
+    (1..=UUID_MAX).contains(&s.len()) && !s.starts_with('-') && s.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+}
 
 /// What the steps came to.
 pub enum Read {
