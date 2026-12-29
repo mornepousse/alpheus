@@ -58,6 +58,16 @@ pub(crate) enum Row {
     Map(usize),
 }
 
+/// Where an item's row is drawn.
+pub(crate) struct Line {
+    /// The row's line on screen.
+    pub(crate) y: u16,
+    /// The item on it.
+    pub(crate) i: usize,
+    /// Cells of the label column; 0 for a row that places its own values.
+    pub(crate) label_w: u16,
+}
+
 /// One item's row as it is drawn: the body's cells, the line and the item on it, and the hits it
 /// leaves. The tabs' own `draw_*` write through it.
 pub(crate) struct ItemRow<'a> {
@@ -73,14 +83,10 @@ pub(crate) struct ItemRow<'a> {
 }
 
 impl<'a> ItemRow<'a> {
-    /// The rows of one body; `place` puts it on a line.
-    pub(crate) fn new(buf: &'a mut Buffer, body: Rect, app: &'a App, hits: &'a mut HitMap, chrome: Chrome) -> Self {
-        ItemRow { buf, body, y: body.y, i: 0, app, hits, rail: chrome == Chrome::Rail, label_w: 0 }
-    }
-
-    /// Puts the row on line `y`, for the item `i`.
-    pub(crate) fn place(&mut self, y: u16, i: usize) {
-        (self.y, self.i) = (y, i);
+    /// The row of one item of `body`.
+    pub(crate) fn new(buf: &'a mut Buffer, body: Rect, app: &'a App, hits: &'a mut HitMap, chrome: Chrome, line: Line) -> Self {
+        let Line { y, i, label_w } = line;
+        ItemRow { buf, body, y, i, app, hits, rail: chrome == Chrome::Rail, label_w }
     }
 
     pub(crate) fn app(&self) -> &'a App {
@@ -221,10 +227,8 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome
             }
             Row::Item(i) => {
                 if let Some(item) = items.get(*i) {
-                    let mut line = ItemRow::new(buf, body, app, hits, chrome);
-                    line.place(y, *i);
-                    line.label_w = label_w;
-                    draw_item(&mut line, item);
+                    let mut row = ItemRow::new(buf, body, app, hits, chrome, Line { y, i: *i, label_w });
+                    draw_item(&mut row, item);
                 }
             }
             Row::Map(k) => {
@@ -311,7 +315,7 @@ fn draw_item(row: &mut ItemRow<'_>, item: &Item) {
 /// A slider's row: its label, then the gauge (Rail) or the bar; the row and the bar are clickable.
 fn slider_row(row: &mut ItemRow<'_>, id: SliderId) {
     let app = row.app();
-    let label_max = usize::from(row.label_w - 1);
+    let label_max = usize::from(row.label_w.saturating_sub(1));
     row.put(row.lx(), &truncate(&app.slider_label(id), label_max), row.label_style());
     row.hit_row();
     let (v, muted) = (app.slider_loadable(id), app.slider_muted(id));

@@ -28,7 +28,7 @@ use crate::ui::ink;
 use crate::ui::overlays::frame;
 use crate::ui::rail::tab_hue;
 use crate::ui::render::Chrome;
-use crate::ui::row::ItemRow;
+use crate::ui::row::{ItemRow, Line};
 use alpheus_common::settings::keys::key;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::settings::keys::widget::Widget;
@@ -75,9 +75,8 @@ fn ready(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome: Chr
     let offset = if app.focus >= h { app.focus + 1 - h } else { 0 };
     for (n, item) in items.iter().enumerate().skip(offset).take(h) {
         let Item::Setting(s) = item else { continue };
-        let mut row = ItemRow::new(buf, rows, app, hits, chrome);
-        row.place(rows.y + (n - offset) as u16, n);
-        item_row(&mut row, s);
+        let line = Line { y: rows.y + (n - offset) as u16, i: n, label_w: 0 };
+        item_row(&mut ItemRow::new(buf, rows, app, hits, chrome, line), s);
     }
     let hint = hint_of(app, items.get(app.focus));
     put(
