@@ -16,7 +16,7 @@ use crate::features::launcher::show::slot::{cancel, settle};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::executor::Executor;
-use alpheus_common::exec::scope::{SYSTEMD_RUN, Spawner, spawn_in};
+use alpheus_common::exec::scope::{Spawner, spawn_in};
 use alpheus_common::exec::watched::Watched;
 use alpheus_launcher::files::show::ShowItems;
 #[cfg(test)]
@@ -28,7 +28,7 @@ use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, Reg
 pub struct ShowRun {
     child: Box<dyn Watched>,
     watch: Option<RegistrationToken>,
-    fallback: Option<Vec<String>>,
+    fallback: Option<(Spawner, Vec<String>)>,
 }
 
 /// Starts the call. A `gdbus` that cannot start runs the fallback at once and gives no run.
@@ -38,20 +38,15 @@ pub fn begin(exec: &dyn Executor, items: ShowItems) -> Option<ShowRun> {
     if let Ok(child) = exec.spawn_watched(prog, &args, None) {
         Some(ShowRun { child, watch: None, fallback: items.fallback })
     } else {
-        fall_back(exec, items.fallback.as_deref());
+        fall_back(exec, items.fallback.as_ref());
         None
     }
 }
 
 /// `open` of the parent. A failure is a fixed word: the argv holds the path.
-fn fall_back(exec: &dyn Executor, fallback: Option<&[String]>) {
-    let Some(argv) = fallback else { return };
-    // The list comes wrapped: `spawn_in` wraps it again, and goes bare when `systemd-run` is missing.
-    let (spawner, argv) = match argv.strip_prefix(&SYSTEMD_RUN.map(String::from)) {
-        Some(bare) => (Spawner::SystemdScope, bare),
-        None => (Spawner::Detached, argv),
-    };
-    if spawn_in(exec, spawner, argv, || {}).is_err() {
+fn fall_back(exec: &dyn Executor, fallback: Option<&(Spawner, Vec<String>)>) {
+    let Some((spawner, argv)) = fallback else { return };
+    if spawn_in(exec, *spawner, argv, || {}).is_err() {
         log("launcher files: folder fallback failed");
     }
 }
@@ -64,7 +59,7 @@ impl ShowRun {
             None => false,
             Some(Some(0)) => true,
             Some(_) => {
-                fall_back(exec, self.fallback.as_deref());
+                fall_back(exec, self.fallback.as_ref());
                 true
             }
         }
@@ -80,7 +75,7 @@ pub(crate) fn start(app: &mut App, items: ShowItems) {
     let Some(mut run) = begin(app.exec.as_ref(), items) else { return };
     let source = run.child.exit_fd().zip(app.loop_handle.clone());
     let Some((fd, handle)) = source else {
-        fall_back(app.exec.as_ref(), fallback.as_deref());
+        fall_back(app.exec.as_ref(), fallback.as_ref());
         return;
     };
     match handle.insert_source(Generic::new(fd, Interest::READ, Mode::Level), |_, _, app: &mut App| Ok(ended(app))) {
@@ -88,7 +83,7 @@ pub(crate) fn start(app: &mut App, items: ShowItems) {
             run.watch = Some(token);
             app.tools.show = Some(run);
         }
-        Err(_) => fall_back(app.exec.as_ref(), fallback.as_deref()),
+        Err(_) => fall_back(app.exec.as_ref(), fallback.as_ref()),
     }
 }
 

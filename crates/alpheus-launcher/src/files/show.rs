@@ -1,6 +1,6 @@
 //! What Open folder runs and the file's URI: the pure half of `show`, no loop and no `App`.
 
-use alpheus_common::exec::scope::{Spawner, wrap};
+use alpheus_common::exec::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::fmt::Write;
@@ -9,7 +9,8 @@ use std::fmt::Write;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShowItems {
     pub gdbus: Vec<String>,
-    pub fallback: Option<Vec<String>>,
+    /// Unwrapped, with the scope it starts in.
+    pub fallback: Option<(Spawner, Vec<String>)>,
 }
 
 /// `file://` plus the path, every byte percent-encoded except `A-Z a-z 0-9 - . _ ~ /`: the result
@@ -29,7 +30,7 @@ pub fn path_uri(path: &str) -> String {
 }
 
 /// The call that shows `file` selected in its folder (a folder row shows itself, in its parent) and
-/// the fallback: `open` then the parent, wrapped as every launch is; none without an `open`.
+/// the fallback: `open` then the parent, to start in `spawner`'s scope as every launch is; none without an `open`.
 pub fn show_items(file: &RecentFile, config: &LauncherConfig, spawner: Spawner) -> ShowItems {
     let gdbus = [
         "gdbus",
@@ -46,7 +47,6 @@ pub fn show_items(file: &RecentFile, config: &LauncherConfig, spawner: Spawner) 
     .map(|s| (*s).to_string())
     .chain([format!("['{}']", path_uri(&file.path)), String::new(), "--timeout".into(), "2".into()])
     .collect();
-    let fallback =
-        (!config.open.is_empty()).then(|| wrap(spawner, config.open.iter().cloned().chain([file.parent().to_string()]).collect()));
+    let fallback = (!config.open.is_empty()).then(|| (spawner, config.open.iter().cloned().chain([file.parent().to_string()]).collect()));
     ShowItems { gdbus, fallback }
 }
