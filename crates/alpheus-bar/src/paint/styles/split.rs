@@ -12,11 +12,11 @@
 //!
 //! See: docs/features/themes.md ("Bar styles").
 
-use super::super::background::Background;
 use super::blocks::{CLEAR, fill_px, fitted_radius, opaque, round_corners};
 use super::floating::{FLOAT_RADIUS, pills_blocks, shadow};
 use crate::layout::grid::group::Group;
 use crate::layout::grid::group_kind::GroupKind;
+use crate::paint::canvas::Canvas;
 use crate::paint::rect::Rect;
 use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::settings::style::shape::Shape;
@@ -84,18 +84,10 @@ pub(crate) fn bands(shape: Shape, groups: &[Group], split: u16, centred: bool) -
 /// Edges pass of the split shapes, over the cell backgrounds and under the glyphs, over the whole
 /// surface (`height` = band + shadow): the pills blocks rounded, the gaps between bands cleared,
 /// each band's corners rounded, then each band's shadow.
-#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-pub(crate) fn edges(
-    masks: &mut MaskCache,
-    px: &mut [u8],
-    (width, height, band): (u32, u32, u32),
-    scale: i32,
-    advance: f32,
-    roles: &Roles,
-    bg: &Background,
-    bands: &[Option<Band>; 3],
-) {
-    pills_blocks(masks, px, width, band, scale, advance, roles, bg);
+pub(crate) fn edges(masks: &mut MaskCache, c: &mut Canvas<'_>, height: u32, bands: &[Option<Band>; 3]) {
+    pills_blocks(masks, c);
+    let ((width, band), (scale, advance), (_, bg)) = (c.size(), c.metrics(), c.theme());
+    let px = c.px();
     let edge = |col: u16| crate::paint::background::cell_edge(col, advance);
     // Between the bands, and beyond them, transparent; and nothing under the band but the shadow.
     let mut at = 0;
@@ -110,8 +102,8 @@ pub(crate) fn edges(
     for b in bands.iter().flatten() {
         let span = b.span(edge, width);
         let mask = masks.get(fitted_radius(FLOAT_RADIUS, span.1.saturating_sub(span.0), band, scale), scale);
-        round_corners(px, width, band, span, (0, band), mask, CLEAR, None, b.round);
-        shadow(px, width, height, band, span, mask, [b.round[2], b.round[3]], peak);
+        round_corners(c.px(), width, band, span, (0, band), mask, CLEAR, None, b.round);
+        shadow(c, height, span, mask, [b.round[2], b.round[3]], peak);
     }
 }
 

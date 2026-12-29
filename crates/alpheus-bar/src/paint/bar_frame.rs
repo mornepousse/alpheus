@@ -100,9 +100,9 @@ impl BarFrame {
         let spans = if self.key == Some(key) && self.same_layout(grid, style) { self.changed(fonts, grid, style) } else { None };
         self.whole = spans.is_none();
         if let Some(spans) = &spans {
-            self.paint_columns(fonts, grid, roles, bg, px, &key, spans);
+            self.paint_columns(fonts, grid, bg, px, &key, spans);
         } else {
-            fonts.paint_bar(grid, roles, bg, px, width, height, scale);
+            fonts.paint_bar(grid, roles, bg, px, (width, height, scale));
             self.overhang = grid.cells().iter().map(|c| overhang(fonts, c)).max().unwrap_or(0);
             self.pixels.clear();
             self.pixels.shrink_to(len);
@@ -154,15 +154,14 @@ impl BarFrame {
     }
 
     /// The `spans` of `grid` over the kept pixels, then the whole frame into `px`.
-    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-    fn paint_columns(&mut self, fonts: &mut Fonts, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], key: &Key, spans: &Spans) {
+    fn paint_columns(&mut self, fonts: &mut Fonts, grid: &Grid, bg: &Background, px: &mut [u8], key: &Key, spans: &Spans) {
         if spans.as_slice().is_empty() {
             px.copy_from_slice(&self.pixels);
             return;
         }
         let columns = grid.width();
         let skipped = spans.skipped(self.overhang.max(1), columns);
-        fonts.paint_bar_skipping(grid, roles, bg, px, (key.width, key.height, key.scale), skipped.as_slice());
+        fonts.paint_bar_skipping(grid, &key.roles, bg, px, (key.width, key.height, key.scale), skipped.as_slice());
         let inset = band_inset(key.style) * key.scale.max(1) as u32;
         // The first and last columns take what lies beyond the cells with them.
         let left = |col: u16| if col == 0 { 0 } else { (inset + cell_edge(col, key.advance)).min(key.width) };

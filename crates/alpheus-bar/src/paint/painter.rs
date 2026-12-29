@@ -25,6 +25,7 @@
 //! docs/features/resources.md (the graphs), docs/measurements.md (the per-style figures).
 
 use super::background::{self, Background};
+use super::canvas::Canvas;
 use super::look::Look;
 use super::spans::MAX_SKIPPED;
 use super::styles::blocks::{MAX_INKS, OnBlock};
@@ -74,9 +75,8 @@ pub trait BarPaint {
     ///
     /// Under floating the bar's band is the surface minus its shadow rows (`placement::shadow_rows`):
     /// the text never reaches the shadow. Under `flat` it paints exactly what `paint` paints, byte
-    /// for byte.
-    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-    fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32);
+    /// for byte. `size` is the buffer's (width, height, scale).
+    fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], size: (u32, u32, i32));
 
     /// `paint_bar` without the glyphs of the cells in the `skipped` [start, end) columns (at most
     /// `MAX_SKIPPED` runs): for `BarFrame`, which keeps those columns from its last frame.
@@ -93,22 +93,10 @@ pub trait BarPaint {
 
 /// What the bar's painting adds to the cell loops of `alpheus-surface`: its blocks' clipping.
 trait BarCells {
-    /// The backgrounds of `grid`'s cells that differ from the surface's (`base`). A cell inside a
+    /// The backgrounds of `grid`'s cells that differ from the bar's (`bar_bg`). A cell inside a
     /// block (`clip`) stays inside its x span and the block's `rows` [top, bottom); a cell on the
     /// bar itself takes the band's whole height.
-    #[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-    fn cell_backgrounds(
-        &self,
-        grid: &Grid,
-        roles: &Roles,
-        base: Rgb,
-        px: &mut [u8],
-        width: u32,
-        height: u32,
-        x0: u32,
-        rows: (u32, u32),
-        clip: Clip,
-    );
+    fn cell_backgrounds(&self, canvas: &mut Canvas<'_>, grid: &Grid, rows: (u32, u32), clip: Clip);
 }
 
 /// Cell under a point (x in logical px, like the Wayland pointer).
@@ -139,28 +127,22 @@ pub(crate) fn band_rows(style: BarStyle, surface_height: u32, scale: i32) -> (u3
 }
 
 /// The bar's band background pass; the rows the cells' backgrounds may fill.
-fn band_background(
-    px: &mut [u8],
-    (width, band): (u32, u32),
-    (scale, advance): (i32, f32),
-    roles: &Roles,
-    (bg, grid): (&Background, &Grid),
-    look: &Look,
-) -> (u32, u32) {
+fn band_background(c: &mut Canvas<'_>, grid: &Grid, look: &Look) -> (u32, u32) {
+    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
     let mut rows = (0, band);
     match look.outside() {
-        _ if look.underline() => background::underline_blocks(px, width, band, roles),
+        _ if look.underline() => background::underline_blocks(c.px(), width, band, roles),
         Some(outside) => {
-            blocks::background(px, width, band, scale, advance, roles, bg, outside);
+            blocks::background(c, outside);
             rows = blocks::island_y(band, scale);
         }
-        None if blocks::round_caps(bg) => roundcaps::background(px, width, band, advance, roles, bg, grid.split()),
-        None if look.arrows() => powerline::background(px, width, band, advance, roles, bg, grid.split()),
+        None if blocks::round_caps(bg) => roundcaps::background(c.px(), width, band, advance, roles, bg, grid.split()),
+        None if look.arrows() => powerline::background(c.px(), width, band, advance, roles, bg, grid.split()),
         None if look.floating() => {
-            floating::background(px, width, band, scale, advance, roles, bg, grid.cells());
+            floating::background(c, grid.cells());
             rows = blocks::island_y(band, scale);
         }
-        None => fill(px, width, 0, width, band, roles.bar_bg),
+        None => fill(c.px(), width, 0, width, band, roles.bar_bg),
     }
     rows
 }
@@ -168,21 +150,21 @@ fn band_background(
 /// The floating look's whole surface: the bar's ends, its pills blocks, and the shadow below the band.
 fn band_edges(
     masks: &mut alpheus_paint::masks::mask_cache::MaskCache,
-    (px, above): (&mut [u8], &mut [u8]),
-    (width, height, band): (u32, u32, u32),
-    (scale, advance): (i32, f32),
-    roles: &Roles,
-    (bg, grid): (&Background, &Grid),
-    (split_look, bands): (bool, &[Option<split::Band>; 3]),
+    c: &mut Canvas<'_>,
+    above: &mut [u8],
+    height: u32,
+    grid: &Grid,
+    split: Option<&[Option<split::Band>; 3]>,
 ) {
-    if split_look {
-        split::edges(masks, px, (width, height, band), scale, advance, roles, bg, bands);
+    if let Some(bands) = split {
+        split::edges(masks, c, height, bands);
+        let ((width, _), (_, advance), (roles, _)) = (c.size(), c.metrics(), c.theme());
         split::lift(above, width, bands, |col| background::cell_edge(col, advance), roles);
     } else {
-        floating::edges(masks, px, width, height, band, scale, advance, roles, bg);
+        floating::edges(masks, c, height);
     }
-    surfaces::overlay(masks, px, width, band, scale, roles, bg);
-    decorations::edges(masks, px, width, band, scale, advance, roles, bg, grid.cells());
+    surfaces::overlay(masks, c);
+    decorations::edges(masks, c, grid.cells());
 }
 
 /// The glyph blocks of a frame: first a hidden one per run of columns in `skipped` (a column's
@@ -204,8 +186,8 @@ fn glyph_blocks(grid: &Grid, roles: &Roles, bg: &Background, skipped: &[(u16, u1
 }
 
 impl BarPaint for Fonts {
-    fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32) {
-        self.paint_bar_skipping(grid, roles, bg, px, (width, height, scale), &[]);
+    fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], size: (u32, u32, i32)) {
+        self.paint_bar_skipping(grid, roles, bg, px, size, &[]);
     }
 
     fn paint_bar_skipping(
@@ -223,7 +205,6 @@ impl BarPaint for Fonts {
         }
         self.set_scale(scale);
         let advance = self.advance;
-        let edge = |col: u16| background::cell_edge(col, advance);
         let parts = bg.style.parts();
         let look = Look::of(bg);
         // `halo` paints its bar as floating does into a buffer as wide as the band, then moves it
@@ -246,49 +227,40 @@ impl BarPaint for Fonts {
         if !look.floating() && band < height {
             px[(band as usize) * (width as usize) * 4..(height as usize) * (width as usize) * 4].fill(0);
         }
-        let rows = band_background(px, (width, band), (scale, advance), roles, (bg, grid), &look);
-        let clip = look.clip(bg);
-        self.cell_backgrounds(grid, roles, roles.bar_bg, px, width, band, 0, rows, clip);
+        let mut canvas = Canvas::new(px, (width, band), (scale, advance), (roles, bg));
+        let rows = band_background(&mut canvas, grid, &look);
+        self.cell_backgrounds(&mut canvas, grid, rows, look.clip(bg));
         if let Some(outside) = look.outside() {
-            blocks::round_islands(&mut self.masks, px, width, band, scale, advance, roles, bg, outside);
+            blocks::round_islands(&mut self.masks, &mut canvas, outside);
         }
         if look.floating() {
-            let at = (width, height, band);
-            band_edges(&mut self.masks, (px, above), at, (scale, advance), roles, (bg, grid), (look.split(), &bands));
+            let split = look.split().then_some(&bands);
+            band_edges(&mut self.masks, &mut canvas, above, height, grid, split);
         }
         if look.underline() {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.
-            background::underline_lines(px, width, band, roles, bg, background::active_runs(grid.cells()), edge, self.scale);
+            background::underline_lines(&mut canvas, background::active_runs(grid.cells()));
         }
         let (on, n) = glyph_blocks(grid, roles, bg, skipped);
-        self.glyphs(grid, roles, roles.bar_bg, px, width, band, 0, &on[..n], parts.decoration == Decoration::Underline);
+        let underlined = parts.decoration == Decoration::Underline;
+        self.glyphs(grid, roles, roles.bar_bg, canvas.px(), width, band, 0, &on[..n], underlined);
         if inset > 0 {
-            halo::place(&mut self.masks, px, full_w, full_h, width, band, inset, scale, roles);
+            halo::place(&mut self.masks, &mut canvas, full_w, full_h, inset);
         }
     }
 }
 
 impl BarCells for Fonts {
-    fn cell_backgrounds(
-        &self,
-        grid: &Grid,
-        roles: &Roles,
-        base: Rgb,
-        px: &mut [u8],
-        width: u32,
-        height: u32,
-        x0: u32,
-        rows: (u32, u32),
-        clip: Clip,
-    ) {
-        let advance = self.advance;
-        self.fill_cells(grid, px, width, height, x0, |col, c| {
+    fn cell_backgrounds(&self, canvas: &mut Canvas<'_>, grid: &Grid, rows: (u32, u32), clip: Clip) {
+        let ((width, band), (_, advance), (roles, _)) = (canvas.size(), canvas.metrics(), canvas.theme());
+        let px = canvas.px();
+        self.fill_cells(grid, px, width, band, 0, |col, c| {
             let style = if matches!(clip, Clip::Underline) { underlined(c.style) } else { c.style };
             if style.bg == Tint::Bg {
                 return Fill::None;
             }
             let holds = |g: &&Group| usize::from(g.start) <= col && col < usize::from(g.end);
-            let mut ink = color(roles, base, style.bg);
+            let mut ink = color(roles, roles.bar_bg, style.bg);
             let block = match clip {
                 Clip::None | Clip::Underline => None,
                 Clip::Blocks(bg) => match bg.groups.iter().enumerate().find(|(_, g)| holds(g)) {

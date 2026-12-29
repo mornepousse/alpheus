@@ -18,6 +18,7 @@
 
 use crate::layout::grid::group::Group;
 use crate::layout::grid::style::Style;
+use crate::paint::canvas::Canvas;
 use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_common::theme::settings::style::BarStyle;
@@ -56,17 +57,10 @@ pub fn underline_blocks(px: &mut [u8], width: u32, height: u32, roles: &Roles) {
 /// - two logical px of line, just above the bar's bottom border; `accent` instead under the
 ///   active workspace (the `Style::ACTIVE` cells);
 /// - the one logical px bottom line in the border colour across the bar.
-#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-pub fn underline_lines(
-    px: &mut [u8],
-    width: u32,
-    height: u32,
-    roles: &Roles,
-    bg: &Background,
-    active: impl Iterator<Item = (u16, u16)>,
-    edge: impl Fn(u16) -> u32,
-    scale: i32,
-) {
+pub(crate) fn underline_lines(canvas: &mut Canvas<'_>, active: impl Iterator<Item = (u16, u16)>) {
+    let ((width, height), (scale, advance), (roles, bg)) = (canvas.size(), canvas.metrics(), canvas.theme());
+    let px = canvas.px();
+    let edge = |col: u16| cell_edge(col, advance);
     let s = scale.max(1) as u32;
     let line = (height.saturating_sub(s), height);
     let under = (height.saturating_sub(s.saturating_mul(3)), height.saturating_sub(s));

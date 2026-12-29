@@ -10,7 +10,7 @@
 //! The silhouette is `floating::edges`' corner mask; a pass never paints outside it. Nothing here
 //! allocates: colours are computed per column or row.
 
-use super::background::Background;
+use super::canvas::Canvas;
 use super::styles::blocks::{CLEAR, Px, fill_px, fitted_radius, opaque, over};
 use super::styles::floating::{FLOAT_RADIUS, SHADOW_ALPHA};
 use alpheus_common::theme::rgb::Rgb;
@@ -53,7 +53,9 @@ pub(crate) fn tint(c: Rgb, base: Rgb, a: f32) -> Rgb {
 }
 
 /// The band's background: rows [0, band) of a `width` px buffer.
-pub(crate) fn fill(px: &mut [u8], width: u32, band: u32, roles: &Roles, bg: &Background) {
+pub(crate) fn fill(c: &mut Canvas<'_>) {
+    let ((width, band), (roles, bg)) = (c.size(), c.theme());
+    let px = c.px();
     let base = roles.bar_bg;
     match bg.style.parts().surface {
         Surface::Ghost => fill_px(px, width, band, (0, width), (0, band), premultiplied(base, veil_alpha(bg.opacity))),
@@ -85,7 +87,9 @@ fn run(roles: &Roles, x: u32, width: u32) -> Rgb {
 }
 
 /// The overlays, over the rounded band and under the glyphs.
-pub(crate) fn overlay(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, roles: &Roles, bg: &Background) {
+pub(crate) fn overlay(masks: &mut MaskCache, c: &mut Canvas<'_>) {
+    let ((width, band), (scale, _), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let px = c.px();
     let e = scale.max(1) as u32;
     let mask = masks.get(fitted_radius(FLOAT_RADIUS, width, band, scale), scale);
     match bg.style.parts().surface {

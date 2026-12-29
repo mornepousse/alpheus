@@ -5,6 +5,7 @@
 pub mod background;
 pub mod bar_frame;
 pub mod bar_geometry;
+mod canvas;
 mod decorations;
 #[cfg(test)]
 pub(crate) mod doc_renders;

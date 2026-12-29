@@ -7,10 +7,9 @@
 //! - the shadow is black, its alpha falling from 0.35 to 0 downward, following the bar's rounded
 //!   silhouette horizontally.
 
-use super::super::background::Background;
 use super::blocks::{CLEAR, block_fill, block_x, fill_px, fitted_radius, island_radius, island_y, opaque, pills, round_block};
 use crate::layout::grid::cell::Cell;
-use alpheus_common::theme::roles::Roles;
+use crate::paint::canvas::Canvas;
 use alpheus_paint::masks::corner_mask::CornerMask;
 use alpheus_paint::masks::mask_cache::MaskCache;
 
@@ -31,16 +30,17 @@ pub(crate) fn shadow_alpha(k: u32, rows: u32) -> f32 {
 
 /// Background pass, the band only: opaque `bar_bg`, and under pills each hued block a plain hue
 /// rectangle in the island rows (rounded by `edges`).
-#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background, cells: &[Cell]) {
-    super::super::surfaces::fill(px, width, band, roles, bg);
+pub(crate) fn background(c: &mut Canvas<'_>, cells: &[Cell]) {
+    super::super::surfaces::fill(c);
+    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
     if pills(bg) {
+        let px = c.px();
         let rows = island_y(band, scale);
         for g in bg.groups.iter().filter(|g| g.hue.is_some()) {
             fill_px(px, width, band, block_x(g, advance), rows, opaque(block_fill(roles, bg, g, roles.bar_bg)));
         }
     }
-    super::super::decorations::background(px, width, band, scale, advance, roles, bg, cells);
+    super::super::decorations::background(c, cells);
 }
 
 /// Edges pass, over the cell backgrounds and under the glyphs (no glyph pixel is ever erased),
@@ -48,37 +48,20 @@ pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advan
 /// - the pills blocks rounded against `bar_bg`;
 /// - the bar's ends rounded against transparency;
 /// - the shadow under it.
-#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-pub(crate) fn edges(
-    masks: &mut MaskCache,
-    px: &mut [u8],
-    width: u32,
-    height: u32,
-    band: u32,
-    scale: i32,
-    advance: f32,
-    roles: &Roles,
-    bg: &Background,
-) {
-    pills_blocks(masks, px, width, band, scale, advance, roles, bg);
+pub(crate) fn edges(masks: &mut MaskCache, c: &mut Canvas<'_>, height: u32) {
+    pills_blocks(masks, c);
+    let ((width, band), (scale, _), (_, bg)) = (c.size(), c.metrics(), c.theme());
     let mask = masks.get(fitted_radius(FLOAT_RADIUS, width, band, scale), scale);
-    round_block(px, width, band, (0, width), (0, band), mask, CLEAR, None);
-    shadow(px, width, height, band, (0, width), mask, [true, true], super::super::surfaces::shadow_peak(bg.style.parts().surface));
+    round_block(c.px(), width, band, (0, width), (0, band), mask, CLEAR, None);
+    let peak = super::super::surfaces::shadow_peak(bg.style.parts().surface);
+    shadow(c, height, (0, width), mask, [true, true], peak);
 }
 
 /// Under pills, each hued block rounded against `bar_bg` (its hue rectangle is `background`'s).
 /// The decorations that draw every group's block round them themselves (`decorations::edges`).
-#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-pub(crate) fn pills_blocks(
-    masks: &mut MaskCache,
-    px: &mut [u8],
-    width: u32,
-    band: u32,
-    scale: i32,
-    advance: f32,
-    roles: &Roles,
-    bg: &Background,
-) {
+pub(crate) fn pills_blocks(masks: &mut MaskCache, c: &mut Canvas<'_>) {
+    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let px = c.px();
     if !pills(bg) || super::super::decorations::draws_blocks(bg) {
         return;
     }
@@ -111,8 +94,9 @@ fn silhouette(x: u32, span: (u32, u32), mask: &CornerMask, round: [bool; 2]) -> 
 /// Rows [band, height) over `span`: premultiplied black at `shadow_alpha` (scaled to `peak` for its
 /// first row; 0: none), times the bar's silhouette. Every pixel of the span there is replaced:
 /// those rows hold nothing else.
-#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-pub(crate) fn shadow(px: &mut [u8], width: u32, height: u32, band: u32, span: (u32, u32), mask: &CornerMask, round: [bool; 2], peak: f32) {
+pub(crate) fn shadow(c: &mut Canvas<'_>, height: u32, span: (u32, u32), mask: &CornerMask, round: [bool; 2], peak: f32) {
+    let (width, band) = c.size();
+    let px = c.px();
     let rows = height.saturating_sub(band);
     for k in 0..rows {
         let alpha = shadow_alpha(k, rows) * (peak / SHADOW_ALPHA);

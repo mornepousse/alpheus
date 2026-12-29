@@ -44,6 +44,7 @@ src/
     background.rs     `Background`, the bar's shapes: everything of a style that is not text.
     bar_frame.rs      `BarFrame`, a bar's last frame, kept so that the next one draws only the columns that changed.
     bar_geometry.rs   `BarGeometry`, a bar's cells in logical px, and the opaque region each style claims.
+    canvas.rs         `Canvas`, the band one frame's passes paint, with what every pass reads to paint it.
     decorations.rs    The decorations of the band styles: what is drawn around or under each group.
     doc_renders.rs    The documentation's images: the sample bar under every style, on a wallpaper.
     look.rs           What a bar's style asks of its background pass, and the cell-background clip it implies.

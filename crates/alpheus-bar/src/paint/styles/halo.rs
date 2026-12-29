@@ -11,7 +11,7 @@
 
 use super::blocks::fitted_radius;
 use super::floating::FLOAT_RADIUS;
-use alpheus_common::theme::roles::Roles;
+use crate::paint::canvas::Canvas;
 use alpheus_paint::masks::mask_cache::MaskCache;
 use alpheus_paint::pixels::premultiplied;
 
@@ -26,18 +26,9 @@ pub(crate) fn glow_alpha(d: f32, reach: f32) -> f32 {
 /// Moves a bar painted `inner_w` × `inner_h` (the band, then its shadow) from the buffer's top-left
 /// corner to `inset` px from its top and sides, in a buffer `width` × `height` (`width` =
 /// `inner_w` + 2 `inset`, `height` = `inner_h` + `inset`), then clears the room and draws the glow.
-#[expect(clippy::too_many_arguments, reason = "a painter's call: the pixel buffer, its size and what is drawn")]
-pub(crate) fn place(
-    masks: &mut MaskCache,
-    px: &mut [u8],
-    width: u32,
-    height: u32,
-    inner_w: u32,
-    band: u32,
-    inset: u32,
-    scale: i32,
-    roles: &Roles,
-) {
+pub(crate) fn place(masks: &mut MaskCache, c: &mut Canvas<'_>, width: u32, height: u32, inset: u32) {
+    let ((inner_w, band), (scale, _), (roles, _)) = (c.size(), c.metrics(), c.theme());
+    let px = c.px();
     let (w, h, i, iw) = (width as usize, height as usize, inset as usize, inner_w as usize);
     let rows = h.saturating_sub(i);
     for y in (0..rows).rev() {
