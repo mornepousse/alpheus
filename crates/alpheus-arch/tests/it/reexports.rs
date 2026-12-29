@@ -13,11 +13,7 @@ use crate::source::{members, production, read, root, rust_files};
 /// The statements each crate keeps, and why: (crate, statements, reason). Only falls.
 const KEPT: &[(&str, usize, &str)] = &[
     ("alpheus", 1, "the program's library is the control center's: `alpheus_center::*`, for its integration tests"),
-    (
-        "alpheus-bar",
-        7,
-        "the bar's painter and list offer the cell, shape and pixel words of surface and paint beside their own; `run` offers the scope",
-    ),
+    ("alpheus-bar", 6, "the bar's painter and list offer the cell, shape and pixel words of surface and paint beside their own"),
     ("alpheus-base", 4, "the daemon's base gives the clock, text and state-file words of common under the paths the daemon always used"),
     ("alpheus-card", 2, "the three prompts take the font's config and the wipe of a secret from the card they draw"),
     ("alpheus-center", 2, "the control center's library is how its program and tests reach common's backends, config and paths"),
