@@ -30,7 +30,14 @@ fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match parse_cli(&args) {
         Ok(cli) => match choose(has_terminal(), &cli) {
-            Mode::Terminal => alpheus::app::center::run::run(cli.options),
+            Mode::Terminal => {
+                // After `run`, the terminal is the user's again: the line stays on screen.
+                if let Err(e) = alpheus::app::center::run::run(cli.options) {
+                    eprintln!("alpheus: {e}");
+                    std::process::exit(1);
+                }
+                Ok(())
+            }
             Mode::Ask => ask(&cli, &args),
             Mode::Refused => {
                 eprintln!("alpheus: --managed needs a terminal");

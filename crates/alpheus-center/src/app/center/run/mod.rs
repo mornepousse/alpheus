@@ -243,4 +243,6 @@ pub fn run(options: Options) -> io::Result<()> {
 }
 
 #[cfg(test)]
+mod stopped_tests;
+#[cfg(test)]
 mod tests;

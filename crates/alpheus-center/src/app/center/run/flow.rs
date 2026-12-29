@@ -13,7 +13,7 @@ use crate::ui;
 use alpheus_common::process::shutdown::STOP_REQUESTED;
 use std::io;
 use std::sync::atomic::AtomicBool;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant};
 
 /// The time a turn waits for input: the loop's only timer, so nothing wakes the process more often.
@@ -43,7 +43,9 @@ pub fn turn(
         return Ok(Flow::Done);
     }
     for r in app.take_requests() {
-        let _ = tx.send(r);
+        if tx.send(r).is_err() {
+            return stopped(app, tx, rx, displays);
+        }
     }
     front.draw(app)?;
     if app.should_quit {
@@ -54,11 +56,22 @@ pub fn turn(
         return Ok(Flow::Continue);
     }
     front.wait(app)?;
-    while let Ok(u) = rx.try_recv() {
-        app.on_update(u, Instant::now());
+    loop {
+        match rx.try_recv() {
+            Ok(u) => app.on_update(u, Instant::now()),
+            Err(TryRecvError::Empty) => break,
+            Err(TryRecvError::Disconnected) => return stopped(app, tx, rx, displays),
+        }
     }
     app.on_tick(Instant::now());
     Ok(Flow::Continue)
+}
+
+/// The worker is gone (it panicked): nothing asked of it would ever be done, so the app is closed
+/// (a display trial is still reverted) and the loop ends on an error.
+fn stopped(app: &mut App, tx: &Sender<Request>, rx: &Receiver<Update>, displays: &dyn Displays) -> io::Result<Flow> {
+    close(app, tx, rx, displays, CLOSE_WAIT);
+    Err(io::Error::other("the worker stopped"))
 }
 
 /// The loop: see the header. It returns when `turn` says `Done`; the `Cleanup` guard restores the
