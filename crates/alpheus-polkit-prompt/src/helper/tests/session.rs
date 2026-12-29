@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::process::Child;
 use std::time::{Duration, Instant};
 
-use alpheus_common::polkit_request::probe::HelperPaths;
+use alpheus_polkit_request::probe::HelperPaths;
 
 use crate::helper::line::HelperLine;
 use crate::helper::session::{HelperSession, reap};

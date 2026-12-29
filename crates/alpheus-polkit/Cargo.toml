@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 alpheus-base.workspace = true
 alpheus-common.workspace = true
+alpheus-polkit-request.workspace = true
 dbus.workspace = true
 libc.workspace = true
 

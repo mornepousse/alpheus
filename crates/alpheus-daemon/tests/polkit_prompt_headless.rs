@@ -7,11 +7,11 @@ mod common;
 #[path = "common/locker.rs"]
 mod locker;
 
-use alpheus_common::polkit_request::request::{Request, encode};
-use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths};
 use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::rgb::Rgb;
 use alpheus_common::theme::settings::resolved::resolve_dir;
+use alpheus_polkit_request::request::{Request, encode};
+use alpheus_polkit_request::{identity::Identity, probe::HelperPaths};
 use common::polkit::{build_sibling, coreutils, fake_script};
 use common::{GroupChild, Ppm, Sway, TempDir, start_daemon, wtype};
 use locker::{LOCK_RGB, Locker};

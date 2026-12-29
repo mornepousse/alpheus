@@ -1,0 +1,12 @@
+[package]
+name = "alpheus-polkit-request"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The request alpheus-polkit hands its prompt, and the byte format that carries it"
+
+[dependencies]
+
+[lints]
+workspace = true

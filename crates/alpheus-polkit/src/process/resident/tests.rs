@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::polkitd::agent::Agent;
-use alpheus_common::polkit_request::probe::probe_helper;
+use alpheus_polkit_request::probe::probe_helper;
 use dbus::channel::Channel;
 use std::io::Write as _;
 use std::os::unix::net::{UnixListener, UnixStream};

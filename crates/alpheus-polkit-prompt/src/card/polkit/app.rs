@@ -5,8 +5,8 @@ use std::io::Read;
 use alpheus_card::screen::ask::Ask;
 use alpheus_card::screen::shell::{self, Shell};
 use alpheus_card::screen::turn::{Turn, ask_turn};
-use alpheus_common::polkit_request::{self, request::Request};
 use alpheus_common::theme::mode_file::runtime_from;
+use alpheus_polkit_request::{decode, request::Request};
 use smithay_client_toolkit::reexports::calloop::channel;
 
 use super::{EXIT_CANCELLED, EXIT_FAILED, Polkit};
@@ -27,7 +27,7 @@ pub fn read_request(r: &mut impl Read) -> Option<Request> {
     if bytes.len() > MAX_STDIN {
         return None;
     }
-    polkit_request::decode::decode(&bytes).ok()
+    decode::decode(&bytes).ok()
 }
 
 /// Shows the card for `request` and returns the exit status (`EXIT_*`).

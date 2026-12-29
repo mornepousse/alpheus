@@ -1,6 +1,6 @@
 //! `Effect`, what the loop must do after a call or an exit.
 
-use alpheus_common::polkit_request::request::Request;
+use alpheus_polkit_request::request::Request;
 use dbus::Message;
 
 /// What the loop must do after a call or an exit.

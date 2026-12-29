@@ -27,7 +27,7 @@ use alpheus_card::screen::driver::Driver;
 use alpheus_card::screen::next::Next;
 use alpheus_card::screen::shell::Shell;
 use alpheus_card::screen::turn::Turn;
-use alpheus_common::polkit_request::request::Request;
+use alpheus_polkit_request::request::Request;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 

@@ -127,6 +127,7 @@ layers below it.** The layer table is `CRATES` in `crates/alpheus-arch/tests/it/
 | L4 models | `alpheus-bar` | what the bar paints (state and messages, the modules' table, layout, segments, actions, tooltips, placement, the pointer's geometry, the painter, the background, the list rows) and the launch of a command (`run`) | L0 to L3; no bus crate |
 | L4 models | `alpheus-launcher-kit` | the sources the launcher lists, each self-contained: calculator, desktop entries and their scan, configured sources, recent files' readers, symbol tables, usage history, clipboard history and offer rules, process table | L0 and L1 today; not `alpheus-bar` |
 | L4 models | `alpheus-card` | the card the prompts draw: rows, field, `Secret`, the layer-shell loop, `harden` | common, paint; no crypto, no D-Bus |
+| L4 models | `alpheus-polkit-request` | the request the polkit agent hands its prompt: the types, the byte format, the helper's probe | no crate: the prompt carries no D-Bus, so it cannot name the agent's crate |
 | L4 models | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`, `views/`), a ratatui library | common; no Wayland |
 | L5 leaves | `alpheus-displays` | the outputs' model and the decisions of the displays control | L0 to L4, no other leaf (so for every leaf) |
 | L5 leaves | `alpheus-popups` | a family: the calendar's month, the resources rows, the power menu | as above |
@@ -143,8 +144,8 @@ layers below it.** The layer table is `CRATES` in `crates/alpheus-arch/tests/it/
 | L6 programs | `alpheus` | the control center program over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window | center, common; no Wayland, no fonts |
 | L6 programs | `alpheus-launch` | the small client of the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | common only |
 | L6 programs | `alpheus-lock` | the [lock screen](features/lock.md): `ext-session-lock-v1`, PAM in forked authentication children | common, paint, surface; not the daemon (`the_lock_depends_on_no_daemon`) |
-| L6 programs | `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: one `poll`, no Wayland, no font, no thread | common |
-| L6 programs | `alpheus-polkit-prompt` | the polkit card, one process per request | card, common; no D-Bus |
+| L6 programs | `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: one `poll`, no Wayland, no font, no thread | common, polkit-request |
+| L6 programs | `alpheus-polkit-prompt` | the polkit card, one process per request | card, common, polkit-request; no D-Bus |
 | L6 programs | `alpheus-keyring-prompt` | gcr's prompter on the session bus, with the `sx-aes-1` crypto | card, common; the crypto crates are here only |
 | L6 programs | `alpheus-pinentry` | gpg-agent's PIN card (Assuan on stdin and stdout) | card, common |
 | L6 programs | `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md): the profile read through `nmcli`, encoded with `qrcodegen` | card, common; no D-Bus |

@@ -11,8 +11,8 @@
 use crate::polkitd::effect::Effect;
 use crate::polkitd::register::AGENT_PATH;
 use crate::process::prompt::outcome::PromptOutcome;
-use alpheus_common::polkit_request::request::{MAX_COOKIE, Request};
-use alpheus_common::polkit_request::{identity::Identity, probe::HelperPaths};
+use alpheus_polkit_request::request::{MAX_COOKIE, Request};
+use alpheus_polkit_request::{identity::Identity, probe::HelperPaths};
 use dbus::Message;
 use dbus::arg::{PropMap, RefArg};
 use dbus::message::MessageType;

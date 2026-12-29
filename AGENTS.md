@@ -28,6 +28,7 @@ The daemon is split into layered crates; a crate names only layers below it (the
   (tray, MPRIS, notifications' wire).
 - **L4, models and kits.** `crates/alpheus-bar`: what the bar paints, and how a command is started (`run`).
   `crates/alpheus-launcher-kit`: the sources the launcher lists. `crates/alpheus-card`: the card the prompts draw.
+  `crates/alpheus-polkit-request`: the request the polkit agent hands its prompt.
   `crates/alpheus-center`: the control center's state and drawing (ratatui).
 - **L5, leaves** (a feature's pure half; no Wayland, no loop, no socket, no other leaf).
   `crates/alpheus-displays`, `crates/alpheus-timer`, `crates/alpheus-quick`, `crates/alpheus-captures`, `crates/alpheus-notes`,

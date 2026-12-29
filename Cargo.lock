@@ -172,6 +172,7 @@ dependencies = [
  "alpheus-notes",
  "alpheus-notify",
  "alpheus-paint",
+ "alpheus-polkit-request",
  "alpheus-popups",
  "alpheus-quick",
  "alpheus-session-bus",
@@ -334,6 +335,7 @@ version = "0.4.12"
 dependencies = [
  "alpheus-base",
  "alpheus-common",
+ "alpheus-polkit-request",
  "dbus",
  "libc",
 ]
@@ -345,9 +347,14 @@ dependencies = [
  "alpheus-base",
  "alpheus-card",
  "alpheus-common",
+ "alpheus-polkit-request",
  "libc",
  "smithay-client-toolkit",
 ]
+
+[[package]]
+name = "alpheus-polkit-request"
+version = "0.4.12"
 
 [[package]]
 name = "alpheus-popups"

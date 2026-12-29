@@ -1,9 +1,9 @@
 //! Tests of the request's encoding: the round trip and the message's cap.
 
-use crate::polkit_request::decode::decode;
-use crate::polkit_request::identity::Identity;
-use crate::polkit_request::probe::{HELPER_SOCKET, HelperPaths, SETUID_CANDIDATES};
-use crate::polkit_request::request::*;
+use crate::decode::decode;
+use crate::identity::Identity;
+use crate::probe::{HELPER_SOCKET, HelperPaths, SETUID_CANDIDATES};
+use crate::request::*;
 use std::path::PathBuf;
 
 pub(super) fn sample() -> Request {

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use alpheus_common::polkit_request::identity::Identity;
+use alpheus_polkit_request::identity::Identity;
 
 use crate::card::accounts::Accounts;
 use crate::card::identities::users;

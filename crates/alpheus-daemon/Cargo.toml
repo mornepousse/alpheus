@@ -65,6 +65,7 @@ alpheus-launch = { path = "../alpheus-launch" }
 # exchange with the prompt's own `Exchange` and reads it into a `Secret`.
 alpheus-keyring-prompt = { path = "../alpheus-keyring-prompt" }
 alpheus-card.workspace = true
+alpheus-polkit-request.workspace = true
 
 [lints]
 workspace = true

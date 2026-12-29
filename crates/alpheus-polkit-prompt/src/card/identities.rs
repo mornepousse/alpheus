@@ -12,7 +12,7 @@
 //!
 //! See: docs/features/polkit.md.
 
-use alpheus_common::polkit_request::identity::Identity;
+use alpheus_polkit_request::identity::Identity;
 
 use crate::card::accounts::Accounts;
 

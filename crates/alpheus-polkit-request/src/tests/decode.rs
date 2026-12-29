@@ -1,9 +1,9 @@
 //! Tests of the reader: truncation, caps, tags, the magic and trailing bytes.
 
 use super::request::sample;
-use crate::polkit_request::decode::*;
-use crate::polkit_request::identity::Identity;
-use crate::polkit_request::request::encode;
+use crate::decode::*;
+use crate::identity::Identity;
+use crate::request::encode;
 
 #[test]
 fn every_truncated_prefix_is_an_error() {

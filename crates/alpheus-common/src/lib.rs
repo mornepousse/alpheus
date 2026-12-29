@@ -21,7 +21,6 @@ pub mod exec;
 pub mod files;
 pub mod local_time;
 pub mod paths;
-pub mod polkit_request;
 pub mod process;
 pub mod secret;
 pub mod settings;

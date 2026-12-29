@@ -1,6 +1,6 @@
 //! Tests of the helper's probe, on names only: no real path is asked.
 
-use crate::polkit_request::probe::*;
+use crate::probe::*;
 use std::path::{Path, PathBuf};
 
 #[test]
