@@ -24,10 +24,28 @@ pub fn type_text(exec: &dyn Executor, argv: &[String], text: &str) -> bool {
 /// `type_text`, then the pick is recorded as a copy's is, but only once the command started: a
 /// failed typing leaves no entry. The box (and its in-memory history) is gone by now, so the file
 /// is read, one id added and written back.
-pub fn type_recorded(exec: &dyn Executor, (argv, text, record): (&[String], &str, &str), history: HistoryAt) {
+pub fn type_recorded(exec: &dyn Executor, (argv, text, record): (&[String], &str, &str), history: HistoryAt) -> bool {
     if !type_text(exec, argv, text) {
-        return;
+        return false;
     }
+    remember(record, history);
+    true
+}
+
+/// The symbol handed to the copy program, since it could not be typed. The words to tell the user.
+pub fn copy_instead(exec: &dyn Executor, copy: &[String], text: &str) -> &'static str {
+    let copied = copy.split_first().is_some_and(|(prog, args)| {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        exec.spawn_with_input(prog, &args, &[text.as_bytes()]).is_ok()
+    });
+    if copied {
+        return "symbol not typed: copied instead";
+    }
+    log("launcher: symbol not copied");
+    "symbol not typed"
+}
+
+fn remember(record: &str, history: HistoryAt) {
     let Some((path, limit, now)) = history else { return };
     let Some(mut h) = History::load_for_update(path, limit, now) else { return log("launcher history not updated") };
     h.record(record, now);

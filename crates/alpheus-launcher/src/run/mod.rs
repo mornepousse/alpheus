@@ -9,3 +9,5 @@ pub mod perform;
 #[cfg(test)]
 mod tests;
 pub mod typing;
+#[cfg(test)]
+mod typing_tests;
