@@ -45,7 +45,10 @@ pub fn copy_instead(exec: &dyn Executor, copy: &[String], text: &str) -> &'stati
     "symbol not typed"
 }
 
-fn remember(record: &str, history: HistoryAt) {
+/// Ids only, never typed text; a save error is logged, not shown.
+/// On the event loop: one small read, write and rename, no fsync (`History::save`;
+/// a crash may lose the last use, never the file).
+pub(crate) fn remember(record: &str, history: HistoryAt) {
     let Some((path, limit, now)) = history else { return };
     let Some(mut h) = History::load_for_update(path, limit, now) else { return log("launcher history not updated") };
     h.record(record, now);
