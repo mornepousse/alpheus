@@ -1,7 +1,7 @@
 //! What the control center and the daemon ask of the controller: a try, its keep or revert, the shutdown.
 
 use super::{BUSY, Controller, Flight, Purpose, REFUSED, WATCHDOG};
-use crate::control::action::Action;
+use crate::control::action::DisplayAction;
 use crate::control::reply_to::ReplyTo;
 use crate::model::target::{NO_SCREEN, is_noop, targets};
 use alpheus_common::displays::step::Step;
@@ -11,7 +11,7 @@ use std::time::Instant;
 impl Controller {
     /// The daemon stops: the state from before a trial, open or flying, is sent back (sent even
     /// when the heads still show it: the try may land yet). Its answer is not waited for.
-    pub fn shutdown(&mut self, now: Instant) -> Vec<Action> {
+    pub fn shutdown(&mut self, now: Instant) -> Vec<DisplayAction> {
         let before = match (self.trial.take(), self.flight.take_if(|f| matches!(f.purpose, Purpose::Try { .. }))) {
             (Some(t), _) => t.before,
             (None, Some(Flight { purpose: Purpose::Try { before, .. }, .. })) => before,
@@ -23,11 +23,11 @@ impl Controller {
 
     /// Starts a trial of `steps`. `Err` answers at once; with `Ok`, the
     /// answer comes as a `Reply(Try, ..)` action, now or later.
-    pub fn try_(&mut self, steps: &[Step], now: Instant) -> Result<Vec<Action>, &'static str> {
+    pub fn try_(&mut self, steps: &[Step], now: Instant) -> Result<Vec<DisplayAction>, &'static str> {
         if self.busy() || self.stale.is_some() {
             return Err(BUSY);
         }
-        let ok = vec![Action::Reply(ReplyTo::Try, Ok(()))];
+        let ok = vec![DisplayAction::Reply(ReplyTo::Try, Ok(()))];
         // Nothing asked, or nothing would change: nothing to try.
         if steps.is_empty() {
             return Ok(ok);
@@ -42,7 +42,7 @@ impl Controller {
         Ok(self.send(t, Purpose::Try { before, asked: None }, 0, now + WATCHDOG, now))
     }
 
-    pub fn keep(&mut self, now: Instant) -> Vec<Action> {
+    pub fn keep(&mut self, now: Instant) -> Vec<DisplayAction> {
         if let Some(asked) = self.asked() {
             asked.get_or_insert(TrialEnd::Kept);
             return Vec::new();
@@ -54,7 +54,7 @@ impl Controller {
         self.settle(false, true, now)
     }
 
-    pub fn revert(&mut self, now: Instant) -> Vec<Action> {
+    pub fn revert(&mut self, now: Instant) -> Vec<DisplayAction> {
         if let Some(asked) = self.asked() {
             *asked = Some(TrialEnd::Reverted);
             return Vec::new();

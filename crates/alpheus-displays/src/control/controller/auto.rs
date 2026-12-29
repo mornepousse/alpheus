@@ -4,7 +4,7 @@
 use super::{
     AUTO_WINDOW, Controller, LOG_LOWERED, LOG_NO_PROFILE, LOG_TOO_MANY, LOG_TWINS, MAX_AUTO_APPLIES, MAX_AUTO_HISTORY, Purpose, WATCHDOG,
 };
-use crate::control::action::Action;
+use crate::control::action::DisplayAction;
 use crate::model::head::to_output;
 use crate::model::resolve::over_cap;
 use crate::model::target::{is_noop, targets};
@@ -15,7 +15,7 @@ use std::time::Instant;
 
 impl Controller {
     /// The debounce ended: the matching profile (when `auto`), then the cap.
-    pub(super) fn evaluate(&mut self, profiles: &dyn Fn() -> Vec<Profile>, now: Instant) -> Vec<Action> {
+    pub(super) fn evaluate(&mut self, profiles: &dyn Fn() -> Vec<Profile>, now: Instant) -> Vec<DisplayAction> {
         self.evaluated = Some(self.identities());
         self.changed = false;
         self.lowered.clear();
@@ -33,7 +33,7 @@ impl Controller {
                         }
                         Some(_) if self.too_many_applies(now) => {
                             if self.skip_line_due(now) {
-                                out.push(Action::Log(LOG_TOO_MANY));
+                                out.push(DisplayAction::Log(LOG_TOO_MANY));
                             }
                             self.auto_retry = self.oldest_apply().map(|at| at + AUTO_WINDOW);
                         }
@@ -42,12 +42,12 @@ impl Controller {
                             self.note_auto(true, now);
                             return self.send(t, Purpose::Auto { profile: p.name.clone() }, 0, now + WATCHDOG, now);
                         }
-                        None => out.push(Action::LogProfile(p.name.clone())),
+                        None => out.push(DisplayAction::LogProfile(p.name.clone())),
                     }
                 }
-                ProfileMatch::Ambiguous => out.push(Action::Log(LOG_TWINS)),
+                ProfileMatch::Ambiguous => out.push(DisplayAction::Log(LOG_TWINS)),
                 // Silent without a profile at all (no displays.toml, or an empty one).
-                ProfileMatch::NoMatch if !profiles.is_empty() => out.push(Action::Log(LOG_NO_PROFILE)),
+                ProfileMatch::NoMatch if !profiles.is_empty() => out.push(DisplayAction::Log(LOG_NO_PROFILE)),
                 ProfileMatch::NoMatch => {}
             }
         }
@@ -91,7 +91,7 @@ impl Controller {
     }
 
     /// DisplayLink heads above 120 Hz lowered, once per head per identity set.
-    pub(super) fn cap(&mut self, now: Instant) -> Vec<Action> {
+    pub(super) fn cap(&mut self, now: Instant) -> Vec<DisplayAction> {
         let mut targets = self.current();
         let mut out = Vec::new();
         for (h, t) in self.heads.iter().zip(&mut targets) {
@@ -101,7 +101,7 @@ impl Controller {
             if let (Some(i), Some(state)) = (over_cap(h), &mut t.state) {
                 state.0 = i;
                 self.lowered.push(h.name.clone());
-                out.push(Action::Log(LOG_LOWERED));
+                out.push(DisplayAction::Log(LOG_LOWERED));
             }
         }
         if !out.is_empty() {

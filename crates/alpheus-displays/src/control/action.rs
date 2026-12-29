@@ -1,10 +1,10 @@
-//! `Action`, what the controller asks its caller to do.
+//! `DisplayAction`, what the controller asks its caller to do.
 
 use super::reply_to::ReplyTo;
 use crate::model::target::Target;
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Action {
+pub enum DisplayAction {
     /// Build and apply one configuration: every head, enabled or not. Its
     /// answer comes back with the same generation.
     Send(u64, Vec<Target>),

@@ -1,7 +1,7 @@
 //! The compositor's events and the clock's ticks, turned into what the controller does next.
 
 use super::{Answer, Controller, LOG_NO_ANSWER, MAX_RESENDS, Purpose};
-use crate::control::action::Action;
+use crate::control::action::DisplayAction;
 use crate::control::event::Event;
 use crate::control::reply_to::ReplyTo;
 use alpheus_common::displays::profiles::Profile;
@@ -9,7 +9,7 @@ use alpheus_common::displays::wire::trial_end::TrialEnd;
 use std::time::Instant;
 
 impl Controller {
-    pub fn on_event(&mut self, e: Event, now: Instant) -> Vec<Action> {
+    pub fn on_event(&mut self, e: Event, now: Instant) -> Vec<DisplayAction> {
         // An answer to a configuration no longer in flight (given up by the
         // watchdog, or re-sent since) is not this one's.
         if let Event::Succeeded(g) | Event::Failed(g) | Event::Cancelled(g) | Event::Invalid(g) = e
@@ -62,13 +62,13 @@ impl Controller {
 
     /// Runs whatever deadline passed. `profiles` is read only when the
     /// debounce ends with the automatic profiles on.
-    pub fn tick(&mut self, profiles: &dyn Fn() -> Vec<Profile>, now: Instant) -> Vec<Action> {
+    pub fn tick(&mut self, profiles: &dyn Fn() -> Vec<Profile>, now: Instant) -> Vec<DisplayAction> {
         let mut out = Vec::new();
         if let Some(f) = self.flight.take_if(|f| now >= f.watchdog) {
-            out.push(Action::Log(LOG_NO_ANSWER));
+            out.push(DisplayAction::Log(LOG_NO_ANSWER));
             // Possibly applied: a trial still opens, so it can be reverted.
             if let Purpose::Try { before, asked } = f.purpose {
-                out.push(Action::Reply(ReplyTo::Try, Ok(())));
+                out.push(DisplayAction::Reply(ReplyTo::Try, Ok(())));
                 out.extend(self.open_trial(before, f.targets, false, f.own_done, now));
                 out.extend(self.run_asked(asked, now));
             }

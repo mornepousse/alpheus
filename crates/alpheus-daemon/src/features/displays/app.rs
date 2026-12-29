@@ -24,7 +24,7 @@ use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::paths;
 use alpheus_config::panels::displays_config::DisplaysConfig;
-use alpheus_displays::control::action::Action;
+use alpheus_displays::control::action::DisplayAction;
 use alpheus_displays::control::controller::Controller;
 use alpheus_displays::control::event::Event;
 use alpheus_displays::model::head::{Head, to_output};
@@ -205,7 +205,7 @@ impl OutputsApp {
 
     /// Runs the controller's actions; a configuration that cannot be built is answered as
     /// invalid, at once.
-    fn run(&mut self, actions: Vec<Action>, qh: &QueueHandle<App>, now: Instant) {
+    fn run(&mut self, actions: Vec<DisplayAction>, qh: &QueueHandle<App>, now: Instant) {
         let OutputsApp { controller, wlr, client, applied, .. } = self;
         if let Some(answer) = execute(controller, actions, now, &mut |g, t| wlr.send(g, t, qh).is_ok(), applied) {
             client.answer(try_reply(answer));

@@ -1,7 +1,7 @@
 //! The controller's actions run: configurations sent, lines logged, the try's answer and the accepted profiles.
 
 use alpheus_base::log::write as log;
-use alpheus_displays::control::action::Action;
+use alpheus_displays::control::action::DisplayAction;
 use alpheus_displays::control::controller::Controller;
 use alpheus_displays::control::event::Event;
 use alpheus_displays::control::reply_to::ReplyTo;
@@ -17,24 +17,24 @@ const MAX_LOGGED_NAME: usize = 64;
 /// profiles the compositor accepted are pushed on `applied`.
 pub(crate) fn execute(
     controller: &mut Controller,
-    actions: Vec<Action>,
+    actions: Vec<DisplayAction>,
     now: Instant,
     send: &mut dyn FnMut(u64, &[Target]) -> bool,
     applied: &mut Vec<String>,
 ) -> Option<Result<(), &'static str>> {
     let mut answer = None;
-    let mut queue: VecDeque<Action> = actions.into();
+    let mut queue: VecDeque<DisplayAction> = actions.into();
     while let Some(action) = queue.pop_front() {
         match action {
-            Action::Send(generation, targets) => {
+            DisplayAction::Send(generation, targets) => {
                 if !send(generation, &targets) {
                     queue.extend(controller.on_event(Event::Invalid(generation), now));
                 }
             }
-            Action::Log(line) => log(line),
-            Action::LogProfile(name) => log(&profile_line(&name)),
-            Action::Reply(ReplyTo::Try, a) => answer = Some(a),
-            Action::ProfileApplied(name) => applied.push(name),
+            DisplayAction::Log(line) => log(line),
+            DisplayAction::LogProfile(name) => log(&profile_line(&name)),
+            DisplayAction::Reply(ReplyTo::Try, a) => answer = Some(a),
+            DisplayAction::ProfileApplied(name) => applied.push(name),
         }
     }
     answer

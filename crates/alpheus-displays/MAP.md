@@ -8,7 +8,7 @@ A folder's line with a text stands for its `mod.rs`. Read this page before any s
 src/
   lib.rs          The outputs' model and the decisions of the displays control: heads, modes, targets, profiles and the trial
   control/        The output controller: what decides a change of the outputs
-    action.rs     `Action`, what the controller asks its caller to do
+    action.rs     `DisplayAction`, what the controller asks its caller to do
     event.rs      `Event`, what the compositor tells the controller
     reply_to.rs   `ReplyTo`, the request an answer of the controller is for
     controller/   `Controller`, the state machine of the outputs

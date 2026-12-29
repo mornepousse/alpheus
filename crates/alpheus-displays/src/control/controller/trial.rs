@@ -2,7 +2,7 @@
 
 use super::place::{assign, now_target};
 use super::{Controller, Kept, Purpose, TRIAL, Trial, WATCHDOG};
-use crate::control::action::Action;
+use crate::control::action::DisplayAction;
 use alpheus_common::displays::wire::trial_end::TrialEnd;
 use std::time::Instant;
 
@@ -14,7 +14,7 @@ impl Controller {
         confirmed: bool,
         done_since: bool,
         now: Instant,
-    ) -> Vec<Action> {
+    ) -> Vec<DisplayAction> {
         self.trial = Some(Trial { before, applied, deadline: now + TRIAL, confirmed, adopted: false });
         if !done_since {
             return Vec::new();
@@ -32,7 +32,7 @@ impl Controller {
 
     /// A keep or a revert asked while the try flew, on the trial it opened (unless a lost screen
     /// already ended it).
-    pub(super) fn run_asked(&mut self, asked: Option<TrialEnd>, now: Instant) -> Vec<Action> {
+    pub(super) fn run_asked(&mut self, asked: Option<TrialEnd>, now: Instant) -> Vec<DisplayAction> {
         let Some(how) = asked else { return Vec::new() };
         let Some(t) = self.trial.take() else { return Vec::new() };
         self.end(how);
@@ -57,7 +57,7 @@ impl Controller {
     /// applied (unconfirmed, unless it still shows the state from before:
     /// the change may land later); a later state other than that one ends
     /// it as changed elsewhere.
-    pub(super) fn check_trial(&mut self, judge: bool, now: Instant) -> Vec<Action> {
+    pub(super) fn check_trial(&mut self, judge: bool, now: Instant) -> Vec<DisplayAction> {
         let Some(t) = &self.trial else { return Vec::new() };
         if self.lost(&t.applied) {
             let Some(t) = self.trial.take() else { return Vec::new() };
@@ -81,7 +81,7 @@ impl Controller {
     /// The trial's state from before on the heads still there; the others stay as they are.
     /// Sent even when the heads already show it while they may predate the trial's change (not
     /// adopted yet): that change can still land.
-    pub(super) fn restore(&mut self, t: &Trial, now: Instant) -> Vec<Action> {
+    pub(super) fn restore(&mut self, t: &Trial, now: Instant) -> Vec<DisplayAction> {
         let targets = self.placed(&t.before);
         self.send_as(targets, Purpose::Revert, !t.adopted, 0, now + WATCHDOG, now)
     }
