@@ -3474,11 +3474,11 @@ test	alpheus-daemon	src/features/notify/panel/tests.rs	the_selection_follows_its
 test	alpheus-daemon	src/features/notify/panel/tests.rs	the_selection_stays_on_do_not_disturb_when_an_entry_arrives_above	a76b3679253285b4
 test	alpheus-daemon	src/features/notify/panel/tests.rs	the_wheel_moves_by_its_notches_in_one_action	0e90628895c8ea84
 test	alpheus-daemon	src/features/notify/panel/tests.rs	without_a_player_no_card_and_an_empty_history_says_so	5033112e0e8a0ac8
-test	alpheus-daemon	src/features/notify/service/tests.rs	a_click_is_routed_to_the_owner_of_the_notice	82c3313186283eb5
-test	alpheus-daemon	src/features/notify/service/tests.rs	a_late_click_does_nothing	e66c06d74ca2f089
-test	alpheus-daemon	src/features/notify/service/tests.rs	a_notice_is_not_posted_while_the_name_is_not_held	637f83487197cff3
-test	alpheus-daemon	src/features/notify/service/tests.rs	a_panic_in_the_routing_keeps_the_change	b5c14820db1bc060
-test	alpheus-daemon	src/features/notify/service/tests.rs	one_sync_per_pass	ad1b27cbf2883e80
+test	alpheus-daemon	src/features/notify/service/tests/service.rs	a_click_is_routed_to_the_owner_of_the_notice	82c3313186283eb5
+test	alpheus-daemon	src/features/notify/service/tests/service.rs	a_late_click_does_nothing	e66c06d74ca2f089
+test	alpheus-daemon	src/features/notify/service/tests/service.rs	a_notice_is_not_posted_while_the_name_is_not_held	637f83487197cff3
+test	alpheus-daemon	src/features/notify/service/tests/service.rs	a_panic_in_the_routing_keeps_the_change	b5c14820db1bc060
+test	alpheus-daemon	src/features/notify/service/tests/service.rs	one_sync_per_pass	ad1b27cbf2883e80
 test	alpheus-daemon	src/features/notify/tests/live_settings.rs	a_new_rule_applies_to_the_next_notification	73becc69df5a0ba0
 test	alpheus-daemon	src/features/notify/tests/live_settings.rs	a_picked_app_matches_its_next_notification	526baf6092a67408
 test	alpheus-daemon	src/features/notify/tests/live_settings.rs	apps_are_newest_first_each_once_at_most_32	0c22ac986abca288

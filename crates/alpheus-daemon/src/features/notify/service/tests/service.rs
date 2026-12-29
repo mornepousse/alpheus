@@ -1,7 +1,7 @@
 //! Tests of the notification service: one sync per pass, the name not held, a click routed to its
 //! owner, a late click. A server on a fake outbox; no bus, no clock, no daemon.
 
-use super::*;
+use crate::features::notify::service::*;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
 use alpheus_notify::notify::center::Center;
 use alpheus_session_bus::codec::reply::Reply;
