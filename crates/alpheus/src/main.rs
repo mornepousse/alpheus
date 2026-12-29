@@ -13,8 +13,7 @@
 use alpheus::start::ask::ask_of;
 use alpheus::start::cli::{Cli, parse_cli, tab_given};
 use alpheus::start::mode::{Mode, choose};
-use alpheus::start::outcome::{Outcome, alone_argv, outcome};
-use alpheus_common::config::terminals::launcher_terminals;
+use alpheus::start::outcome::{Outcome, alone_command, outcome};
 use alpheus_common::launcher_ipc::client::exchange;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::launcher_ipc::socket::socket_path;
@@ -59,8 +58,7 @@ fn ask(cli: &Cli, args: &[String]) -> std::io::Result<()> {
     match outcome(exchange(&socket_path(&runtime_dir()), &request, ANSWER)) {
         Outcome::Done => Ok(()),
         Outcome::Alone => {
-            let (terminals, _) = launcher_terminals(&config_dir().join("launcher.toml"));
-            let argv = alone_argv(&terminals, args);
+            let argv = alone_command(&config_dir().join("launcher.toml"), args, &mut |w| eprintln!("alpheus: {w}"));
             // Only a failed exec returns. Fixed words: neither the program nor the system's text.
             let _ = std::process::Command::new(&argv[0]).args(&argv[1..]).exec();
             eprintln!("alpheus: no terminal to open the control center in");

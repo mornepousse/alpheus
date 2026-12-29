@@ -1,9 +1,10 @@
 //! `Outcome`, what the daemon's answer leads to, and the terminal opened when no daemon answers.
 
-use alpheus_common::config::terminals::Terminals;
 use alpheus_common::config::terminals::window::window_argv;
+use alpheus_common::config::terminals::{Terminals, launcher_terminals};
 use alpheus_common::launcher_ipc::reply::Reply;
 use std::io;
+use std::path::Path;
 
 /// What to do with the daemon's answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,6 +26,16 @@ pub fn outcome(r: io::Result<Reply>) -> Outcome {
         Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused) => Outcome::Alone,
         _ => Outcome::Failed,
     }
+}
+
+/// `alone_argv` over the terminal of `launcher_toml`; the file's warning, a fixed sentence, is
+/// handed to `warn`: no daemon is there to log it.
+pub fn alone_command(launcher_toml: &Path, args: &[String], warn: &mut dyn FnMut(&str)) -> Vec<String> {
+    let (terminals, warning) = launcher_terminals(launcher_toml);
+    if let Some(w) = warning {
+        warn(&w);
+    }
+    alone_argv(&terminals, args)
 }
 
 /// The user's terminal running `alpheus --terminal <args>`: no `--managed`, no colours (the daemon
