@@ -20,15 +20,18 @@ use alpheus_common::exec::scope::has_program;
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::scrub::wipe;
 use alpheus_launcher_kit::sources::lines::run_argv;
+use alpheus_launcher_kit::usage::history::History;
 use alpheus_launcher_kit::usage::keys::{app_key, command_key, source_key};
 
 /// Ids only, never typed text; a save error is logged, not shown.
-/// On the event loop: one small write and a rename, no fsync (`History::save`;
+/// On the event loop: one small read, write and rename, no fsync (`History::save`;
 /// a crash may lose the last use, never the file).
 fn remember(l: &mut Launcher, ctx: &Launch, key: &str) {
     let Some(path) = ctx.history_path() else { return };
     l.history.record(key, l.now);
-    if let Err(e) = l.history.save(path) {
+    let Some(mut h) = History::load_for_update(path, l.config.history, l.now) else { return log("launcher history not updated") };
+    h.record(key, l.now);
+    if let Err(e) = h.save(path) {
         log(&format!("launcher history not saved ({})", alpheus_base::log::error_word(&e)));
     }
 }

@@ -88,20 +88,36 @@ impl History {
 
     /// Absent → empty, no message; unreadable → empty + message; limit 0 → empty, file not read.
     pub fn load(path: &Path, limit: usize, now: u64) -> (History, Option<String>) {
+        let (h, warning, _) = History::read(path, limit, now);
+        (h, warning)
+    }
+
+    /// `load` for a read-modify-write: `None` when the file exists but was not read whole (unreadable,
+    /// or cut at the read limit), so the caller skips the write and never replaces the history with
+    /// less than it held. Absent, or off (`limit` 0): `Some` of an empty one.
+    pub fn load_for_update(path: &Path, limit: usize, now: u64) -> Option<History> {
+        let (h, _, whole) = History::read(path, limit, now);
+        whole.then_some(h)
+    }
+
+    fn read(path: &Path, limit: usize, now: u64) -> (History, Option<String>, bool) {
         if limit == 0 {
-            return (History::empty(0), None);
+            return (History::empty(0), None, true);
         }
         let mut bytes = Vec::new();
         match fs::File::open(path).and_then(|f| f.take(READ_MAX).read_to_end(&mut bytes)) {
             Ok(_) => {
-                if bytes.len() as u64 == READ_MAX {
+                let cut = bytes.len() as u64 == READ_MAX;
+                if cut {
                     // Cut at the limit: the last line may be partial, i.e. a shorter id that looks valid.
                     bytes.truncate(bytes.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1));
                 }
-                (History::parse(&String::from_utf8_lossy(&bytes), limit, now), None)
+                (History::parse(&String::from_utf8_lossy(&bytes), limit, now), None, !cut)
             }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => (History::empty(limit), None),
-            Err(e) => (History::empty(limit), Some(format!("launcher history unreadable ({})", alpheus_base::log::kind_word(e.kind())))),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => (History::empty(limit), None, true),
+            Err(e) => {
+                (History::empty(limit), Some(format!("launcher history unreadable ({})", alpheus_base::log::kind_word(e.kind()))), false)
+            }
         }
     }
 

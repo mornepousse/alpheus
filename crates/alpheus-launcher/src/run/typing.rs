@@ -29,7 +29,7 @@ pub fn type_recorded(exec: &dyn Executor, (argv, text, record): (&[String], &str
         return;
     }
     let Some((path, limit, now)) = history else { return };
-    let (mut h, _) = History::load(path, limit, now);
+    let Some(mut h) = History::load_for_update(path, limit, now) else { return log("launcher history not updated") };
     h.record(record, now);
     if let Err(e) = h.save(path) {
         log(&format!("launcher history not saved ({})", alpheus_base::log::error_word(&e)));
