@@ -18,7 +18,7 @@ use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::tab::Tab;
 use alpheus_common::backends::error::BackendError;
-use alpheus_common::diagnostics::query::preset::Preset;
+use alpheus_ipc::diagnostics::query::preset::Preset;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::crossterm::event::{KeyEventKind, KeyEventState};
 use std::fmt::Write as _;

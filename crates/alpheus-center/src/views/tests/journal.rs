@@ -13,7 +13,7 @@ use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::ui::testing::{T, buffer_at, draw};
-use alpheus_common::diagnostics::query::preset::Preset;
+use alpheus_ipc::diagnostics::query::preset::Preset;
 use std::time::Instant;
 
 /// 2023-11-15 01:00:00 UTC: "today" for the tests' clock (15 November).

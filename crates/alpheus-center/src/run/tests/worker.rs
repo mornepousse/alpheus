@@ -268,7 +268,7 @@ fn a_repeated_diag_read_is_made_once_and_the_order_is_kept() {
 #[test]
 fn a_newer_journal_read_replaces_a_queued_one() {
     use crate::diagnostics::query::JournalQuery;
-    use alpheus_common::diagnostics::query::preset::Preset;
+    use alpheus_ipc::diagnostics::query::preset::Preset;
     let q = |preset, n| Request::Diag(DiagRead::Journal(JournalQuery::new(preset, n)));
     let (r, dropped) =
         coalesce(vec![q(Preset::Live, 100), Request::Diag(DiagRead::Crashes), q(Preset::ErrorsThisBoot, 200), q(Preset::Live, 300)]);

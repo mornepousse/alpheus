@@ -2,9 +2,9 @@
 
 use crate::state::intent::external::External;
 use crate::state::tab::Tab;
-use alpheus_common::diagnostics::query::preset::Preset;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_ipc::center_control;
+use alpheus_ipc::diagnostics::query::preset::Preset;
 
 /// Command-line options.
 #[derive(Debug, Clone, PartialEq, Eq)]

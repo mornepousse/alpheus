@@ -207,7 +207,7 @@ fn journal_lines(out: &mut Vec<Ln>, width: u16, idx: Idx) {
     let room = usize::from(width.saturating_sub(2));
     let mut row: Vec<(Option<usize>, String)> = Vec::new();
     let mut used = 0usize;
-    for p in alpheus_common::diagnostics::query::preset::Preset::ALL {
+    for p in alpheus_ipc::diagnostics::query::preset::Preset::ALL {
         let label = format!(" {} ", p.label());
         let w = label.chars().count() + 2;
         if !row.is_empty() && used + w > room {

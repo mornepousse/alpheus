@@ -3,7 +3,7 @@
 use crate::diagnostics::query::priority::Priority;
 use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::query::*;
-use alpheus_common::diagnostics::query::preset::Preset;
+use alpheus_ipc::diagnostics::query::preset::Preset;
 
 fn args(q: &JournalQuery) -> Vec<String> {
     journal_args(q).unwrap()

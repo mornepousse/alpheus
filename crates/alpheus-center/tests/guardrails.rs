@@ -64,7 +64,7 @@ fn exercise_diagnostics(b: &Backends) {
     use alpheus_center::backends::diagnostics::unit_action::UnitAction;
     use alpheus_center::diagnostics::query::JournalQuery;
     use alpheus_center::diagnostics::query::scope::Scope;
-    use alpheus_common::diagnostics::query::preset::Preset;
+    use alpheus_ipc::diagnostics::query::preset::Preset;
     for scope in [Scope::System, Scope::User] {
         let _ = b.diagnostics.failed(scope);
         let _ = b.diagnostics.restarts(scope, 3);

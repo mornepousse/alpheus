@@ -14,9 +14,9 @@ use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::intent::external::External;
 use crate::state::tab::Tab;
-use alpheus_common::diagnostics::query::preset::Preset;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_ipc::backends::power::session_commands::SessionCommands;
+use alpheus_ipc::diagnostics::query::preset::Preset;
 use std::io;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -84,7 +84,7 @@ fn the_command_line_options_are_read() {
 
 #[test]
 fn parse_options_accepts_a_preset_with_the_diagnostics_tab() {
-    use alpheus_common::diagnostics::query::preset::Preset;
+    use alpheus_ipc::diagnostics::query::preset::Preset;
     let want = Ok(opts(Tab::Diagnostics, Some(Preset::Usb)));
     assert_eq!(parse_options(&args(&["--tab", "diagnostics", "--preset", "usb"])), want);
     assert_eq!(parse_options(&args(&["--preset=usb", "--tab=diag"])), want, "the order does not matter");
@@ -120,7 +120,7 @@ fn a_preset_without_the_diagnostics_tab_is_refused() {
 
 #[test]
 fn a_preset_opens_its_journal_on_the_diagnostics_tab() {
-    use alpheus_common::diagnostics::query::preset::Preset;
+    use alpheus_ipc::diagnostics::query::preset::Preset;
     let dir = alpheus_common::temp_path::TempPath::new("run-preset");
     let mut a = build_app(&dir, Tab::Diagnostics, Instant::now());
     open_preset(&mut a, Preset::OutOfMemory);

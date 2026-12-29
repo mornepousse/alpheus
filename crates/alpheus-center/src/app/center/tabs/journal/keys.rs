@@ -8,7 +8,7 @@ use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::request::Request;
 use crate::state::intent::action::Action;
 use crate::state::tab::Tab;
-use alpheus_common::diagnostics::query::preset::Preset;
+use alpheus_ipc::diagnostics::query::preset::Preset;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 impl App {

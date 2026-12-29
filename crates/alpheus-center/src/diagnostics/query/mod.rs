@@ -16,7 +16,7 @@ pub mod priority;
 pub mod scope;
 
 use super::names::{valid_cursor, valid_unit};
-use alpheus_common::diagnostics::query::preset::Preset;
+use alpheus_ipc::diagnostics::query::preset::Preset;
 use priority::Priority;
 use scope::Scope;
 

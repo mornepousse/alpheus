@@ -2,8 +2,9 @@
 //!
 //! It is shared by the TUI (`alpheus`) and the
 //! resident daemon (`alpheus-demon`): injectable executor, configuration,
-//! theme, backends, displays. No display dependency (neither ratatui nor
-//! Wayland): checked by tests/boundaries.rs.
+//! theme, the backends' errors. What only the shell and the control center share is in
+//! `alpheus-ipc`. No display dependency (neither ratatui nor Wayland): checked by
+//! tests/boundaries.rs.
 //!
 //! Never:
 //! - depend on a display library: neither ratatui nor Wayland may appear in this crate's tree
@@ -16,7 +17,6 @@
 
 pub mod backends;
 pub mod config;
-pub mod diagnostics;
 pub mod exec;
 pub mod files;
 pub mod local_time;
