@@ -163,6 +163,7 @@ fn wifi_list_is_one_row_per_ssid_bounded_and_ordered() {
     let f = Arc::new(FakeExecutor::new());
     f.ok(LIST_LINE, &many);
     f.ok("nmcli -t -f UUID,TYPE connection show", &profiles);
+    f.ok("nmcli -g 802-11-wireless.ssid connection show uuid 11111111-2222-4333-8444-000000000100", "net-00\n");
     let v = NmCli::new(f.clone()).wifi_list().unwrap();
     assert_eq!(v.len(), WIFI_MAX);
     assert_eq!(f.calls().iter().filter(|c| c.starts_with("nmcli -g 802-11-wireless.ssid")).count(), SAVED_MAX);
@@ -244,4 +245,33 @@ fn uuids_are_checked_before_any_use() {
     for bad in ["", "-1111", "1111 2222", "1111;rm", "g111", &"a".repeat(65)] {
         assert!(!valid_uuid(bad), "{bad:?}");
     }
+}
+
+const TWO_SAVED: &str = "11111111-2222-4333-8444-000000000001:802-11-wireless\n11111111-2222-4333-8444-000000000002:802-11-wireless\n";
+const SECOND: &str = "nmcli -g 802-11-wireless.ssid connection show uuid 11111111-2222-4333-8444-000000000002";
+
+fn fake() -> Arc<FakeExecutor> {
+    let f = Arc::new(FakeExecutor::new());
+    f.ok("nmcli -t -f UUID,TYPE connection show", TWO_SAVED);
+    f
+}
+
+#[test]
+fn saved_profiles_none_of_which_can_be_read_are_an_error() {
+    assert!(NmCli::new(fake()).saved_profiles().is_err(), "a known network would look new");
+}
+
+#[test]
+fn one_unreadable_profile_is_left_out() {
+    let f = fake();
+    f.ok(SECOND, "home-5g\n");
+    let saved = NmCli::new(f).saved_profiles().unwrap();
+    assert_eq!(saved, [("11111111-2222-4333-8444-000000000002".to_string(), b"home-5g".to_vec())]);
+}
+
+#[test]
+fn no_saved_wifi_profile_is_no_error() {
+    let f = Arc::new(FakeExecutor::new());
+    f.ok("nmcli -t -f UUID,TYPE connection show", "");
+    assert_eq!(NmCli::new(f).saved_profiles(), Ok(Vec::new()));
 }

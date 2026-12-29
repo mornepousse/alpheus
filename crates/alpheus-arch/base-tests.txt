@@ -941,7 +941,7 @@ test	alpheus-common	src/backends/network/mod.rs	splits_with_escapes	0f5749cecf27
 test	alpheus-common	src/backends/network/mod.rs	the_portal_state_is_read_from_the_connectivity	268408de39b3c991
 test	alpheus-common	src/backends/network/mod.rs	uuids_are_checked_before_any_use	b7ecd672854f4e08
 test	alpheus-common	src/backends/network/mod.rs	vpn_profiles_are_parsed_bounded_and_ordered	d48bf5787a55d45a
-test	alpheus-common	src/backends/network/mod.rs	wifi_list_is_one_row_per_ssid_bounded_and_ordered	15629e866b406383
+test	alpheus-common	src/backends/network/mod.rs	wifi_list_is_one_row_per_ssid_bounded_and_ordered	18723a46a1d29635
 test	alpheus-common	src/backends/network/wifi_enter.rs	a_name_nmcli_would_misread_is_refused_before_the_security	3e89f12106016165
 test	alpheus-common	src/backends/network/wifi_enter.rs	a_new_network_goes_by_its_security	16b9a66b381f0d0a
 test	alpheus-common	src/backends/network/wifi_enter.rs	the_state_comes_before_the_name_and_the_security	93f50b2155e05a4e
@@ -1006,7 +1006,7 @@ test	alpheus-common	src/center_control/tests.rs	a_writer_dripping_bytes_does_not
 test	alpheus-common	src/center_control/tests.rs	bind_keeps_the_directory_owner_only_and_replaces_a_stale_socket	c9996aedb6d6f644
 test	alpheus-common	src/center_control/tests.rs	hold_keeps_the_directory_owner_only	e1b2eb113b75ed8c
 test	alpheus-common	src/center_control/tests.rs	many_back_to_back_sends_are_all_served	dba7ae09c10e6bbd
-test	alpheus-common	src/center_control/tests.rs	send_never_waits_on_a_full_backlog	d1bc33c0b81673ad
+test	alpheus-common	src/center_control/tests.rs	send_never_waits_on_a_full_backlog	922d1d418d0da84d
 test	alpheus-common	src/center_control/tests.rs	send_reaches_a_bound_server	7559f7d7b963ea74
 test	alpheus-common	src/center_control/tests.rs	send_reaches_a_bound_server_as_a_show	5f103e064afeda26
 test	alpheus-common	src/center_control/tests.rs	send_to_nobody_is_false_at_once	a7657d4593402419

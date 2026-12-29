@@ -93,6 +93,8 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   whose typing program cannot start is copied instead ([launcher](docs/features/launcher.md)); a
   failed capture copy or save says why ([captures](docs/features/captures.md)); a file preview that
   could not start no longer stays on `…`; the lock retries a background it could not show.
+- **The Wi-Fi list says when no saved network could be read** (29), instead of showing every
+  known network as new.
 - **The control center no longer hides its failures** (29): a worker that stopped ends the program
   with `alpheus: the worker stopped` instead of drawing into a restored terminal, a window that
   could not be focused is answered as an error instead of a silent success, and without a running
