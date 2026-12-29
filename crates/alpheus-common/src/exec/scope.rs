@@ -6,6 +6,7 @@
 //!
 //! See: docs/decisions.md ("Everything a built-in spawns runs in its own scope").
 
+use crate::exec::argv::Argv;
 use crate::exec::error::ExecError;
 use crate::exec::executor::Executor;
 use std::fs;
@@ -26,9 +27,9 @@ pub fn spawner(runtime_dir: &Path) -> Spawner {
 }
 
 /// SystemdScope → SYSTEMD_RUN + argv; Detached → argv.
-pub fn wrap(spawner: Spawner, argv: Vec<String>) -> Vec<String> {
+pub fn wrap(spawner: Spawner, argv: Argv) -> Argv {
     match spawner {
-        Spawner::SystemdScope => SYSTEMD_RUN.iter().map(|s| s.to_string()).chain(argv).collect(),
+        Spawner::SystemdScope => argv.after(&Argv::fixed(&SYSTEMD_RUN)),
         Spawner::Detached => argv,
     }
 }
@@ -40,9 +41,8 @@ pub fn wrap(spawner: Spawner, argv: Vec<String>) -> Vec<String> {
 ///
 /// A scope that systemd's manager then refuses (a stale socket) is not seen: accepted, rare, as for
 /// the launcher (docs/decisions.md, "Everything a built-in spawns runs in its own scope").
-pub fn spawn_scoped(exec: &dyn Executor, runtime_dir: &Path, path_dirs: &[PathBuf], argv: &[String]) -> Result<(), ExecError> {
-    let program = argv.first().map_or("", String::as_str);
-    if !has_program(path_dirs, program) {
+pub fn spawn_scoped(exec: &dyn Executor, runtime_dir: &Path, path_dirs: &[PathBuf], argv: &Argv) -> Result<(), ExecError> {
+    if !has_program(path_dirs, argv.program()) {
         return Err(ExecError::NotFound);
     }
     spawn_in(exec, spawner(runtime_dir), argv).1
@@ -50,8 +50,8 @@ pub fn spawn_scoped(exec: &dyn Executor, runtime_dir: &Path, path_dirs: &[PathBu
 
 /// The one scoped launch: `argv` wrapped for `spawner`, bare when `systemd-run` itself is missing.
 /// The flag says it went bare, so the result is the program's own.
-pub fn spawn_in(exec: &dyn Executor, spawner: Spawner, argv: &[String]) -> (bool, Result<(), ExecError>) {
-    match exec.spawn_argv(&wrap(spawner, argv.to_vec())) {
+pub fn spawn_in(exec: &dyn Executor, spawner: Spawner, argv: &Argv) -> (bool, Result<(), ExecError>) {
+    match exec.spawn_argv(&wrap(spawner, argv.clone())) {
         Err(ExecError::NotFound) if spawner == Spawner::SystemdScope => (true, exec.spawn_argv(argv)),
         other => (false, other),
     }

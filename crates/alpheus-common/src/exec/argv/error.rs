@@ -1,5 +1,6 @@
 //! `ArgvError`, why a list of words is not a command, in words that never hold one of them.
 
+use crate::exec::error::ExecError;
 use std::fmt;
 
 /// Why a list is not a command.
@@ -21,3 +22,14 @@ impl fmt::Display for ArgvError {
 }
 
 impl std::error::Error for ArgvError {}
+
+/// The failure of a start that was never tried: no program to find, or words no program can be
+/// given (a NUL in a value filled into the command).
+impl From<ArgvError> for ExecError {
+    fn from(e: ArgvError) -> Self {
+        match e {
+            ArgvError::Empty | ArgvError::BlankProgram => ExecError::NotFound,
+            ArgvError::Nul => ExecError::Io(e.to_string()),
+        }
+    }
+}

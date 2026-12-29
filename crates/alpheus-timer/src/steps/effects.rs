@@ -1,5 +1,7 @@
 //! `Effects`, what an end does besides its log line, and the sound it starts.
 
+use alpheus_common::exec::argv::Argv;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 
 /// What an end does besides writing the log line: whether to notify and whether to play the sound.
@@ -26,7 +28,7 @@ pub fn effects(serving: bool, dnd: bool, sound: &[String]) -> Effects {
 pub fn spawn_sound(exec: &dyn Executor, argv: &[String]) -> Option<String> {
     // An empty list means no sound is set.
     argv.first()?;
-    match exec.spawn_argv(argv) {
+    match Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv)) {
         Ok(()) => None,
         Err(e) => Some(format!("timer: sound could not start ({})", alpheus_base::log::exec_word(&e))),
     }

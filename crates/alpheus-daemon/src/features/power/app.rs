@@ -14,6 +14,8 @@ use crate::wayland::App;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::Argv;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope;
 use alpheus_common::launcher_ipc::reply::Reply;
@@ -44,7 +46,8 @@ pub(crate) fn spawn_session(
 ) -> Option<String> {
     // On an empty list the `?` ends the function at once with None.
     argv.first()?;
-    Some(match scope::spawn_scoped(exec, runtime_dir, path_dirs, argv) {
+    let checked = Argv::new(argv.to_vec()).map_err(ExecError::from);
+    Some(match checked.and_then(|argv| scope::spawn_scoped(exec, runtime_dir, path_dirs, &argv)) {
         Ok(()) => format!("power: {}", entry.word()),
         Err(e) => format!("power: {} could not start ({})", entry.word(), alpheus_base::log::exec_word(&e)),
     })

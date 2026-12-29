@@ -1,5 +1,6 @@
 //! `Executor`, the one point through which a program is started, and the most it writes to one.
 
+use super::argv::Argv;
 use super::captured::Captured;
 use super::captured::limits::CaptureLimits;
 use super::error::ExecError;
@@ -30,11 +31,9 @@ pub trait Executor: Send + Sync {
     /// long that is.
     fn spawn(&self, prog: &str, args: &[&str]) -> Result<(), ExecError>;
 
-    /// `spawn` of a whole command line, the program first. An empty one starts nothing.
-    fn spawn_argv(&self, argv: &[String]) -> Result<(), ExecError> {
-        let Some((prog, args)) = argv.split_first() else { return Err(ExecError::Io("empty command".into())) };
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        self.spawn(prog, &args)
+    /// `spawn` of a whole command line, the program first.
+    fn spawn_argv(&self, argv: &Argv) -> Result<(), ExecError> {
+        argv.with(|program, args| self.spawn(program, args))
     }
 
     /// `spawn`, with `input`'s parts written in order to the program's standard input, which is then

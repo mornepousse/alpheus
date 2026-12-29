@@ -6,7 +6,7 @@
 //! See: docs/decisions.md ("Everything a built-in spawns runs in its own scope")
 
 use alpheus_base::log::write as log;
-use alpheus_common::exec::argv::substitute;
+use alpheus_common::exec::argv::{Argv, substitute};
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope::{Spawner, has_program, spawn_in};
@@ -39,6 +39,7 @@ pub fn failure(program: &str, e: ExecError) -> String {
 /// caller says so instead, and stays open).
 pub fn launch(ctx: &RunContext, argv: Vec<String>) -> Result<(), String> {
     let program = argv.first().cloned().unwrap_or_default();
+    let argv = Argv::new(argv).map_err(|e| failure(&program, e.into()))?;
     if !has_program(ctx.path_dirs, &program) {
         return Err(failure(&program, ExecError::NotFound));
     }

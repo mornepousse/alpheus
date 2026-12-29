@@ -15,6 +15,8 @@ use alpheus_bar::state::msg::Msg;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_base::sys::clock::LocalTime;
+use alpheus_common::exec::argv::Argv;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_config::modules::resources::ResourcesConfig;
 use alpheus_popups::resources::{popup::ResourcesPopup, resources_action::ResourcesAction};
@@ -37,7 +39,7 @@ pub(crate) struct ResourcesApp {
 /// command, since there is nothing to run.
 pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<String> {
     argv.first()?;
-    Some(match exec.spawn_argv(argv) {
+    Some(match Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv)) {
         Ok(()) => "resources: monitor".to_string(),
         Err(e) => format!("resources: monitor could not start ({})", alpheus_base::log::exec_word(&e)),
     })

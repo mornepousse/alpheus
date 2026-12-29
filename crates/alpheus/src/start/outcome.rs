@@ -2,6 +2,7 @@
 
 use alpheus_common::config::terminals::window::window_argv;
 use alpheus_common::config::terminals::{Terminals, launcher_terminals};
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::reply::Reply;
 use std::io;
 use std::path::Path;
@@ -53,5 +54,9 @@ pub fn alone_argv(t: &Terminals, args: &[String]) -> Vec<String> {
             _ => command.push(a.clone()),
         }
     }
-    window_argv(&t.terminal, None, &command)
+    match (Argv::new(t.terminal.clone()), Argv::new(command.clone())) {
+        (Ok(terminal), Ok(command)) => window_argv(&terminal, None, &command).as_slice().to_vec(),
+        // No command to make of them: run as written, and the start says why it failed.
+        _ => t.terminal.iter().cloned().chain(command).collect(),
+    }
 }

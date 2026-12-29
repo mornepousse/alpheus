@@ -11,6 +11,8 @@ use alpheus_bar::launch::run::focus_argv;
 use alpheus_base::log::write as log;
 use alpheus_common::center_control::{self, show::Show};
 use alpheus_common::config::terminals::window::{TermColors, window_argv};
+use alpheus_common::exec::argv::Argv;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope::{Spawner, wrap};
 use alpheus_common::exec::watched::Watched;
@@ -117,10 +119,11 @@ impl Center {
         self.forget(s.dir);
         let token = format!("{}-{}", std::process::id(), self.counter);
         self.counter = self.counter.wrapping_add(1);
-        let argv = wrap(s.spawner, window_argv(s.terminal, s.colors.as_ref(), &managed_argv(ask, &token)));
-        let Some((prog, args)) = argv.split_first() else { return not_started() };
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        match s.exec.spawn_watched_free(prog, &args) {
+        let (Ok(terminal), Ok(command)) = (Argv::new(s.terminal.to_vec()), Argv::new(managed_argv(ask, &token))) else {
+            return not_started();
+        };
+        let argv = wrap(s.spawner, window_argv(&terminal, s.colors.as_ref(), &command));
+        match argv.with(|program, args| s.exec.spawn_watched_free(program, args)) {
             Ok(child) => {
                 log("center: opened");
                 self.managed = Some(Managed { child: Some(child), watch: None, token, started: s.now });
@@ -215,7 +218,8 @@ fn not_started() -> Reply {
 
 /// Brings the window `selector` names to the front through the launcher's `focus` command.
 fn focus(s: &Setup, selector: &str) -> Reply {
-    if s.exec.spawn_argv(&focus_argv(s.focus, selector)).is_err() {
+    let focused = Argv::new(focus_argv(s.focus, selector)).map_err(ExecError::from).and_then(|argv| s.exec.spawn_argv(&argv));
+    if focused.is_err() {
         log("center: focus failed");
         return Reply::Error("the window could not be focused".into());
     }

@@ -15,6 +15,7 @@ mod slot;
 use crate::features::launcher::show::slot::{cancel, settle};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope::{Spawner, spawn_in};
 use alpheus_common::exec::watched::Watched;
@@ -46,7 +47,7 @@ pub fn begin(exec: &dyn Executor, items: ShowItems) -> Option<ShowRun> {
 /// `open` of the parent. A failure is a fixed word: the argv holds the path.
 fn fall_back(exec: &dyn Executor, fallback: Option<&(Spawner, Vec<String>)>) {
     let Some((spawner, argv)) = fallback else { return };
-    if spawn_in(exec, *spawner, argv).1.is_err() {
+    if Argv::new(argv.clone()).map_or(true, |argv| spawn_in(exec, *spawner, &argv).1.is_err()) {
         log("launcher files: folder fallback failed");
     }
 }

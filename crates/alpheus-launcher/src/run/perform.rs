@@ -16,6 +16,7 @@ use crate::tools::catalog::entry_kind::EntryKind;
 use crate::tools::nav::tool_action::ToolAction;
 use alpheus_bar::launch::run::{failure, focus_argv, launch};
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
 use alpheus_common::launcher_ipc::reply::Reply;
@@ -149,6 +150,14 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, St
     Ok(done)
 }
 
+/// Brings the window `selector` names to the front through the `focus` command.
+fn focus_window(template: &[String], selector: &str, ctx: &Launch) -> Result<(), String> {
+    let words = focus_argv(template, selector);
+    let program = words.first().cloned().unwrap_or_else(|| "focus".to_string());
+    let focused = Argv::new(words).map_err(ExecError::from).and_then(|argv| ctx.run().exec.spawn_argv(&argv));
+    focused.map_err(|e| failure(&program, e))
+}
+
 /// The search that led to the action just done goes on top of the query history (read and written
 /// back: nothing of it stays in memory). Only the fixed word is logged on a failure.
 fn record_query(l: &Launcher) {
@@ -210,8 +219,7 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
         Activation::Tool(action) => return perform_tool(l, action, ctx),
         Activation::Window(i) => {
             let selector = &l.windows.get(i).ok_or_else(gone)?.selector;
-            let argv = focus_argv(&l.config.focus, selector);
-            ctx.run().exec.spawn_argv(&argv).map_err(|e| failure(argv.first().map_or("focus", String::as_str), e))?;
+            focus_window(&l.config.focus, selector, ctx)?;
         }
     }
     Ok(Done::Close)

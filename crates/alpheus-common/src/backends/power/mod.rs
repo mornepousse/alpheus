@@ -19,6 +19,8 @@ pub mod session_commands;
 
 use crate::backends::error::BackendError;
 use crate::backends::result::{BResult, exec_error};
+use crate::exec::argv::Argv;
+use crate::exec::error::ExecError;
 use crate::exec::executor::Executor;
 use crate::exec::scope;
 use action::PowerAction;
@@ -49,7 +51,10 @@ impl SessionPower {
     /// not on $PATH is reported (`systemd-run` would start it detached and hide it).
     fn start(&self, argv: &[String]) -> BResult<()> {
         let program = argv.first().map_or("", String::as_str);
-        scope::spawn_scoped(&*self.exec, &self.runtime_dir, &self.path_dirs, argv).map_err(|e| exec_error(program, e))
+        let checked = Argv::new(argv.to_vec()).map_err(ExecError::from);
+        checked
+            .and_then(|argv| scope::spawn_scoped(&*self.exec, &self.runtime_dir, &self.path_dirs, &argv))
+            .map_err(|e| exec_error(program, e))
     }
 }
 

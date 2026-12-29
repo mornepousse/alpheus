@@ -1,5 +1,7 @@
 //! A command started through the executor, without waiting for it.
 
+use alpheus_common::exec::argv::Argv;
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 
 use alpheus_base::log::write as log;
@@ -16,7 +18,7 @@ pub(in crate::input) fn run_logged(exec: &dyn Executor, argv: &[String], log: &m
     if argv.is_empty() {
         return Ok(());
     }
-    exec.spawn_argv(argv).map_err(|e| {
+    Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv)).map_err(|e| {
         let word = alpheus_base::log::exec_word(&e);
         log(&format!("action: could not start ({word})"));
         word

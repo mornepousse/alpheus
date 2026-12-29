@@ -10,6 +10,7 @@ use crate::features::quick::wifi::starts_attempt;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope;
@@ -52,7 +53,8 @@ pub(crate) fn start(app: &mut App, how: How, argv: &[String], what: &str) {
 /// connection whose nmcli never started (NotFound) ends its attempt at once: nothing to follow.
 pub(crate) fn spawn_logged(exec: &dyn Executor, q: Option<&mut Quick>, argv: &[String], what: &str) -> Option<String> {
     let program = argv.first()?;
-    log_spawn(exec.spawn_argv(argv), q, program, what)
+    let started = Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv));
+    log_spawn(started, q, program, what)
 }
 
 /// The line of one spawn's `result`: see `spawn_logged`.
@@ -114,5 +116,6 @@ pub(crate) fn spawn_logged_scoped(
     what: &str,
 ) -> Option<String> {
     let program = argv.first()?;
-    log_spawn(scope::spawn_scoped(exec, runtime_dir, path_dirs, argv), q, program, what)
+    let argv = Argv::new(argv.to_vec()).map_err(ExecError::from);
+    log_spawn(argv.and_then(|argv| scope::spawn_scoped(exec, runtime_dir, path_dirs, &argv)), q, program, what)
 }
