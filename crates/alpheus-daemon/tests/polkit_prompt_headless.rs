@@ -13,7 +13,7 @@ use alpheus_common::theme::settings::resolved::resolve_dir;
 use alpheus_polkit_request::request::{Request, encode};
 use alpheus_polkit_request::{identity::Identity, probe::HelperPaths};
 use common::polkit::{build_sibling, coreutils, fake_script};
-use common::{GroupChild, Ppm, Sway, TempDir, start_daemon, wtype};
+use common::{GroupChild, Ppm, Sway, TempDir, wtype};
 use locker::{LOCK_RGB, Locker};
 use std::fs;
 use std::io::Write;
@@ -27,6 +27,9 @@ const FIRST: &str = "HEADLESS-1";
 const SECOND: &str = "HEADLESS-2";
 /// A wallpaper that is neither black nor white, so a dim over it shows.
 const WALLPAPER: &str = "output * bg #808080 solid_color";
+/// Sway's own bar, white, at the top of every output: something above the windows for the dim to
+/// cover. Not the alpheus bar: the prompt's tests name nothing of the shell.
+const BAR: &str = "bar {\n position top\n mode dock\n tray_output none\n colors {\n  background #ffffff\n }\n}";
 const ASK_HIDDEN: &str = "PAM_PROMPT_ECHO_OFF Password: ";
 const ASK_VISIBLE: &str = "PAM_PROMPT_ECHO_ON Verification code: ";
 
@@ -135,7 +138,11 @@ struct Session {
 
 impl Session {
     fn start(name: &str) -> Session {
-        let sway = Sway::start_with_config(name, 2, WALLPAPER);
+        Session::start_with_config(name, WALLPAPER)
+    }
+
+    fn start_with_config(name: &str, config: &str) -> Session {
+        let sway = Sway::start_with_config(name, 2, config);
         fs::create_dir_all(sway.runtime.join("config/alpheus")).unwrap();
         let dir = TempDir::new(&format!("alpheus-polkit-prompt-{name}"));
         // The card goes to the focused output: the first one, said rather than assumed.
@@ -189,8 +196,7 @@ fn row_sum(s: &Ppm, y: u32) -> u64 {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn the_card_is_centred_and_every_output_dimmed() {
-    let s = Session::start("card");
-    let bar = start_daemon(&s.sway);
+    let s = Session::start_with_config("card", &format!("{WALLPAPER}\n{BAR}"));
     let bar_row = 10;
     assert!(s.sway.wait_for_screen(FIRST, |p| row_sum(p, bar_row) != row_sum(p, 400)), "the bar never drew");
     assert!(s.sway.wait_for_screen(SECOND, |p| row_sum(p, bar_row) != row_sum(p, 400)), "the bar never drew on the second output");
@@ -216,7 +222,6 @@ fn the_card_is_centred_and_every_output_dimmed() {
     assert_eq!(card_box(&after[1], bg), None, "the card is on one output only");
     s.keys(&["-s", "200", "-k", "Escape"]);
     assert_eq!(exit_of(&mut prompt, WITHIN).expect("the prompt exits").code(), Some(1));
-    drop(bar);
 }
 
 /// The session with its card up for one user (this test's own account), the fake helper asking `ask`.
