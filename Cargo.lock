@@ -437,6 +437,7 @@ dependencies = [
  "alpheus-base",
  "alpheus-common",
  "alpheus-config",
+ "alpheus-ipc",
  "alpheus-paint",
  "alpheus-sources",
  "alpheus-vocab",

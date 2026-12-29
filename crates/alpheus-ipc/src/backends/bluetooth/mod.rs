@@ -13,10 +13,10 @@ pub mod rules;
 pub mod status;
 pub mod unblock;
 
-use crate::backends::error::unparsable;
-use crate::backends::result::{BResult, run_ok};
-use crate::exec::executor::Executor;
 use adapter::Bluetooth;
+use alpheus_common::backends::error::unparsable;
+use alpheus_common::backends::result::{BResult, run_ok};
+use alpheus_common::exec::executor::Executor;
 use device::BtDevice;
 use rules::{PowerPlan, adapter_blocked, connect_already_done, name_key, power_plan};
 use status::BtStatus;
@@ -100,7 +100,7 @@ impl Bluetooth for BluetoothCtl {
         {
             return Ok(());
         }
-        crate::backends::result::checked(TOOL, out).map(|_| ())
+        alpheus_common::backends::result::checked(TOOL, out).map(|_| ())
     }
 }
 

@@ -2,7 +2,7 @@
 
 use crate::backends::bluetooth::device::BtDevice;
 use crate::backends::bluetooth::status::BtStatus;
-use crate::backends::result::BResult;
+use alpheus_common::backends::result::BResult;
 
 pub trait Bluetooth: Send + Sync {
     fn status(&self) -> BResult<BtStatus>;

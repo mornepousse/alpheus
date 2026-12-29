@@ -3,13 +3,13 @@
 use crate::backends::bluetooth::adapter::Bluetooth;
 use crate::backends::bluetooth::device::BtDevice;
 use crate::backends::bluetooth::*;
-use crate::exec::executor::Executor;
-use crate::exec::fake::FakeExecutor;
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::fake::FakeExecutor;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-const SHOW: &str = include_str!("../../../../alpheus-ipc/tests/fixtures/bluetoothctl-show.txt");
-const DEVICES: &str = include_str!("../../../../alpheus-ipc/tests/fixtures/bluetoothctl-devices.txt");
+const SHOW: &str = include_str!("../../../tests/fixtures/bluetoothctl-show.txt");
+const DEVICES: &str = include_str!("../../../tests/fixtures/bluetoothctl-devices.txt");
 
 #[test]
 fn real_show() {
@@ -89,7 +89,7 @@ struct Bounds {
 }
 
 impl Executor for Bounds {
-    fn run(&self, prog: &str, args: &[&str]) -> Result<crate::exec::output::Output, crate::exec::error::ExecError> {
+    fn run(&self, prog: &str, args: &[&str]) -> Result<alpheus_common::exec::output::Output, alpheus_common::exec::error::ExecError> {
         self.inner.run(prog, args)
     }
     fn run_within(
@@ -97,31 +97,31 @@ impl Executor for Bounds {
         prog: &str,
         args: &[&str],
         limit: std::time::Duration,
-    ) -> Result<crate::exec::output::Output, crate::exec::error::ExecError> {
+    ) -> Result<alpheus_common::exec::output::Output, alpheus_common::exec::error::ExecError> {
         self.seen.lock().unwrap().push((format!("{prog} {}", args.join(" ")), limit));
         self.inner.run(prog, args)
     }
-    fn spawn(&self, _: &str, _: &[&str]) -> Result<(), crate::exec::error::ExecError> {
+    fn spawn(&self, _: &str, _: &[&str]) -> Result<(), alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
-    fn spawn_with_input(&self, _: &str, _: &[&str], _: &[&[u8]]) -> Result<(), crate::exec::error::ExecError> {
+    fn spawn_with_input(&self, _: &str, _: &[&str], _: &[&[u8]]) -> Result<(), alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
-    fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), crate::exec::error::ExecError> {
+    fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
-    fn stream(&self, _: &str, _: &[&str]) -> Result<crate::exec::stream::Stream, crate::exec::error::ExecError> {
+    fn stream(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::stream::Stream, alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
     fn capture(
         &self,
         _: &str,
         _: &[&str],
-        _: crate::exec::captured::limits::CaptureLimits,
-    ) -> Result<crate::exec::captured::Captured, crate::exec::error::ExecError> {
+        _: alpheus_common::exec::captured::limits::CaptureLimits,
+    ) -> Result<alpheus_common::exec::captured::Captured, alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
-    fn run_silent(&self, _: &str, _: &[&str]) -> Result<Option<i32>, crate::exec::error::ExecError> {
+    fn run_silent(&self, _: &str, _: &[&str]) -> Result<Option<i32>, alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
 }

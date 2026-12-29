@@ -9,7 +9,7 @@ use super::{Bt, CALL_DEADLINE, UNKNOWN_OBJECT, orders};
 use crate::panel::question::Question;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::launch::confirm::{self, ConfirmStep};
-use alpheus_common::backends::bluetooth::rules::{connect_after_pairing, connect_already_done};
+use alpheus_ipc::backends::bluetooth::rules::{connect_after_pairing, connect_already_done};
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::act_error::ActError;
 use std::time::Instant;

@@ -10,6 +10,7 @@
 //! See: docs/ARCHITECTURE.md ("The foundation and the client"), docs/features/control-center.md
 //! (the tabs these serve), docs/install.md (the tools each one needs).
 
+pub mod bluetooth;
 pub mod daemon;
 pub mod sound;
 

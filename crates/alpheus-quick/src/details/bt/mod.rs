@@ -16,7 +16,7 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::truncate::truncate;
 use alpheus_bar::layout::segments::glyphs::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use alpheus_base::text;
-use alpheus_common::backends::bluetooth::rules::paired_key;
+use alpheus_ipc::backends::bluetooth::rules::paired_key;
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::agent_reply::AgentReply;
 use alpheus_sources::bluetooth::bt_adapter::BtAdapter;

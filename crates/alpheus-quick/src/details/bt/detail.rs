@@ -9,7 +9,7 @@ use super::step::Step;
 use super::{Bt, orders, powered};
 use crate::panel::quick::run;
 use crate::panel::quick_action::QuickAction;
-use alpheus_common::backends::bluetooth::rules::{PowerPlan, power_plan};
+use alpheus_ipc::backends::bluetooth::rules::{PowerPlan, power_plan};
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::agent_reply::AgentReply;
 use alpheus_sources::bluetooth::bt_scope::BtScope;

@@ -20,7 +20,7 @@ pub fn run_ok(exec: &dyn Executor, prog: &str, args: &[&str]) -> BResult<String>
 }
 
 /// What `run_ok` makes of an answer.
-pub(crate) fn checked(prog: &str, answer: Result<crate::exec::output::Output, ExecError>) -> BResult<String> {
+pub fn checked(prog: &str, answer: Result<crate::exec::output::Output, ExecError>) -> BResult<String> {
     match answer {
         Ok(out) if out.success() => Ok(out.stdout),
         Ok(out) => Err(BackendError::Failed { tool: prog.to_string(), code: out.code, stderr: out.stderr }),

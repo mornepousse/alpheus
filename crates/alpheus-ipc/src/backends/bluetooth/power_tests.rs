@@ -2,10 +2,10 @@
 
 use super::unblock::UNBLOCK_READS;
 use super::*;
-use crate::backends::error::BackendError;
-use crate::exec::executor::Executor;
-use crate::exec::fake::FakeExecutor;
-use crate::exec::output::Output;
+use alpheus_common::backends::error::BackendError;
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::exec::output::Output;
 
 const BLOCKED: &str = "Controller x\n\tPowered: no\n\tPowerState: off-blocked\n";
 const OFF: &str = "Controller x\n\tPowered: no\n\tPowerState: off\n";
@@ -17,7 +17,7 @@ struct Script {
 }
 
 impl Executor for Script {
-    fn run(&self, prog: &str, args: &[&str]) -> Result<Output, crate::exec::error::ExecError> {
+    fn run(&self, prog: &str, args: &[&str]) -> Result<Output, alpheus_common::exec::error::ExecError> {
         if (prog, args) == ("bluetoothctl", &["show"][..]) {
             let mut q = self.shows.lock().unwrap();
             let next = if q.len() > 1 { q.pop_front() } else { q.front().copied() };
@@ -25,36 +25,36 @@ impl Executor for Script {
         }
         self.inner.run(prog, args)
     }
-    fn run_within(&self, p: &str, a: &[&str], _: std::time::Duration) -> Result<Output, crate::exec::error::ExecError> {
+    fn run_within(&self, p: &str, a: &[&str], _: std::time::Duration) -> Result<Output, alpheus_common::exec::error::ExecError> {
         self.run(p, a)
     }
-    fn spawn(&self, _: &str, _: &[&str]) -> Result<(), crate::exec::error::ExecError> {
+    fn spawn(&self, _: &str, _: &[&str]) -> Result<(), alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
-    fn spawn_with_input(&self, _: &str, _: &[&str], _: &[&[u8]]) -> Result<(), crate::exec::error::ExecError> {
+    fn spawn_with_input(&self, _: &str, _: &[&str], _: &[&[u8]]) -> Result<(), alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
-    fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), crate::exec::error::ExecError> {
+    fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
-    fn stream(&self, _: &str, _: &[&str]) -> Result<crate::exec::stream::Stream, crate::exec::error::ExecError> {
+    fn stream(&self, _: &str, _: &[&str]) -> Result<alpheus_common::exec::stream::Stream, alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
     fn capture(
         &self,
         _: &str,
         _: &[&str],
-        _: crate::exec::captured::limits::CaptureLimits,
-    ) -> Result<crate::exec::captured::Captured, crate::exec::error::ExecError> {
+        _: alpheus_common::exec::captured::limits::CaptureLimits,
+    ) -> Result<alpheus_common::exec::captured::Captured, alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
-    fn run_silent(&self, _: &str, _: &[&str]) -> Result<Option<i32>, crate::exec::error::ExecError> {
+    fn run_silent(&self, _: &str, _: &[&str]) -> Result<Option<i32>, alpheus_common::exec::error::ExecError> {
         unreachable!()
     }
 }
 
 /// `set_power(true)` over the scripted `show` answers, no pause; the lines run, the result.
-fn power_on(shows: &[&'static str], power: Result<Output, crate::exec::error::ExecError>) -> (Vec<String>, BResult<()>) {
+fn power_on(shows: &[&'static str], power: Result<Output, alpheus_common::exec::error::ExecError>) -> (Vec<String>, BResult<()>) {
     let inner = FakeExecutor::new();
     inner.ok("rfkill unblock bluetooth", "");
     inner.respond("bluetoothctl power on", power);
