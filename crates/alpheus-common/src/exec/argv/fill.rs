@@ -2,6 +2,16 @@
 //!
 //! Never: run a shell, or split a value: whatever it holds, a value stays inside one argument.
 
+/// `template` with each element that is exactly one of `values`' placeholders replaced by its value,
+/// whole: a placeholder inside a longer element stays as written.
+pub(super) fn whole(template: &[String], values: &[(&str, &str)]) -> Vec<String> {
+    let filled = |element: &String| {
+        let value = values.iter().find(|(placeholder, _)| element == placeholder);
+        value.map_or_else(|| element.clone(), |(_, value)| (*value).to_string())
+    };
+    template.iter().map(filled).collect()
+}
+
 /// Replaces each placeholder of `values` (e.g. `{workspace}`, `{tab}`) in a
 /// single pass over `template` (the file's text, never the
 /// already-substituted result): a value that would literally contain a

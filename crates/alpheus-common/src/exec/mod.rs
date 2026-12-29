@@ -12,6 +12,9 @@
 //!   interrupted, terminated, paused or resumed through its own process group (by its pid if it left
 //!   that group) only while it is still our unreaped child (`an_interrupt_is_never_sent_to_a_reaped_pid`,
 //!   `pause_and_resume_are_never_sent_to_a_reaped_pid`).
+//! - let a value put into a command split into two arguments or reach a shell: a placeholder is
+//!   filled inside its own argument (`fill_replaces_whole_elements_only`,
+//!   `substitute_replaces_inside_elements_in_a_single_pass`).
 //!
 //! See: docs/ARCHITECTURE.md ("The foundation and the client"), docs/features/shield.md and
 //! docs/features/quick-settings.md (what runs through it), docs/decisions.md ("An external capture tool
