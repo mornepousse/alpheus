@@ -214,50 +214,54 @@ impl App {
         self.refresh_tab(now);
     }
 
-    /// Sets a slider to `value` percent: shown at once, queued for the worker. Nothing is sent when
-    /// the state is unknown or already equal, nor when the current value is above 100 % and `value`
-    /// asks for more (it would be clamped to 100 and lower the sound). Brightness never goes below `brightness::MIN_PERCENT`
-    /// (0 % would turn the screen off, which alpheus never does).
+    /// Sets a slider to `value` percent: shown at once, queued for the worker.
     pub fn set_slider(&mut self, id: SliderId, value: i32) {
-        if id == SliderId::Kbd {
-            return self.kbd_set(value);
-        }
-        let min = if id == SliderId::Brightness { i32::from(brightness::MIN_PERCENT) } else { 0 };
-        let v = value.clamp(min, 100) as u8;
-        match self.slider_value(id) {
-            None => return, // unknown state: nothing sent blindly
-            Some(cur) if cur == v => return,
-            // Volume pushed above 100 % (wpctl allows it): a requested
-            // increase would be clamped to 100 and would lower the sound.
-            // Nothing is sent; a decrease, though, goes down normally (to
-            // 100 at most).
-            Some(cur) if cur > 100 && value > i32::from(cur) => return,
-            Some(_) => {}
-        }
         let op = match id {
-            SliderId::Volume => {
-                if let Loadable::Ready(vol) = &mut self.data.volume {
-                    vol.percent = v;
-                }
-                Op::SetVolume(NodeRef::DefaultSink, v)
-            }
-            SliderId::Brightness => {
-                self.data.brightness = Loadable::Ready(v);
-                Op::SetBrightness(v)
-            }
-            SliderId::Kbd => return,
-            SliderId::Node(n) => {
-                if let Loadable::Ready(a) = &mut self.data.audio {
-                    for node in a.sinks.iter_mut().chain(a.sources.iter_mut()) {
-                        if node.id == n {
-                            node.volume.percent = v;
-                        }
-                    }
-                }
-                Op::SetVolume(NodeRef::Id(n), v)
-            }
+            // The keyboard light has levels of its own, not percents.
+            SliderId::Kbd => return self.kbd_set(value),
+            SliderId::Volume => self.percent_to_send(id, value, 0).map(|v| self.show_volume(v)),
+            SliderId::Brightness => self.percent_to_send(id, value, brightness::MIN_PERCENT).map(|v| self.show_brightness(v)),
+            SliderId::Node(n) => self.percent_to_send(id, value, 0).map(|v| self.show_node_volume(n, v)),
         };
-        self.send_op(op);
+        if let Some(op) = op {
+            self.send_op(op);
+        }
+    }
+
+    /// The percent to send for slider `id` asked for `value`, between `min` and 100. None when the
+    /// state is unknown (nothing is sent blindly), when it already is that, or when the current value
+    /// is above 100 % (wpctl allows it) and `value` asks for more: clamped to 100, the request would
+    /// lower the sound. A decrease from there goes down normally, to 100 at most.
+    fn percent_to_send(&self, id: SliderId, value: i32, min: u8) -> Option<u8> {
+        let cur = self.slider_value(id)?;
+        let v = value.clamp(i32::from(min), 100) as u8;
+        let above_and_rising = cur > 100 && value > i32::from(cur);
+        (v != cur && !above_and_rising).then_some(v)
+    }
+
+    /// Shows the default output at `v` percent and returns the action that sets it.
+    fn show_volume(&mut self, v: u8) -> Op {
+        if let Loadable::Ready(vol) = &mut self.data.volume {
+            vol.percent = v;
+        }
+        Op::SetVolume(NodeRef::DefaultSink, v)
+    }
+
+    /// The same for the screen's brightness, never below `brightness::MIN_PERCENT` (0 % would turn
+    /// the screen off, which alpheus never does).
+    fn show_brightness(&mut self, v: u8) -> Op {
+        self.data.brightness = Loadable::Ready(v);
+        Op::SetBrightness(v)
+    }
+
+    /// The same for the output or input `n`.
+    fn show_node_volume(&mut self, n: u32, v: u8) -> Op {
+        if let Loadable::Ready(a) = &mut self.data.audio {
+            for node in a.sinks.iter_mut().chain(a.sources.iter_mut()).filter(|node| node.id == n) {
+                node.volume.percent = v;
+            }
+        }
+        Op::SetVolume(NodeRef::Id(n), v)
     }
 
     /// Moves a slider by `delta` percent.
