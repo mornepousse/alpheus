@@ -9,9 +9,7 @@ pub mod power_menu;
 pub mod retired;
 pub mod terminals;
 pub mod toggle_state;
-mod toml_message;
-
-pub(crate) use toml_message::toml_message;
+pub mod toml_errors;
 
 #[cfg(test)]
 mod tests;

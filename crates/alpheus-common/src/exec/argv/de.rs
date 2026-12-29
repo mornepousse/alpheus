@@ -53,13 +53,13 @@ impl<'de> Visitor<'de> for Words {
 
 /// The words of a command, not yet checked: one body for every deserializer of a command.
 #[inline(never)]
-fn words<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+pub(crate) fn read_words<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
     deserializer.deserialize_any(Words)
 }
 
 /// A command that `[]` turns off, for `#[serde(deserialize_with)]`.
 pub fn optional<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Argv>, D::Error> {
-    let words = words(deserializer)?;
+    let words = read_words(deserializer)?;
     if words.is_empty() {
         return Ok(None);
     }
@@ -68,6 +68,6 @@ pub fn optional<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Arg
 
 impl<'de> Deserialize<'de> for Argv {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Self::new(words(deserializer)?).map_err(D::Error::custom)
+        Self::new(read_words(deserializer)?).map_err(D::Error::custom)
     }
 }

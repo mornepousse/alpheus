@@ -1,6 +1,5 @@
 //! `LauncherConfig`, what launcher.toml gives once read and checked.
 
-use crate::bar::errors::with_line;
 use crate::launcher::file_action_config::FileActionConfig;
 use crate::launcher::files_config::FilesConfig;
 use crate::launcher::prefixes::{Prefixes, check_prefixes};
@@ -10,6 +9,7 @@ use crate::tools::tools_config::ToolsConfig;
 use crate::wallpaper::WallpaperConfig;
 use crate::wallpaper::validate as validate_wallpaper;
 use alpheus_common::config::terminals::Terminals;
+use alpheus_common::config::toml_errors::with_line;
 use alpheus_common::exec::argv::{Argv, optional};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};

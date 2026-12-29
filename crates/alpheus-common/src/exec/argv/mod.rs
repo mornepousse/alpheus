@@ -14,6 +14,7 @@ mod fill;
 mod r#override;
 
 pub use de::optional;
+pub(crate) use de::read_words;
 pub use error::ArgvError;
 pub use fill::substitute;
 pub use r#override::Override;

@@ -1,7 +1,7 @@
 //! `Check`, a health check declared in `config.toml`.
 
-use crate::exec::argv::Argv;
-use serde::Deserialize;
+use crate::exec::argv::{Argv, read_words};
+use serde::{Deserialize, Deserializer};
 
 /// A check the user declared: `run` a command, exit 0 is fine; `fix` is shown, never run.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,8 +19,16 @@ pub struct Check {
 #[serde(deny_unknown_fields)]
 pub(super) struct RawCheck {
     name: String,
+    #[serde(deserialize_with = "words_or_none")]
     run: Vec<String>,
     fix: Option<String>,
+}
+
+/// `run` read as every command is (`Argv`'s visitor, whose refusals never quote the value). What it
+/// refuses reads as no words, so that `checked` drops this check and the file is kept.
+#[expect(clippy::unnecessary_wraps, reason = "serde's deserialize_with signature")]
+fn words_or_none<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+    Ok(read_words(deserializer).unwrap_or_default())
 }
 
 impl RawCheck {

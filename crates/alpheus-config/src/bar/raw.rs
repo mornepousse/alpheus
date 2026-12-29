@@ -12,7 +12,6 @@
 //!   rule, this match is its bar half.
 
 use crate::bar::bar_config::{BarConfig, DEFAULT_HEIGHT, FontConfig};
-use crate::bar::errors::{at_line, with_line};
 use crate::bar::module_id::ModuleId;
 use crate::commands::actions_config::ActionsConfig;
 use crate::commands::auto_config::AutoConfig;
@@ -37,6 +36,7 @@ use crate::panels::displays_config::DisplaysConfig;
 use crate::panels::quick_config::{PowerConfig, QuickConfig, check_power, check_quick};
 use crate::panels::timer_config::{TimerConfig, check_timer};
 use alpheus_base::sys::clock;
+use alpheus_common::config::toml_errors::{at_line, with_line};
 use serde::Deserialize;
 use serde::de::IntoDeserializer;
 use std::collections::BTreeMap;

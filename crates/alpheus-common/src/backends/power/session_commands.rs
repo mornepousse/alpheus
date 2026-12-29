@@ -4,7 +4,7 @@ use crate::backends::power::action::PowerAction;
 use crate::backends::power::keep_awake::KeepAwake;
 use crate::backends::power::raw_toggle::RawToggle;
 use crate::config::power_menu::{PowerConfig, check_power};
-use crate::config::toml_message;
+use crate::config::toml_errors::with_line;
 use crate::exec::argv::{Argv, Override};
 use crate::local_time::wall_clock::parse_clock;
 use serde::Deserialize;
@@ -107,7 +107,7 @@ impl SessionCommands {
     /// `check_quick` refuses, a `kbd_backlight_dir` or `rfkill_dir` that is not absolute, a
     /// `dnd_until` that is not a local time, a `[power]` that `check_power` refuses.
     pub fn from_text(s: &str) -> Result<SessionCommands, String> {
-        let raw: RawFile = toml::from_str(s).map_err(|e| toml_message(s, &e))?;
+        let raw: RawFile = toml::from_str(s).map_err(|e| with_line(s, &e))?;
         let q = raw.quick.unwrap_or_default();
         let d = SessionCommands::default();
         Ok(SessionCommands {

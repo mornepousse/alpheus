@@ -1,48 +1,13 @@
-//! The words of a configuration error: its line, its values hidden, and what the screen says.
+//! The words of a configuration error: its line, its values hidden, and what the screen says. The
+//! first two are in `alpheus_common::config::toml_errors`, shared with `config.toml`'s reading.
+
+/// For the tests of the keys, which hide a value as the file's reading does.
+#[cfg(test)]
+pub(crate) use alpheus_common::config::toml_errors::unquoted;
 
 /// How the warning of a file that is kept and applied starts (`BarConfig::load`): a section was
 /// dropped, the rest is in use. An invalid file's starts with `bar.toml invalid: `.
 pub const KEPT: &str = "bar.toml: ";
-
-/// A TOML error as logged: its message unquoted and the line it is on (from its span; no text of
-/// the file).
-pub fn with_line(text: &str, e: &toml::de::Error) -> String {
-    match e.span() {
-        Some(span) => at_line(text, span.start, e.message()),
-        None => unquoted(e.message()),
-    }
-}
-
-/// `message` unquoted, with the line of byte `offset` in `text`: `<message>, line <n>`.
-pub fn at_line(text: &str, offset: usize, message: &str) -> String {
-    let line = 1 + text.as_bytes().iter().take(offset).filter(|b| **b == b'\n').count();
-    format!("{}, line {line}", unquoted(message))
-}
-
-/// `message` with every double-quoted run (backslash escapes honoured) replaced by `"…"`: toml
-/// quotes the offending value in a type error (`invalid type: string "…"`), and a `run` written as
-/// one string can hold a secret the log must not get. The error kind and the key names stay.
-pub fn unquoted(message: &str) -> String {
-    let mut out = String::with_capacity(message.len());
-    let mut chars = message.chars();
-    while let Some(c) = chars.next() {
-        if c != '"' {
-            out.push(c);
-            continue;
-        }
-        out.push_str("\"…\"");
-        while let Some(q) = chars.next() {
-            match q {
-                '\\' => {
-                    chars.next();
-                }
-                '"' => break,
-                _ => {}
-            }
-        }
-    }
-    out
-}
 
 /// A file's warning as the screen says it: without its `bar.toml invalid: ` (or `launcher.toml …`,
 /// or a kept file's `bar.toml: `) prefix, and without the derive's `, expected one of …` list of every valid key or variant, its
