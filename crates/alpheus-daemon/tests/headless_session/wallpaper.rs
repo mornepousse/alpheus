@@ -260,8 +260,10 @@ fn hot_plugged_output_gets_the_wallpaper() {
     thread::sleep(Duration::from_millis(300));
     assert!(survives_now(&d), "{:?}", d.log());
     sway.command("output HEADLESS-2 enable");
+    // The name is saved when the loop handles the decode thread's last mail, which can come after
+    // the thread is gone: wait for the save itself.
+    assert!(wait_until(|| remembered_name(&sway).as_deref() == Some(GREEN)), "{:?} {:?}", remembered_name(&sway), d.log());
     assert!(wait_until(|| no_decode_thread(&d)));
-    assert_eq!(remembered_name(&sway).as_deref(), Some(GREEN));
     for output in ["HEADLESS-1", "HEADLESS-2"] {
         expect(shows_green(&sway, output), "the outputs that remain show the last set", &d);
     }
