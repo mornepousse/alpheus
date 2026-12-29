@@ -5,7 +5,6 @@ use crate::startup::feed::{DeferredRedraw, after_dispatch, dispatch_msg, message
 use crate::startup::wanted::{camera_wanted, keyboard_wanted, keyboard_wanted_for, sound_scope, wanted, wanted_for};
 use crate::startup::windows_feed::{WindowsFeed, after_dispatch_windows, note_compositor_message};
 use alpheus_bar::state::bar::Bar;
-use alpheus_common::backends::sound::volume::Volume;
 use alpheus_common::exec::argv::{Argv, Override};
 use alpheus_common::theme::mode::Mode as Scheme;
 use alpheus_common::theme::saved::ThemeSaved;
@@ -14,6 +13,7 @@ use alpheus_config::bar::needs::Needs;
 use alpheus_config::{
     bar::module_id::ModuleId, modules::resources::ResourcesConfig, notify::osd_config::OsdConfig, notify::osd_kind::OsdKind,
 };
+use alpheus_ipc::backends::sound::volume::Volume;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::resources::sample::Sample;

@@ -11,7 +11,6 @@ use crate::state::bar::Bar;
 use crate::state::modules::row::ModuleRow as _;
 use crate::state::msg::Msg;
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_common::backends::sound::volume::Volume;
 use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_compositor::state::{compositor_state::CompositorState, example::example, window::Window};
@@ -19,6 +18,7 @@ use alpheus_config::{
     bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::battery_config::BatteryConfig,
     modules::battery_visibility::BatteryVisibility,
 };
+use alpheus_ipc::backends::sound::volume::Volume;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;

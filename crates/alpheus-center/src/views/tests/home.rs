@@ -21,7 +21,7 @@ use crate::views::home::clock::clock;
 use crate::views::home::local_time::small;
 use crate::views::home::{BRIGHTNESS, VOLUME, fits, greeting, profile_index, summary};
 use alpheus_common::backends::network::connection::Connection;
-use alpheus_common::backends::sound::node_ref::NodeRef;
+use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;

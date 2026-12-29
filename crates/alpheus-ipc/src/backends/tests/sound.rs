@@ -1,11 +1,11 @@
 //! Tests of the sound through `wpctl`: its status and volume read, the exact commands.
 
-use crate::backends::error::BackendError;
 use crate::backends::sound::node_ref::NodeRef;
 use crate::backends::sound::volume::Volume;
 use crate::backends::sound::wpctl::*;
 use crate::backends::sound::*;
-use crate::exec::fake::FakeExecutor;
+use alpheus_common::backends::error::BackendError;
+use alpheus_common::exec::fake::FakeExecutor;
 use std::sync::Arc;
 
 const STATUS: &str = include_str!("../../../tests/fixtures/wpctl-status.txt");

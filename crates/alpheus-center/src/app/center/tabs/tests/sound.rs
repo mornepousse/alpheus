@@ -11,7 +11,7 @@ use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::item::slider_id::SliderId;
 use crate::state::tab::Tab;
-use alpheus_common::backends::sound::node_ref::NodeRef;
+use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::collections::BTreeMap;
 use std::time::Instant;

@@ -101,8 +101,8 @@ mod tests {
     //! only with the module, and what it shows is what the bar's view says.
     use super::*;
     use alpheus_base::sys::clock::LocalTime;
-    use alpheus_common::backends::sound::volume::Volume;
     use alpheus_compositor::state::example::example;
+    use alpheus_ipc::backends::sound::volume::Volume;
     use alpheus_sources::sound::sound_state::SoundState;
 
     const H: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };

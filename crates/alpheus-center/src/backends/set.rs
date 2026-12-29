@@ -34,9 +34,9 @@ use alpheus_common::backends::bluetooth::adapter::Bluetooth;
 use alpheus_common::backends::network::Network;
 use alpheus_common::backends::network::nm_cli::NmCli;
 use alpheus_common::backends::power::session_commands::SessionCommands;
-use alpheus_common::backends::sound::Sound;
-use alpheus_common::backends::sound::wpctl::WpctlSound;
 use alpheus_common::exec::executor::Executor;
+use alpheus_ipc::backends::sound::Sound;
+use alpheus_ipc::backends::sound::wpctl::WpctlSound;
 use std::path::PathBuf;
 use std::sync::Arc;
 

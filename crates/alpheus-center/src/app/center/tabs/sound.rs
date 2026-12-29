@@ -20,8 +20,8 @@ use crate::state::intent::external::External;
 use crate::state::item::Item;
 use crate::state::item::slider_id::SliderId;
 use crate::state::loadable::Loadable;
-use alpheus_common::backends::sound::node::AudioNode;
-use alpheus_common::backends::sound::node_ref::NodeRef;
+use alpheus_ipc::backends::sound::node::AudioNode;
+use alpheus_ipc::backends::sound::node_ref::NodeRef;
 
 /// The focusable items of the Sound tab, in the order they are drawn: one slider per output that
 /// passes the search, one per input that passes it, then the "Per-app mixer" button.

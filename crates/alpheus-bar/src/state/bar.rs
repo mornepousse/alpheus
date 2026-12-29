@@ -84,7 +84,7 @@ fn update<T: PartialEq>(slot: &mut Feed<T>, v: Option<T>) -> bool {
 /// What the bar draws of the sound: the sink's volume, or the source's state ("…", "–"); None
 /// without the volume module (the OSD alone keeps pw-dump running): nothing drawn, nothing to
 /// compare.
-fn sound_drawing(f: &Feed<SoundState>, drawn: bool) -> Option<Feed<Option<alpheus_common::backends::sound::volume::Volume>>> {
+fn sound_drawing(f: &Feed<SoundState>, drawn: bool) -> Option<Feed<Option<alpheus_ipc::backends::sound::volume::Volume>>> {
     if !drawn {
         return None;
     }

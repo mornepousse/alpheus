@@ -16,7 +16,7 @@ use crate::state::overlay::palette::Palette;
 use crate::state::search::Search;
 use crate::state::tab::Tab;
 use alpheus_common::backends::power::action::PowerAction;
-use alpheus_common::backends::sound::node_ref::NodeRef;
+use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use ratatui::crossterm::event::KeyEventState;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use std::time::Instant;

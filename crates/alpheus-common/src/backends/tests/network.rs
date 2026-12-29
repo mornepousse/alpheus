@@ -12,7 +12,7 @@ use crate::exec::fake::FakeExecutor;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-const ACTIVE: &str = include_str!("../../../tests/fixtures/nmcli-active.txt");
+const ACTIVE: &str = include_str!("../../../../alpheus-ipc/tests/fixtures/nmcli-active.txt");
 
 #[test]
 fn splits_with_escapes() {

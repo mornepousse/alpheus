@@ -8,7 +8,7 @@
 //! emulator: the same figures as inside `foot -e alpheus --managed <token>`, minus the emulator), in its own
 //! session, its environment cleared: a temporary HOME and XDG directories (no config, no daemon
 //! socket), no compositor variable, no D-Bus bus, and a PATH holding only this test's fake tools.
-//! Each fake prints an anonymised fixture of `alpheus-common/tests/fixtures` for the reads the tabs
+//! Each fake prints an anonymised fixture of `alpheus-ipc/tests/fixtures` for the reads the tabs
 //! make and fails anything else (the test asserts no call fell through, so a changed argv cannot
 //! measure error screens), so no real session tool ever runs and nothing is changed. The Diag tab's
 //! journal check still tries to open `/var/log/journal/*/system.journal` and reads nothing from it;

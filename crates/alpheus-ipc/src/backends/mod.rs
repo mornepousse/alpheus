@@ -11,3 +11,7 @@
 //! (the tabs these serve), docs/install.md (the tools each one needs).
 
 pub mod daemon;
+pub mod sound;
+
+#[cfg(test)]
+mod tests;

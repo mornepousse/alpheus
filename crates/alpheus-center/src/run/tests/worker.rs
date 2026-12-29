@@ -20,7 +20,7 @@ use crate::run::worker::{coalesce, respond, spawn};
 use crate::state::tab::Tab;
 use alpheus_common::backends::error::BackendError;
 use alpheus_common::backends::power::action::PowerAction;
-use alpheus_common::backends::sound::node_ref::NodeRef;
+use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use alpheus_ipc::displays::plan::Plan;
 use alpheus_ipc::displays::wire::Snapshot;
 use alpheus_ipc::wire::shield::ShieldBody;

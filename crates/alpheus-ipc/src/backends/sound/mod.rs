@@ -13,7 +13,7 @@ pub mod status;
 pub mod volume;
 pub mod wpctl;
 
-use crate::backends::result::BResult;
+use alpheus_common::backends::result::BResult;
 use node_ref::NodeRef;
 use status::AudioStatus;
 use volume::Volume;

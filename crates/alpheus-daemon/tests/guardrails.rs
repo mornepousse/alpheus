@@ -44,7 +44,6 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::run::RunContext;
 use alpheus_bar::launch::{confirm, session};
 use alpheus_bar::state::{bar::Bar, msg::Msg};
-use alpheus_common::backends::sound::volume::Volume;
 use alpheus_common::exec::{captured::Captured, captured::limits::CaptureLimits, error::ExecError, executor::Executor};
 use alpheus_common::exec::{fake::FakeExecutor, output::Output, scope::SYSTEMD_RUN, scope::Spawner, stream::Stream};
 use alpheus_compositor::sessions::{hypr::Request, mango, niri::REQUEST, sway};
@@ -52,6 +51,7 @@ use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Top
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::{launcher_config::LauncherConfig, source_config::SourceConfig};
 use alpheus_config::panels::quick_config::{PowerEntryConfig, QuickConfig};
+use alpheus_ipc::backends::sound::volume::Volume;
 use alpheus_launcher::state::{activation::Activation, launcher::Launcher, outcome::Outcome};
 use alpheus_launcher::{matching::mode::Mode, run::launch::Launch, run::perform::perform};
 use alpheus_launcher_kit::desktop::{desktop_action::DesktopAction, desktop_entry::DesktopEntry};

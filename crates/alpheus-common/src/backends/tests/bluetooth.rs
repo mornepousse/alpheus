@@ -8,8 +8,8 @@ use crate::exec::fake::FakeExecutor;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-const SHOW: &str = include_str!("../../../tests/fixtures/bluetoothctl-show.txt");
-const DEVICES: &str = include_str!("../../../tests/fixtures/bluetoothctl-devices.txt");
+const SHOW: &str = include_str!("../../../../alpheus-ipc/tests/fixtures/bluetoothctl-show.txt");
+const DEVICES: &str = include_str!("../../../../alpheus-ipc/tests/fixtures/bluetoothctl-devices.txt");
 
 #[test]
 fn real_show() {

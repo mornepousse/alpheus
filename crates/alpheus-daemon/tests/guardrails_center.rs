@@ -3,7 +3,7 @@
 //! daemon started, through its handle. Separate from `guardrails.rs`, which sits at its ceiling.
 
 use alpheus_bar::input::button::Button;
-use alpheus_common::backends::sound::volume::Volume;
+use alpheus_ipc::backends::sound::volume::Volume;
 use std::path::Path;
 
 #[path = "support/files.rs"]

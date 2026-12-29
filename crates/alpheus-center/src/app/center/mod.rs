@@ -52,7 +52,7 @@ use crate::state::status::Status;
 use crate::state::tab::Tab;
 use crate::state::toast::Toast;
 use alpheus_common::backends::power::session_commands::SessionCommands;
-use alpheus_common::backends::sound::node_ref::NodeRef;
+use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use ratatui::layout::Rect;
 use run::foreground;
 use std::collections::HashMap;

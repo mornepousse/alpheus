@@ -11,7 +11,6 @@ use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
 use crate::state::{bar::Bar, msg::Msg};
 use alpheus_base::sys::clock::LocalTime;
-use alpheus_common::backends::sound::volume::Volume;
 use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_compositor::state::example::example;
@@ -20,6 +19,7 @@ use alpheus_config::{
     bar::bar_config::BarConfig, modules::battery_config::BatteryConfig, modules::keyboard_config::KeyboardConfig,
     modules::resources::ResourcesConfig,
 };
+use alpheus_ipc::backends::sound::volume::Volume;
 use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::link::Link;

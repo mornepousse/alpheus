@@ -5,5 +5,4 @@ mod bluetooth_rules;
 mod error;
 mod network;
 mod result;
-mod sound;
 mod wifi_enter;
