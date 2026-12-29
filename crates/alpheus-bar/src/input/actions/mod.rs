@@ -68,15 +68,11 @@ fn wpctl(args: &[&'static str]) -> Argv {
     Argv::fixed(&[&["wpctl"], args].concat())
 }
 
-/// `command`, or None when a value filled into it made it none (a blank program, a NUL): logged,
-/// in fixed words, as a start that failed.
-pub fn checked(command: Result<Argv, ArgvError>) -> Option<Argv> {
-    command.map_err(|e| log(&format!("action: could not start ({})", alpheus_base::log::exec_word(&e.into())))).ok()
-}
-
-/// The config's `command` with the placeholders of `values` filled in: see `checked`.
+/// The config's `command` with the placeholders of `values` filled in, or None when a value made it
+/// no command (a blank program, a NUL): logged, in fixed words, as a start that failed.
 fn filled(command: &Argv, values: &[(&str, &str)]) -> Option<Argv> {
-    checked(command.substitute(values))
+    let failed = |e: ArgvError| log(&format!("action: could not start ({})", alpheus_base::log::exec_word(&e.into())));
+    command.substitute(values).map_err(failed).ok()
 }
 
 /// TUI tab opened by a left click on a module (alpheus `--tab`).
@@ -84,22 +80,19 @@ pub(super) fn tab(m: ModuleId) -> Option<&'static str> {
     m.spec().tab
 }
 
-/// The TUI tab of `m`: `[actions] open_tab` as given when set, else the managed window.
-fn open_tab(bar: &Bar, m: ModuleId) -> Option<Action> {
-    let t = tab(m)?;
-    let Some(set) = &bar.config.actions.open_tab else {
-        return Some(Action::Center(CenterAsk { tab: Some(t.to_string()), then: None }));
+/// The control center on `tab`, or with no tab, as it opens (the `quick` button's right click):
+/// `open_tab`, `[actions] open_tab`, as given when set, its `{tab}` the home tab when there is none;
+/// else the managed window.
+pub fn open_center(open_tab: Option<&Argv>, tab: Option<&str>) -> Option<Action> {
+    let Some(command) = open_tab else {
+        return Some(Action::Center(CenterAsk { tab: tab.map(str::to_string), then: None }));
     };
-    filled(set, &[("{tab}", t)]).map(Action::Run)
+    filled(command, &[("{tab}", tab.unwrap_or("home"))]).map(Action::Run)
 }
 
-/// The control center with no tab, the managed window as it opens: the `quick` button's right click.
-/// `[actions] open_tab` as given when set, its `{tab}` the home tab.
-fn open_center(bar: &Bar) -> Option<Action> {
-    let Some(set) = &bar.config.actions.open_tab else {
-        return Some(Action::Center(CenterAsk { tab: None, then: None }));
-    };
-    filled(set, &[("{tab}", "home")]).map(Action::Run)
+/// The control center on the tab of `m`, None for a module that has none.
+fn open_tab(bar: &Bar, m: ModuleId) -> Option<Action> {
+    open_center(bar.config.actions.open_tab.as_ref(), Some(tab(m)?))
 }
 
 /// The popup a press of `b` on `target` toggles: a left press on its module's zone. `quick`:
@@ -124,7 +117,7 @@ pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action>
         // One rule (docs/features/bar.md): the left click is the module's popup when it applies (no
         // command), else its tab; the right click is its tab, never a mute.
         (_, Button::Left) if popup_of(m, bar.config.modules.contains(&ModuleId::Quick)).is_some() => None,
-        (ModuleId::Quick, Button::Right) => open_center(bar),
+        (ModuleId::Quick, Button::Right) => open_center(bar.config.actions.open_tab.as_ref(), None),
         (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
         (m, Button::Left | Button::Right) => open_tab(bar, m),
         // The sink's mute, with or without the quick panel.
