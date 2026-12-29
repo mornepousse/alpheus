@@ -206,7 +206,7 @@ impl Model {
                 workspaces.push(Workspace {
                     name: index.to_string(),
                     reference: index.to_string(),
-                    output: output.clone(),
+                    output,
                     windows: 0,
                     urgent: false,
                     visible: false,
