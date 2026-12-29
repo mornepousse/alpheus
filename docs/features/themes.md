@@ -312,7 +312,7 @@ The control center keeps some theme keys in the daemon's settings file, not in `
 ## How it is built
 
 The colours are shared by the daemon and the control center, so they live in
-`crates/alpheus-common/src/theme/`:
+`crates/core/alpheus-common/src/theme/`:
 
 - `mod.rs`: the 16 roles and the 7 hues, read from a colour file holding the 16 roles (the 7 keys of earlier
   versions are refused since 0.4.6, as a file with roles missing). It is independent of any display: the

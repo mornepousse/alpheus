@@ -16,9 +16,9 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 The daemon is split into layered crates; a crate names only layers below it (the table of
 `crates/alpheus-arch/tests/it/edges.rs`). Find your way with `grep -rn` and the crate's `lib.rs`.
 
-- **L0, base.** `crates/alpheus-common`: the executor (`exec`), configuration, theme, backends; no UI.
-  `crates/alpheus-paint`: fonts, glyph caches, pixel primitives. `crates/alpheus-surface`: the cell grid, keys, the
-  deadline timer of a layer-shell surface. `crates/alpheus-base`: the log, the clock, state files, system calls.
+- **L0, base.** `crates/core/alpheus-common`: the executor (`exec`), configuration, theme, backends; no UI.
+  `crates/core/alpheus-paint`: fonts, glyph caches, pixel primitives. `crates/core/alpheus-surface`: the cell grid, keys, the
+  deadline timer of a layer-shell surface. `crates/core/alpheus-base`: the log, the clock, state files, system calls.
   `crates/alpheus-ipc`: what the daemon and the control center share over the socket (golden fixtures).
 - **L1, config.** `crates/alpheus-config`: every config struct and its parser.
 - **L2, vocabulary.** `crates/alpheus-vocab`: plain data two crates share and neither owns; no logic.

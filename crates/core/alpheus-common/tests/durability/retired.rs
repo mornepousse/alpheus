@@ -76,7 +76,7 @@ fn retired_keys_have_an_end() {
     assert_eq!(unlisted(&table_file), Vec::<String>::new(), "a RetiredKey is not in RETIRED_KEYS");
     let mut outside = Vec::new();
     for path in files_with(&root.join("crates"), "rs") {
-        if path.ends_with("alpheus-config/src/retired.rs") || path.starts_with(root.join("crates/alpheus-common/tests")) {
+        if path.ends_with("alpheus-config/src/retired.rs") || path.starts_with(root.join("crates/core/alpheus-common/tests")) {
             continue;
         }
         let text = std::fs::read_to_string(&path).unwrap_or_default();

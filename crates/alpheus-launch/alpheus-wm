@@ -10,7 +10,7 @@
 # swaymsg, hyprctl, niri msg or mmsg. Replace it in the configuration with your own tool at will;
 # the contract is in docs/compositors.md ("External commands").
 #
-# The compositor is found as alpheus finds it (crates/alpheus-common/src/compositor.rs): the first
+# The compositor is found as alpheus finds it (crates/core/alpheus-common/src/compositor.rs): the first
 # of SWAYSOCK, HYPRLAND_INSTANCE_SIGNATURE, MANGO_INSTANCE_SIGNATURE, NIRI_SOCKET set and non-empty.
 # Every reference is checked before it is used: digits, a plain name (no quote, backslash, comma or
 # line break) or a hexadecimal address, so nothing reaches a compositor's parser but a reference.

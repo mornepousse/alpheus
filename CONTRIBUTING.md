@@ -203,7 +203,7 @@ displays.
 
 ## What a comment and a doc may say
 
-Comments and documents describe today's tree. `crates/alpheus-common/tests/durability.rs` fails
+Comments and documents describe today's tree. `crates/core/alpheus-common/tests/durability.rs` fails
 on a tree that describes yesterday's; each rule has its own module there and its own message.
 
 - F1: no comment of `crates/**` cites a task, a lot, a plan or a spec, or narrates history ("renamed

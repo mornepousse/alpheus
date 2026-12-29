@@ -13,7 +13,7 @@ answers by event (`opened`, or `refused` with the body back). Target; the pilot 
 ### argv
 
 A command line as a list of words, the program first, run without a shell. The type `Argv`
-(`crates/alpheus-common/src/exec/argv/`) is one that has been checked: it is not empty, its program
+(`crates/core/alpheus-common/src/exec/argv/`) is one that has been checked: it is not empty, its program
 is not blank and no word holds a NUL. `Override` is the three states of a command that has a
 default: the key absent, `[]` (off), or a command of its own.
 

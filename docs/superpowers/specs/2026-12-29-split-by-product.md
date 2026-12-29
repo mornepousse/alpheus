@@ -147,7 +147,7 @@ against the shell's head.
 - The headless sway harness is copied: in full in the shell, trimmed in prompts. The center needs
   no sway.
 - `guardrails_center.rs` and `guardrails_secret.rs` stay in the shell (they check daemon files).
-- `crates/alpheus-common/tests/boundaries.rs` is split by
+- `crates/core/alpheus-common/tests/boundaries.rs` is split by
   repository's Cargo.lock.
 - The layer check: one copy per repository, with one rule more: no crate names a crate of another
   product except core (and alpheus-ipc in the center).

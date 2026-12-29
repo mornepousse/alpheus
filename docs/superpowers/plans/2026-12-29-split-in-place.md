@@ -67,10 +67,10 @@ cycle. Order: A1, B1, A2, A3, B2.
 
 ### Task A2: the protocol modules move (orchestrator, scripted)
 
-- `crates/alpheus-common/src/{launcher_ipc, wire, center_control, dnd}`, `settings` but its
+- `crates/core/alpheus-common/src/{launcher_ipc, wire, center_control, dnd}`, `settings` but its
   `keys` (`theme::saved` reads them, and theme stays in core), and
   `backends/daemon.rs` → `crates/alpheus-ipc/src/`; callers' imports and `Cargo.toml` follow.
-- `DND_FILE` → `crates/alpheus-base/src/files/state_file.rs` (base already re-exports it); a test
+- `DND_FILE` → `crates/core/alpheus-base/src/files/state_file.rs` (base already re-exports it); a test
   beside it pins the old literal.
 - One commit per module.
 
@@ -136,7 +136,7 @@ cycle. Order: A1, B1, A2, A3, B2.
   trimmed.
 - `crates/alpheus-daemon/Cargo.toml` drops its dev-dependencies on alpheus-keyring-prompt and
   alpheus-card.
-- `crates/alpheus-common/tests/boundaries.rs`: each assertion goes to the group whose crates it
+- `crates/core/alpheus-common/tests/boundaries.rs`: each assertion goes to the group whose crates it
   names; core keeps its own.
 - On the build machine: `cargo test -p alpheus-guard-tests -- --include-ignored --list` counts the
   same tests the moved files had. Batch end check.

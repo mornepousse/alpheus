@@ -1816,7 +1816,7 @@ the 2026-12-21 figures allow; each needs its own back-to-back measurement on pc-
 4. **Glyph hinting: off, or the light hinter.** `cosmic-text` hints every glyph unless the cache key
    carries `CacheKeyFlags::DISABLE_HINTING`; `skrifa`'s bytecode interpreter is 11 to 35 % of the
    start, the quick panel, Super+X open, dmenu open and notifications. Setting the flag in
-   `Fonts::shaped`/`glyph` would remove it. Files: `crates/alpheus-paint/src/fonts.rs`. Risk:
+   `Fonts::shaped`/`glyph` would remove it. Files: `crates/core/alpheus-paint/src/fonts.rs`. Risk:
    product-visible (stems and heights at small sizes change, the monospace grid may look softer).
    The owner's choice: show both renderings before deciding. Cost on a running session is lower
    than these tests show (a cold-cache cost).
@@ -1832,7 +1832,7 @@ the 2026-12-21 figures allow; each needs its own back-to-back measurement on pc-
    `pre_exec` (`unblock_signals`, `PR_SET_PDEATHSIG`) forces std to `fork` the daemon instead of
    `posix_spawn` (a `vfork`-like clone that copies no page tables). On pugin the kernel is 45-55 %
    of Super+X; on pc-simu 20-25 %. Not measurable with user-only perf: prototype first. Files:
-   `crates/alpheus-common/src/exec/system.rs` (`capture`, `run_inner`), `exec/spawn/pre_exec.rs`.
+   `crates/core/alpheus-common/src/exec/system.rs` (`capture`, `run_inner`), `exec/spawn/pre_exec.rs`.
    Risk: high. std's `posix_spawn` path empties the signal mask (the test
    `children_start_with_no_blocked_signal` still holds) but keeps ignored dispositions and cannot set
    `PDEATHSIG`; `a_child_starts_with_default_dispositions` and the PDEATHSIG behaviour pin what the

@@ -4,7 +4,7 @@ Every key of every file alpheus reads, with its type, its default, the bounds th
 one sentence. The tables are checked against the configuration structs, not against other
 documents: `crates/alpheus-config/src/bar/mod.rs` and the sections' folders beside `bar/` (`bar.toml`),
 `crates/alpheus-config/src/launcher/launcher_config.rs` and `crates/alpheus-config/src/tools/tools_config.rs` (`launcher.toml`),
-`crates/alpheus-common/src/theme/settings/theme_settings.rs` (`theme.toml`; its parser is `settings/mod.rs`),
+`crates/core/alpheus-common/src/theme/settings/theme_settings.rs` (`theme.toml`; its parser is `settings/mod.rs`),
 `crates/alpheus-center/src/config/mod.rs` (`config.toml`) and
 `crates/alpheus-ipc/src/displays/profiles/file.rs` (`displays.toml`).
 

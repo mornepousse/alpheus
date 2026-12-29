@@ -7,7 +7,7 @@ use std::path::Path;
 
 /// Package → names of its direct dependencies, from Cargo.lock.
 pub fn graph() -> BTreeMap<String, BTreeSet<String>> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Cargo.lock");
     let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let lock: toml::Table = toml::from_str(&text).expect("unreadable Cargo.lock");
     let mut g: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();

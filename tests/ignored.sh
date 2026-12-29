@@ -8,7 +8,7 @@
 #   tests/ignored.sh --list   print the targets and run nothing
 #
 # A new test target holding `#[ignore]` goes in the table below; the `ignored_suites_are_listed`
-# rule of crates/alpheus-common/tests/durability.rs fails until it does.
+# rule of crates/core/alpheus-common/tests/durability.rs fails until it does.
 #
 # `lib` is the crate's unit tests. Its lines exist so that every target holding an `#[ignore]`
 # test has a line; their filters pick tests that are inert here: `render_every_style_for_the_docs`
