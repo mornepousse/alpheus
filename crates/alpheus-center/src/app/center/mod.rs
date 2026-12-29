@@ -37,32 +37,16 @@ pub mod run;
 mod sliders;
 pub mod tabs;
 
-#[cfg(test)]
-use crate::backends::bluetooth::status::BtStatus;
 use crate::backends::brightness;
 use crate::backends::diagnostics::unit_action::UnitAction;
-#[cfg(test)]
-use crate::backends::energy::profiles::Profiles;
-#[cfg(test)]
-use crate::backends::network::status::NetStatus;
-#[cfg(test)]
-use crate::backends::notifications::dnd_state::DndState;
 use crate::backends::power::session_commands::SessionCommands;
 use crate::backends::sound::node_ref::NodeRef;
-#[cfg(test)]
-use crate::backends::sound::status::AudioStatus;
-#[cfg(test)]
-use crate::backends::sound::volume::Volume;
 use crate::config::center::Config;
-#[cfg(test)]
-use crate::displays::output::Output;
 use crate::input::keymap::Keymap;
 use crate::look::theme::Theme;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
-#[cfg(test)]
-use crate::run::worker::update::Update;
 use crate::state::data::Data;
 use crate::state::intent::external::External;
 use crate::state::item::slider_id::SliderId;
@@ -82,8 +66,6 @@ pub use tabs::diagnostics::diag_item::DiagItem;
 pub use tabs::displays::keep::Keep;
 pub use tabs::displays::trial::Trial;
 pub use tabs::displays::{DisplaysTab, KEEP_DELAY, Panel, PanelField, PlaceChoice, SaveDialog};
-#[cfg(test)]
-use tabs::home;
 pub use tabs::settings::SettingsTab;
 pub use tabs::settings::setting_item::SettingItem;
 
