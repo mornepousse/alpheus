@@ -2671,7 +2671,7 @@ invalid-file fallback with its warning. A silent alias with no end date is not a
 compatibility path for a state that only existed before v0.1.0 (the first public tag) is removed
 outright. Every key on a retired path is listed in `RETIRED_KEYS`.
 
-Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-common/src/config/retired.rs`, `alpheus-common/src/config/tests/retired.rs`)
+Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-config/src/retired.rs`, `alpheus-config/src/tests/retired.rs`)
 
 ### The charge limit goes through UPower, and alpheus reasserts it at start
 

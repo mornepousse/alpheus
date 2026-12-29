@@ -1,6 +1,6 @@
 //! Tests of the retired keys' warning.
 
-use crate::config::retired::*;
+use crate::retired::*;
 
 #[test]
 fn each_warning_names_key_replacement_and_version() {

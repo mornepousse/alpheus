@@ -7,5 +7,9 @@ pub mod launcher;
 pub mod modules;
 pub mod notify;
 pub mod panels;
+pub mod retired;
 pub mod tools;
 pub mod wallpaper;
+
+#[cfg(test)]
+mod tests;
