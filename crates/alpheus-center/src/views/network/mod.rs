@@ -10,10 +10,8 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::ui::draw::{put, truncate};
-use crate::ui::hit::Target;
-use crate::ui::hit_map::HitMap;
-use crate::ui::row::Row;
+use crate::ui::draw::truncate;
+use crate::ui::row::{ItemRow, Row};
 
 pub(crate) mod shield;
 use crate::app::center::App;
@@ -25,8 +23,6 @@ use crate::state::intent::external::External;
 use crate::state::item::Item;
 use crate::state::item::toggle_id::{ToggleId, toggle_label};
 use crate::state::loadable::Loadable;
-use ratatui::buffer::Buffer;
-use ratatui::layout::Rect;
 use ratatui::style::Style;
 
 /// Adds the Network tab's rows to `rows`: the Wi-Fi switch, the "Active connections" heading with
@@ -81,21 +77,11 @@ pub(crate) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
 }
 
 /// The airplane row when every radio is held off by a kill switch: its label and `hard blocked`.
-// It takes more arguments than clippy's default limit allows.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-pub(crate) fn draw_hard_blocked(
-    buf: &mut Buffer,
-    body: Rect,
-    y: u16,
-    i: usize,
-    app: &App,
-    cols: (u16, u16),
-    label: Style,
-    hits: &mut HitMap,
-) {
-    hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
-    put(buf, body, cols.0, y, toggle_label(ToggleId::Airplane), label);
-    put(buf, body, cols.1, y, "hard blocked", Style::default().fg(app.theme.muted));
+pub(crate) fn draw_hard_blocked(row: &mut ItemRow<'_>) {
+    let muted = Style::default().fg(row.app().theme.muted);
+    row.hit_row();
+    row.put(row.lx(), toggle_label(ToggleId::Airplane), row.label_style());
+    row.put(row.vx(), "hard blocked", muted);
 }
 
 /// The Wi-Fi section: a heading, one row per network (or why there is none), then `More…`.
@@ -127,34 +113,22 @@ fn vpn_rows(items: &[Item], rows: &mut Vec<Row>) -> bool {
     true
 }
 
-/// Draws a row of this tab's own kinds of item: the label from `lx`, the state from `vx`.
-// It takes more arguments than clippy's default limit allows.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-pub(crate) fn draw_row(
-    buf: &mut Buffer,
-    body: Rect,
-    y: u16,
-    i: usize,
-    item: &Item,
-    app: &App,
-    cols: (u16, u16),
-    label: Style,
-    hits: &mut HitMap,
-) {
-    let (lx, vx) = cols;
-    let row = Rect::new(body.x, y, body.width, 1);
-    hits.push(row, Target::Item(i));
+/// Draws a row of this tab's own kinds of item: the label, then the state in its column.
+pub(crate) fn draw_row(row: &mut ItemRow<'_>, item: &Item) {
+    let app = row.app();
+    let (lx, vx, label) = (row.lx(), row.vx(), row.label_style());
+    row.hit_row();
     match item {
         Item::Vpn(uuid) => {
             let Some(p) = app.data.vpn.ready().and_then(|v| v.iter().find(|p| p.uuid == *uuid)) else { return };
-            put(buf, body, lx, y, &truncate(&p.name, usize::from(vx.saturating_sub(lx)).saturating_sub(1)), label);
+            row.put(lx, &truncate(&p.name, usize::from(vx.saturating_sub(lx)).saturating_sub(1)), label);
             let (text, fg) = if p.active { ("active", app.theme.ok) } else { ("off", app.theme.muted) };
-            put(buf, body, vx, y, text, Style::default().fg(fg));
+            row.put(vx, text, Style::default().fg(fg));
         }
         Item::Wifi(ssid) => {
             let Some(n) = app.data.wifi.ready().and_then(|v| v.iter().find(|n| n.ssid == *ssid)) else { return };
             let room = usize::from(vx.saturating_sub(lx)).saturating_sub(3);
-            put(buf, body, lx, y, &format!("{} {}", if n.active { "●" } else { " " }, truncate(&wifi::label(&n.ssid), room)), label);
+            row.put(lx, &format!("{} {}", if n.active { "●" } else { " " }, truncate(&wifi::label(&n.ssid), room)), label);
             let lock = if n.secured() { "󰌾" } else { " " };
             let tag = if n.active {
                 "connected"
@@ -164,17 +138,17 @@ pub(crate) fn draw_row(
                 ""
             };
             let muted = Style::default().fg(app.theme.muted);
-            let x = vx + put(buf, body, vx, y, &format!("{} {lock} ", bars(n.signal)), Style::default().fg(app.theme.fg));
-            put(buf, body, x, y, tag, muted);
+            let x = vx + row.put(vx, &format!("{} {lock} ", bars(n.signal)), Style::default().fg(app.theme.fg));
+            row.put(x, tag, muted);
         }
         Item::WifiMore | Item::WifiShare | Item::WifiLogin => {
-            let style = if i == app.focus { app.theme.filled() } else { Style::default().fg(app.theme.accent) };
+            let style = if row.focused() { app.theme.filled() } else { Style::default().fg(app.theme.accent) };
             let text = match item {
                 Item::WifiShare => "[ Share network ]",
                 Item::WifiLogin => "[ Log in… ]",
                 _ => "[ More… ]",
             };
-            put(buf, body, lx, y, text, style);
+            row.put(lx, text, style);
         }
         _ => {}
     }

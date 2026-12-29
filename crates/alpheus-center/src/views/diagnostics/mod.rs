@@ -25,10 +25,9 @@ use crate::app::center::App;
 use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
 use crate::app::center::tabs::diagnostics::view::View;
 use crate::app::center::tabs::diagnostics::{middle_cut, unit_question_cut};
-use crate::backends::diagnostics::unit_action::UnitAction;
-use crate::diagnostics::query::scope::Scope;
 use crate::input::keymap::Keymap;
 use crate::state::intent::action::Action;
+use crate::state::overlay::Overlay;
 use crate::ui::draw::{centered, put, truncate};
 use crate::ui::hit::Target;
 use crate::ui::hit_map::HitMap;
@@ -150,17 +149,9 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 }
 
 /// "Restart mnt-data.mount (system)? …", with Cancel focused first.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-pub fn unit_confirm(
-    buf: &mut Buffer,
-    area: Rect,
-    app: &App,
-    scope: Scope,
-    unit: &str,
-    action: UnitAction,
-    yes_focused: bool,
-    hits: &mut HitMap,
-) {
+pub fn unit_confirm(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
+    let Overlay::UnitConfirm { scope, unit, action, yes_focused } = &app.overlay else { return };
+    let (scope, action, yes_focused) = (*scope, *action, *yes_focused);
     let th = &app.theme;
     let width = 60.min(area.width);
     let room = usize::from(width.saturating_sub(4));

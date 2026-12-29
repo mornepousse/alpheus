@@ -43,9 +43,7 @@ pub fn render(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
         Overlay::SettingToml(v) => settings::toml_view(buf, area, app, v, hits),
         Overlay::AppPicker(p) => settings::app_picker(buf, area, app, p, hits),
         Overlay::DndDurations(at) => dnd_durations(buf, area, app, *at, hits),
-        Overlay::UnitConfirm { scope, unit, action, yes_focused } => {
-            diagnostics::unit_confirm(buf, area, app, *scope, unit, *action, *yes_focused, hits);
-        }
+        Overlay::UnitConfirm { .. } => diagnostics::unit_confirm(buf, area, app, hits),
     }
 }
 

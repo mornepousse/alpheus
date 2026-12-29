@@ -16,13 +16,9 @@ use crate::app::center::tabs::network::shield::visible;
 use crate::state::item::Item;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::loadable::Loadable;
-use crate::ui::draw::{put, truncate};
-use crate::ui::hit::Target;
-use crate::ui::hit_map::HitMap;
+use crate::ui::draw::truncate;
+use crate::ui::row::ItemRow;
 use alpheus_common::wire::shield::ShieldBody;
-use ratatui::buffer::Buffer;
-use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
 
 /// The words of the states that list no device (the quick panel's own).
 const READING: &str = "Reading…";
@@ -70,25 +66,11 @@ pub(crate) fn rows(app: &App, rows: &mut Vec<Row>) {
 
 /// Draws the line of the blocked device `id` on row `y` (item `i`): `vid:pid  name`, the whole row
 /// clickable (Enter and a click allow it).
-// It takes more arguments than clippy's default limit allows.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-pub(crate) fn draw_device(
-    buf: &mut Buffer,
-    body: Rect,
-    y: u16,
-    i: usize,
-    id: u32,
-    focused: bool,
-    app: &App,
-    hits: &mut HitMap,
-    rail: bool,
-) {
-    let Loadable::Ready(ShieldBody::Listed(devices)) = &app.data.shield else { return };
+pub(crate) fn draw_device(row: &mut ItemRow<'_>, id: u32) {
+    let Loadable::Ready(ShieldBody::Listed(devices)) = &row.app().data.shield else { return };
     let Some(d) = devices.iter().find(|d| d.id == id) else { return };
-    let th = &app.theme;
-    let style = if focused && !rail { Style::default().fg(th.accent).add_modifier(Modifier::BOLD) } else { Style::default().fg(th.fg) };
-    let x = body.x + 4;
-    let room = usize::from(body.right().saturating_sub(x));
-    put(buf, body, x, y, &truncate(&format!("{}  {}", d.vid_pid, d.name), room), style);
-    hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
+    let x = row.body().x + 4;
+    let room = usize::from(row.body().right().saturating_sub(x));
+    row.put(x, &truncate(&format!("{}  {}", d.vid_pid, d.name), room), row.name_style());
+    row.hit_row();
 }

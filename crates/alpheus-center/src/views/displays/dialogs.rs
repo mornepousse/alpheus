@@ -14,12 +14,21 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
+/// The two buttons of a box: their words, which one has the focus and whether `yes` can be used.
+struct Buttons<'a> {
+    no: &'a str,
+    yes: &'a str,
+    yes_focused: bool,
+    yes_enabled: bool,
+}
+
 // ── Overlays ─────────────────────────────────────────────────────────
 
-/// The two buttons of a small box on row `y`: `no` (Cancel) then `yes`, the focused one filled.
-/// `yes_enabled` false greys `yes` out (the Keep box's countdown has not started).
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-fn buttons(buf: &mut Buffer, inner: Rect, y: u16, no: &str, yes: &str, yes_focused: bool, yes_enabled: bool, app: &App, hits: &mut HitMap) {
+/// The two buttons of a small box, on its last row: `no` (Cancel) then `yes`, the focused one
+/// filled. `yes_enabled` false greys `yes` out (the Keep box's countdown has not started).
+fn buttons(buf: &mut Buffer, inner: Rect, pair: Buttons<'_>, app: &App, hits: &mut HitMap) {
+    let Buttons { no, yes, yes_focused, yes_enabled } = pair;
+    let y = inner.y + inner.height.saturating_sub(1);
     let th = &app.theme;
     let on = th.filled();
     let off = Style::default().fg(th.fg).bg(th.surface);
@@ -71,8 +80,8 @@ pub fn keep(buf: &mut Buffer, area: Rect, app: &App, k: &Keep, hits: &mut HitMap
     for (n, (l, style)) in lines.iter().enumerate() {
         put(buf, inner, inner.x + 1, inner.y + n as u16, &truncate(l, usize::from(inner.width.saturating_sub(2))), *style);
     }
-    let y = inner.y + inner.height.saturating_sub(1);
-    buttons(buf, inner, y, "Cancel", "Keep", k.keep_focused, t.deadline.is_some(), app, hits);
+    let pair = Buttons { no: "Cancel", yes: "Keep", yes_focused: k.keep_focused, yes_enabled: t.deadline.is_some() };
+    buttons(buf, inner, pair, app, hits);
 }
 
 /// The label of a panel field (the two buttons have none: they are drawn apart).
@@ -207,8 +216,8 @@ pub fn save(buf: &mut Buffer, area: Rect, app: &App, d: &SaveDialog, hits: &mut 
     let text = Style::default().fg(th.fg).bg(th.surface);
     if d.replace {
         put(buf, inner, inner.x + 1, inner.y, &format!("Replace profile \"{}\"?", d.name), text.add_modifier(Modifier::BOLD));
-        let y = inner.y + inner.height.saturating_sub(1);
-        buttons(buf, inner, y, "Cancel", "Replace", d.yes_focused, true, app, hits);
+        let pair = Buttons { no: "Cancel", yes: "Replace", yes_focused: d.yes_focused, yes_enabled: true };
+        buttons(buf, inner, pair, app, hits);
         return;
     }
     put(buf, inner, inner.x + 1, inner.y, "Profile name:", text);

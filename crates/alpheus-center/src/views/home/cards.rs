@@ -12,11 +12,20 @@ use crate::ui::draw::{clear, put, truncate};
 use crate::ui::hit::Target;
 use crate::ui::hit_map::HitMap;
 use crate::ui::ink;
-use crate::views::home::{BRIGHTNESS, width};
+use crate::views::home::{BRIGHTNESS, SliderCard, width};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::widgets::{Block, Widget};
+
+/// What one row of a dashboard list shows.
+struct ListLine<'a> {
+    glyph: &'a str,
+    hue: Color,
+    name: &'a str,
+    tag: &'a str,
+    tag_style: Style,
+}
 
 /// A card's frame, as the theme's shape cuts it: quiet at rest, in `hue` with a filled title when
 /// focused. Returns the inside.
@@ -49,8 +58,8 @@ fn failed(buf: &mut Buffer, inner: Rect, y: u16, e: &str, th: &Theme) {
 
 /// A volume or brightness card: the value in big digits, the `muted` tag, a two-row gauge and, as
 /// the height allows, its ticks and (focused) the keys that adjust it.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-pub(super) fn slider_card(buf: &mut Buffer, r: Rect, app: &App, i: usize, id: SliderId, title: &str, hue: Color, hits: &mut HitMap) {
+pub(super) fn slider_card(buf: &mut Buffer, r: Rect, app: &App, spec: SliderCard<'_>, hits: &mut HitMap) {
+    let SliderCard { i, id, title, hue } = spec;
     let th = &app.theme;
     let focused = app.focus == i;
     let inner = card(buf, r, title, hue, focused, th);
@@ -195,8 +204,8 @@ pub(super) fn profile_card(buf: &mut Buffer, r: Rect, app: &App, item: usize, hi
 
 /// One list row: the glyph, the name, and the tag right-aligned when the whole name still fits
 /// beside it (else the name alone, cut only when even that does not fit).
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-fn list_row(buf: &mut Buffer, inner: Rect, y: u16, glyph: &str, hue: Color, name: &str, tag: &str, tag_style: Style, th: &Theme) {
+fn list_row(buf: &mut Buffer, inner: Rect, y: u16, line: &ListLine<'_>, th: &Theme) {
+    let &ListLine { glyph, hue, name, tag, tag_style } = line;
     put(buf, inner, inner.x + 1, y, glyph, Style::default().fg(th.ink(hue, th.bg, 3.0)));
     let nx = inner.x + 3;
     let end = inner.right().saturating_sub(1);
@@ -228,7 +237,8 @@ pub(super) fn connections_card(buf: &mut Buffer, r: Rect, app: &App) {
                 };
                 // The tag is `fg_dim` (else `fg`) on `pill`; only the glyph carries the hue.
                 let tag = Style::default().fg(th.ink(th.muted, th.pill, 3.0)).bg(th.pill);
-                list_row(buf, inner, y, glyph, hue, &c.name, &format!(" {} ", c.kind), tag, th);
+                let kind = format!(" {} ", c.kind);
+                list_row(buf, inner, y, &ListLine { glyph, hue, name: &c.name, tag: &kind, tag_style: tag }, th);
             }
         }
         Loadable::Failed(e) => failed(buf, inner, inner.y, e, th),
@@ -255,7 +265,8 @@ pub(super) fn devices_card(buf: &mut Buffer, r: Rect, app: &App) {
                 if y >= inner.bottom() {
                     break;
                 }
-                list_row(buf, inner, y, "󰂱", th.purple, &d.name, "● connected", Style::default().fg(th.ok), th);
+                let tag_style = Style::default().fg(th.ok);
+                list_row(buf, inner, y, &ListLine { glyph: "󰂱", hue: th.purple, name: &d.name, tag: "● connected", tag_style }, th);
             }
         }
         Loadable::Failed(e) => failed(buf, inner, inner.y, e, th),

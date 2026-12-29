@@ -13,17 +13,12 @@
 use crate::app::center::App;
 use crate::app::center::tabs::bluetooth::{busy_word, devices};
 use crate::input::keymap::Keymap;
-use crate::look::shape::Shape;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
-use crate::ui::draw::{put, truncate};
-use crate::ui::hit::Target;
-use crate::ui::hit_map::HitMap;
-use crate::ui::row::Row;
-use ratatui::buffer::Buffer;
-use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use crate::ui::draw::truncate;
+use crate::ui::row::{ItemRow, Row};
+use ratatui::style::Style;
 
 /// Adds the Bluetooth tab's rows to `rows`: the Bluetooth switch, the "Paired devices" heading with
 /// one row per device that passes the search (an item each), then the "Pair a device" button.
@@ -55,20 +50,18 @@ pub(crate) fn rows(app: &App, rows: &mut Vec<Row>) {
 /// A paired device's row: the name, its address, and `connected` when it is. The classic layout
 /// writes the address in parentheses; under the rail the line starts with a glyph and the name is
 /// padded to 24.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-pub fn draw_device(buf: &mut Buffer, body: Rect, y: u16, i: usize, mac: &str, focused: bool, app: &App, hits: &mut HitMap, rail: bool) {
+pub(crate) fn draw_device(row: &mut ItemRow<'_>, mac: &str) {
+    let app = row.app();
     let th = &app.theme;
     let Some((d, connected)) = devices(app).into_iter().find(|(d, _)| d.mac == mac) else { return };
-    let lx = body.x + 2;
-    let label = if focused && !rail { Style::default().fg(th.accent).add_modifier(Modifier::BOLD) } else { Style::default().fg(th.fg) };
-    let under = if rail && focused && th.shape != Shape::Line { th.selection } else { th.bg };
-    hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
-    let text = if rail { format!("󰂱  {:<24} {}", d.name, d.mac) } else { format!("{}  ({})", d.name, d.mac) };
-    let w = put(buf, body, lx, y, &truncate(&text, usize::from(body.width.saturating_sub(2))), label);
+    let (lx, under) = (row.lx(), row.under());
+    row.hit_row();
+    let text = if row.rail() { format!("󰂱  {:<24} {}", d.name, d.mac) } else { format!("{}  ({})", d.name, d.mac) };
+    let w = row.put(lx, &truncate(&text, usize::from(row.body().width.saturating_sub(2))), row.name_style());
     if let Some(word) = busy_word(app, mac) {
-        put(buf, body, lx.saturating_add(w + 2), y, word, Style::default().fg(th.ink(th.muted, under, 3.0)));
+        row.put(lx.saturating_add(w + 2), word, Style::default().fg(th.ink(th.muted, under, 3.0)));
     } else if connected {
-        put(buf, body, lx.saturating_add(w + 2), y, "connected", Style::default().fg(th.ink(th.accent, under, 4.5)));
+        row.put(lx.saturating_add(w + 2), "connected", Style::default().fg(th.ink(th.accent, under, 4.5)));
     }
 }
 

@@ -87,6 +87,14 @@ enum Grow {
     Gap2,
 }
 
+/// What a slider card shows: the item `i`, its slider, its title and hue.
+struct SliderCard<'a> {
+    i: usize,
+    id: SliderId,
+    title: &'a str,
+    hue: Color,
+}
+
 /// What a tile shows.
 struct TileSpec<'a> {
     i: usize,
@@ -178,11 +186,13 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: O
     clock(buf, hero, app, now);
     let y1 = hero.bottom();
     let cards = split(Rect::new(body.x, y1, body.width, b.cards), 3);
-    slider_card(buf, cards[0], app, VOLUME, SliderId::Volume, " 󰕾 Volume ", th.blue, hits);
+    let volume = SliderCard { i: VOLUME, id: SliderId::Volume, title: " 󰕾 Volume ", hue: th.blue };
+    let brightness = SliderCard { i: BRIGHTNESS, id: SliderId::Brightness, title: " 󰃠 Brightness ", hue: th.yellow };
+    slider_card(buf, cards[0], app, volume, hits);
     let at = slots(app);
     match at.kbd {
         Some(kbd) => backlight_card(buf, cards[1], app, kbd, hits),
-        None => slider_card(buf, cards[1], app, BRIGHTNESS, SliderId::Brightness, " 󰃠 Brightness ", th.yellow, hits),
+        None => slider_card(buf, cards[1], app, brightness, hits),
     }
     profile_card(buf, cards[2], app, at.profile, hits);
     let y2 = y1 + b.cards + b.gap1;

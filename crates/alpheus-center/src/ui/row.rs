@@ -13,7 +13,7 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::controls;
+use super::controls::Brush;
 use super::draw::{put, truncate};
 use super::hit::Target;
 use super::hit_map::HitMap;
@@ -58,6 +58,122 @@ pub(crate) enum Row {
     Map(usize),
 }
 
+/// One item's row as it is drawn: the body's cells, the line and the item on it, and the hits it
+/// leaves. The tabs' own `draw_*` write through it.
+pub(crate) struct ItemRow<'a> {
+    buf: &'a mut Buffer,
+    body: Rect,
+    y: u16,
+    i: usize,
+    app: &'a App,
+    hits: &'a mut HitMap,
+    rail: bool,
+    /// Cells of the label column.
+    label_w: u16,
+}
+
+impl<'a> ItemRow<'a> {
+    /// The rows of one body; `place` puts it on a line.
+    pub(crate) fn new(buf: &'a mut Buffer, body: Rect, app: &'a App, hits: &'a mut HitMap, chrome: Chrome) -> Self {
+        ItemRow { buf, body, y: body.y, i: 0, app, hits, rail: chrome == Chrome::Rail, label_w: 0 }
+    }
+
+    /// Puts the row on line `y`, for the item `i`.
+    pub(crate) fn place(&mut self, y: u16, i: usize) {
+        (self.y, self.i) = (y, i);
+    }
+
+    pub(crate) fn app(&self) -> &'a App {
+        self.app
+    }
+
+    pub(crate) fn body(&self) -> Rect {
+        self.body
+    }
+
+    pub(crate) fn y(&self) -> u16 {
+        self.y
+    }
+
+    pub(crate) fn i(&self) -> usize {
+        self.i
+    }
+
+    pub(crate) fn rail(&self) -> bool {
+        self.rail
+    }
+
+    pub(crate) fn focused(&self) -> bool {
+        self.i == self.app.focus
+    }
+
+    /// Where the row's text starts.
+    pub(crate) fn lx(&self) -> u16 {
+        self.body.x + 2
+    }
+
+    /// Where the state starts, after the label column.
+    pub(crate) fn vx(&self) -> u16 {
+        self.lx() + self.label_w
+    }
+
+    /// The row's whole line.
+    pub(crate) fn rect(&self) -> Rect {
+        Rect::new(self.body.x, self.y, self.body.width, 1)
+    }
+
+    /// What the row sits on: the focused row's band under the rail, unless the shape draws no fill.
+    pub(crate) fn under(&self) -> Color {
+        let th = &self.app.theme;
+        if self.rail && self.focused() && th.shape != Shape::Line { th.selection } else { th.bg }
+    }
+
+    /// The name of a thing on the row: accent and bold under the classic focus; under the rail the
+    /// band carries the focus, so `fg` on it (the accent does not read on every `selection`).
+    pub(crate) fn name_style(&self) -> Style {
+        let th = &self.app.theme;
+        if self.focused() && !self.rail { Style::default().fg(th.accent).add_modifier(Modifier::BOLD) } else { Style::default().fg(th.fg) }
+    }
+
+    /// A setting's label.
+    pub(crate) fn label_style(&self) -> Style {
+        let th = &self.app.theme;
+        match (self.rail, self.focused()) {
+            (false, true) => Style::default().fg(th.accent).add_modifier(Modifier::BOLD),
+            (true, true) if th.shape == Shape::Line => {
+                Style::default().fg(tab_hue(th, self.app.tab)).add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
+            }
+            (true, true) => Style::default().fg(th.fg).add_modifier(Modifier::BOLD),
+            _ => Style::default().fg(th.fg),
+        }
+    }
+
+    /// The cells, for a control that paints more than a run of text.
+    pub(crate) fn cells(&mut self) -> &mut Buffer {
+        self.buf
+    }
+
+    /// The rail's controls, in the tab's hue.
+    pub(crate) fn brush(&mut self) -> Brush<'_> {
+        let th = &self.app.theme;
+        Brush::new(self.buf, self.body, th, tab_hue(th, self.app.tab))
+    }
+
+    /// Writes `text` on the row from column `x`; returns the cells it took.
+    pub(crate) fn put(&mut self, x: u16, text: &str, style: Style) -> u16 {
+        put(self.buf, self.body, x, self.y, text, style)
+    }
+
+    pub(crate) fn hit(&mut self, r: Rect, target: Target) {
+        self.hits.push(r, target);
+    }
+
+    /// Makes the whole line a click on the item.
+    pub(crate) fn hit_row(&mut self) {
+        self.hit(self.rect(), Target::Item(self.i));
+    }
+}
+
 /// Draws the shown tab into `body` and records its clickable regions.
 pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome: Chrome, now: Option<LocalTime>) {
     if app.tab == Tab::Appearance {
@@ -93,7 +209,7 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome
         let th = &app.theme;
         match row {
             Row::Blank => {}
-            Row::Heading(t) if rail => controls::heading(buf, body, body.x, y, t, hue, th),
+            Row::Heading(t) if rail => Brush::new(buf, body, th, hue).heading(body.x, y, t),
             Row::Heading(t) => {
                 put(buf, body, body.x, y, t, Style::default().fg(th.muted).add_modifier(Modifier::BOLD));
             }
@@ -105,7 +221,10 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome
             }
             Row::Item(i) => {
                 if let Some(item) = items.get(*i) {
-                    draw_item(buf, body, y, *i, item, app, label_w, chrome, hits);
+                    let mut line = ItemRow::new(buf, body, app, hits, chrome);
+                    line.place(y, *i);
+                    line.label_w = label_w;
+                    draw_item(&mut line, item);
                 }
             }
             Row::Map(k) => {
@@ -145,144 +264,106 @@ fn rows(app: &App, map_rows: usize, rail: bool) -> Vec<Row> {
     rows
 }
 
-/// Draws one item on row `y`, and records its regions (the row, a slider's bar, a chip). The
+/// Draws one item on its row, and records its regions (the row, a slider's bar, a chip). The
 /// kinds of item that belong to a tab's own file are drawn by that file.
-// It takes more arguments than clippy's default limit allows.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &App, label_w: u16, chrome: Chrome, hits: &mut HitMap) {
+fn draw_item(row: &mut ItemRow<'_>, item: &Item) {
+    let app = row.app();
     let th = &app.theme;
-    let focused = i == app.focus;
-    let rail = chrome == Chrome::Rail;
-    let row = Rect::new(body.x, y, body.width, 1);
-    let hue = tab_hue(th, app.tab);
-    let line = th.shape == Shape::Line;
-    // The band under a focused row (Rail); chips on it sit on its colour.
-    let behind = if focused && !line { th.selection } else { th.bg };
-    let label_style = match (rail, focused) {
-        (false, true) => Style::default().fg(th.accent).add_modifier(Modifier::BOLD),
-        (true, true) if line => Style::default().fg(hue).add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
-        (true, true) => Style::default().fg(th.fg).add_modifier(Modifier::BOLD),
-        _ => Style::default().fg(th.fg),
-    };
-    if rail {
+    let (focused, body, y) = (row.focused(), row.body(), row.y());
+    if row.rail() {
         if focused {
-            ink::band(buf, row, th.selection, hue, th.bg, th.shape);
+            let line = row.rect();
+            ink::band(row.cells(), line, th.selection, tab_hue(th, app.tab), th.bg, th.shape);
         }
     } else {
-        put(buf, body, body.x, y, if focused { "▶" } else { " " }, Style::default().fg(th.accent));
+        row.put(body.x, if focused { "▶" } else { " " }, Style::default().fg(th.accent));
     }
-    let lx = body.x + 2;
-    let vx = lx + label_w;
-    let label_max = usize::from(label_w - 1);
     match item {
-        Item::Slider(id) => slider_row(buf, body, row, (lx, vx, label_max), i, *id, label_style, app, hits, (rail, hue)),
-        Item::Toggle(ToggleId::Airplane) if app.airplane_hard_blocked() => {
-            network::draw_hard_blocked(buf, body, y, i, app, (lx, vx), label_style, hits);
-        }
-        Item::Toggle(id) => toggle_row(buf, body, row, (lx, vx), i, *id, label_style, app, hits, (rail, hue)),
+        Item::Slider(id) => slider_row(row, *id),
+        Item::Toggle(ToggleId::Airplane) if app.airplane_hard_blocked() => network::draw_hard_blocked(row),
+        Item::Toggle(id) => toggle_row(row, *id),
         Item::Profile => {
-            put(buf, body, lx, y, "Power profile", label_style);
-            hits.push(row, Target::Item(i));
-            draw_profile_value(buf, body, vx, y, behind, app, hits, rail);
+            row.put(row.lx(), "Power profile", row.label_style());
+            row.hit_row();
+            draw_profile_value(row);
         }
-        Item::DisplayProfiles => displays::draw_profiles(buf, body, y, focused, app, hits, rail),
-        Item::Output(name) => displays::output::draw_output(buf, body, y, i, name, focused, app, hits, rail),
-        Item::ShieldDevice(id) => network::shield::draw_device(buf, body, y, i, *id, focused, app, hits, rail),
-        Item::BtDevice(mac) => bluetooth::draw_device(buf, body, y, i, mac, focused, app, hits, rail),
-        Item::NightLight => displays::draw_night(buf, body, y, i, focused, app, hits, rail),
+        Item::DisplayProfiles => displays::draw_profiles(row),
+        Item::Output(name) => displays::output::draw_output(row, name),
+        Item::ShieldDevice(id) => network::shield::draw_device(row, *id),
+        Item::BtDevice(mac) => bluetooth::draw_device(row, mac),
+        Item::NightLight => displays::draw_night(row),
         Item::Diag(_) | Item::Setting(_) => {} // drawn by `diagnostics` and `settings`, which have their own rows
-        Item::Vpn(_) | Item::Wifi(_) | Item::WifiMore | Item::WifiShare | Item::WifiLogin => {
-            network::draw_row(buf, body, y, i, item, app, (lx, vx), label_style, hits);
-        }
+        Item::Vpn(_) | Item::Wifi(_) | Item::WifiMore | Item::WifiShare | Item::WifiLogin => network::draw_row(row, item),
         Item::Button(c) => {
-            let w = if rail {
-                controls::button(buf, body, lx, y, c, focused, th, hue)
+            let lx = row.lx();
+            let w = if row.rail() {
+                row.brush().button(lx, y, c, focused)
             } else {
                 let style = if focused { th.filled() } else { Style::default().fg(th.accent) };
-                put(buf, body, lx, y, &format!("[ {} ]", c.label()), style)
+                row.put(lx, &format!("[ {} ]", c.label()), style)
             };
             // Clickable area intentionally limited to the drawn button (not the whole row).
-            hits.push(Rect::new(body.x, y, w + 2, 1), Target::Item(i));
+            row.hit(Rect::new(body.x, y, w + 2, 1), Target::Item(row.i()));
         }
     }
 }
 
 /// A slider's row: its label, then the gauge (Rail) or the bar; the row and the bar are clickable.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-fn slider_row(
-    buf: &mut Buffer,
-    body: Rect,
-    row: Rect,
-    (lx, vx, label_max): (u16, u16, usize),
-    i: usize,
-    id: SliderId,
-    label_style: Style,
-    app: &App,
-    hits: &mut HitMap,
-    (rail, hue): (bool, Color),
-) {
-    let (th, y) = (&app.theme, row.y);
-    put(buf, body, lx, y, &truncate(&app.slider_label(id), label_max), label_style);
-    hits.push(row, Target::Item(i));
+fn slider_row(row: &mut ItemRow<'_>, id: SliderId) {
+    let app = row.app();
+    let label_max = usize::from(row.label_w - 1);
+    row.put(row.lx(), &truncate(&app.slider_label(id), label_max), row.label_style());
+    row.hit_row();
     let (v, muted) = (app.slider_loadable(id), app.slider_muted(id));
-    let bar = if rail { controls::gauge(buf, body, vx, y, &v, muted, th, hue) } else { draw_slider(buf, body, vx, y, &v, muted, th) };
+    let (body, vx, y) = (row.body(), row.vx(), row.y());
+    let bar = if row.rail() { row.brush().gauge(vx, y, &v, muted) } else { draw_slider(row.cells(), body, vx, y, &v, muted, &app.theme) };
     if let Some(bar) = bar {
-        hits.push(bar, Target::Slider { item: i });
+        row.hit(bar, Target::Slider { item: row.i() });
     }
 }
 
 /// A switch's row: its label, then the switch (Rail) or the toggle; the whole row is clickable.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-fn toggle_row(
-    buf: &mut Buffer,
-    body: Rect,
-    row: Rect,
-    (lx, vx): (u16, u16),
-    i: usize,
-    id: ToggleId,
-    label_style: Style,
-    app: &App,
-    hits: &mut HitMap,
-    (rail, hue): (bool, Color),
-) {
-    let (th, y) = (&app.theme, row.y);
-    put(buf, body, lx, y, toggle_label(id), label_style);
-    hits.push(row, Target::Item(i));
-    if rail {
-        controls::switch(buf, body, vx, y, &app.toggle_loadable(id), th, hue);
+fn toggle_row(row: &mut ItemRow<'_>, id: ToggleId) {
+    let app = row.app();
+    row.put(row.lx(), toggle_label(id), row.label_style());
+    row.hit_row();
+    let (body, vx, y) = (row.body(), row.vx(), row.y());
+    if row.rail() {
+        row.brush().switch(vx, y, &app.toggle_loadable(id));
     } else {
-        draw_toggle(buf, body, vx, y, &app.toggle_loadable(id), th);
+        draw_toggle(row.cells(), body, vx, y, &app.toggle_loadable(id), &app.theme);
     }
 }
 
 /// The values of the "Power profile" row: `…` while loading, the error, or one chip per profile
 /// (the active one filled), each clickable.
-// It takes more arguments than clippy's default limit allows.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-fn draw_profile_value(buf: &mut Buffer, body: Rect, vx: u16, y: u16, behind: Color, app: &App, hits: &mut HitMap, rail: bool) {
+fn draw_profile_value(row: &mut ItemRow<'_>) {
+    let app = row.app();
     let th = &app.theme;
-    let (hue, line) = (tab_hue(th, app.tab), th.shape == Shape::Line);
+    let (body, vx, y) = (row.body(), row.vx(), row.y());
+    // Chips on the focused row's band sit on its colour.
+    let (hue, line, behind) = (tab_hue(th, app.tab), th.shape == Shape::Line, row.under());
     match &app.data.profiles {
         Loadable::Loading => {
-            put(buf, body, vx, y, "…", Style::default().fg(th.muted));
+            row.put(vx, "…", Style::default().fg(th.muted));
         }
         Loadable::Failed(e) => {
-            put(buf, body, vx, y, &format!("✗ {e}"), Style::default().fg(th.error));
+            row.put(vx, &format!("✗ {e}"), Style::default().fg(th.error));
         }
         Loadable::Ready(p) => {
             let mut x = vx;
             for (j, name) in p.available.iter().enumerate() {
                 let active = *name == p.active;
                 let text = format!(" {} ", profile_label(name));
-                let w = if rail {
+                let w = if row.rail() {
                     let (fg, fill) = if active { (th.on_accent, hue) } else { (th.ink(th.muted, th.raised, 3.0), th.raised) };
                     let fill = if line && !active { th.muted } else { fill };
-                    ink::chip(buf, body, x, y, &text, Ink { fg, fill, behind, bold: active }, th.shape)
+                    ink::chip(row.cells(), body, x, y, &text, Ink { fg, fill, behind, bold: active }, th.shape)
                 } else {
                     let style = if active { th.filled() } else { Style::default().fg(th.muted) };
-                    put(buf, body, x, y, &text, style)
+                    row.put(x, &text, style)
                 };
-                hits.push(Rect::new(x, y, w, 1), Target::ProfileOption(j));
+                row.hit(Rect::new(x, y, w, 1), Target::ProfileOption(j));
                 x = x.saturating_add(w + 1);
             }
         }

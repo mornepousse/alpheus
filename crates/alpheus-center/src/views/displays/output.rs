@@ -1,15 +1,12 @@
 //! The row of one output: its columns, and which one gives up its room first.
 
-use crate::app::center::App;
 use crate::app::center::tabs::displays::placement_labels;
 use crate::displays::output::{active_count, short_names};
-use crate::look::shape::Shape;
-use crate::ui::draw::{put, truncate};
+use crate::ui::draw::truncate;
 use crate::ui::hit::Target;
-use crate::ui::hit_map::HitMap;
-use ratatui::buffer::Buffer;
+use crate::ui::row::ItemRow;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 
 /// Where an output row's columns start, from its left edge. The placement is what the tab is for, so
 /// it is never the one to lose room: the scale goes first, then the connector (the map and the
@@ -24,28 +21,25 @@ struct Cols {
 
 /// An output's row: number and short name, connector (⚠ DisplayLink),
 /// on/off switch, mode, scale, placement.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-pub fn draw_output(buf: &mut Buffer, body: Rect, y: u16, i: usize, name: &str, focused: bool, app: &App, hits: &mut HitMap, rail: bool) {
+pub(crate) fn draw_output(row: &mut ItemRow<'_>, name: &str) {
+    let app = row.app();
     let th = &app.theme;
     let outs = app.outputs();
     let Some(k) = outs.iter().position(|o| o.name == name) else { return };
     let o = &outs[k];
     let labels = short_names(outs);
     let places = placement_labels(outs);
-    let lx = body.x + 2;
+    let (body, y, lx) = (row.body(), row.y(), row.lx());
     let cols = Cols::fit(body.width.saturating_sub(2), places.iter().map(|p| p.chars().count()).max().unwrap_or(0) as u16);
-    // Under the rail the focused row's band carries the focus: `fg` on it (the accent does not read on every `selection`).
-    let label = if focused && !rail { Style::default().fg(th.accent).add_modifier(Modifier::BOLD) } else { Style::default().fg(th.fg) };
-    // What the row sits on: the focused row's band under the rail. A dim word or the accent only where
-    // they read there, else `fg`.
-    let under = if rail && focused && th.shape != Shape::Line { th.selection } else { th.bg };
+    // A dim word or the accent only where they read on what the row sits on, else `fg`.
+    let under = row.under();
     let dim = th.ink(th.muted, under, 3.0);
     let lit = th.ink(th.accent, under, 4.5);
-    hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
-    put(buf, body, lx, y, &truncate(&format!("{} {}", k + 1, labels[k]), 12), label);
+    row.hit_row();
+    row.put(lx, &truncate(&format!("{} {}", k + 1, labels[k]), 12), row.name_style());
     if let Some(c) = cols.conn {
         let conn = if o.displaylink { format!("{} ⚠", o.name) } else { o.name.clone() };
-        put(buf, body, lx + c, y, &truncate(&conn, 10), Style::default().fg(dim));
+        row.put(lx + c, &truncate(&conn, 10), Style::default().fg(dim));
     }
     let last = o.active.is_some() && active_count(outs) <= 1;
     let (text, style) = match (&o.active, last) {
@@ -53,16 +47,16 @@ pub fn draw_output(buf: &mut Buffer, body: Rect, y: u16, i: usize, name: &str, f
         (Some(_), false) => ("[■] on", Style::default().fg(lit)),
         (None, _) => ("[ ] off", Style::default().fg(dim)),
     };
-    let w = put(buf, body, lx + cols.toggle, y, text, style);
-    hits.push(Rect::new(lx + cols.toggle, y, w, 1), Target::OutputToggle(i));
+    let w = row.put(lx + cols.toggle, text, style);
+    row.hit(Rect::new(lx + cols.toggle, y, w, 1), Target::OutputToggle(row.i()));
     let Some(a) = &o.active else { return };
-    put(buf, body, lx + cols.mode, y, &a.mode.label(), Style::default().fg(th.fg));
+    row.put(lx + cols.mode, &a.mode.label(), Style::default().fg(th.fg));
     if let Some(c) = cols.scale {
-        put(buf, body, lx + c, y, &format!("scale {}", a.scale.label()), Style::default().fg(th.fg));
+        row.put(lx + c, &format!("scale {}", a.scale.label()), Style::default().fg(th.fg));
     }
     let px = lx + cols.pos;
     let avail = usize::from(body.right().saturating_sub(px));
-    put(buf, body, px, y, &truncate(&places[k], avail), Style::default().fg(dim));
+    row.put(px, &truncate(&places[k], avail), Style::default().fg(dim));
 }
 
 impl Cols {

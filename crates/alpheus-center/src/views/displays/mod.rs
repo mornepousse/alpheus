@@ -25,15 +25,13 @@ use crate::look::shape::Shape;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
-use crate::ui::draw::{put, truncate};
+use crate::ui::draw::truncate;
 use crate::ui::hit::Target;
-use crate::ui::hit_map::HitMap;
 use crate::ui::ink::{self, Ink};
-use crate::ui::row::Row;
+use crate::ui::row::{ItemRow, Row};
 use alpheus_common::wire::night::NightBody;
-use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::Style;
 
 /// Adds the Displays tab's rows to `rows`; `map_rows` is the height of the map.
 pub(crate) fn rows(app: &App, map_rows: usize, rows: &mut Vec<Row>) {
@@ -80,43 +78,40 @@ pub(crate) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Key
 }
 
 /// Profile bar row: `"Profiles  [ Bureau ]  [ + Save current ]"`.
-pub fn draw_profiles(buf: &mut Buffer, body: Rect, y: u16, focused: bool, app: &App, hits: &mut HitMap, rail: bool) {
+pub(crate) fn draw_profiles(row: &mut ItemRow<'_>) {
+    let app = row.app();
     let th = &app.theme;
-    let lx = body.x + 2;
-    // Under the rail the focused row's band carries the focus: `fg` on it (the accent does not read on every `selection`).
-    let label = if focused && !rail { Style::default().fg(th.accent).add_modifier(Modifier::BOLD) } else { Style::default().fg(th.fg) };
-    put(buf, body, lx, y, "Profiles", label);
+    let (body, y, lx, focused) = (row.body(), row.y(), row.lx(), row.focused());
+    row.put(lx, "Profiles", row.name_style());
     let mut names: Vec<String> = app.displays.profiles.iter().map(|p| p.name.clone()).collect();
     names.push("+ Save current".to_string());
     let mut x = lx + 11;
     for (j, name) in names.iter().enumerate() {
         let chosen = focused && j == app.displays.profile_sel;
-        let (w, gap) = if rail {
+        let (w, gap) = if row.rail() {
             // The rail's chips: the chosen one filled with the tab's hue, the others on `raised`.
             let hue = crate::ui::rail::tab_hue(th, app.tab);
             let (fg, fill) = if chosen { (th.on_accent, hue) } else { (th.fg, th.raised) };
             let fill = if th.shape == Shape::Line && !chosen { th.muted } else { fill };
-            let behind = if focused && th.shape != Shape::Line { th.selection } else { th.bg };
-            (ink::chip(buf, body, x, y, &format!(" {name} "), Ink { fg, fill, behind, bold: chosen }, th.shape), 1)
+            let behind = row.under();
+            (ink::chip(row.cells(), body, x, y, &format!(" {name} "), Ink { fg, fill, behind, bold: chosen }, th.shape), 1)
         } else {
             let style = if chosen { th.selected() } else { Style::default().fg(th.accent) };
-            (put(buf, body, x, y, &format!("[ {name} ]"), style), 2)
+            (row.put(x, &format!("[ {name} ]"), style), 2)
         };
-        hits.push(Rect::new(x, y, w, 1), Target::DisplayProfile(j));
+        row.hit(Rect::new(x, y, w, 1), Target::DisplayProfile(j));
         x = x.saturating_add(w + gap);
     }
 }
 
 /// The night light's row: `Night light  ‹ auto ›`, `‹ on until 07:12 ›`, `in use` (dim), or what the
 /// daemon refused to do, in the error colour.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-pub fn draw_night(buf: &mut Buffer, body: Rect, y: u16, i: usize, focused: bool, app: &App, hits: &mut HitMap, rail: bool) {
+pub(crate) fn draw_night(row: &mut ItemRow<'_>) {
+    let app = row.app();
     let th = &app.theme;
-    let lx = body.x + 2;
-    let label = if focused && !rail { Style::default().fg(th.accent).add_modifier(Modifier::BOLD) } else { Style::default().fg(th.fg) };
-    let under = if rail && focused && th.shape != Shape::Line { th.selection } else { th.bg };
-    hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
-    put(buf, body, lx, y, "Night light", label);
+    let (body, lx, under) = (row.body(), row.lx(), row.under());
+    row.hit_row();
+    row.put(lx, "Night light", row.name_style());
     let Loadable::Ready(state) = &app.data.night_auto else { return };
     let (text, style) = match (&app.displays.night_note, night_text(state)) {
         (Some(note), _) => (format!("✗ {note}"), Style::default().fg(th.error)),
@@ -124,7 +119,7 @@ pub fn draw_night(buf: &mut Buffer, body: Rect, y: u16, i: usize, focused: bool,
         (None, Some(t)) => (t, Style::default().fg(th.ink(th.accent, under, 4.5))),
         (None, None) => return,
     };
-    put(buf, body, lx + 14, y, &truncate(&text, usize::from(body.right().saturating_sub(lx + 14))), style);
+    row.put(lx + 14, &truncate(&text, usize::from(body.right().saturating_sub(lx + 14))), style);
 }
 
 /// Name of the output focused in the list, if any.

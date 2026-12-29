@@ -77,7 +77,7 @@ impl Pen<'_> {
         if self.rail {
             // The rule runs up to one space before the summary.
             let rule_end = right.map(|(t, _)| body.right().saturating_sub(t.chars().count() as u16 + 1));
-            crate::ui::controls::heading_to(self.buf, body, body.x, y, title, self.hue, th, rule_end);
+            crate::ui::controls::Brush::new(self.buf, body, th, self.hue).heading_to(body.x, y, title, rule_end);
         } else {
             put(self.buf, body, body.x, y, title, Style::default().fg(th.muted).add_modifier(Modifier::BOLD));
         }

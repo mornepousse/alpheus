@@ -28,6 +28,7 @@ use crate::ui::ink;
 use crate::ui::overlays::frame;
 use crate::ui::rail::tab_hue;
 use crate::ui::render::Chrome;
+use crate::ui::row::ItemRow;
 use alpheus_common::settings::keys::key;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::settings::keys::widget::Widget;
@@ -74,7 +75,9 @@ fn ready(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome: Chr
     let offset = if app.focus >= h { app.focus + 1 - h } else { 0 };
     for (n, item) in items.iter().enumerate().skip(offset).take(h) {
         let Item::Setting(s) = item else { continue };
-        item_row(buf, rows, rows.y + (n - offset) as u16, n, s, app, hits, chrome);
+        let mut row = ItemRow::new(buf, rows, app, hits, chrome);
+        row.place(rows.y + (n - offset) as u16, n);
+        item_row(&mut row, s);
     }
     let hint = hint_of(app, items.get(app.focus));
     put(
@@ -124,38 +127,38 @@ fn view<'a>(app: &'a App, path: &str) -> Option<&'a RowView> {
     app.settings.rows.iter().find(|r| r.key.path == path)
 }
 
-/// One item on row `y`.
-#[expect(clippy::too_many_arguments, reason = "a ratatui draw: the buffer, the place, the state and the hit map")]
-fn item_row(buf: &mut Buffer, area: Rect, y: u16, i: usize, item: &SettingItem, app: &App, hits: &mut HitMap, chrome: Chrome) {
+/// One item on its row.
+fn item_row(row: &mut ItemRow<'_>, item: &SettingItem) {
+    let app = row.app();
     let th = &app.theme;
-    let focused = i == app.focus;
-    let row = Rect::new(area.x, y, area.width, 1);
-    if chrome == Chrome::Rail {
+    let (focused, area, y) = (row.focused(), row.body(), row.y());
+    if row.rail() {
         if focused {
-            ink::band(buf, row, th.selection, tab_hue(th, Tab::Settings), th.bg, th.shape);
+            let line = row.rect();
+            ink::band(row.cells(), line, th.selection, tab_hue(th, Tab::Settings), th.bg, th.shape);
         }
     } else {
-        put(buf, area, area.x, y, if focused { "▶" } else { " " }, Style::default().fg(th.accent));
+        row.put(area.x, if focused { "▶" } else { " " }, Style::default().fg(th.accent));
     }
     let fg = Style::default().fg(th.fg);
     let muted = Style::default().fg(th.muted);
     let label = if focused { fg.add_modifier(Modifier::BOLD) } else { fg };
     let lx = area.x + 2;
     let vx = lx + area.width.saturating_sub(4).min(30).min(area.width * 5 / 8);
-    hits.push(row, Target::Item(i));
+    row.hit_row();
     match item {
         SettingItem::Row(path) => {
             let Some(v) = view(app, path) else { return };
             let (l, m) = if v.dim.is_some() { (muted, muted) } else { (label, fg) };
-            put(buf, area, lx, y, &truncate(v.key.label, usize::from(vx - lx).saturating_sub(1)), l);
+            row.put(lx, &truncate(v.key.label, usize::from(vx - lx).saturating_sub(1)), l);
             // The tag is whole or absent: the value is cut to leave it room. A dim row says
             // `inactive`; its reason is the hint, which has the whole line.
             let tag = if v.dim.is_some() { "inactive" } else { v.tag.unwrap_or("") };
             let room = u16::try_from(tag.chars().count() + 2).unwrap_or(0);
-            let used = value(buf, Rect { width: area.width.saturating_sub(room), ..area }, vx, y, v, m, app);
-            put(buf, area, vx + used + 2, y, tag, muted);
+            let used = value(row.cells(), Rect { width: area.width.saturating_sub(room), ..area }, vx, y, v, m, app);
+            row.put(vx + used + 2, tag, muted);
         }
-        SettingItem::Entry(path, at) => entry(buf, area, (lx + 2, y), path, *at, app, label),
+        SettingItem::Entry(path, at) => entry(row.cells(), area, (lx + 2, y), path, *at, app, label),
         SettingItem::Add(path) => {
             let full = key(path).is_some_and(|k| match k.widget {
                 Widget::Strings { max_items, .. } => {
@@ -168,12 +171,12 @@ fn item_row(buf: &mut Buffer, area: Rect, y: u16, i: usize, item: &SettingItem, 
                 _ => false,
             });
             let label = if matches!(key(path).map(|k| k.widget), Some(Widget::Rules)) { "Add a rule…" } else { "Add…" };
-            put(buf, area, lx + 2, y, label, if full { muted } else { Style::default().fg(th.accent) });
+            row.put(lx + 2, label, if full { muted } else { Style::default().fg(th.accent) });
         }
         SettingItem::ResetPage => {
-            put(buf, area, lx, y, "[ Reset this page ]", if focused { th.filled() } else { Style::default().fg(th.accent) });
+            row.put(lx, "[ Reset this page ]", if focused { th.filled() } else { Style::default().fg(th.accent) });
         }
-        SettingItem::ShowToml => show_toml(buf, area, (lx, y), app, focused),
+        SettingItem::ShowToml => show_toml(row.cells(), area, (lx, y), app, focused),
     }
 }
 
