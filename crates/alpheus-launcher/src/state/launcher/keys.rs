@@ -7,49 +7,31 @@ impl Launcher {
         self.key_repeat(k, false)
     }
 
-    /// `key`, told whether it is an auto-repeat. On a history row a held Enter (Clear), Ctrl+Enter
-    /// (pin) or Delete, or Delete in the recall sheet, does nothing: like the power menu, a held key repeats only to move.
+    /// `key`, told whether it is an auto-repeat (`ignores_held`: what a held key does not do).
     pub fn key_repeat(&mut self, k: Key, repeat: bool) -> Outcome {
         // Shift+Enter is Enter on every row but a symbol's (which can type).
         let k =
             if k == Key::ShiftEnter && !matches!(self.selected_hit().map(|h| h.source), Some(Source::Symbol(_))) { Key::Enter } else { k };
-        // A held Enter in the Tools menu does nothing: it neither drills, runs
-        // nor asks, so a key held past the box's closing never acts in what it opened.
-        if repeat && k == Key::Enter && self.mode == Mode::Tools {
-            self.at = None;
-            return Outcome::Nothing;
-        }
-        // The same for a held letter at the panel's root: one press, one tool (and no typed run of it),
-        // even once that press opened a level, a prompt or the search.
-        if repeat && matches!(k, Key::Char(_)) && self.mode == Mode::Tools && (self.letters_live() || self.acted == Some(k)) {
+        if repeat && self.ignores_held(k) {
             self.at = None;
             return Outcome::Nothing;
         }
         if !repeat {
             self.acted = None;
         }
-        if repeat && matches!(k, Key::Enter | Key::CtrlEnter | Key::Delete) {
-            let hit = self.selected_hit().map(|h| h.source);
-            let guarded = match k {
-                // A held key never signals a process: one press, one signal.
-                _ if matches!(hit, Some(Source::Proc(_))) => true,
-                // The same in the recall sheet: a held Delete forgets one query, not the list.
-                Key::Delete if self.recall.is_some() => true,
-                Key::Enter => matches!(hit, Some(Source::ClipClear)),
-                _ => matches!(hit, Some(Source::Clip(_) | Source::ClipClear)),
-            };
-            if guarded {
-                self.at = None;
-                return Outcome::Nothing;
-            }
+        // Whether this key took something off the screen: it is redrawn even if the key does nothing else.
+        let mut dismissed = self.message.take().is_some();
+        // Any key but Enter cancels the Clear question.
+        if k != Key::Enter {
+            dismissed |= self.clear_asked.take().is_some();
         }
-        let had_message = self.message.take().is_some();
-        // Any key but Enter cancels the Clear question; its row is redrawn.
-        let cancelled = k != Key::Enter && self.clear_asked.take().is_some();
-        // The same for a Tools question.
-        let cancelled_tool = k != Key::Enter && self.tools.as_mut().is_some_and(ToolsState::cancel);
         // The kill list's question is answered by Enter or asked again by Ctrl+Enter; any other key ends it.
-        let cancelled_proc = !matches!(k, Key::Enter | Key::CtrlEnter) && self.proc_ask.take().is_some();
+        if !matches!(k, Key::Enter | Key::CtrlEnter) {
+            dismissed |= self.proc_ask.take().is_some();
+        }
+        // Any key but Enter cancels a Tools question.
+        let cancelled_tool = k != Key::Enter && self.tools.as_mut().is_some_and(ToolsState::cancel);
+        dismissed |= cancelled_tool;
         // A letter that cancels a question at the panel's root does only that: pressing a confirm
         // tool's letter twice never runs it, nor asks again at once.
         if cancelled_tool && matches!(k, Key::Char(_)) && self.letters_live() {
@@ -58,7 +40,33 @@ impl Launcher {
         }
         let o = self.apply(k);
         self.at = None;
-        if (had_message || cancelled || cancelled_tool || cancelled_proc) && o == Outcome::Nothing { Outcome::Redraw } else { o }
+        if dismissed && o == Outcome::Nothing { Outcome::Redraw } else { o }
+    }
+
+    /// Whether the auto-repeat of `k` does nothing here: like the power menu, a held key repeats only
+    /// to move.
+    fn ignores_held(&self, k: Key) -> bool {
+        match k {
+            // In the Tools menu Enter neither drills, runs nor asks, so a key held past the box's
+            // closing never acts in what it opened.
+            Key::Enter if self.mode == Mode::Tools => true,
+            // A letter held at the panel's root: one press, one tool (and no typed run of it), even
+            // once that press opened a level, a prompt or the search.
+            Key::Char(_) => self.mode == Mode::Tools && (self.letters_live() || self.acted == Some(k)),
+            Key::Enter | Key::CtrlEnter | Key::Delete => {
+                let hit = self.selected_hit().map(|h| h.source);
+                match k {
+                    // A held key never signals a process: one press, one signal.
+                    _ if matches!(hit, Some(Source::Proc(_))) => true,
+                    // In the recall sheet a held Delete forgets one query, not the list.
+                    Key::Delete if self.recall.is_some() => true,
+                    Key::Enter => matches!(hit, Some(Source::ClipClear)),
+                    // A history row: its pin, its deletion and Clear.
+                    _ => matches!(hit, Some(Source::Clip(_) | Source::ClipClear)),
+                }
+            }
+            _ => false,
+        }
     }
 
     fn apply(&mut self, k: Key) -> Outcome {
@@ -120,10 +128,9 @@ impl Launcher {
         }
     }
 
-    /// Ctrl+Shift+C copies a symbol as Ctrl+C always did (Shift was ignored). Ctrl+K, R, Space and
-    /// Alt+digit come with the action list.
-    /// Shift+Enter and Ctrl+C mean something on a symbol row only (Shift+Enter was read as Enter
-    /// anywhere else): Shift+Enter types when `type` is set, Ctrl+C copies as Enter does.
+    /// Shift+Enter, Ctrl+C and Ctrl+Shift+C mean something on a symbol row only (`key_repeat` has
+    /// already read Shift+Enter as Enter anywhere else): Shift+Enter types the symbol when `type` is
+    /// set, the two others copy it.
     fn symbol_key(&self, k: Key) -> Outcome {
         match self.selected_hit().map(|h| h.source) {
             Some(Source::Symbol(row)) if k == Key::ShiftEnter => self.symbol_typed(row),
