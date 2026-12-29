@@ -9,11 +9,7 @@
 //!
 //! See: docs/features/quick-settings.md, docs/features/control-center.md.
 
-use std::io;
-use std::path::{Path, PathBuf};
-
-/// The Wi-Fi QR program, shipped beside the daemon.
-pub const PROGRAM: &str = "alpheus-wifi-qr";
+use std::path::Path;
 
 /// What Enter on a Wi-Fi network runs, by its kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,17 +77,7 @@ fn looks_like_bssid(ssid: &[u8]) -> bool {
     })
 }
 
-/// The QR program beside the running executable `exe`, without asking whether it exists.
-pub fn qr_path(exe: io::Result<PathBuf>) -> Option<PathBuf> {
-    exe.ok()?.parent().map(|dir| dir.join(PROGRAM)).filter(|p| p.to_str().is_some())
-}
-
-/// The QR program, when it exists (`exists` is the one stat, at the panel's open).
-pub fn qr_program(exe: io::Result<PathBuf>, exists: impl Fn(&Path) -> bool) -> Option<PathBuf> {
-    qr_path(exe).filter(|p| exists(p))
-}
-
-/// The program's command line for the connection `uuid`.
+/// The command line of the QR program (`wifi_qr_program`) for the connection `uuid`.
 pub fn share_argv(program: &Path, uuid: &str) -> Vec<String> {
     vec![program.to_string_lossy().into_owned(), "--uuid".into(), uuid.into()]
 }

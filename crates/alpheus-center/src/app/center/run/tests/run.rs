@@ -4,7 +4,9 @@ use crate::app::center::App;
 use crate::app::center::run::flow::{Flow, turn};
 use crate::app::center::run::front::Front;
 use crate::app::center::run::options::{Options, parse_options};
-use crate::app::center::run::{CLOSE_WAIT, backends_for, build_app, close, launcher, open_preset, revert_on_close, should_exit};
+use crate::app::center::run::{
+    CLOSE_WAIT, backends_for, build_app, close, launcher, open_preset, revert_on_close, should_exit, wifi_share_program,
+};
 use crate::app::center::testing::ready_app;
 use crate::backends::set::Backends;
 use crate::run::tools::newt;
@@ -36,6 +38,18 @@ fn the_launcher_is_fed_the_palette_decision_of_the_environment() {
     assert_eq!(launcher(&fake_env(&[])).newt_colors(), Some(newt::NEWT_PALETTE));
     assert_eq!(launcher(&fake_env(&[("NEWT_COLORS", "")])).newt_colors(), None);
     assert_eq!(launcher(&fake_env(&[("NEWT_COLORS_FILE", "/x")])).newt_colors(), None);
+}
+
+#[test]
+fn the_share_program_is_found_on_the_injected_path() {
+    let dir = alpheus_common::temp_path::TempPath::dir("run-wifi-qr");
+    std::fs::write(dir.join("alpheus-wifi-qr"), b"").unwrap();
+    let path = dir.as_os_str().to_owned();
+    let env: worker::env::Env = Arc::new(move |k| (k == "PATH").then(|| path.clone()));
+    let exe = std::path::Path::new("/nonexistent/alpheus");
+    assert_eq!(wifi_share_program(&env, exe), Some(dir.join("alpheus-wifi-qr")));
+    // No `$PATH` and nothing beside the program: none, so no Share row (`share_shows_only_with_the_program`).
+    assert_eq!(wifi_share_program(&fake_env(&[]), exe), None);
 }
 
 fn args(v: &[&str]) -> Vec<String> {

@@ -34,6 +34,7 @@ use crate::run::worker::domain::Domain;
 use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::tab::Tab;
+use alpheus_common::exec::path_dirs::path_dirs;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::process::shutdown::{STOP_REQUESTED, block, wait_signal, watch};
 use alpheus_common::theme::saved::ThemeSaved;
@@ -41,6 +42,7 @@ use alpheus_ipc::backends::power::session_commands::SessionCommands;
 use alpheus_ipc::center_control;
 use alpheus_ipc::diagnostics::query::preset::Preset;
 use alpheus_ipc::displays::profiles;
+use alpheus_ipc::radios::wifi_qr::wifi_qr_program;
 use ratatui::crossterm::event::{DisableFocusChange, DisableMouseCapture, EnableFocusChange, EnableMouseCapture};
 use ratatui::crossterm::execute;
 use std::io;
@@ -165,7 +167,6 @@ pub fn build_app_in(dir: &Path, state: &Path, tab: Tab, now: Instant) -> App {
     let (display_profiles, w_displays) = profiles::load(&displays_toml);
     let mut app = App::with_session(config, theme, keymap, session, tab, now);
     app.displays.profiles = display_profiles;
-    app.wifi_share = alpheus_ipc::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file);
     app.displays.profiles_path = Some(displays_toml);
     // Unreadable or invalid file: saving would overwrite it without having
     // read it, so saving is refused until the file has been fixed.
@@ -213,11 +214,17 @@ fn launcher(env: &worker::env::Env) -> ProcessLauncher {
     ProcessLauncher::new(newt::newt_colors(|k| env(k)))
 }
 
+/// The Wi-Fi QR program of the Network tab's Share row: on the `$PATH` of `env`, else beside `exe`.
+fn wifi_share_program(env: &worker::env::Env, exe: &Path) -> Option<std::path::PathBuf> {
+    wifi_qr_program(&path_dirs(|k| env(k)), exe, Path::is_file)
+}
+
 /// Runs the control center until the user quits or a stop signal arrives.
 pub fn run(options: Options) -> io::Result<()> {
     // Before any thread: the worker inherits the mask.
     let signals = block_guarded()?;
     let mut app = build_app(&config_dir(), options.tab, Instant::now());
+    app.wifi_share = wifi_share_program(&process_env(), &std::env::current_exe().unwrap_or_default());
     if let Some(page) = options.page {
         app.open_settings_page(page);
     }

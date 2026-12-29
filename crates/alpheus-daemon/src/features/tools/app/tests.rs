@@ -799,11 +799,16 @@ fn the_night_entry_says_in_use_while_every_gamma_control_is_dead() {
 
 #[test]
 fn the_wifi_qr_entry_spawns_the_program_alone() {
-    // The program is the one beside the running executable, with no argument and no PATH lookup.
-    let (quick, dirs) = (QuickConfig::default(), Vec::new());
+    // The program is the open's `$PATH`'s, run with no argument.
+    let dir = alpheus_common::temp_path::TempPath::dir("tools-wifi-qr");
+    std::fs::write(dir.join("alpheus-wifi-qr"), b"").unwrap();
+    let (quick, dirs) = (QuickConfig::default(), vec![dir.to_path_buf()]);
     let c = commands_with(&quick, None, None, &dirs);
-    let beside = alpheus_ipc::radios::quick_argv::qr_path(std::env::current_exe()).and_then(|p| p.into_os_string().into_string().ok());
-    assert_eq!(builtin_argv(builtin_by_id("wifi.qr"), &c), Ok(Some(vec![beside.expect("a path")])));
+    let found = dir.join("alpheus-wifi-qr").to_str().unwrap().to_string();
+    assert_eq!(builtin_argv(builtin_by_id("wifi.qr"), &c), Ok(Some(vec![found])));
+    // Neither on the `$PATH` nor beside the test binary: said in the box.
+    let none = Commands { path_dirs: &[], ..c };
+    assert_eq!(builtin_argv(builtin_by_id("wifi.qr"), &none), Err("not installed".to_string()));
 }
 
 /// When systemd-run is missing and the bare start fails too, the message names the program, not

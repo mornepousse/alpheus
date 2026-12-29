@@ -61,7 +61,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-{}-builtins", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();
     let _bin_guard = RemoveOnDrop(bin.clone());
-    let programs = ["alpheus-lock", "keepawake", "nightlight", "my-ctl", "foot", "alpheus"];
+    let programs = ["alpheus-lock", "keepawake", "nightlight", "my-ctl", "foot", "alpheus", "alpheus-wifi-qr"];
     for p in programs {
         std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -127,10 +127,8 @@ fn every_builtin_argv_stays_on_the_allowlist() {
                 "trap 'trap - EXIT INT TERM; kill 0' EXIT INT TERM; udevadm monitor --udev --subsystem-match=usb & journalctl -kf -n 30 --grep=usb",
             ])),
             BuiltinAction::UsbReset => Some(held(&["sh", "-c", "sudo modprobe -r xhci_pci && sudo modprobe xhci_pci"])),
-            // The one program of its own besides the diagnostics: the QR card beside the daemon, no argument.
-            BuiltinAction::WifiQr => {
-                Some(vec![std::env::current_exe().unwrap().with_file_name("alpheus-wifi-qr").to_string_lossy().into_owned()])
-            }
+            // The one program of its own besides the diagnostics: the QR card of the open's `$PATH`, no argument.
+            BuiltinAction::WifiQr => Some(vec![dirs[0].join("alpheus-wifi-qr").to_string_lossy().into_owned()]),
             _ => None,
         };
         assert_eq!(got, expected, "{}", b.id);

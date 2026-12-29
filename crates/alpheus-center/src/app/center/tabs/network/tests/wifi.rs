@@ -162,9 +162,9 @@ fn connected_with_profile() -> Vec<WifiNetwork> {
 }
 
 #[test]
-fn share_shows_only_beside_the_program() {
+fn share_shows_only_with_the_program() {
     let mut a = network_tab(connected_with_profile());
-    assert!(!a.items().contains(&Item::WifiShare), "no program beside this one");
+    assert!(!a.items().contains(&Item::WifiShare), "no program found");
     a.wifi_share = Some(std::path::PathBuf::from("/opt/alpheus/alpheus-wifi-qr"));
     assert!(a.items().contains(&Item::WifiShare));
     // Nothing connected, or the connected one has no profile: nothing to share.

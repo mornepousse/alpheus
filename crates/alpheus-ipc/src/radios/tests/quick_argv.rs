@@ -1,8 +1,6 @@
 //! Tests of the quick panel's command lines.
 
 use crate::radios::quick_argv::*;
-use std::io;
-use std::path::Path;
 
 fn line(v: Vec<String>) -> String {
     v.join(" ")
@@ -45,18 +43,4 @@ fn bssid_and_help_lookalikes_are_refused() {
     for ssid in ["helpdesk", "Help", "00:00:5E:00:53", "00:00:5E:00:53:0G", "Maison-Test:01"] {
         assert!(!refused(ssid.as_bytes()), "{ssid}");
     }
-}
-
-#[test]
-fn the_qr_program_is_beside_the_executable() {
-    let dir = std::env::temp_dir().join(format!("alpheus-share-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("a directory");
-    let exe = || Ok(dir.join("alpheus-demon"));
-    assert_eq!(qr_path(exe()), Some(dir.join(PROGRAM)), "no stat");
-    assert_eq!(qr_program(exe(), Path::is_file), None, "absent");
-    std::fs::write(dir.join(PROGRAM), b"").expect("a file");
-    assert_eq!(qr_program(exe(), Path::is_file), Some(dir.join(PROGRAM)));
-    assert_eq!(qr_program(Err(io::Error::other("no exe")), |_| true), None, "no executable path");
-    assert_eq!(qr_path(Err(io::Error::other("no exe"))), None);
-    let _ = std::fs::remove_dir_all(&dir);
 }

@@ -5,13 +5,14 @@ use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
 use alpheus_config::panels::quick_config::QuickConfig;
+use alpheus_ipc::radios::wifi_qr::wifi_qr_program;
 use alpheus_launcher::tools::catalog::builtin::Builtin;
 use alpheus_launcher::tools::catalog::builtin::builtin_action::BuiltinAction;
 use alpheus_launcher::tools::catalog::program::Program;
 use alpheus_launcher::tools::diag;
 use alpheus_launcher::tools::diag::scan::Scan;
 use alpheus_launcher::tools::diag::subnet::Subnet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// What a built-in that spawns runs.
 pub struct Commands<'a> {
@@ -113,7 +114,8 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Argv>, String> {
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
         BuiltinAction::WifiQr => {
-            let line = alpheus_quick::details::qr_argv(alpheus_ipc::radios::quick_argv::qr_path(std::env::current_exe()).as_deref())?;
+            let exe = std::env::current_exe().unwrap_or_default();
+            let line = alpheus_quick::details::qr_argv(wifi_qr_program(c.path_dirs, &exe, Path::is_file).as_deref())?;
             return line.map(Argv::new).transpose().map_err(|e| run::failure("alpheus-wifi-qr", e.into()));
         }
         BuiltinAction::UsbEvents => return line_in_terminal(c.terminal_hold, diag::argv::usb_events_argv(), c.path_dirs),

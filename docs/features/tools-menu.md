@@ -17,7 +17,7 @@ typing a path that starts with `/` does as well, from its first character (`[pre
 gives the key back). Nothing is resident while it is closed: no thread, no timer, no catalog.
 
 - **Built-in entries**, each shown when it can work, and a few shown dim with the reason they cannot
-  (see "Rows that cannot run" below): Sound, Wi-Fi, Wi-Fi QR code (in Quick settings, no default letter; shown when `alpheus-wifi-qr` sits beside the daemon; it shares the active Wi-Fi, see [the network's extras](network.md)), Bluetooth, VPN, Shield, Do not
+  (see "Rows that cannot run" below): Sound, Wi-Fi, Wi-Fi QR code (in Quick settings, no default letter; shown when `alpheus-wifi-qr` is on the `$PATH` or beside the daemon; it shares the active Wi-Fi, see [the network's extras](network.md)), Bluetooth, VPN, Shield, Do not
   disturb, Keep awake and Night light, the control center's tabs (Settings included), Notes, Timer, Clipboard, Emoji, Notifications (with the
   `notifications` module: `--popup notifications`),
   Wallpaper (dim without `[wallpaper]` set: its level lists the folder's images by

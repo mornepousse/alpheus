@@ -34,6 +34,7 @@ use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_ipc::launcher_ipc::verbs::timer::TimerVerb;
+use alpheus_ipc::radios::wifi_qr::wifi_qr_program;
 use alpheus_launcher::state::Launcher;
 use alpheus_launcher::tools::catalog::Catalog;
 use alpheus_launcher::tools::catalog::builtin::builtin_action::BuiltinAction;
@@ -119,7 +120,7 @@ impl App {
             annotate: program_state(tools.annotate.as_ref(), &path_dirs),
             ocr: program_state(tools.ocr.as_ref(), &path_dirs),
             record: program_state(tools.record.as_ref(), &path_dirs),
-            wifi_qr: alpheus_ipc::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file).is_some(),
+            wifi_qr: wifi_qr_program(&path_dirs, &std::env::current_exe().unwrap_or_default(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
         // A shutdown pending: the entry's first choice cancels it, with the time left.

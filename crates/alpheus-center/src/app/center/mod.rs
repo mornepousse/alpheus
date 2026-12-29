@@ -94,7 +94,7 @@ pub struct App {
     /// Set by the Quit action; the loop in `run/` leaves when it sees it.
     pub should_quit: bool,
     pub displays: DisplaysTab,
-    /// `alpheus-wifi-qr` beside the running program, when it is there (the Network tab's Share row).
+    /// `alpheus-wifi-qr`, when `run` found it (the Network tab's Share row).
     pub wifi_share: Option<std::path::PathBuf>,
     pub appearance: AppearanceTab,
     pub diag: DiagnosticsTab,

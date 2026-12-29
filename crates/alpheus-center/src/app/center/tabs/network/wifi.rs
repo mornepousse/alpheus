@@ -52,7 +52,7 @@ impl App {
     }
 
     /// One item per network, then `Share network` (the connected one has a profile and the QR
-    /// program is beside this one), `Log in…` (behind a portal), and `More…`.
+    /// program was found), `Log in…` (behind a portal), and `More…`.
     pub(super) fn wifi_items(&self) -> Vec<Item> {
         let mut v: Vec<Item> = self.wifi_list().into_iter().map(|n| Item::Wifi(n.ssid.clone())).collect();
         if self.wifi_share_uuid().is_some() {

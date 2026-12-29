@@ -18,7 +18,7 @@ pub struct Context<'a> {
     pub keep_awake: bool,
     /// `[quick] night_light.toggle` set.
     pub night_light: bool,
-    /// `alpheus-wifi-qr` sits beside the daemon.
+    /// `alpheus-wifi-qr` is on the `$PATH` or beside the daemon.
     pub wifi_qr: bool,
     /// `[quick] lock` set.
     pub lock: bool,

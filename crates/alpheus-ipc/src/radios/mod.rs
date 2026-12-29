@@ -16,6 +16,7 @@ pub mod kbd_backlight;
 pub mod quick_argv;
 pub mod rfkill;
 pub mod sysfs;
+pub mod wifi_qr;
 
 #[cfg(test)]
 mod tests;

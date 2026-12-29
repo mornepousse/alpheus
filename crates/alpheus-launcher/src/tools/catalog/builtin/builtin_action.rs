@@ -15,7 +15,7 @@ pub enum BuiltinAction {
     Dnd,
     /// A `[quick]` toggle's command.
     Toggle(Toggle),
-    /// The Wi-Fi QR card (`alpheus-wifi-qr`, beside the daemon), run with no argument.
+    /// The Wi-Fi QR card (`alpheus-wifi-qr`, from the `$PATH` or beside the daemon), run with no argument.
     WifiQr,
     /// The control center's tab named by the id after `tab.` (see `Builtin::tab_slug`).
     Tab,

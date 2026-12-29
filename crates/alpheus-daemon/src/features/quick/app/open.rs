@@ -14,12 +14,14 @@ use crate::shell::popup::popup_close::PopupClose;
 use crate::shell::popup::popups::popup_room;
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_common::exec::path_dirs::path_dirs;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::{bar::module_id::ModuleId, notify::osd_config::OsdConfig, panels::quick_config::QuickConfig};
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_ipc::radios::kbd_backlight::{self, Kbd};
+use alpheus_ipc::radios::wifi_qr::wifi_qr_program;
 use alpheus_quick::panel::backlight::Backlight;
 use alpheus_quick::panel::focus::Focus;
 use alpheus_quick::panel::quick::Quick;
@@ -193,8 +195,9 @@ fn quick_build(
     q.set_headset(headset);
     q.set_kbd(kbd_at_open(&app.bar.config.quick));
     q.set_airplane(airplane_at_open(&app.bar.config.quick));
-    // The one stat of the open: the Wi-Fi QR program beside the daemon.
-    q.wifi.share = alpheus_ipc::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file);
+    // Looked up at each open (a few stats): the Wi-Fi QR program on the `$PATH`, or beside the daemon.
+    let exe = std::env::current_exe().unwrap_or_default();
+    q.wifi.share = wifi_qr_program(&path_dirs(|k| std::env::var_os(k)), &exe, Path::is_file);
     if q.is_empty(&live) {
         None
     } else {

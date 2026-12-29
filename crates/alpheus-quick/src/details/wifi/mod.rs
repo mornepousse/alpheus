@@ -128,7 +128,7 @@ pub struct Wifi {
     pub login: bool,
     /// Opening the detail asks for a connectivity check: portal or limited (`fit` sets it).
     pub recheck: bool,
-    /// The QR program, when it is beside the daemon (set at the panel's open): the connected row
+    /// The QR program, when it was found (set at the panel's open): the connected row
     /// then offers `share`.
     pub share: Option<PathBuf>,
 }

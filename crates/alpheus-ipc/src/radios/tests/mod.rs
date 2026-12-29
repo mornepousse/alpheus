@@ -4,3 +4,4 @@ mod kbd_backlight;
 mod quick_argv;
 mod rfkill;
 mod sysfs;
+mod wifi_qr;

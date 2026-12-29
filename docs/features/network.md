@@ -124,7 +124,8 @@ Anything else on the command line exits with status 2. The exit status is 0 when
 
 - The Wi-Fi detail of the quick panel: the connected network's row carries a `share` tag; `s` on that
   row, or a click on the tag, opens the card (Enter already disconnects that row). The tag shows only
-  when the program is installed beside the daemon (one `stat` when the panel opens).
+  when the program is installed: on the `$PATH`, else beside the daemon (a `stat` per folder when the
+  panel opens; the control center looks the same way when it starts).
 - The Tools menu: `Wi-Fi QR code` in the Quick settings category, no default letter, shown when the
   program is installed. It shares the active Wi-Fi; with none, the card says `Not connected to a Wi-Fi
   network`.

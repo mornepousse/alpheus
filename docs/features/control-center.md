@@ -453,7 +453,7 @@ it shows `none`.
   after an action, never on the tab's period; saved profiles are matched by name with one `nmcli -g
   802-11-wireless.ssid connection show uuid …` per profile (16 at most), and one `nmcli device wifi
   rescan` is asked when the tab is shown with the radio on. **Share network** (the connected network
-  has a profile and `alpheus-wifi-qr` is beside `alpheus`) starts the QR card; **Log in…** (the
+  has a profile and `alpheus-wifi-qr` is on the `$PATH` or beside `alpheus`) starts the QR card; **Log in…** (the
   connection is behind a captive portal, `nmcli -t -f CONNECTIVITY general`) asks the daemon to open the
   login page, as the bubble's click does; **More…** opens the network tool as before.
 - **VPN** lists the `vpn` and `wireguard` profiles (`nmcli -t -f NAME,UUID,TYPE,ACTIVE connection
