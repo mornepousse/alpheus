@@ -8,6 +8,7 @@ use crate::features::wallpaper::decode::refused::Refused;
 use crate::features::wallpaper::job::intent::Intent;
 use crate::features::wallpaper::job::purpose::Purpose;
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::fake::FakeExecutor;
 use smithay_client_toolkit::reexports::client::protocol::wl_shm::WlShm;
 use smithay_client_toolkit::reexports::client::{Connection, Proxy};
@@ -57,7 +58,8 @@ fn a_set_that_ends_well_starts_then_with_the_file() {
     let program = program.to_string_lossy().into_owned();
     let (shm, _connection, _peer) = inert_shm();
     let exec = FakeExecutor::new();
-    let mut w = Wallpaper { dir: d.join(""), then: vec![program.clone(), "{file}".into()], ..Wallpaper::default() };
+    let mut w =
+        Wallpaper { dir: d.join(""), then: Some(Argv::new(vec![program.clone(), "{file}".into()]).unwrap()), ..Wallpaper::default() };
     let (generation, _) = w.job.ask(set("a.png", true)).unwrap();
     assert_eq!(w.finish(generation, Ok(()), &shm, &exec), Out::Nothing);
     let started = format!("{program} {}", d.join("a.png").display());
