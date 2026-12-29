@@ -13,7 +13,8 @@ ratatui, no Wayland.
 
 - Its own: `crates/alpheus-common/tests/boundaries.rs` (`the_foundation_carries_no_display_dependency`),
   `crates/alpheus-common/tests/durability.rs`, `tests/timezone.rs` and `tests/connect_now_descriptors.rs`
-  (each alone in its process: they change what the whole process shares), inline tests.
+  (each alone in its process: they change what the whole process shares), `tests/commands_are_argvs.rs`
+  (no command field of a config struct is a list of words), inline tests.
 - Guards that read its files: `the_quick_model_and_its_state_reader_only_read`
   (`crates/alpheus-daemon/tests/guardrails.rs`).
 - Judge (`cargo test -q -p alpheus-arch`): `the_graph_only_depends_down`, `every_crate_is_classified`.
