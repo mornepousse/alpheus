@@ -6,6 +6,7 @@
 
 use crate::wayland::App;
 use alpheus_base::log::write as log;
+use alpheus_common::paths::euid;
 use alpheus_status::privacy::camera::camera_watch::CameraWatch;
 use alpheus_status::privacy::camera::{scan, scan_deadline};
 use alpheus_surface::deadline::DeadlineTimer;
@@ -67,11 +68,6 @@ pub(crate) enum AfterScan {
 
 pub(crate) fn after_scan(changed: bool) -> AfterScan {
     if changed { AfterScan::Changed } else { AfterScan::SyncOffDelay }
-}
-
-fn euid() -> u32 {
-    // SAFETY: geteuid(2) cannot fail.
-    unsafe { libc::geteuid() }
 }
 
 /// Watches the video devices and scans once. Without a watch (inotify unavailable, or `dev_dir`

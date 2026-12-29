@@ -65,7 +65,7 @@ impl HostFacts {
                 let mut pwd: libc::passwd = std::mem::zeroed();
                 let mut buf = vec![0 as libc::c_char; size];
                 let mut found: *mut libc::passwd = std::ptr::null_mut();
-                let rc = libc::getpwuid_r(libc::geteuid(), &mut pwd, buf.as_mut_ptr(), buf.len(), &mut found);
+                let rc = libc::getpwuid_r(crate::paths::euid(), &mut pwd, buf.as_mut_ptr(), buf.len(), &mut found);
                 if rc == libc::ERANGE {
                     size *= 2;
                     continue;

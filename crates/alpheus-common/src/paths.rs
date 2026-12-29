@@ -61,11 +61,16 @@ fn state_dir_from(var: impl Fn(&str) -> Option<OsString>) -> PathBuf {
         .join("alpheus")
 }
 
+/// The effective user id: who the kernel says we are to a file or a socket peer.
+pub fn euid() -> u32 {
+    // SAFETY: geteuid(2) cannot fail.
+    unsafe { libc::geteuid() }
+}
+
 /// Whether `dir` may hold our files: a real directory (never a symlink), ours, closed to group and
 /// others. Missing is fine (it is created 0700).
 pub fn dir_is_ours(dir: &Path) -> io::Result<()> {
-    // SAFETY: geteuid(2) cannot fail.
-    let euid = unsafe { libc::geteuid() };
+    let euid = euid();
     let meta = match std::fs::symlink_metadata(dir) {
         Ok(m) => m,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),

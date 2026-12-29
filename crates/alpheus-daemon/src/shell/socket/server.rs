@@ -2,9 +2,11 @@
 
 use super::conn::Conn;
 use alpheus_base::log::write as log;
+use alpheus_common::center_control::server::peer_cred;
 use alpheus_common::launcher_ipc::decode::RequestDecoder;
+use alpheus_common::paths::euid;
 use std::io;
-use std::os::fd::{AsFd, AsRawFd, BorrowedFd};
+use std::os::fd::{AsFd, BorrowedFd};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
@@ -23,17 +25,7 @@ pub fn peer_allowed(peer_uid: u32, our_uid: u32) -> bool {
 }
 
 fn peer_uid(stream: &UnixStream) -> io::Result<u32> {
-    let mut cred = libc::ucred { pid: 0, uid: 0, gid: 0 };
-    let mut len = size_of::<libc::ucred>() as libc::socklen_t;
-    // SAFETY: getsockopt(2) writes at most `len` bytes into `cred`, a valid
-    // `ucred` owned by this frame; the fd is open for the whole call.
-    let r = unsafe {
-        libc::getsockopt(stream.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, (&mut cred as *mut libc::ucred).cast(), &mut len)
-    };
-    if r != 0 {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(cred.uid)
+    peer_cred(stream).map(|c| c.uid)
 }
 
 impl Server {
@@ -71,8 +63,7 @@ impl Server {
     /// Ok(None): nothing taken this time (EAGAIN, refused peer, aborted
     /// client); the caller must stay level-triggered.
     pub fn accept(&self) -> io::Result<Option<Conn>> {
-        // SAFETY: getuid(2) cannot fail.
-        self.accept_with(peer_uid, unsafe { libc::getuid() })
+        self.accept_with(peer_uid, euid())
     }
 
     /// `accept` with the peer's uid lookup and our own uid injected: lets a

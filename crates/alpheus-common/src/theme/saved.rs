@@ -39,8 +39,7 @@ impl ThemeSaved {
     /// file, someone else's, over 16 KiB or not TOML: nothing.
     pub fn read(state_dir: &Path) -> ThemeSaved {
         let path = state_dir.join(FILE);
-        // SAFETY: geteuid(2) cannot fail.
-        let me = unsafe { libc::geteuid() };
+        let me = crate::paths::euid();
         match std::fs::symlink_metadata(&path) {
             Ok(m) if m.file_type().is_file() && m.uid() == me => {}
             _ => return ThemeSaved::default(),

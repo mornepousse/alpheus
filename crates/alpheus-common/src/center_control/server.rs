@@ -2,6 +2,7 @@
 
 use super::show::{MAX_LINE, Show, decode};
 use super::token::{bad_token, private_dir, socket_path, token_ok};
+use crate::paths::euid;
 use std::fs;
 use std::io::{self, Read};
 use std::os::fd::AsRawFd;
@@ -61,8 +62,7 @@ impl Server {
 
     /// The raw lines `serve` decodes.
     pub(super) fn lines(&self, out: &mut Vec<String>) {
-        // SAFETY: geteuid(2) takes nothing.
-        let uid = unsafe { libc::geteuid() };
+        let uid = euid();
         let start = Instant::now();
         while start.elapsed() < SERVE_BUDGET {
             let Ok((s, _)) = self.listener.accept() else { return };
@@ -85,13 +85,21 @@ fn file_id(path: &Path) -> io::Result<(u64, u64)> {
     fs::symlink_metadata(path).map(|m| (m.dev(), m.ino()))
 }
 
-/// Whether the peer of `s` runs as user `uid` (SO_PEERCRED).
-pub(super) fn peer_is(s: &UnixStream, uid: u32) -> bool {
+/// The credentials of the program at the other end of the Unix socket `s` (SO_PEERCRED).
+pub fn peer_cred(s: &impl AsRawFd) -> io::Result<libc::ucred> {
     let mut cred = libc::ucred { pid: 0, uid: 0, gid: 0 };
     let mut len = size_of::<libc::ucred>() as libc::socklen_t;
     // SAFETY: getsockopt(2) on a descriptor `s` owns, into a `ucred` of the length given.
     let r = unsafe { libc::getsockopt(s.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut cred).cast(), &mut len) };
-    r == 0 && cred.uid == uid
+    if r != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(cred)
+}
+
+/// Whether the peer of `s` runs as user `uid`.
+pub(super) fn peer_is(s: &UnixStream, uid: u32) -> bool {
+    peer_cred(s).is_ok_and(|c| c.uid == uid)
 }
 
 /// The line one connection sends: at most `MAX_LINE` bytes with its newline, from our own user,
@@ -127,8 +135,7 @@ mod tests {
     #[test]
     fn a_line_read_a_signal_interrupted_is_retried() {
         let (reader, mut writer) = UnixStream::pair().unwrap();
-        // SAFETY: geteuid(2) takes nothing.
-        let uid = unsafe { libc::geteuid() };
+        let uid = euid();
         let line = interrupting(
             move |interrupt| {
                 interrupt();

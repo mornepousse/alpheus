@@ -11,7 +11,7 @@ use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
-use alpheus_common::paths::dir_is_ours;
+use alpheus_common::paths::{dir_is_ours, euid};
 
 pub const DIR: &str = "alpheus";
 pub const FILE: &str = "lock.pid";
@@ -29,8 +29,7 @@ pub enum Instance {
 /// and others.
 fn file_is_ours(file: &File) -> Result<(), &'static str> {
     let meta = file.metadata().map_err(|_| "cannot be inspected")?;
-    // SAFETY: geteuid(2) cannot fail.
-    let euid = unsafe { libc::geteuid() };
+    let euid = euid();
     if !meta.file_type().is_file() {
         Err("not a regular file")
     } else if meta.uid() != euid {

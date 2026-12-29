@@ -21,6 +21,7 @@
 //! do-not-disturb file and its three forms), docs/features/themes.md (the mode file the control
 //! center reads), docs/decisions.md ("The do-not-disturb file holds one of three forms").
 
+use alpheus_common::paths::euid;
 use std::fs::{DirBuilder, OpenOptions};
 use std::io;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
@@ -54,11 +55,6 @@ pub enum PrivateRead {
     TooLarge(Vec<u8>),
     NotOurs,
     Failed,
-}
-
-fn euid() -> u32 {
-    // SAFETY: geteuid(2) cannot fail.
-    unsafe { libc::geteuid() }
 }
 
 /// `name` is one plain file name: never empty, `.`, `..`, nor holding a `/` or a NUL.

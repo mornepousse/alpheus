@@ -3,7 +3,7 @@
 The normalised compositor model and the four sessions that read it (Hyprland, niri, Mango, Sway), and `peer`.
 
 - Layer: L3, a source. It may name L0 to L2; an edge to another L3 crate is a row of `ALLOWED`
-  (`crates/alpheus-arch/tests/it/edges.rs`). It names today: `alpheus-base`.
+  (`crates/alpheus-arch/tests/it/edges.rs`). It names today: `alpheus-base`, `alpheus-common`.
 - Read first: `crates/alpheus-compositor/src/lib.rs`, `crates/alpheus-compositor/src/state/compositor_state.rs`,
   `crates/alpheus-compositor/src/sessions/sway.rs`.
 - Never in a log: a window's title or app, a monitor's make or model (a connector name is allowed).
