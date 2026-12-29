@@ -1,2 +1,0 @@
-crate::features::displays::model => alpheus_displays::model
-crate::features::displays::control => alpheus_displays::control
