@@ -64,3 +64,10 @@ fn a_wedged_compositor_never_blocks_the_caller() {
     let answer = rx.recv_timeout(std::time::Duration::from_secs(2)).expect("peer_pid waited on a full backlog");
     assert_eq!(answer, None, "a socket that takes no connection gives no pid");
 }
+
+#[test]
+fn neither_no_pid_nor_init_is_usable() {
+    assert_eq!(usable_pid(0), None);
+    assert_eq!(usable_pid(1), None);
+    assert_eq!(usable_pid(2), Some(2));
+}

@@ -86,7 +86,7 @@ impl NmCli {
     /// `(uuid, ssid)` of the saved Wi-Fi profiles, at most `SAVED_MAX`: the list of profiles, then the
     /// SSID of each. A profile whose SSID cannot be read is left out; when none can be read, the
     /// last failure is the answer, as an empty list would make a known network look new.
-    fn saved_profiles(&self) -> BResult<Vec<(String, Vec<u8>)>> {
+    pub(crate) fn saved_profiles(&self) -> BResult<Vec<(String, Vec<u8>)>> {
         let uuids = wifi::parse_wifi_profiles(&run_ok(&*self.exec, TOOL, &["-t", "-f", "UUID,TYPE", "connection", "show"])?)?;
         let (mut saved, mut failed) = (Vec::new(), None);
         for u in uuids {
@@ -179,39 +179,4 @@ pub fn parse_active(out: &str) -> BResult<Vec<Connection>> {
         v.push(Connection { name: f[0].clone(), kind: kind_label(&f[1]), device: f[2].clone() });
     }
     Ok(v)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::exec::fake::FakeExecutor;
-
-    const PROFILES: &str = "11111111-2222-4333-8444-000000000001:802-11-wireless\n11111111-2222-4333-8444-000000000002:802-11-wireless\n";
-    const SECOND: &str = "nmcli -g 802-11-wireless.ssid connection show uuid 11111111-2222-4333-8444-000000000002";
-
-    fn fake() -> Arc<FakeExecutor> {
-        let f = Arc::new(FakeExecutor::new());
-        f.ok("nmcli -t -f UUID,TYPE connection show", PROFILES);
-        f
-    }
-
-    #[test]
-    fn saved_profiles_none_of_which_can_be_read_are_an_error() {
-        assert!(NmCli::new(fake()).saved_profiles().is_err(), "a known network would look new");
-    }
-
-    #[test]
-    fn one_unreadable_profile_is_left_out() {
-        let f = fake();
-        f.ok(SECOND, "home-5g\n");
-        let saved = NmCli::new(f).saved_profiles().unwrap();
-        assert_eq!(saved, [("11111111-2222-4333-8444-000000000002".to_string(), b"home-5g".to_vec())]);
-    }
-
-    #[test]
-    fn no_saved_wifi_profile_is_no_error() {
-        let f = Arc::new(FakeExecutor::new());
-        f.ok("nmcli -t -f UUID,TYPE connection show", "");
-        assert_eq!(NmCli::new(f).saved_profiles(), Ok(Vec::new()));
-    }
 }

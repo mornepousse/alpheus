@@ -473,3 +473,9 @@ fn invisible_code_points_are_dropped_and_emoji_sequences_kept() {
     i.errors = Some(vec![ReportError { time: "21:00:00".into(), ident: "k".into(), message: "p\u{fe0f}\u{200d}\u{200d}\u{fe0f}q".into() }]);
     assert!(build(&i, &none()).contains("p\u{fe0f}\u{200d}q"), "one joiner after a selector, nothing else");
 }
+
+#[test]
+fn gather_reads_at_least_the_kernel_release() {
+    // `uname` always answers. A boolean only: the facts are private.
+    assert!(!HostFacts::gather().kernel.is_empty(), "no kernel release");
+}

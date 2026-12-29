@@ -28,18 +28,6 @@ pub fn peer_pid(socket: &Path) -> Option<i32> {
 }
 
 /// `pid` when it names a program of its own: above 1.
-fn usable_pid(pid: i32) -> Option<i32> {
+pub(crate) fn usable_pid(pid: i32) -> Option<i32> {
     (pid > 1).then_some(pid)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::usable_pid;
-
-    #[test]
-    fn neither_no_pid_nor_init_is_usable() {
-        assert_eq!(usable_pid(0), None);
-        assert_eq!(usable_pid(1), None);
-        assert_eq!(usable_pid(2), Some(2));
-    }
 }
