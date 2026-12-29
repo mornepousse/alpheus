@@ -15,7 +15,7 @@ use crate::features::displays::Out as DisplaysOut;
 use crate::features::dnd::{Out as DndOut, muted_bell, sharing_enabled};
 use crate::features::failed::start_plan;
 use crate::features::launcher::Out as LauncherOut;
-use crate::features::notify::{Out as NotifyOut, Posting, serving};
+use crate::features::notify::{Out as NotifyOut, Posting, plain_notice, serving};
 use crate::features::osd::{Out as OsdOut, osd_expire};
 use crate::features::privacy::{Follow, Out as PrivacyOut};
 use crate::features::quick::Out as QuickOut;
@@ -382,10 +382,14 @@ impl App {
     /// What the wallpaper answered: the decode thread it asks for is started (and each start that
     /// ends at once hands back the next).
     pub(crate) fn map_wallpaper(&mut self, out: WallpaperOut) {
-        self.wallpaper.notice().into_iter().for_each(|n| _ = self.bus.post(n, Posting::PLAIN));
         match out {
             WallpaperOut::Nothing => {}
             WallpaperOut::Run(generation, intent) => self.wallpaper_run(Some((generation, intent))),
+            WallpaperOut::Unreadable(reached, next) => {
+                let words = if reached { "image unreadable, skipped" } else { "image unreadable" };
+                _ = self.bus.post(plain_notice(words, ""), Posting::PLAIN);
+                self.wallpaper_run(next);
+            }
         }
     }
 }

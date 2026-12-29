@@ -44,13 +44,13 @@ impl Posting {
     }
 }
 
-/// A notice of the shell's own that is one line: normal urgency, kept by the server's usual rules.
-pub(crate) fn plain_notice(summary: &str) -> Incoming {
+/// A notice of the shell's own: normal urgency, kept by the server's usual rules.
+pub(crate) fn plain_notice(summary: impl Into<String>, body: impl Into<String>) -> Incoming {
     Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
         summary: summary.into(),
-        body: String::new(),
+        body: body.into(),
         actions: Vec::new(),
         urgency: Urgency::Normal,
         expire_ms: -1,

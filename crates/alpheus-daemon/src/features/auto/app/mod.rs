@@ -6,6 +6,7 @@
 //! command through a shell; log a name, an address or a percentage other than the battery's.
 //! See: docs/features/auto.md
 
+use crate::features::notify::plain_notice;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::executor::Executor;
@@ -21,7 +22,6 @@ use alpheus_sources::session::players::Players;
 use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::media::control::Control;
 use alpheus_vocab::notify::incoming::Incoming;
-use alpheus_vocab::notify::urgency::Urgency;
 use alpheus_vocab::power::battery::Battery;
 use std::time::Instant;
 
@@ -251,7 +251,7 @@ pub(crate) fn carry_out(exec: &dyn Executor, orders: Vec<Order>, serving: bool) 
                     (false, true) => "screen dimmed",
                     (false, false) => continue,
                 };
-                asks.push(Ask::Bubble(bubble("Power saving".into(), format!("Battery at {percent} %: {how}"))));
+                asks.push(Ask::Bubble(plain_notice("Power saving", format!("Battery at {percent} %: {how}"))));
             }
             Order::Saving { .. } => {}
             Order::Shield(on) => asks.push(Ask::Shield(on)),
@@ -277,24 +277,6 @@ fn run_logged(exec: &dyn Executor, argv: &[String], what: &'static str) -> bool 
             log(&format!("{what} could not start ({})", exec_word(&e)));
             false
         }
-    }
-}
-
-/// The bubble of an automatic change: normal urgency, kept by the server's usual rules.
-fn bubble(summary: String, body: String) -> Incoming {
-    Incoming {
-        app_name: "alpheus".into(),
-        replaces_id: 0,
-        summary,
-        body,
-        actions: Vec::new(),
-        urgency: Urgency::Normal,
-        expire_ms: -1,
-        desktop_entry: None,
-        category: None,
-        transient: false,
-        resident: false,
-        tag: None,
     }
 }
 

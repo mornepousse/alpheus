@@ -18,8 +18,9 @@ use super::job::intent::Intent;
 use super::job::purpose::{Purpose, after, repair};
 use super::job::view::{View, refresh_wanted, sizes_to_paint, stranded};
 use super::surface::{Backdrop, Frame};
-use crate::features::notify::plain_notice;
-use crate::features::wallpaper::app::choice::{DirChange, Start, Step, dir_change, home, next_choice, start_choice, startable_name};
+use crate::features::wallpaper::app::choice::{
+    DirChange, Start, Step, Walked, dir_change, home, next_choice, start_choice, startable_name,
+};
 use crate::features::wallpaper::app::thread::run_thread;
 use crate::startup::mail::Mail;
 use crate::wayland::App;
@@ -35,7 +36,6 @@ use alpheus_common::paths;
 use alpheus_config::launcher::launcher_config::{LauncherConfig, config_path};
 use alpheus_config::wallpaper::{WallpaperConfig, parse_color};
 use alpheus_launcher_kit::scan::ScanEnv;
-use alpheus_vocab::notify::incoming::Incoming;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output::WlOutput, wl_shm::WlShm, wl_surface::WlSurface};
@@ -62,6 +62,9 @@ pub(crate) enum Out {
     /// The scheduler handed this generation and intent back: `App::wallpaper_run` starts it
     /// (the thread and its `wl_shm` clone are the glue's).
     Run(u64, Intent),
+    /// A `next` walked over an image the decode refuses: whether it reached another one, to tell
+    /// the user, and the thread to start.
+    Unreadable(bool, Option<(u64, Intent)>),
 }
 
 impl From<Option<(u64, Intent)>> for Out {
@@ -83,8 +86,6 @@ pub(crate) struct Wallpaper {
     pub last: Option<Box<str>>,
     /// The `next` in flight, for a file the decode refuses.
     step: Step,
-    /// Such a file was just passed over, not told yet.
-    skipped: bool,
     /// The folder and `then` of the last set asked: what a thread's ending needs.
     dir: PathBuf,
     then: Vec<String>,
@@ -172,11 +173,6 @@ impl Wallpaper {
         self.job.ask(intent).into()
     }
 
-    /// The bubble of an image `next` just passed over, once.
-    pub(crate) fn notice(&mut self) -> Option<Incoming> {
-        std::mem::take(&mut self.skipped).then(|| plain_notice("image unreadable, skipped"))
-    }
-
     /// A mail of the decode thread, on the loop's thread: a frame is shown, an ending leads to the
     /// next thread to start.
     pub(crate) fn mail(&mut self, mail: WallpaperMail, shm: &Shm, exec: &dyn Executor) -> Out {
@@ -185,7 +181,7 @@ impl Wallpaper {
                 self.frame(generation, size, frame.as_ref());
                 Out::Nothing
             }
-            WallpaperMail::Done { generation, outcome } => self.finish(generation, outcome, shm, exec).into(),
+            WallpaperMail::Done { generation, outcome } => self.finish(generation, outcome, shm, exec),
         }
     }
 
@@ -214,10 +210,10 @@ impl Wallpaper {
     }
 
     /// The thread of `generation` ended: what a current set leads to, and the next to start.
-    fn finish(&mut self, generation: u64, outcome: Result<(), Refused>, shm: &Shm, exec: &dyn Executor) -> Option<(u64, Intent)> {
+    fn finish(&mut self, generation: u64, outcome: Result<(), Refused>, shm: &Shm, exec: &dyn Executor) -> Out {
         self.gate = None;
         let (done, next) = self.job.ended(generation);
-        let Some(intent) = done else { return next };
+        let Some(intent) = done else { return next.into() };
         match outcome {
             Ok(()) => {
                 if let Purpose::Set { .. } = intent.purpose {
@@ -236,18 +232,20 @@ impl Wallpaper {
         for i in stranded(intent.purpose, outcome.is_ok(), self.last.as_deref(), &self.views()) {
             self.paint_color(i, shm);
         }
-        let skipped = match intent.purpose {
+        let walked = match intent.purpose {
             Purpose::Set { .. } => self.step.ended(&intent.name, outcome.is_err(), &self.dir),
             Purpose::Refresh => None,
         };
-        let after_it = match &skipped {
-            Some(Some(name)) => Some(Intent { name: name.as_str().into(), purpose: intent.purpose }),
-            _ => repair(intent.purpose, outcome.is_ok(), self.last.as_deref()),
+        let (after_it, told) = match walked {
+            Some(Walked::On(name)) => (Some(Intent { name: name.into(), purpose: intent.purpose }), None),
+            walked => (repair(intent.purpose, outcome.is_ok(), self.last.as_deref()), walked.map(|w| w == Walked::Passed)),
         };
         // Idle: it starts now. Busy (`next` started): it queues behind it.
         let again = after_it.and_then(|intent| self.job.ask(intent));
-        self.skipped = skipped.is_some();
-        next.or(again)
+        match told {
+            Some(reached) => Out::Unreadable(reached, next.or(again)),
+            None => next.or(again).into(),
+        }
     }
 
     /// A set worked: the name saved when remembered, `then` started when there is one.
@@ -470,7 +468,9 @@ impl App {
                 return self.wallpaper.job.ended(generation).1;
             }
             // Every output already shows it: nothing to paint, the set still ends well.
-            return self.wallpaper.finish(generation, Ok(()), &self.shm, self.exec.as_ref());
+            let out = self.wallpaper.finish(generation, Ok(()), &self.shm, self.exec.as_ref());
+            self.map_wallpaper(out);
+            return None;
         }
         let Some(tx) = self.mail.clone() else { return self.wallpaper.job.ended(generation).1 };
         let path = self.wallpaper.dir.join(&*name);

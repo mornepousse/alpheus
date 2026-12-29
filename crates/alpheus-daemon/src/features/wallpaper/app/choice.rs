@@ -27,11 +27,22 @@ pub(crate) enum Start {
     Apply(Choice),
 }
 
-/// The `next` in flight, and the names the decode refused on its way.
+/// The `next` in flight: the name it started on and the one being set.
 #[derive(Debug, Default)]
 pub(crate) struct Step {
+    first: String,
     asked: Option<String>,
-    refused: Vec<String>,
+}
+
+/// Where the set of a `next`'s file leads.
+#[derive(Debug, PartialEq)]
+pub(crate) enum Walked {
+    /// Refused: this name is tried next.
+    On(String),
+    /// It worked, after one or more refused.
+    Passed,
+    /// Refused, and every other one was before it.
+    Exhausted,
 }
 
 /// What a change of `[wallpaper] dir` asks of the backdrops.
@@ -97,26 +108,29 @@ pub(super) fn startable_name(name: &str) -> bool {
 impl Step {
     /// `next` asked for `name`.
     pub(crate) fn of(name: &str) -> Step {
-        Step { asked: Some(name.to_owned()), refused: Vec::new() }
+        Step { first: name.to_owned(), asked: Some(name.to_owned()) }
     }
 
-    /// The set of `name` ended. `Some` when it was the step's file and it was `refused`: the step
-    /// goes on to the folder's next name not refused yet, `None` inside when there is none.
-    pub(crate) fn ended(&mut self, name: &str, refused: bool, dir: &Path) -> Option<Option<String>> {
-        if self.asked.take().as_deref() != Some(name) || !refused {
+    /// The set of `name` ended. `None` when it was not the step's file, or it worked at once. A
+    /// `refused` one walks the folder until a set works or the next name is the first again.
+    pub(crate) fn ended(&mut self, name: &str, refused: bool, dir: &Path) -> Option<Walked> {
+        if self.asked.take().as_deref() != Some(name) {
             return None;
         }
-        self.refused.push(name.to_owned());
+        if !refused {
+            return (name != self.first).then_some(Walked::Passed);
+        }
         let names = list(dir, MAX_FILES).map(|l| l.names).unwrap_or_default();
-        let after = names.iter().position(|n| n == name).map_or(0, |i| i + 1);
-        self.asked = names.iter().cycle().skip(after).take(names.len()).find(|n| !self.refused.contains(n)).cloned();
-        Some(self.asked.clone())
+        // A first name no longer listed would never come back: the walk ends there.
+        let next = next_after(&names, Some(name)).filter(|n| *n != self.first && names.contains(&self.first));
+        self.asked = next.map(str::to_owned);
+        Some(self.asked.clone().map_or(Walked::Exhausted, Walked::On))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::Step;
+    use super::{Step, Walked};
     use alpheus_base::files::testing::TempDir;
 
     fn folder(name: &str, files: &[&str]) -> TempDir {
@@ -131,16 +145,32 @@ mod tests {
     fn a_refused_step_goes_on_to_the_name_after_it() {
         let d = folder("wp-step", &["a.png", "b.png", "c.png"]);
         let mut step = Step::of("b.png");
-        assert_eq!(step.ended("b.png", true, &d), Some(Some("c.png".into())));
-        // Wraps, and every file is tried once: none left ends the walk.
-        assert_eq!(step.ended("c.png", true, &d), Some(Some("a.png".into())));
-        assert_eq!(step.ended("a.png", true, &d), Some(None));
+        assert_eq!(step.ended("b.png", true, &d), Some(Walked::On("c.png".into())));
+        // Wraps, and every file is tried once: back to the first ends the walk.
+        assert_eq!(step.ended("c.png", true, &d), Some(Walked::On("a.png".into())));
+        assert_eq!(step.ended("a.png", true, &d), Some(Walked::Exhausted));
     }
 
     #[test]
-    fn only_a_refused_step_is_skipped() {
+    fn a_walk_that_reaches_a_good_file_says_it_passed_over_one() {
+        let d = folder("wp-step-passed", &["a.png", "b.png"]);
+        let mut step = Step::of("a.png");
+        assert_eq!(step.ended("a.png", true, &d), Some(Walked::On("b.png".into())));
+        assert_eq!(step.ended("b.png", false, &d), Some(Walked::Passed));
+    }
+
+    /// Without the first file there is no way back to it: the walk must not go round for ever.
+    #[test]
+    fn a_first_file_gone_from_the_folder_ends_the_walk() {
+        let d = folder("wp-step-gone", &["a.png", "b.png"]);
+        let mut step = Step::of("c.png");
+        assert_eq!(step.ended("c.png", true, &d), Some(Walked::Exhausted));
+    }
+
+    #[test]
+    fn only_a_step_of_next_walks() {
         let d = folder("wp-step-not", &["a.png", "b.png"]);
-        assert_eq!(Step::of("a.png").ended("a.png", false, &d), None, "it worked");
+        assert_eq!(Step::of("a.png").ended("a.png", false, &d), None, "it worked at once");
         assert_eq!(Step::of("a.png").ended("b.png", true, &d), None, "a pick superseded the step");
         assert_eq!(Step::default().ended("a.png", true, &d), None, "not a step");
         let mut step = Step::of("a.png");
