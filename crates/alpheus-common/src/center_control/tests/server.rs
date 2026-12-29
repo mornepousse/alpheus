@@ -56,8 +56,7 @@ fn a_peer_of_another_uid_is_not_served() {
     let dir = TempPath::dir("cc-peer");
     let _server = Server::bind(&dir, TOKEN).unwrap();
     let s = UnixStream::connect(socket_path(&dir, TOKEN)).unwrap();
-    // SAFETY: geteuid(2) takes nothing.
-    let me = unsafe { libc::geteuid() };
+    let me = crate::paths::euid();
     assert!(peer_is(&s, me));
     assert!(!peer_is(&s, me.wrapping_add(1)));
 }

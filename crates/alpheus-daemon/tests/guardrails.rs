@@ -1007,7 +1007,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
     }
     let runner = runner.expect("alpheus-launcher-kit/sources/");
     assert!(runner.contains(".capture("), "the runner reads through the executor");
-    for never in ["shell_argv", "\"sh\"", "\"-c\"", "spawn("] {
+    for never in ["shell_argv", "\"sh\"", "\"-c\"", "spawn(", "spawn_argv("] {
         assert!(!runner.contains(never), "{never} in alpheus-launcher-kit/sources/");
     }
     // The Shield runner: a configured argv through `capture`, on its own worker

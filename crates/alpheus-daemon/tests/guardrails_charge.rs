@@ -95,7 +95,7 @@ fn the_charge_limit_starts_no_thread_timer_or_command() {
         "alpheus-sources-dbus/battery/charge/act/charge_act.rs",
     ] {
         let prod = production_code(&file(name));
-        for never in ["thread::", "Timer::", "Command::new", "spawn(", "Instant::now", "sleep("] {
+        for never in ["thread::", "Timer::", "Command::new", "spawn(", "spawn_argv(", "Instant::now", "sleep("] {
             assert!(!prod.contains(never), "{never} in {name}");
         }
     }
