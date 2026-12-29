@@ -23,7 +23,7 @@ use super::verbs::settings::SettingsVerb;
 use super::verbs::shield::ShieldVerb;
 use super::verbs::timer::{TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use super::verbs::wallpaper::WallpaperVerb;
-use alpheus_common::displays::wire::MAX_OUTPUTS_BODY;
+use crate::displays::wire::MAX_OUTPUTS_BODY;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Header {

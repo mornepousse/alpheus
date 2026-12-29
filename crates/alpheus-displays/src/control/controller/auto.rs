@@ -8,9 +8,9 @@ use crate::control::action::DisplayAction;
 use crate::model::head::to_output;
 use crate::model::resolve::over_cap;
 use crate::model::target::{is_noop, targets};
-use alpheus_common::displays::profiles::Profile;
-use alpheus_common::displays::profiles::matching::{ProfileMatch, match_profile};
-use alpheus_common::displays::profiles::plan::plan_profile;
+use alpheus_ipc::displays::profiles::Profile;
+use alpheus_ipc::displays::profiles::matching::{ProfileMatch, match_profile};
+use alpheus_ipc::displays::profiles::plan::plan_profile;
 use std::time::Instant;
 
 impl Controller {

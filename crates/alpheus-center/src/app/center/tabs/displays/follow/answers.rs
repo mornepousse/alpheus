@@ -3,13 +3,13 @@
 use crate::app::center::App;
 use crate::app::center::tabs::displays::KEEP_DELAY;
 use crate::app::center::tabs::displays::placement::remaining;
-use crate::displays::wire::trial_end::TrialEnd;
 use crate::run::worker::op::Op;
 use alpheus_common::backends::result::BResult;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
 use std::time::Instant;
 
 // The tab's word for the daemon's answer to a keep or a revert with no trial left.
-use alpheus_common::displays::wire::ERROR_NO_TRIAL as NO_TRIAL;
+use alpheus_ipc::displays::wire::ERROR_NO_TRIAL as NO_TRIAL;
 
 impl App {
     /// An informational line: the last message (`status.last`) and one toast.

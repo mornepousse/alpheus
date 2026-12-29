@@ -6,14 +6,14 @@ use crate::features::displays::app::{Out, TryClient, taken, try_reply, unavailab
 use crate::features::displays::links::{DisplayLinks, is_displaylink};
 use crate::features::displays::profiles_file::{InvalidFile, read_profiles, read_profiles_with};
 use crate::shell::socket::pending::Pending;
-use alpheus_common::displays::wire::Snapshot;
-use alpheus_common::displays::wire::status::Status;
 use alpheus_common::temp_path::TempPath;
 use alpheus_displays::control::action::DisplayAction;
 use alpheus_displays::control::controller::Controller;
 use alpheus_displays::control::event::Event;
 use alpheus_displays::model::head::Head;
 use alpheus_displays::model::target::Target;
+use alpheus_ipc::displays::wire::Snapshot;
+use alpheus_ipc::displays::wire::status::Status;
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
 use std::io::Read;
@@ -150,15 +150,15 @@ fn displaylink_is_read_once_per_new_head_name() {
     assert_eq!(reads, ["eDP-1", "DVI-I-1", "DVI-I-1"], "a head that left and came back is new");
 }
 
-use alpheus_common::displays::active::Active;
-use alpheus_common::displays::mode::Mode;
-use alpheus_common::displays::scale::Scale;
-use alpheus_common::displays::step::Step;
-use alpheus_common::displays::wire::trial_end::TrialEnd;
-use alpheus_common::displays::wire::trial_state::TrialState;
-use alpheus_common::displays::wire::{decode_snapshot, encode_desired};
 use alpheus_displays::control::controller::WATCHDOG;
 use alpheus_displays::model::head_mode::HeadMode;
+use alpheus_ipc::displays::active::Active;
+use alpheus_ipc::displays::mode::Mode;
+use alpheus_ipc::displays::scale::Scale;
+use alpheus_ipc::displays::step::Step;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
+use alpheus_ipc::displays::wire::trial_state::TrialState;
+use alpheus_ipc::displays::wire::{decode_snapshot, encode_desired};
 use alpheus_ipc::launcher_ipc::decode::decode_reply;
 use std::time::Duration;
 

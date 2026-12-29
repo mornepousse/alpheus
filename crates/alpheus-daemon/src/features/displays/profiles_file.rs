@@ -1,7 +1,7 @@
 //! `InvalidFile`: displays.toml read within bounds, and the one log line an invalid file is due.
 
-use alpheus_common::displays::profiles::{self, Profile};
 use alpheus_common::files::read::read_bounded;
+use alpheus_ipc::displays::profiles::{self, Profile};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 

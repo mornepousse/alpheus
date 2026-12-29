@@ -257,7 +257,7 @@ fn rollback_sent(a: &mut App) -> bool {
 
 /// A fresh read of the daemon's snapshot.
 fn reread(a: &mut App) {
-    let snapshot = ready(crate::displays::testing::machine());
+    let snapshot = ready(alpheus_ipc::displays::testing::machine());
     a.on_update(crate::run::worker::update::Update::Displays(Ok(snapshot)), Instant::now());
     a.take_requests();
 }
@@ -325,7 +325,7 @@ fn panel_from_the_keyboard() {
     k(&mut a, KeyCode::Down);
     press(&mut a, KeyCode::Char('+'), KeyModifiers::SHIFT);
     let Overlay::Panel(p) = &a.overlay else { panic!() };
-    assert_eq!((p.field, p.scale), (PanelField::Scale, crate::displays::scale::Scale(1250)));
+    assert_eq!((p.field, p.scale), (PanelField::Scale, alpheus_ipc::displays::scale::Scale(1250)));
     k(&mut a, KeyCode::Enter); // to Apply
     k(&mut a, KeyCode::Enter); // applies
     assert!(matches!(a.overlay, Overlay::Keep(_)));

@@ -2,8 +2,8 @@
 //! session's), for the headless and memory tests: one verb with the TUI's wait, the snapshot once a
 //! number of heads is read, a snapshot until a condition holds.
 use super::{Daemon, Sway};
-use alpheus_common::displays::output::Output;
-use alpheus_common::displays::wire::{self, Snapshot};
+use alpheus_ipc::displays::output::Output;
+use alpheus_ipc::displays::wire::{self, Snapshot};
 use alpheus_ipc::launcher_ipc;
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;

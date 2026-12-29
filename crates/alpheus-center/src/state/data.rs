@@ -2,7 +2,6 @@
 
 use crate::backends::energy::profiles::Profiles;
 use crate::backends::notifications::dnd_state::DndState;
-use crate::displays::output::Output;
 use crate::run::worker::update::Update;
 use crate::state::loadable::Loadable;
 use alpheus_common::backends::bluetooth::device::BtDevice;
@@ -14,6 +13,7 @@ use alpheus_common::backends::sound::status::AudioStatus;
 use alpheus_common::backends::sound::volume::Volume;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::airplane::Airplane;
+use alpheus_ipc::displays::output::Output;
 use alpheus_ipc::wire::battery::BatteryBody;
 use alpheus_ipc::wire::night::NightBody;
 use alpheus_ipc::wire::shield::ShieldBody;

@@ -1,6 +1,6 @@
 //! `PlaceChoice`, where an output goes when it is placed.
 
-use crate::displays::geometry::relation::Relation;
+use alpheus_ipc::displays::geometry::relation::Relation;
 
 /// Placement chosen in the panel. `Free`: current position, not
 /// reproducible through a relation (offered only in that case).

@@ -24,12 +24,12 @@ fn a_reference_screen_that_is_not_connected_shows_the_brand_from_its_description
     let mut panel = Panel {
         output: "eDP-1".into(),
         field: PanelField::Reference,
-        mode: crate::displays::testing::mode(2560, 1600, 60),
-        scale: crate::displays::scale::Scale::ONE,
+        mode: alpheus_ipc::displays::testing::mode(2560, 1600, 60),
+        scale: alpheus_ipc::displays::scale::Scale::ONE,
         transform: 0,
-        place: PlaceChoice::Rel(crate::displays::geometry::relation::Relation::RightOf),
+        place: PlaceChoice::Rel(alpheus_ipc::displays::geometry::relation::Relation::RightOf),
         reference: Some("Charlie Modèle 3 SERIE0003".into()),
-        align: crate::displays::geometry::align::Align::Start,
+        align: alpheus_ipc::displays::geometry::align::Align::Start,
         free: None,
         query: None,
     };

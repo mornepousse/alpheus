@@ -5,11 +5,11 @@ use super::keep::Keep;
 use super::placement::describe_step;
 use super::trial::Trial;
 use crate::app::center::App;
-use crate::displays::output::short_names;
-use crate::displays::plan::Plan;
-use crate::displays::wire::trial_end::TrialEnd;
 use crate::run::worker::op::Op;
 use crate::state::overlay::Overlay;
+use alpheus_ipc::displays::output::short_names;
+use alpheus_ipc::displays::plan::Plan;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
 use std::time::Instant;
 
 impl App {

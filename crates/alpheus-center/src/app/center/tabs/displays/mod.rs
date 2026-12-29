@@ -6,8 +6,8 @@
 //! protocol, holds the 15-second trial and rolls it back by itself. This tab only asks. It sends a
 //! plan with `Op::TryDisplays`, shows a countdown from its own clock (brought forward by the
 //! daemon's "seconds left"), sends `Op::KeepDisplays` or `Op::RevertDisplays`, and learns from its
-//! 2-second read how a trial ended. The geometry (`crate::displays::geometry`: placements, the
-//! solver) and the profiles file (`crate::displays::profiles`) are shared model code; this file
+//! 2-second read how a trial ended. The geometry (`alpheus_ipc::displays::geometry`: placements, the
+//! solver) and the profiles file (`alpheus_ipc::displays::profiles`) are shared model code; this file
 //! holds the tab's state, and `save.rs`, `trial_flow.rs` and `settings_panel/` turn what the user
 //! does into a `Plan` with them.
 //!
@@ -25,9 +25,9 @@
 
 use crate::app::center::App;
 use crate::app::center::tabs::displays::trial::Trial;
-use crate::displays::profiles::Profile;
-use crate::displays::wire::trial_end::TrialEnd;
 use crate::state::item::Item;
+use alpheus_ipc::displays::profiles::Profile;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 

@@ -2,9 +2,9 @@
 
 use super::placement::enable_plan;
 use crate::app::center::App;
-use crate::displays::output::{Output, active_count, short_names};
-use crate::displays::plan::Plan;
-use crate::displays::step::Step;
+use alpheus_ipc::displays::output::{Output, active_count, short_names};
+use alpheus_ipc::displays::plan::Plan;
+use alpheus_ipc::displays::step::Step;
 use std::time::Instant;
 
 impl App {

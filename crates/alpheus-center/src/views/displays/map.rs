@@ -1,9 +1,9 @@
 //! The map of the enabled screens, scaled into a grid of cells.
 
 use crate::app::center::App;
-use crate::displays::geometry::logical_size;
-use crate::displays::output::{Output, short_names};
 use crate::ui::draw::{put, truncate};
+use alpheus_ipc::displays::geometry::logical_size;
+use alpheus_ipc::displays::output::{Output, short_names};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};

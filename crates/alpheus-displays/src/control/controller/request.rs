@@ -4,8 +4,8 @@ use super::{BUSY, Controller, Flight, Purpose, REFUSED, WATCHDOG};
 use crate::control::action::DisplayAction;
 use crate::control::reply_to::ReplyTo;
 use crate::model::target::{NO_SCREEN, is_noop, targets};
-use alpheus_common::displays::step::Step;
-use alpheus_common::displays::wire::trial_end::TrialEnd;
+use alpheus_ipc::displays::step::Step;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
 use std::time::Instant;
 
 impl Controller {

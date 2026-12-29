@@ -1,6 +1,6 @@
 //! `Trial`, a trial in progress: applied, not kept yet.
 
-use crate::displays::plan::Plan;
+use alpheus_ipc::displays::plan::Plan;
 use std::time::Instant;
 
 /// A trial in progress: applied (or being applied), not kept yet.

@@ -11,8 +11,8 @@ mod request;
 mod trial;
 
 use crate::model::head::Head;
-use alpheus_common::displays::wire::trial_end::TrialEnd;
-use alpheus_common::displays::wire::trial_state::TrialState;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
+use alpheus_ipc::displays::wire::trial_state::TrialState;
 use std::time::{Duration, Instant};
 
 /// Quiet time after the last `done` that changed the screens.

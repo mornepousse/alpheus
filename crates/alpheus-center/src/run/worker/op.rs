@@ -2,12 +2,12 @@
 
 use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::backends::diagnostics::unit_action::UnitAction;
-use crate::displays::plan::Plan;
 use crate::run::worker::domain::Domain;
 use alpheus_common::backends::network::wifi::enter_owned::WifiEnterOwned;
 use alpheus_common::backends::power::action::PowerAction;
 use alpheus_common::backends::sound::node_ref::NodeRef;
 use alpheus_common::exec::argv::Argv;
+use alpheus_ipc::displays::plan::Plan;
 use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_ipc::launcher_ipc::verbs::night_set::NightSet;
 

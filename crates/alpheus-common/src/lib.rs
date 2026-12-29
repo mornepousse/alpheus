@@ -17,7 +17,6 @@
 pub mod backends;
 pub mod config;
 pub mod diagnostics;
-pub mod displays;
 pub mod exec;
 pub mod files;
 pub mod local_time;

@@ -5,18 +5,18 @@
 //! See: docs/features/displays.md.
 
 use super::{Panel, PanelField, PlaceChoice};
-use crate::displays::active::{Active, rotation_label};
-use crate::displays::geometry::align::Align;
-use crate::displays::geometry::placed::deduce;
-use crate::displays::geometry::placement::Placement;
-use crate::displays::geometry::relation::Relation;
-use crate::displays::geometry::{Screen, logical_size, resolve};
-use crate::displays::mode::Mode;
-use crate::displays::output::{Output, short_from_description, short_names};
-use crate::displays::plan::Plan;
-use crate::displays::profiles::placed;
-use crate::displays::scale::Scale;
-use crate::displays::step::Step;
+use alpheus_ipc::displays::active::{Active, rotation_label};
+use alpheus_ipc::displays::geometry::align::Align;
+use alpheus_ipc::displays::geometry::placed::deduce;
+use alpheus_ipc::displays::geometry::placement::Placement;
+use alpheus_ipc::displays::geometry::relation::Relation;
+use alpheus_ipc::displays::geometry::{Screen, logical_size, resolve};
+use alpheus_ipc::displays::mode::Mode;
+use alpheus_ipc::displays::output::{Output, short_from_description, short_names};
+use alpheus_ipc::displays::plan::Plan;
+use alpheus_ipc::displays::profiles::placed;
+use alpheus_ipc::displays::scale::Scale;
+use alpheus_ipc::displays::step::Step;
 use std::fmt::Write as _;
 use std::time::Instant;
 

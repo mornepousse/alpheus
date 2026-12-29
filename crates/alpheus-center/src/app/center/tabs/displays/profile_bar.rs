@@ -1,7 +1,7 @@
 //! The Displays tab's profile bar: moving along it and applying a profile.
 
 use crate::app::center::App;
-use crate::displays::profiles::plan::plan_profile;
+use alpheus_ipc::displays::profiles::plan::plan_profile;
 use std::time::Instant;
 
 impl App {

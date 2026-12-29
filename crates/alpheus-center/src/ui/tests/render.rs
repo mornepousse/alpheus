@@ -263,7 +263,7 @@ fn displays_fit_an_87_by_26_window() {
 #[test]
 fn last_screen_greyed_out() {
     let mut a = displays_tab();
-    a.data.displays = Loadable::Ready(vec![crate::displays::testing::machine()[0].clone()]);
+    a.data.displays = Loadable::Ready(vec![alpheus_ipc::displays::testing::machine()[0].clone()]);
     assert!(draw(&a, 100, 28).0.join("\n").contains("[■] only on"));
 }
 
@@ -272,11 +272,11 @@ fn last_screen_greyed_out() {
 #[test]
 fn daemon_absent_shows_its_message() {
     use crate::app::center::testing::FakeDisplays;
-    use crate::displays::wire::Snapshot;
-    use crate::displays::wire::status::Status;
-    use crate::displays::wire::trial_state::TrialState;
     use crate::run::worker::domain::Domain;
     use crate::run::worker::fetch::fetch;
+    use alpheus_ipc::displays::wire::Snapshot;
+    use alpheus_ipc::displays::wire::status::Status;
+    use alpheus_ipc::displays::wire::trial_state::TrialState;
     use std::sync::Arc;
     let dir = alpheus_common::temp_path::TempPath::new("ui-daemon-absent");
     let mut b = crate::backends::set::Backends::system_isolated(Arc::new(crate::exec::fake::FakeExecutor::new()), dir.to_path_buf());
@@ -303,8 +303,8 @@ fn daemon_absent_shows_its_message() {
 
 #[test]
 fn scaled_map() {
-    use crate::displays::testing::{ALPHA, BRAVO, machine, on};
     use crate::views::displays::map::{MAP_ROWS, map_canvas};
+    use alpheus_ipc::displays::testing::{ALPHA, BRAVO, machine, on};
     let text = |g: &Vec<Vec<Option<(char, bool)>>>| -> Vec<String> {
         g.iter().map(|r| r.iter().map(|c| c.map_or(' ', |(ch, _)| ch)).collect()).collect()
     };
@@ -536,7 +536,7 @@ fn apply_greyed_out_if_refused() {
     };
     assert_eq!(fg(&a), a.theme.muted, "no change: greyed out");
     if let Overlay::Panel(p) = &mut a.overlay {
-        p.scale = crate::displays::scale::Scale(1250);
+        p.scale = alpheus_ipc::displays::scale::Scale(1250);
     }
     assert_ne!(fg(&a), a.theme.muted, "valid setting: active");
 }

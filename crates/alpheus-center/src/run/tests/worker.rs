@@ -6,8 +6,6 @@ use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::backends::notifications::dnd_state::DndState;
 use crate::backends::set::Backends;
 use crate::diagnostics::query::scope::Scope;
-use crate::displays::plan::Plan;
-use crate::displays::wire::Snapshot;
 use crate::exec::fake::FakeExecutor;
 use crate::run::worker::diag_read::DiagRead;
 use crate::run::worker::diag_result::DiagResult;
@@ -23,6 +21,8 @@ use crate::state::tab::Tab;
 use alpheus_common::backends::error::BackendError;
 use alpheus_common::backends::power::action::PowerAction;
 use alpheus_common::backends::sound::node_ref::NodeRef;
+use alpheus_ipc::displays::plan::Plan;
+use alpheus_ipc::displays::wire::Snapshot;
 use alpheus_ipc::wire::shield::ShieldBody;
 use std::ffi::OsString;
 use std::sync::Arc;
@@ -133,14 +133,14 @@ fn a_burst_of_requests_is_coalesced() {
 #[test]
 fn displays_are_read_and_changed_through_the_daemon() {
     use crate::app::center::testing::FakeDisplays;
-    use crate::displays::step::Step;
-    use crate::displays::wire::status::Status;
-    use crate::displays::wire::trial_state::TrialState;
+    use alpheus_ipc::displays::step::Step;
+    use alpheus_ipc::displays::wire::status::Status;
+    use alpheus_ipc::displays::wire::trial_state::TrialState;
     let f = Arc::new(FakeExecutor::new());
     let fake = Arc::new(FakeDisplays::default());
     let mut b = backends(&f);
     b.displays = fake.clone();
-    let snapshot = Snapshot { status: Status::Ready, outputs: crate::displays::testing::machine(), trial: TrialState::None };
+    let snapshot = Snapshot { status: Status::Ready, outputs: alpheus_ipc::displays::testing::machine(), trial: TrialState::None };
     *fake.snapshot.lock().unwrap() = Ok(snapshot.clone());
     assert_eq!(fetch(&b, Domain::Displays), Update::Displays(Ok(snapshot)));
     let plan = Plan { steps: vec![Step { output: "eDP-1".into(), active: None }] };

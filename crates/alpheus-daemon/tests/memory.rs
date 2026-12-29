@@ -17,11 +17,11 @@
 
 mod common;
 
-use alpheus_common::displays::active::Active;
-use alpheus_common::displays::step::Step;
-use alpheus_common::displays::wire;
-use alpheus_common::displays::wire::trial_state::TrialState;
 use alpheus_common::theme::presets::preset;
+use alpheus_ipc::displays::active::Active;
+use alpheus_ipc::displays::step::Step;
+use alpheus_ipc::displays::wire;
+use alpheus_ipc::displays::wire::trial_state::TrialState;
 use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_ipc::launcher_ipc::encode::encode_request;
 use alpheus_ipc::launcher_ipc::reply::Reply;

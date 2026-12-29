@@ -4,9 +4,9 @@
 
 use crate::app::center::tabs::displays::settings_panel::panel_field::PanelField;
 use crate::app::center::tabs::displays::settings_panel::place_choice::PlaceChoice;
-use crate::displays::geometry::align::Align;
-use crate::displays::mode::Mode;
-use crate::displays::scale::Scale;
+use alpheus_ipc::displays::geometry::align::Align;
+use alpheus_ipc::displays::mode::Mode;
+use alpheus_ipc::displays::scale::Scale;
 
 /// Settings panel for an output: draft sent by "Apply".
 #[derive(Debug, Clone, PartialEq, Eq)]

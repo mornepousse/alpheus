@@ -1,10 +1,10 @@
 //! The row of one output: its columns, and which one gives up its room first.
 
 use crate::app::center::tabs::displays::placement_labels;
-use crate::displays::output::{active_count, short_names};
 use crate::ui::draw::truncate;
 use crate::ui::hit::Target;
 use crate::ui::row::ItemRow;
+use alpheus_ipc::displays::output::{active_count, short_names};
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 

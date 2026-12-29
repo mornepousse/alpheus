@@ -7,17 +7,18 @@ license.workspace = true
 description = "What the shell and the control center share: the daemon's protocol and the readers both use"
 
 [features]
-# The one-connection daemon of the tests (`backends::daemon::serve`); never in a binary.
+# Test helpers (`backends::daemon::serve`, `displays::testing`); never in a binary.
 testing = ["alpheus-common/testing"]
 
 [dependencies]
 alpheus-common.workspace = true
 alpheus-base.workspace = true
 libc.workspace = true
+serde.workspace = true
+toml.workspace = true
 
 [dev-dependencies]
 alpheus-common = { workspace = true, features = ["testing"] }
-toml.workspace = true
 
 [lints]
 workspace = true

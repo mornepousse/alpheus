@@ -4,8 +4,6 @@
 
 use alpheus_center::app::center::tabs::settings::settings_op::SettingsOp;
 use alpheus_center::backends::set::Backends;
-use alpheus_center::displays::plan::Plan;
-use alpheus_center::displays::step::Step;
 use alpheus_center::exec::fake::FakeExecutor;
 use alpheus_center::run::worker::domain::Domain;
 use alpheus_center::run::worker::fetch::fetch;
@@ -15,6 +13,8 @@ use alpheus_common::backends::network::wifi::enter_owned::WifiEnterOwned;
 use alpheus_common::backends::power::action::PowerAction;
 use alpheus_common::backends::sound::node_ref::NodeRef;
 use alpheus_common::settings::keys::page::Page;
+use alpheus_ipc::displays::plan::Plan;
+use alpheus_ipc::displays::step::Step;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

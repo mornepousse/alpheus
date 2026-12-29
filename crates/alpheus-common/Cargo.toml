@@ -7,7 +7,7 @@ license.workspace = true
 description = "alpheus's shared foundation: executor, configuration, theme, backends, displays (no display dependency)"
 
 [features]
-# Test helpers (displays::testing…) for the TUI's tests; never in a binary.
+# Test helpers (temp_path) for other crates' tests; never in a binary.
 testing = []
 
 [dependencies]

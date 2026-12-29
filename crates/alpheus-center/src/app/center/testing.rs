@@ -5,17 +5,17 @@ use super::*;
 use crate::backends::displays::Displays;
 use crate::backends::energy::profiles::Profiles;
 use crate::backends::notifications::dnd_state::DndState;
-use crate::displays::output::Output;
-use crate::displays::step::Step;
-use crate::displays::wire::Snapshot;
-use crate::displays::wire::status::Status;
-use crate::displays::wire::trial_state::TrialState;
 use crate::run::worker::update::Update;
 use alpheus_common::backends::bluetooth::status::BtStatus;
 use alpheus_common::backends::network::status::NetStatus;
 use alpheus_common::backends::sound::node::AudioNode;
 use alpheus_common::backends::sound::status::AudioStatus;
 use alpheus_common::backends::sound::volume::Volume;
+use alpheus_ipc::displays::output::Output;
+use alpheus_ipc::displays::step::Step;
+use alpheus_ipc::displays::wire::Snapshot;
+use alpheus_ipc::displays::wire::status::Status;
+use alpheus_ipc::displays::wire::trial_state::TrialState;
 use alpheus_ipc::wire::night::NightBody;
 use alpheus_ipc::wire::night::state::NightState;
 use std::sync::Mutex;
@@ -30,7 +30,7 @@ pub struct FakeDisplays {
 
 impl Default for FakeDisplays {
     fn default() -> Self {
-        let snapshot = Snapshot { status: Status::Ready, outputs: crate::displays::testing::machine(), trial: TrialState::None };
+        let snapshot = Snapshot { status: Status::Ready, outputs: alpheus_ipc::displays::testing::machine(), trial: TrialState::None };
         FakeDisplays { snapshot: Mutex::new(Ok(snapshot)), answer: Mutex::new(Ok(())), calls: Mutex::default() }
     }
 }
@@ -123,7 +123,7 @@ pub fn ready_app() -> App {
             sinks: vec![node(64, "Dock D6000 Dell", 75, false), node(116, "CasqueBT", 62, true)],
             sources: vec![node(113, "Stereo Microphone", 100, true)],
         }),
-        displays: Loadable::Ready(crate::displays::testing::machine()),
+        displays: Loadable::Ready(alpheus_ipc::displays::testing::machine()),
         airplane: Loadable::Ready(None),
         vpn: Loadable::Ready(Vec::new()),
         wifi: Loadable::Ready(Vec::new()),
@@ -138,7 +138,7 @@ pub fn ready_app() -> App {
             BtDevice { mac: "AA:BB:CC:DD:EE:01".into(), name: "CasqueBT".into() },
         ]),
     };
-    a.displays.profiles = crate::displays::profiles::parse(PROFILES).unwrap();
+    a.displays.profiles = alpheus_ipc::displays::profiles::parse(PROFILES).unwrap();
     a
 }
 

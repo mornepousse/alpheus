@@ -3,18 +3,18 @@
 use crate::app::center::App;
 use crate::app::center::tabs::displays::placement::{kept_in_place, rightmost, targets};
 use crate::app::center::tabs::displays::{Panel, PanelField, PlaceChoice};
-use crate::displays::geometry::align::Align;
-use crate::displays::geometry::error::GeoError;
-use crate::displays::geometry::placed::deduce;
-use crate::displays::geometry::placement::Placement;
-use crate::displays::geometry::relation::Relation;
-use crate::displays::geometry::{Screen, logical_size, resolve};
-use crate::displays::mode::Mode;
-use crate::displays::output::short_names;
-use crate::displays::plan::Plan;
-use crate::displays::profiles::placed;
-use crate::displays::scale::Scale;
 use crate::state::overlay::Overlay;
+use alpheus_ipc::displays::geometry::align::Align;
+use alpheus_ipc::displays::geometry::error::GeoError;
+use alpheus_ipc::displays::geometry::placed::deduce;
+use alpheus_ipc::displays::geometry::placement::Placement;
+use alpheus_ipc::displays::geometry::relation::Relation;
+use alpheus_ipc::displays::geometry::{Screen, logical_size, resolve};
+use alpheus_ipc::displays::mode::Mode;
+use alpheus_ipc::displays::output::short_names;
+use alpheus_ipc::displays::plan::Plan;
+use alpheus_ipc::displays::profiles::placed;
+use alpheus_ipc::displays::scale::Scale;
 use std::time::Instant;
 
 impl App {

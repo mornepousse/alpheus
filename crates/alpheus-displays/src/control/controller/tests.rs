@@ -6,11 +6,11 @@ use crate::control::event::Event;
 use crate::control::reply_to::ReplyTo;
 use crate::model::head_mode::HeadMode;
 use crate::model::target::{KEEP, Target};
-use alpheus_common::displays::active::Active;
-use alpheus_common::displays::mode::Mode;
-use alpheus_common::displays::profiles::{Profile, parse};
-use alpheus_common::displays::scale::Scale;
-use alpheus_common::displays::step::Step;
+use alpheus_ipc::displays::active::Active;
+use alpheus_ipc::displays::mode::Mode;
+use alpheus_ipc::displays::profiles::{Profile, parse};
+use alpheus_ipc::displays::scale::Scale;
+use alpheus_ipc::displays::step::Step;
 use std::cell::Cell;
 use std::time::Duration;
 

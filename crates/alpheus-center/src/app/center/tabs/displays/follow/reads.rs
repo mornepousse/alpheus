@@ -2,17 +2,17 @@
 
 use crate::app::center::App;
 use crate::app::center::tabs::displays::placement::remaining;
-use crate::displays::wire::Snapshot;
-use crate::displays::wire::status::Status;
-use crate::displays::wire::trial_state::TrialState;
 use crate::run::worker::domain::Domain;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
 use alpheus_common::backends::result::BResult;
+use alpheus_ipc::displays::wire::Snapshot;
+use alpheus_ipc::displays::wire::status::Status;
+use alpheus_ipc::displays::wire::trial_state::TrialState;
 use std::time::{Duration, Instant};
 
 // The tab's words for the daemon's status (the daemon's own, as it answers them in an error).
-use alpheus_common::displays::wire::{ERROR_NO_MANAGER as NO_MANAGER, ERROR_OFF as OFF};
+use alpheus_ipc::displays::wire::{ERROR_NO_MANAGER as NO_MANAGER, ERROR_OFF as OFF};
 
 impl App {
     /// The daemon's snapshot (or why there is none): the outputs, how its trial stands, then a

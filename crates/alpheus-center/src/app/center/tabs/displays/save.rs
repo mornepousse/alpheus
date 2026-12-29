@@ -2,8 +2,8 @@
 
 use super::save_dialog::SaveDialog;
 use crate::app::center::App;
-use crate::displays::profiles::{self, from_outputs};
 use crate::state::overlay::Overlay;
+use alpheus_ipc::displays::profiles::{self, from_outputs};
 use std::time::Instant;
 
 impl App {

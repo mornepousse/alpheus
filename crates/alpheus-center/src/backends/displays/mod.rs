@@ -12,8 +12,8 @@
 
 pub mod client;
 
-use alpheus_common::displays::step::Step;
-use alpheus_common::displays::wire::Snapshot;
+use alpheus_ipc::displays::step::Step;
+use alpheus_ipc::displays::wire::Snapshot;
 
 pub trait Displays: Send + Sync {
     /// The daemon's heads and its trial, from memory.

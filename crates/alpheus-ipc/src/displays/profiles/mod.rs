@@ -23,7 +23,7 @@ use super::geometry::placed::{Placed, deduce};
 use super::geometry::placement::Placement;
 use super::output::Output;
 use super::scale::Scale;
-use crate::files::replace::replace_file;
+use alpheus_common::files::replace::replace_file;
 use file::{FileToml, from_toml, to_toml};
 use screen::ProfileScreen;
 use std::path::Path;
@@ -63,7 +63,7 @@ pub fn parse(text: &str) -> Result<Vec<Profile>, String> {
 /// Absent → no profile, no message; unreadable or invalid → no profile +
 /// a message for the status line.
 pub fn load(path: &Path) -> (Vec<Profile>, Option<String>) {
-    match crate::files::read::read_bounded(path) {
+    match alpheus_common::files::read::read_bounded(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Vec::new(), None),
         Err(e) => (Vec::new(), Some(format!("displays.toml unreadable: {e}"))),
         Ok(s) => match parse(&s) {

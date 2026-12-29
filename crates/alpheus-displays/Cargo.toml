@@ -8,6 +8,7 @@ description = "The outputs' model and the decisions of the displays control: hea
 
 [dependencies]
 alpheus-common.workspace = true
+alpheus-ipc.workspace = true
 
 [lints]
 workspace = true

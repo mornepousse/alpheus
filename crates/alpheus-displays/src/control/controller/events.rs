@@ -4,8 +4,8 @@ use super::{Answer, Controller, LOG_NO_ANSWER, MAX_RESENDS, Purpose};
 use crate::control::action::DisplayAction;
 use crate::control::event::Event;
 use crate::control::reply_to::ReplyTo;
-use alpheus_common::displays::profiles::Profile;
-use alpheus_common::displays::wire::trial_end::TrialEnd;
+use alpheus_ipc::displays::profiles::Profile;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
 use std::time::Instant;
 
 impl Controller {

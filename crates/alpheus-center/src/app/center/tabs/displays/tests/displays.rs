@@ -11,22 +11,6 @@ use crate::app::center::tabs::displays::save_dialog::SaveDialog;
 use crate::app::center::tabs::displays::settings_panel::panel_field::PanelField;
 use crate::app::center::tabs::displays::settings_panel::place_choice::PlaceChoice;
 use crate::app::center::testing::{ready, ready_app};
-use crate::displays::active::Active;
-use crate::displays::geometry::align::Align;
-use crate::displays::geometry::placement::Placement;
-use crate::displays::geometry::relation::Relation;
-use crate::displays::geometry::resolve;
-use crate::displays::output::{Output, short_names};
-use crate::displays::plan::Plan;
-use crate::displays::profiles;
-use crate::displays::profiles::from_outputs;
-use crate::displays::scale::Scale;
-use crate::displays::step::Step;
-use crate::displays::testing::*;
-use crate::displays::wire::Snapshot;
-use crate::displays::wire::status::Status;
-use crate::displays::wire::trial_end::TrialEnd;
-use crate::displays::wire::trial_state::TrialState;
 use crate::run::worker::domain::Domain;
 use crate::run::worker::op::Op;
 use crate::run::worker::request::Request;
@@ -37,6 +21,22 @@ use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
 use alpheus_common::backends::error::BackendError;
+use alpheus_ipc::displays::active::Active;
+use alpheus_ipc::displays::geometry::align::Align;
+use alpheus_ipc::displays::geometry::placement::Placement;
+use alpheus_ipc::displays::geometry::relation::Relation;
+use alpheus_ipc::displays::geometry::resolve;
+use alpheus_ipc::displays::output::{Output, short_names};
+use alpheus_ipc::displays::plan::Plan;
+use alpheus_ipc::displays::profiles;
+use alpheus_ipc::displays::profiles::from_outputs;
+use alpheus_ipc::displays::scale::Scale;
+use alpheus_ipc::displays::step::Step;
+use alpheus_ipc::displays::testing::*;
+use alpheus_ipc::displays::wire::Snapshot;
+use alpheus_ipc::displays::wire::status::Status;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
+use alpheus_ipc::displays::wire::trial_state::TrialState;
 use std::time::{Duration, Instant};
 
 fn later(t0: Instant, ms: u64) -> Instant {
@@ -428,7 +428,7 @@ fn revert_impossible_is_reported() {
 /// informational toast, nothing told before the answer.
 #[test]
 fn keep_or_revert_after_a_daemon_restart_says_so_once() {
-    use alpheus_common::displays::wire::ERROR_NO_TRIAL;
+    use alpheus_ipc::displays::wire::ERROR_NO_TRIAL;
     let t0 = Instant::now();
     for (keep, op) in [(true, Op::KeepDisplays), (false, Op::RevertDisplays)] {
         let (mut a, _) = applied(t0);
@@ -872,7 +872,7 @@ fn placements_read_as_origin_position_or_a_relation_to_a_screen() {
 
 /// The machine's outputs as the daemon's snapshot gives them (anonymised: descriptions replaced).
 pub(crate) fn recorded_outputs() -> Vec<Output> {
-    crate::displays::wire::decode_snapshot(include_str!("../../../../../../tests/fixtures/outputs-snapshot.txt")).unwrap().outputs
+    alpheus_ipc::displays::wire::decode_snapshot(include_str!("../../../../../../tests/fixtures/outputs-snapshot.txt")).unwrap().outputs
 }
 
 /// Fix round 2: a profile picked from the palette while the daemon is busy waits at most 10 s;

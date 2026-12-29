@@ -2,14 +2,14 @@
 
 use crate::backends::displays::client::DaemonDisplays;
 use crate::backends::displays::*;
-use alpheus_common::displays::step::Step;
-use alpheus_common::displays::testing::*;
-use alpheus_common::displays::wire::Snapshot;
-use alpheus_common::displays::wire::status::Status;
-use alpheus_common::displays::wire::trial_state::TrialState;
-use alpheus_common::displays::wire::{decode_desired, encode_snapshot};
 use alpheus_common::temp_path::TempPath;
 use alpheus_ipc::backends::daemon::{NOT_RUNNING, UNEXPECTED};
+use alpheus_ipc::displays::step::Step;
+use alpheus_ipc::displays::testing::*;
+use alpheus_ipc::displays::wire::Snapshot;
+use alpheus_ipc::displays::wire::status::Status;
+use alpheus_ipc::displays::wire::trial_state::TrialState;
+use alpheus_ipc::displays::wire::{decode_desired, encode_snapshot};
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
 use std::os::unix::net::UnixListener;

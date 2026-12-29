@@ -12,7 +12,7 @@ use crate::displays::profiles::*;
 use crate::displays::scale::Scale;
 use crate::displays::step::Step;
 use crate::displays::testing::*;
-use crate::temp_path::TempPath;
+use alpheus_common::temp_path::TempPath;
 use std::path::Path;
 
 fn dir(name: &str) -> TempPath {

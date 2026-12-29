@@ -4,7 +4,7 @@ use super::{Answer, Controller, DEBOUNCE, Flight, INVALID, LOG_INVALID, LOG_REFU
 use crate::control::action::DisplayAction;
 use crate::control::reply_to::ReplyTo;
 use crate::model::target::{Target, is_noop};
-use alpheus_common::displays::wire::trial_end::TrialEnd;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
 use std::time::Instant;
 
 impl Controller {

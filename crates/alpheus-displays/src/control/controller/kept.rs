@@ -3,7 +3,7 @@
 use super::place::{assign, now_target, place};
 use super::{Controller, Kept};
 use crate::model::target::{Target, is_noop};
-use alpheus_common::displays::wire::trial_end::TrialEnd;
+use alpheus_ipc::displays::wire::trial_end::TrialEnd;
 
 impl Controller {
     /// Every head as it is now.

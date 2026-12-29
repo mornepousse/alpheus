@@ -3,10 +3,10 @@
 use crate::app::center::App;
 use crate::app::center::tabs::displays::placement::{panel_fields, wrap};
 use crate::app::center::tabs::displays::{Panel, PanelField, PlaceChoice};
-use crate::displays::geometry::align::Align;
-use crate::displays::geometry::relation::Relation;
-use crate::displays::output::short_names;
 use crate::state::overlay::Overlay;
+use alpheus_ipc::displays::geometry::align::Align;
+use alpheus_ipc::displays::geometry::relation::Relation;
+use alpheus_ipc::displays::output::short_names;
 use std::time::Instant;
 
 impl App {
