@@ -93,7 +93,7 @@ enum or trait name (`names.rs`); a name that is a real domain term (polkit's
 `polkit-agent-helper-1`) is an exception with its reason.
 
 Before: `system.rs` holds the sound, Bluetooth, link and battery types of the daemon, one after
-the other. After: `crates/alpheus-timer/src/poweroff/shutdown.rs` holds `Shutdown`, its warning and its notices, and nothing
+the other. After: `crates/shell/alpheus-timer/src/poweroff/shutdown.rs` holds `Shutdown`, its warning and its notices, and nothing
 else.
 
 ### 4. The least visibility that compiles
@@ -123,8 +123,8 @@ ceilings stay: 800 lines, and 1 500 for a test file. A folder holds at most 12 s
 that its files are grouped by subject into subfolders, not left flat.
 
 Before: `quick/app/mod.rs` has 1 019 lines, over the 800-line ceiling. After: the launcher's
-panel drawing is `crates/alpheus-launcher/src/view/panel/mod.rs` for what the cards share, and one file per card in the
-folder `crates/alpheus-launcher/src/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
+panel drawing is `crates/shell/alpheus-launcher/src/view/panel/mod.rs` for what the cards share, and one file per card in the
+folder `crates/shell/alpheus-launcher/src/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
 
 ### 6. A short header
 
@@ -209,7 +209,7 @@ a `*_tests.rs`, a file under a `tests/` folder.
 `clippy::self_named_module_files` is `deny` in `[workspace.lints.clippy]` (Lot 1b of the
 architecture plan moved the 251 files). One style; and the tests beside a `mod.rs` are
 unambiguous: `tests.rs` there tests that folder. One `#[path]` remains
-(`crates/alpheus-sources-dbus/src/lib.rs`, which shares a file with the integration tests).
+(`crates/shell/alpheus-sources-dbus/src/lib.rs`, which shares a file with the integration tests).
 
 Why: whoever reads the code, a person or a model, should not pay for 400 lines of tests to read
 100 of code; the tests are opened when they are the point. A folder named like a file suggests
@@ -300,7 +300,7 @@ fn pomo(end: u64, phase: Phase, round: u8) -> Timer { ... }
 fn chip(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLook)> { ... }
 ```
 
-After (`crates/alpheus-timer/src/focus/tests/`):
+After (`crates/shell/alpheus-timer/src/focus/tests/`):
 
 ```rust
 /// A Pomodoro phase that is running and ends at `end`.
@@ -312,7 +312,7 @@ fn chip_parts(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLoo
 **Tests have names that are sentences of behaviour, one behaviour each.** A failure reads as a
 sentence, not as `texts`. Tests use fakes (`FakeExecutor`), never a real session tool.
 
-From `crates/alpheus-timer/src/focus/tests/`:
+From `crates/shell/alpheus-timer/src/focus/tests/`:
 
 ```rust
 fn minutes_clock_and_length_texts_read_as_written()

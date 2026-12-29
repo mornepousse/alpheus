@@ -100,16 +100,16 @@ already full. It has no setting of its own.
 
 ## How it is built
 
-Two files in `crates/alpheus-daemon/src/features/resources/`, and the figures they read in `system.rs`:
+Two files in `crates/shell/alpheus-daemon/src/features/resources/`, and the figures they read in `system.rs`:
 
-- `crates/alpheus-popups/src/resources/` (`popup.rs`, `resources_action.rs`, `layout.rs`, `series.rs`, `figure.rs`): the pure
+- `crates/shell/alpheus-popups/src/resources/` (`popup.rs`, `resources_action.rs`, `layout.rs`, `series.rs`, `figure.rs`): the pure
   model. `ResourcesPopup` (whether `Monitor…` is selected and whether it exists),
   `ResourcesAction` (what a key or the pointer asks of the wiring: nothing, redraw, run the
   monitor, close), `blocks` (the popup's blocks in order: one per item, one per `disk_mounts` path
   for `disk`, each with its index into `Sample::disks`; `render`, its graphs and `monitor_row` all
   count these), `mount_label` (a path cut from the left), `series` (one block's history as points
   in permille), `net_top` (the network graph's top), `figure` (one block's current text) and `render`, which returns the rows and the
-  graphs' descriptions (`boxed::Boxed`). The tests are in `crates/alpheus-popups/src/resources/tests/`.
+  graphs' descriptions (`boxed::Boxed`). The tests are in `crates/shell/alpheus-popups/src/resources/tests/`.
 - `app.rs`: the wiring. `OPS` is the popup's row in the table of popups (`popup::POPUPS`).
   `resources_toggle` opens it, `resources_key` and `resources_pointer` hand input to the model,
   `resources_action` closes the popup or runs `Monitor…` through the daemon's executor
@@ -118,7 +118,7 @@ Two files in `crates/alpheus-daemon/src/features/resources/`, and the figures th
   popup when it is the open one.
 - `system::Resources` holds the latest `Sample` and a `History`, a ring of the last 60 samples
   (about 3.3 KB, inline, written in place with no allocation). This folder does not read the system:
-  `crates/alpheus-sources/src/resources/reader/mod.rs` does that, and the bar's own text comes from the same samples.
+  `crates/shell/alpheus-sources/src/resources/reader/mod.rs` does that, and the bar's own text comes from the same samples.
 - The graphs are drawn by the painter (`painter::plot`): each sample is a column whose edges are
   whole pixels, so the columns tile the graph exactly at every scale, with no anti-aliasing.
 
@@ -135,7 +135,7 @@ reading. The popup owns no timer: opening it adds no wake-up.
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `features/resources/mod.rs` and `crates/alpheus-sources/src/resources/reader/mod.rs` start no thread,
+- `the_tray_spawns_no_thread`: `features/resources/mod.rs` and `crates/shell/alpheus-sources/src/resources/reader/mod.rs` start no thread,
   process or command.
 - `the_resources_reader_never_logs_a_mount_an_interface_or_a_card`: no log line of the reader names
   a disk path, a mount, an interface or a GPU card.

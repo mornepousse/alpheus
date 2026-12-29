@@ -166,7 +166,7 @@ every theme resolve, so the daemon, the control center, the cards and the lock s
 - `settings_logs_are_fixed_words_a_key_name_or_a_count`, `the_settings_file_is_written_only_through_state_file`,
   `launcher_config_is_loaded_only_through_the_overlay`, `apps_never_logged`,
   `the_theme_reader_opens_with_o_nofollow`, `every_settable_key_is_documented_with_its_page`
-  (`crates/alpheus-daemon/tests/guardrails_settings.rs`): no value in a log, one writer, one reader.
+  (`crates/shell/alpheus-daemon/tests/guardrails_settings.rs`): no value in a log, one writer, one reader.
 - Headless, in `headless_settings.rs`: a restart keeps the pid and applies the saved modules once;
   the height and the font apply without a restart; a saved theme key is in effect at once.
 

@@ -10,7 +10,7 @@ use std::path::Path;
 
 /// The fixtures sit beside the crate that parses them.
 const FIXTURES: [&str; 2] = [
-    concat!(env!("CARGO_MANIFEST_DIR"), "/../../alpheus-ipc/tests/fixtures"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../../shell/alpheus-ipc/tests/fixtures"),
     concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/tests/fixtures"),
 ];
 

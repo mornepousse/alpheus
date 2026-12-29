@@ -73,13 +73,13 @@ the defaults, as for every other table.
 
 ## How it is built
 
-Three files in `crates/alpheus-daemon/src/features/media/`, and the bus side in
-`crates/alpheus-session-bus/src/follow/mpris/mod.rs`:
+Three files in `crates/shell/alpheus-daemon/src/features/media/`, and the bus side in
+`crates/shell/alpheus-session-bus/src/follow/mpris/mod.rs`:
 
 - `mod.rs`: the model, pure. `Players` (at most 16 `Player`s, each with its `Status`, `Track`, `Caps`,
   `rate` and last `PositionSync`), the rule for the active player (`Players::active`), `view` (what
   the bar shows), `display_title`, `truncate_title` (cut by display width, never inside a cluster),
-  `position_now` and `clock`. A value arrives as a `Value` that `crates/alpheus-session-bus/src/codec/values.rs` decoded, so
+  `position_now` and `clock`. A value arrives as a `Value` that `crates/shell/alpheus-session-bus/src/codec/values.rs` decoded, so
   this file never names D-Bus.
 - `popup.rs`: the popup's content, pure. `lines` (which rows exist), `rows` (the cells), `key` and
   `press` (what a key or a left press asks: a `MediaAction`), `tick_due` and `player_tick` (when the
@@ -90,9 +90,9 @@ Three files in `crates/alpheus-daemon/src/features/media/`, and the bus side in
   carries out the answer (redraw, close, a control to the active player, a pin); `media_pin` applies
   a pin and takes the bar's new view at once; `media_popup_refresh` rebuilds and repaints the rows;
   `media_timer_sync` and `media_tick` keep the tick; `media_closed` runs whatever closes the popup.
-- `crates/alpheus-session-bus/src/follow/mpris/mod.rs` talks to the bus: it lists the players at start, follows
+- `crates/shell/alpheus-session-bus/src/follow/mpris/mod.rs` talks to the bus: it lists the players at start, follows
   `NameOwnerChanged` and `PropertiesChanged`, asks for what is missing, and sends the controls.
-  `App::mpris_do` is the one way from `App` to it. It lives on the one session connection (`crates/alpheus-session-bus/src/conn/session_conn/mod.rs`), shared with
+  `App::mpris_do` is the one way from `App` to it. It lives on the one session connection (`crates/shell/alpheus-session-bus/src/conn/session_conn/mod.rs`), shared with
   the tray, the portal and the notification server. The bar's view reaches the bar as `Msg::Media`. The
   segment is `segments::media`; a middle click or the wheel become a `Control` in
   `actions::direct::media_control`.
@@ -102,7 +102,7 @@ only while the popup, or the notification panel's media card, is shown and the a
 before the end of its track and with its position known. A tick still ahead is kept when the popup
 refreshes (`next_deadline`). At a rate above 1 the tick is still about one redraw per real second.
 
-**The path of one change.** A player sends `PropertiesChanged` on the bus. `crates/alpheus-session-bus/src/follow/mpris/mod.rs`
+**The path of one change.** A player sends `PropertiesChanged` on the bus. `crates/shell/alpheus-session-bus/src/follow/mpris/mod.rs`
 maps it to its player by unique name and calls `Players::apply`, which updates the status, track,
 rate and abilities, forgets the position after a status, track or rate change, and asks for
 `Metadata` again when it came invalidated. The bar's view is rebuilt once per batch
@@ -118,16 +118,16 @@ rule goes off and the tick with it.
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `features/media/mod.rs` and `crates/alpheus-status/src/media/popup/mod.rs` start no thread, process or
+- `the_tray_spawns_no_thread`: `features/media/mod.rs` and `crates/shell/alpheus-status/src/media/popup/mod.rs` start no thread, process or
   command.
 - `the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it`: the media popup's row, and
   the notification panel's, name `media_closed`, which drops the `Seeked` rule and the tick.
 - `nothing_resident_while_the_launcher_is_closed`: counts the timers the daemon builds, so the media
   tick cannot be joined by another unnoticed.
-- `the_media_files_have_no_panicking_path`: the production code of `features/media/mod.rs`, the files of `crates/alpheus-status/src/media/`
+- `the_media_files_have_no_panicking_path`: the production code of `features/media/mod.rs`, the files of `crates/shell/alpheus-status/src/media/`
   and `features/media/app.rs` has no `.unwrap()`, `.expect(`, `panic!(`, `unreachable!(` or indexing by a
   constant, `i` or `..n`.
-- The unit tests of `features/media/tests.rs` and `crates/alpheus-status/src/media/tests/popup.rs` pin the model and the popup's rows,
+- The unit tests of `features/media/tests.rs` and `crates/shell/alpheus-status/src/media/tests/popup.rs` pin the model and the popup's rows,
   keys and tick, with hostile players (an unknown status, a length sent as a string, an empty artist
   list, a 100 KB title, a newline in a title, a 17th player). `tests/media_private_bus.rs` runs the
   consumer against fake players on a private bus; the headless tests

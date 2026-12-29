@@ -636,7 +636,7 @@ fn exit_returns_once_the_last_lines_are_in_the_log() {
 /// The website's picture of the lock (`site/images/lock.png`), Ink dark at scale 2, four characters
 /// typed and never sent: the whole output written to `$ALPHEUS_SITE_SHOTS` (an absolute folder of the
 /// caller's), cropped by hand afterwards. Without that variable the test does nothing: a tool for the
-/// site, as the daemon's `site_shots` (crates/alpheus-daemon/tests/headless_session/site_shots.rs).
+/// site, as the daemon's `site_shots` (crates/shell/alpheus-daemon/tests/headless_session/site_shots.rs).
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop, --features fake-auth); a tool for the site"]
 fn site_shot_of_the_lock() {

@@ -58,7 +58,7 @@ open, or a try in flight, when the daemon is stopped normally is restored.
 
 `auto` is also settable from the control center (Settings › Automations); it takes effect at the next hotplug. See [settings.md](settings.md).
 
-`[displays]` in `bar.toml` (the struct is `DisplaysConfig` in `crates/alpheus-config/src/panels/displays_config.rs`):
+`[displays]` in `bar.toml` (the struct is `DisplaysConfig` in `crates/shell/alpheus-config/src/panels/displays_config.rs`):
 
 | Key | Default | What it does |
 | --- | --- | --- |
@@ -70,8 +70,8 @@ and the verbs answer `displays are off in bar.toml`.
 
 ## How it is built
 
-The pure half is the crate `crates/alpheus-displays/` (`model/`, `control/`); the glue is in
-`crates/alpheus-daemon/src/features/displays/` (`wlr.rs`, `app.rs`):
+The pure half is the crate `crates/shell/alpheus-displays/` (`model/`, `control/`); the glue is in
+`crates/shell/alpheus-daemon/src/features/displays/` (`wlr.rs`, `app.rs`):
 
 - `wlr.rs`: the only file that speaks the output protocol. It binds the manager, keeps the model of the
   screens, builds and sends one configuration (`Wlr::send`) and forwards the compositor's answers
@@ -118,13 +118,13 @@ screen's identity and a profile file's errors are never logged" in [decisions.md
 - `the_displays_timer_is_synced_once_the_loop_exists` and
   `the_displays_are_restored_before_the_app_is_dropped`: the timer is synced as soon as the loop exists,
   and a trial open at shutdown is restored before the connection closes.
-- `the_tray_spawns_no_thread`: `crates/alpheus-daemon/src/features/displays/` starts no thread, process or command.
+- `the_tray_spawns_no_thread`: `crates/shell/alpheus-daemon/src/features/displays/` starts no thread, process or command.
 - The thread and timer inventory in `guardrails.rs` counts the one `DeadlineTimer` and the one hang-up
   watch of the try's client.
 - Unit tests: `displaylink_detection_reads_the_driver_link`,
   `a_driver_name_must_end_in_evdi_and_an_unreadable_name_is_not_displaylink`,
   `displays_toml_is_read_capped_from_a_regular_file_only`, and the verbs and the waiting client in
-  `features/displays/tests/app.rs`, the controller's in `crates/alpheus-displays/src/control/controller/tests.rs`.
+  `features/displays/tests/app.rs`, the controller's in `crates/shell/alpheus-displays/src/control/controller/tests.rs`.
 - The reasons are in [decisions.md](../decisions.md): "The displays are changed by the daemon, and its
   trial lives there", "displays.toml is read at each evaluation of the profiles, never watched", "A DisplayLink screen
   is told from the DRM directory, once per screen name".

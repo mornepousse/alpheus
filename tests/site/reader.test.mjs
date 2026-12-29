@@ -39,8 +39,8 @@ test("rewriteHref sends each link to the right place", () => {
   assert.equal(rewriteHref("docs/cli.md", "features/README.md#in-the-bar", TAG), "docs.html");
   assert.equal(rewriteHref(f, "../decisions.md#x", TAG), `${GH}/blob/v0.4.8/docs/decisions.md#x`);
   assert.equal(
-    rewriteHref(f, "../../crates/alpheus-daemon/src/features/bar/mod.rs", TAG),
-    `${GH}/blob/v0.4.8/crates/alpheus-daemon/src/features/bar/mod.rs`,
+    rewriteHref(f, "../../crates/shell/alpheus-daemon/src/features/bar/mod.rs", TAG),
+    `${GH}/blob/v0.4.8/crates/shell/alpheus-daemon/src/features/bar/mod.rs`,
   );
   assert.equal(rewriteHref(f, "#configuration", TAG), "#configuration");
   assert.equal(rewriteHref(f, "https://example.org/a", TAG), "https://example.org/a");

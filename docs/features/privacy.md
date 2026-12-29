@@ -80,8 +80,8 @@ scanned; the `[privacy]` keys are still checked when `bar.toml` is read.
 
 ## How it is built
 
-Five files in `crates/alpheus-daemon/src/features/privacy/`, and the graph in
-`crates/alpheus-sources/src/sound/pipewire/`:
+Five files in `crates/shell/alpheus-daemon/src/features/privacy/`, and the graph in
+`crates/shell/alpheus-sources/src/sound/pipewire/`:
 
 - `mod.rs`: the model, pure. `GraphNode` and `GraphLink` are the graph, `capture` turns it into a
   `Capture` (`Indicator`s for the microphone, camera and screen), and `Privacy` merges it with the
@@ -99,7 +99,7 @@ Five files in `crates/alpheus-daemon/src/features/privacy/`, and the graph in
   `Camera::readable` drains it and moves the debounce; `camera_tick` runs the scan after it.
 - `pipewire/graph.rs` keeps the graph, only when the model is built for privacy: nodes' class, state
   and name fields, and links, at most 1,024 nodes and 4,096 links. The compositor sources
-  (`crates/alpheus-compositor/src/models/`) add what their cast events say.
+  (`crates/shell/alpheus-compositor/src/models/`) add what their cast events say.
 
 Two timers, both armed only while something is pending: the off-delay's (`PrivacyApp`'s timer in `features/privacy/privacy_app.rs`, the bar's,
 whether the popup is open or not) and the camera scan's debounce (`camera.timer`: 300 ms after a
@@ -132,12 +132,12 @@ repainted by each change and closed when nothing is left.
 - `the_privacy_timer_is_bar_level_and_fired_before_due`: the off-delay's timer is the bar's and not
   the popup's, it follows every change, and a message that changes nothing shown still syncs it.
 - `privacy_changed_follows_sharing_for_dnd`: do-not-disturb is told after the timer is synced.
-- `recording_lights_the_privacy_screen_glyph` (`crates/alpheus-status/src/privacy/tests/indicators.rs`) and the headless
+- `recording_lights_the_privacy_screen_glyph` (`crates/shell/alpheus-status/src/privacy/tests/indicators.rs`) and the headless
   `recording_lights_the_privacy_screen_glyph_on_the_bar`: alpheus's own recording lights the screen,
   named `alpheus`, and it goes one delay after the recording; the guardrail
   `a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it` pins where the
   captures turn it on and off.
-- The unit tests of `crates/alpheus-status/src/privacy/tests/` and the camera tests pin the rules and the scan, with fake
+- The unit tests of `crates/shell/alpheus-status/src/privacy/tests/` and the camera tests pin the rules and the scan, with fake
   `/proc` and `/dev` trees and a temporary directory for inotify; the headless tests (names starting
   `privacy_`) run the daemon against a fake `pw-dump` and fake trees. No privacy test reads the real
   `/dev` or `/proc` of the machine or calls a real tool.

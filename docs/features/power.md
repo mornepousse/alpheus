@@ -153,9 +153,9 @@ stay beside it, is not decided yet).
 
 ## How it is built
 
-Two files in `crates/alpheus-daemon/src/features/power/`, and what they share in `session.rs` and `confirm.rs`:
+Two files in `crates/shell/alpheus-daemon/src/features/power/`, and what they share in `session.rs` and `confirm.rs`:
 
-- `crates/alpheus-popups/src/power/` (`menu.rs`, `power_entry.rs`, `power_row.rs`, `power_action.rs`, `countdown.rs`, `keys.rs`,
+- `crates/shell/alpheus-popups/src/power/` (`menu.rs`, `power_entry.rs`, `power_row.rs`, `power_action.rs`, `countdown.rs`, `keys.rs`,
   `refusals.rs`): the pure model. `PowerEntry` (what a row runs: a fixed `Session`, or `User(i)`, the
   `i`th `[[power.entry]]`; its `command` and its log `word`), `PowerRow` (its entry, glyph, label,
   whether it asks, its countdown), `rows` and `any_rows` (built from `BarConfig` at open), `Power`
@@ -165,7 +165,7 @@ Two files in `crates/alpheus-daemon/src/features/power/`, and what they share in
   which `shell/popup/mod.rs`'s `popup_key_of` asks only while the power menu is open, for a key that types
   no ASCII letter or digit), `width` (the longest text plus the pads, the gap and the capsule) and
   `render` (the digit capsules are `ShapeKind::Chip(Tint::Pill)` shapes of the `Boxed`, painted
-  under the cells by `paint_boxed`). The tests are in `crates/alpheus-popups/src/power/tests/`.
+  under the cells by `paint_boxed`). The tests are in `crates/shell/alpheus-popups/src/power/tests/`.
 - `app.rs`: the wiring. `OPS` is the menu's row in the table of popups (`popup::POPUPS`).
   `power_toggle` opens the popup from a click or the verb; `power_key` and `power_pointer` hand
   input to the model; `power_action` carries out what the model answers: redraw, close, or run a
@@ -175,7 +175,7 @@ Two files in `crates/alpheus-daemon/src/features/power/`, and what they share in
   `confirm.rs`: the 3 s and 0.4 s constants and `ask` and `expire`; both shared with the quick panel's session
   buttons, so the panel and the menu cannot drift apart. A user row with `confirm` asks through the
   same `ask`.
-- `crates/alpheus-config/src/panels/quick_config.rs`: `PowerConfig` and `PowerEntryConfig` (`[power]`), checked by `check_power` at load.
+- `crates/shell/alpheus-config/src/panels/quick_config.rs`: `PowerConfig` and `PowerEntryConfig` (`[power]`), checked by `check_power` at load.
 
 The button itself is a segment (`segments::power`, none when `power::any_rows` is false)
 and `ModuleId::Power`, the last of `ModuleId::ALL`; its click zone is the module.
@@ -210,7 +210,7 @@ start), never as its command or its name, which can name the user.
   re-syncs it after every tick, and the menu's countdown is held by the menu's `Power` only, never
   by a field of `App` nor in any other file (`guardrails_power.rs`).
 - `the_panels_countdown_lives_in_the_quick_files_only`: the quick panel's own countdown (`Counting`,
-  the `Quick::ticking` field) is named in `features/quick/mod.rs` and `crates/alpheus-quick/src/panel/quick/keys.rs` only,
+  the `Quick::ticking` field) is named in `features/quick/mod.rs` and `crates/shell/alpheus-quick/src/panel/quick/keys.rs` only,
   `App` holds neither, and the wiring logs its start and cancel with the menu's fixed lines.
 - `the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry`: the popup's `closed` hook releases
   the timer, a repaint re-syncs it, and the only command spawned is the row's own (a fixed row's

@@ -301,12 +301,12 @@ configured in `bar.toml`; the box itself works without it, through the verbs.
 ## How it is built
 
 The pure parts first, the Wayland side last. The sources the box lists are the crate `alpheus-launcher-kit`
-(`crates/alpheus-launcher-kit/src/`: `usage/`, `desktop/`, `scan/`, `sources/`, `calc/`, `files/`, `symbols/`);
-the state, the matching, the drawing and the launch are the crate `alpheus-launcher` (`crates/alpheus-launcher/src/`:
+(`crates/shell/alpheus-launcher-kit/src/`: `usage/`, `desktop/`, `scan/`, `sources/`, `calc/`, `files/`, `symbols/`);
+the state, the matching, the drawing and the launch are the crate `alpheus-launcher` (`crates/shell/alpheus-launcher/src/`:
 `matching/`, `prefix.rs`, `files/`, `state/`, `view/`, `run/`); the configuration is
-`crates/alpheus-config/src/launcher/`; and the glue is `crates/alpheus-daemon/src/features/launcher/` (`host/`,
+`crates/shell/alpheus-config/src/launcher/`; and the glue is `crates/shell/alpheus-daemon/src/features/launcher/` (`host/`,
 `show/`, `surface/`). A bare name below is a file of one of these, and a file named below is often a folder of that name since the split
-(the Tools menu's own files are in `crates/alpheus-launcher/src/tools/`; see [the Tools menu](tools-menu.md)). The box is
+(the Tools menu's own files are in `crates/shell/alpheus-launcher/src/tools/`; see [the Tools menu](tools-menu.md)). The box is
 one more layer-shell surface of the daemon, with a transparent scrim per output, built at open and
 freed at close.
 
@@ -346,7 +346,7 @@ freed at close.
   folds a needle and a keyword the same way, `matching/symbol_rank.rs` is the tier logic (`matching/tests/symbol_rank.rs`) that
   `Ranker::rank_symbols` calls, and `tone.rs` applies a skin tone to a symbol with one base.
   The Nerd table is the last slice, left out of the search when no Nerd Font is configured, so its
-  pages are never read. `type` and `skin_tone` are read in `crates/alpheus-config/src/launcher/skin_tone.rs`.
+  pages are never read. `type` and `skin_tone` are read in `crates/shell/alpheus-config/src/launcher/skin_tone.rs`.
 - `state/launcher/mod.rs`: the state and every key rule — the query, the mode and the prefixes that jump to one,
   the selection, the visible window of results, and what Enter and Ctrl+Enter activate. The Wayland
   side feeds it keys and clicks and applies the `Outcome`. Its methods sit in `state/launcher/`: `keys.rs`

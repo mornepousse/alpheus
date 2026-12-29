@@ -1,6 +1,6 @@
 # Feature pages
 
-One page per feature of the daemon (`crates/alpheus-daemon`), plus one for the terminal control
+One page per feature of the daemon (`crates/shell/alpheus-daemon`), plus one for the terminal control
 center (`crates/control/alpheus`), each saying what it does, how to use
 it, how to configure it, how it is built, which rules the tests enforce on it and what it costs.
 The rules and reasons behind them are in [../decisions.md](../decisions.md); how the pages are
@@ -10,7 +10,7 @@ written is in [../STYLE.md](../STYLE.md); what each key means on every surface i
 A feature's code is in two places. Its pure half (state, decisions, drawing, with its tests beside
 each file) is a leaf crate, or a module of a family crate when it is small. Its glue (the files
 that name `App`, Wayland, the loop or the socket) is its folder under
-`crates/alpheus-daemon/src/features/`. Data two features share is in a crate below both
+`crates/shell/alpheus-daemon/src/features/`. Data two features share is in a crate below both
 (`alpheus-vocab`, `alpheus-sources`, `alpheus-bar`), never in one of them. The table "Where each
 feature is" of [../ARCHITECTURE.md](../ARCHITECTURE.md) gives both paths for every page here.
 

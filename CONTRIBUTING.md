@@ -23,9 +23,9 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   clipboard's own selection in `features/clipboard/control.rs` and the night light's
   gamma ramps in `features/auto/gamma/mod.rs`), never manages output
   power, and keeps nothing resident while unused. The guardrail tests are
-  `crates/alpheus-daemon/tests/guardrails.rs`,
+  `crates/shell/alpheus-daemon/tests/guardrails.rs`,
   `crates/control/alpheus-center/tests/guardrails.rs` and the `boundaries.rs` tests
-  (`crates/*/tests/`, `crates/alpheus-arch/tests/it/`). A change leaves them untouched
+  (`crates/*/*/tests/`, `crates/shell/alpheus-arch/tests/it/`). A change leaves them untouched
   or makes them stricter; it never loosens one to pass. If a guardrail looks
   wrong, open an issue first.
 - **Settled decisions** are in [`docs/decisions.md`](docs/decisions.md). A
@@ -62,7 +62,7 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 - **Fakes and private buses only.** Tests never touch the real session or
   system D-Bus, the real compositor, or the real user's files. Use the fake
   bus, a private `dbus-daemon`, the fake compositor sockets, temporary
-  directories, or the headless harness in `crates/alpheus-daemon/tests/common`
+  directories, or the headless harness in `crates/shell/alpheus-daemon/tests/common`
   (a disposable sway with a cleared environment and its own runtime
   directory). `wtype`, `grim` and `wl-copy` are used there only against that
   sway.
@@ -107,14 +107,14 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **A move is its own commit** (`git mv` and the path fixes it needs, nothing else); a commit
   that changes code moves nothing.
-- **A new feature is a leaf.** Its pure half is `crates/alpheus-<name>`, or a module of a family
-  crate when it is small, at layer L5; its glue is `crates/alpheus-daemon/src/features/<name>/`. The
+- **A new feature is a leaf.** Its pure half is `crates/shell/alpheus-<name>`, or a module of a family
+  crate when it is small, at layer L5; its glue is `crates/shell/alpheus-daemon/src/features/<name>/`. The
   crate depends only on the layers below it (the layer test of `alpheus-arch` fails otherwise). It never names `App`,
   never touches another feature's state and never touches `App`: its manifest cannot name
   `alpheus-daemon`. It takes explicit arguments and returns its own small `Out`, which the root
   maps in one mapper of `startup/route/`. The root holds one field of the leaf's type, its
   Wayland glue and that mapper, and nothing else new goes on `App`: no method, no free function
-  over `App`; a new crate gets its row in the layer table (`crates/alpheus-arch/tests/it/edges.rs`).
+  over `App`; a new crate gets its row in the layer table (`crates/shell/alpheus-arch/tests/it/edges.rs`).
   What two leaves share goes down, never sideways: plain data to `alpheus-vocab`, a model a
   reader fills to `alpheus-sources`, shared drawing and command launch to `alpheus-bar`. A popup or overlay
   is asked of the host and answered by event; the keyboard, the repaint and the overlay
@@ -154,7 +154,7 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   replacement (never its value), and the CHANGELOG names the version that refuses it.
 - The next release refuses it through the file's existing unknown-key rule; no per-key parser path.
 - No silent alias without an end date: every one is listed in `RETIRED_KEYS`
-  (`crates/alpheus-config/src/retired.rs`).
+  (`crates/shell/alpheus-config/src/retired.rs`).
 - A path for a state that existed only before v0.1.0 is removed outright.
 
 See `docs/decisions.md`, "A removed key warns for one release, then is refused".
@@ -217,7 +217,7 @@ on a tree that describes yesterday's; each rule has its own module there and its
   it is superseded (it moves to `docs/history/decisions-superseded.md`), and every quoted title it
   refers to is a heading.
 - F5: every key accepted through a retired path is in `RETIRED_KEYS`
-  (`crates/alpheus-config/src/retired.rs`), and the test fails when the workspace version reaches
+  (`crates/shell/alpheus-config/src/retired.rs`), and the test fails when the workspace version reaches
   its `refused_from`: that is the day to refuse it.
 - F6: a guard's list of files covers its whole folder. This one lives in the guards themselves
   (`folder_fully_listed`, and the reverse check of the center's allowlist), not in the durability

@@ -101,7 +101,7 @@ niri ones are written from those compositors' documentation. Those three are **u
 real session**: tell us if one fails.
 
 `cargo install` and `cargo build` do not install the script: copy
-`crates/alpheus-launch/alpheus-wm` onto your `PATH`, or set `[workspaces] command` and the
+`crates/shell/alpheus-launch/alpheus-wm` onto your `PATH`, or set `[workspaces] command` and the
 launcher's `focus` yourself. The packages, the tarball and the Nix package carry it.
 The table below is the contract of any replacement: point the commands at your own tool when you
 want something else.

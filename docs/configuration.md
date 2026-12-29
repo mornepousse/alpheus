@@ -2,11 +2,11 @@
 
 Every key of every file alpheus reads, with its type, its default, the bounds the code enforces and
 one sentence. The tables are checked against the configuration structs, not against other
-documents: `crates/alpheus-config/src/bar/mod.rs` and the sections' folders beside `bar/` (`bar.toml`),
-`crates/alpheus-config/src/launcher/launcher_config.rs` and `crates/alpheus-config/src/tools/tools_config.rs` (`launcher.toml`),
+documents: `crates/shell/alpheus-config/src/bar/mod.rs` and the sections' folders beside `bar/` (`bar.toml`),
+`crates/shell/alpheus-config/src/launcher/launcher_config.rs` and `crates/shell/alpheus-config/src/tools/tools_config.rs` (`launcher.toml`),
 `crates/core/alpheus-common/src/theme/settings/theme_settings.rs` (`theme.toml`; its parser is `settings/mod.rs`),
 `crates/control/alpheus-center/src/config/mod.rs` (`config.toml`) and
-`crates/alpheus-ipc/src/displays/profiles/file.rs` (`displays.toml`).
+`crates/shell/alpheus-ipc/src/displays/profiles/file.rs` (`displays.toml`).
 
 - [Where the files are and when they are read](#where-the-files-are-and-when-they-are-read)
 - [`bar.toml`](#bartoml): the bar and everything else the daemon runs

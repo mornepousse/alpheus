@@ -57,9 +57,9 @@ cycle. Order: A1, B1, A2, A3, B2.
 
 ### Task A1: `alpheus-ipc` and the protocol's golden fixtures (implementer)
 
-- Create `crates/alpheus-ipc` (depends on alpheus-common and alpheus-base only); its row in
-  `CRATES` of `crates/alpheus-arch/tests/it/edges.rs`.
-- Test `crates/alpheus-ipc/tests/golden.rs`: for each verb of `launcher_ipc::verbs` and each reply
+- Create `crates/shell/alpheus-ipc` (depends on alpheus-common and alpheus-base only); its row in
+  `CRATES` of `crates/shell/alpheus-arch/tests/it/edges.rs`.
+- Test `crates/shell/alpheus-ipc/tests/golden.rs`: for each verb of `launcher_ipc::verbs` and each reply
   body of `wire`, a fixed value encodes to the bytes of `tests/golden/<name>.bin` and decodes back;
   a sample `displays.toml` and bar.toml's `[quick]` and `[power]` tables read the same (C5, C7).
   The fixtures are recorded once from the present code by an `#[ignore]`d `record_golden` test.
@@ -69,14 +69,14 @@ cycle. Order: A1, B1, A2, A3, B2.
 
 - `crates/core/alpheus-common/src/{launcher_ipc, wire, center_control, dnd}`, `settings` but its
   `keys` (`theme::saved` reads them, and theme stays in core), and
-  `backends/daemon.rs` → `crates/alpheus-ipc/src/`; callers' imports and `Cargo.toml` follow.
+  `backends/daemon.rs` → `crates/shell/alpheus-ipc/src/`; callers' imports and `Cargo.toml` follow.
 - `DND_FILE` → `crates/core/alpheus-base/src/files/state_file.rs` (base already re-exports it); a test
   beside it pins the old literal.
 - One commit per module.
 
 ### Task A3: the shared readers move (orchestrator, scripted)
 
-- To `crates/alpheus-ipc/src/`: `displays`, `radios`, `backends/{sound, bluetooth, network}`,
+- To `crates/shell/alpheus-ipc/src/`: `displays`, `radios`, `backends/{sound, bluetooth, network}`,
   `backends/power/{session_commands, action, keep_awake, raw_toggle}`, `config/{power_menu, terminals}`,
   `diagnostics/query/preset.rs`. One commit per module.
 - `radios/quick_argv.rs` keeps one definition of the command lines (grep shows one).
@@ -92,7 +92,7 @@ cycle. Order: A1, B1, A2, A3, B2.
   `session_commands` in A3; set, settings, shield) → `alpheus-center/src/backends/`. `query` goes
   too, all but `preset`, which A3 moves to alpheus-ipc.
   `backends::{error, result}`, `config::{font, toggle_state, toml_errors}` stay in core.
-- `crates/alpheus-daemon/tests/wiki.rs` (it reads `config::center::Config`) →
+- `crates/shell/alpheus-daemon/tests/wiki.rs` (it reads `config::center::Config`) →
   `crates/control/alpheus-center/tests/wiki.rs`.
 - `crates/control/alpheus-center/src/lib.rs`: the re-exports of core's modules become `mod` declarations.
 - Core tests that use a moved module move with it or are split (`files/read.rs`,
@@ -110,7 +110,7 @@ cycle. Order: A1, B1, A2, A3, B2.
 - `alpheus-common/src/polkit_request` → a new crate `crates/guard/alpheus-polkit-request` (no
   dependency, guard group): a module of alpheus-polkit would have made the prompt depend on the
   agent and its D-Bus, which `the_polkit_prompt_carries_no_dbus` forbids.
-  `config/retired` → `crates/alpheus-config/src/`.
+  `config/retired` → `crates/shell/alpheus-config/src/`.
 - Batch end check.
 
 ## Batch C: the last compile-time links become run-time ones
@@ -118,7 +118,7 @@ cycle. Order: A1, B1, A2, A3, B2.
 ### Task C1: the Wi-Fi card is found on the `PATH` (implementer, tests first)
 
 - One lookup `fn wifi_qr_program(path_dirs: &[PathBuf], beside: &Path, is_file: impl Fn(&Path) -> bool) -> Option<PathBuf>`
-  in `crates/alpheus-ipc/src/radios/wifi_qr.rs`, used by `radios/quick_argv.rs` and
+  in `crates/shell/alpheus-ipc/src/radios/wifi_qr.rs`, used by `radios/quick_argv.rs` and
   `crates/control/alpheus-center/src/app/center/run/mod.rs`; the old beside-only lookups go.
 - Tests: found in the first `PATH` folder that has it; beside the program when no `PATH` folder
   has it; `None` when neither; a center with `None` shows no Share row and no Tools item.
@@ -128,13 +128,13 @@ cycle. Order: A1, B1, A2, A3, B2.
 ### Task C2: the guard tests leave the daemon (orchestrator, scripted)
 
 - Create `crates/guard/alpheus-guard-tests` (test-only, `publish = false`, empty `lib.rs`, guard group).
-- Move `crates/alpheus-daemon/tests/{keyring_prompt_headless, pinentry_headless,
+- Move `crates/shell/alpheus-daemon/tests/{keyring_prompt_headless, pinentry_headless,
   polkit_prompt_headless, wifi_qr_headless, keyring_memory, pinentry_memory, polkit_memory,
   wifi_qr_memory, polkit_private_bus, guardrails_keyring, guardrails_polkit, guardrails_wifi_qr}.rs`,
   `tests/common/{gcr_client, pinentry, locker}.rs` and `tests/support/polkit.rs` to its `tests/`;
   copy the sway harness parts they call (`tests/common/{mod, sway, drive, images, fixtures}.rs`),
   trimmed.
-- `crates/alpheus-daemon/Cargo.toml` drops its dev-dependencies on alpheus-keyring-prompt and
+- `crates/shell/alpheus-daemon/Cargo.toml` drops its dev-dependencies on alpheus-keyring-prompt and
   alpheus-card.
 - `crates/core/alpheus-common/tests/boundaries.rs`: each assertion goes to the group whose crates it
   names; core keeps its own.
@@ -149,7 +149,7 @@ cycle. Order: A1, B1, A2, A3, B2.
 
 ### Task D1: the layer check knows the groups (orchestrator)
 
-- `crates/alpheus-arch/tests/it/edges.rs`: a group beside each row of `CRATES`, and
+- `crates/shell/alpheus-arch/tests/it/edges.rs`: a group beside each row of `CRATES`, and
   `no_crate_names_another_product`: a crate's normal and dev dependencies are in its group or in
   core, plus alpheus-ipc for control. Run on the tree before Batch C, it names the daemon's
   dev-dependency on alpheus-card; after, it passes.

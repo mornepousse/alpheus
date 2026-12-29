@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - "docs/wiki/**"
-      - "crates/alpheus-daemon/tests/wiki.rs"
+      - "crates/shell/alpheus-daemon/tests/wiki.rs"
       - "crates/control/alpheus-center/tests/wiki.rs"
       - ".github/workflows/wiki.yml"
   workflow_dispatch:

@@ -47,7 +47,7 @@ source thread --Mail::Bar(Msg)--> event loop --on_bar_message--> state::bar::Bar
 ## Rules
 
 The guardrails of [`SCOPE.md`](SCOPE.md), checked mechanically by
-`crates/alpheus-daemon/tests/guardrails.rs`, which reads the source files — the scans that read code
+`crates/shell/alpheus-daemon/tests/guardrails.rs`, which reads the source files — the scans that read code
 are given `production_code_without_comments`, so no comment can satisfy one or move its boundaries,
 and so are the log guardrails, which ask what a line really carries; the rules that forbid a word
 outright read the comments too — and fails on a forbidden pattern.
@@ -79,10 +79,10 @@ outright read the comments too — and fails on a forbidden pattern.
    and pinned. One: at a session's start, if the battery is wanted and UPower has no owner, one
    `StartServiceByName` goes to the bus driver (`upower::activate_if_absent`; decisions: "UPower is
    the one service the daemon may start"), and `start_service_by_name_names_upower_alone`
-   (`crates/alpheus-sources-dbus/src/wire/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
-   acting connection, `crates/alpheus-sources-dbus/src/bluetooth/bt_act/mod.rs`.
+   (`crates/shell/alpheus-sources-dbus/src/wire/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
+   acting connection, `crates/shell/alpheus-sources-dbus/src/bluetooth/bt_act/mod.rs`.
    **Architecture invariant:** the `dbus` crate is named only in the files of `DBUS_FILES` (the
-   system bus's four in `crates/alpheus-sources-dbus/src/wire/dbusrs_bus/`, `bt_act/mod.rs`, `crates/alpheus-sources-dbus/src/battery/charge/act/mod.rs` and the session bus's in `crates/alpheus-session-bus/src/wire/`, `crates/alpheus-session-bus/src/codec/` and `crates/alpheus-session-bus/src/tray/watcher.rs`) and the system
+   system bus's four in `crates/shell/alpheus-sources-dbus/src/wire/dbusrs_bus/`, `bt_act/mod.rs`, `crates/shell/alpheus-sources-dbus/src/battery/charge/act/mod.rs` and the session bus's in `crates/shell/alpheus-session-bus/src/wire/`, `crates/shell/alpheus-session-bus/src/codec/` and `crates/shell/alpheus-session-bus/src/tray/watcher.rs`) and the system
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
@@ -106,7 +106,7 @@ outright read the comments too — and fails on a forbidden pattern.
 ## Crates
 
 One Cargo workspace of thirty-five crates in seven layers. **A crate names only crates of the
-layers below it.** The layer table is `CRATES` in `crates/alpheus-arch/tests/it/edges.rs`;
+layers below it.** The layer table is `CRATES` in `crates/shell/alpheus-arch/tests/it/edges.rs`;
 `the_graph_only_depends_down` reads `cargo metadata` and fails on an edge that does not go down,
 `every_crate_is_classified` on a crate with no layer. The few edges inside a layer are rows of
 `ALLOWED`, a list that only shrinks.
@@ -182,14 +182,14 @@ in the daemon (`dbus_stays_in_the_daemon`, `neither_zbus_nor_blocking_is_in_the_
 
 A feature is two halves in two crates.
 
-- **The pure half** is a leaf crate (`crates/alpheus-timer/`), or one module of a family crate when
-  the feature is small (`crates/alpheus-status/src/media/`). It holds the state, the decisions and
+- **The pure half** is a leaf crate (`crates/shell/alpheus-timer/`), or one module of a family crate when
+  the feature is small (`crates/shell/alpheus-status/src/media/`). It holds the state, the decisions and
   the drawing, with its tests beside each file. It names no Wayland type, no loop, no socket, no
   bus and never `App`: the daemon is above it, so the compiler refuses.
-- **The glue** is the feature's folder in the daemon, `crates/alpheus-daemon/src/features/<name>/`:
+- **The glue** is the feature's folder in the daemon, `crates/shell/alpheus-daemon/src/features/<name>/`:
   the files that name `App`, Wayland, the loop or the socket. It holds the feature's object in
   one field of `App`, feeds it and carries out what it answers. A feature whose glue is one file
-  is that file, `crates/alpheus-daemon/src/features/<name>.rs`, not a folder of one `mod.rs`
+  is that file, `crates/shell/alpheus-daemon/src/features/<name>.rs`, not a folder of one `mod.rs`
   (`features/config_errors.rs`).
 
 **Leaves do not name each other.** Between crates the manifest says so. Inside a family crate
@@ -229,7 +229,7 @@ is its own commit.
 
 The split is done: the layers above are the code. What is left is written here and nowhere else.
 
-- **The glue is still `impl App`-shaped.** The files of `crates/alpheus-daemon/src/features/` hold
+- **The glue is still `impl App`-shaped.** The files of `crates/shell/alpheus-daemon/src/features/` hold
   about 22 000 production lines, most of them methods on `App`: 326 methods and 36 fields that
   are not feature objects. They are not to grow; no plan rewrites the glue as a whole.
 - **Four features stayed whole in the daemon**, pure half and glue together (see "What the root
@@ -241,7 +241,7 @@ The split is done: the layers above are the code. What is left is written here a
   (`features::config_errors::ConfigErrorsApp`, `features::failed::Notice`).
 - **The asks form no cycle** by construction: a leaf cannot name another leaf, so an ask goes
   through a mapper of the root. A cycle through the mappers is checked by review.
-- **The watch's parsers** (`crates/alpheus-daemon/src/watch/`) did not go down to
+- **The watch's parsers** (`crates/shell/alpheus-daemon/src/watch/`) did not go down to
   `alpheus-sources`: the theme's hot reload is still one module of the root.
 
 How the split was made, wave by wave, is history:
@@ -270,19 +270,19 @@ daemon starts, focuses or closes the managed terminal window that runs `alpheus 
 tab or tool switch reaches that window on its control socket (`center_control`, served once per turn by
 `app/center/run/control.rs`).
 
-**`alpheus-launch`.** `crates/alpheus-launch/src/main.rs` calls `alpheus_launch::client::run::run` with the
+**`alpheus-launch`.** `crates/shell/alpheus-launch/src/main.rs` calls `alpheus_launch::client::run::run` with the
 arguments, the socket path (`launcher_ipc::socket_path`) and the standard streams, and exits with
 its return code (see [`cli.md`](cli.md)).
 
 ## The daemon's codemap
 
-`crates/alpheus-daemon/src`, by what a file is for. Most folders are the glue of a *feature*; its
+`crates/shell/alpheus-daemon/src`, by what a file is for. Most folders are the glue of a *feature*; its
 pure half is in its crate ([How a feature is laid out](#how-a-feature-is-laid-out)), and the feature's page in [`features/`](features/README.md) says what it
 does for the user.
 
 ### What the root still holds, and why
 
-`crates/alpheus-daemon/src` after the split, counted on 2026-12-23 (`find <folder> -name '*.rs' |
+`crates/shell/alpheus-daemon/src` after the split, counted on 2026-12-23 (`find <folder> -name '*.rs' |
 xargs wc -l`; the second figure leaves the test files out):
 
 | Folder | Lines | What it is, and why it is in the root |
@@ -422,7 +422,7 @@ callbacks (an output, a capability): they have no chain to replace.
 
 #### One session bus owner, one notification service
 
-- `SessionConn` (`crates/alpheus-session-bus/src/conn/session_conn/mod.rs`; `wire::session_bus::SessionBus` is the wire type it wraps)
+- `SessionConn` (`crates/shell/alpheus-session-bus/src/conn/session_conn/mod.rs`; `wire::session_bus::SessionBus` is the wire type it wraps)
   owns the session connection, whether or not the tray module is on: opened once, at the first
   client that needs it (`startup/bus/`, `open_bus`), never reconnected. Media, notifications,
   portal and failed units are clients; the tray is a client too (`router::Tray` holds no
@@ -515,7 +515,7 @@ does not see.
 11. **I11. A refresh settles within its step bound.** `host::an_ask_that_cannot_settle_is_refused_at_the_bound` and
     `host::every_sequence_keeps_the_invariants`. (enforced)
 
-The `guardrails*.rs` files of `crates/alpheus-daemon/tests/` read the daemon and the crates its
+The `guardrails*.rs` files of `crates/shell/alpheus-daemon/tests/` read the daemon and the crates its
 lists name (`tests/support/`). The memory, `cpu`, headless and private-bus suites run the one binary.
 
 #### Inside a feature
@@ -566,35 +566,35 @@ Moving and changing are never in the same commit. A move changes no behaviour. T
 
 #### Where each feature is
 
-| Feature | Pure half | Glue in `crates/alpheus-daemon/src/` |
+| Feature | Pure half | Glue in `crates/shell/alpheus-daemon/src/` |
 |---|---|---|
-| [Automatic behaviours](features/auto.md) | `crates/alpheus-shield/src/auto/` | `features/auto/` (with `gamma/`, `the one file that speaks `zwlr_gamma_control_v1`)` |
-| [Bar](features/bar.md), [keyboard](features/keyboard.md), [themes](features/themes.md) | `crates/alpheus-bar/src/` | `wayland/`, `bar_pointer.rs`, `appearance/` |
-| Battery (the alert, the chip, the panel, the charge limit) | `crates/alpheus-status/src/battery/`, `crates/alpheus-bar/src/layout/battery.rs`, `crates/alpheus-quick/src/details/battery.rs`, `crates/alpheus-sources-dbus/src/battery/charge/` | `features/battery/` |
-| [Calendar](features/calendar.md) | `crates/alpheus-popups/src/calendar/` | `features/calendar/` |
-| [Captures](features/captures.md) | `crates/alpheus-captures/src/` | `features/captures/` |
-| [Clipboard](features/clipboard.md) | `crates/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
-| Configuration errors | `crates/alpheus-notify/src/config_errors/` | `features/config_errors.rs` |
-| [Control center](features/control-center.md) (its terminal window) | `crates/alpheus-settings/src/center/` | `features/center/` |
-| [Displays](features/displays.md) | `crates/alpheus-displays/src/` | `features/displays/` |
-| Do not disturb | `crates/alpheus-notify/src/dnd.rs` | `features/dnd/` |
-| [Failed units](features/failed.md) | `crates/alpheus-notify/src/failed/`, `crates/alpheus-sources-dbus/src/machine/units.rs`, `crates/alpheus-session-bus/src/follow/user_units.rs` | `features/failed/` |
+| [Automatic behaviours](features/auto.md) | `crates/shell/alpheus-shield/src/auto/` | `features/auto/` (with `gamma/`, `the one file that speaks `zwlr_gamma_control_v1`)` |
+| [Bar](features/bar.md), [keyboard](features/keyboard.md), [themes](features/themes.md) | `crates/shell/alpheus-bar/src/` | `wayland/`, `bar_pointer.rs`, `appearance/` |
+| Battery (the alert, the chip, the panel, the charge limit) | `crates/shell/alpheus-status/src/battery/`, `crates/shell/alpheus-bar/src/layout/battery.rs`, `crates/shell/alpheus-quick/src/details/battery.rs`, `crates/shell/alpheus-sources-dbus/src/battery/charge/` | `features/battery/` |
+| [Calendar](features/calendar.md) | `crates/shell/alpheus-popups/src/calendar/` | `features/calendar/` |
+| [Captures](features/captures.md) | `crates/shell/alpheus-captures/src/` | `features/captures/` |
+| [Clipboard](features/clipboard.md) | `crates/shell/alpheus-launcher-kit/src/clipboard/` | `features/clipboard/` |
+| Configuration errors | `crates/shell/alpheus-notify/src/config_errors/` | `features/config_errors.rs` |
+| [Control center](features/control-center.md) (its terminal window) | `crates/shell/alpheus-settings/src/center/` | `features/center/` |
+| [Displays](features/displays.md) | `crates/shell/alpheus-displays/src/` | `features/displays/` |
+| Do not disturb | `crates/shell/alpheus-notify/src/dnd.rs` | `features/dnd/` |
+| [Failed units](features/failed.md) | `crates/shell/alpheus-notify/src/failed/`, `crates/shell/alpheus-sources-dbus/src/machine/units.rs`, `crates/shell/alpheus-session-bus/src/follow/user_units.rs` | `features/failed/` |
 | [Hooks](features/hooks.md) | none: whole in the daemon | `features/hooks/` |
-| [Launcher](features/launcher.md) | `crates/alpheus-launcher/src/`, `crates/alpheus-launcher-kit/src/` | `features/launcher/`, `features/processes/` |
-| [Media](features/media.md) | `crates/alpheus-status/src/media/`, `crates/alpheus-session-bus/src/follow/mpris/` | `features/media/` |
-| [Notes](features/notes.md) | `crates/alpheus-notes/src/` | `features/notes/` |
-| [Notifications](features/notifications.md) | `crates/alpheus-notify/src/notify/`, `crates/alpheus-session-bus/src/notify/` | `features/notify/` |
-| [On-screen display](features/osd.md) | `crates/alpheus-status/src/osd/` | `features/osd/` |
-| [Portal](features/network.md) | `crates/alpheus-notify/src/portal/` | `features/portal/` |
-| [Power menu](features/power.md) | `crates/alpheus-popups/src/power/`, `crates/alpheus-sources-dbus/src/machine/power.rs` | `features/power/` |
-| [Privacy](features/privacy.md) | `crates/alpheus-status/src/privacy/`, `crates/alpheus-sources/src/sound/pipewire/` | `features/privacy/` |
-| [Quick settings](features/quick-settings.md), Wi-Fi, Bluetooth, VPN | `crates/alpheus-quick/src/` | `features/quick/` |
-| [Resources](features/resources.md) | `crates/alpheus-popups/src/resources/`, `crates/alpheus-sources/src/resources/` | `features/resources/` |
-| [Settings](features/settings.md) | `crates/alpheus-settings/src/settings/` | `features/settings/` |
-| [Shield](features/shield.md) | `crates/alpheus-shield/src/shield/` | `features/shield/` |
-| [Timer](features/timer.md) | `crates/alpheus-timer/src/` | `features/timer/` |
-| [Tools menu](features/tools-menu.md) | `crates/alpheus-launcher/src/tools/` | `features/tools/` |
-| [Tray](features/tray.md) | `crates/alpheus-session-bus/src/tray/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
+| [Launcher](features/launcher.md) | `crates/shell/alpheus-launcher/src/`, `crates/shell/alpheus-launcher-kit/src/` | `features/launcher/`, `features/processes/` |
+| [Media](features/media.md) | `crates/shell/alpheus-status/src/media/`, `crates/shell/alpheus-session-bus/src/follow/mpris/` | `features/media/` |
+| [Notes](features/notes.md) | `crates/shell/alpheus-notes/src/` | `features/notes/` |
+| [Notifications](features/notifications.md) | `crates/shell/alpheus-notify/src/notify/`, `crates/shell/alpheus-session-bus/src/notify/` | `features/notify/` |
+| [On-screen display](features/osd.md) | `crates/shell/alpheus-status/src/osd/` | `features/osd/` |
+| [Portal](features/network.md) | `crates/shell/alpheus-notify/src/portal/` | `features/portal/` |
+| [Power menu](features/power.md) | `crates/shell/alpheus-popups/src/power/`, `crates/shell/alpheus-sources-dbus/src/machine/power.rs` | `features/power/` |
+| [Privacy](features/privacy.md) | `crates/shell/alpheus-status/src/privacy/`, `crates/shell/alpheus-sources/src/sound/pipewire/` | `features/privacy/` |
+| [Quick settings](features/quick-settings.md), Wi-Fi, Bluetooth, VPN | `crates/shell/alpheus-quick/src/` | `features/quick/` |
+| [Resources](features/resources.md) | `crates/shell/alpheus-popups/src/resources/`, `crates/shell/alpheus-sources/src/resources/` | `features/resources/` |
+| [Settings](features/settings.md) | `crates/shell/alpheus-settings/src/settings/` | `features/settings/` |
+| [Shield](features/shield.md) | `crates/shell/alpheus-shield/src/shield/` | `features/shield/` |
+| [Timer](features/timer.md) | `crates/shell/alpheus-timer/src/` | `features/timer/` |
+| [Tools menu](features/tools-menu.md) | `crates/shell/alpheus-launcher/src/tools/` | `features/tools/` |
+| [Tray](features/tray.md) | `crates/shell/alpheus-session-bus/src/tray/` (the watcher, `the host`, `the menu sessions)` | `features/tray/` |
 | [Wallpaper](features/wallpaper.md) | none: whole in the daemon | `features/wallpaper/` |
 
 ### Inside the root's folders
@@ -611,8 +611,8 @@ crates below the daemon are not listed again: the [Crates](#crates) table says w
     loop. The panic hook is installed before any thread starts
     (`the_panic_hook_is_installed_before_anything_else`).
   - `startup/wanted.rs` turns the configured modules into what must start. A module's row of
-    `MODULES` (`crates/alpheus-bar/src/state/modules/table.rs`) carries its `Needs` flags
-    (`crates/alpheus-config/src/bar/needs.rs`); a module that is not shown starts no thread,
+    `MODULES` (`crates/shell/alpheus-bar/src/state/modules/table.rs`) carries its `Needs` flags
+    (`crates/shell/alpheus-config/src/bar/needs.rs`); a module that is not shown starts no thread,
     child, timer or connection.
   - `startup/route/mod.rs` is the fan-out of one bar message: `on_bar_message` walks `FEED_ORDER`,
     each feeder under its own panic guard, and the bar keeps the message after the feeders have
@@ -623,7 +623,7 @@ crates below the daemon are not listed again: the [Crates](#crates) table says w
   - `startup/bus/` is the daemon's side of the session bus: `BusApp` is the `bus` field of `App`,
     and `bus_output` tells the features what the connection delivered, in the order of `BUS_ORDER`
     (`startup/bus/order.rs`). The connection is `SessionConn`
-    (`crates/alpheus-session-bus/src/conn/session_conn/mod.rs`), the one owner ("One session bus owner,
+    (`crates/shell/alpheus-session-bus/src/conn/session_conn/mod.rs`), the one owner ("One session bus owner,
     one notification service").
 - **`wayland/`** is `App` and the Wayland handlers (`wayland/app/mod.rs`). `wayland/app/surface/surfaces.rs` places,
   drops and draws one bar surface per output; `wayland/surface_id.rs` is the one lookup that says
@@ -642,7 +642,7 @@ crates below the daemon are not listed again: the [Crates](#crates) table says w
     feature's fault does not end the bar.
 - **`features/`** has one folder per feature, its glue ("Where each feature is").
 - **`sources/`** starts the compositor's session thread through `spawn_source`
-  (`crates/alpheus-sources/src/supervise/source.rs`: a small-stack thread, a backoff of 1 s doubling to
+  (`crates/shell/alpheus-sources/src/supervise/source.rs`: a small-stack thread, a backoff of 1 s doubling to
   30 s, a `None` sent when the source goes down). The sessions and readers are in the L3 crates.
 - **`watch/`** is the theme's hot reload: one inotify descriptor on the loop, no thread, no timer
   (`the_theme_and_camera_watches_only_read`). **`appearance/`** follows the portal's light or dark
@@ -658,17 +658,17 @@ calloop timer at the earliest deadline while there is one, none otherwise.
 
 The order is state, then grid, then painter, and only the last one knows pixels.
 
-1. **State.** `Bar` (`crates/alpheus-bar/src/state/bar.rs`) holds what the sources said and nothing
+1. **State.** `Bar` (`crates/shell/alpheus-bar/src/state/bar.rs`) holds what the sources said and nothing
    else. `Bar::apply` stores one message and says whether it changed anything.
 2. **One redraw per pass.** `on_message` (`startup/feed.rs`) applies a message and only raises the
    `dirty` flag. `main_loop` calls `after_dispatch` once after each dispatch; it redraws if the
    flag was raised, so a burst of messages paints once (`a_burst_of_messages_redraws_only_once`).
 3. **Grid.** `App::draw` (`wayland/app/surface/surfaces.rs`) asks `Bar::grid`
-   (`crates/alpheus-bar/src/layout/bar.rs`): each module's row of `MODULES` produces a
+   (`crates/shell/alpheus-bar/src/layout/bar.rs`): each module's row of `MODULES` produces a
    [segment](GLOSSARY.md#segment), and the layout writes a `Grid` of cells, click zones and
    [blocks](GLOSSARY.md#block). The grid is the tested object. A grid equal to the last one drawn
    on that output stops here.
-4. **Painter.** `paint_bar` (`crates/alpheus-bar/src/paint/painter.rs`) copies the grid into a
+4. **Painter.** `paint_bar` (`crates/shell/alpheus-bar/src/paint/painter.rs`) copies the grid into a
    shared-memory buffer with cosmic-text, from the theme's roles; `draw` then commits it.
 
 [`tour.md`](tour.md) walks these steps for one battery change.
@@ -682,32 +682,32 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | main (the loop) | calloop: Wayland, mail, deadline timers, the socket, inotify, a watched child's pidfd | `main_loop` (`startup/run/pass.rs`) | always |
 | `guard` | waits for SIGTERM, SIGHUP and SIGINT; asks the loop to stop; forces the exit after 1 s (3 s while alpheus records) | `start_guard` (`startup/run/mod.rs`) | always |
 | `compositor` | one compositor session, read-only | `sources/compositor.rs` (`spawn_source`) | always |
-| `sound` | reads the `pw-dump -m -N -R` child's output | `crates/alpheus-sources/src/sound/session.rs` (`spawn_source`) | when the sound source is needed |
-| `D-Bus` | the system bus, one connection, blocked on it | `crates/alpheus-sources-dbus/src/session/start.rs` | when a domain is needed |
+| `sound` | reads the `pw-dump -m -N -R` child's output | `crates/shell/alpheus-sources/src/sound/session.rs` (`spawn_source`) | when the sound source is needed |
+| `D-Bus` | the system bus, one connection, blocked on it | `crates/shell/alpheus-sources-dbus/src/session/start.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `build_app` (`startup/run/build.rs`) | always |
-| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/alpheus-launcher-kit/src/scan/spawn.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
-| `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/alpheus-launcher/src/files/preview/loader.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
-| `alpheus-tools` | one Tools entry's state or choices | `crates/alpheus-launcher/src/tools/read/spawn.rs` | only while the Tools box is open |
-| `alpheus-shield` | one Shield command or device read | `crates/alpheus-shield/src/shield/run/mod.rs` | until it has reported |
+| the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `crates/shell/alpheus-launcher-kit/src/scan/spawn.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
+| `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `crates/shell/alpheus-launcher/src/files/preview/loader.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
+| `alpheus-tools` | one Tools entry's state or choices | `crates/shell/alpheus-launcher/src/tools/read/spawn.rs` | only while the Tools box is open |
+| `alpheus-shield` | one Shield command or device read | `crates/shell/alpheus-shield/src/shield/run/mod.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `features/captures/app/deliver.rs` | until it has reported (one capture at a time) |
 | `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `features/wallpaper/app/mod.rs` | until the set ends or goes stale (one at a time) |
 
 At rest, with every module on, the daemon has **six threads**: the loop, `guard`, `compositor`, the
 font thread, `sound` and `D-Bus`; everything else exists only while it has work. The count is
 recorded in [`measurements.md`](measurements.md). `at_rest_no_wakeups`
-(`crates/alpheus-daemon/tests/memory/startup_tray.rs`) asserts that the `sound` and `D-Bus` threads wake 0
+(`crates/shell/alpheus-daemon/tests/memory/startup_tray.rs`) asserts that the `sound` and `D-Bus` threads wake 0
 times, the whole daemon at most 4 times in 5 s, and the thread count stays at or under 12 (the six
 plus transient command reapers).
 
 ## Tests
 
 Unit tests sit beside the code, in each crate ("Inside a feature" gives the shapes). Guardrail tests
-read the *source files* (`crates/alpheus-daemon/tests/guardrails.rs`,
+read the *source files* (`crates/shell/alpheus-daemon/tests/guardrails.rs`,
 `crates/control/alpheus-center/tests/guardrails.rs`, `crates/*/tests/boundaries.rs`).
-`crates/alpheus-arch/` checks the layers between crates and that no symbolic link is committed.
+`crates/shell/alpheus-arch/` checks the layers between crates and that no symbolic link is committed.
 Integration tests use a private `dbus-daemon`, fake compositor
 sockets, a headless sway and fake `pw-dump` and MPRIS peers; those that need sway are
-`#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test) (`crates/alpheus-daemon/tests/memory.rs`)
+`#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test) (`crates/shell/alpheus-daemon/tests/memory.rs`)
 measure [PSS](GLOSSARY.md#pss) and wake-ups of the real daemon in a release build
 ([`measurements.md`](measurements.md)). Every test must *bite*:
 [prove-it-bites](GLOSSARY.md#prove-it-bites) and [`CONTRIBUTING.md`](../CONTRIBUTING.md).

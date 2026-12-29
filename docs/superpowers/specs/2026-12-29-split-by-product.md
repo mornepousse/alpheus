@@ -87,7 +87,7 @@ alpheus-common is cut by who uses each module.
   creates cycles): `backends::{error, result}` (the readers in alpheus-ipc and the center's
   backends), `config::toggle_state` (the center's energy and power backends and alpheus-config),
   `config::toml_errors` (`session_commands` and alpheus-config).
-- `crates/alpheus-daemon/tests/wiki.rs:3` reads `config::center::Config` to check the wiki's
+- `crates/shell/alpheus-daemon/tests/wiki.rs:3` reads `config::center::Config` to check the wiki's
   config.toml examples: that test moves to the control group.
   The center's re-exports of these modules become plain modules.
 - **To prompts:** `polkit_request`, as a module of alpheus-polkit or a small crate.
@@ -141,7 +141,7 @@ against the shell's head.
 
 ## Tests that span products
 
-- The prompts' tests in `crates/alpheus-daemon/tests` (keyring, pinentry, polkit and wifi-qr:
+- The prompts' tests in `crates/shell/alpheus-daemon/tests` (keyring, pinentry, polkit and wifi-qr:
   headless, memory, private bus, guardrails; ~3.2k lines) and their harness helpers move to
   prompts, in a test-only crate; their eleven sibling builds become builds of the same repository.
 - The headless sway harness is copied: in full in the shell, trimmed in prompts. The center needs
@@ -190,7 +190,7 @@ No contract C1 to C14 changes between steps 1 and 7.
 
 0. **Release v0.4.12** from the present repository, once the clean-up branch is merged. Safe
    point: a release the owner's machine runs; the site's check is green again.
-1. **Cut alpheus-common in place:** create `crates/alpheus-ipc`, move the center, polkit and shell
+1. **Cut alpheus-common in place:** create `crates/shell/alpheus-ipc`, move the center, polkit and shell
    modules, one green commit per module. Nothing visible
    changes.
 2. **Make the remaining cross-product links run-time only, in place:** wifi-qr on the `PATH`; the

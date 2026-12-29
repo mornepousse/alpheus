@@ -107,7 +107,7 @@ brings the source it reads".
 
 ## How it is built
 
-Two files in `crates/alpheus-daemon/src/features/osd/`, and the backlight's reader beside them:
+Two files in `crates/shell/alpheus-daemon/src/features/osd/`, and the backlight's reader beside them:
 
 - `mod.rs`: the model, pure. `Watch` keeps the last sound state and each stream's grace and decides
   what a sound message means (`Heard`: the baseline, nothing, or a `Pill` to show); `side` applies the
@@ -156,7 +156,7 @@ reads the backlight once and calls `osd_show` with `Pill::Brightness`.
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `features/osd/mod.rs`, `crates/alpheus-daemon/src/features/osd/app/surface.rs` and `backlight.rs` start no thread,
+- `the_tray_spawns_no_thread`: `features/osd/mod.rs`, `crates/shell/alpheus-daemon/src/features/osd/app/surface.rs` and `backlight.rs` start no thread,
   process or command.
 - `the_osd_only_reads`: those files write no file, create nothing, change no permission and make no
   raw system call.
@@ -167,9 +167,9 @@ reads the backlight once and calls `osd_show` with `Pill::Brightness`.
   `layout changed`, `track changed`), never a device name, a profile, a layout, a title or a label.
 - `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`: the surface is created on
   `Layer::Overlay`.
-- `nothing_resident_while_the_launcher_is_closed`: the hide timer is the only one `crates/alpheus-daemon/src/features/osd/app/surface.rs`
+- `nothing_resident_while_the_launcher_is_closed`: the hide timer is the only one `crates/shell/alpheus-daemon/src/features/osd/app/surface.rs`
   builds.
-- The unit tests in `crates/alpheus-status/src/osd/tests/` pin the trigger rules at their boundaries (the grace's exact end,
+- The unit tests in `crates/shell/alpheus-status/src/osd/tests/` pin the trigger rules at their boundaries (the grace's exact end,
   the microphone on a flip only, the name card), the pill's rows and the backlight's parsing. The
   headless tests (`osd_a_volume_change_shows_the_pill_bottom_centre_then_it_goes`,
   `osd_the_start_up_state_shows_nothing`, `osd_a_held_key_keeps_one_pill_up_until_the_last_change`,

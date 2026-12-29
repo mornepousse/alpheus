@@ -66,7 +66,7 @@ host, if any, is your choice.
 
 ### How the portal is built
 
-- **The read** is nothing new: `crates/alpheus-sources-dbus/src/nm/network.rs` already reads the root's properties with one
+- **The read** is nothing new: `crates/shell/alpheus-sources-dbus/src/nm/network.rs` already reads the root's properties with one
   `GetAll`, and `Connectivity` is among the watched ones. `NetState::Online` carries a `Reach` (`Full`,
   `Limited`, `Portal { uri }`); the URI is copied from the same answer and only in portal state.
 - **`features/portal/`**: `mod.rs` the pure machine (the state in, a bubble, a close or nothing out;
@@ -83,7 +83,7 @@ host, if any, is your choice.
 - `[]` gives neither bubble nor row; the `Log in…` row shows only in portal state; the detail's check
   runs only in portal or limited state.
 - A log line of the portal or of the share tag names no SSID, URL or argv
-  (`crates/alpheus-daemon/tests/guardrails_network.rs`).
+  (`crates/shell/alpheus-daemon/tests/guardrails_network.rs`).
 
 ### What the portal costs
 
@@ -174,7 +174,7 @@ None: it runs only on request, costs nothing otherwise, and its program absent h
 ### Rules it keeps
 
 Enforced by `crates/guard/alpheus-guard-tests/tests/guardrails_wifi_qr.rs`,
-`crates/guard/alpheus-guard-tests/tests/boundaries.rs` and `crates/alpheus-arch/tests/it/boundaries.rs`:
+`crates/guard/alpheus-guard-tests/tests/boundaries.rs` and `crates/shell/alpheus-arch/tests/it/boundaries.rs`:
 
 - `harden` runs before the arguments are read and before anything is captured.
 - A log line is a fixed word: never the network's name, the password or an argument.

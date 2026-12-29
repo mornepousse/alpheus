@@ -2,7 +2,7 @@ Third-party data in alpheus
 ===========================
 
 The emoji tables behind the launcher's `:` prefix
-(crates/alpheus-daemon/src/features/launcher/symbols/tables/emoji.txt and emoji_fr.txt) are
+(crates/shell/alpheus-daemon/src/features/launcher/symbols/tables/emoji.txt and emoji_fr.txt) are
 generated from the Unicode Consortium's emoji-test.txt, version 16.0
 (https://www.unicode.org/Public/emoji/16.0/emoji-test.txt), whose names come from the
 Unicode CLDR, and from emoji-data.txt, version 16.0
@@ -14,14 +14,14 @@ License v3, reproduced below as it stands at https://www.unicode.org/license.txt
 files' own copyright lines read: "© 2024 Unicode®, Inc." and "Copyright © 2015-2024 Unicode, Inc."
 
 The Unicode symbol tables behind the same prefix
-(crates/alpheus-daemon/src/features/launcher/symbols/tables/unicode.txt and unicode_fr.txt)
+(crates/shell/alpheus-daemon/src/features/launcher/symbols/tables/unicode.txt and unicode_fr.txt)
 take their names from the Unicode Character Database's UnicodeData.txt, version 16.0
 (https://www.unicode.org/Public/16.0.0/ucd/UnicodeData.txt), and their keywords and French names
 from the same CLDR 47 annotations. They are distributed under the same Unicode License v3,
 reproduced below. The data file's own copyright line reads: "© 2024 Unicode®, Inc."
 
 The Nerd Font glyph table behind the same prefix
-(crates/alpheus-daemon/src/features/launcher/symbols/tables/nerd.txt) is generated from Nerd Fonts'
+(crates/shell/alpheus-daemon/src/features/launcher/symbols/tables/nerd.txt) is generated from Nerd Fonts'
 glyphnames.json, v3.5.1 (https://github.com/ryanoasis/nerd-fonts/blob/v3.5.1/glyphnames.json).
 It carries only each glyph's identifier and code point, no outline and no artwork. Nerd Fonts
 distributes that file under the MIT License, reproduced below

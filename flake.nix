@@ -102,7 +102,7 @@
           description = "Bridge to alpheus's launcher: toggle, close, dmenu-style menus";
           # The default workspace and focus command (a POSIX script; Nix patches its shebang).
           postInstall = ''
-            install -Dm755 crates/alpheus-launch/alpheus-wm $out/bin/alpheus-wm
+            install -Dm755 crates/shell/alpheus-launch/alpheus-wm $out/bin/alpheus-wm
           '';
         };
         alpheus-polkit = paquet pkgs {

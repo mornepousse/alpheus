@@ -10,7 +10,7 @@ compares with other shells. Updated with every delivery that costs anything
   PSS by roughly 2x (measured 2026-10-05: startup with every module 17.4 MB
   in debug against 7.8 MB in release), which would either fail a budget tuned
   for release or pass one loosened to fit debug (header of
-  `crates/alpheus-daemon/tests/memory.rs`).
+  `crates/shell/alpheus-daemon/tests/memory.rs`).
 - **Back to back against a base commit.** A delivery is measured against the
   commit just before it, usually three runs each (a row says when it was not), each build in its own target
   directory, on the same machine in the same sitting.
@@ -1128,7 +1128,7 @@ burst is what a person sees as a stutter, a total is only a regression guard.
   the daemon adds nothing. A child that exits during a gesture will be read from the parent's
   `cutime` and `cstime` (clock ticks, 10 ms); the probe has the parser, the gesture that needs it
   (the wallpaper setter) comes later in the plan.
-- **The sampler.** A test thread (`crates/alpheus-daemon/tests/common/cpu.rs`) reads every thread
+- **The sampler.** A test thread (`crates/shell/alpheus-daemon/tests/common/cpu.rs`) reads every thread
   every millisecond (`SAMPLE_EVERY`, a test asserts it stays at most a quarter of `SPIKE`, so a
   burst just over `SPIKE` is seen even when it straddles a read). An interval is busy when the thread's run time grew by at least half of the wall time
   between the two reads; a burst is a run of busy intervals and its length the run time over them.
@@ -1790,7 +1790,7 @@ the 2026-12-21 figures allow; each needs its own back-to-back measurement on pc-
    each of the 16 answers. Adopt the state and mark the panel dirty; draw once when the loop has
    drained its channel (or at the next frame callback). Helps Super+X open (up to 22 %) and reopen
    (up to 34 % of user cycles, about 1 to 1.5 ms on pc-simu, and fewer commits for the compositor).
-   Files: `crates/alpheus-daemon/src/features/tools/app/mod.rs` (`tools_state`), the launcher's
+   Files: `crates/shell/alpheus-daemon/src/features/tools/app/mod.rs` (`tools_state`), the launcher's
    draw in `features/launcher/surface/draw.rs`. Risk: low; the switches could appear together instead
    of one by one (the answers arrive within a few ms). Decisions: does not cache states (the
    2026-12-21 decision that Super+X reads its toggles at every open stands); a "never cache the
@@ -1810,7 +1810,7 @@ the 2026-12-21 figures allow; each needs its own back-to-back measurement on pc-
    Helps emoji and Unicode typing: the walk is 35 % of the emoji gesture's user cycles; a memmem pass
    over about 3,400 short lines should take a fraction of the per-line split and searcher setup
    (estimate: the walk two to four times faster, 0.5 to 1 ms over `:smile` on pc-simu). Files:
-   `crates/alpheus-launcher/src/matching/symbol_rank.rs` (`walk`). Risk: low to medium (the English and
+   `crates/shell/alpheus-launcher/src/matching/symbol_rank.rs` (`walk`). Risk: low to medium (the English and
    French tables are walked in step; a hit in either language must keep its row). Not the rejected
    P5 (which parsed once per open and held an index): no resident cost.
 4. **Glyph hinting: off, or the light hinter.** `cosmic-text` hints every glyph unless the cache key
@@ -1825,7 +1825,7 @@ the 2026-12-21 figures allow; each needs its own back-to-back measurement on pc-
    into a buffer that holds the previous frame (copy the unchanged columns from the last buffer, or
    keep a per-buffer age) would cut the volume key's bar part (53 % of its user cycles) and every
    bar update (clock, workspaces, resources: the 11.9 ms of the bar-damage run). Files:
-   `crates/alpheus-daemon/src/wayland/app/surface/surfaces.rs` (`draw`), `alpheus-paint`'s
+   `crates/shell/alpheus-daemon/src/wayland/app/surface/surfaces.rs` (`draw`), `alpheus-paint`'s
    `paint_bar`. Risk: medium (double buffering, scale changes, a stale column is a visible bug);
    the larger change of the list.
 6. **Spawn without `fork` for the probes.** The 16 state probes go through `capture`, whose

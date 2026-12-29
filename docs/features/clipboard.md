@@ -88,8 +88,8 @@ plain text, not a prefix ([the launcher page](launcher.md) lists the prefixes).
 
 ## How it is built
 
-The pure parts are in `crates/alpheus-launcher-kit/src/clipboard/` (`history/`, `offer/`), the
-Wayland side in `crates/alpheus-daemon/src/features/clipboard/` (`control.rs`, `device.rs`, `app.rs`).
+The pure parts are in `crates/shell/alpheus-launcher-kit/src/clipboard/` (`history/`, `offer/`), the
+Wayland side in `crates/shell/alpheus-daemon/src/features/clipboard/` (`control.rs`, `device.rs`, `app.rs`).
 
 - `history.rs`: the history itself, pure. `Entry`, `push` (what it added or moved), the pins and
   `ClipRow`, the one-line preview a launcher row shows. `Debug` prints ids and flags only, and every

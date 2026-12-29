@@ -171,9 +171,9 @@ bar's.
 
 ## How it is built
 
-The pure parts are the crate `alpheus-notes` (`crates/alpheus-notes/src/`: `text/`, `edit/`, `tabs/`, `draw/`,
+The pure parts are the crate `alpheus-notes` (`crates/shell/alpheus-notes/src/`: `text/`, `edit/`, `tabs/`, `draw/`,
 `disk/`), which names no Wayland object, loop or
-socket; the glue and the Wayland side are in `crates/alpheus-daemon/src/features/notes/` (`mod.rs` declares
+socket; the glue and the Wayland side are in `crates/shell/alpheus-daemon/src/features/notes/` (`mod.rs` declares
 `app.rs`, `paste.rs` and `surface.rs` and re-exports `NotesApp`). The files, the pure parts first:
 
 - `text/pad.rs`: the buffer. A `String` of at most `CAP` (65,536) bytes, a caret and an optional anchor,

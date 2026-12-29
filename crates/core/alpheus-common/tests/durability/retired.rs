@@ -69,7 +69,7 @@ pub fn due(retired_rs: &str, current: &str) -> Vec<(String, String)> {
 #[test]
 fn retired_keys_have_an_end() {
     let root = root();
-    let table_file = std::fs::read_to_string(root.join("crates/alpheus-config/src/retired.rs")).expect("retired.rs");
+    let table_file = std::fs::read_to_string(root.join("crates/shell/alpheus-config/src/retired.rs")).expect("retired.rs");
     let listed = table(&table_file).expect("the RETIRED_KEYS declaration was not found in retired.rs");
     let due = due(&table_file, env!("CARGO_PKG_VERSION"));
     assert!(due.is_empty(), "refuse {due:?} now (policy step 2): the version reached refused_from");

@@ -27,7 +27,7 @@ block of their own.
 
 ### Budget test
 
-A test in `crates/alpheus-daemon/tests/memory.rs` or its modules in `tests/memory/` that starts the real daemon and asserts a memory
+A test in `crates/shell/alpheus-daemon/tests/memory.rs` or its modules in `tests/memory/` that starts the real daemon and asserts a memory
 or wake-up bound; it refuses a debug build, so it is run in release (see
 [`measurements.md`](measurements.md)).
 
@@ -61,12 +61,12 @@ still calls `keyboard_acquire` or `popup_paint`.
 ### Detail
 
 A second page of the quick settings panel opened from one row (Wi-Fi, Bluetooth, VPN,
-do-not-disturb duration, outputs, Shield's blocked devices); in the code `crates/alpheus-quick/src/details/wifi/`,
-`crates/alpheus-quick/src/details/bt/mod.rs`, `crates/alpheus-quick/src/details/vpn/mod.rs`, `crates/alpheus-quick/src/details/dnd.rs` and `crates/alpheus-quick/src/details/shield/mod.rs`.
+do-not-disturb duration, outputs, Shield's blocked devices); in the code `crates/shell/alpheus-quick/src/details/wifi/`,
+`crates/shell/alpheus-quick/src/details/bt/mod.rs`, `crates/shell/alpheus-quick/src/details/vpn/mod.rs`, `crates/shell/alpheus-quick/src/details/dnd.rs` and `crates/shell/alpheus-quick/src/details/shield/mod.rs`.
 
 ### Domain
 
-One system service the D-Bus thread follows, the `Domain` enum in `crates/alpheus-sources-dbus/src/wire/domain.rs`: network,
+One system service the D-Bus thread follows, the `Domain` enum in `crates/shell/alpheus-sources-dbus/src/wire/domain.rs`: network,
 Bluetooth, battery, power profile and systemd's failed-units count. A signal re-reads only its own
 domain.
 
@@ -206,7 +206,7 @@ The 16 colour *roles* (`bar_bg`, `fg`, `accent`, ...) and 7 *hues* (red to purpl
 
 ### Scope and tap
 
-A `Tap` (`crates/alpheus-sources-dbus/src/session/taps/tap.rs`) is how the loop tells the D-Bus thread what to read for an open
+A `Tap` (`crates/shell/alpheus-sources-dbus/src/session/taps/tap.rs`) is how the loop tells the D-Bus thread what to read for an open
 quick panel: a `PanelScope` (`Closed`, `Row` or `Detail`) plus a socket pair the thread polls beside
 the bus. The thread reads and follows only what the scope covers, and nothing when it is `Closed`.
 

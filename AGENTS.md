@@ -14,40 +14,40 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 ## The code
 
 The daemon is split into layered crates; a crate names only layers below it (the table of
-`crates/alpheus-arch/tests/it/edges.rs`). Find your way with `grep -rn` and the crate's `lib.rs`.
+`crates/shell/alpheus-arch/tests/it/edges.rs`). Find your way with `grep -rn` and the crate's `lib.rs`.
 
 - **L0, base.** `crates/core/alpheus-common`: the executor (`exec`), configuration, theme, backends; no UI.
   `crates/core/alpheus-paint`: fonts, glyph caches, pixel primitives. `crates/core/alpheus-surface`: the cell grid, keys, the
   deadline timer of a layer-shell surface. `crates/core/alpheus-base`: the log, the clock, state files, system calls.
-  `crates/alpheus-ipc`: what the daemon and the control center share over the socket (golden fixtures).
-- **L1, config.** `crates/alpheus-config`: every config struct and its parser.
-- **L2, vocabulary.** `crates/alpheus-vocab`: plain data two crates share and neither owns; no logic.
-- **L3, sources.** `crates/alpheus-compositor`: the compositor model and its four sessions.
-  `crates/alpheus-sources`: the readers (resources, sound, PipeWire) and the models the buses fill.
-  `crates/alpheus-sources-dbus`: the system bus readers. `crates/alpheus-session-bus`: the one session connection
+  `crates/shell/alpheus-ipc`: what the daemon and the control center share over the socket (golden fixtures).
+- **L1, config.** `crates/shell/alpheus-config`: every config struct and its parser.
+- **L2, vocabulary.** `crates/shell/alpheus-vocab`: plain data two crates share and neither owns; no logic.
+- **L3, sources.** `crates/shell/alpheus-compositor`: the compositor model and its four sessions.
+  `crates/shell/alpheus-sources`: the readers (resources, sound, PipeWire) and the models the buses fill.
+  `crates/shell/alpheus-sources-dbus`: the system bus readers. `crates/shell/alpheus-session-bus`: the one session connection
   (tray, MPRIS, notifications' wire).
-- **L4, models and kits.** `crates/alpheus-bar`: what the bar paints, and how a command is started (`run`).
-  `crates/alpheus-launcher-kit`: the sources the launcher lists. `crates/guard/alpheus-card`: the card the prompts draw.
+- **L4, models and kits.** `crates/shell/alpheus-bar`: what the bar paints, and how a command is started (`run`).
+  `crates/shell/alpheus-launcher-kit`: the sources the launcher lists. `crates/guard/alpheus-card`: the card the prompts draw.
   `crates/guard/alpheus-polkit-request`: the request the polkit agent hands its prompt.
   `crates/control/alpheus-center`: the control center's state and drawing (ratatui).
 - **L5, leaves** (a feature's pure half; no Wayland, no loop, no socket, no other leaf).
-  `crates/alpheus-displays`, `crates/alpheus-timer`, `crates/alpheus-quick`, `crates/alpheus-captures`, `crates/alpheus-notes`,
-  `crates/alpheus-launcher`; and the families, one module per feature: `crates/alpheus-popups` (calendar,
-  resources, power), `crates/alpheus-status` (battery, media, privacy, osd), `crates/alpheus-notify` (notify, dnd,
-  failed, portal, config errors), `crates/alpheus-shield` (shield, auto), `crates/alpheus-settings` (settings, center).
-- **L6, programs.** `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): the loop, Wayland, the
-  socket and each feature's glue in `crates/alpheus-daemon/src/features/<name>/`. `crates/control/alpheus`: the
-  control center. `crates/alpheus-launch`: the socket's client. `crates/guard/alpheus-lock`: the lock screen.
+  `crates/shell/alpheus-displays`, `crates/shell/alpheus-timer`, `crates/shell/alpheus-quick`, `crates/shell/alpheus-captures`, `crates/shell/alpheus-notes`,
+  `crates/shell/alpheus-launcher`; and the families, one module per feature: `crates/shell/alpheus-popups` (calendar,
+  resources, power), `crates/shell/alpheus-status` (battery, media, privacy, osd), `crates/shell/alpheus-notify` (notify, dnd,
+  failed, portal, config errors), `crates/shell/alpheus-shield` (shield, auto), `crates/shell/alpheus-settings` (settings, center).
+- **L6, programs.** `crates/shell/alpheus-daemon`: the resident bar (`alpheus-demon`): the loop, Wayland, the
+  socket and each feature's glue in `crates/shell/alpheus-daemon/src/features/<name>/`. `crates/control/alpheus`: the
+  control center. `crates/shell/alpheus-launch`: the socket's client. `crates/guard/alpheus-lock`: the lock screen.
   `crates/guard/alpheus-polkit`, `crates/guard/alpheus-polkit-prompt`, `crates/guard/alpheus-keyring-prompt`, `crates/guard/alpheus-pinentry`,
   `crates/guard/alpheus-wifi-qr`: the agent and the cards. `crates/guard/alpheus-guard-tests`: their end-to-end and
-  guardrail tests (tests only). `crates/alpheus-arch`: the workspace checks (tests only).
+  guardrail tests (tests only). `crates/shell/alpheus-arch`: the workspace checks (tests only).
 
 A new feature of the daemon:
 
 1. Its pure code (state, decisions, drawing) is a leaf crate or a module of a family crate, with
    its tests beside it.
 2. Its glue (the files that name `App`, Wayland, the loop, the socket) is
-   `crates/alpheus-daemon/src/features/<name>/`.
+   `crates/shell/alpheus-daemon/src/features/<name>/`.
 3. Data two features share goes down, never sideways: plain data to `alpheus-vocab`, a model a
    reader fills to `alpheus-sources`, shared drawing or command launch to `alpheus-bar`.
 4. A new crate gets its row in the layer table (`cargo test -q -p alpheus-arch` says which).
@@ -80,7 +80,7 @@ tests/vm/run.sh <host flake> [--on <builder>]     # the session VM test of a hos
   froze the owner's machine. Locally: `cargo check`, clippy, the layer check and one crate's tests, with
   `-j 8`. The workspace tests, the headless, memory and `cpu` suites and `cargo doc` run on the
   build machine the owner names, never locally.
-- The headless suite starts a disposable sway through `crates/alpheus-daemon/tests/common`; the
+- The headless suite starts a disposable sway through `crates/shell/alpheus-daemon/tests/common`; the
   memory and `cpu` suites refuse debug builds. All are heavy: run them at `nice -n 19`.
 - A total-PSS test of the memory suite, or a CPU budget or burst of the `cpu` suite, that fails once
   is rerun alone, three times, with `--exact`; only a failure that repeats is a regression. Leak
@@ -120,7 +120,7 @@ anonymized fixtures, budgets, one change per commit, English) are in `CONTRIBUTI
   make or model (a connector name such as `DP-1` is allowed), an address or object path,
   a VPN profile name, the launcher's query text, note or clipboard text, a MIME list, a panic
   payload, a unit name, a USB device name or id, or a flag file's path. Each feature's guardrail
-  test in `crates/alpheus-daemon/tests/guardrails.rs` pins its own files; a new log line follows it.
+  test in `crates/shell/alpheus-daemon/tests/guardrails.rs` pins its own files; a new log line follows it.
 - **Merge and push only on the owner's explicit go.** Commit on a branch, never on `main`, never
   switch branches under the owner's feet. A tag or a push is the owner's call.
 - **Worktrees** live in `.worktrees/<name>` inside the repository, never as sibling folders, and

@@ -191,9 +191,9 @@ picker opens over it → a click → the picker closes, its frame with it → th
 
 - A cancel is silent and never copies; a failure is critical and never copies; the success notice
   follows a capture that happened: `a_cancel_is_silent_and_never_copies`,
-  `the_notices_say_what_happened_and_only_a_success_is_a_calm_one` (`crates/alpheus-captures/src/steps/tests/notice.rs`),
+  `the_notices_say_what_happened_and_only_a_success_is_a_calm_one` (`crates/shell/alpheus-captures/src/steps/tests/notice.rs`),
   `an_area_outside_the_frame_is_a_capture_failure_and_nothing_is_copied`,
-  `a_copy_that_cannot_start_is_a_copy_failure_and_no_file_stays` (`crates/alpheus-captures/src/output/tests/deliver.rs`),
+  `a_copy_that_cannot_start_is_a_copy_failure_and_no_file_stays` (`crates/shell/alpheus-captures/src/output/tests/deliver.rs`),
   `a_cancelled_capture_is_silent_and_copies_nothing` (headless); a selector that fails is a failure,
   not a cancel: `a_selector_that_fails_ends_the_capture_as_a_critical_failure`,
   `only_the_users_gestures_are_a_silent_cancel`, `a_selector_that_cannot_open_fails_its_capture`;
