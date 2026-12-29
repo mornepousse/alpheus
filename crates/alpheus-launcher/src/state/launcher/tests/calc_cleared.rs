@@ -1,7 +1,6 @@
 //! The calculator's answer does not outlive the query that made it.
 
 use super::launcher::{launcher, typed};
-use crate::state::launcher::*;
 
 #[test]
 fn a_prefix_query_after_a_sum_leaves_no_answer() {
