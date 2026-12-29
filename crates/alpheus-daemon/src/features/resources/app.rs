@@ -16,7 +16,6 @@ use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_base::log::write as log;
 use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::exec::argv::Argv;
-use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_config::modules::resources::ResourcesConfig;
 use alpheus_popups::resources::{popup::ResourcesPopup, resources_action::ResourcesAction};
@@ -35,14 +34,12 @@ pub(crate) struct ResourcesApp {
 
 /// Runs `argv` (`[actions] resources`, as written), never waiting for it, and returns the log line
 /// to write: "resources: monitor", or `"resources: monitor could not start (<kind word>)"`. The line
-/// never holds the command itself, whose program or arguments may name the user. None for an empty
-/// command, since there is nothing to run.
-pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<String> {
-    argv.first()?;
-    Some(match Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv)) {
+/// never holds the command itself, whose program or arguments may name the user.
+pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &Argv) -> String {
+    match exec.spawn_argv(argv) {
         Ok(()) => "resources: monitor".to_string(),
         Err(e) => format!("resources: monitor could not start ({})", alpheus_base::log::exec_word(&e)),
-    })
+    }
 }
 
 /// The resources popup is open (answered `Opened`): the log names the items shown by their
@@ -87,15 +84,14 @@ impl ResourcesApp {
 
 impl App {
     /// A left press on the module: toggles the popup under it (a second press closes it). The
-    /// popup has the `Monitor…` row only when `[actions] resources` is not empty.
+    /// popup has the `Monitor…` row: `[actions] resources` is always a command.
     #[cold]
     pub(crate) fn resources_toggle(&mut self, anchor: PopupAnchor) {
         if self.popup.resources_shown() {
             self.popup_close(PopupClose::OutsideClick);
             return;
         }
-        let monitor = !self.bar.config.actions.resources.is_empty();
-        let rows = self.resources.open(monitor, &self.bar.resources, &self.bar.config.resources);
+        let rows = self.resources.open(true, &self.bar.resources, &self.bar.config.resources);
         self.popup.host_mut().ask_open(OpenAsk::popup(anchor, PopupBody::Resources, Input::Grab, rows));
     }
 
@@ -106,9 +102,7 @@ impl App {
             ResourcesAction::Redraw => self.resources_refresh(),
             ResourcesAction::Close => self.popup_close(PopupClose::Escape),
             ResourcesAction::Monitor => {
-                if let Some(line) = spawn_monitor(self.exec.as_ref(), &self.bar.config.actions.resources) {
-                    log(&line);
-                }
+                log(&spawn_monitor(self.exec.as_ref(), &self.bar.config.actions.resources));
                 self.popup_close(PopupClose::Activated);
             }
         }

@@ -10,7 +10,7 @@
 use crate::output::tool_files::ToolFiles;
 use crate::steps::tool_end::ToolEnd;
 use alpheus_base::files::state_file::{PrivateRead, read_private, remove_private, write_private};
-use alpheus_base::sys::argv::fill;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::watched::Watched;
 
@@ -59,23 +59,22 @@ pub fn is_tool_file(name: &str) -> bool {
 /// `files.input_path()`. Its output file is made first, empty and owner-only, so whatever the tool's
 /// umask the result stays private, and an editor closed without saving leaves it empty. None when
 /// it cannot start (no program, no output file): the files are removed and the run is a failure.
-pub fn start(exec: &dyn Executor, tool: Tool, template: &[String], files: &ToolFiles) -> Option<Box<dyn Watched>> {
+pub fn start(exec: &dyn Executor, tool: Tool, template: Option<&Argv>, files: &ToolFiles) -> Option<Box<dyn Watched>> {
     if write_private(&files.dir, &files.output, b"").is_err() {
         files.remove();
         return None;
     }
     let (input, output) = (files.input_path(), files.output_path());
-    let argv = fill(template, &[(FILE, &input.to_string_lossy()), (OUT, &output.to_string_lossy())]);
-    let Some((program, args)) = argv.split_first() else {
+    let values = [(FILE, &*input.to_string_lossy()), (OUT, &*output.to_string_lossy())];
+    let Some(argv) = template.and_then(|t| t.fill(&values).ok()) else {
         files.remove();
         return None;
     };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let stdout = match tool {
         Tool::Annotate => None,
         Tool::Ocr => Some(output.as_path()),
     };
-    if let Ok(child) = exec.spawn_watched(program, &args, stdout) {
+    if let Ok(child) = argv.with(|program, args| exec.spawn_watched(program, args, stdout)) {
         Some(child)
     } else {
         files.remove();

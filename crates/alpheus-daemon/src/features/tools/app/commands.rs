@@ -18,8 +18,8 @@ pub struct Commands<'a> {
     pub quick: &'a QuickConfig,
     /// `[tools] reload`.
     pub reload: &'a [String],
-    /// `[actions] open_tab`: empty, a tab or a preset opens the managed window.
-    pub open_tab: &'a [String],
+    /// `[actions] open_tab`: None, a tab or a preset opens the managed window.
+    pub open_tab: Option<&'a Argv>,
     /// launcher.toml's `terminal_hold`: where the diagnostics run, so `sudo` can ask there.
     pub terminal_hold: &'a [String],
     /// `[tools.builtin] usb_reset`.
@@ -43,20 +43,15 @@ pub(super) fn program_state<'a>(argv: &'a [String], path_dirs: &[PathBuf]) -> Pr
     }
 }
 
-/// Whether the program of `argv` is on `path_dirs`; false for an empty argv.
-fn program_is_present(argv: &[String], path_dirs: &[PathBuf]) -> bool {
-    program_state(argv, path_dirs) == Program::Ready
-}
-
 /// The argv that opens the control center tab `slug` when `[actions] open_tab` is set: that
 /// command with `{tab}` substituted, run as given, when its program is on the open's `$PATH`; None
-/// otherwise. An empty `open_tab` is the managed window (`Builtin::center_ask`). See
+/// otherwise. No `open_tab` is the managed window (`Builtin::center_ask`). See
 /// docs/decisions.md, "A tab opens in the managed window unless `[actions] open_tab` is set".
-pub fn tab_argv(open_tab: &[String], slug: &str, path_dirs: &[PathBuf]) -> Option<Vec<String>> {
-    if !program_is_present(open_tab, path_dirs) {
+pub fn tab_argv(open_tab: &Argv, slug: &str, path_dirs: &[PathBuf]) -> Option<Vec<String>> {
+    if !has_program(path_dirs, open_tab.program()) {
         return None;
     }
-    let filled = Argv::new(open_tab.to_vec()).and_then(|a| a.substitute(&[("{tab}", slug)]));
+    let filled = open_tab.substitute(&[("{tab}", slug)]);
     filled.ok().map(|a| a.as_slice().to_vec())
 }
 
@@ -102,12 +97,12 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         BuiltinAction::Reload => c.reload.to_vec(),
         // A tab with `open_tab` empty (and a preset, below, always: `open_tab` takes a tab and
         // nothing else) asks the managed window, by `run_builtin`; set: run as given.
-        BuiltinAction::Tab if c.open_tab.is_empty() => return Ok(None),
         BuiltinAction::Tab => {
+            let Some(open_tab) = c.open_tab else { return Ok(None) };
             let slug = b.tab_slug().unwrap_or_default();
-            return match tab_argv(c.open_tab, slug, c.path_dirs) {
+            return match tab_argv(open_tab, slug, c.path_dirs) {
                 Some(argv) => Ok(Some(argv)),
-                None => Err(run::failure(c.open_tab.first().map(String::as_str).unwrap_or_default(), ExecError::NotFound)),
+                None => Err(run::failure(open_tab.program(), ExecError::NotFound)),
             };
         }
         BuiltinAction::Scan => return scan_in_terminal(c),

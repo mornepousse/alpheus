@@ -8,10 +8,12 @@
 //!   target")
 
 use crate::shell::socket::pending::Pending;
+use alpheus_common::exec::argv::Argv;
 use alpheus_config::commands::shield_config::ShieldConfig;
 use alpheus_shield::shield::state::Shield;
 use alpheus_shield::shield::state::reason::Reason;
 use alpheus_shield::shield::usb::Parsed;
+use alpheus_shield::shield::verbs::refusals::ERR_NOT_CONFIGURED;
 use alpheus_shield::shield::verbs::refusals::ERR_SAME;
 use alpheus_shield::shield::verbs::refusals::ERR_UNKNOWN;
 use alpheus_shield::shield::verbs::verb_ctx::VerbCtx;
@@ -79,8 +81,8 @@ impl ShieldApp {
         VerbCtx {
             state: self.model.state(),
             action_busy: self.model.action_busy(),
-            can_list: !self.config.blocked_argv().is_empty(),
-            can_allow: !self.config.allow.is_empty(),
+            can_list: self.config.blocked.is_some(),
+            can_allow: self.config.allow.is_some(),
         }
     }
 
@@ -96,14 +98,17 @@ impl ShieldApp {
 
     /// Begins the switch to `target` (the other state than the one known): the target, its
     /// generation and the command to run; Err says why not.
-    pub(crate) fn begin_switch(&mut self, target: bool) -> Result<(bool, u64, Vec<String>), &'static str> {
+    pub(crate) fn begin_switch(&mut self, target: bool) -> Result<(bool, u64, Argv), &'static str> {
         match self.model.state() {
             None => return Err(ERR_UNKNOWN),
             Some(on) if on == target => return Err(ERR_SAME),
             Some(_) => {}
         }
+        // Both are set where the Shield exists (`configured`); the model moves only with a command.
+        let command = if target { &self.config.on } else { &self.config.off };
+        let command = command.clone().ok_or(ERR_NOT_CONFIGURED)?;
         let (target, generation) = self.model.begin_switch(Instant::now()).ok_or(ERR_BUSY)?;
-        Ok((target, generation, if target { self.config.on.clone() } else { self.config.off.clone() }))
+        Ok((target, generation, command))
     }
 }
 

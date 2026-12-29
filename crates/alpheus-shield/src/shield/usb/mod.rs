@@ -8,6 +8,7 @@
 //! See: docs/features/shield.md, docs/decisions.md ("The picker line starts with the checked vendor and
 //!   product ids")
 
+use alpheus_common::exec::argv::Argv;
 pub use alpheus_vocab::shield::usb_device::UsbDevice;
 use line::parse_line;
 
@@ -42,14 +43,11 @@ pub fn parse_blocked(out: &[u8]) -> Parsed {
     parsed
 }
 
-/// `allow` with its `{id}` element replaced by the decimal id; None when `allow` is empty. Only a
-/// whole element equal to `{id}` is replaced: the id comes from a parsed line and goes into one
+/// `allow` with its `{id}` element replaced by the decimal id; None when there is no `allow`. Only
+/// a whole element equal to `{id}` is replaced: the id comes from a parsed line and goes into one
 /// argument, never into a larger one (`{id}` is one whole element).
-pub fn allow_argv(allow: &[String], id: u32) -> Option<Vec<String>> {
-    if allow.is_empty() {
-        return None;
-    }
-    Some(allow.iter().map(|element| if element == "{id}" { id.to_string() } else { element.clone() }).collect())
+pub fn allow_argv(allow: Option<&Argv>, id: u32) -> Option<Argv> {
+    allow?.fill(&[("{id}", &id.to_string())]).ok()
 }
 
 /// The picker's row: `<vid:pid>  ·  <name>`, no id. The checked `vid:pid` comes first, in a fixed

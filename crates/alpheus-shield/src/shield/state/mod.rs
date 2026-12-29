@@ -281,8 +281,8 @@ impl Shield {
             state: self.state,
             switching: self.switching(),
             failed_until,
-            can_list: !config.blocked_argv().is_empty(),
-            can_allow: !config.allow.is_empty(),
+            can_list: config.blocked.is_some(),
+            can_allow: config.allow.is_some(),
         }
     }
 }

@@ -24,6 +24,7 @@ use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::words;
 use alpheus_common::exec::scope::{has_program, spawner};
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
@@ -115,9 +116,9 @@ impl App {
             binds: binds_dialect(compositor.as_ref()).is_some(),
             captures: self.screencopy.is_some(),
             recording: self.capture.is_recording(),
-            annotate: program_state(&tools.annotate, &path_dirs),
-            ocr: program_state(&tools.ocr, &path_dirs),
-            record: program_state(&tools.record, &path_dirs),
+            annotate: program_state(words(tools.annotate.as_ref()), &path_dirs),
+            ocr: program_state(words(tools.ocr.as_ref()), &path_dirs),
+            record: program_state(words(tools.record.as_ref()), &path_dirs),
             wifi_qr: alpheus_common::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
@@ -324,7 +325,7 @@ impl App {
         let commands = Commands {
             quick: &self.bar.config.quick,
             reload: &open.model.config.tools.reload,
-            open_tab: &self.bar.config.actions.open_tab,
+            open_tab: self.bar.config.actions.open_tab.as_ref(),
             terminal_hold: &open.model.config.terminal_hold,
             usb_reset: &open.model.config.tools.builtin.usb_reset,
             subnet: &diag::proc_subnet::ProcSubnet::new(),

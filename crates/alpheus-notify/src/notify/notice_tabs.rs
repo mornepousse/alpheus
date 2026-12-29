@@ -14,14 +14,14 @@ const TAB_OF_TAG: [(&str, &str); 2] = [(FAILED_TAG, "diagnostics"), (BATTERY_TAG
 /// asks the path a module's left click takes: `open_tab` is `[actions] open_tab` (the command with
 /// `{tab}` replaced when set, else the managed window). Read before the click is applied: invoking
 /// a notice closes it, and its tag with it.
-pub fn click_action(center: &Center, id: u32, revision: u32, open_tab: &[String]) -> Option<Action> {
+pub fn click_action(center: &Center, id: u32, revision: u32, open_tab: Option<&Argv>) -> Option<Action> {
     if !activation(center.entry(id), revision).invokes() {
         return None;
     }
     let tag = center.tag(id)?;
     let tab = TAB_OF_TAG.iter().find(|(t, _)| *t == tag).map(|(_, tab)| *tab)?;
-    if open_tab.is_empty() {
+    let Some(command) = open_tab else {
         return Some(Action::Center(CenterAsk { tab: Some(tab.to_string()), then: None }));
-    }
-    checked(Argv::new(open_tab.to_vec()).and_then(|a| a.substitute(&[("{tab}", tab)]))).map(Action::Run)
+    };
+    checked(command.substitute(&[("{tab}", tab)])).map(Action::Run)
 }

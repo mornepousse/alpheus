@@ -17,12 +17,12 @@ src/
     raw.rs                   `Raw`, what `bar.toml` holds section by section, and the one place the checks run
     stale.rs                 A saved value that was not applied
   commands/                  The sections of `bar.toml` for what the bar runs
-    actions_config.rs        `ActionsConfig`, the `[actions]` section, and its check
+    actions_config.rs        `ActionsConfig`, the `[actions]` section
     auto_config.rs           `[auto]`: which automatic behaviours are on
     binding.rs               `Binding`, what one bound button does: a command or a verb
     button_bindings.rs       The button bindings of `[bindings.<module>]` and their checks
     captures_config.rs       `[captures]` and `[shield]`, with their checks
-    hooks_config.rs          `HooksConfig`, the `[hooks]` section, and its check
+    hooks_config.rs          `HooksConfig`, the `[hooks]` section
     night_light_config.rs    `NightLightConfig`, the hours of `[auto.night_light]`
     place.rs                 `Place`, where the machine is for the automatic rules
     shield_auto.rs           `ShieldAuto`, the `[auto.shield]` table

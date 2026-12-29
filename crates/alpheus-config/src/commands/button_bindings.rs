@@ -111,9 +111,8 @@ fn verb_is_sleep(rest: &[&str]) -> bool {
     false
 }
 
-/// `[bindings]` checked: bindable modules only; an argv of 1 to `BINDING_ARGV_MAX` items with a
-/// non-blank program, no NUL, `{tab}` (only where the module has a tab) and `{output}` each a whole
-/// argument at most once; a verb only where what it acts on exists. A table for a module absent from
+/// `[bindings]` checked: bindable modules only; a command of at most `BINDING_ARGV_MAX` items,
+/// `{tab}` (only where the module has a tab) and `{output}` each a whole argument at most once; a verb only where what it acts on exists. A table for a module absent from
 /// `modules` is accepted (it costs nothing). The message names the key, never the command.
 pub(crate) fn check_bindings(b: &BTreeMap<ModuleId, ButtonBindings>, modules: &[ModuleId]) -> Result<(), String> {
     let has = |m: ModuleId| modules.contains(&m);
@@ -125,18 +124,10 @@ pub(crate) fn check_bindings(b: &BTreeMap<ModuleId, ButtonBindings>, modules: &[
             let key = format!("bindings.{}.{button}", m.name());
             match binding {
                 None => {}
-                Some(Binding::Command(argv)) => {
-                    if argv.is_empty() {
-                        return Err(format!("{key}: empty (use \"none\" to silence a button)"));
-                    }
+                Some(Binding::Command(command)) => {
+                    let argv = command.as_slice();
                     if argv.len() > BINDING_ARGV_MAX {
                         return Err(format!("{key}: more than {BINDING_ARGV_MAX} arguments"));
-                    }
-                    if argv[0].trim().is_empty() {
-                        return Err(format!("{key}: the program is blank"));
-                    }
-                    if argv.iter().any(|a| a.contains('\0')) {
-                        return Err(format!("{key}: an argument holds a NUL"));
                     }
                     if sleeps(argv) {
                         return Err(format!("{key}: a binding never puts the machine to sleep"));

@@ -16,6 +16,7 @@ use crate::shell::guard::guarded;
 use crate::shell::popup::popup_body::PopupBody;
 use crate::startup::mail::Mail;
 use crate::wayland::App;
+use alpheus_common::exec::argv::Argv;
 use alpheus_shield::shield::{ERR_NOT_CONFIGURED, Edge, Job, ShieldMail, spawn_job};
 use std::time::Instant;
 
@@ -89,7 +90,7 @@ fn start_worker(
     exec: std::sync::Arc<dyn alpheus_common::exec::executor::Executor>,
     job: Job,
     generation: u64,
-    argv: Vec<String>,
+    argv: Argv,
 ) -> bool {
     match mail {
         // The worker's handle is dropped inside: it ends on its own once it has reported.

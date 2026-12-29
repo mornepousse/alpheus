@@ -3,6 +3,7 @@
 //! Never: carry a decision of the mode: a step says what to do, the leaf already decided.
 
 use crate::shell::socket::pending::Pending;
+use alpheus_common::exec::argv::Argv;
 use alpheus_shield::shield::notice_kind::NoticeKind;
 use alpheus_shield::shield::run::job::Job;
 use alpheus_shield::shield::state::edge::Edge;
@@ -11,7 +12,7 @@ use alpheus_vocab::shield::quick_out::QuickOut;
 /// One thing the root carries out.
 pub(crate) enum Step {
     /// One worker for one job; its report comes back as `Mail::Shield`.
-    Spawn(Job, u64, Vec<String>),
+    Spawn(Job, u64, Argv),
     Quick(QuickOut),
     /// A switch failed: automatic Shield is told.
     AutoRefused,

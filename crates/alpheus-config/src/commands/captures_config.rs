@@ -1,5 +1,6 @@
 //! `[captures]` and `[shield]`, with their checks.
 
+use alpheus_common::exec::argv::{Argv, optional, words};
 use serde::Deserialize;
 
 /// The longest `[captures] pick_format`, in bytes: one short line on the clipboard.
@@ -11,24 +12,27 @@ pub const PICK_FORMAT_MAX: usize = 256;
 pub struct CapturesConfig {
     /// Absolute or `~/…`; empty: `$XDG_PICTURES_DIR/screenshots`, else `~/Pictures/screenshots`.
     pub dir: String,
-    /// `{file}` and `{out}` are whole elements, once each; empty: no annotation.
-    pub annotate: Vec<String>,
-    /// `{file}` once; the text on its standard output is what is copied; empty: no OCR.
-    pub ocr: Vec<String>,
+    /// `{file}` and `{out}` are whole elements, once each; `[]`: no annotation.
+    #[serde(deserialize_with = "optional")]
+    pub annotate: Option<Argv>,
+    /// `{file}` once; the text on its standard output is what is copied; `[]`: no OCR.
+    #[serde(deserialize_with = "optional")]
+    pub ocr: Option<Argv>,
     /// `{out}` once and `{geometry}` at most once, whole elements; `{geometry}` is the area, or the
-    /// whole focused output for `record`; empty: no recording. The recorder must stay in the process
+    /// whole focused output for `record`; `[]`: no recording. The recorder must stay in the process
     /// group alpheus starts it in: a stop goes to that group, and a program that leaves it
     /// (`setsid`) gets the signal alone, without what it started. Without `{geometry}` the area is
     /// not passed: `record-area` records whatever the tool picks, and wf-recorder with several
     /// outputs asks on its standard input, which is `/dev/null`, so it would not record as asked.
-    pub record: Vec<String>,
+    #[serde(deserialize_with = "optional")]
+    pub record: Option<Argv>,
     /// The colour picker's text, with `{r}`, `{g}`, `{b}` and `{hex}`.
     pub pick_format: String,
 }
 
 impl Default for CapturesConfig {
     fn default() -> Self {
-        let argv = |a: &[&str]| a.iter().map(|s| s.to_string()).collect();
+        let argv = |a: &[&'static str]| Some(Argv::fixed(a));
         CapturesConfig {
             dir: String::new(),
             // satty 0.20.1, flags read in its `--help` and its source: `--early-exit` ends it at the
@@ -63,14 +67,6 @@ pub(crate) fn check_captures(c: &CapturesConfig) -> Result<(), String> {
     if !c.dir.is_empty() && (!(c.dir.starts_with('/') || c.dir.starts_with("~/")) || c.dir.contains('\0')) {
         return Err("captures.dir: must be an absolute path (\"/…\" or \"~/…\")".into());
     }
-    for (key, command) in [("captures.annotate", &c.annotate), ("captures.ocr", &c.ocr), ("captures.record", &c.record)] {
-        if command.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err(format!("{key}: the program is blank"));
-        }
-        if command.iter().any(|a| a.contains('\0')) {
-            return Err(format!("{key}: an argument holds a NUL"));
-        }
-    }
     // How many times each tool must name each placeholder, as (at least, at most).
     let rules = [
         ("captures.annotate", &c.annotate, [("{file}", 1, 1), ("{out}", 1, 1), ("{geometry}", 0, 0)]),
@@ -78,7 +74,7 @@ pub(crate) fn check_captures(c: &CapturesConfig) -> Result<(), String> {
         ("captures.record", &c.record, [("{file}", 0, 0), ("{out}", 1, 1), ("{geometry}", 0, 1)]),
     ];
     for (key, command, placeholders) in rules {
-        check_placeholders(key, command, &placeholders)?;
+        check_placeholders(key, words(command.as_ref()), &placeholders)?;
     }
     check_pick_format(&c.pick_format)
 }

@@ -10,7 +10,7 @@
 use crate::output::paths::numbered;
 use crate::output::tools::{GEOMETRY, OUT};
 use crate::steps::finish::Finish;
-use alpheus_base::sys::argv::fill;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::watched::Watched;
 use std::path::{Path, PathBuf};
@@ -55,12 +55,10 @@ pub fn free_path(dir: &Path, name: &str) -> Option<(PathBuf, String)> {
 impl Recording {
     /// Starts `template` (`[captures] record`) recording `geometry` (`x,y wxh`) into a free name
     /// like `name` in `dir`. None when no name is free or the recorder cannot start.
-    pub fn start(exec: &dyn Executor, template: &[String], geometry: &str, dir: &Path, name: &str) -> Option<Recording> {
+    pub fn start(exec: &dyn Executor, template: Option<&Argv>, geometry: &str, dir: &Path, name: &str) -> Option<Recording> {
         let (path, name) = free_path(dir, name)?;
-        let argv = fill(template, &[(GEOMETRY, geometry), (OUT, &path.to_string_lossy())]);
-        let (program, args) = argv.split_first()?;
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        let child = exec.spawn_watched(program, &args, None).ok()?;
+        let argv = template?.fill(&[(GEOMETRY, geometry), (OUT, &path.to_string_lossy())]).ok()?;
+        let child = argv.with(|program, args| exec.spawn_watched(program, args, None)).ok()?;
         Some(Recording { child, path, name })
     }
 

@@ -1,43 +1,52 @@
 //! `ShieldConfig`, the `[shield]` section, and its check.
 
 use crate::commands::captures_config::format_char;
+use alpheus_common::exec::argv::{Argv, optional, words};
 use serde::Deserialize;
 use std::path::Path;
 
 /// The longest `[shield] on_text` or `off_text`, in bytes.
 pub const SHIELD_TEXT_MAX: usize = 256;
 
-/// `[shield]`: empty by default, no Shield anywhere.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+/// `[shield]`: no Shield anywhere by default.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ShieldConfig {
     /// Absolute path; the mode is on while this file exists.
     pub flag: String,
-    pub on: Vec<String>,
-    pub off: Vec<String>,
-    /// `{id}` as one whole element; empty: the blocked devices cannot be allowed from alpheus.
-    pub allow: Vec<String>,
-    /// None: USBGuard's own command; `[]`: no device list.
-    pub blocked: Option<Vec<String>>,
+    #[serde(deserialize_with = "optional")]
+    pub on: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub off: Option<Argv>,
+    /// `{id}` as one whole element; `[]`: the blocked devices cannot be allowed from alpheus.
+    #[serde(deserialize_with = "optional")]
+    pub allow: Option<Argv>,
+    /// The command printing the blocked devices, USBGuard's own when the key is absent; `[]`: no
+    /// device list.
+    #[serde(deserialize_with = "optional")]
+    pub blocked: Option<Argv>,
     pub on_text: Option<String>,
     pub off_text: Option<String>,
+}
+
+impl Default for ShieldConfig {
+    fn default() -> Self {
+        ShieldConfig {
+            flag: String::new(),
+            on: None,
+            off: None,
+            allow: None,
+            blocked: Some(Argv::fixed(&["usbguard", "list-devices", "--blocked"])),
+            on_text: None,
+            off_text: None,
+        }
+    }
 }
 
 impl ShieldConfig {
     /// `flag`, `on` and `off` all set.
     pub fn configured(&self) -> bool {
-        !self.flag.is_empty() && !self.on.is_empty() && !self.off.is_empty()
-    }
-
-    /// The command printing the blocked devices; empty: none.
-    pub fn blocked_argv(&self) -> &[String] {
-        const DEFAULT: &[&str] = &["usbguard", "list-devices", "--blocked"];
-        if let Some(v) = &self.blocked {
-            v
-        } else {
-            static OWNED: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-            OWNED.get_or_init(|| DEFAULT.iter().map(|s| s.to_string()).collect())
-        }
+        !self.flag.is_empty() && self.on.is_some() && self.off.is_some()
     }
 
     pub fn on_body(&self) -> &str {
@@ -57,22 +66,10 @@ pub(crate) fn check_shield(sh: &ShieldConfig) -> Result<(), String> {
             return Err("shield.flag: must be an absolute path to a file".into());
         }
     }
-    for (key, command) in [
-        ("shield.on", sh.on.as_slice()),
-        ("shield.off", sh.off.as_slice()),
-        ("shield.allow", sh.allow.as_slice()),
-        ("shield.blocked", sh.blocked.as_deref().unwrap_or(&[])),
-    ] {
-        if command.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err(format!("{key}: the program is blank"));
-        }
-        if command.iter().any(|a| a.contains('\0')) {
-            return Err(format!("{key}: an argument holds a NUL"));
-        }
-    }
-    if !sh.allow.is_empty() {
-        let whole = sh.allow.iter().filter(|a| a.as_str() == "{id}").count();
-        let any = sh.allow.iter().filter(|a| a.contains("{id}")).count();
+    let allow = words(sh.allow.as_ref());
+    if !allow.is_empty() {
+        let whole = allow.iter().filter(|a| a.as_str() == "{id}").count();
+        let any = allow.iter().filter(|a| a.contains("{id}")).count();
         if whole != 1 || any != 1 {
             return Err("shield.allow: {id} must be a whole element, once".into());
         }

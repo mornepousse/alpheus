@@ -14,6 +14,7 @@
 
 use alpheus_bar::state::failed::Failed;
 use alpheus_bar::state::msg::Msg;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::theme::mode::Mode;
 use alpheus_config::commands::hooks_config::HooksConfig;
 use alpheus_sources::bluetooth::bt_state::BtState;
@@ -67,8 +68,8 @@ struct Bucket {
 
 /// The hooks' state: the commands, the seeds of every event, the quiet window and the buckets.
 pub struct Hooks {
-    /// The configured argv of each event, in the order of `HookId::ALL`; empty: no hook.
-    commands: [Vec<String>; COUNT],
+    /// The configured command of each event, in the order of `HookId::ALL`; None: no hook.
+    commands: [Option<Argv>; COUNT],
     quiet_until: Instant,
     buckets: [Bucket; COUNT],
     // The seeds of the `Option` fields below: the last value seen of each event. None until the
@@ -117,9 +118,9 @@ impl Hooks {
             return None;
         }
         // `cfg.commands()` lists the commands in the order of `HookId::ALL`.
-        let mut commands: [Vec<String>; COUNT] = Default::default();
+        let mut commands: [Option<Argv>; COUNT] = Default::default();
         for (slot, (_, command)) in commands.iter_mut().zip(cfg.commands()) {
-            *slot = command.to_vec();
+            *slot = command.cloned();
         }
         Some(Hooks {
             commands,
@@ -143,15 +144,12 @@ impl Hooks {
 
     /// Whether a hook is set for `id`.
     pub fn wants(&self, id: HookId) -> bool {
-        match self.commands.get(id.index()) {
-            Some(command) => !command.is_empty(),
-            None => false,
-        }
+        self.commands.get(id.index()).is_some_and(Option::is_some)
     }
 
     /// How many hooks are configured.
     pub fn set(&self) -> usize {
-        self.commands.iter().filter(|c| !c.is_empty()).count()
+        self.commands.iter().flatten().count()
     }
 
     /// The edges a source's message makes, in the order they happened; the first value is a seed.
@@ -336,7 +334,7 @@ impl Hooks {
         }
         bucket.tokens -= 1;
         bucket.throttled = false;
-        let argv = self.commands.get(id.index()).cloned().unwrap_or_default();
+        let Some(Some(argv)) = self.commands.get(id.index()).cloned() else { return Verdict::Dropped };
         let env = e.env();
         let unset = unset_for(&env);
         Verdict::Run(Fire { id, argv, env, unset })

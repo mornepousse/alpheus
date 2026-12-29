@@ -38,7 +38,7 @@ impl App {
         };
         let name = video_name(&LocalTime::now().0);
         let template = self.bar.config.captures.record.clone();
-        let Some(recording) = Recording::start(self.exec.as_ref(), &template, &geometry, &dir, &name) else {
+        let Some(recording) = Recording::start(self.exec.as_ref(), template.as_ref(), &geometry, &dir, &name) else {
             log("capture: recording could not start");
             return self.capture_recording_notify(Finish::RecordFailed);
         };

@@ -1,6 +1,7 @@
 //! `Binding`, what one bound button does: a command or a verb.
 
 use crate::commands::verb::Verb;
+use alpheus_common::exec::argv::{Argv, optional};
 use serde::Deserialize;
 
 /// What one button of a module does: a verb (a TOML string) or an argv run as written (a list),
@@ -8,7 +9,7 @@ use serde::Deserialize;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Binding {
     Verb(Verb),
-    Command(Vec<String>),
+    Command(Argv),
 }
 
 impl<'de> Deserialize<'de> for Binding {
@@ -29,13 +30,12 @@ impl<'de> Deserialize<'de> for Binding {
                 })
             }
 
-            fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<Binding, A::Error> {
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(self, seq: A) -> Result<Binding, A::Error> {
                 use serde::de::Error;
-                let mut argv = Vec::new();
-                while let Some(a) = seq.next_element::<String>().map_err(|_| A::Error::custom("every argument must be a string"))? {
-                    argv.push(a);
-                }
-                Ok(Binding::Command(argv))
+                // `[]` has its own words here: silencing a button is the verb `none`.
+                optional(serde::de::value::SeqAccessDeserializer::new(seq))?
+                    .map(Binding::Command)
+                    .ok_or_else(|| A::Error::custom("a command is empty (use none to silence a button)"))
             }
         }
         d.deserialize_any(V)

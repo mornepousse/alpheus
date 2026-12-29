@@ -32,7 +32,7 @@ impl App {
             Tool::Annotate => self.bar.config.captures.annotate.clone(),
             Tool::Ocr => self.bar.config.captures.ocr.clone(),
         };
-        let Some(child) = start_tool(self.exec.as_ref(), tool, &template, &files) else {
+        let Some(child) = start_tool(self.exec.as_ref(), tool, template.as_ref(), &files) else {
             log("capture: tool could not start");
             let step = self.capture.flow.tool_ended(generation, ToolEnd::Failed);
             return self.capture_step(step);

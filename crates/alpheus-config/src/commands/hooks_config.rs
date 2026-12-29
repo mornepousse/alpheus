@@ -1,60 +1,61 @@
-//! `HooksConfig`, the `[hooks]` section, and its check.
+//! `HooksConfig`, the `[hooks]` section.
 
+use alpheus_common::exec::argv::{Argv, optional};
 use serde::Deserialize;
 
-/// `[hooks]`: one argv per event, empty for none.
+/// `[hooks]`: one command per event, `[]` for none.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct HooksConfig {
-    pub started: Vec<String>,
-    pub theme_mode: Vec<String>,
-    pub dnd: Vec<String>,
-    pub battery_charge: Vec<String>,
-    pub battery_level: Vec<String>,
-    pub power_profile: Vec<String>,
-    pub network: Vec<String>,
-    pub vpn: Vec<String>,
-    pub bluetooth: Vec<String>,
-    pub privacy: Vec<String>,
-    pub displays: Vec<String>,
-    pub shield: Vec<String>,
-    pub failed_units: Vec<String>,
+    #[serde(deserialize_with = "optional")]
+    pub started: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub theme_mode: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub dnd: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub battery_charge: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub battery_level: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub power_profile: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub network: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub vpn: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub bluetooth: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub privacy: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub displays: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub shield: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub failed_units: Option<Argv>,
 }
 
 impl HooksConfig {
     /// Every hook with its TOML key, in field order.
-    pub fn commands(&self) -> [(&'static str, &[String]); 13] {
+    pub fn commands(&self) -> [(&'static str, Option<&Argv>); 13] {
         [
-            ("started", &self.started),
-            ("theme_mode", &self.theme_mode),
-            ("dnd", &self.dnd),
-            ("battery_charge", &self.battery_charge),
-            ("battery_level", &self.battery_level),
-            ("power_profile", &self.power_profile),
-            ("network", &self.network),
-            ("vpn", &self.vpn),
-            ("bluetooth", &self.bluetooth),
-            ("privacy", &self.privacy),
-            ("displays", &self.displays),
-            ("shield", &self.shield),
-            ("failed_units", &self.failed_units),
+            ("started", self.started.as_ref()),
+            ("theme_mode", self.theme_mode.as_ref()),
+            ("dnd", self.dnd.as_ref()),
+            ("battery_charge", self.battery_charge.as_ref()),
+            ("battery_level", self.battery_level.as_ref()),
+            ("power_profile", self.power_profile.as_ref()),
+            ("network", self.network.as_ref()),
+            ("vpn", self.vpn.as_ref()),
+            ("bluetooth", self.bluetooth.as_ref()),
+            ("privacy", self.privacy.as_ref()),
+            ("displays", self.displays.as_ref()),
+            ("shield", self.shield.as_ref()),
+            ("failed_units", self.failed_units.as_ref()),
         ]
     }
 
     pub fn is_empty(&self) -> bool {
-        self.commands().iter().all(|(_, c)| c.is_empty())
+        self.commands().iter().all(|(_, c)| c.is_none())
     }
-}
-
-/// `[hooks]` checked: a non-empty command has a non-blank program and no NUL in an argument.
-pub(crate) fn check_hooks(h: &HooksConfig) -> Result<(), String> {
-    for (key, command) in h.commands() {
-        if command.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err(format!("hooks.{key}: the program is blank"));
-        }
-        if command.iter().any(|a| a.contains('\0')) {
-            return Err(format!("hooks.{key}: an argument holds a NUL"));
-        }
-    }
-    Ok(())
 }

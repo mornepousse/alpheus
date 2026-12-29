@@ -80,9 +80,9 @@ pub fn checked(command: Result<Argv, ArgvError>) -> Option<Argv> {
         .ok()
 }
 
-/// The config's command `words` with the placeholders of `values` filled in: see `checked`.
-fn filled(words: &[String], values: &[(&str, &str)]) -> Option<Argv> {
-    checked(Argv::new(words.to_vec()).and_then(|a| a.substitute(values)))
+/// The config's `command` with the placeholders of `values` filled in: see `checked`.
+fn filled(command: &Argv, values: &[(&str, &str)]) -> Option<Argv> {
+    checked(command.substitute(values))
 }
 
 /// TUI tab opened by a left click on a module (alpheus `--tab`).
@@ -93,20 +93,18 @@ pub(super) fn tab(m: ModuleId) -> Option<&'static str> {
 /// The TUI tab of `m`: `[actions] open_tab` as given when set, else the managed window.
 fn open_tab(bar: &Bar, m: ModuleId) -> Option<Action> {
     let t = tab(m)?;
-    let set = &bar.config.actions.open_tab;
-    if set.is_empty() {
+    let Some(set) = &bar.config.actions.open_tab else {
         return Some(Action::Center(CenterAsk { tab: Some(t.to_string()), then: None }));
-    }
+    };
     filled(set, &[("{tab}", t)]).map(Action::Run)
 }
 
 /// The control center with no tab, the managed window as it opens: the `quick` button's right click.
 /// `[actions] open_tab` as given when set, its `{tab}` the home tab.
 fn open_center(bar: &Bar) -> Option<Action> {
-    let set = &bar.config.actions.open_tab;
-    if set.is_empty() {
+    let Some(set) = &bar.config.actions.open_tab else {
         return Some(Action::Center(CenterAsk { tab: None, then: None }));
-    }
+    };
     filled(set, &[("{tab}", "home")]).map(Action::Run)
 }
 
@@ -134,7 +132,7 @@ pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action>
         // command), else its tab; the right click is its tab, never a mute.
         (_, Button::Left) if popup_applies(bar, m) => None,
         (ModuleId::Quick, Button::Right) => open_center(bar),
-        (ModuleId::Resources, Button::Right) => checked(Argv::new(bar.config.actions.resources.clone())).map(Action::Run),
+        (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
         (m, Button::Left | Button::Right) => open_tab(bar, m),
         // The sink's mute, with or without the quick panel.
         (ModuleId::Volume, Button::Middle) => run(wpctl(&["set-mute", SINK, "toggle"])),

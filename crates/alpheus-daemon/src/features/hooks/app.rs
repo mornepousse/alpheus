@@ -19,6 +19,7 @@ use crate::features::hooks::{HookId, Hooks};
 use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope::has_program;
@@ -116,18 +117,15 @@ pub(crate) fn path_dirs(path: Option<&OsStr>) -> Vec<PathBuf> {
 
 /// Starts `argv` detached with `env` added to the inherited environment and the `unset` variables
 /// removed from it.
-pub(super) fn start(exec: &dyn Executor, argv: &[String], env: &[(&str, &str)], unset: &[&str]) -> Result<(), ExecError> {
-    let Some((prog, args)) = argv.split_first() else { return Err(ExecError::Io("empty command".into())) };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    exec.spawn_with_env(prog, &args, env, unset)
+pub(super) fn start(exec: &dyn Executor, argv: &Argv, env: &[(&str, &str)], unset: &[&str]) -> Result<(), ExecError> {
+    argv.with(|program, args| exec.spawn_with_env(program, args, env, unset))
 }
 
 /// Starts the hook: the program is looked up first (a scope starts asynchronously, so a missing
 /// program would otherwise fail unseen), then run in a scope, or bare when `systemd-run` itself is
 /// missing.
 pub(crate) fn hook_spawn(exec: &dyn Executor, spawner: Spawner, path_dirs: &[PathBuf], fire: &Fire) -> Result<Spawned, Failure> {
-    let Some(program) = fire.argv.first() else { return Err(Failure::Start) };
-    if !has_program(path_dirs, program) {
+    if !has_program(path_dirs, fire.argv.program()) {
         return Err(Failure::NotFound);
     }
     let env: Vec<(&str, &str)> = fire.env.iter().map(|(name, value)| (*name, value.as_str())).collect();
@@ -135,8 +133,7 @@ pub(crate) fn hook_spawn(exec: &dyn Executor, spawner: Spawner, path_dirs: &[Pat
     match spawner {
         Spawner::SystemdScope => {
             // The scope's command line, then the hook's own argv after it.
-            let mut scoped: Vec<String> = SYSTEMD_RUN.iter().map(|word| word.to_string()).collect();
-            scoped.extend(fire.argv.iter().cloned());
+            let scoped = fire.argv.after(&Argv::fixed(&SYSTEMD_RUN));
             match start(exec, &scoped, &env, unset) {
                 Ok(()) => Ok(Spawned::Ran),
                 // `systemd-run` is not there: run the hook bare.

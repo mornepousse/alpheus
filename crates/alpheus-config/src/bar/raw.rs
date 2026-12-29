@@ -14,11 +14,11 @@
 use crate::bar::bar_config::{BarConfig, DEFAULT_HEIGHT, FontConfig};
 use crate::bar::errors::{at_line, with_line};
 use crate::bar::module_id::ModuleId;
-use crate::commands::actions_config::{ActionsConfig, check_commands};
+use crate::commands::actions_config::ActionsConfig;
 use crate::commands::auto_config::AutoConfig;
 use crate::commands::button_bindings::{ButtonBindings, check_bindings};
 use crate::commands::captures_config::{CapturesConfig, check_captures};
-use crate::commands::hooks_config::{HooksConfig, check_hooks};
+use crate::commands::hooks_config::HooksConfig;
 use crate::commands::shield_config::{ShieldConfig, check_shield};
 use crate::modules::battery_config::BatteryConfig;
 use crate::modules::clock_config::ClockConfig;
@@ -176,14 +176,12 @@ pub fn finish(mut b: Raw) -> Result<BarConfig, String> {
     check_no_duplicate_modules(&modules)?;
     check_bar_basics(&b)?;
     check_resources(&b.resources)?;
-    check_commands(&b.actions)?;
     check_media(&b.media)?;
     check_notifications(&b.notifications)?;
     check_osd(&b.osd, &modules)?;
     check_dirs(&b)?;
     check_quick(&b.quick)?;
     check_power(&b.power)?;
-    check_hooks(&b.hooks)?;
     check_shield(&b.shield)?;
     check_captures(&b.captures)?;
     check_timer(&b.timer)?;
@@ -239,9 +237,6 @@ fn check_bar_basics(b: &Raw) -> Result<(), String> {
     }
     clock::validate(&b.clock.format).map_err(|m| format!("clock.format: {m}"))?;
     clock::validate(&b.clock.date).map_err(|m| format!("clock.date: {m}"))?;
-    if b.workspaces.command.first().is_none_or(|p| p.trim().is_empty()) {
-        return Err("workspaces.command empty (expected: [\"program\", \"argument\", …])".into());
-    }
     Ok(())
 }
 

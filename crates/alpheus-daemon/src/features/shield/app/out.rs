@@ -7,12 +7,13 @@
 
 use super::step::Step;
 use crate::shell::socket::pending::Pending;
+use alpheus_common::exec::argv::Argv;
 use alpheus_shield::shield::notice_kind::NoticeKind;
 use alpheus_shield::shield::run::job::Job;
 use alpheus_shield::shield::state::edge::Edge;
 use alpheus_vocab::shield::quick_out::QuickOut;
 
-type Spawn = (Job, u64, Vec<String>);
+type Spawn = (Job, u64, Argv);
 type Picker = (Vec<String>, Vec<(u32, String)>, Pending);
 
 /// What the root does after a transition.
@@ -49,7 +50,7 @@ impl Out {
         Out::tracked().auto(Some(edge))
     }
 
-    pub(crate) fn spawned(job: Job, generation: u64, argv: Vec<String>) -> Out {
+    pub(crate) fn spawned(job: Job, generation: u64, argv: Argv) -> Out {
         Out { spawn: [Some((job, generation, argv)), None], ..Out::default() }
     }
 

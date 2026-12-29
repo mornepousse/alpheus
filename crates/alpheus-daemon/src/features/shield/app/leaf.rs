@@ -89,7 +89,7 @@ impl ShieldApp {
 
     /// Allows the blocked device `id`, which the notice names `name`: Err says why not.
     pub(crate) fn allow(&mut self, id: u32, name: String, now: Instant) -> Result<Out, &'static str> {
-        let argv = allow_argv(&self.config.allow, id).ok_or(ERR_NO_ALLOW)?;
+        let argv = allow_argv(self.config.allow.as_ref(), id).ok_or(ERR_NO_ALLOW)?;
         let generation = self.model.begin_allow(id, name, now).ok_or(ERR_BUSY)?;
         log("shield: allow");
         Ok(Out::spawned(Job::Allow(id), generation, argv).then(Out::published()))
@@ -97,10 +97,7 @@ impl ShieldApp {
 
     /// Reads the blocked devices; an asker while one read runs joins it.
     pub(crate) fn list(&mut self, why: ListFor) -> Out {
-        let argv = self.config.blocked_argv().to_vec();
-        if argv.is_empty() {
-            return Out::default();
-        }
+        let Some(argv) = self.config.blocked.clone() else { return Out::default() };
         if !self.askers.contains(&why) {
             self.askers.push(why);
         }

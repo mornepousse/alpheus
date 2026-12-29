@@ -1,5 +1,6 @@
 //! `WorkspacesConfig`, the `[workspaces]` section.
 
+use alpheus_common::exec::argv::Argv;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -9,11 +10,11 @@ pub struct WorkspacesConfig {
     /// in it. Default: `alpheus-wm`, the script shipped beside alpheus-launch that hands the reference
     /// to the running compositor's own client (docs/compositors.md, "External commands"). This command is the one write to the compositor the daemon makes:
     /// everything else it does with the compositor is a read (CONTRIBUTING.md, "The rules").
-    pub command: Vec<String>,
+    pub command: Argv,
 }
 
 impl Default for WorkspacesConfig {
     fn default() -> Self {
-        WorkspacesConfig { command: ["alpheus-wm", "workspace", "{workspace}", "{output}"].map(String::from).to_vec() }
+        WorkspacesConfig { command: Argv::fixed(&["alpheus-wm", "workspace", "{workspace}", "{output}"]) }
     }
 }

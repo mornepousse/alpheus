@@ -102,7 +102,7 @@ impl App {
             let what = activation::activation(activation::find(n.center(), id), revision);
             invoked = what.invokes();
             // Read before the click: invoking closes the notice, and its tag with it.
-            tab = notice_tabs::click_action(n.center(), id, revision, &open_tab);
+            tab = notice_tabs::click_action(n.center(), id, revision, open_tab.as_ref());
             n.act(|c| match what {
                 Activation::Invoke { .. } => c.invoke(id, revision, DEFAULT_ACTION, now),
                 Activation::Dismiss => c.close(id, CloseReason::Dismissed, now),
