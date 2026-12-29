@@ -67,7 +67,8 @@ pub fn sync(model: &mut Launcher, env: &PreviewEnv, start: impl FnOnce(Job) -> S
 }
 
 /// A loader's result: adopted when it is the latest request's and the pane still waits for it;
-/// else dropped, and the waiting request (if any) is started now. Says whether it was adopted.
+/// else dropped, and the waiting request (if any) is started now; one that cannot be shows nothing.
+/// Says whether the pane changed.
 pub fn adopt(model: &mut Launcher, env: &PreviewEnv, got: Loaded, start: impl FnOnce(Job) -> Started) -> bool {
     let Some(state) = model.preview.as_mut().filter(|p| p.on) else { return false };
     let waiting = state.loaded.as_ref().filter(|(_, c)| *c == PreviewContent::Loading).map(|(p, _)| p.clone());
@@ -78,8 +79,12 @@ pub fn adopt(model: &mut Launcher, env: &PreviewEnv, got: Loaded, start: impl Fn
     }
     let generation = state.generation;
     let file = model.recent.as_ref().and_then(|r| r.iter().find(|f| f.path == path)).cloned();
-    if let Some(file) = file {
-        let _ = start(Job { generation, file, env: env.clone() });
+    let started = file.map_or(Started::Failed, |file| start(Job { generation, file, env: env.clone() }));
+    if started != Started::Failed {
+        return false;
     }
-    false
+    if let Some(state) = model.preview.as_mut() {
+        state.loaded = Some((path, PreviewContent::Nothing));
+    }
+    true
 }

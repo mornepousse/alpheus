@@ -13,6 +13,8 @@
 pub mod job;
 pub mod loaded;
 pub mod loader;
+#[cfg(test)]
+mod loader_tests;
 pub mod preview_content;
 pub mod preview_env;
 pub mod preview_state;
