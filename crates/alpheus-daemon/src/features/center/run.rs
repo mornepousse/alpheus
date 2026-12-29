@@ -72,7 +72,7 @@ impl Center {
     }
 
     /// Does what a press of `ask` calls for, given the compositor's windows. Done in every case
-    /// but a terminal that could not start.
+    /// but a terminal that could not start and a window that could not be focused.
     pub(crate) fn press(&mut self, s: &Setup, ask: &CenterAsk, compositor: Option<&CompositorState>) -> Reply {
         self.reap(s.dir);
         let ours_pid = self.managed.as_ref().and_then(|m| m.child.as_ref()).and_then(|c| c.pid());
@@ -81,17 +81,14 @@ impl Center {
         let young = self.managed.as_ref().is_some_and(|m| s.now.saturating_duration_since(m.started) < GRACE);
         match press(ask, &Seen { ours_alive, ours_pid, compositor, busy, young }) {
             Step::Start => return self.start(s, ask),
-            Step::Focus { selector } => {
-                focus(s, &selector);
-                log("center: focused");
-            }
+            Step::Focus { selector } => return focus(s, &selector),
             Step::FocusAndShow { selector } => {
-                focus(s, &selector);
-                log("center: focused");
+                let focused = focus(s, &selector);
                 if busy {
                     log("center: busy");
                 }
                 self.show(s, ask);
+                return focused;
             }
             Step::Show => self.show(s, ask),
             Step::Wait => log("center: starting"),
@@ -217,8 +214,13 @@ fn not_started() -> Reply {
 }
 
 /// Brings the window `selector` names to the front through the launcher's `focus` command.
-fn focus(s: &Setup, selector: &str) {
-    let _ = s.exec.spawn_argv(&focus_argv(s.focus, selector));
+fn focus(s: &Setup, selector: &str) -> Reply {
+    if s.exec.spawn_argv(&focus_argv(s.focus, selector)).is_err() {
+        log("center: focus failed");
+        return Reply::Error("the window could not be focused".into());
+    }
+    log("center: focused");
+    Reply::Done
 }
 
 fn remove_files(dir: &Path, token: &str) {
