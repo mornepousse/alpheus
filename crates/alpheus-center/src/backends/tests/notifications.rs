@@ -3,9 +3,9 @@
 use crate::backends::notifications::client::DaemonDnd;
 use crate::backends::notifications::dnd_state::DndState;
 use crate::backends::notifications::*;
+use alpheus_base::files::state_file::DND_FILE;
 use alpheus_common::backends::daemon::NOT_RUNNING;
 use alpheus_common::backends::error::BackendError;
-use alpheus_common::dnd::file::DND_FILE;
 use alpheus_common::launcher_ipc::decode::RequestDecoder;
 use alpheus_common::launcher_ipc::encode::{encode_reply, encode_request};
 use alpheus_common::launcher_ipc::reply::Reply;

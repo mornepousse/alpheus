@@ -11,7 +11,9 @@ description = "The alpheus control center's state and drawing (ratatui, no termi
 testing = ["alpheus-common/testing"]
 
 [dependencies]
+alpheus-base.workspace = true
 alpheus-common.workspace = true
+alpheus-ipc.workspace = true
 ratatui.workspace = true
 libc.workspace = true
 serde.workspace = true

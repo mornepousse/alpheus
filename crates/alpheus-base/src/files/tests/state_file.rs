@@ -115,6 +115,12 @@ fn removing_a_missing_file_or_directory_is_fine() {
 // ---- do-not-disturb ----
 
 #[test]
+fn the_do_not_disturb_file_keeps_its_name() {
+    // Session scripts read this file by name.
+    assert_eq!(DND_FILE, "dnd");
+}
+
+#[test]
 fn do_not_disturb_is_an_empty_file_saved_and_removed() {
     let root = scratch("dnd");
     let state = root.join("alpheus");

@@ -11,6 +11,7 @@ alpheus-bar.workspace = true
 alpheus-base.workspace = true
 alpheus-common.workspace = true
 alpheus-config.workspace = true
+alpheus-ipc.workspace = true
 alpheus-sources.workspace = true
 alpheus-surface.workspace = true
 alpheus-vocab.workspace = true

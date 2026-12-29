@@ -84,7 +84,7 @@ use std::time::{Duration, Instant};
 #[path = "support/files.rs"]
 mod files;
 use alpheus_common::exec::argv::{Argv, words};
-use files::{assert_listed, assert_moved_listed, entry_names, files_under, listed, unmatched_entries};
+use files::{assert_listed, assert_moved_listed, common_sources, entry_names, files_under, listed, unmatched_entries};
 
 fn workspace(name: &str, output: &str, windows: u16, visible: bool) -> Workspace {
     Workspace { name: name.into(), reference: name.into(), output: output.into(), windows, urgent: false, visible, focused: visible }
@@ -381,12 +381,6 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
 /// The production files: `all_source_files()` without the `tests.rs` files and the `tests/` folders (the `#[cfg(test)] mod tests;` bodies).
 fn source_files() -> Vec<(PathBuf, String)> {
     all_source_files().into_iter().filter(|(p, _)| !files::is_test_file(p)).collect()
-}
-
-/// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`; an unreadable one fails.
-fn common_sources(names: &[&str]) -> Vec<(String, String)> {
-    let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n));
-    names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
 }
 
 /// Path of `p` relative to `src/` (and of `alpheus-base`, named `alpheus-base/<path>`) (e.g. `sources/hypr.rs`, or
@@ -1686,7 +1680,10 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
 
 #[test]
 fn the_tray_spawns_no_thread() {
-    let in_common: Vec<&str> = NO_THREAD_NOR_COMMAND.iter().filter_map(|n| n.strip_prefix("alpheus-common/")).collect();
+    let in_common: Vec<&str> = NO_THREAD_NOR_COMMAND
+        .iter()
+        .filter_map(|n| n.strip_prefix("alpheus-common/").or_else(|| n.starts_with("alpheus-ipc/").then_some(*n)))
+        .collect();
     let common = common_sources(&in_common);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
@@ -2306,7 +2303,7 @@ fn the_notification_server_has_no_panicking_path() {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
-    assert!(!common_sources(&["dnd/file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd/file.rs");
+    assert!(!common_sources(&["alpheus-ipc/dnd/file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd/file.rs");
     let bus = text("alpheus-session-bus/wire/messages.rs");
     let start = bus.find("pub fn notify_reply").expect("the notification builders in bus.rs");
     let end = bus.find("pub mod testing").expect("the builders end before the test helpers");
@@ -2523,7 +2520,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
             ("alpheus-quick/panel/taken.rs", w),
         ],
     );
-    let common = common_sources(&["config/toggle_state.rs", "dnd/choices.rs", "radios/quick_argv.rs"]);
+    let common = common_sources(&["config/toggle_state.rs", "alpheus-ipc/dnd/choices.rs", "radios/quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(QUICK_MODEL_FILES, &names);
     assert!(unmatched.is_empty(), "QUICK_MODEL_FILES names no existing file: {unmatched:?}");

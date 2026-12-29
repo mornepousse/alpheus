@@ -9,12 +9,6 @@
 //!
 //! See: docs/decisions.md ("The do-not-disturb file holds one of three forms").
 
-/// Do-not-disturb's file under the state directory: any file means on to
-/// other readers (a session script reading the state); its text says whether it ends
-/// (`until <unix>`) or came from a screen share (`sharing`). See docs/decisions.md, "The
-/// do-not-disturb file holds one of three forms".
-pub const DND_FILE: &str = "dnd";
-
 /// What the state file holds: empty, `until <unix>` or `sharing`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Saved {

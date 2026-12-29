@@ -104,8 +104,10 @@ dependencies = [
 name = "alpheus-center"
 version = "0.4.12"
 dependencies = [
+ "alpheus-base",
  "alpheus-common",
  "alpheus-config",
+ "alpheus-ipc",
  "insta",
  "libc",
  "ratatui",
@@ -157,6 +159,7 @@ dependencies = [
  "alpheus-compositor",
  "alpheus-config",
  "alpheus-displays",
+ "alpheus-ipc",
  "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-launcher",
@@ -288,6 +291,7 @@ dependencies = [
  "alpheus-base",
  "alpheus-common",
  "alpheus-config",
+ "alpheus-ipc",
  "alpheus-sources",
  "alpheus-vocab",
 ]
@@ -356,6 +360,7 @@ dependencies = [
  "alpheus-common",
  "alpheus-compositor",
  "alpheus-config",
+ "alpheus-ipc",
  "alpheus-sources",
  "alpheus-surface",
  "alpheus-vocab",

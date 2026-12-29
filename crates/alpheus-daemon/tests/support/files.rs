@@ -242,12 +242,16 @@ pub fn production_sources() -> Vec<(String, String)> {
     daemon_files().into_iter().filter(|(p, _)| !is_test_file(p)).map(|(p, t)| (daemon_path(&p), t)).collect()
 }
 
-/// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`; an
-/// unreadable one fails.
+/// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`, or for
+/// `alpheus-ipc/src`, named and labelled `alpheus-ipc/<name>`; an unreadable one fails.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
-    let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n));
-    names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
+    let source = |n: &&str| {
+        let (krate, file) = n.strip_prefix("alpheus-ipc/").map_or(("alpheus-common", *n), |f| ("alpheus-ipc", f));
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("src").join(file);
+        (format!("{krate}/{file}"), std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{n}: {e}")))
+    };
+    names.iter().map(source).collect()
 }
 
 /// The focus timer's production files that hold no panicking call (`the_timer_has_no_panicking_path`):

@@ -14,7 +14,7 @@ use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::grid::style::Style;
-use alpheus_common::dnd::choices::{CHOICES, DndChoice, label, marked};
+use alpheus_ipc::dnd::choices::{CHOICES, DndChoice, label, marked};
 use alpheus_surface::keys::key::Key;
 
 /// The entry `open` falls back on when the state marks none, or `Off`: `30 minutes`.

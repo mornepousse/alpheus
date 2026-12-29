@@ -10,6 +10,7 @@ license = "MIT"
 
 [workspace.dependencies]
 alpheus-common = { path = "crates/alpheus-common" }
+alpheus-ipc = { path = "crates/alpheus-ipc" }
 alpheus-center = { path = "crates/alpheus-center" }
 alpheus-paint = { path = "crates/alpheus-paint" }
 alpheus-surface = { path = "crates/alpheus-surface" }

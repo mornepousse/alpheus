@@ -4,3 +4,5 @@
 //! built at one version of this crate talks to a daemon built at another.
 //!
 //! See: docs/ARCHITECTURE.md ("Crates").
+
+pub mod dnd;
