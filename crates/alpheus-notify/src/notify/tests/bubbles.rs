@@ -2,7 +2,7 @@
 //! each test passes the time it wants.
 
 use crate::notify::{
-    activation::{Activation, activation, find},
+    activation::{BubbleClick, activation, find},
     bubbles::{GAP, body_lines, clock, hit, holds, input_rects, moves, spans, stack, start_scale, total_height},
     center::Center,
     close_reason::CloseReason,
@@ -171,5 +171,5 @@ fn four_shown_six_waiting_and_a_dismissal_shows_the_next() {
     assert_eq!(find(&c, ids[2]).map(|e| e.id), Some(ids[2]), "a waiting one is found too");
     assert_eq!(c.close(ids[9], CloseReason::Dismissed, now), [Effect::Closed(ids[9], CloseReason::Dismissed)]);
     assert_eq!(shown(&c), [ids[8], ids[7], ids[6], ids[5]], "the next waiting one shows");
-    assert_eq!(activation(find(&c, ids[9]), 1), Activation::Stale, "the dismissed one: a late click does nothing");
+    assert_eq!(activation(find(&c, ids[9]), 1), BubbleClick::Stale, "the dismissed one: a late click does nothing");
 }

@@ -44,7 +44,7 @@ What no guard checks, and review does:
 Before (`dfc814b2d`), `crates/alpheus-bar/src` declared 18 modules side by side in `lib.rs`: 11
 files and 7 folders. Four folders held only a `mod.rs` and a `tests.rs`, two more a `mod.rs` and
 two test files. The clicks' `mod.rs` was 447 lines and declared five public types, three of them
-(`Action`, `Bound`, `Wheel`) among its functions.
+(`ClickAction`, `Bound`, `Wheel`) among its functions.
 
 After: six role folders (`state`, `layout`, `input`, `paint`, `widgets`, `launch`), `lib.rs` alone
 in `src/`, and `crates/alpheus-bar/MAP.md`, which is read before any source. Its `input/` part:
@@ -57,7 +57,7 @@ input/              What the pointer does on the bar: buttons, wheel, clicks, th
   tooltips.rs       The one-line text shown when the pointer rests on a module.
   wheel.rs          `Wheel`, scroll events added up into notches.
   actions/
-    mod.rs          `Action`, a click or a wheel turn turned into a command.
+    mod.rs          `ClickAction`, a click or a wheel turn turned into a command.
     bound.rs        `Bound`, what a button the user bound does.
     click.rs        What a click at a position reaches: the zone, its module, its action.
     direct.rs       The clicks the daemon answers itself, starting no command.

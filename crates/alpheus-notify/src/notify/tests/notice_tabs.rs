@@ -2,7 +2,7 @@
 //! clicks that open nothing. A real `Center`, no clock and no daemon.
 
 use crate::notify::{center::Center, close_reason::CloseReason, notice_tabs::click_action};
-use alpheus_bar::input::actions::Action;
+use alpheus_bar::input::actions::ClickAction;
 use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
@@ -31,8 +31,8 @@ fn revision(c: &Center, id: u32) -> u32 {
 }
 
 #[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
-fn ask(tab: &str) -> Option<Action> {
-    Some(Action::Center(CenterAsk { tab: Some(tab.into()), then: None }))
+fn ask(tab: &str) -> Option<ClickAction> {
+    Some(ClickAction::Center(CenterAsk { tab: Some(tab.into()), then: None }))
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn the_user_command_gets_the_tab() {
     let (mut c, now) = (center(), Instant::now());
     let id = failed(&mut c, now);
     let open = Argv::fixed(&["my-opener", "{tab}"]);
-    assert_eq!(click_action(&c, id, revision(&c, id), Some(&open)), Some(Action::Run(Argv::fixed(&["my-opener", "diagnostics"]))));
+    assert_eq!(click_action(&c, id, revision(&c, id), Some(&open)), Some(ClickAction::Run(Argv::fixed(&["my-opener", "diagnostics"]))));
 }
 
 #[test]

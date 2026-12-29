@@ -11,7 +11,7 @@ use alpheus_common::displays::wire::status::Status;
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::temp_path::TempPath;
-use alpheus_displays::control::action::Action;
+use alpheus_displays::control::action::DisplayAction;
 use alpheus_displays::control::controller::Controller;
 use alpheus_displays::control::event::Event;
 use alpheus_displays::model::head::Head;
@@ -213,7 +213,7 @@ fn executing_actions_collects_the_profiles_the_compositor_accepted() {
     let mut c = a_controller_with_two_screens(now);
     let mut sent = Sent::default();
     let mut applied = Vec::new();
-    let actions = vec![Action::ProfileApplied("Desk-Test".into()), Action::Log("displays: x")];
+    let actions = vec![DisplayAction::ProfileApplied("Desk-Test".into()), DisplayAction::Log("displays: x")];
     assert_eq!(execute(&mut c, actions, now, &mut sent.ok(), &mut applied), None, "no answer for it");
     assert_eq!(applied, ["Desk-Test"]);
     assert!(sent.0.is_empty());

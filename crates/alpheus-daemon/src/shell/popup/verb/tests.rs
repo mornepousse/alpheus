@@ -24,7 +24,7 @@ fn grid(modules: &[ModuleId]) -> Grid {
 }
 
 fn tab(name: &str) -> Click {
-    Click::Action(Some(Action::Center(CenterAsk { tab: Some(name.into()), then: None })))
+    Click::Action(Some(ClickAction::Center(CenterAsk { tab: Some(name.into()), then: None })))
 }
 
 #[test]

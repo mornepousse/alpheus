@@ -1,7 +1,7 @@
 //! The tests of the output controller.
 
 use super::*;
-use crate::control::action::Action;
+use crate::control::action::DisplayAction;
 use crate::control::event::Event;
 use crate::control::reply_to::ReplyTo;
 use crate::model::head_mode::HeadMode;
@@ -96,11 +96,11 @@ impl Source {
     }
 }
 
-fn sends(actions: &[Action]) -> Vec<&Vec<Target>> {
+fn sends(actions: &[DisplayAction]) -> Vec<&Vec<Target>> {
     actions
         .iter()
         .filter_map(|a| match a {
-            Action::Send(_, t) => Some(t),
+            DisplayAction::Send(_, t) => Some(t),
             _ => None,
         })
         .collect()
@@ -125,11 +125,11 @@ fn cancelled(c: &Controller) -> Event {
 }
 
 /// The generation of the one configuration sent in `actions`.
-fn sent_gen(actions: &[Action]) -> u64 {
+fn sent_gen(actions: &[DisplayAction]) -> u64 {
     let gens: Vec<u64> = actions
         .iter()
         .filter_map(|a| match a {
-            Action::Send(g, _) => Some(*g),
+            DisplayAction::Send(g, _) => Some(*g),
             _ => None,
         })
         .collect();
@@ -137,21 +137,21 @@ fn sent_gen(actions: &[Action]) -> u64 {
     gens[0]
 }
 
-fn logs(actions: &[Action]) -> Vec<&'static str> {
+fn logs(actions: &[DisplayAction]) -> Vec<&'static str> {
     actions
         .iter()
         .filter_map(|a| match a {
-            Action::Log(l) => Some(*l),
+            DisplayAction::Log(l) => Some(*l),
             _ => None,
         })
         .collect()
 }
 
-fn replies(actions: &[Action]) -> Vec<Result<(), &'static str>> {
+fn replies(actions: &[DisplayAction]) -> Vec<Result<(), &'static str>> {
     actions
         .iter()
         .filter_map(|a| match a {
-            Action::Reply(ReplyTo::Try, r) => Some(*r),
+            DisplayAction::Reply(ReplyTo::Try, r) => Some(*r),
             _ => None,
         })
         .collect()
@@ -225,7 +225,7 @@ fn our_own_apply_does_not_reevaluate() {
     assert_eq!(sent.len(), 1);
     assert_eq!(target(sent[0], "DP-2").state, Some((0, 1920, 0, 1.0, 0)));
     // The compositor answers, then reports the new layout (either order).
-    assert_eq!(c.on_event(ok(&c), t0 + ms(600)), vec![Action::ProfileApplied("Desk".into())]);
+    assert_eq!(c.on_event(ok(&c), t0 + ms(600)), vec![DisplayAction::ProfileApplied("Desk".into())]);
     assert!(c.on_event(Event::Done(vec![alpha(0), bravo(1920)]), t0 + ms(610)).is_empty());
     assert!(c.tick(&profiles, t0 + ms(5000)).is_empty());
     assert_eq!(src.reads.get(), 1);
@@ -237,7 +237,7 @@ fn our_own_apply_does_not_reevaluate() {
     c.on_event(Event::Done(vec![alpha(1920), bravo(0)]), t0);
     assert_eq!(sends(&c.tick(&profiles, t0 + DEBOUNCE)).len(), 1);
     assert!(c.on_event(Event::Done(vec![alpha(0), bravo(1920)]), t0 + ms(600)).is_empty());
-    assert_eq!(c.on_event(ok(&c), t0 + ms(610)), vec![Action::ProfileApplied("Desk".into())]);
+    assert_eq!(c.on_event(ok(&c), t0 + ms(610)), vec![DisplayAction::ProfileApplied("Desk".into())]);
     assert!(c.tick(&profiles, t0 + ms(5000)).is_empty());
     assert_eq!(src.reads.get(), 1);
     assert_eq!(c.next_deadline(), None);
@@ -301,7 +301,7 @@ placement = { x = 0, y = 0 }
     let mut c = Controller::new(true);
     c.on_event(Event::Done(vec![alpha(0)]), t0);
     let a = c.tick(&|| src.get(), t0 + DEBOUNCE);
-    assert_eq!(a, vec![Action::LogProfile("Desk".into())]);
+    assert_eq!(a, vec![DisplayAction::LogProfile("Desk".into())]);
 }
 
 #[test]
@@ -337,7 +337,7 @@ fn a_noop_is_never_sent() {
     assert!(sends(&c.tick(&|| src.get(), t0 + DEBOUNCE)).is_empty());
     // A try asking for what already runs succeeds at once, with no trial.
     let a = c.try_(&[move_to("DP-1", 0)], t0 + ms(600)).unwrap();
-    assert_eq!(a, vec![Action::Reply(ReplyTo::Try, Ok(()))]);
+    assert_eq!(a, vec![DisplayAction::Reply(ReplyTo::Try, Ok(()))]);
     assert_eq!(c.trial_state(t0 + ms(600)), TrialState::None);
     assert_eq!(c.next_deadline(), None);
 }
@@ -347,13 +347,13 @@ fn an_empty_try_answers_ok_and_opens_no_trial() {
     let t0 = Instant::now();
     let mut c = settled(vec![alpha(0)], t0);
     let a = c.try_(&[], t0).unwrap();
-    assert_eq!(a, vec![Action::Reply(ReplyTo::Try, Ok(()))]);
+    assert_eq!(a, vec![DisplayAction::Reply(ReplyTo::Try, Ok(()))]);
     assert_eq!(c.trial_state(t0), TrialState::None);
     assert_eq!(c.next_deadline(), None);
     // Nothing is held: a real try goes through.
     assert_eq!(sends(&c.try_(&[move_to("DP-1", 10)], t0).unwrap()).len(), 1);
     // Even before the first `done`.
-    assert_eq!(Controller::new(true).try_(&[], t0), Ok(vec![Action::Reply(ReplyTo::Try, Ok(()))]));
+    assert_eq!(Controller::new(true).try_(&[], t0), Ok(vec![DisplayAction::Reply(ReplyTo::Try, Ok(()))]));
 }
 
 #[test]
@@ -446,7 +446,7 @@ fn one_configuration_in_flight() {
     assert!(c.tick(&profiles, t0 + ms(1300)).is_empty());
     assert_eq!(src.reads.get(), 1);
     // After the answer, the deferred evaluation runs once, debounced.
-    assert!(c.on_event(failed(&c), t0 + ms(1400)).iter().all(|a| !matches!(a, Action::Send(..))));
+    assert!(c.on_event(failed(&c), t0 + ms(1400)).iter().all(|a| !matches!(a, DisplayAction::Send(..))));
     assert_eq!(c.next_deadline(), Some(t0 + ms(1900)));
     let a = c.tick(&profiles, t0 + ms(1900));
     assert_eq!(src.reads.get(), 2);
@@ -1336,11 +1336,11 @@ fn a_profile_already_shown_is_not_counted() {
     }
 }
 
-fn applied(actions: &[Action]) -> Vec<&str> {
+fn applied(actions: &[DisplayAction]) -> Vec<&str> {
     actions
         .iter()
         .filter_map(|a| match a {
-            Action::ProfileApplied(n) => Some(n.as_str()),
+            DisplayAction::ProfileApplied(n) => Some(n.as_str()),
             _ => None,
         })
         .collect()

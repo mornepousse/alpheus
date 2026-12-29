@@ -168,7 +168,7 @@ fn full_bar() -> alpheus_bar::state::bar::Bar {
 /// `foot -e alpheus --tab …` would be a regression).
 #[test]
 fn a_default_bar_click_only_asks_the_window_for_a_tab() {
-    use alpheus_bar::input::actions::{Action, action};
+    use alpheus_bar::input::actions::{ClickAction, action};
     use alpheus_config::bar::module_id::ModuleId;
     let mut without_quick = full_bar();
     without_quick.config.modules.retain(|m| *m != ModuleId::Quick);
@@ -187,7 +187,7 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
             for z in g.zones() {
                 for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
                     match action(&b, output, &z.target, bt) {
-                        Some(Action::Center(ask)) => {
+                        Some(ClickAction::Center(ask)) => {
                             match ask.tab.as_deref() {
                                 Some(tab) => assert!(["power", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{tab}"),
                                 // No tab only from the quick button's right click: the window as it opens.
@@ -200,7 +200,7 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
                             assert_eq!(ask.then, None, "no preset or tool from a bar click");
                             asked += 1;
                         }
-                        Some(Action::Run(argv)) => {
+                        Some(ClickAction::Run(argv)) => {
                             let line = argv.as_slice().join(" ");
                             // The shipped workspace command is the one program named alpheus-*; nothing else
                             // on the line, and no other program, may mention alpheus.

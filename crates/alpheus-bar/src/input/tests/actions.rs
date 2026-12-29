@@ -38,14 +38,14 @@ pub(super) fn workspace(reference: &str, output: &str) -> Target {
 }
 
 /// The action of a command run as written.
-pub(super) fn act(v: &[&str]) -> Option<Action> {
-    argv(v).map(Action::Run)
+pub(super) fn act(v: &[&str]) -> Option<ClickAction> {
+    argv(v).map(ClickAction::Run)
 }
 
 /// The managed window, asked for a tab.
 #[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
-fn center(tab: &str) -> Option<Action> {
-    Some(Action::Center(CenterAsk { tab: Some(tab.into()), then: None }))
+fn center(tab: &str) -> Option<ClickAction> {
+    Some(ClickAction::Center(CenterAsk { tab: Some(tab.into()), then: None }))
 }
 
 #[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
@@ -348,7 +348,7 @@ fn right_click_opens_the_tab_on_every_module_that_has_one() {
 fn right_click_never_mutes() {
     for b in [full(), without_quick(full())] {
         for m in ModuleId::ALL {
-            if let Some(Action::Run(argv)) = module_action(&b, m, Button::Right) {
+            if let Some(ClickAction::Run(argv)) = module_action(&b, m, Button::Right) {
                 assert!(!argv.as_slice().contains(&"set-mute".to_string()), "{m:?}: {argv:?}");
             }
         }
@@ -380,7 +380,7 @@ fn modules_without_a_tab_ignore_the_right_click() {
 #[test]
 fn quick_cell_right_opens_the_center_without_a_tab() {
     let t = Target::Module(ModuleId::Quick);
-    assert_eq!(action(&full(), "eDP-1", &t, Button::Right), Some(Action::Center(CenterAsk { tab: None, then: None })));
+    assert_eq!(action(&full(), "eDP-1", &t, Button::Right), Some(ClickAction::Center(CenterAsk { tab: None, then: None })));
     let mut set = full();
     set.config.actions.open_tab = Some(Argv::fixed(&["my-panel", "--tab={tab}"]));
     assert_eq!(action(&set, "eDP-1", &t, Button::Right), act(&["my-panel", "--tab=home"]), "{{tab}} is home");
