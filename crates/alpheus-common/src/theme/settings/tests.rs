@@ -473,15 +473,17 @@ fn a_fifo_is_unreadable_and_never_blocks() {
 /// Only the first 64 KB of a file are read: `/dev/zero` as a symlink target would otherwise grow
 /// the daemon without bound. The cut text is then (almost surely) not valid TOML: one warning.
 #[test]
-fn an_oversized_file_is_cut_at_the_cap() {
+fn a_theme_file_is_read_whole_up_to_the_config_cap_and_refused_past_it() {
     let dir = TempDir::new("theme-big");
-    let big = format!("# {}\ntheme = \"nord\"\n", "x".repeat(MAX_FILE as usize));
-    std::fs::write(dir.join(THEME_FILE), &big).unwrap();
-    let text = read_capped(&dir.join(THEME_FILE)).unwrap();
-    assert_eq!(text.len() as u64, MAX_FILE, "exactly the cap, not the whole file");
+    let long = format!("# {}\ntheme = \"nord\"\n", "x".repeat(70 * 1024));
+    std::fs::write(dir.join(THEME_FILE), &long).unwrap();
     let (s, w) = load_settings(&dir);
-    assert_eq!(s.source, ThemeSource::Preset("catppuccin"), "the `theme` line is past the cap");
-    assert!(w.is_empty(), "a comment cut short is still valid TOML: {w:?}");
+    assert_eq!(s.source, ThemeSource::Preset("nord"), "a line past 64 KiB is read: {w:?}");
+    let cap = crate::files::read::CONFIG_CAP as usize;
+    std::fs::write(dir.join(THEME_FILE), format!("theme = \"nord\"\n# {}\n", "x".repeat(cap))).unwrap();
+    let (s, w) = load_settings(&dir);
+    assert_eq!(s.source, ThemeSource::Preset("catppuccin"), "over the cap: the defaults, never a part");
+    assert!(w.iter().any(|w| w.contains("unreadable")), "and a warning: {w:?}");
     std::os::unix::fs::symlink("/dev/zero", dir.join(DARK_FILE)).unwrap();
     let r = resolve_detailed(&wallpaper(), Mode::Dark, &dir);
     assert!(r.bad_file && !r.warnings.is_empty(), "/dev/zero: not a regular file, no growth: {r:?}");

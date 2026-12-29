@@ -1437,7 +1437,6 @@ test	alpheus-common	src/theme/settings/tests.rs	a_seven_key_colors_toml_is_refus
 test	alpheus-common	src/theme/settings/tests.rs	a_theme_toml_without_a_theme_key_follows_the_same_rule	f6691fcded773203
 test	alpheus-common	src/theme/settings/tests.rs	an_empty_file_is_the_default	b5a51a5f5f0e336a
 test	alpheus-common	src/theme/settings/tests.rs	an_opacity_out_of_range_is_clamped_with_one_warning	aefcbe4e9076d7ad
-test	alpheus-common	src/theme/settings/tests.rs	an_oversized_file_is_cut_at_the_cap	670ca5f01c9c5d2f
 test	alpheus-common	src/theme/settings/tests.rs	an_unknown_preset_name_resolves_to_the_default_with_one_line	bff78910c20e97ca
 test	alpheus-common	src/theme/settings/tests.rs	an_unknown_style_lists_the_23_names	78fea865cbd3108c
 test	alpheus-common	src/theme/settings/tests.rs	an_unknown_style_warns_once_and_falls_back_to_flat	99321332054a834b
@@ -2237,7 +2236,6 @@ test	alpheus-daemon	src/features/displays/app/tests.rs	an_unanswered_try_is_answ
 test	alpheus-daemon	src/features/displays/app/tests.rs	an_unavailable_verb_says_whether_displays_is_off_or_the_compositor_has_no_manager	a7fe259c66dc6ede
 test	alpheus-daemon	src/features/displays/app/tests.rs	displaylink_detection_reads_the_driver_link	e307b4ed37bc893e
 test	alpheus-daemon	src/features/displays/app/tests.rs	displaylink_is_read_once_per_new_head_name	1c744abaa3057426
-test	alpheus-daemon	src/features/displays/app/tests.rs	displays_toml_is_read_capped_from_a_regular_file_only	9e68ca4764bbbc25
 test	alpheus-daemon	src/features/displays/app/tests.rs	executing_actions_collects_the_profiles_the_compositor_accepted	9acd9d1cdafc23c5
 test	alpheus-daemon	src/features/displays/app/tests.rs	keep_and_revert_answer_done	4c1c3e6cec13c9b7
 test	alpheus-daemon	src/features/displays/app/tests.rs	keep_and_revert_without_any_trial_say_the_daemon_restarted	a44c4b79b776a7e7

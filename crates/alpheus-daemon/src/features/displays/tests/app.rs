@@ -93,7 +93,7 @@ placement = { x = 0, y = 0 }
 "#;
 
 #[test]
-fn displays_toml_is_read_capped_from_a_regular_file_only() {
+fn displays_toml_is_read_whole_to_the_config_cap_from_a_regular_file_only() {
     let dir = TempPath::dir("displays-toml");
     let path = dir.join("displays.toml");
     assert_eq!(read_profiles(&path), (Vec::new(), None), "absent: no profile, nothing wrong");
@@ -102,9 +102,11 @@ fn displays_toml_is_read_capped_from_a_regular_file_only() {
     assert_eq!((profiles.len(), invalid), (1, None));
     std::fs::write(&path, "[[profile").unwrap();
     assert!(matches!(read_profiles(&path), (p, Some(_)) if p.is_empty()), "invalid");
-    // A profile past the first 64 KiB is never read.
+    // The whole file up to the config cap (1 MiB), as the control center reads it; past it, refused.
     std::fs::write(&path, format!("#{}\n{PROFILE}", "a".repeat(70 * 1024))).unwrap();
-    assert_eq!(read_profiles(&path), (Vec::new(), None), "never more than 64 KiB");
+    assert_eq!(read_profiles(&path).0.len(), 1, "a profile past 64 KiB is read");
+    std::fs::write(&path, format!("{PROFILE}#{}\n", "a".repeat(1 << 20))).unwrap();
+    assert!(matches!(read_profiles(&path), (p, Some(_)) if p.is_empty()), "over 1 MiB: refused, never a part");
     std::fs::remove_file(&path).unwrap();
     std::fs::create_dir(&path).unwrap();
     assert!(matches!(read_profiles(&path), (p, Some(_)) if p.is_empty()), "a directory");
