@@ -51,6 +51,10 @@ machine.
 
 ## Batch A: the protocol leaves core
 
+Order (found while running A1): B1 runs before A2 and A3, because core's center modules use the
+protocol and the readers; moving those first into alpheus-ipc, which depends on core, would be a
+cycle. Order: A1, B1, A2, A3, B2.
+
 ### Task A1: `alpheus-ipc` and the protocol's golden fixtures (implementer)
 
 - Create `crates/alpheus-ipc` (depends on alpheus-common and alpheus-base only); its row in
@@ -63,7 +67,8 @@ machine.
 
 ### Task A2: the protocol modules move (orchestrator, scripted)
 
-- `crates/alpheus-common/src/{launcher_ipc, wire, center_control, settings, dnd}` and
+- `crates/alpheus-common/src/{launcher_ipc, wire, center_control, dnd}`, `settings` but its
+  `keys` (`theme::saved` reads them, and theme stays in core), and
   `backends/daemon.rs` → `crates/alpheus-ipc/src/`; callers' imports and `Cargo.toml` follow.
 - `DND_FILE` → `crates/alpheus-base/src/files/state_file.rs` (base already re-exports it); a test
   beside it pins the old literal.
@@ -72,7 +77,7 @@ machine.
 ### Task A3: the shared readers move (orchestrator, scripted)
 
 - To `crates/alpheus-ipc/src/`: `displays`, `radios`, `backends/{sound, bluetooth, network}`,
-  `backends/power/session_commands.rs`, `config/{power_menu, terminals}`,
+  `backends/power/{session_commands, action, keep_awake, raw_toggle}`, `config/{power_menu, terminals}`,
   `diagnostics/query/preset.rs`. One commit per module.
 - `radios/quick_argv.rs` keeps one definition of the command lines (grep shows one).
 - Batch end check.
@@ -81,14 +86,18 @@ machine.
 
 ### Task B1: the center's modules move to `alpheus-center`
 
-- `alpheus-common/src/config/center` → `alpheus-center/src/config/`; `diagnostics` (all but
-  `query`) → `alpheus-center/src/diagnostics/`; the rest of `backends` (airplane, battery,
+- `alpheus-common/src/config/center` → `alpheus-center/src/config/`; `diagnostics` → `alpheus-center/src/diagnostics/`; the rest of `backends` (airplane, battery,
   brightness, diagnostics, displays client, energy, env, kbd, night, notifications, portal, power
-  but `session_commands`, set, settings, shield) → `alpheus-center/src/backends/`.
+  but `session_commands`, `action`, `keep_awake` and `raw_toggle`, which go to alpheus-ipc with
+  `session_commands` in A3; set, settings, shield) → `alpheus-center/src/backends/`. `query` goes
+  too, all but `preset`, which A3 moves to alpheus-ipc.
   `backends::{error, result}`, `config::{font, toggle_state, toml_errors}` stay in core.
 - `crates/alpheus-daemon/tests/wiki.rs` (it reads `config::center::Config`) →
   `crates/alpheus-center/tests/wiki.rs`.
 - `crates/alpheus-center/src/lib.rs`: the re-exports of core's modules become `mod` declarations.
+- Core tests that use a moved module move with it or are split (`files/read.rs`,
+  `files/replace.rs`, `config/tests/{argv,window,terminals,power_menu}.rs`,
+  `tests/connect_now_descriptors.rs`).
 - A module a shell crate still names (grep `alpheus_common::backends::<m>` outside the center)
   stops its move: it belongs to alpheus-ipc instead.
 
