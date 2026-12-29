@@ -14,7 +14,7 @@ pub mod vpn_profile;
 pub mod wifi;
 pub mod wifi_enter;
 
-use crate::backends::result::BResult;
+use alpheus_common::backends::result::BResult;
 use status::NetStatus;
 use vpn_profile::VpnProfile;
 use wifi::WifiNetwork;

@@ -14,12 +14,12 @@ pub mod enter;
 pub mod enter_owned;
 pub mod security;
 
-use crate::backends::error::unparsable;
 use crate::backends::network::nm_cli::{TOOL, split_terse};
 use crate::backends::network::valid_uuid;
 use crate::backends::network::wifi_enter::EnterView;
 use crate::backends::network::wifi_enter::kind::{EnterKind, enter_kind};
-use crate::backends::result::BResult;
+use alpheus_common::backends::error::unparsable;
+use alpheus_common::backends::result::BResult;
 use enter::Enter;
 use enter_owned::WifiEnterOwned;
 use security::WifiSecurity;

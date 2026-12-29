@@ -20,7 +20,7 @@ use crate::ui::testing::{T, buffer_at, draw, draw_at};
 use crate::views::home::clock::clock;
 use crate::views::home::local_time::small;
 use crate::views::home::{BRIGHTNESS, VOLUME, fits, greeting, profile_index, summary};
-use alpheus_common::backends::network::connection::Connection;
+use alpheus_ipc::backends::network::connection::Connection;
 use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};

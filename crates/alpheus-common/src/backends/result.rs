@@ -29,6 +29,6 @@ pub fn checked(prog: &str, answer: Result<crate::exec::output::Output, ExecError
 }
 
 /// Launches without waiting (the user's session commands: lock, log out, reboot, power off).
-pub(crate) fn spawn_ok(exec: &dyn Executor, prog: &str, args: &[&str]) -> BResult<()> {
+pub fn spawn_ok(exec: &dyn Executor, prog: &str, args: &[&str]) -> BResult<()> {
     exec.spawn(prog, args).map_err(|e| exec_error(prog, e))
 }

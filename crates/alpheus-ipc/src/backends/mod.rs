@@ -12,6 +12,7 @@
 
 pub mod bluetooth;
 pub mod daemon;
+pub mod network;
 pub mod sound;
 
 #[cfg(test)]

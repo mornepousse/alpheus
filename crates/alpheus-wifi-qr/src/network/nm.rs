@@ -15,11 +15,11 @@ use std::time::Duration;
 
 use alpheus_card::log::log;
 use alpheus_card::secret::{Secret, wipe_bytes};
-use alpheus_common::backends::network::valid_uuid;
 use alpheus_common::exec::captured::Captured;
 use alpheus_common::exec::captured::end::CaptureEnd;
 use alpheus_common::exec::captured::limits::CaptureLimits;
 use alpheus_common::exec::executor::Executor;
+use alpheus_ipc::backends::network::valid_uuid;
 
 use super::payload::{self, active_wifi, payload as build_payload, secret_field};
 use super::profile::Profile;

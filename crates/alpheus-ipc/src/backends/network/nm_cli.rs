@@ -1,15 +1,15 @@
 //! `NmCli`, the network read and changed with `nmcli`, and the parsers of its terse outputs.
 
-use crate::backends::error::unparsable;
 use crate::backends::network::connection::Connection;
 use crate::backends::network::status::NetStatus;
 use crate::backends::network::vpn_profile::VpnProfile;
 use crate::backends::network::wifi::enter_owned::WifiEnterOwned;
 use crate::backends::network::wifi::{self, WifiNetwork};
 use crate::backends::network::{Network, VPN_MAX, valid_uuid};
-use crate::backends::result::{BResult, run_ok};
-use crate::exec::executor::Executor;
-use crate::radios::quick_argv::vpn_argv;
+use alpheus_common::backends::error::unparsable;
+use alpheus_common::backends::result::{BResult, run_ok};
+use alpheus_common::exec::executor::Executor;
+use alpheus_common::radios::quick_argv::vpn_argv;
 use std::sync::Arc;
 
 pub(super) const TOOL: &str = "nmcli";
@@ -71,7 +71,7 @@ impl Network for NmCli {
     fn share(&self, argv: &[String]) -> BResult<()> {
         let Some((program, args)) = argv.split_first() else { return Err(unparsable(TOOL, "a share line")) };
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        crate::backends::result::spawn_ok(&*self.exec, program, &args)
+        alpheus_common::backends::result::spawn_ok(&*self.exec, program, &args)
     }
 
     fn rescan(&self) -> BResult<()> {

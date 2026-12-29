@@ -24,7 +24,7 @@ use crate::wire::outage::optional;
 use crate::wire::props::Props;
 use alpheus_base::log::write as log;
 use alpheus_base::text;
-use alpheus_common::backends::network::valid_uuid;
+use alpheus_ipc::backends::network::valid_uuid;
 use alpheus_sources::network::saved::Saved;
 use alpheus_sources::network::vpn::active_vpn::ActiveVpn;
 use alpheus_sources::network::vpn::vpn_kind::VpnKind;

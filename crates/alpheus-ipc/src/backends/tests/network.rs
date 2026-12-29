@@ -8,11 +8,11 @@ use crate::backends::network::wifi::enter_owned::WifiEnterOwned;
 use crate::backends::network::wifi::security::WifiSecurity;
 use crate::backends::network::wifi::{SAVED_MAX, WIFI_MAX, WifiNetwork};
 use crate::backends::network::*;
-use crate::exec::fake::FakeExecutor;
+use alpheus_common::exec::fake::FakeExecutor;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-const ACTIVE: &str = include_str!("../../../../alpheus-ipc/tests/fixtures/nmcli-active.txt");
+const ACTIVE: &str = include_str!("../../../tests/fixtures/nmcli-active.txt");
 
 #[test]
 fn splits_with_escapes() {

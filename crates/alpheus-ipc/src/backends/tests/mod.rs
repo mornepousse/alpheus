@@ -2,4 +2,6 @@
 
 mod bluetooth;
 mod bluetooth_rules;
+mod network;
 mod sound;
+mod wifi_enter;

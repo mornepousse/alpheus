@@ -13,7 +13,7 @@ use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
-use alpheus_common::backends::network::vpn_profile::VpnProfile;
+use alpheus_ipc::backends::network::vpn_profile::VpnProfile;
 use std::sync::Arc;
 use std::time::Instant;
 

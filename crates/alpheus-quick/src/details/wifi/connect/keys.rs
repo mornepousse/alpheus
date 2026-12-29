@@ -148,7 +148,7 @@ impl Wifi {
     /// the program would accept (`valid_uuid`: nothing else reaches its argument list).
     pub(in crate::details::wifi) fn share_of(&self, n: &Network) -> Option<QuickAction> {
         let program = self.share.as_deref()?;
-        let uuid = self.device()?.active_uuid.as_deref().filter(|u| n.connected && alpheus_common::backends::network::valid_uuid(u))?;
+        let uuid = self.device()?.active_uuid.as_deref().filter(|u| n.connected && alpheus_ipc::backends::network::valid_uuid(u))?;
         // The program's path and the network's UUID, read at run time: checked here.
         let argv = Argv::new(share_argv(program, uuid)).ok()?;
         Some(QuickAction::RunAndClose { argv, what: "wifi share".into() })

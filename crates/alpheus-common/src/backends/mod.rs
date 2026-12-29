@@ -11,7 +11,6 @@
 //! (the tabs these serve), docs/install.md (the tools each one needs).
 
 pub mod error;
-pub mod network;
 pub mod power;
 pub mod result;
 

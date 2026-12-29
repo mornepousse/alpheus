@@ -31,7 +31,7 @@ use crate::wire::outage::is_service_gone;
 use crate::wire::outage::optional;
 use crate::wire::props::Props;
 use alpheus_base::log::write as log;
-use alpheus_common::backends::network::valid_uuid;
+use alpheus_ipc::backends::network::valid_uuid;
 use alpheus_sources::network::saved::Saved;
 use alpheus_sources::network::wifi::access_point::AccessPoint;
 use alpheus_sources::network::wifi::saved_wifi::SavedWifi;

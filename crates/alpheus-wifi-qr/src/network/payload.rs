@@ -15,7 +15,7 @@
 //! See: docs/features/network.md.
 
 use alpheus_card::secret::Secret;
-use alpheus_common::backends::network::valid_uuid;
+use alpheus_ipc::backends::network::valid_uuid;
 
 use super::key_mgmt::KeyMgmt;
 use super::profile::Profile;

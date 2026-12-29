@@ -2,7 +2,7 @@
 
 use crate::backends::network::wifi::security::WifiSecurity;
 use crate::backends::network::wifi_enter::EnterView;
-use crate::radios::quick_argv::refused;
+use alpheus_common::radios::quick_argv::refused;
 
 /// What Enter does on a network.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

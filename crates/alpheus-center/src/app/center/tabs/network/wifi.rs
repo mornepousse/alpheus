@@ -19,10 +19,10 @@ use crate::run::worker::op::Op;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
-use alpheus_common::backends::network::wifi::WifiNetwork;
-use alpheus_common::backends::network::wifi::enter::Enter;
-use alpheus_common::backends::network::wifi::enter_owned::WifiEnterOwned;
 use alpheus_common::radios::quick_argv::{WifiEnter, share_argv, wifi_enter_argv};
+use alpheus_ipc::backends::network::wifi::WifiNetwork;
+use alpheus_ipc::backends::network::wifi::enter::Enter;
+use alpheus_ipc::backends::network::wifi::enter_owned::WifiEnterOwned;
 use std::time::Instant;
 
 /// A network's name as shown: lossy UTF-8, cleaned like any text from outside.

@@ -6,8 +6,8 @@ use crate::backends::displays::Displays;
 use crate::backends::energy::profiles::Profiles;
 use crate::backends::notifications::dnd_state::DndState;
 use crate::run::worker::update::Update;
-use alpheus_common::backends::network::status::NetStatus;
 use alpheus_ipc::backends::bluetooth::status::BtStatus;
+use alpheus_ipc::backends::network::status::NetStatus;
 use alpheus_ipc::backends::sound::node::AudioNode;
 use alpheus_ipc::backends::sound::status::AudioStatus;
 use alpheus_ipc::backends::sound::volume::Volume;
@@ -71,8 +71,8 @@ pub fn ready(outputs: Vec<Output>) -> Snapshot {
     Snapshot { status: Status::Ready, outputs, trial: TrialState::None }
 }
 
-use alpheus_common::backends::network::connection::Connection;
 use alpheus_ipc::backends::bluetooth::device::BtDevice;
+use alpheus_ipc::backends::network::connection::Connection;
 
 pub fn app() -> App {
     let session = SessionCommands { keep_awake: Some(home::test_keep_awake()), ..SessionCommands::default() };
