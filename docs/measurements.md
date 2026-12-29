@@ -1800,7 +1800,7 @@ the 2026-12-21 figures allow; each needs its own back-to-back measurement on pc-
    `ratatui::init` installs) and flush once per frame. Helps the Tab walk and every TUI frame: output
    is 39 % of the walk's user time, and fewer `write` syscalls also cut its kernel share. Estimated
    gain: a third to a half of the output part, 1 to 2 ms of the walk. Files:
-   `crates/alpheus-center/src/app/center/run/mod.rs` (the `ratatui::init()` call), `terminal.rs`
+   `crates/control/alpheus-center/src/app/center/run/mod.rs` (the `ratatui::init()` call), `terminal.rs`
    and `flow.rs` (the `DefaultTerminal` type). Risk: low (a missed flush shows as a late frame; the
    TUI's snapshot tests use `TestBackend` and are unaffected). No decision involved.
 3. **The symbol walk without a per-line search.** Find `must` once in each table with one

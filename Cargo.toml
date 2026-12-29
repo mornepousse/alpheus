@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core/alpheus-common", "crates/alpheus-ipc", "crates/alpheus-center", "crates/core/alpheus-paint", "crates/core/alpheus-surface","crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-polkit-request", "crates/alpheus-keyring-prompt","crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/core/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar", "crates/alpheus-displays", "crates/alpheus-popups", "crates/alpheus-status", "crates/alpheus-timer", "crates/alpheus-notify", "crates/alpheus-shield", "crates/alpheus-quick", "crates/alpheus-captures", "crates/alpheus-notes", "crates/alpheus-settings", "crates/alpheus-launcher-kit", "crates/alpheus-launcher", "crates/alpheus-guard-tests"]
+members = ["crates/core/alpheus-common", "crates/alpheus-ipc", "crates/control/alpheus-center","crates/core/alpheus-paint", "crates/core/alpheus-surface","crates/alpheus-card", "crates/control/alpheus","crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-polkit-request", "crates/alpheus-keyring-prompt","crates/alpheus-wifi-qr", "crates/alpheus-arch", "crates/core/alpheus-base", "crates/alpheus-config", "crates/alpheus-vocab", "crates/alpheus-compositor", "crates/alpheus-sources", "crates/alpheus-sources-dbus", "crates/alpheus-session-bus", "crates/alpheus-bar", "crates/alpheus-displays", "crates/alpheus-popups", "crates/alpheus-status", "crates/alpheus-timer", "crates/alpheus-notify", "crates/alpheus-shield", "crates/alpheus-quick", "crates/alpheus-captures", "crates/alpheus-notes", "crates/alpheus-settings", "crates/alpheus-launcher-kit", "crates/alpheus-launcher", "crates/alpheus-guard-tests"]
 
 [workspace.package]
 version = "0.4.12"
@@ -11,7 +11,7 @@ license = "MIT"
 [workspace.dependencies]
 alpheus-common = { path = "crates/core/alpheus-common" }
 alpheus-ipc = { path = "crates/alpheus-ipc" }
-alpheus-center = { path = "crates/alpheus-center" }
+alpheus-center = { path = "crates/control/alpheus-center" }
 alpheus-paint = { path = "crates/core/alpheus-paint" }
 alpheus-surface = { path = "crates/core/alpheus-surface" }
 alpheus-card = { path = "crates/alpheus-card" }

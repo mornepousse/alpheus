@@ -29,14 +29,14 @@ The daemon is split into layered crates; a crate names only layers below it (the
 - **L4, models and kits.** `crates/alpheus-bar`: what the bar paints, and how a command is started (`run`).
   `crates/alpheus-launcher-kit`: the sources the launcher lists. `crates/alpheus-card`: the card the prompts draw.
   `crates/alpheus-polkit-request`: the request the polkit agent hands its prompt.
-  `crates/alpheus-center`: the control center's state and drawing (ratatui).
+  `crates/control/alpheus-center`: the control center's state and drawing (ratatui).
 - **L5, leaves** (a feature's pure half; no Wayland, no loop, no socket, no other leaf).
   `crates/alpheus-displays`, `crates/alpheus-timer`, `crates/alpheus-quick`, `crates/alpheus-captures`, `crates/alpheus-notes`,
   `crates/alpheus-launcher`; and the families, one module per feature: `crates/alpheus-popups` (calendar,
   resources, power), `crates/alpheus-status` (battery, media, privacy, osd), `crates/alpheus-notify` (notify, dnd,
   failed, portal, config errors), `crates/alpheus-shield` (shield, auto), `crates/alpheus-settings` (settings, center).
 - **L6, programs.** `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): the loop, Wayland, the
-  socket and each feature's glue in `crates/alpheus-daemon/src/features/<name>/`. `crates/alpheus`: the
+  socket and each feature's glue in `crates/alpheus-daemon/src/features/<name>/`. `crates/control/alpheus`: the
   control center. `crates/alpheus-launch`: the socket's client. `crates/alpheus-lock`: the lock screen.
   `crates/alpheus-polkit`, `crates/alpheus-polkit-prompt`, `crates/alpheus-keyring-prompt`, `crates/alpheus-pinentry`,
   `crates/alpheus-wifi-qr`: the agent and the cards. `crates/alpheus-guard-tests`: their end-to-end and

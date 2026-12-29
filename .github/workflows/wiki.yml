@@ -10,7 +10,7 @@ on:
     paths:
       - "docs/wiki/**"
       - "crates/alpheus-daemon/tests/wiki.rs"
-      - "crates/alpheus-center/tests/wiki.rs"
+      - "crates/control/alpheus-center/tests/wiki.rs"
       - ".github/workflows/wiki.yml"
   workflow_dispatch:
 

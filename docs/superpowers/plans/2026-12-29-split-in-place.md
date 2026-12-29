@@ -93,8 +93,8 @@ cycle. Order: A1, B1, A2, A3, B2.
   too, all but `preset`, which A3 moves to alpheus-ipc.
   `backends::{error, result}`, `config::{font, toggle_state, toml_errors}` stay in core.
 - `crates/alpheus-daemon/tests/wiki.rs` (it reads `config::center::Config`) →
-  `crates/alpheus-center/tests/wiki.rs`.
-- `crates/alpheus-center/src/lib.rs`: the re-exports of core's modules become `mod` declarations.
+  `crates/control/alpheus-center/tests/wiki.rs`.
+- `crates/control/alpheus-center/src/lib.rs`: the re-exports of core's modules become `mod` declarations.
 - Core tests that use a moved module move with it or are split (`files/read.rs`,
   `files/replace.rs`, `config/tests/{argv,window,terminals,power_menu}.rs`,
   `tests/connect_now_descriptors.rs`).
@@ -119,7 +119,7 @@ cycle. Order: A1, B1, A2, A3, B2.
 
 - One lookup `fn wifi_qr_program(path_dirs: &[PathBuf], beside: &Path, is_file: impl Fn(&Path) -> bool) -> Option<PathBuf>`
   in `crates/alpheus-ipc/src/radios/wifi_qr.rs`, used by `radios/quick_argv.rs` and
-  `crates/alpheus-center/src/app/center/run/mod.rs`; the old beside-only lookups go.
+  `crates/control/alpheus-center/src/app/center/run/mod.rs`; the old beside-only lookups go.
 - Tests: found in the first `PATH` folder that has it; beside the program when no `PATH` folder
   has it; `None` when neither; a center with `None` shows no Share row and no Tools item.
 - `crates/alpheus-wifi-qr/src/network/nm.rs`: its own `valid_uuid`, so it no longer names

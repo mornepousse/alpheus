@@ -1814,7 +1814,7 @@ Date: 2026-12-16 · Source: test `a_tick_never_reads_shield_but_entry_and_f5_do`
 The first render never waits for a system tool: it is drawn at once and filled as the worker thread
 answers, so the window opens in under 100 ms even when every tool takes 500 ms to answer.
 
-Date: 2026-10-04 · Source: tests `first_render_under_100_ms_even_with_slow_tools`, `first_render_of_the_dashboard_under_100_ms_even_with_slow_tools` and `first_render_of_diagnostics_under_100_ms_even_with_slow_tools` (`crates/alpheus-center/tests/first_render.rs`)
+Date: 2026-10-04 · Source: tests `first_render_under_100_ms_even_with_slow_tools`, `first_render_of_the_dashboard_under_100_ms_even_with_slow_tools` and `first_render_of_diagnostics_under_100_ms_even_with_slow_tools` (`crates/control/alpheus-center/tests/first_render.rs`)
 
 ### The control center runs a fixed list of commands, and systemctl only to read, or to restart or clear a user unit
 
@@ -1824,7 +1824,7 @@ services, `show-environment` and `--version`, and, for the user manager only, re
 blocking or resetting its failed state: it never starts or stops a unit or changes the environment.
 Actions on a system unit never reach the executor: they run in the control center's own window.
 
-Date: 2026-10-04 · Source: tests `every_launched_command_is_on_the_allowlist`, `systemctl_never_starts_stops_or_changes_the_environment` and `the_systemctl_line_rule_itself_bites` (`crates/alpheus-center/tests/guardrails.rs`)
+Date: 2026-10-04 · Source: tests `every_launched_command_is_on_the_allowlist`, `systemctl_never_starts_stops_or_changes_the_environment` and `the_systemctl_line_rule_itself_bites` (`crates/control/alpheus-center/tests/guardrails.rs`)
 
 ### The control center draws its rail from 84 by 26 cells, and its dashboard from 64 by 20
 
@@ -2135,7 +2135,7 @@ cannot grow them unseen. Their bounds are first bounds, about twice the highest 
 catch a doubling rather than a boot's drift; a growth bound reads anonymous memory. The figures
 are recorded in `docs/measurements.md`, "Parts that are not resident".
 
-Date: 2026-11-27 · Source: tests `the_control_center_stays_light_through_every_tab` (`crates/alpheus/tests/memory.rs`), `alpheus_launch_stays_light` (`crates/alpheus-daemon/tests/launch_memory.rs`)
+Date: 2026-11-27 · Source: tests `the_control_center_stays_light_through_every_tab` (`crates/control/alpheus/tests/memory.rs`), `alpheus_launch_stays_light` (`crates/alpheus-daemon/tests/launch_memory.rs`)
 
 ### Airplane mode blocks Wi-Fi, Bluetooth and WWAN through rfkill, and leaving it unblocks all three
 
@@ -2893,7 +2893,7 @@ Date: 2026-12-16 · Source: `crates/core/alpheus-common/src/backends/tests/shiel
 
 The control center's Power tab lists Lock, Log out, Reboot and Power off, and no Suspend: the button, `PowerAction::Suspend` and the `systemctl suspend` fallback are gone, and the center's test of allowed `systemctl` lines no longer names it. alpheus never handles sleep: the bar's menu and the quick panel have no suspend entry, and a `[[power.entry]]` row that names one is refused. The Suspend button was the one exception, on one surface only. The same change gives the three surfaces one question rule: Reboot and Power off ask (`Reboot?`, `Power off?`), Lock and Log out run at once.
 
-Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-ipc/src/backends/power/tests.rs`), `logout_runs_at_once` (`crates/alpheus-center/src/app/center/tests/app.rs`)
+Date: 2026-12-17 · Source: `no_suspend_anywhere_in_the_center` (`crates/control/alpheus-center/tests/guardrails.rs`), `only_reboot_and_power_off_ask` and `questions_use_the_action_words` (`crates/alpheus-ipc/src/backends/power/tests.rs`), `logout_runs_at_once` (`crates/control/alpheus-center/src/app/center/tests/app.rs`)
 
 ### A confirmation card's Enter waits 0.4 s after the card has the keyboard
 

@@ -2,7 +2,7 @@
 //! (first field, ns on CPU) and a sampler that finds the longest burst of one thread. Run time,
 //! never wall time: a loaded machine descheduling the daemon is no burst.
 //!
-//! Copied to `crates/alpheus/tests/support/cpu.rs` (the control center's CPU test): change both together.
+//! Copied to `crates/control/alpheus/tests/support/cpu.rs` (the control center's CPU test): change both together.
 
 use std::collections::HashMap;
 use std::path::Path;

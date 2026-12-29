@@ -261,7 +261,7 @@ resources timer; `start_modules` and `start_sources` start what the configured m
 `App::stop` is set, then `shut_down`. The loop lives in `startup/run/pass.rs`; `wayland/app/mod.rs` holds `App` and
 the Wayland handlers.
 
-**The control center.** `crates/alpheus/src/main.rs` calls `app::run::run` (in `crates/alpheus-center/src`), which builds the `App`,
+**The control center.** `crates/control/alpheus/src/main.rs` calls `app::run::run` (in `crates/control/alpheus-center/src`), which builds the `App`,
 starts the worker (`worker::spawn_with`) and loops: send the requests the `App` queued, draw
 (`ui::render::render`), wait up to 100 ms for an event, hand over the worker's answers, `App::on_tick`.
 
@@ -703,7 +703,7 @@ plus transient command reapers).
 
 Unit tests sit beside the code, in each crate ("Inside a feature" gives the shapes). Guardrail tests
 read the *source files* (`crates/alpheus-daemon/tests/guardrails.rs`,
-`crates/alpheus-center/tests/guardrails.rs`, `crates/*/tests/boundaries.rs`).
+`crates/control/alpheus-center/tests/guardrails.rs`, `crates/*/tests/boundaries.rs`).
 `crates/alpheus-arch/` checks the layers between crates and that no symbolic link is committed.
 Integration tests use a private `dbus-daemon`, fake compositor
 sockets, a headless sway and fake `pw-dump` and MPRIS peers; those that need sway are

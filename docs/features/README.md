@@ -1,7 +1,7 @@
 # Feature pages
 
 One page per feature of the daemon (`crates/alpheus-daemon`), plus one for the terminal control
-center (`crates/alpheus`), each saying what it does, how to use
+center (`crates/control/alpheus`), each saying what it does, how to use
 it, how to configure it, how it is built, which rules the tests enforce on it and what it costs.
 The rules and reasons behind them are in [../decisions.md](../decisions.md); how the pages are
 written is in [../STYLE.md](../STYLE.md); what each key means on every surface is in

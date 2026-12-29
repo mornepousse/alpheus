@@ -17,7 +17,7 @@ fn unchecked_config(text: &str) -> Option<String> {
 
 #[test]
 fn every_config_example_loads_without_a_warning() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/wiki/examples");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/wiki/examples");
     let mut loaded = 0;
     for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())) {
         let path = entry.unwrap().path();
