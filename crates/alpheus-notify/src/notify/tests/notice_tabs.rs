@@ -4,8 +4,8 @@
 use crate::notify::{center::Center, close_reason::CloseReason, notice_tabs::click_action};
 use alpheus_bar::input::actions::ClickAction;
 use alpheus_common::exec::argv::Argv;
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_vocab::notify::incoming::BATTERY_TAG;
 use std::time::Instant;
 

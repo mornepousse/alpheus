@@ -3,7 +3,7 @@
 use alpheus_common::config::terminals::window::window_argv;
 use alpheus_common::config::terminals::{Terminals, launcher_terminals};
 use alpheus_common::exec::argv::Argv;
-use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::reply::Reply;
 use std::io;
 use std::path::Path;
 

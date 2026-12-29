@@ -2,8 +2,8 @@
 
 use alpheus_center::app::center::run::options::Options;
 use alpheus_center::state::tab::Tab;
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
-use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
 
 /// The request for the options: the tab when it was given, then the preset or the tool. The wire
 /// has no `then` without a tab, so a tool brings its own and a preset the Diagnostics one.

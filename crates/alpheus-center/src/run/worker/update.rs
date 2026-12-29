@@ -22,10 +22,10 @@ use alpheus_common::backends::sound::status::AudioStatus;
 use alpheus_common::backends::sound::volume::Volume;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::airplane::Airplane;
-use alpheus_common::wire::battery::BatteryBody;
-use alpheus_common::wire::night::NightBody;
-use alpheus_common::wire::settings::SettingsBody;
-use alpheus_common::wire::shield::ShieldBody;
+use alpheus_ipc::wire::battery::BatteryBody;
+use alpheus_ipc::wire::night::NightBody;
+use alpheus_ipc::wire::settings::SettingsBody;
+use alpheus_ipc::wire::shield::ShieldBody;
 
 /// What the worker answers: a read, or the end of an action.
 #[derive(Debug, Clone, PartialEq, Eq)]

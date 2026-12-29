@@ -20,7 +20,7 @@ use crate::state::intent::command::Command;
 use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::ui::row::Row;
-use alpheus_common::wire::battery::BatteryBody;
+use alpheus_ipc::wire::battery::BatteryBody;
 
 /// Adds the Power tab's rows to `rows`: the Battery section, then the buttons (`items`, in order).
 pub(crate) fn rows(app: &App, items: &[Item], rows: &mut Vec<Row>) {

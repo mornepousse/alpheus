@@ -3,10 +3,10 @@
 use crate::tools::catalog::builtin::builtin_action::BuiltinAction;
 use crate::tools::catalog::builtin::{Builtin, b};
 use alpheus_common::diagnostics::query::preset::Preset;
-use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
-use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
-use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_config::panels::toggle::Toggle;
+use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 
 // `BUILTIN_CATEGORIES`' names, spelled out (a const cannot be indexed here without a panicking
 // path the guardrail refuses); `the_table_is_the_specs` pins them to it.

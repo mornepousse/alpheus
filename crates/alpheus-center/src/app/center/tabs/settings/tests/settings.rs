@@ -11,9 +11,9 @@ use crate::run::worker::update::Update;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
-use alpheus_common::backends::daemon::NOT_RUNNING;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::origin::Origin;
+use alpheus_ipc::backends::daemon::NOT_RUNNING;
+use alpheus_ipc::wire::settings::origin::Origin;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::{Duration, Instant};
 

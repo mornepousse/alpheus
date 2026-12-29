@@ -1,8 +1,8 @@
 //! `DaemonPortal`, the client of the daemon's `portal login` verb.
 
 use crate::backends::portal::Portal;
-use alpheus_common::backends::daemon;
-use alpheus_common::launcher_ipc::request::Request;
+use alpheus_ipc::backends::daemon;
+use alpheus_ipc::launcher_ipc::request::Request;
 use std::path::PathBuf;
 
 /// The client of the daemon's `portal login` verb.

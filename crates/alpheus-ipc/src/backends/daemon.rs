@@ -82,7 +82,7 @@ pub fn serve(dir: &Path, reply: Reply) -> (std::path::PathBuf, std::thread::Join
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::temp_path::TempPath;
+    use alpheus_common::temp_path::TempPath;
 
     /// The refusals of an older daemon, as the decoder words them (`launcher_ipc`'s tests pin
     /// the shapes), and what is not one.

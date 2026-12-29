@@ -7,8 +7,8 @@
 
 pub mod client;
 
-use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
-use alpheus_common::wire::night::NightBody;
+use alpheus_ipc::launcher_ipc::verbs::night_set::NightSet;
+use alpheus_ipc::wire::night::NightBody;
 
 pub trait NightLight: Send + Sync {
     fn read(&self) -> Result<NightBody, String>;

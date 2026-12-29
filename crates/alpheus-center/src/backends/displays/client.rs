@@ -1,12 +1,12 @@
 //! `DaemonDisplays`, the client of the daemon's `outputs` verbs.
 
 use crate::backends::displays::Displays;
-use alpheus_common::backends::daemon::UNEXPECTED;
-use alpheus_common::backends::daemon::{ask, done};
 use alpheus_common::displays::step::Step;
 use alpheus_common::displays::wire::{Snapshot, decode_snapshot, encode_desired};
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
+use alpheus_ipc::backends::daemon::UNEXPECTED;
+use alpheus_ipc::backends::daemon::{ask, done};
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
 use std::path::PathBuf;
 
 /// The client of the daemon's `outputs` verbs. Every error is a sentence the tab shows as is.

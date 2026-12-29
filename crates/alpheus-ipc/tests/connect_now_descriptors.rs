@@ -1,7 +1,7 @@
 //! `connect_now` and the descriptor `socket(2)` answers. One test in a binary of its own: it closes
 //! its standard input and lowers its descriptor limit, which no other test may share.
 
-use alpheus_common::center_control::send::connect_now;
+use alpheus_ipc::center_control::send::connect_now;
 use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixListener;
 

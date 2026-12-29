@@ -9,7 +9,7 @@ use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::origin::Origin;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::Instant;
 

@@ -13,7 +13,7 @@ use crate::state::overlay::asked::Asked;
 use crate::state::overlay::confirm::Confirm;
 use alpheus_common::settings::keys::Key;
 use alpheus_common::settings::keys::class::Class;
-use alpheus_common::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::origin::Origin;
 
 impl App {
     /// The key the focused item belongs to.

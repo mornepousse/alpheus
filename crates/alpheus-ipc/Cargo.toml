@@ -6,9 +6,18 @@ rust-version.workspace = true
 license.workspace = true
 description = "What the shell and the control center share: the daemon's protocol and the readers both use"
 
+[features]
+# The one-connection daemon of the tests (`backends::daemon::serve`); never in a binary.
+testing = ["alpheus-common/testing"]
+
 [dependencies]
-alpheus-common = { path = "../alpheus-common" }
-alpheus-base = { path = "../alpheus-base" }
+alpheus-common.workspace = true
+alpheus-base.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
+toml.workspace = true
 
 [lints]
 workspace = true

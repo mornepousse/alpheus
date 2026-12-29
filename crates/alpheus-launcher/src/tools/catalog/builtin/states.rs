@@ -5,8 +5,8 @@ use crate::tools::catalog::builtin::builtin_action::BuiltinAction;
 use crate::tools::catalog::builtin::table::BUILTINS;
 use crate::tools::catalog::entry::Entry;
 use crate::tools::catalog::entry_kind::EntryKind;
-use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_config::panels::toggle::Toggle;
+use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_vocab::quick::night_row::NightRow;
 
 /// Whether `b` is the night light entry and the native light is there: no command to prepare, the daemon toggles it.

@@ -5,8 +5,8 @@ use super::actions::{full, workspace};
 use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use alpheus_common::exec::argv::Argv;
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_vocab::popup::module_popup::ModulePopup;
 
 /// `full()` with `bindings` (bar.toml text) read the way the file is.

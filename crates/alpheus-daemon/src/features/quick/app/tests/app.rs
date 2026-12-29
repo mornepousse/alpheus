@@ -15,10 +15,10 @@ use alpheus_bar::state::msg::Msg;
 use alpheus_common::backends::sound::volume::Volume;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::launcher_ipc::request::Request;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_config::{bar::bar_config::BarConfig, panels::quick_config::QuickConfig};
 use alpheus_ipc::dnd::choices::dnd_request;
+use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_quick::details::wifi::Wifi;
 use alpheus_quick::details::wifi::attempt::Attempt;
 use alpheus_quick::details::wifi::pick::Pick;
@@ -497,8 +497,8 @@ fn a_view_without_an_adapter_of_this_open_lets_the_connection_go() {
 fn a_do_not_disturb_choice_becomes_the_request_the_command_line_sends() {
     use alpheus_ipc::dnd::choices::DndChoice;
 
-    use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
-    use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+    use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
+    use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
     let now = 1_800_000_000;
     let at = (8, 0);
     assert_eq!(dnd_request(DndChoice::Off, at, now), Some(Request::Dnd(DndVerb::Off)));

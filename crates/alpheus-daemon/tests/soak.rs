@@ -14,12 +14,12 @@
 
 mod common;
 
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
-use alpheus_common::launcher_ipc::verbs::osd::OsdVerb;
-use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
-use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_ipc::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 use common::displays::outputs_snapshot;
 use common::*;
 use std::time::Duration;

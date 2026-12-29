@@ -3,7 +3,7 @@
 use crate::shield::state::reason::Reason;
 use crate::shield::usb;
 use crate::shield::usb::Parsed;
-use alpheus_common::launcher_ipc::limits::MAX_SHIELD_BODY;
+use alpheus_ipc::launcher_ipc::limits::MAX_SHIELD_BODY;
 use std::fmt::Write as _;
 
 /// What `alpheus-launch --shield status` prints.

@@ -2,9 +2,9 @@
 
 use crate::args::end_arg::EndArg;
 use crate::args::invocation::{Invocation, request_of};
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
-use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 
 #[test]
 fn request_of_converts_the_end() {

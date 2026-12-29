@@ -5,4 +5,8 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Crates").
 
+pub mod backends;
+pub mod center_control;
 pub mod dnd;
+pub mod launcher_ipc;
+pub mod wire;

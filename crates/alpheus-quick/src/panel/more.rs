@@ -5,9 +5,9 @@
 
 use crate::panel::quick_action::QuickAction;
 use alpheus_common::exec::argv::{Argv, Override};
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
-use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_config::panels::quick_config::QuickConfig;
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
 
 /// What a `More…`-like row does.
 #[derive(Debug, Clone, PartialEq, Eq)]

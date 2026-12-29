@@ -225,7 +225,7 @@ fn shield_status_and_allow_verbs() {
 #[test]
 #[ignore = "headless sway, grim and wtype (nix develop)"]
 fn shield_devices_round_trip() {
-    use alpheus_common::wire::shield::{ShieldBody, decode};
+    use alpheus_ipc::wire::shield::{ShieldBody, decode};
     let w = shield_daemon("shield-devices", &ShieldSetup { flag_present: true, ..ShieldSetup::default() });
     let Reply::ShieldDevices(body) = launcher(&w.sway, &Request::ShieldDevices) else { panic!("a devices body") };
     let ShieldBody::Listed(devices) = decode(&body).unwrap() else { panic!("listed: {body}") };

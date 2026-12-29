@@ -1,15 +1,15 @@
 use crate::features::settings::SettingsApp;
 use crate::features::settings::app::{answer, body_of};
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
 use alpheus_common::settings::keys::Key;
 use alpheus_common::settings::keys::key;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::temp_path::TempPath;
-use alpheus_common::wire::settings::origin::Origin;
-use alpheus_common::wire::settings::{self};
 use alpheus_config::bar::bar_config::FontConfig;
 use alpheus_config::bar::{bar_config::BarConfig, keys::get_key};
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::verbs::settings::SettingsVerb;
+use alpheus_ipc::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::{self};
 use std::path::Path;
 
 fn k(path: &str) -> &'static Key {

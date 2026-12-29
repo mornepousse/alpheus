@@ -3,8 +3,8 @@
 //! See: docs/cli.md (the verbs and the exit codes).
 //! `alpheus-launch`: see lib.rs.
 
-use alpheus_common::launcher_ipc::socket::socket_path;
 use alpheus_common::paths::runtime_dir;
+use alpheus_ipc::launcher_ipc::socket::socket_path;
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();

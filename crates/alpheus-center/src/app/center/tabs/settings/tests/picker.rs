@@ -10,7 +10,7 @@ use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::run::worker::op::Op;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;
-use alpheus_common::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::origin::Origin;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::Instant;
 

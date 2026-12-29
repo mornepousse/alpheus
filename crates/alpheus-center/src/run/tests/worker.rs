@@ -23,7 +23,7 @@ use crate::state::tab::Tab;
 use alpheus_common::backends::error::BackendError;
 use alpheus_common::backends::power::action::PowerAction;
 use alpheus_common::backends::sound::node_ref::NodeRef;
-use alpheus_common::wire::shield::ShieldBody;
+use alpheus_ipc::wire::shield::ShieldBody;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -302,7 +302,7 @@ fn the_thread_answers_every_request() {
     // No daemon listens in the test's runtime directory: the change says so.
     assert_eq!(
         rx.recv_timeout(t).unwrap(),
-        Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(alpheus_common::backends::daemon::NOT_RUNNING.into())))
+        Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(alpheus_ipc::backends::daemon::NOT_RUNNING.into())))
     );
 }
 
@@ -369,7 +369,7 @@ fn with_shield(f: &Arc<FakeExecutor>, body: Result<ShieldBody, String>) -> (Back
 
 #[test]
 fn the_shield_domain_reads_the_daemons_answer_and_its_refusal() {
-    use alpheus_common::wire::shield::NOT_CONFIGURED;
+    use alpheus_ipc::wire::shield::NOT_CONFIGURED;
     let f = Arc::new(FakeExecutor::new());
     let (b, _) = with_shield(&f, Ok(ShieldBody::Off));
     assert_eq!(fetch_with(&b, Domain::Shield, &|_| None), Update::Shield(Ok(ShieldBody::Off)));
@@ -400,9 +400,9 @@ fn the_network_tab_reads_shield_last() {
 #[test]
 fn the_night_light_is_read_and_set_through_the_daemon_path() {
     use crate::backends::night::testing::FakeNightLight;
-    use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
-    use alpheus_common::wire::night::NightBody;
-    use alpheus_common::wire::night::state::NightState;
+    use alpheus_ipc::launcher_ipc::verbs::night_set::NightSet;
+    use alpheus_ipc::wire::night::NightBody;
+    use alpheus_ipc::wire::night::state::NightState;
     let f = Arc::new(FakeExecutor::new());
     let mut b = backends(&f);
     let body = NightBody::On { state: NightState::OffUntil(450), in_use: false };

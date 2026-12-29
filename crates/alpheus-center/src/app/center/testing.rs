@@ -16,8 +16,8 @@ use alpheus_common::backends::network::status::NetStatus;
 use alpheus_common::backends::sound::node::AudioNode;
 use alpheus_common::backends::sound::status::AudioStatus;
 use alpheus_common::backends::sound::volume::Volume;
-use alpheus_common::wire::night::NightBody;
-use alpheus_common::wire::night::state::NightState;
+use alpheus_ipc::wire::night::NightBody;
+use alpheus_ipc::wire::night::state::NightState;
 use std::sync::Mutex;
 
 /// The daemon's displays, answered from memory: what the tab asks is recorded.
@@ -128,9 +128,9 @@ pub fn ready_app() -> App {
         vpn: Loadable::Ready(Vec::new()),
         wifi: Loadable::Ready(Vec::new()),
         portal: Loadable::Ready(false),
-        battery: Loadable::Ready(alpheus_common::wire::battery::BatteryBody::Off),
+        battery: Loadable::Ready(alpheus_ipc::wire::battery::BatteryBody::Off),
         // Not configured: the Network tab has no Shield section.
-        shield: Loadable::Failed(alpheus_common::wire::shield::NOT_CONFIGURED.into()),
+        shield: Loadable::Failed(alpheus_ipc::wire::shield::NOT_CONFIGURED.into()),
         night_auto: Loadable::Ready(NightBody::On { state: NightState::Auto, in_use: false }),
         bt_busy: None,
         paired: Loadable::Ready(vec![

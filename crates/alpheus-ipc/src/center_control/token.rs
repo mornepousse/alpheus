@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 /// The directory of the sockets and locks: `$XDG_RUNTIME_DIR/alpheus`.
 pub fn dir() -> PathBuf {
-    crate::paths::runtime_dir().join("alpheus")
+    alpheus_common::paths::runtime_dir().join("alpheus")
 }
 
 /// The socket of the window named `token`.

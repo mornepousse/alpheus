@@ -2,11 +2,11 @@ use super::*;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::state::bar::Bar;
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_config::{
     bar::bar_config::BarConfig, commands::binding::Binding, commands::button_bindings::ButtonBindings, commands::verb::Verb,
 };
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 
 fn bar(modules: &[ModuleId]) -> Bar {
     Bar::new(BarConfig { modules: modules.to_vec(), ..BarConfig::default() })

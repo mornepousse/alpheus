@@ -9,8 +9,8 @@ use alpheus_common::settings::keys::{KEYS, Key};
 use alpheus_common::theme::settings::source::ThemeSource;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_common::theme::settings::{apply_key, load_settings, load_settings_over};
-use alpheus_common::wire::settings::origin::Origin;
-use alpheus_common::wire::settings::row::Row;
+use alpheus_ipc::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::row::Row;
 use std::path::Path;
 use toml::Value;
 

@@ -11,7 +11,7 @@
 use super::super::rows::{RowView, list_of};
 use super::generic;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::SettingsBody;
 
 /// The module a row's feature works through, and the reason when it is not in `modules`.
 const NEEDS_MODULE: &[(&str, &str, &str)] = &[

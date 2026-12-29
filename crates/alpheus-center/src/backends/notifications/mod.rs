@@ -17,7 +17,7 @@ pub mod client;
 pub mod dnd_state;
 
 use alpheus_common::backends::result::BResult;
-use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 use dnd_state::DndState;
 
 pub trait Notifications: Send + Sync {

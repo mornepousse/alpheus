@@ -11,7 +11,7 @@ use crate::features::clipboard::slot::{Slot, replace_and_remove};
 use crate::wayland::App;
 use crate::wayland::binder::Binder;
 use alpheus_base::sys::calls::set_nonblocking;
-use alpheus_common::launcher_ipc::scrub::wipe;
+use alpheus_ipc::launcher_ipc::scrub::wipe;
 use alpheus_launcher_kit::clipboard::offer::ReadBuffer;
 use alpheus_launcher_kit::clipboard::offer::mime::{TEXT_TYPES, own_offer_types};
 use smithay_client_toolkit::data_device_manager::ReadPipe;

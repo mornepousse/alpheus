@@ -14,7 +14,7 @@
 use crate::state::item::Item;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::loadable::Loadable;
-use alpheus_common::wire::shield::{NOT_CONFIGURED, ShieldBody};
+use alpheus_ipc::wire::shield::{NOT_CONFIGURED, ShieldBody};
 
 /// The Shield section's focusable items: nothing while it is hidden, being read or unreachable; the
 /// switch once the daemon answered, and one item per blocked device while Shield is on and lists them.

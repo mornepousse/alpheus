@@ -1,9 +1,9 @@
 //! Tests of the battery's object: the alerts held back, and what a battery that is off makes.
 
 use crate::features::battery::app::*;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_vocab::power::battery::Battery;
 use alpheus_vocab::power::charge::Charge;
 
@@ -49,7 +49,7 @@ fn the_charge_limit_helper_passes_the_ask_to_the_tap_once_and_does_nothing_witho
 
 mod center {
     use super::*;
-    use alpheus_common::wire::battery::{BatteryBody, decode};
+    use alpheus_ipc::wire::battery::{BatteryBody, decode};
     use alpheus_vocab::power::{battery::Battery, charge::Charge, charge_limit::ChargeLimit, power_state::PowerState};
 
     fn power(on_mains: bool, one_shot: bool) -> PowerState {

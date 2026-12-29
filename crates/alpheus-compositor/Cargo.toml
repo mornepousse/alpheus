@@ -13,6 +13,7 @@ testing = []
 [dependencies]
 alpheus-base.workspace = true
 alpheus-common.workspace = true
+alpheus-ipc.workspace = true
 libc.workspace = true
 serde.workspace = true
 serde_json.workspace = true

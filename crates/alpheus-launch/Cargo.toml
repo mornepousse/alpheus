@@ -6,9 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 description = "Bridge to alpheus's launcher: toggle, close, dmenu-style menus (talks to alpheus-demon over a Unix socket)"
 
-# std + alpheus-common only: no Wayland, no fonts (tests/boundaries.rs in alpheus-common).
+# std + alpheus-common and alpheus-ipc only: no Wayland, no fonts (tests/boundaries.rs in alpheus-common).
 [dependencies]
 alpheus-common.workspace = true
+alpheus-ipc.workspace = true
 
 [lints]
 workspace = true

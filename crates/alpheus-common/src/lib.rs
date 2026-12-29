@@ -15,13 +15,11 @@
 //! See: docs/ARCHITECTURE.md ("Crates", "The foundation and the client"), AGENTS.md ("The code").
 
 pub mod backends;
-pub mod center_control;
 pub mod config;
 pub mod diagnostics;
 pub mod displays;
 pub mod exec;
 pub mod files;
-pub mod launcher_ipc;
 pub mod local_time;
 pub mod paths;
 pub mod polkit_request;
@@ -33,4 +31,3 @@ pub mod settings;
 pub mod temp_path;
 pub mod text;
 pub mod theme;
-pub mod wire;

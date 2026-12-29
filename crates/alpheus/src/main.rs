@@ -14,11 +14,11 @@ use alpheus::start::ask::ask_of;
 use alpheus::start::cli::{Cli, parse_cli, tab_given};
 use alpheus::start::mode::{Mode, choose};
 use alpheus::start::outcome::{Outcome, alone_command, outcome};
-use alpheus_common::launcher_ipc::client::exchange;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::socket::socket_path;
 use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::process::terminal::has_terminal;
+use alpheus_ipc::launcher_ipc::client::exchange;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::socket::socket_path;
 use std::os::unix::process::CommandExt;
 use std::time::Duration;
 

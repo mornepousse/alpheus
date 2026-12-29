@@ -1,7 +1,7 @@
 //! `EndArg`, how a timed `--dnd on` ends as typed, and the two options that give it.
 
-use alpheus_common::launcher_ipc::verbs::dnd_end::{DND_MAX_SECS, DND_MIN_SECS};
 pub use alpheus_common::local_time::wall_clock::parse_clock;
+use alpheus_ipc::launcher_ipc::verbs::dnd_end::{DND_MAX_SECS, DND_MIN_SECS};
 
 /// How a timed `--dnd on` ends, as typed: a length, or a local time of day.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

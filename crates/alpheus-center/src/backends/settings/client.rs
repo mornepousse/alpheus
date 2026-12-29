@@ -2,14 +2,14 @@
 
 use crate::backends::settings::SettingsControl;
 use crate::backends::settings::verdict::Verdict;
-use alpheus_common::backends::daemon::{self, UNEXPECTED};
 use alpheus_common::backends::error::BackendError;
 use alpheus_common::backends::result::BResult;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::{SettingsBody, decode, decode_apps};
+use alpheus_ipc::backends::daemon::{self, UNEXPECTED};
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::settings::SettingsVerb;
+use alpheus_ipc::wire::settings::{SettingsBody, decode, decode_apps};
 use std::path::PathBuf;
 
 /// The client of the daemon's `settings` verbs.

@@ -7,7 +7,7 @@
 
 pub mod client;
 
-use alpheus_common::wire::shield::ShieldBody;
+use alpheus_ipc::wire::shield::ShieldBody;
 
 pub trait Shield: Send + Sync {
     /// Shield's state and, while on, the blocked devices.

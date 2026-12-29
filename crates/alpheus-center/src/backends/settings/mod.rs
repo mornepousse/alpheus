@@ -14,7 +14,7 @@ pub mod verdict;
 use alpheus_common::backends::error::BackendError;
 use alpheus_common::backends::result::BResult;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::SettingsBody;
 use verdict::Verdict;
 
 pub trait SettingsControl: Send + Sync {

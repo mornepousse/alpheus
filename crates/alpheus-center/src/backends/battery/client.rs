@@ -1,10 +1,10 @@
 //! `DaemonBattery`, the client of the daemon's `battery` verbs.
 
 use crate::backends::battery::BatteryLimit;
-use alpheus_common::backends::daemon::{self, UNEXPECTED};
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::wire::battery::{BatteryBody, decode};
+use alpheus_ipc::backends::daemon::{self, UNEXPECTED};
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::wire::battery::{BatteryBody, decode};
 use std::path::PathBuf;
 
 /// The client of the daemon's `battery` verbs.

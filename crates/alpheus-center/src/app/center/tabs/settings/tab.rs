@@ -6,9 +6,9 @@ use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::settings::keys::widget::Widget;
-use alpheus_common::wire::settings::SettingsBody;
-use alpheus_common::wire::settings::origin::Origin;
-use alpheus_common::wire::settings::row::Row;
+use alpheus_ipc::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::row::Row;
 
 impl SettingsTab {
     /// A reply of the daemon, or why there is none.

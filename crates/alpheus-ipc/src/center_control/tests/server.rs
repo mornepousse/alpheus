@@ -4,7 +4,7 @@ use crate::center_control::send::send_line;
 use crate::center_control::server::*;
 use crate::center_control::show::MAX_LINE;
 use crate::center_control::token::socket_path;
-use crate::temp_path::TempPath;
+use alpheus_common::temp_path::TempPath;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
@@ -56,7 +56,7 @@ fn a_peer_of_another_uid_is_not_served() {
     let dir = TempPath::dir("cc-peer");
     let _server = Server::bind(&dir, TOKEN).unwrap();
     let s = UnixStream::connect(socket_path(&dir, TOKEN)).unwrap();
-    let me = crate::paths::euid();
+    let me = alpheus_common::paths::euid();
     assert!(peer_is(&s, me));
     assert!(!peer_is(&s, me.wrapping_add(1)));
 }

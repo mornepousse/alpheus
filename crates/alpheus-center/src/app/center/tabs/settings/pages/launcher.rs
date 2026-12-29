@@ -3,7 +3,7 @@
 use super::super::rows::RowView;
 use super::generic;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::SettingsBody;
 
 pub(super) fn rows(body: &SettingsBody) -> Vec<RowView> {
     generic(body, Page::Launcher)

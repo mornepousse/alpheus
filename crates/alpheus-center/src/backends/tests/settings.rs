@@ -4,17 +4,17 @@ use crate::backends::settings::client::DaemonSettings;
 use crate::backends::settings::testing::FakeSettings;
 use crate::backends::settings::verdict::Verdict;
 use crate::backends::settings::*;
-use alpheus_common::backends::daemon::{NOT_RUNNING, OLDER, UNEXPECTED, serve};
 use alpheus_common::backends::error::BackendError;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
 use alpheus_common::settings::keys;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::temp_path::TempPath;
-use alpheus_common::wire::settings::origin::Origin;
-use alpheus_common::wire::settings::row::Row;
-use alpheus_common::wire::settings::{SettingsBody, encode, encode_apps};
+use alpheus_ipc::backends::daemon::{NOT_RUNNING, OLDER, UNEXPECTED, serve};
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::settings::SettingsVerb;
+use alpheus_ipc::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::row::Row;
+use alpheus_ipc::wire::settings::{SettingsBody, encode, encode_apps};
 
 fn body() -> SettingsBody {
     let key = keys::key("height").unwrap();

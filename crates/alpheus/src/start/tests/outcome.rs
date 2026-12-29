@@ -2,7 +2,7 @@ use super::support::args;
 use crate::start::outcome::alone_command;
 use crate::start::outcome::{Outcome, alone_argv, outcome};
 use alpheus_common::config::terminals::Terminals;
-use alpheus_common::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::reply::Reply;
 use std::io;
 
 #[test]

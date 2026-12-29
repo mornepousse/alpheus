@@ -5,8 +5,8 @@ use crate::app::center::tabs::settings::rows::{
 };
 use alpheus_common::settings::keys::Key;
 use alpheus_common::settings::keys::key;
-use alpheus_common::wire::settings::origin::Origin;
-use alpheus_common::wire::settings::row::Row;
+use alpheus_ipc::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::row::Row;
 
 fn k(path: &str) -> &'static Key {
     key(path).unwrap()

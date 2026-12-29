@@ -9,7 +9,7 @@ use crate::state::overlay::Overlay;
 use alpheus_common::settings::keys::key;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::settings::keys::widget::Widget;
-use alpheus_common::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::origin::Origin;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::Instant;
 
@@ -22,7 +22,7 @@ fn focus(a: &mut App, path: &'static str) {
         a.items().iter().position(|i| *i == Item::Setting(SettingItem::Row(path))).unwrap_or_else(|| panic!("{path} is not on the page"));
 }
 
-fn launcher_app(b: alpheus_common::wire::settings::SettingsBody) -> App {
+fn launcher_app(b: alpheus_ipc::wire::settings::SettingsBody) -> App {
     let mut a = app(b);
     a.settings.set_page(Page::Launcher);
     a

@@ -1021,11 +1021,11 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 /// the launcher's guard, and never reach `decide` in practice.
 #[test]
 fn adding_a_request_variant_must_update_this_exhaustive_match() {
-    use alpheus_common::launcher_ipc::verbs::{
+    use alpheus_ipc::launcher_ipc::verbs::{
         capture::CaptureVerb, center::CenterAsk, dnd::DndVerb, dnd_end::DndEnd, osd::OsdVerb, quick::QuickVerb, shield::ShieldVerb,
         timer::TimerVerb, wallpaper::WallpaperVerb,
     };
-    use alpheus_common::launcher_ipc::{dmenu_flags::DmenuFlags, request::Request};
+    use alpheus_ipc::launcher_ipc::{dmenu_flags::DmenuFlags, request::Request};
     fn verb(r: &Request) -> &'static str {
         match r {
             Request::Toggle => "toggle",
@@ -1808,7 +1808,7 @@ fn launcher_app(id: &str, name: &str, exec: &str, terminal: bool, actions: &[(&s
 /// from All only. And each shape is reached.
 #[test]
 fn every_launcher_activation_stays_on_the_allowlist() {
-    use alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags;
+    use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
     let catalog = Catalog {
         apps: vec![
             launcher_app("org.mozilla.firefox.desktop", "Firefox", "firefox %u", false, &[("New Window", "firefox --new-window %u")]),

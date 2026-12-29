@@ -100,7 +100,7 @@ fn read_reply(stream: &mut UnixStream, answer: &mut Vec<u8>, deadline: Option<In
 pub(crate) mod tests {
     use super::*;
     use crate::launcher_ipc::encode::encode_reply;
-    use crate::temp_path::TempPath;
+    use alpheus_common::temp_path::TempPath;
     use std::os::unix::net::UnixListener;
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicUsize, Ordering};

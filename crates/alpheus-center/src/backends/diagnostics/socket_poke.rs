@@ -2,10 +2,10 @@
 
 use crate::backends::diagnostics::poke::DaemonPoke;
 use crate::backends::diagnostics::poke_answer::PokeAnswer;
-use alpheus_common::launcher_ipc::client::exchange_waiting;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::text::clean_line;
+use alpheus_ipc::launcher_ipc::client::exchange_waiting;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
 use std::path::PathBuf;
 
 /// `failed-refresh` on the daemon's owner-only launcher socket.

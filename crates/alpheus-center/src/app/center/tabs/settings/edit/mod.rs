@@ -23,7 +23,7 @@ use crate::state::intent::action::Action;
 use crate::state::overlay::Overlay;
 use alpheus_common::settings::keys::Key;
 use alpheus_common::settings::keys::class::Class;
-use alpheus_common::wire::settings::quote;
+use alpheus_ipc::wire::settings::quote;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::{Duration, Instant};
 

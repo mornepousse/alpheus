@@ -11,7 +11,7 @@ mod tests;
 pub mod verdict;
 
 use crate::clipboard::history::MAX_BYTES;
-use alpheus_common::launcher_ipc::scrub::zero;
+use alpheus_ipc::launcher_ipc::scrub::zero;
 use std::fmt;
 use std::time::Duration;
 

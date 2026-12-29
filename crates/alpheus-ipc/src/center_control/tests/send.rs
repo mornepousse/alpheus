@@ -6,7 +6,7 @@ use crate::center_control::send::*;
 use crate::center_control::server::Server;
 use crate::center_control::token::socket_path;
 use crate::launcher_ipc::verbs::center::then::CenterThen;
-use crate::temp_path::TempPath;
+use alpheus_common::temp_path::TempPath;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};

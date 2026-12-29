@@ -8,7 +8,7 @@
 use super::super::rows::{RowView, list_of};
 use super::generic;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::SettingsBody;
 
 const NEEDS_NOTIFICATIONS: &str = "needs \"notifications\" in modules";
 const NEEDS_PRIVACY: &str = "needs \"privacy\" in modules";

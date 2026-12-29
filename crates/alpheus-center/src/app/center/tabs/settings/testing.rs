@@ -11,9 +11,9 @@ use crate::run::worker::request::Request;
 use crate::state::tab::Tab;
 use alpheus_common::settings::keys::widget::Widget;
 use alpheus_common::settings::keys::{KEYS, Key};
-use alpheus_common::wire::settings::SettingsBody;
-use alpheus_common::wire::settings::origin::Origin;
-use alpheus_common::wire::settings::row::Row;
+use alpheus_ipc::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::row::Row;
 use std::sync::Arc;
 use std::time::Instant;
 

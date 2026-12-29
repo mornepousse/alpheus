@@ -6,10 +6,10 @@ use crate::tools::catalog::builtin::builtin_action::BuiltinAction;
 use crate::tools::catalog::clip::Clip;
 use crate::tools::catalog::context::Context;
 use crate::tools::catalog::program::Program;
-use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
-use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
-use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_config::panels::toggle::Toggle;
+use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 
 /// How a built-in row shows: ready, dim with its reason, or not at all.
 #[derive(Debug, Clone, PartialEq, Eq)]

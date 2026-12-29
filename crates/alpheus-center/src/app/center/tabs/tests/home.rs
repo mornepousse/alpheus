@@ -14,9 +14,9 @@ use crate::state::item::toggle_id::ToggleId;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::Overlay;
 use crate::state::tab::Tab;
-use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_common::local_time::wall_clock::{local_hm, next_local};
 use alpheus_ipc::dnd::choices::CHOICES;
+use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::time::Instant;
 

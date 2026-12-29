@@ -7,8 +7,8 @@ use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::modules::row::ModuleRow as _;
 use alpheus_common::exec::argv::Argv;
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::commands::{binding::Binding, verb::Verb};
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_vocab::popup::module_popup::ModulePopup;
 
 /// What a bound button does (`[bindings.<module>]`), read before any default.

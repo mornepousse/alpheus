@@ -2,7 +2,7 @@
 
 use super::server::TOKEN;
 use crate::center_control::busy::*;
-use crate::temp_path::TempPath;
+use alpheus_common::temp_path::TempPath;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 

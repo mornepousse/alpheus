@@ -2,8 +2,8 @@ use super::super::super::testing::{body, set};
 use crate::app::center::tabs::settings::pages::notifications::entry_dim;
 use crate::app::center::tabs::settings::pages::notifications::rows;
 use crate::app::center::tabs::settings::rows::list_of;
-use alpheus_common::wire::settings::SettingsBody;
-use alpheus_common::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::origin::Origin;
 
 fn paths(body: &SettingsBody) -> Vec<&'static str> {
     rows(body).iter().map(|r| r.key.path).collect()

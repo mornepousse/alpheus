@@ -1,8 +1,8 @@
 //! What the launcher's edits and the CLI's verb do to the history itself: ids and replies only.
 
 use crate::features::clipboard::app::{NOT_AVAILABLE, availability};
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_launcher::state::ClipEdit;
 use alpheus_launcher_kit::clipboard::history::History;
 

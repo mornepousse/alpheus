@@ -41,7 +41,7 @@ pub use rules::{HINT as RULES_HINT, KEY as RULES_KEY, MAX as RULES_MAX, count as
 
 use crate::state::loadable::Loadable;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::SettingsBody;
 use std::time::{Duration, Instant};
 
 /// How long after a confirmed restart the tab reads the daemon again.

@@ -536,7 +536,7 @@ fn the_durations_list_is_drawn_and_clicked() {
     let (_, hits) = draw_at(&a, 87, 26, Some(T));
     let r = hits.find(Target::DndChoice(2)).expect("the third row");
     press(&mut a, &hits, r.x + 2, r.y);
-    assert_eq!(a.take_requests(), vec![Request::Do(Op::SetDndUntil(alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd::For(3600)))]);
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::SetDndUntil(alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd::For(3600)))]);
     assert_eq!(a.overlay, crate::state::overlay::Overlay::None);
 }
 

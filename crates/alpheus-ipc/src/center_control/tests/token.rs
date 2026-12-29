@@ -4,7 +4,7 @@ use crate::center_control::busy::{Busy, is_busy};
 use crate::center_control::send::send_line;
 use crate::center_control::server::Server;
 use crate::center_control::token::*;
-use crate::temp_path::TempPath;
+use alpheus_common::temp_path::TempPath;
 
 #[test]
 fn a_bad_token_names_no_path() {

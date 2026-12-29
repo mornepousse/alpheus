@@ -29,7 +29,7 @@ use crate::ui::draw::truncate;
 use crate::ui::hit::Target;
 use crate::ui::ink::{self, Ink};
 use crate::ui::row::{ItemRow, Row};
-use alpheus_common::wire::night::NightBody;
+use alpheus_ipc::wire::night::NightBody;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 

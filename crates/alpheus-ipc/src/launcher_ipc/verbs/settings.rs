@@ -1,6 +1,6 @@
 //! `SettingsVerb`, the control center's settings verbs.
 
-use crate::settings::keys::page::Page;
+use alpheus_common::settings::keys::page::Page;
 
 /// The control center's settings verbs (`settings ...`): the daemon's saved configuration.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -16,8 +16,8 @@
 //! See: docs/features/tools-menu.md ("Kill a process"), docs/decisions.md ("Only the user's own
 //! processes are offered, and a reused pid is never signalled").
 
-use alpheus_common::center_control::send::connect_now;
-use alpheus_common::center_control::server::peer_cred;
+use alpheus_ipc::center_control::send::connect_now;
+use alpheus_ipc::center_control::server::peer_cred;
 use std::path::Path;
 
 /// The pid of the program listening on `socket`; None when nothing answers at once or the kernel

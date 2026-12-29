@@ -2,11 +2,11 @@
 
 use crate::features::settings::SettingsApp;
 use crate::features::settings::app::answer;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::temp_path::TempPath;
 use alpheus_config::bar::bar_config::BarConfig;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::verbs::settings::SettingsVerb;
 
 #[test]
 fn a_refused_file_is_never_written_over() {

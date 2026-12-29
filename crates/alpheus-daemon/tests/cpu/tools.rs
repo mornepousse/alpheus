@@ -1,7 +1,7 @@
 use super::*;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::verbs::wallpaper::WallpaperVerb;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 use common::{Backend, launcher};
 use std::time::Instant;
 

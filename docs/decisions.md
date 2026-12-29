@@ -1163,7 +1163,7 @@ as off, `sharing` reads as off (a capture still running turns it back on when ev
 contents that cannot be read read as on, because an existing file was always "on". When what was read
 differs from what is saved, the file is rewritten or removed at once.
 
-Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`crates/alpheus-common/src/dnd/tests/file.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
+Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`crates/alpheus-ipc/src/dnd/tests/file.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
 
 Status: awaiting confirmation at the trial
 
@@ -1461,7 +1461,7 @@ The ● sits on `Off` when do-not-disturb is off, on `Until I turn it off` when 
 otherwise on nothing. The detail opens on the ● entry, else on `30 minutes`, also when the ● entry is
 `Off` (nothing to turn off). Why `30 minutes` is the fallback is not recorded.
 
-Date: 2026-11-15 · Source: tests `the_mark_sits_on_the_entry_the_state_matches` and `the_six_choices_and_their_labels` (`crates/alpheus-common/src/dnd/tests/choices.rs`); `marked`, `DndDetail::open`
+Date: 2026-11-15 · Source: tests `the_mark_sits_on_the_entry_the_state_matches` and `the_six_choices_and_their_labels` (`crates/alpheus-ipc/src/dnd/tests/choices.rs`); `marked`, `DndDetail::open`
 
 Status: awaiting confirmation at the trial
 
@@ -2885,7 +2885,7 @@ Date: 2026-12-16 · Source: `exit_1_or_a_signal_runs_the_fallback`, `a_gdbus_tha
 
 ### The control center asks the daemon only for what lives in the daemon
 
-Every row of the quick panel has a place in the control center, by one of two paths. What a tool answers (`wpctl`, `nmcli`, `rfkill`, sysfs) the control center reads itself through its worker, with the panel's own argv builders moved to `alpheus-common`: it needs no daemon. What only the daemon knows (the battery's limit and its one-shot, the night light, the shield's devices, the portal state) goes through one verb on the socket and one bounded line-based body in `alpheus-common/src/wire/`. A section of the second kind shows `the alpheus daemon is not running` without the daemon (as Displays does) and `the alpheus daemon is older than the control center; restart it` with an older one, while the tool rows keep working. Why not read the daemon's state files from the window: a second reader would drift from the first and would have to repeat the daemon's checks (a file that is not ours, a value outside its bounds); why not tools for everything: the daemon's state is not in any tool. The daemon gains no thread, timer or poll for it: each verb is a free function answering from memory, and a tab that is not shown is never read.
+Every row of the quick panel has a place in the control center, by one of two paths. What a tool answers (`wpctl`, `nmcli`, `rfkill`, sysfs) the control center reads itself through its worker, with the panel's own argv builders moved to `alpheus-common`: it needs no daemon. What only the daemon knows (the battery's limit and its one-shot, the night light, the shield's devices, the portal state) goes through one verb on the socket and one bounded line-based body in `alpheus-ipc/src/wire/`. A section of the second kind shows `the alpheus daemon is not running` without the daemon (as Displays does) and `the alpheus daemon is older than the control center; restart it` with an older one, while the tool rows keep working. Why not read the daemon's state files from the window: a second reader would drift from the first and would have to repeat the daemon's checks (a file that is not ours, a value outside its bounds); why not tools for everything: the daemon's state is not in any tool. The daemon gains no thread, timer or poll for it: each verb is a free function answering from memory, and a tab that is not shown is never read.
 
 Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/tests/shield.rs` (`shield_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`)
 

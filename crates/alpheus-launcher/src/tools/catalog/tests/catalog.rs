@@ -4,13 +4,13 @@ use crate::tools::catalog::builtin::table::DIAGNOSTICS;
 use crate::tools::catalog::clip::Clip;
 use crate::tools::catalog::program::Program;
 use crate::tools::catalog::*;
-use alpheus_common::launcher_ipc::verbs::capture::CaptureVerb;
-use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
-use alpheus_common::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_config::tools::limits::BUILTIN_CATEGORIES;
 use alpheus_config::tools::tools_config::ToolsConfig;
+use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
+use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 use std::fmt::Write as _;
 
 pub(super) fn tools(text: &str) -> ToolsConfig {

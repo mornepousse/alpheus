@@ -8,11 +8,11 @@
 use crate::wayland::App;
 use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
-use alpheus_common::launcher_ipc::limits::NOT_YET;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::wire::battery::{BatteryBody, encode};
 use alpheus_config::bar::bar_config::BarConfig;
+use alpheus_ipc::launcher_ipc::limits::NOT_YET;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::wire::battery::{BatteryBody, encode};
 use alpheus_quick::details::battery_body;
 use alpheus_sources_dbus::battery::charge::tap_for;
 use alpheus_sources_dbus::session::taps::charge_tap::ChargeTap;

@@ -20,7 +20,7 @@ use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use alpheus_common::backends::power::action::PowerAction;
 use alpheus_common::backends::power::session_commands::SessionCommands;
-use alpheus_common::wire::battery::BatteryBody;
+use alpheus_ipc::wire::battery::BatteryBody;
 
 /// The charge limit button, when the daemon says it can be pressed now: `Keep the limit` during the
 /// one-shot, `Charge to 100 % until unplugged` otherwise. The daemon decides (`can_one_shot` is the

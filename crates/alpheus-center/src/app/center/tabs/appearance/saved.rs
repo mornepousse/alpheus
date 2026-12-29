@@ -26,8 +26,8 @@ use alpheus_common::settings::keys::{self, Key};
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::load_settings_over;
 use alpheus_common::theme::settings::style::BarStyle;
-use alpheus_common::wire::settings::origin::Origin;
-use alpheus_common::wire::settings::quote;
+use alpheus_ipc::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::quote;
 use std::time::Instant;
 
 /// The settings key of the row `focus` is on; none for the `Show as TOML` line.

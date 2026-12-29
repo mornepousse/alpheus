@@ -4,8 +4,8 @@ use crate::features::launcher::host::action::Action;
 use crate::features::launcher::host::opened::Opened;
 use crate::shell::debounce::toggle_is_debounced;
 use crate::shell::overlay::CloseReason;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_launcher::state::launcher::Launcher;
 use std::time::Duration;
 

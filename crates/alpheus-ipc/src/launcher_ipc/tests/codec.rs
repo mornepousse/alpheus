@@ -1,6 +1,5 @@
 //! The launcher's codec: every request and reply round trips, every cap is checked as it is read.
 
-use crate::displays::wire::MAX_OUTPUTS_BODY;
 use crate::launcher_ipc::client::exchange;
 use crate::launcher_ipc::decode::{RequestDecoder, decode_reply};
 use crate::launcher_ipc::dmenu_flags::DmenuFlags;
@@ -28,7 +27,8 @@ use crate::launcher_ipc::verbs::settings::SettingsVerb;
 use crate::launcher_ipc::verbs::shield::ShieldVerb;
 use crate::launcher_ipc::verbs::timer::{TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use crate::launcher_ipc::verbs::wallpaper::WallpaperVerb;
-use crate::settings::keys::page::Page;
+use alpheus_common::displays::wire::MAX_OUTPUTS_BODY;
+use alpheus_common::settings::keys::page::Page;
 use std::io::ErrorKind;
 use std::path::Path;
 use std::time::Duration;
@@ -548,10 +548,10 @@ fn outputs_reply_carries_its_body() {
 
 #[test]
 fn an_unknown_trial_word_is_refused() {
-    use crate::displays::wire::status::Status;
-    use crate::displays::wire::trial_end::TrialEnd;
-    use crate::displays::wire::trial_state::TrialState;
-    use crate::displays::wire::{Snapshot, decode_snapshot, encode_snapshot};
+    use alpheus_common::displays::wire::status::Status;
+    use alpheus_common::displays::wire::trial_end::TrialEnd;
+    use alpheus_common::displays::wire::trial_state::TrialState;
+    use alpheus_common::displays::wire::{Snapshot, decode_snapshot, encode_snapshot};
     let snapshot = Snapshot { status: Status::Ready, outputs: vec![], trial: TrialState::Ended(TrialEnd::Kept) };
     let body = encode_snapshot(&snapshot);
     // The reply passes the body whole; the snapshot reads it strictly.

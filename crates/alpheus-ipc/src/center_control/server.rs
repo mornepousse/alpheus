@@ -2,7 +2,7 @@
 
 use super::show::{MAX_LINE, Show, decode};
 use super::token::{bad_token, private_dir, socket_path, token_ok};
-use crate::paths::euid;
+use alpheus_common::paths::euid;
 use std::fs;
 use std::io::{self, Read};
 use std::os::fd::AsRawFd;

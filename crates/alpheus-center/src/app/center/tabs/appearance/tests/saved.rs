@@ -11,10 +11,10 @@ use crate::backends::settings::testing::FakeSettings;
 use crate::state::intent::action::Action;
 use crate::state::overlay::Overlay;
 use crate::ui::testing::draw;
-use alpheus_common::backends::daemon::NOT_RUNNING;
 use alpheus_common::temp_path::TempPath;
-use alpheus_common::wire::settings::SettingsBody;
-use alpheus_common::wire::settings::origin::Origin;
+use alpheus_ipc::backends::daemon::NOT_RUNNING;
+use alpheus_ipc::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::origin::Origin;
 use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 

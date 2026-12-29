@@ -15,8 +15,8 @@ use crate::state::item::Item;
 use crate::state::loadable::Loadable;
 use crate::state::overlay::asked::Asked;
 use alpheus_common::backends::error::BackendError;
-use alpheus_common::wire::battery::BatteryBody;
-use alpheus_common::wire::battery::info::BatteryInfo;
+use alpheus_ipc::wire::battery::BatteryBody;
+use alpheus_ipc::wire::battery::info::BatteryInfo;
 use std::sync::Arc;
 use std::time::Instant;
 

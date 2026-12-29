@@ -41,6 +41,7 @@ version = "0.4.12"
 dependencies = [
  "alpheus-center",
  "alpheus-common",
+ "alpheus-ipc",
  "libc",
 ]
 
@@ -59,6 +60,7 @@ dependencies = [
  "alpheus-common",
  "alpheus-compositor",
  "alpheus-config",
+ "alpheus-ipc",
  "alpheus-paint",
  "alpheus-sources",
  "alpheus-surface",
@@ -85,6 +87,7 @@ dependencies = [
  "alpheus-base",
  "alpheus-common",
  "alpheus-config",
+ "alpheus-ipc",
  "alpheus-surface",
  "png",
 ]
@@ -132,6 +135,7 @@ version = "0.4.12"
 dependencies = [
  "alpheus-base",
  "alpheus-common",
+ "alpheus-ipc",
  "libc",
  "serde",
  "serde_json",
@@ -204,6 +208,8 @@ version = "0.4.12"
 dependencies = [
  "alpheus-base",
  "alpheus-common",
+ "libc",
+ "toml",
 ]
 
 [[package]]
@@ -225,6 +231,7 @@ name = "alpheus-launch"
 version = "0.4.12"
 dependencies = [
  "alpheus-common",
+ "alpheus-ipc",
 ]
 
 [[package]]
@@ -236,6 +243,7 @@ dependencies = [
  "alpheus-common",
  "alpheus-compositor",
  "alpheus-config",
+ "alpheus-ipc",
  "alpheus-launcher-kit",
  "alpheus-paint",
  "alpheus-sources",
@@ -254,6 +262,7 @@ dependencies = [
  "alpheus-base",
  "alpheus-common",
  "alpheus-config",
+ "alpheus-ipc",
  "libc",
  "serde_json",
  "sha2",
@@ -388,6 +397,7 @@ dependencies = [
  "alpheus-common",
  "alpheus-compositor",
  "alpheus-config",
+ "alpheus-ipc",
  "toml",
 ]
 
@@ -398,6 +408,7 @@ dependencies = [
  "alpheus-base",
  "alpheus-common",
  "alpheus-config",
+ "alpheus-ipc",
  "alpheus-sources",
  "alpheus-vocab",
 ]

@@ -298,7 +298,7 @@ fn dmenu_and_password_queries_never_reach_disk() {
     }
     let a = Activation::Choose { text: "alpha".into(), line: Some(0) };
     assert!(perform(&mut menu, a, &ctx).is_ok());
-    let flags = alpheus_common::launcher_ipc::dmenu_flags::DmenuFlags { password: true, ..Default::default() };
+    let flags = alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags { password: true, ..Default::default() };
     let mut pw = Launcher::for_dmenu(config, None, vec![], flags);
     pw.queries_path = Some(path.clone());
     for c in "hunter".chars() {

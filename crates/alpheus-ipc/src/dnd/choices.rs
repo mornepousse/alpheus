@@ -10,9 +10,9 @@
 //! See: docs/features/quick-settings.md, docs/features/control-center.md,
 //! docs/decisions.md ("The do-not-disturb detail marks and opens by the current state").
 
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
-use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+use crate::launcher_ipc::request::Request;
+use crate::launcher_ipc::verbs::dnd::DndVerb;
+use crate::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_common::local_time::wall_clock::next_local;
 
 /// One entry of the detail.

@@ -9,13 +9,13 @@ use alpheus_common::exec::captured::Captured;
 use alpheus_common::exec::captured::end::CaptureEnd;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::scope::{Spawner, wrap};
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
-use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_common::process::compositor::Compositor;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_config::panels::toggle::Toggle;
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_launcher::tools::binds::dialect::Dialect;
 use alpheus_launcher::tools::binds::files::Files;
 use alpheus_launcher::tools::catalog::Catalog;
@@ -467,7 +467,7 @@ fn the_glues_spawn_follows_the_runtime_dirs_systemd() {
 /// A replayed verb that was refused is logged (by id); one that was done is not.
 #[test]
 fn a_refused_verb_reply_is_a_refusal() {
-    use alpheus_common::launcher_ipc::reply::Reply;
+    use alpheus_ipc::launcher_ipc::reply::Reply;
     assert!(is_refusal(&Reply::Error("no".into())) && is_refusal(&Reply::Busy));
     assert!(!is_refusal(&Reply::Done) && !is_refusal(&Reply::Cancelled));
 }

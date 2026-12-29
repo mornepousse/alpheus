@@ -20,18 +20,18 @@ use super::file::{inline, print, write};
 use super::{SettingsApp, overlay};
 use super::{launcher, theme};
 use crate::wayland::App;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::verbs::settings::SettingsVerb;
 use alpheus_common::settings::keys::file::File;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_common::settings::keys::{self, KEYS, Key};
-use alpheus_common::wire::settings::row::Row;
-use alpheus_common::wire::settings::{self, SettingsBody};
 use alpheus_config::bar::{
     bar_config::BarConfig,
     keys::{get_key, set_key},
     raw::{Raw, finish},
 };
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::verbs::settings::SettingsVerb;
+use alpheus_ipc::wire::settings::row::Row;
+use alpheus_ipc::wire::settings::{self, SettingsBody};
 use alpheus_settings::settings::saved::Saved;
 
 /// The reply, and the keys whose running value has to follow.

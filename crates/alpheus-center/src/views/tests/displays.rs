@@ -8,7 +8,7 @@ use crate::state::loadable::Loadable;
 use crate::state::tab::Tab;
 use crate::ui::testing::draw;
 use crate::views::displays::dialogs::field_value;
-use alpheus_common::wire::night::NightBody;
+use alpheus_ipc::wire::night::NightBody;
 use std::time::Instant;
 
 #[test]
@@ -47,7 +47,7 @@ fn night_screen(body: Loadable<NightBody>, w: u16, h: u16) -> String {
 
 #[test]
 fn the_night_row_held_on_until_dawn_at_80_by_24_and_87_by_26() {
-    use alpheus_common::wire::night::state::NightState;
+    use alpheus_ipc::wire::night::state::NightState;
     let held = || Loadable::Ready(NightBody::On { state: NightState::OnUntil(432), in_use: false });
     insta::assert_snapshot!("night_row_80x24", night_screen(held(), 80, 24));
     insta::assert_snapshot!("night_row_87x26", night_screen(held(), 87, 26));
@@ -55,7 +55,7 @@ fn the_night_row_held_on_until_dawn_at_80_by_24_and_87_by_26() {
 
 #[test]
 fn the_night_row_in_use_is_dim_and_a_refusal_replaces_the_state() {
-    use alpheus_common::wire::night::state::NightState;
+    use alpheus_ipc::wire::night::state::NightState;
     insta::assert_snapshot!(
         "night_row_in_use_80x24",
         night_screen(Loadable::Ready(NightBody::On { state: NightState::Auto, in_use: true }), 80, 24)

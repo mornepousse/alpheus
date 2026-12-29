@@ -8,8 +8,8 @@
 use super::*;
 use alpheus_bar::input::actions::bound::Bound;
 use alpheus_bar::input::actions::{self, ClickAction};
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
 use std::time::{Duration, Instant};
 
 /// A second `--popup` this soon after the first one opened its popup is a re-fired key press.

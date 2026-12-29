@@ -15,9 +15,9 @@ pub mod origin;
 pub mod row;
 
 use crate::launcher_ipc::limits::MAX_SETTINGS_BODY;
-use crate::settings::keys;
 use crate::wire::lines::MAX_LINE;
 use crate::wire::value::yes_no;
+use alpheus_common::settings::keys;
 use origin::Origin;
 use row::Row;
 use std::fmt::Write as _;

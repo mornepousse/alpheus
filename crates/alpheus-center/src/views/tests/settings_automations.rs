@@ -6,7 +6,7 @@ use crate::app::center::tabs::settings::testing::{app, body, set};
 use crate::state::item::Item;
 use crate::ui::testing::draw;
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::origin::Origin;
 
 #[test]
 fn settings_automations_page() {

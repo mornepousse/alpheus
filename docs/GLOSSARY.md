@@ -235,7 +235,7 @@ TUI in the code.
 ### Verb
 
 One request that `alpheus-launch` sends the daemon over its socket (`--toggle`, `--quick`,
-`--osd`, `--dnd`, ...); the wire format is `alpheus-common/src/launcher_ipc/request.rs`, the list is in
+`--osd`, `--dnd`, ...); the wire format is `alpheus-ipc/src/launcher_ipc/request.rs`, the list is in
 [`cli.md`](cli.md).
 
 ### Wake-up

@@ -1,11 +1,11 @@
 //! `DaemonShield`, the client of the daemon's `shield` verbs.
 
 use crate::backends::shield::Shield;
-use alpheus_common::backends::daemon::{self, UNEXPECTED};
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
-use alpheus_common::wire::shield::{ShieldBody, decode};
+use alpheus_ipc::backends::daemon::{self, UNEXPECTED};
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::shield::ShieldVerb;
+use alpheus_ipc::wire::shield::{ShieldBody, decode};
 use std::path::PathBuf;
 
 /// The client of the daemon's `shield` verbs.

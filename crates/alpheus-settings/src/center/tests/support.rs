@@ -1,8 +1,8 @@
 //! What the press's tests share: windows, a compositor's state, an ask and what is seen.
 
 use crate::center::seen::Seen;
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel};
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 
 pub(super) fn top(selector: &str, class: &str, focused: bool) -> Toplevel {
     Toplevel { selector: selector.into(), class: class.into(), title: "t".into(), workspace: "1".into(), focused, pid: None }

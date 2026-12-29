@@ -19,8 +19,8 @@ use alpheus_base::log::write as log;
 use alpheus_common::exec::argv::{Argv, ArgvError};
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::scrub::wipe;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::scrub::wipe;
 use alpheus_launcher_kit::sources::lines::run_argv;
 use alpheus_launcher_kit::usage::keys::{app_key, command_key, source_key};
 

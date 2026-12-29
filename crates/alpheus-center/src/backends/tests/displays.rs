@@ -2,22 +2,22 @@
 
 use crate::backends::displays::client::DaemonDisplays;
 use crate::backends::displays::*;
-use alpheus_common::backends::daemon::{NOT_RUNNING, UNEXPECTED};
 use alpheus_common::displays::step::Step;
 use alpheus_common::displays::testing::*;
 use alpheus_common::displays::wire::Snapshot;
 use alpheus_common::displays::wire::status::Status;
 use alpheus_common::displays::wire::trial_state::TrialState;
 use alpheus_common::displays::wire::{decode_desired, encode_snapshot};
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::temp_path::TempPath;
+use alpheus_ipc::backends::daemon::{NOT_RUNNING, UNEXPECTED};
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
 use std::os::unix::net::UnixListener;
 use std::path::Path;
 use std::thread::JoinHandle;
 
 fn serve(dir: &Path, reply: Reply) -> (DaemonDisplays, JoinHandle<Request>) {
-    let (socket, h) = alpheus_common::backends::daemon::serve(dir, reply);
+    let (socket, h) = alpheus_ipc::backends::daemon::serve(dir, reply);
     (DaemonDisplays::new(socket), h)
 }
 
@@ -64,7 +64,7 @@ fn an_unknown_request_is_an_older_daemon() {
     let dir = TempPath::dir("displays-unknown");
     let refusal = "malformed request: unknown request \"outputs\"";
     let (d, h) = serve(&dir, Reply::Error(refusal.into()));
-    assert_eq!(d.snapshot(), Err(alpheus_common::backends::daemon::OLDER.to_string()));
+    assert_eq!(d.snapshot(), Err(alpheus_ipc::backends::daemon::OLDER.to_string()));
     h.join().unwrap();
 }
 

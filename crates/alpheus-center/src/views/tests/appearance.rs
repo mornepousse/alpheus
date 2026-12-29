@@ -662,7 +662,7 @@ fn the_preview_draws_pills_where_the_daemon_does() {
 #[test]
 fn appearance_with_saved_mode_and_opacity() {
     use crate::app::center::tabs::settings::testing::{body, set};
-    use alpheus_common::wire::settings::origin::Origin;
+    use alpheus_ipc::wire::settings::origin::Origin;
     let (mut a, _dir) = open("snap-saved", &[("theme.toml", "theme = \"gruvbox\"\nmode = \"dark\"\nstyle = \"ghost\"\n")]);
     // The settings file the daemon would have written: the center reads its `[theme]` as the cards do.
     let state = alpheus_common::temp_path::TempPath::dir("snap-saved-state");

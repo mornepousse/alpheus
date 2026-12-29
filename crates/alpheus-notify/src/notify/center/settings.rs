@@ -4,8 +4,8 @@ use crate::notify::{
     center::{Center, Rule},
     timeouts::Timeouts,
 };
-use alpheus_common::wire::settings::MAX_APPS;
 use alpheus_config::notify::{notifications_config::NotificationsConfig, notify_rule::NOTIFY_RULE_APP_MAX};
+use alpheus_ipc::wire::settings::MAX_APPS;
 use std::time::Instant;
 
 /// What the control center's settings do to a running center: a change reaches the next bubble, the

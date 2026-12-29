@@ -16,7 +16,7 @@ mod notifications;
 
 use super::rows::{RowView, row_view};
 use alpheus_common::settings::keys::page::Page;
-use alpheus_common::wire::settings::SettingsBody;
+use alpheus_ipc::wire::settings::SettingsBody;
 
 /// The rows of `page` from the daemon's reply.
 pub(super) fn rows(page: Page, body: &SettingsBody) -> Vec<RowView> {

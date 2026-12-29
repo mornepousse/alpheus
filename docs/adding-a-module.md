@@ -201,7 +201,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
 
 `alpheus-launch --timer ...` reaches the daemon through the launcher's socket:
 
-- `crates/alpheus-common/src/launcher_ipc/request.rs`: `Request::Timer(TimerVerb)`; its wire line
+- `crates/alpheus-ipc/src/launcher_ipc/request.rs`: `Request::Timer(TimerVerb)`; its wire line
   (`alpheus-launcher/1 timer start <secs>`) in `launcher_ipc/encode.rs` and `launcher_ipc/decode.rs`;
   `launcher_ipc/verbs/timer.rs`: `TimerVerb` and its parser.
 - `crates/alpheus-launch/src/args/parse.rs`: the flag (`"--timer" => ...`); `crates/alpheus-launch/src/args/timer.rs`:
@@ -332,7 +332,7 @@ anything.
 | clock tick, start | `crates/alpheus-daemon/src/features/timer/app/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `crates/alpheus-bar/src/input/actions/direct.rs` (`timer_middle`) | `crates/alpheus-bar/src/input/tests/direct.rs` |
 | popup | `crates/alpheus-vocab/src/popup/module_popup.rs`, `crates/alpheus-timer/src/popup/timer_popup.rs`, `crates/alpheus-daemon/src/shell/popup/popup_body.rs`, `crates/alpheus-daemon/src/shell/popup/kinds.rs` | the compiler (exhaustive matches over `ModulePopup` and `PopupBody`), `the_timer_popup_closing_drops_its_tick_and_sees_the_end` |
-| verb | `crates/alpheus-common/src/launcher_ipc/request.rs`, `crates/alpheus-common/src/launcher_ipc/verbs/timer.rs`, `crates/alpheus-launch/src/args/parse.rs`, `crates/alpheus-daemon/src/shell/socket/glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `an_unknown_request_exits_3_naming_the_option` |
+| verb | `crates/alpheus-ipc/src/launcher_ipc/request.rs`, `crates/alpheus-ipc/src/launcher_ipc/verbs/timer.rs`, `crates/alpheus-launch/src/args/parse.rs`, `crates/alpheus-daemon/src/shell/socket/glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `an_unknown_request_exits_3_naming_the_option` |
 | guardrails | `crates/alpheus-daemon/tests/guardrails.rs`, the lists of `crates/alpheus-daemon/tests/support/` | the ones named in step 9 |
 | headless | `crates/alpheus-daemon/tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
 | memory, rest | `crates/alpheus-daemon/tests/memory.rs` | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |

@@ -20,7 +20,7 @@ use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::state::item::Item;
 use alpheus_common::settings::keys::widget::Widget;
 use alpheus_common::settings::keys::{Key, key};
-use alpheus_common::wire::settings::list;
+use alpheus_ipc::wire::settings::list;
 
 /// The modules of `bar.toml` that draw no cell: features of the daemon listed with the others.
 pub const FEATURES: [&str; 3] = ["osd", "quick", "displays"];

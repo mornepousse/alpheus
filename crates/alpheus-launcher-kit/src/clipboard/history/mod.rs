@@ -10,7 +10,7 @@ pub mod pushed;
 #[cfg(test)]
 mod tests;
 
-use alpheus_common::launcher_ipc::scrub::wipe;
+use alpheus_ipc::launcher_ipc::scrub::wipe;
 use clip_row::ClipRow;
 use pin_error::PinError;
 use pushed::Pushed;

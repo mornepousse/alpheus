@@ -2,13 +2,13 @@
 
 use crate::backends::shield::client::DaemonShield;
 use crate::backends::shield::*;
-use alpheus_common::backends::daemon::{NOT_RUNNING, OLDER, serve};
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::verbs::shield::ShieldVerb;
 use alpheus_common::temp_path::TempPath;
-use alpheus_common::wire::shield::blocked_device::BlockedDevice;
-use alpheus_common::wire::shield::{ShieldBody, encode};
+use alpheus_ipc::backends::daemon::{NOT_RUNNING, OLDER, serve};
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::shield::ShieldVerb;
+use alpheus_ipc::wire::shield::blocked_device::BlockedDevice;
+use alpheus_ipc::wire::shield::{ShieldBody, encode};
 
 fn listed() -> ShieldBody {
     ShieldBody::Listed(vec![BlockedDevice { id: 7, vid_pid: "1234:abcd".into(), name: "Example Mouse".into() }])

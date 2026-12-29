@@ -3,15 +3,15 @@
 use crate::backends::notifications::Notifications;
 use crate::backends::notifications::dnd_state::DndState;
 use alpheus_base::files::state_file::DND_FILE;
-use alpheus_common::backends::daemon::NOT_RUNNING;
 use alpheus_common::backends::error::BackendError;
 use alpheus_common::backends::result::BResult;
-use alpheus_common::launcher_ipc::client::exchange_waiting;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
-use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
-use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
+use alpheus_ipc::backends::daemon::NOT_RUNNING;
 use alpheus_ipc::dnd::file::{Saved, parse_saved};
+use alpheus_ipc::launcher_ipc::client::exchange_waiting;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
+use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 use std::io::{ErrorKind, Read};
 use std::path::PathBuf;
 
@@ -35,7 +35,7 @@ impl DaemonDnd {
         match exchange_waiting(&self.socket, &request, request.reply_timeout()) {
             Ok(Reply::Done) => Ok(()),
             Ok(Reply::Error(e)) => Err(BackendError::Daemon(e)),
-            Ok(_) => Err(BackendError::Daemon(alpheus_common::backends::daemon::UNEXPECTED.into())),
+            Ok(_) => Err(BackendError::Daemon(alpheus_ipc::backends::daemon::UNEXPECTED.into())),
             Err(e) => Err(BackendError::Daemon(match e.kind() {
                 ErrorKind::NotFound | ErrorKind::ConnectionRefused => NOT_RUNNING.to_string(),
                 _ => e.to_string(),

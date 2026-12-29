@@ -23,7 +23,7 @@ use super::verbs::settings::SettingsVerb;
 use super::verbs::shield::ShieldVerb;
 use super::verbs::timer::{TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
 use super::verbs::wallpaper::WallpaperVerb;
-use crate::displays::wire::MAX_OUTPUTS_BODY;
+use alpheus_common::displays::wire::MAX_OUTPUTS_BODY;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Header {
@@ -420,10 +420,13 @@ fn parse_feature_header(words: &[&str]) -> Result<Header, IpcError> {
 /// is one of the table's, a page one of its slugs; anything else is refused here, not by the daemon.
 fn parse_settings(words: &[&str]) -> Result<Header, IpcError> {
     let key = |k: &str| {
-        crate::settings::keys::key(k).map(|k| k.path).ok_or_else(|| IpcError::Malformed(format!("unknown setting key {:?}", cut(k))))
+        alpheus_common::settings::keys::key(k)
+            .map(|k| k.path)
+            .ok_or_else(|| IpcError::Malformed(format!("unknown setting key {:?}", cut(k))))
     };
     let page = |p: &str| {
-        crate::settings::keys::page::Page::from_slug(p).ok_or_else(|| IpcError::Malformed(format!("unknown settings page {:?}", cut(p))))
+        alpheus_common::settings::keys::page::Page::from_slug(p)
+            .ok_or_else(|| IpcError::Malformed(format!("unknown settings page {:?}", cut(p))))
     };
     match words {
         [] => Ok(Header::Settings(SettingsVerb::List)),

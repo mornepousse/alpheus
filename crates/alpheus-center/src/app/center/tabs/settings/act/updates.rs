@@ -11,11 +11,11 @@ use crate::run::worker::update::Update;
 use crate::state::overlay::Overlay;
 use crate::state::overlay::asked::Asked;
 use crate::state::overlay::confirm::Confirm;
-use alpheus_common::backends::daemon::NOT_RUNNING;
 use alpheus_common::backends::result::BResult;
 use alpheus_common::settings::keys::Key;
 use alpheus_common::settings::keys::class::Class;
 use alpheus_common::settings::keys::page::Page;
+use alpheus_ipc::backends::daemon::NOT_RUNNING;
 use std::time::Instant;
 
 impl App {

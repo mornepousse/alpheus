@@ -2,10 +2,10 @@
 
 use crate::backends::env::Env;
 use crate::backends::set::Backends;
-use alpheus_common::backends::daemon;
 use alpheus_common::backends::power::action::PowerAction;
 use alpheus_common::backends::power::session_commands::SessionCommands;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_ipc::backends::daemon;
 use std::sync::Arc;
 
 #[test]

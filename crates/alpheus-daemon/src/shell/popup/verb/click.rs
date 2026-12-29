@@ -7,8 +7,8 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::target::Target;
 use alpheus_bar::state::bar::Bar;
-use alpheus_common::launcher_ipc::verbs::popup::PopupVerb;
 use alpheus_config::bar::module_id::ModuleId;
+use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
 use alpheus_vocab::popup::anchor::Anchor;
 use alpheus_vocab::popup::module_popup::ModulePopup;
 

@@ -18,7 +18,7 @@ use crate::state::item::toggle_id::ToggleId;
 use crate::state::loadable::Loadable;
 use crate::ui::draw::truncate;
 use crate::ui::row::ItemRow;
-use alpheus_common::wire::shield::ShieldBody;
+use alpheus_ipc::wire::shield::ShieldBody;
 
 /// The words of the states that list no device (the quick panel's own).
 const READING: &str = "Reading…";

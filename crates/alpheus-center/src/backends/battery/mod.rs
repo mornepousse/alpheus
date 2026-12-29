@@ -7,7 +7,7 @@
 
 pub mod client;
 
-use alpheus_common::wire::battery::BatteryBody;
+use alpheus_ipc::wire::battery::BatteryBody;
 
 pub trait BatteryLimit: Send + Sync {
     /// The daemon's last reading.

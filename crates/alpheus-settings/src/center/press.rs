@@ -2,8 +2,8 @@
 
 use crate::center::{seen::Seen, step::Step};
 use alpheus_common::config::terminals::window::APP_ID;
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel};
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 
 /// Our window: of the app id, and, when any of them names a process, the one whose pid is our
 /// terminal's (a window left by a daemon that restarted is not ours, nor is one the user opened).

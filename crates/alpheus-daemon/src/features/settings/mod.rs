@@ -18,8 +18,8 @@
 //! See: docs/features/settings.md, docs/features/control-center.md (the Settings tab).
 
 use alpheus_common::settings::keys::Key;
-use alpheus_common::wire::settings::origin::Origin;
 use alpheus_config::bar::{bar_config::BarConfig, keys::get_key};
+use alpheus_ipc::wire::settings::origin::Origin;
 use std::path::{Path, PathBuf};
 
 pub mod app;

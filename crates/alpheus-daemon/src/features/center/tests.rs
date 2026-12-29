@@ -2,9 +2,9 @@
 //! tests are with it, in `alpheus-settings`.
 
 use super::*;
-use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
-use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel};
+use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
 
 fn top(selector: &str, class: &str, focused: bool) -> Toplevel {
     Toplevel { selector: selector.into(), class: class.into(), title: "t".into(), workspace: "1".into(), focused, pid: None }
@@ -24,13 +24,13 @@ fn top_pid(selector: &str, focused: bool, pid: u32) -> Toplevel {
 
 // The glue: `Center` over a `FakeExecutor` whose children the test ends.
 
-use alpheus_common::center_control::{self, busy::Busy, server::Server, show::Show};
 use alpheus_common::config::terminals::window::TermColors;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::scope::Spawner;
-use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::temp_path::TempPath;
 use alpheus_common::theme::rgb::Rgb;
+use alpheus_ipc::center_control::{self, busy::Busy, server::Server, show::Show};
+use alpheus_ipc::launcher_ipc::reply::Reply;
 
 struct Rig {
     exec: FakeExecutor,

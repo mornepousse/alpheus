@@ -20,8 +20,8 @@ use alpheus_common::exec::captured::limits::CaptureLimits;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::MAX_INPUT;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::launcher_ipc::reply::Reply;
-use alpheus_common::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::request::Request;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -301,8 +301,8 @@ fn the_system_journal_is_readable_only_when_a_journal_file_opens() {
 
 /// A daemon of one connection in the test's directory: reads one request, answers `reply`.
 fn serve(dir: &std::path::Path, reply: Reply) -> (SocketPoke, std::thread::JoinHandle<Request>) {
-    use alpheus_common::launcher_ipc::decode::RequestDecoder;
-    use alpheus_common::launcher_ipc::encode::encode_reply;
+    use alpheus_ipc::launcher_ipc::decode::RequestDecoder;
+    use alpheus_ipc::launcher_ipc::encode::encode_reply;
     use std::io::{Read, Write};
     let socket = dir.join("alpheus-launcher.sock");
     let _ = std::fs::remove_file(&socket);

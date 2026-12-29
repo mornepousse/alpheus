@@ -2,8 +2,8 @@
 
 use crate::app::center::App;
 use crate::app::center::run::managed::apply;
-use alpheus_common::center_control::busy::Busy;
-use alpheus_common::center_control::server::Server;
+use alpheus_ipc::center_control::busy::Busy;
+use alpheus_ipc::center_control::server::Server;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Instant;

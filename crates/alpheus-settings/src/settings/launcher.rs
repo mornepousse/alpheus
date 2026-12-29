@@ -5,12 +5,12 @@
 use super::{file::inline, saved::Saved};
 use alpheus_common::settings::keys::file::File;
 use alpheus_common::settings::keys::{KEYS, Key};
-use alpheus_common::wire::settings::origin::Origin;
-use alpheus_common::wire::settings::row::Row;
 use alpheus_config::launcher::{
     launcher_config::{LauncherConfig, config_path},
     skin_tone::SkinTone,
 };
+use alpheus_ipc::wire::settings::origin::Origin;
+use alpheus_ipc::wire::settings::row::Row;
 use std::path::Path;
 use toml::Value;
 

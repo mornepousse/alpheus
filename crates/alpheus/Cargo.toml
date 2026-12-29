@@ -9,6 +9,7 @@ description = "Terminal control center of the alpheus desktop shell"
 [dependencies]
 alpheus-center.workspace = true
 alpheus-common.workspace = true
+alpheus-ipc.workspace = true
 
 [dev-dependencies]
 libc.workspace = true

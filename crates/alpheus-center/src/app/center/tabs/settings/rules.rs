@@ -13,7 +13,7 @@ use super::rows::unquote;
 use crate::app::center::App;
 use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::state::item::Item;
-use alpheus_common::wire::settings::quote;
+use alpheus_ipc::wire::settings::quote;
 
 /// The rules key's path, and how many rules the daemon keeps.
 pub const KEY: &str = "notifications.rules";

@@ -1,7 +1,7 @@
 //! `Row`, one settable key as the daemon holds it.
 
-use crate::settings::keys::Key;
 use crate::wire::settings::origin::Origin;
+use alpheus_common::settings::keys::Key;
 
 /// One settable key as the daemon holds it. Values are one-line TOML.
 #[derive(Debug, Clone, PartialEq, Eq)]
