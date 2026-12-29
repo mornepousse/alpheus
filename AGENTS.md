@@ -125,7 +125,7 @@ anonymized fixtures, budgets, one change per commit, English) are in `CONTRIBUTI
   scratch files and check `git diff --cached` before committing.
 - **Never weaken a test to make a change pass.** A test that is wrong is changed in its own
   commit that says why. `.claude/` and the flake are the owner's. Edit files with the editing
-  tools, never through a script: a hook guards the session and must see every write; a refusal is
+  tools, never through a script; a refusal by the hook (which guards the session) is
   reported, never worked around.
 - **Prior art first.** Before designing a feature, look at how other bars and shells do it (ironbar,
   ashell, waybar, i3status-rust, cosmic-applets...): reuse ideas and signal lists, not heavy
