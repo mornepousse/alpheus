@@ -2725,7 +2725,7 @@ Bluetooth, for one, was in seven files under three names, and 39 files lay loose
 
 Why not crates in layers, as the owner's other program does: the features call each other and all go through `App`, so nearly everything would have to move at once, and a feature would stay spread over the layers. A folder per feature moves one feature at a time, and leaves a crate open for a feature that turns out to be isolated. Why ratchets: a count that only goes down keeps the files not yet moved from getting worse, with no sweep.
 
-Date: 2026-12-11 · Source: `app_gets_no_new_field`, `app_gets_no_new_method`, `the_daemon_s_root_gets_no_new_file` (`crates/alpheus-daemon/tests/ratchets.rs`)
+Date: 2026-12-11 · Source: review (the ratchets that held it were removed on 2026-12-29)
 
 ### Code is tidied when real work touches it
 
@@ -2733,7 +2733,7 @@ A feature moves to its folder in the first batch of the next real piece of work 
 
 Why not one big move: it would touch most of the daemon at once, with every guardrail that names a file, for no behaviour at all, and nobody could review it. The ratchets hold the rest: a function over 60 lines must be listed with its length and only shrinks, `App` gets no new field or method, the daemon's root gets no new file.
 
-Date: 2026-12-11 · Source: `no_function_is_longer_than_its_ceiling`, `the_long_function_lists_hold_no_stale_entry` (`crates/alpheus-daemon/tests/ratchets.rs`)
+Date: 2026-12-11 · Source: review (the ratchets that held it were removed on 2026-12-29)
 
 ### What the battery's move settled about the layout
 
@@ -2741,7 +2741,7 @@ The battery was the first feature moved, and it corrected the rules written befo
 
 Why write it down: the next feature to move follows the battery, and a rule that the pilot bent without a word would be bent again, or checked against the wrong thing.
 
-Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_new_field` (`crates/alpheus-daemon/tests/ratchets.rs`), `the_charge_limit_logs_fixed_words` (`crates/alpheus-daemon/tests/guardrails_charge.rs`)
+Date: 2026-12-14 · Source: `the_charge_limit_logs_fixed_words` (`crates/alpheus-daemon/tests/guardrails_charge.rs`)
 
 ### The data-control device has one owner
 
@@ -3007,7 +3007,7 @@ The `Replaced` close reason (from B1a). A selector or a picker still open when t
 
 Batch B1b, each deliberate. The media, notification panel, power, privacy, resources and timer popups and the tray menu open as asks, not in one call: what they start once shown (the media tick, the panel's mark-read, the power menu's debounce, the timer's `Seen`) runs on the answer `Opened`, in the same loop pass, not inside the click; a refused open starts none of it (the panel leaves the count on the bell as before, the menu ends its session and logs "tray: the menu could not open"; a menu a later ask replaced is that ask's to end). The `--power` and `--timer` verbs answer `Done` before the popup is up, as `--quick` always did. A second `--power` that reaches the daemon while the first open still waits in the pass is ignored as inside the debounce (the host says an ask waits). The quick panel's answer runs its resume, then the Bluetooth and shield syncs, then the Wi-Fi and VPN taps and its timer (the taps and the timer came before the Bluetooth sync). A popup closed in the pass it was asked in is closed after it opened, as before. The calendar's handlers and the five `*_shown` helpers left `App`. The host rests: a loop pass that asked nothing, closed nothing, repainted nothing and changed no surface runs no refresh and routes no answer (a flag, `Host::touch`, set by every ask and by the owners where a popup or an overlay is installed or dropped; the facade sets it after an overlay's answer so its keyboard follows). `module_toggle` and `module_closed` stay on `App`: they call owners that need the loop handle, the shield and the session bus.
 
-Date: 2026-12-22 · Source: `shell/host/tests.rs` (every sequence of up to four ops, the named cases), `guardrails_popup::a_popup_close_is_flush_then_drop_then_closed`
+Date: 2026-12-22 · Source: `shell/host/tests.rs` (every sequence of up to four ops, the named cases)
 
 ### One session bus, one fan-out
 
@@ -3043,7 +3043,7 @@ Timers: each leaf keeps its own calloop timer (`TimerApp`'s two deadlines, `Powe
 
 Behaviour changes of batch L1a, each deliberate. (1) A refused ask of a module popup now runs that module's closed hook (the quick panel keeps its own rule; the notification panel and an ask replaced by one of its own kind are left alone), so what the leaf built for the body is dropped; before, the body was dropped with the refusal. The media and timer hooks therefore also run once on a refusal: a `popup_closed` to the player service and a re-sync of a deadline that was not armed, both no-ops at rest. (2) The timer's flush folded into its `closed` hook: the Timer row's length is kept there, after the popup is gone, instead of just before. (3) `power menu shown (...)` is logged by `PowerApp::opened`, in the same place and words. (4) A media popup opens only if `Players` has a shown player, checked in the leaf (the same race guard). Log words are unchanged.
 
-Date: 2026-12-22 · Source: `features/{calendar,resources,power,timer,media}` leaf tests, `guardrails` (the timer, power, media and privacy closes read in the source), `guardrails_popup::a_popup_close_is_flush_then_drop_then_closed`
+Date: 2026-12-22 · Source: `features/{calendar,resources,power,timer,media}` leaf tests, `guardrails` (the timer, power, media and privacy closes read in the source)
 
 ### The quiet features are leaves (batch L1b)
 
@@ -3059,13 +3059,13 @@ The sites that dispatch (socket, mail, timers, popups) call the leaf's field and
 
 Behaviour changes, each deliberate. (1) Shield: a failed worker start is queued on the loop's mail as a failed report and handled on the next turn, not inside the step that spawned it; without a mail channel (never in a running loop) nothing is queued and the switch's own deadline judges it. (2) Shield: each step of an answer runs under its own panic guard; a panic loses that step only. (3) Shield: when one event both reads the flag and judges a failed switch, automatic Shield hears the refusal before the flag's edge, and hears the edge once (it used to hear it, then a second call with no edge). (4) Shield: two waiting pickers open one picker; the other client's connection closes unanswered. (5) A Shield verb with no Shield configured answers "not configured" for any request kind (it never receives another kind). (6) The dnd timer's callback is the leaf's `sync_end` closure in `map_dnd`; `fired` still runs before the clock check.
 
-Date: 2026-12-22 · Source: `features/{shield,dnd,failed,quick}` tests, `the_route_holds_one_mapper_per_leaf`.
+Date: 2026-12-22 · Source: `features/{shield,dnd,failed,quick}` tests.
 
 ### Feature-object fields of `App` are counted apart (owner's decision, 2026-12-23)
 
 The visibility ratchet of `wayland/app/mod.rs` counted every non-private field, so the fields typed `crate::features::..` (a feature's object held by `App`) filled the room that wire and handle fields need, and two leaves (`CalendarApp`, `ResourcesApp`) would have stayed inside `Popups` to stay under 70. The ratchet now counts those fields apart: `FEATURE_FIELDS` (per file, `wayland/app/mod.rs` 31, three other files 1 each) only goes down, at the end of the restructuring, when a feature is reached through one field; `PUB_FIELDS` keeps the wire and handle fields and `wayland/app/mod.rs` is re-baselined from 70 to 39, also only down. The two leaves above get their own `App` fields as the owner allowed, which raises `FEATURE_FIELDS` of `wayland/app/mod.rs` to 33 once, in the commit that adds them.
 
-Date: 2026-12-23 · Source: `tests/ratchets/visibility.rs` (`no_struct_gets_a_new_feature_field`, `a_field_typed_by_a_feature_is_counted_apart`)
+Date: 2026-12-23 · Source: review (the ratchet that held it was removed on 2026-12-29)
 
 ### Asks between features travel as an `Out` (batch A1: privacy, auto, notify)
 
@@ -3073,7 +3073,7 @@ Privacy, auto's Shield switch and notify's do-not-disturb verbs no longer lend a
 
 Behaviour changes, each deliberate. (1) Auto: the Shield switches, the players' controls and the bubbles of one batch of orders are carried out after its commands, in the order of the orders; before, a Shield switch ran in the middle of the commands and the bubbles came last. (2) The panel's do-not-disturb row goes through the verb path: it toggles as `--dnd toggle` does, and the `panel: do not disturb on|off` line reads the state back from the notifications center instead of the leaf. (3) A notifications verb is answered by the leaf as a value (`VerbOut`) and the clock is read at the entry, not inside the leaf. Log words are unchanged.
 
-Date: 2026-12-23 · Source: `features/{privacy,auto,notify}` leaf tests, `guardrails` (`privacy_changed_follows_sharing_for_dnd`, `the_privacy_timer_is_bar_level_and_fired_before_due`, `the_hooks_are_fed_where_state_changes`), `the_route_holds_one_mapper_per_leaf`
+Date: 2026-12-23 · Source: `features/{privacy,auto,notify}` leaf tests, `guardrails` (`privacy_changed_follows_sharing_for_dnd`, `the_privacy_timer_is_bar_level_and_fired_before_due`, `the_hooks_are_fed_where_state_changes`)
 
 ### Asks between features travel as an `Out`, second half: the launcher and the quick panel (batch A2)
 
@@ -3081,7 +3081,7 @@ The launcher's Shield picker and the quick panel's asks of Shield and do-not-dis
 
 Behaviour changes, each deliberate. (1) The Shield picker: the box is closed first, then Shield is asked and the client answered; before, Shield and the client came first and the box closed after. (2) The read of the blocked devices the panel wants (`read_wanted`) is asked of Shield at the end of each entry the root maps and after a Shield publish, no longer inside every repaint: the repaints of the night light, the gamma control and the do-not-disturb mapper (`quick_refresh`, which keeps its name for them) leave a read pending until the next entry; none of them can start one. (3) `launcher_pointer` no longer answers whether the surface was its own: nobody read it. (4) The Shield row's repaint (`bar.shield == before`) and the `quick: do not disturb on|off` line are the mapper's. Log words are unchanged.
 
-Date: 2026-12-23 · Source: `guardrails_shield` (`the_asks_of_the_panel_and_the_launcher_reach_shield_through_the_root`), `DndApp::toggle`'s test, `the_route_holds_one_mapper_per_leaf`
+Date: 2026-12-23 · Source: `guardrails_shield` (`the_asks_of_the_panel_and_the_launcher_reach_shield_through_the_root`), `DndApp::toggle`'s test
 
 ### The panel's do-not-disturb row toggles like the quick row; the mappers route (batch Ac)
 
