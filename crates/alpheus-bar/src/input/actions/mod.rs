@@ -106,15 +106,14 @@ fn open_center(bar: &Bar) -> Option<Action> {
 /// the quick module is in `modules` (without it, those three modules keep their own clicks).
 pub fn module_popup_of(target: &Target, b: Button, quick: bool) -> Option<ModulePopup> {
     let (Target::Module(m), Button::Left) = (target, b) else { return None };
-    let spec = m.spec();
-    spec.popup.filter(|_| quick || !spec.popup_needs_quick)
+    popup_of(*m, quick)
 }
 
-/// Whether a left click on `m` opens its popup rather than its tab: it has one, and the quick panel
-/// is there when the popup needs it (`module_popup_of`).
-fn popup_applies(bar: &Bar, m: ModuleId) -> bool {
+/// The popup a left click on `m` opens rather than its tab: it has one, and the quick panel is there
+/// when the popup needs it.
+fn popup_of(m: ModuleId, quick: bool) -> Option<ModulePopup> {
     let spec = m.spec();
-    spec.popup.is_some() && (!spec.popup_needs_quick || bar.config.modules.contains(&ModuleId::Quick))
+    spec.popup.filter(|_| quick || !spec.popup_needs_quick)
 }
 
 pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
@@ -124,7 +123,7 @@ pub(super) fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action>
         (ModuleId::Launcher, _) => None,
         // One rule (docs/features/bar.md): the left click is the module's popup when it applies (no
         // command), else its tab; the right click is its tab, never a mute.
-        (_, Button::Left) if popup_applies(bar, m) => None,
+        (_, Button::Left) if popup_of(m, bar.config.modules.contains(&ModuleId::Quick)).is_some() => None,
         (ModuleId::Quick, Button::Right) => open_center(bar),
         (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
         (m, Button::Left | Button::Right) => open_tab(bar, m),
