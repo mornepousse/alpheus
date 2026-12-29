@@ -1,13 +1,13 @@
 //! The per-tab facts that are plain data: one `TabSpec` row per `Tab`, in tab order.
 //!
 //! To add a tab: add its `Tab` variant (`tab.rs`) and one row here (a test checks there is
-//! exactly one, in variant order), then its own files: `app/<tab>.rs` for its items and keys,
-//! `views/<tab>` for its rows and shortcut hints. `App::items` (`app/center/navigation.rs`), `ui/row.rs` and
-//! `shortcut_pairs` (`ui/render.rs`) only dispatch to them, one arm per tab.
+//! exactly one, in variant order), then its own files: `app/center/tabs/<tab>` for its items and
+//! keys, `views/<tab>` for its rows and shortcut hints. `App::items` (`app/center/navigation.rs`),
+//! `ui/row.rs` and `shortcut_pairs` (`ui/render.rs`) only dispatch to them, one arm per tab.
 //!
 //! Never:
 //! - read anything or draw anything: this file is constants and one function (`digit`);
-//! - hold a tab's state: that is in `app/<tab>.rs`.
+//! - hold a tab's state: that is in `app/center/tabs/`.
 //!
 //! See: docs/features/control-center.md,
 //! docs/decisions.md ("The control center reads only the visible tab, and a failed domain waits").

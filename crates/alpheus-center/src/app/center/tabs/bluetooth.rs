@@ -1,6 +1,6 @@
 //! The Bluetooth tab's items: the switch, the paired devices, and the button that opens the tool.
 //!
-//! Three things live in `mod.rs` and `state/`, each because another place uses it too:
+//! Three things are shared, outside this file, each because another place uses it too:
 //! - the Bluetooth switch (`ToggleId::Bluetooth`, changed by `App::toggle`): Home has the same
 //!   switch (`home::items`);
 //! - the Bluetooth data (`App::data.bluetooth`, read by the worker as `Domain::Bluetooth`): Home

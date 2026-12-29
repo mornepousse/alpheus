@@ -1,6 +1,6 @@
 //! The overlays and the corner messages: help, the command palette, the power confirmation, and
 //! the toasts. The display overlays (Keep, an output's panel, the save box) and the unit
-//! confirmation are drawn by `displays.rs` and `diagnostics.rs`; this file only calls them.
+//! confirmation are drawn by `views/displays/` and `views/diagnostics/`; this file only calls them.
 //!
 //! They are drawn last, so their regions win a click (`HitMap::at`).
 //!

@@ -4,7 +4,7 @@
 //! `Keymap` holds, for each `Action`, the chords bound to it: the standard conventions (Ctrl+P,
 //! F1, Esc, the arrows) plus `d`, `h`, `t`, `n` for left, down, up and right (Dvorak navigation,
 //! off by default; `[keys] dvorak_nav = true` turns it on). `[keys]` in config.toml overrides any
-//! of them by action name. `input.rs` asks `lookup` what a key press means; the help box and the shortcut
+//! of them by action name. `app/center/input/keys.rs` asks `lookup` what a key press means; the help box and the shortcut
 //! hints (the classic bar and the rail's keycaps, both through `shortcut_pairs`) ask for the labels.
 //!
 //! Never:

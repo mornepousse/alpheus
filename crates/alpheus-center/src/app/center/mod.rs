@@ -2,28 +2,25 @@
 //!
 //! A key, a mouse event, a worker answer or a clock tick each arrives as a method call on `App`
 //! and changes its state. What has to reach the outside is mostly left in boxes that the real loop
-//! (`run.rs`) empties: requests for the worker (`take_requests`), an external tool to open
-//! (`take_external`) and a system unit's action (`take_system_unit`, in `diagnostics.rs`). Two
-//! things the `App` does itself, on the loop thread: it writes theme.toml (`appearance_apply`, then
-//! reloads the theme with `Theme::load`) and displays.toml (`displays.rs`, `profiles::save`). So
-//! behaviour is tested by calling methods, with no terminal and no worker thread (the fake
-//! backends are for `run/worker/`'s tests).
+//! (`run/`) empties: requests for the worker (`take_requests`), an external tool to open
+//! (`take_external`), a system unit's action (`take_system_unit`) and a command that takes the
+//! window (`take_foreground`). Two files the `App` writes itself, on the loop thread: theme.toml
+//! (`appearance_apply`, then `Theme::load` again) and displays.toml (saving a display profile). So
+//! behaviour is tested by calling methods, with no terminal and no worker thread.
 //!
-//! This file holds the `App`, its constructors and the sliders' setters; what every tab shares is in
-//! its own file: the focus (`navigation.rs`; the data types, `Data`, `Item`, `Overlay`, are in
-//! `state/`), what the slider rows show (`sliders.rs`), the toggles and commands (`commands.rs`), the actions awaiting an answer
-//! (`pending.rs`) and the rule that decides what is read again and when (`refresh.rs`, `on_tick`).
-//! A tab's own state is in the file or folder of its name under `tabs/`
-//! (`tabs/sound.rs`, `tabs/displays/`, ...); keys are in `input/keys.rs`, the mouse in `input/mouse.rs`,
-//! the loop and the worker's answers in `run/`.
+//! This file holds the `App`, its constructors and the sliders' setters. Beside it: the focus
+//! (`navigation.rs`), what the slider rows show (`sliders.rs`), toggles, commands and Enter
+//! (`commands.rs`), the actions awaiting an answer (`pending.rs`), what is read again and when
+//! (`refresh.rs`), each tab's own state (`tabs/`), keys and mouse (`input/`), the loop and the
+//! worker's answers (`run/`). The plain data (`Data`, `Item`, `Overlay`) is in `state/`.
 //!
 //! Never:
 //! - touch the terminal or draw: `ui/` draws from this state;
 //! - start a thread or run a tool: a change is queued with `send_op` and the worker runs it
-//!   (`run/worker/mod.rs`);
+//!   (`run/worker/`);
 //! - read the monotonic clock (`Instant::now`): every method that needs the time takes `now` from
 //!   its caller, so a test can pick any time it likes. The one exception is the journal's wall-clock
-//!   stamp (`journal.rs`'s `wall_secs`, `SystemTime::now`).
+//!   stamp (`wall_secs` in `tabs/journal/`, `SystemTime::now`).
 //!
 //! See: docs/features/control-center.md,
 //! docs/decisions.md ("The control center reads only the visible tab, and a failed domain waits").
@@ -60,14 +57,10 @@ use ratatui::layout::Rect;
 use run::foreground;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-pub use tabs::appearance::AppearanceTab;
-pub use tabs::diagnostics::DiagnosticsTab;
-pub use tabs::diagnostics::diag_item::DiagItem;
-pub use tabs::displays::keep::Keep;
-pub use tabs::displays::trial::Trial;
-pub use tabs::displays::{DisplaysTab, KEEP_DELAY, Panel, PanelField, PlaceChoice, SaveDialog};
-pub use tabs::settings::SettingsTab;
-pub use tabs::settings::setting_item::SettingItem;
+use tabs::appearance::AppearanceTab;
+use tabs::diagnostics::DiagnosticsTab;
+use tabs::displays::DisplaysTab;
+use tabs::settings::SettingsTab;
 
 /// Slider step (-/+ keys, scroll wheel).
 pub const STEP: i32 = 5;
@@ -81,7 +74,7 @@ pub const FAILED_RETRY: Duration = Duration::from_secs(15);
 /// How many times longer every period is while the terminal is out of focus (`App::on_tick`).
 const UNFOCUSED_FACTOR: u32 = 5;
 
-/// Everything the control center remembers. The real loop (`run.rs`) owns one.
+/// Everything the control center remembers. The real loop (`run/`) owns one.
 pub struct App {
     /// The tab shown.
     pub tab: Tab,
@@ -98,7 +91,7 @@ pub struct App {
     /// palette). The commands themselves run in the worker's backend.
     pub session: SessionCommands,
     pub theme: Theme,
-    /// Set by the Quit action; `run.rs` leaves its loop when it sees it.
+    /// Set by the Quit action; the loop in `run/` leaves when it sees it.
     pub should_quit: bool,
     pub displays: DisplaysTab,
     /// `alpheus-wifi-qr` beside the running program, when it is there (the Network tab's Share row).

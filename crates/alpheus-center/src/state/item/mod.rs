@@ -3,8 +3,8 @@
 pub mod slider_id;
 pub mod toggle_id;
 
-use crate::app::center::DiagItem;
-use crate::app::center::SettingItem;
+use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
+use crate::app::center::tabs::settings::setting_item::SettingItem;
 use crate::state::intent::command::Command;
 use crate::state::item::slider_id::SliderId;
 use crate::state::item::toggle_id::ToggleId;

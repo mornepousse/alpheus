@@ -1,7 +1,7 @@
 //! The Sound tab's state: which outputs and inputs it lists, and what choosing one does.
 //!
 //! The audio data (`App::data.audio`, read by the worker as `Domain::Audio`) lives
-//! on `App` in `mod.rs`, and so do the slider helpers (`slider_value`, `set_slider` and the
+//! on `App`, and so do the slider helpers (`slider_value`, `set_slider` and the
 //! others): a slider here is a `SliderId::Node`, one more kind beside the volume and brightness
 //! sliders. This file holds what only this tab does: its list of items, the search filter on
 //! them, and making a node the default.

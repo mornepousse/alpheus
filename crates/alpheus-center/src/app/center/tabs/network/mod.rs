@@ -1,6 +1,6 @@
 //! The Network tab's items: the Wi-Fi switch and the button that opens the network tool.
 //!
-//! Three things live in `mod.rs` and `state/`, each because another place uses it too:
+//! Three things are shared, outside this file, each because another place uses it too:
 //! - the Wi-Fi switch (`ToggleId::Wifi`, changed by `App::toggle`): Home has the same switch
 //!   (`home::items`);
 //! - the network data (`App::data.network`, read by the worker as `Domain::Network`): Home reads

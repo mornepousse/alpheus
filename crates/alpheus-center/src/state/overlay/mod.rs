@@ -4,9 +4,8 @@ pub mod asked;
 pub mod confirm;
 pub mod palette;
 
-use crate::app::center::Keep;
-use crate::app::center::Panel;
-use crate::app::center::SaveDialog;
+use crate::app::center::tabs::displays::keep::Keep;
+use crate::app::center::tabs::displays::{Panel, SaveDialog};
 use crate::app::center::tabs::settings;
 use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::diagnostics::query::scope::Scope;

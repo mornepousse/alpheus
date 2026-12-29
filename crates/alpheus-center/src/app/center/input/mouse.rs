@@ -4,7 +4,7 @@
 //! `ui::render::render` returns a `HitMap` (rectangles with a `Target` each); `on_mouse` finds the one
 //! under the pointer and calls the same `App` methods the keys call, so a click and a key do the
 //! same thing. A press on a slider also starts a drag that `set_slider` follows until the button
-//! goes up. The keyboard equivalent is `input.rs`.
+//! goes up. The keyboard equivalent is `keys.rs`.
 //!
 //! Never:
 //! - draw or know a layout: the regions come in as an argument;
@@ -12,7 +12,8 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::app::center::{App, PanelField, STEP};
+use crate::app::center::tabs::displays::PanelField;
+use crate::app::center::{App, STEP};
 use crate::state::intent::command::Command;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;

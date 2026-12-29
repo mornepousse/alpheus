@@ -1,6 +1,5 @@
 //! The Appearance tab's preview, drawn in cells: a mini bar and a mini menu of the previewed theme.
 //! The bar is in the chosen style (`mini_bar` for the flat line, `mini_blocks` for the other five styles).
-//! Moved out of `appearance.rs` so that file has room for the tab's own rows.
 //!
 //! Never:
 //! - change the state or read a file: everything here reads the roles it is given;

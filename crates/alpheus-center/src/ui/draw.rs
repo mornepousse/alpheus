@@ -1,7 +1,7 @@
 //! Bounded writes into the terminal buffer: `put`, `clear`, `centered` and `truncate`.
 //!
 //! Plain text is written through these, so it never leaves the rectangle it was given, whatever the
-//! window size. The frames of `overlays.rs` and `home.rs` are ratatui `Block`s rendered inside their
+//! window size. The frames of `overlays.rs` and `views/home/` are ratatui `Block`s rendered inside their
 //! rectangle, and `controls.rs` recolours one cell after its own clip check: those do not pass here.
 //!
 //! Never:

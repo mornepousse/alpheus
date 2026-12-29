@@ -11,7 +11,7 @@
 //! Never:
 //! - change the `App`: it is read-only here, so a draw can happen any number of times;
 //! - write outside the area it was given: plain text goes through `draw::put`, which clips; frames
-//!   are ratatui `Block`s rendered inside their rectangle (`overlays.rs`, `home.rs`), and
+//!   are ratatui `Block`s rendered inside their rectangle (`overlays.rs`, `views/home/`), and
 //!   `controls.rs` recolours one cell after its own clip check;
 //! - panic on a small window (`small_sizes_never_panic`, `overlays_never_panic_in_a_small_window`).
 //!

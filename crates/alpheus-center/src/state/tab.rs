@@ -6,7 +6,7 @@ use crate::state::tab_spec::TABS;
 use crate::state::tab_spec::TabSpec;
 use std::time::Duration;
 
-/// One of the nine tabs, in tab order (the order of `TABS` in `tab.rs`).
+/// One of the nine tabs, in tab order (the order of `TABS` in `tab_spec.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tab {
     Home,

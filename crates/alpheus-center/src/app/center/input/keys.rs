@@ -12,7 +12,8 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::app::center::{App, PanelField};
+use crate::app::center::App;
+use crate::app::center::tabs::displays::PanelField;
 use crate::state::intent::action::Action;
 use crate::state::item::Item;
 use crate::state::overlay::Overlay;

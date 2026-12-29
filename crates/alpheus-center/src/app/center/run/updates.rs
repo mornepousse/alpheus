@@ -3,9 +3,10 @@
 //!
 //! Never: touch the terminal, or read the clock (`now` comes from the caller).
 
+use crate::app::center::tabs::diagnostics::diag_item::DiagItem;
 use crate::app::center::tabs::settings::settings_op::SettingsOp;
 use crate::app::center::tabs::{bluetooth, displays, network};
-use crate::app::center::{App, DiagItem, TOAST_TTL};
+use crate::app::center::{App, TOAST_TTL};
 use crate::backends::diagnostics::unit_action::UnitAction;
 use crate::backends::error::BackendError;
 use crate::backends::result::BResult;

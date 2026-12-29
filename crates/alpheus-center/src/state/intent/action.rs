@@ -4,7 +4,7 @@
 //! These are closed sets, so a `match` over one (`do_action` over `Action`, `run_command` over
 //! `Command`) lists its variants and the compiler flags a missing one; the inner matches on the
 //! focused `Item` do end in `_ => {}`, so those are not checked that way. The per-tab plain data (`TabSpec`) is in `tab_spec.rs`; what an `Action` or a `Command`
-//! does to the state is in `mod.rs` (`run_command`) and `input.rs` (`do_action`).
+//! does to the state is in `app/center/commands.rs` (`run_command`) and `app/center/input/keys.rs` (`do_action`).
 //!
 //! Never:
 //! - change any state or read anything: every function here is a pure lookup or a name.
