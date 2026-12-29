@@ -42,6 +42,8 @@ pub(crate) use app::request as settings_request;
 pub struct SettingsApp {
     /// The values the control center saved, as the file holds them.
     pub saved: Saved,
+    /// The file was there and refused: it is never written over.
+    refused: bool,
     /// The configuration `bar.toml` gave at this start, before the saved values: where a row's file
     /// value and a Reset come from. Held only once something is saved (None: it is the one in effect).
     pub base: Option<Box<BarConfig>>,
@@ -96,19 +98,20 @@ impl SettingsApp {
     }
 
     fn read_at_start(config: BarConfig, state_dir: &Path, say: &mut dyn FnMut(&str)) -> (SettingsApp, BarConfig) {
+        let refused = |config| (SettingsApp { refused: true, ..SettingsApp::default() }, config);
         let (saved, unknown) = match read(state_dir) {
             ReadFile::Absent => return (SettingsApp::default(), config),
             ReadFile::NotOurs => {
                 say("settings: file not ours");
-                return (SettingsApp::default(), config);
+                return refused(config);
             }
             ReadFile::TooLarge => {
                 say("settings: file too large");
-                return (SettingsApp::default(), config);
+                return refused(config);
             }
             ReadFile::Invalid => {
                 say("settings: file not read");
-                return (SettingsApp::default(), config);
+                return refused(config);
             }
             ReadFile::Read(saved, unknown) => (saved, unknown),
         };
@@ -130,6 +133,7 @@ impl SettingsApp {
         (
             SettingsApp {
                 saved,
+                refused: false,
                 base: Some(Box::new(config)),
                 stale,
                 restart: false,
@@ -163,4 +167,9 @@ impl SettingsApp {
     pub fn file_value(&self, key: &Key, effective: &BarConfig) -> Option<toml::Value> {
         get_key(self.base.as_deref().unwrap_or(effective), key.path)
     }
+}
+
+#[cfg(test)]
+mod refused {
+    mod tests;
 }

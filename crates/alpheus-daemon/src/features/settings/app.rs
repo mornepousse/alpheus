@@ -6,7 +6,8 @@
 //! Never:
 //! - save a value that did not pass the very checks of `bar.toml` (the candidate is the
 //!   configuration in effect with the one change, through `finish`), or read `bar.toml` again;
-//! - write when nothing changes, or change the configuration when the file could not be written;
+//! - write when nothing changes or over a file refused at start, or change the configuration when
+//!   the file could not be written;
 //! - restart here: a change that starts or stops a source only raises `restart`, the loop ends
 //!   after the reply is written (`startup`);
 //! - log a value: the verbs log a write failure's kind and nothing else.
@@ -35,6 +36,9 @@ use alpheus_settings::settings::saved::Saved;
 
 /// The reply, and the keys whose running value has to follow.
 type Answer = (Reply, Vec<&'static Key>);
+
+/// Why nothing is saved while the file on disk was refused at start.
+const REFUSED: &str = "settings file unreadable: fix it, then reload the bar";
 
 /// Answers one settings verb, then carries each changed key to what is running. Guarded as the
 /// other verbs are: a panic reads the user's values, so it is caught and answered with a fixed word.
@@ -128,6 +132,9 @@ fn set(s: &mut SettingsApp, config: &mut BarConfig, key: &str, value: &str) -> A
         Ok(c) => c,
         Err(words) => return fail(words),
     };
+    if s.refused {
+        return fail(REFUSED);
+    }
     if s.saved.get(key) == Some(&value) {
         return (Reply::Done, Vec::new());
     }
@@ -160,6 +167,9 @@ fn set(s: &mut SettingsApp, config: &mut BarConfig, key: &str, value: &str) -> A
 /// laid over `base` again, one key at a time, as at start. `dry` changes nothing and answers
 /// `Restart` when the reset would restart the daemon, as a `check` does.
 fn reset(s: &mut SettingsApp, config: &mut BarConfig, which: &[&'static Key], dry: bool) -> Answer {
+    if s.refused && !dry {
+        return fail(REFUSED);
+    }
     let present: Vec<&'static Key> = which.iter().copied().filter(|k| s.saved.get(k).is_some()).collect();
     if present.is_empty() {
         return (Reply::Done, Vec::new());
