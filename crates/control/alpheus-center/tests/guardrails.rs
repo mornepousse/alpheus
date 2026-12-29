@@ -401,12 +401,15 @@ fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
 
 #[test]
 fn the_source_never_talks_to_the_compositor_or_the_displays_directly() {
-    // Every crate in the workspace: crates/*/src (not their tests).
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+    // Every crate in the workspace: its src/ (not its tests).
     let mut files = Vec::new();
-    rs_files(&crates, &mut files);
-    files.retain(|f| f.components().any(|c| c.as_os_str() == "src"));
-    assert!(files.len() > 10);
+    for krate in alpheus_common::workspace::crate_dirs() {
+        let src = krate.join("src");
+        if src.is_dir() {
+            rs_files(&src, &mut files);
+        }
+    }
+    assert!(files.len() > 500, "the workspace's sources were not found ({})", files.len());
     for f in files {
         let t = std::fs::read_to_string(&f).unwrap().to_lowercase();
         for word in ["dpms", "hyprctl", "niri msg", "swaymsg", "mmsg"] {
