@@ -89,6 +89,8 @@ struct LockSurface {
     /// The whole-output fallback's buffers only.
     pool: Option<SlotPool>,
     buffers: Vec<Painted>,
+    /// The whole-output background could not be painted: retried after the next dispatch.
+    stale: bool,
     /// Logical size of the last configure; (0, 0) before the first: nothing is committed until then.
     size: (u32, u32),
     scale: i32,
@@ -291,6 +293,7 @@ impl App {
             attached: false,
             pool: None,
             buffers: Vec::new(),
+            stale: false,
             size: (0, 0),
             scale,
         });

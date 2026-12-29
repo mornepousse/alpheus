@@ -98,6 +98,9 @@ impl App {
     /// that wakes the loop) has been read. Nothing is stale at rest, so this costs a scan of the outputs.
     pub(super) fn retry_stale(&mut self) {
         for i in 0..self.surfaces.len() {
+            if self.surfaces[i].stale {
+                self.paint(i);
+            }
             if self.surfaces[i].content.as_ref().is_some_and(|c| c.stale) {
                 self.paint_content(i);
             }
@@ -133,7 +136,10 @@ impl App {
         }
         let index = match plan_buffer(states.get(..s.buffers.len().min(MAX_BUFFERS)).unwrap_or(&[]), (pw, ph)) {
             BufferPlan::Reuse(k) => k,
-            BufferPlan::Wait => return,
+            BufferPlan::Wait => {
+                s.stale = true;
+                return;
+            }
             plan => {
                 if plan == BufferPlan::Restart {
                     s.buffers.clear();
@@ -157,10 +163,10 @@ impl App {
         let surface = s.lock_surface.wl_surface();
         surface.set_buffer_scale(e);
         surface.damage_buffer(0, 0, pw as i32, ph as i32);
-        if painted.buffer.attach_to(surface).is_err() {
-            return;
+        s.stale = painted.buffer.attach_to(surface).is_err();
+        if !s.stale {
+            surface.commit();
         }
-        surface.commit();
     }
 }
 
