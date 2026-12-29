@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/features/launcher/view/panel/files/tests.rs
+source: crates/shell/alpheus-launcher/src/view/panel/tests/files.rs
 expression: snapshot_with_shapes(&rows)
 ---
   󰍉 ▏                                                                                                   

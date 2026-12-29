@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-center/src/ui/report_views/tests.rs
+source: crates/control/alpheus-center/src/views/tests/report_views.rs
 expression: "rows(&a, 87, 26)"
 ---
                                                                                        

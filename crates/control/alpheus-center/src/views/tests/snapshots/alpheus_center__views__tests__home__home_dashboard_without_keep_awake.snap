@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-center/src/ui/home/tests.rs
+source: crates/control/alpheus-center/src/views/tests/home.rs
 expression: "rows.join(\"\\n\")"
 ---
                                                                                                                         

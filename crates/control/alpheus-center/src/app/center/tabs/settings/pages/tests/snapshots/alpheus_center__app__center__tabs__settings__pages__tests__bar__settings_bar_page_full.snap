@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-center/src/app/settings/pages/bar/tests.rs
+source: crates/control/alpheus-center/src/app/center/tabs/settings/pages/tests/bar.rs
 expression: "draw(&a, 100, 44).0.join(\"\\n\")"
 ---
                                                                                                     

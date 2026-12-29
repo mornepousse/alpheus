@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/features/tray/hover/mod.rs
+source: crates/shell/alpheus-daemon/src/features/tray/hover/tests.rs
 expression: "text.join(\"\\n\")"
 ---
 "Nimbus — 3 new messages"

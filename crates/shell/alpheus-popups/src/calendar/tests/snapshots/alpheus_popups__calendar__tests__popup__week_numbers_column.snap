@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/features/calendar/mod.rs
+source: crates/shell/alpheus-popups/src/calendar/tests/popup.rs
 expression: "snapshot(&Calendar::new(&TODAY, MONDAY, true).render())"
 ---
      October 2026      

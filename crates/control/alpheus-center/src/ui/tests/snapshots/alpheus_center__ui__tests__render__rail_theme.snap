@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-center/src/ui/tests.rs
+source: crates/control/alpheus-center/src/ui/tests/render.rs
 expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
 ---
                                                                                                                         

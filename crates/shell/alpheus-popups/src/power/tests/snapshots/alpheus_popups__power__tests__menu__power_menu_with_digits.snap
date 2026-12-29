@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/features/power/mod.rs
+source: crates/shell/alpheus-popups/src/power/tests/menu.rs
 expression: "out.join(\"\\n\")"
 ---
  󰌾 Lock           1  

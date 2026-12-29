@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-center/src/ui/appearance/tests.rs
+source: crates/control/alpheus-center/src/views/tests/appearance.rs
 expression: "preview.join(\"\\n\")"
 ---
 ┌────────────────────────────────────────────────────┐

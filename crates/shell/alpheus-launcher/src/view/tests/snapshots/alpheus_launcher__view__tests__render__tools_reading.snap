@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-daemon/src/features/launcher/view/tests.rs
+source: crates/shell/alpheus-launcher/src/view/tests/render.rs
 expression: snapshot(&rows)
 ---
   󰍉 Tools › Nix › Pick ▏                                                           Super   X   

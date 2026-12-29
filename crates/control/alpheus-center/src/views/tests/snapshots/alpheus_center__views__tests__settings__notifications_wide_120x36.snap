@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-center/src/ui/settings/tests.rs
+source: crates/control/alpheus-center/src/views/tests/settings.rs
 expression: "draw(a, *w, *h).0.join(\"\\n\")"
 ---
                                                                                                                         

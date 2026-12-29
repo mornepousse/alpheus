@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus-center/src/ui/network/tests.rs
+source: crates/control/alpheus-center/src/views/tests/network.rs
 expression: "shield_tab(two_devices(), 87, 26)"
 ---
                                                                                        
