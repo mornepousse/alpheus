@@ -3,7 +3,7 @@
 //! never logged (it is what the user typed), and nothing here can panic.
 
 use crate::tools::catalog::clip::Clip;
-use alpheus_bar::input::actions::substitute;
+use alpheus_common::exec::argv::substitute;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Prefix {

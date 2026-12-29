@@ -1,7 +1,7 @@
 //! `Commands`, what a built-in that spawns runs, and the argv each built-in comes to.
 
-use alpheus_bar::input::actions::substitute;
 use alpheus_bar::launch::run;
+use alpheus_common::exec::argv::substitute;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
 use alpheus_config::panels::quick_config::QuickConfig;

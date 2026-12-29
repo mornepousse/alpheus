@@ -1,11 +1,12 @@
 //! `Bound`, what a button the user bound does (`[bindings.<module>]`). It is read before any
 //! default.
 
-use super::{Action, SINK, open_tab, substitute, tab, wpctl};
+use super::{Action, SINK, open_tab, tab, wpctl};
 use crate::input::button::Button;
 use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::modules::row::ModuleRow as _;
+use alpheus_common::exec::argv::substitute;
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::commands::{binding::Binding, verb::Verb};
 use alpheus_vocab::popup::module_popup::ModulePopup;

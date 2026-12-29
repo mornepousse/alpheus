@@ -5,8 +5,8 @@
 //! Never: a program looked up late (a missing one is said before `systemd-run` hides it).
 //! See: docs/decisions.md ("Everything a built-in spawns runs in its own scope")
 
-use crate::input::actions::substitute;
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::substitute;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope::{Spawner, has_program, spawn_in};

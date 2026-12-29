@@ -30,6 +30,7 @@ use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::feed::Feed;
 use crate::state::modules::row::ModuleRow as _;
+use alpheus_common::exec::argv::substitute;
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_compositor::state::workspace::Workspace;
 use alpheus_config::bar::module_id::ModuleId;
@@ -39,8 +40,6 @@ pub mod bound;
 pub mod click;
 pub mod direct;
 pub mod run;
-
-pub use alpheus_common::exec::argv::substitute;
 
 /// wpctl target for the volume: the default output, like the TUI.
 pub const SINK: &str = "@DEFAULT_AUDIO_SINK@";

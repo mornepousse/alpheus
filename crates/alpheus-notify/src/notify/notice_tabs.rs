@@ -1,7 +1,8 @@
 //! The tab a click on one of the shell's own notices opens.
 
 use crate::notify::{activation::activation, center::Center};
-use alpheus_bar::input::actions::{Action, substitute};
+use alpheus_bar::input::actions::Action;
+use alpheus_common::exec::argv::substitute;
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_vocab::notify::incoming::{BATTERY_TAG, FAILED_TAG};
 
