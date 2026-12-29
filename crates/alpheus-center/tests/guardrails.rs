@@ -507,7 +507,7 @@ fn the_control_center_starts_the_known_tools_only() {
     for f in files.iter().filter(|f| f.file_name().is_some_and(|n| n != "tests.rs") && !f.components().any(|c| c.as_os_str() == "tests")) {
         let text = std::fs::read_to_string(f).unwrap();
         let code = text.split("#[cfg(test)]").next().unwrap();
-        if ["Command::new", ".spawn(", ".exec("].iter().any(|w| code.contains(w)) {
+        if ["Command::new", ".spawn(", ".spawn_argv(", ".exec("].iter().any(|w| code.contains(w)) {
             starters.push(f.file_name().unwrap().to_string_lossy().into_owned());
         }
     }

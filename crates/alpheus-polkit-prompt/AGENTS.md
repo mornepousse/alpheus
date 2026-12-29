@@ -4,7 +4,7 @@ The polkit card, one process per request: the helper's line protocol and the ide
 `alpheus-card`.
 
 - Layer: L6, a root (a program). It may name any layer below; another root only by a row of `ALLOWED`
-  (`crates/alpheus-arch/tests/it/edges.rs`). It names today: `alpheus-card`, `alpheus-common`.
+  (`crates/alpheus-arch/tests/it/edges.rs`). It names today: `alpheus-base`, `alpheus-card`, `alpheus-common`.
 - Read first: `crates/alpheus-polkit-prompt/src/lib.rs`, `crates/alpheus-polkit-prompt/src/helper/conversation.rs`,
   `crates/alpheus-polkit-prompt/src/helper/line.rs`.
 - Never in a log: anything of a request or of what the helper says; a password lives only in `Secret`.

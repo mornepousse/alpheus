@@ -4,11 +4,11 @@
 use super::binds_disk::binds_refusal;
 use super::commands::tab_argv;
 use super::*;
-use alpheus_bar::launch::run::{self, RunContext, launch};
+use alpheus_bar::launch::run::{RunContext, launch};
 use alpheus_common::exec::captured::Captured;
 use alpheus_common::exec::captured::end::CaptureEnd;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::exec::scope::Spawner;
+use alpheus_common::exec::scope::{Spawner, wrap};
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_common::process::compositor::Compositor;
@@ -275,7 +275,7 @@ fn a_built_in_that_spawns_runs_in_its_own_scope() {
     for id in ["reload", "lock", "tab.home"] {
         let argv = builtin_argv(builtin_by_id(id), &c).unwrap().unwrap();
         let fake = FakeExecutor::new();
-        fake.ok(&run::wrap(Spawner::SystemdScope, argv.clone()).join(" "), "");
+        fake.ok(&wrap(Spawner::SystemdScope, argv.clone()).join(" "), "");
         let ctx = RunContext { exec: &fake, spawner: Spawner::SystemdScope, path_dirs: &dirs };
         launch(&ctx, argv.clone()).unwrap();
         let calls = fake.calls();
@@ -412,7 +412,7 @@ fn the_glues_spawn_follows_the_runtime_dirs_systemd() {
     std::fs::create_dir_all(with_systemd.join("systemd")).unwrap();
     std::fs::write(with_systemd.join("systemd/private"), "").unwrap();
     let fake = FakeExecutor::new();
-    fake.ok(&run::wrap(Spawner::SystemdScope, argv.clone()).join(" "), "");
+    fake.ok(&wrap(Spawner::SystemdScope, argv.clone()).join(" "), "");
     spawn_builtin(&fake, &with_systemd, &dirs, argv.clone()).unwrap();
     assert!(fake.calls()[0].starts_with("systemd-run --user --scope"), "{:?}", fake.calls());
     let bare = bin.0.join("rt-bare");
@@ -765,4 +765,15 @@ fn the_wifi_qr_entry_spawns_the_program_alone() {
     let c = commands_with(&quick, &[], &[], &dirs);
     let beside = alpheus_common::radios::quick_argv::qr_path(std::env::current_exe()).and_then(|p| p.into_os_string().into_string().ok());
     assert_eq!(builtin_argv(builtin_by_id("wifi.qr"), &c), Ok(Some(vec![beside.expect("a path")])));
+}
+
+/// When systemd-run is missing and the bare start fails too, the message names the program, not
+/// systemd-run: only the scoped start's failure is systemd-run's.
+#[test]
+fn a_failed_bare_retry_names_the_program() {
+    let bin = Bin::new("bare-retry", &["firefox"]);
+    let dirs = [bin.0.clone()];
+    let fake = FakeExecutor::new();
+    let ctx = RunContext { exec: &fake, spawner: Spawner::SystemdScope, path_dirs: &dirs };
+    assert_eq!(launch(&ctx, strings(&["firefox"])), Err("firefox: program not found".to_string()));
 }

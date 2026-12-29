@@ -248,7 +248,7 @@ fn the_notes_spawn_only_the_copy_command() {
         seen += 1;
         // The forbidden calls are a word list: the comments stay, so the token appears in neither.
         let with_comments = production_code(&t);
-        for never in [".spawn(", ".capture(", ".stream(", ".run(", ".run_silent("] {
+        for never in [".spawn(", ".spawn_argv(", ".capture(", ".stream(", ".run(", ".run_silent("] {
             assert!(!with_comments.contains(never), "{never} in {name}");
         }
         // The count and the body are read from the code alone.

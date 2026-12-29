@@ -10,7 +10,6 @@ use crate::features::quick::wifi::outcome::Outcome;
 use crate::features::quick::{self};
 use crate::shell::debounce::verb_debounced;
 use crate::shell::popup::popups::Popups;
-use alpheus_bar::launch::run;
 use alpheus_bar::state::bar::Bar;
 use alpheus_bar::state::msg::Msg;
 use alpheus_common::backends::sound::volume::Volume;
@@ -601,7 +600,7 @@ fn a_session_row_runs_in_its_own_scope_when_systemd_is_there() {
     assert_eq!(spawn_logged_scoped(&fake, &rt, &dirs, None, &argv, "lock"), Some("quick: lock".into()));
     assert_eq!(fake.calls(), ["alpheus-lock"], "no private socket: bare");
     std::fs::write(rt.join("systemd/private"), "").unwrap();
-    let scoped = format!("{} alpheus-lock", run::SYSTEMD_RUN.join(" "));
+    let scoped = format!("{} alpheus-lock", alpheus_common::exec::scope::SYSTEMD_RUN.join(" "));
     let fake = FakeExecutor::new();
     fake.ok(&scoped, "");
     assert_eq!(spawn_logged_scoped(&fake, &rt, &dirs, None, &argv, "lock"), Some("quick: lock".into()));

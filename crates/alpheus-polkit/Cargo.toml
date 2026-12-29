@@ -11,6 +11,7 @@ name = "alpheus-polkit"
 path = "src/main.rs"
 
 [dependencies]
+alpheus-base.workspace = true
 alpheus-common.workspace = true
 dbus.workspace = true
 libc.workspace = true

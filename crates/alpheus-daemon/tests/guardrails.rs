@@ -41,10 +41,11 @@ use word_lists::{ERROR_PLACEHOLDERS, OSD_LOG_PLACEHOLDERS, OTHER_WRITES};
 
 use alpheus_bar::input::actions::{bound::Bound, bound::bound, command, run::run};
 use alpheus_bar::input::button::Button;
-use alpheus_bar::launch::run::{RunContext, SYSTEMD_RUN, Spawner};
+use alpheus_bar::launch::run::RunContext;
 use alpheus_bar::launch::{confirm, session};
 use alpheus_bar::state::{bar::Bar, msg::Msg};
 use alpheus_common::backends::sound::volume::Volume;
+use alpheus_common::exec::scope::{SYSTEMD_RUN, Spawner};
 use alpheus_common::exec::{captured::Captured, captured::limits::CaptureLimits, error::ExecError, executor::Executor};
 use alpheus_common::exec::{fake::FakeExecutor, output::Output, stream::Stream};
 use alpheus_compositor::sessions::{hypr::Request, mango, niri::REQUEST, sway};
@@ -1013,7 +1014,9 @@ fn only_the_runners_capture_and_never_through_a_shell() {
     // thread (`thread::Builder` is its one way to start it), never a shell and never a detached spawn.
     let shield = shield.expect("run/mod.rs");
     assert!(shield.contains(".capture("), "the Shield runner reads through the executor");
-    for never in ["spawn_with_", ".run(", "exec.spawn(", "executor.spawn(", "\"sh\"", "\"-c\"", "shell_argv", "Command::new"] {
+    for never in
+        ["spawn_with_", ".run(", "exec.spawn(", "executor.spawn(", ".spawn_argv(", "\"sh\"", "\"-c\"", "shell_argv", "Command::new"]
+    {
         assert!(!shield.contains(never), "{never} in shield/run.rs");
     }
 }
@@ -3497,7 +3500,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),"), "{command}");
     assert_eq!(command.matches("=>").count(), 2, "two arms, nothing else: {command}");
     let session = function_body(&power_app, "pub(crate) fn spawn_session(");
-    assert!(session.contains("scope::spawn_scoped(") && !session.contains(".spawn("), "{session}");
+    assert!(session.contains("scope::spawn_scoped(") && !session.contains(".spawn(") && !session.contains(".spawn_argv("), "{session}");
     assert!(!session.contains("spawn_with_input") && !session.contains("actions::run"), "{session}");
     assert_eq!(power_app.matches("spawn_session(").count(), 2, "defined once, called once: {power_app}");
     // A held Enter acts once: the menu's key hook hands the keyboard's own repeat
@@ -4081,7 +4084,7 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     let deliver = production_code_without_comments(&captures_file("alpheus-captures/output/deliver.rs"));
     assert!(deliver.contains("run_with_stdin_file("));
     assert!(deliver.contains("catch_unwind("), "a panic in the worker ends the capture as a failure");
-    for p in ["spawn_with_input(", ".spawn(", "Command::new", ".run(", ".capture("] {
+    for p in ["spawn_with_input(", ".spawn(", ".spawn_argv(", "Command::new", ".run(", ".capture("] {
         assert!(!deliver.contains(p), "{p} in deliver.rs");
     }
 }
@@ -4825,7 +4828,7 @@ fn the_tools_glue_spawns_only_through_launch() {
     let files = source_files();
     let glue = files.iter().filter(|(p, _)| relative_path(p).starts_with("features/tools/app/"));
     let code: String = glue.map(|(_, t)| production_code(t)).collect();
-    for forbidden in [".spawn(", ".run(", ".capture(", "Command::new", "\"sh\"", "-c\""] {
+    for forbidden in [".spawn(", ".spawn_argv(", ".run(", ".capture(", "Command::new", "\"sh\"", "-c\""] {
         assert!(!code.contains(forbidden), "{forbidden} in features/tools/app.rs");
     }
     assert!(code.contains("run::launch("), "the one spawn");

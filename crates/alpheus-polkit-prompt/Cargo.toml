@@ -11,6 +11,7 @@ name = "alpheus-polkit-prompt"
 path = "src/main.rs"
 
 [dependencies]
+alpheus-base.workspace = true
 alpheus-common.workspace = true
 alpheus-card.workspace = true
 smithay-client-toolkit.workspace = true

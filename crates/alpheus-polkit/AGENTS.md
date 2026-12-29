@@ -4,7 +4,7 @@ The polkit agent's resident (`alpheus-polkit`): it registers with polkitd, holds
 per request. No Wayland, no font, no thread, no timer.
 
 - Layer: L6, a root (a program). It may name any layer below; another root only by a row of `ALLOWED`
-  (`crates/alpheus-arch/tests/it/edges.rs`). It names today: `alpheus-common`.
+  (`crates/alpheus-arch/tests/it/edges.rs`). It names today: `alpheus-base`, `alpheus-common`.
 - Read first: `crates/alpheus-polkit/src/lib.rs`, `crates/alpheus-polkit/src/process/resident/mod.rs`,
   `crates/alpheus-polkit/src/polkitd/agent.rs`. Two roles: `polkitd/` what is spoken with polkitd (the registration,
   the dispatch of its calls), `process/` the resident's loop and the prompt child it starts.

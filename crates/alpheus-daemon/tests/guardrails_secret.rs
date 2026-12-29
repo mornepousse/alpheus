@@ -36,7 +36,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     let (input, sent) = (body.find("spawn_with_input("), body.find("password_sent()"));
     assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
     assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
-    assert!(!body.contains(".spawn("), "never an argument: {body}");
+    assert!(!body.contains(".spawn(") && !body.contains(".spawn_argv("), "never an argument: {body}");
     let names = [
         "alpheus-quick/panel/quick/mod.rs",
         "alpheus-quick/panel/quick/pace.rs",
