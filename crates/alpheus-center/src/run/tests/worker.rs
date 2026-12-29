@@ -19,7 +19,7 @@ use crate::run::worker::update::Update;
 use crate::run::worker::{coalesce, respond, spawn};
 use crate::state::tab::Tab;
 use alpheus_common::backends::error::BackendError;
-use alpheus_common::backends::power::action::PowerAction;
+use alpheus_ipc::backends::power::action::PowerAction;
 use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use alpheus_ipc::displays::plan::Plan;
 use alpheus_ipc::displays::wire::Snapshot;
@@ -35,7 +35,7 @@ fn backends(f: &Arc<FakeExecutor>) -> Backends {
 /// Backends whose Keep awake has the given `state` (a toggle that runs nothing here: the fake answers).
 fn with_keep_awake(f: &Arc<FakeExecutor>, state: &str) -> Backends {
     let mut b = backends(f);
-    let ka = alpheus_common::backends::power::keep_awake::KeepAwake {
+    let ka = alpheus_ipc::backends::power::keep_awake::KeepAwake {
         toggle: alpheus_common::exec::argv::Argv::fixed(&["awaketoggle"]),
         state: state.into(),
     };

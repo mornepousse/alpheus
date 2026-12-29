@@ -1,8 +1,8 @@
 //! `RawToggle`, a `[quick]` toggle as bar.toml writes it, and the daemon's checks of it.
 
 use crate::backends::power::keep_awake::KeepAwake;
-use crate::config::toggle_state::state_form;
-use crate::exec::argv::{Argv, optional};
+use alpheus_common::config::toggle_state::state_form;
+use alpheus_common::exec::argv::{Argv, optional};
 use serde::Deserialize;
 
 #[derive(Deserialize, Default)]

@@ -1,17 +1,9 @@
-//! The backends the daemon and the control center share: the readers both use. The control
-//! center's own are in `alpheus-center`.
+//! What every backend shares: the error a tool's answer becomes. The readers the daemon and the
+//! control center both use are in `alpheus-ipc`, the control center's own in `alpheus-center`.
 //!
-//! Never:
-//! - talk to a service directly: each domain is a trait, and v1 calls the tool the desktop already
-//!   has through the executor, so a D-Bus implementation can replace one without touching the UI;
-//! - run a state-changing command in a test: the fake executor answers instead
-//!   (AGENTS.md's list).
-//!
-//! See: docs/ARCHITECTURE.md ("The foundation and the client"), docs/features/control-center.md
-//! (the tabs these serve), docs/install.md (the tools each one needs).
+//! See: docs/ARCHITECTURE.md ("The foundation and the client").
 
 pub mod error;
-pub mod power;
 pub mod result;
 
 #[cfg(test)]

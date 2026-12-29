@@ -3,10 +3,10 @@
 use crate::backends::power::action::PowerAction;
 use crate::backends::power::keep_awake::KeepAwake;
 use crate::backends::power::raw_toggle::RawToggle;
-use crate::config::power_menu::{PowerConfig, check_power};
-use crate::config::toml_errors::with_line;
-use crate::exec::argv::{Argv, Override};
-use crate::local_time::wall_clock::parse_clock;
+use alpheus_common::config::power_menu::{PowerConfig, check_power};
+use alpheus_common::config::toml_errors::with_line;
+use alpheus_common::exec::argv::{Argv, Override};
+use alpheus_common::local_time::wall_clock::parse_clock;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -138,7 +138,7 @@ impl SessionCommands {
     /// bar.toml at `path`. Absent: the defaults and no message; unreadable or invalid: the
     /// defaults and a message (the bar then runs on its defaults too).
     pub fn load(path: &Path) -> (SessionCommands, Option<String>) {
-        match crate::files::read::read_bounded(path) {
+        match alpheus_common::files::read::read_bounded(path) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (SessionCommands::default(), None),
             Err(e) => (SessionCommands::default(), Some(format!("bar.toml unreadable: {e}"))),
             Ok(s) => match SessionCommands::from_text(&s) {

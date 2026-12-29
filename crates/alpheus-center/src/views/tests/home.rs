@@ -291,7 +291,7 @@ fn an_unknown_keep_awake_state_shows_a_dot_never_off() {
     let f = std::sync::Arc::new(crate::exec::fake::FakeExecutor::new());
     let mut b =
         crate::backends::set::Backends::system_isolated(f.clone(), alpheus_common::temp_path::TempPath::new("home-ka-dot").to_path_buf());
-    let ka = alpheus_common::backends::power::keep_awake::KeepAwake {
+    let ka = alpheus_ipc::backends::power::keep_awake::KeepAwake {
         toggle: alpheus_common::exec::argv::Argv::fixed(&["awaketoggle"]),
         state: String::new(),
     };

@@ -43,7 +43,6 @@ pub fn read_bounded(path: &Path) -> io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backends::power::session_commands::SessionCommands;
     use crate::config::font::font_config;
     use crate::temp_path::{TempPath, mkfifo, promptly};
     use std::path::PathBuf;
@@ -60,13 +59,6 @@ mod tests {
     fn the_open_itself_does_not_wait_on_a_fifo() {
         let (_dir, path) = fifo("open-fifo", "file");
         promptly(move || open_without_waiting(&path).map(drop)).unwrap();
-    }
-
-    #[test]
-    fn the_center_s_read_of_bar_toml_does_not_block_on_a_fifo() {
-        let (_dir, path) = fifo("session-commands-fifo", "bar.toml");
-        let message = promptly(move || SessionCommands::load(&path).1).unwrap();
-        assert!(message.starts_with("bar.toml unreadable:"), "{message}");
     }
 
     #[test]

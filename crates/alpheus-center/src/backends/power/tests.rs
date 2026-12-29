@@ -3,11 +3,11 @@
 use crate::backends::power::perform::Power;
 use crate::backends::power::*;
 use alpheus_common::backends::error::BackendError;
-use alpheus_common::backends::power::action::PowerAction;
-use alpheus_common::backends::power::session_commands::SessionCommands;
 use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::scope;
+use alpheus_ipc::backends::power::action::PowerAction;
+use alpheus_ipc::backends::power::session_commands::SessionCommands;
 use std::path::PathBuf;
 use std::sync::Arc;
 

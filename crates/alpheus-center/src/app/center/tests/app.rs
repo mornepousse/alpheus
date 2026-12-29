@@ -29,9 +29,9 @@ use crate::state::search::Search;
 use crate::state::tab::Tab;
 use crate::ui::hit_map::HitMap;
 use alpheus_common::backends::error::BackendError;
-use alpheus_common::backends::power::action::PowerAction;
-use alpheus_common::backends::power::session_commands::SessionCommands;
 use alpheus_ipc::backends::network::status::NetStatus;
+use alpheus_ipc::backends::power::action::PowerAction;
+use alpheus_ipc::backends::power::session_commands::SessionCommands;
 use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use alpheus_ipc::backends::sound::status::AudioStatus;
 use alpheus_ipc::backends::sound::volume::Volume;
@@ -679,7 +679,7 @@ fn the_warning_survives_actions() {
 
 #[test]
 fn an_empty_session_command_hides_its_power_action() {
-    use alpheus_common::backends::power::session_commands::SessionCommands;
+    use alpheus_ipc::backends::power::session_commands::SessionCommands;
     // The neutral defaults: no log out.
     let mut a = app();
     a.go_tab(Tab::Power, Instant::now());

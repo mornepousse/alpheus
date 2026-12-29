@@ -14,12 +14,12 @@
 pub mod perform;
 
 use alpheus_common::backends::error::BackendError;
-use alpheus_common::backends::power::action::PowerAction;
-use alpheus_common::backends::power::session_commands::SessionCommands;
 use alpheus_common::backends::result::{BResult, exec_error};
 use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope;
+use alpheus_ipc::backends::power::action::PowerAction;
+use alpheus_ipc::backends::power::session_commands::SessionCommands;
 use perform::Power;
 use std::path::PathBuf;
 use std::sync::Arc;

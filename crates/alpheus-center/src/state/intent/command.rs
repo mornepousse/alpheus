@@ -4,8 +4,8 @@ use crate::state::intent::external::External;
 use crate::state::item::toggle_id::ToggleId;
 use crate::state::item::toggle_id::toggle_label;
 use crate::state::tab::Tab;
-use alpheus_common::backends::power::action::PowerAction;
-use alpheus_common::backends::power::session_commands::SessionCommands;
+use alpheus_ipc::backends::power::action::PowerAction;
+use alpheus_ipc::backends::power::session_commands::SessionCommands;
 
 /// Business effect, triggered by a key, the mouse or the palette.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,7 +1,7 @@
 //! `Power`, the session actions and the power menu's rows as a backend performs them.
 
-use alpheus_common::backends::power::action::PowerAction;
 use alpheus_common::backends::result::BResult;
+use alpheus_ipc::backends::power::action::PowerAction;
 
 pub trait Power: Send + Sync {
     fn perform(&self, a: PowerAction) -> BResult<()>;

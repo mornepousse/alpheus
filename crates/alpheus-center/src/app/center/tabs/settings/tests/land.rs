@@ -7,9 +7,9 @@ use crate::state::item::Item;
 use crate::state::overlay::Overlay;
 use crate::state::overlay::palette::Palette;
 use crate::state::tab::Tab;
-use alpheus_common::backends::power::session_commands::SessionCommands;
 use alpheus_common::settings::keys::KEYS;
 use alpheus_common::settings::keys::page::Page;
+use alpheus_ipc::backends::power::session_commands::SessionCommands;
 use std::time::Instant;
 
 #[test]

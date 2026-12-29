@@ -112,10 +112,10 @@ mod rows {
     use super::*;
     use crate::state::overlay::Overlay;
     use crate::state::overlay::confirm::Confirm;
-    use alpheus_common::backends::power::action::PowerAction;
-    use alpheus_common::backends::power::session_commands::SessionCommands;
     use alpheus_common::config::power_menu::PowerConfig;
     use alpheus_common::config::power_menu::entry::PowerEntryConfig;
+    use alpheus_ipc::backends::power::action::PowerAction;
+    use alpheus_ipc::backends::power::session_commands::SessionCommands;
 
     fn entry(name: &str, run: &[&str], confirm: bool) -> PowerEntryConfig {
         PowerEntryConfig {

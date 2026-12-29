@@ -38,7 +38,7 @@ use crate::state::overlay::Overlay;
 use crate::state::overlay::asked::Asked;
 use crate::state::overlay::confirm::Confirm;
 use crate::state::overlay::palette::Palette;
-use alpheus_common::backends::power::action::PowerAction;
+use alpheus_ipc::backends::power::action::PowerAction;
 use std::collections::BTreeMap;
 use std::time::Instant;
 

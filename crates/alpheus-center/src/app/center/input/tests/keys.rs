@@ -15,7 +15,7 @@ use crate::state::overlay::confirm::Confirm;
 use crate::state::overlay::palette::Palette;
 use crate::state::search::Search;
 use crate::state::tab::Tab;
-use alpheus_common::backends::power::action::PowerAction;
+use alpheus_ipc::backends::power::action::PowerAction;
 use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use ratatui::crossterm::event::KeyEventState;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};

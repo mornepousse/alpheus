@@ -3,8 +3,8 @@
 use crate::backends::power::action::PowerAction;
 use crate::backends::power::keep_awake::KeepAwake;
 use crate::backends::power::session_commands::SessionCommands;
-use crate::config::power_menu::PowerConfig;
-use crate::exec::argv::Argv;
+use alpheus_common::config::power_menu::PowerConfig;
+use alpheus_common::exec::argv::Argv;
 use std::path::Path;
 
 #[test]
@@ -63,7 +63,7 @@ fn keep_awake_is_read_from_quick() {
 #[test]
 fn a_missing_or_bad_bar_toml_gives_the_defaults() {
     let d = SessionCommands::default();
-    let dir = crate::temp_path::TempPath::dir("session-commands");
+    let dir = alpheus_common::temp_path::TempPath::dir("session-commands");
     assert_eq!(SessionCommands::load(&dir.to_path_buf().join("bar.toml")), (d.clone(), None));
     let bad = dir.to_path_buf().join("bad.toml");
     std::fs::write(&bad, "[quick\n").unwrap();
@@ -93,8 +93,17 @@ fn an_invalid_keep_awake_is_refused_like_the_daemon_refuses_it() {
 }
 
 #[test]
+fn the_center_s_read_of_bar_toml_does_not_block_on_a_fifo() {
+    let dir = alpheus_common::temp_path::TempPath::dir("session-commands-fifo");
+    let path = dir.join("bar.toml");
+    alpheus_common::temp_path::mkfifo(&path);
+    let message = alpheus_common::temp_path::promptly(move || SessionCommands::load(&path).1).unwrap();
+    assert!(message.starts_with("bar.toml unreadable:"), "{message}");
+}
+
+#[test]
 fn an_invalid_keep_awake_falls_back_with_the_invalid_message() {
-    let dir = crate::temp_path::TempPath::dir("session-commands-ka");
+    let dir = alpheus_common::temp_path::TempPath::dir("session-commands-ka");
     let f = dir.to_path_buf().join("bar.toml");
     std::fs::write(&f, "[quick]\nlock = [\"screen-lock\"]\nkeep_awake = { toggle = [\"a\"], state = \"proc:x\" }\n").unwrap();
     let (c, w) = SessionCommands::load(&f);

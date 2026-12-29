@@ -14,9 +14,9 @@ use crate::run::worker::request::Request;
 use crate::run::worker::update::Update;
 use crate::state::intent::external::External;
 use crate::state::tab::Tab;
-use alpheus_common::backends::power::session_commands::SessionCommands;
 use alpheus_common::diagnostics::query::preset::Preset;
 use alpheus_common::settings::keys::page::Page;
+use alpheus_ipc::backends::power::session_commands::SessionCommands;
 use std::io;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -179,7 +179,7 @@ fn bar_toml_keep_awake_shapes_the_first_read_of_home() {
 /// What the Power buttons run is what `run` wires from the app's `session`.
 #[test]
 fn the_backends_run_the_apps_session_commands() {
-    use alpheus_common::backends::power::action::PowerAction;
+    use alpheus_ipc::backends::power::action::PowerAction;
     let dir = alpheus_common::temp_path::TempPath::new("run-backends-session");
     let f = Arc::new(FakeExecutor::new());
     f.ok("session-logout", "");

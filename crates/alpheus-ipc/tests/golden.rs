@@ -9,12 +9,12 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use alpheus_common::backends::power::session_commands::SessionCommands;
 use alpheus_common::config::power_menu::PowerConfig;
 use alpheus_common::config::power_menu::entry::PowerEntryConfig;
 use alpheus_common::exec::argv::Argv;
 use alpheus_common::settings::keys;
 use alpheus_common::settings::keys::page::Page;
+use alpheus_ipc::backends::power::session_commands::SessionCommands;
 use alpheus_ipc::displays::active::Active;
 use alpheus_ipc::displays::geometry::align::Align;
 use alpheus_ipc::displays::geometry::placement::Placement;
@@ -376,7 +376,7 @@ fn the_sample_bar_toml_reads_the_same() {
     assert_eq!(read.logout, argv(&["my-logout"]));
     assert_eq!(read.reboot, None);
     assert_eq!(read.poweroff, argv(&["systemctl", "poweroff"]), "not set: the default");
-    let toggle = |t: alpheus_common::backends::power::keep_awake::KeepAwake| (t.toggle, t.state);
+    let toggle = |t: alpheus_ipc::backends::power::keep_awake::KeepAwake| (t.toggle, t.state);
     assert_eq!(read.keep_awake.map(toggle), Some((Argv::fixed(&["awake-toggle"]), "file:/run/awake".into())));
     assert_eq!(read.night_light.map(toggle), Some((Argv::fixed(&["night-toggle"]), String::new())));
     assert!(!read.kbd_backlight);

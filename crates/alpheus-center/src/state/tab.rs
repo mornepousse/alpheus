@@ -3,7 +3,7 @@
 use crate::run::worker::domain::Domain;
 use crate::state::tab_spec::TABS;
 use crate::state::tab_spec::TabSpec;
-use alpheus_common::backends::power::session_commands::SessionCommands;
+use alpheus_ipc::backends::power::session_commands::SessionCommands;
 use std::time::Duration;
 
 /// One of the nine tabs, in tab order (the order of `TABS` in `tab_spec.rs`).

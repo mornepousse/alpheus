@@ -9,9 +9,9 @@ use alpheus_center::run::worker::domain::Domain;
 use alpheus_center::run::worker::fetch::fetch;
 use alpheus_center::run::worker::op::Op;
 use alpheus_center::run::worker::perform::perform;
-use alpheus_common::backends::power::action::PowerAction;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_ipc::backends::network::wifi::enter_owned::WifiEnterOwned;
+use alpheus_ipc::backends::power::action::PowerAction;
 use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use alpheus_ipc::displays::plan::Plan;
 use alpheus_ipc::displays::step::Step;
@@ -234,7 +234,7 @@ fn stub_bin(name: &str) -> alpheus_common::temp_path::TempPath {
 }
 
 fn session_power(fake: &Arc<FakeExecutor>, runtime: PathBuf, bin: &Path) -> Arc<dyn alpheus_center::backends::power::perform::Power> {
-    let commands = alpheus_common::backends::power::session_commands::SessionCommands::default();
+    let commands = alpheus_ipc::backends::power::session_commands::SessionCommands::default();
     Arc::new(alpheus_center::backends::power::SessionPower::new(fake.clone(), commands, runtime, vec![bin.to_path_buf()]))
 }
 

@@ -1,8 +1,8 @@
 //! What `launcher.toml`'s terminals and the center's reading of `bar.toml` refuse of a command.
 
+use crate::backends::power::action::PowerAction;
+use crate::backends::power::session_commands::SessionCommands;
 use crate::config::terminals::{Terminals, launcher_terminals};
-use alpheus_common::backends::power::action::PowerAction;
-use alpheus_common::backends::power::session_commands::SessionCommands;
 use alpheus_common::temp_path::TempPath;
 
 const BLANK: &str = "a command's program is blank";

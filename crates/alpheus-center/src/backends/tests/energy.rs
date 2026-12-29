@@ -4,9 +4,9 @@ use crate::backends::energy::power_profiles::{PowerProfiles, parse_list};
 use crate::backends::energy::*;
 use crate::backends::env::Env;
 use alpheus_common::backends::error::BackendError;
-use alpheus_common::backends::power::keep_awake::KeepAwake;
 use alpheus_common::backends::result::BResult;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_ipc::backends::power::keep_awake::KeepAwake;
 use std::path::PathBuf;
 use std::sync::Arc;
 

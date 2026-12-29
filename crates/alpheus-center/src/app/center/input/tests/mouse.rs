@@ -14,7 +14,7 @@ use crate::state::overlay::palette::Palette;
 use crate::state::tab::Tab;
 use crate::ui::hit::Target;
 use crate::ui::testing::draw;
-use alpheus_common::backends::power::action::PowerAction;
+use alpheus_ipc::backends::power::action::PowerAction;
 use alpheus_ipc::backends::sound::node_ref::NodeRef;
 use ratatui::crossterm::event::KeyModifiers;
 use ratatui::crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
