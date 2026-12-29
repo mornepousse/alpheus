@@ -14,6 +14,12 @@ extend-exclude = [
     "crates/alpheus-launcher-kit/src/symbols/tables/*.txt",
     # Mockups shown to the owner, written in French for him.
     "docs/history/superpowers/specs/*-mockup*.html",
+    # The archive of finished work: a record, kept as written (French words,
+    # other projects' names such as AGS), never edited.
+    "docs/history/",
+    # The judge's records: content hashes and recorded rewrite maps, not prose.
+    "crates/alpheus-arch/base-tests.txt",
+    "crates/alpheus-arch/rewrites/",
 ]
 
 [default.extend-words]
@@ -57,12 +63,20 @@ unparseable = "unparseable"
 cpoy = "cpoy"
 enabeld = "enabeld"
 heigth = "heigth"
+# English "look-alikes": shapes that resemble an address (the report's redaction).
+alikes = "alikes"
+# The PNG filter named after Alan Paeth (the wallpaper decode measurements).
+paeth = "paeth"
 
 # Short or truncated words that real typos could hide behind are not listed as
 # words (that would allow them in every file): each is matched in the context
 # the tests and notes use it in, and nowhere else.
 [default]
 extend-ignore-re = [
+    # `.rela.dyn`: an ELF section in the binary-size measurements.
+    "\\.rela\\.dyn",
+    # `leafs`: "the leaf's state" spelled without the apostrophe in a test name.
+    "undoes_the_leafs_state",
     # A commit hash or range cited in backticks (`1ed32460..ba5669ad`): hex, not words.
     "`[0-9a-f]{7,40}(?:\\.\\.[0-9a-f]{7,40})?`",
     # `ue`: the scale in the bubbles', the pill's and the lock's pixel code.
