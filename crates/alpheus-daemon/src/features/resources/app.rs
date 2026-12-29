@@ -36,7 +36,6 @@ pub(crate) struct ResourcesApp {
 /// never holds the command itself, whose program or arguments may name the user. None for an empty
 /// command, since there is nothing to run.
 pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<String> {
-    // On an empty list the `?` ends the function at once with None.
     argv.first()?;
     Some(match exec.spawn_argv(argv) {
         Ok(()) => "resources: monitor".to_string(),
