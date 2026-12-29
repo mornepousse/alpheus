@@ -101,6 +101,10 @@ cycle. Order: A1, B1, A2, A3, B2.
 - A module a shell crate still names (grep `alpheus_common::backends::<m>` outside the center)
   stops its move: it belongs to alpheus-ipc instead.
 
+- `wiki.rs` moved whole in B1 (118db0229), but it also reads bar.toml and launcher.toml through
+  alpheus-config (shell): before D1 it is split, the bar, launcher and theme examples back in
+  the daemon's tests, the config.toml examples in the center's.
+
 ### Task B2: polkit's request and the retired-key helper
 
 - `alpheus-common/src/polkit_request` → `crates/alpheus-polkit/src/request/` (a `pub` module the
