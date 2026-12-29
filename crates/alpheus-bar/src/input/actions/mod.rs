@@ -40,6 +40,8 @@ pub mod click;
 pub mod direct;
 pub mod run;
 
+pub use alpheus_common::exec::argv::substitute;
+
 /// wpctl target for the volume: the default output, like the TUI.
 pub const SINK: &str = "@DEFAULT_AUDIO_SINK@";
 /// One wheel notch.
@@ -60,31 +62,6 @@ fn neighbor<'a>(bar: &'a Bar, output: &str, next: bool) -> Option<&'a Workspace>
     let i = l.iter().position(|w| w.visible)?;
     let j = if next { i + 1 } else { i.checked_sub(1)? };
     l.get(j).copied()
-}
-
-/// Replaces each placeholder of `values` (e.g. `{workspace}`, `{tab}`) in a
-/// single pass over `template` (the bar.toml text, never the
-/// already-substituted result): a value that would literally contain a
-/// placeholder (unlikely, but possible) is never run back through the mill.
-pub fn substitute(template: &str, values: &[(&str, &str)]) -> String {
-    let mut out = String::with_capacity(template.len());
-    let mut rest = template;
-    'next: while let Some(i) = rest.find('{') {
-        out.push_str(&rest[..i]);
-        let from_the_brace = &rest[i..];
-        for (placeholder, value) in values {
-            if let Some(after) = from_the_brace.strip_prefix(placeholder) {
-                out.push_str(value);
-                rest = after;
-                continue 'next;
-            }
-        }
-        // A brace that opens no placeholder: copied as-is.
-        out.push('{');
-        rest = &from_the_brace[1..];
-    }
-    out.push_str(rest);
-    out
 }
 
 fn wpctl(args: &[&str]) -> Vec<String> {

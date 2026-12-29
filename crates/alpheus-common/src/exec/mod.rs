@@ -17,6 +17,7 @@
 //! docs/features/quick-settings.md (what runs through it), docs/decisions.md ("An external capture tool
 //! runs as a watched child of the daemon").
 
+pub mod argv;
 pub mod captured;
 pub mod error;
 pub mod executor;
