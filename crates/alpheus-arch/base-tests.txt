@@ -645,11 +645,11 @@ test	alpheus-center	src/ui/appearance/tests.rs	under_flat_pills_previews_like_fu
 test	alpheus-center	src/ui/appearance/tests.rs	underline_previews_a_rule_under_the_active_workspace_and_the_hued_blocks	dfa734b8942ce5a0
 test	alpheus-center	src/ui/bluetooth/tests.rs	the_bluetooth_tab_at_80_by_24_matches_its_snapshot	6d48c97bd6310915
 test	alpheus-center	src/ui/contrast_tests.rs	the_rail_and_its_tabs_keep_their_contrast_on_every_fill	0ff733a6d6d931fa
-test	alpheus-center	src/ui/controls.rs	a_resting_button_colours_only_its_glyph	51f14f06b5252cba
-test	alpheus-center	src/ui/controls.rs	a_resting_button_recolours_nothing_outside_its_clip	fcf7c4641e06013c
+test	alpheus-center	src/ui/controls.rs	a_resting_button_colours_only_its_glyph	860fc02792857ac5
+test	alpheus-center	src/ui/controls.rs	a_resting_button_recolours_nothing_outside_its_clip	f9f2f06056b93a47
 test	alpheus-center	src/ui/controls.rs	every_command_row_has_its_glyph	3b612358c6f3d989
-test	alpheus-center	src/ui/controls.rs	gauge_with_a_knob	a77996b678950899
-test	alpheus-center	src/ui/controls.rs	switch_on_off_and_line	45858f026769ba9e
+test	alpheus-center	src/ui/controls.rs	gauge_with_a_knob	7b25ee6129f4930a
+test	alpheus-center	src/ui/controls.rs	switch_on_off_and_line	8574d64f32fdf20d
 test	alpheus-center	src/ui/diagnostics/tests.rs	a_failed_read_dims_the_kept_list_under_its_error	0d3ea87d1667b8d2
 test	alpheus-center	src/ui/diagnostics/tests.rs	a_missing_tool_says_so_and_has_no_selectable_row	1eecbd1960153a0c
 test	alpheus-center	src/ui/diagnostics/tests.rs	a_view_covers_the_overview_with_its_way_back	1e061b9bc4782323
@@ -4692,7 +4692,7 @@ test	alpheus-daemon	src/painter/decoration_tests.rs	cell_backgrounds_stay_inside
 test	alpheus-daemon	src/painter/decoration_tests.rs	chips_icon_sits_on_its_hue	7bc335a04748cb88
 test	alpheus-daemon	src/painter/decoration_tests.rs	chips_text_on_pill_bg	470257597f6bc67c
 test	alpheus-daemon	src/painter/decoration_tests.rs	dividers_sit_between_groups	3f19515f3a87c2cd
-test	alpheus-daemon	src/painter/decoration_tests.rs	dots_allocate_nothing_per_paint	c7b6b35038c0e2a9
+test	alpheus-daemon	src/painter/decoration_tests.rs	dots_allocate_nothing_per_paint	71552ac5050c6691
 test	alpheus-daemon	src/painter/decoration_tests.rs	dots_replace_the_icon	23fe14090d3e0094
 test	alpheus-daemon	src/painter/decoration_tests.rs	every_module_icon_becomes_a_dot	fb69c91dfcbf72f5
 test	alpheus-daemon	src/painter/decoration_tests.rs	every_stroke_reads_on_light_presets	790a047d1cd2e767
@@ -4703,7 +4703,7 @@ test	alpheus-daemon	src/painter/decoration_tests.rs	wells_are_darker_than_the_ba
 test	alpheus-daemon	src/painter/decoration_tests.rs	wells_top_rows_are_shaded	37a9ecbc5688b107
 test	alpheus-daemon	src/painter/doc_renders.rs	render_every_style_for_the_docs	b6609df36d3e5f0c
 test	alpheus-daemon	src/painter/floating.rs	the_shadow_alpha_falls_from_0_35_to_0	845f1f9aec36996d
-test	alpheus-daemon	src/painter/halo_tests.rs	a_halo_surface_narrower_than_its_insets_does_not_panic	0a3103dc05307861
+test	alpheus-daemon	src/painter/halo_tests.rs	a_halo_surface_narrower_than_its_insets_does_not_panic	3de4125f29a5e904
 test	alpheus-daemon	src/painter/halo_tests.rs	halo_band_sits_where_floating_does	0c314b716868eee4
 test	alpheus-daemon	src/painter/halo_tests.rs	halo_glow_fades_outward	2ce57db3d7a7cbbf
 test	alpheus-daemon	src/painter/halo_tests.rs	halo_room_holds_only_glow	3de64ad56de41b04
@@ -4761,7 +4761,7 @@ test	alpheus-daemon	src/painter/split_tests.rs	split_shapes_with_no_or_one_group
 test	alpheus-daemon	src/painter/split_tests.rs	tab_top_corners_are_square	51f2fc46bc41db10
 test	alpheus-daemon	src/painter/split_tests.rs	two_bands_leave_the_middle_transparent	bbfe7ff945c801a5
 test	alpheus-daemon	src/painter/split_tests.rs	wings_touch_the_screen_edges	90d8194d438df2d3
-test	alpheus-daemon	src/painter/style_tests.rs	every_style_paints_a_tiny_bar_without_panic	1f38f978414c6026
+test	alpheus-daemon	src/painter/style_tests.rs	every_style_paints_a_tiny_bar_without_panic	30be2ea0aef4f2fb
 test	alpheus-daemon	src/painter/style_tests.rs	every_style_paints_at_scale_two_inside_its_band	6a6da74d46c88c15
 test	alpheus-daemon	src/painter/style_tests.rs	pills_applies_where_the_spec_says	8196a18dd68c5c09
 test	alpheus-daemon	src/painter/style_tests.rs	the_band_is_the_bar_under_every_placement	7e5a93b0d17544a7
@@ -4809,8 +4809,8 @@ test	alpheus-daemon	src/painter/tests/mod.rs	missing_family_falls_back_with_warn
 test	alpheus-daemon	src/painter/tests/mod.rs	mixed_scales_no_flush_on_each_alternation	a8839766f2ece8ce
 test	alpheus-daemon	src/painter/tests/mod.rs	no_upright_face_treats_an_italic_only_family_as_absent	465b47e22f65e4d7
 test	alpheus-daemon	src/painter/tests/mod.rs	only_useful_faces_are_loaded	e7162a2f14364e2b
-test	alpheus-daemon	src/painter/tests/mod.rs	paint_bar_under_flat_is_paint_to_the_byte	6930029a3f530bf6
-test	alpheus-daemon	src/painter/tests/mod.rs	paint_bar_with_a_short_buffer_paints_nothing_and_never_panics	d3358a178016202a
+test	alpheus-daemon	src/painter/tests/mod.rs	paint_bar_under_flat_is_paint_to_the_byte	e8b6004b565a2e79
+test	alpheus-daemon	src/painter/tests/mod.rs	paint_bar_with_a_short_buffer_paints_nothing_and_never_panics	367c21e44dffad1d
 test	alpheus-daemon	src/painter/tests/mod.rs	paint_boxed_with_a_short_buffer_paints_nothing_and_never_panics	27a5121c832f6d0b
 test	alpheus-daemon	src/painter/tests/mod.rs	scale_2_doubles_the_cell	8ff5d37efe3c2f8d
 test	alpheus-daemon	src/painter/tests/mod.rs	separators_and_the_divider_are_lines_of_one_stroke_across_the_box	66f0901393ff4ffe
@@ -4823,8 +4823,8 @@ test	alpheus-daemon	src/painter/tests/mod.rs	the_selection_band_is_at_an_even_di
 test	alpheus-daemon	src/painter/tests/mod.rs	the_text_sits_at_an_even_distance_from_the_frame	5604211641907e4c
 test	alpheus-daemon	src/painter/tests/mod.rs	ttc_collection_one_face_per_chosen_weight	427d707242361fc6
 test	alpheus-daemon	src/painter/tests/mod.rs	uncovered_character_is_masked_with_a_consistent_width	934d0f7ab3462ec4
-test	alpheus-daemon	src/painter/tests/mod.rs	underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill	4a6c4bfc6622e0ef
-test	alpheus-daemon	src/painter/tests/mod.rs	underline_paints_blocks_a_bottom_line_and_the_active_underline	9170d33367995907
+test	alpheus-daemon	src/painter/tests/mod.rs	underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill	46f1ad0dfcafaf0c
+test	alpheus-daemon	src/painter/tests/mod.rs	underline_paints_blocks_a_bottom_line_and_the_active_underline	5c68972b04725243
 test	alpheus-daemon	src/painter/tests/mod.rs	wide_char_in_last_column_and_grid_wider_than_buffer	de001a569a84f15c
 test	alpheus-daemon	src/painter/tests/nudge.rs	a_negative_nudge_that_does_not_divide_rounds_away_from_zero	a3bd90dad7176329
 test	alpheus-daemon	src/painter/tests/nudge.rs	a_row_nudged_half_a_row_draws_its_ink_half_a_row_lower	2c746acd60195317

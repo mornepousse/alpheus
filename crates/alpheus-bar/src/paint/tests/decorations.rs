@@ -439,9 +439,9 @@ fn dots_allocate_nothing_per_paint() {
     let mut px = vec![0u8; (w * h * 4) as usize];
     let mut count = |style| {
         let bg = background(style, 0.8, ModuleColors::Icons, &groups);
-        p.paint_bar(&grid, &roles, &bg, &mut px, w, h, 1);
+        p.paint_bar(&grid, &roles, &bg, &mut px, (w, h, 1));
         let before = counting::COUNT.with(std::cell::Cell::get);
-        p.paint_bar(&grid, &roles, &bg, &mut px, w, h, 1);
+        p.paint_bar(&grid, &roles, &bg, &mut px, (w, h, 1));
         counting::COUNT.with(std::cell::Cell::get) - before
     };
     let (floating, dots) = (count(BarStyle::Floating), count(BarStyle::Dots));

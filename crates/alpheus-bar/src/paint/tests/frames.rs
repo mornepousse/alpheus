@@ -26,7 +26,7 @@ fn bar_hash(style: BarStyle) -> u64 {
     let groups = grid.groups().to_vec();
     let (w, h, mut px) = bar_buffer(&mut p, 100, 1, 0x5a);
     let bg = Background { style, opacity: 0.8, module_colors: ModuleColors::Full, groups: &groups, hovered: None };
-    p.paint_bar(&grid, &pal, &bg, &mut px, w, h, 1);
+    p.paint_bar(&grid, &pal, &bg, &mut px, (w, h, 1));
     hash(&px)
 }
 

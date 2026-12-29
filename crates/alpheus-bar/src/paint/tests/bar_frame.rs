@@ -82,7 +82,7 @@ impl Look {
     fn whole(&self, fonts: &mut Fonts, grid: &Grid) -> Vec<u8> {
         let (w, h) = self.size(fonts);
         let mut px = vec![0x11; (w * h * 4) as usize];
-        fonts.paint_bar(grid, &self.roles, &self.background(grid), &mut px, w, h, self.scale);
+        fonts.paint_bar(grid, &self.roles, &self.background(grid), &mut px, (w, h, self.scale));
         px
     }
 

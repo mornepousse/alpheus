@@ -26,7 +26,7 @@ fn every_style_paints_a_tiny_bar_without_panic() {
                     let rows = Placement::for_style(style, DEFAULT_HEIGHT).surface_height * scale as u32;
                     let mut px = vec![0x11u8; (w * scale as u32 * rows * 4) as usize];
                     let bg = background(style, 0.8, module_colors, &groups);
-                    p.paint_bar(&split_grid(5), &roles, &bg, &mut px, w * scale as u32, rows, scale);
+                    p.paint_bar(&split_grid(5), &roles, &bg, &mut px, (w * scale as u32, rows, scale));
                 }
             }
         }

@@ -90,7 +90,7 @@ fn render(p: &mut Fonts, style: BarStyle, module_colors: ModuleColors) -> (u32, 
     let grid = bar.grid("", columns(w - 2 * band_inset(style) * e, p.advance(SCALE)));
     let settings = alpheus_common::theme::settings::theme_settings::ThemeSettings::default();
     let mut px = vec![0u8; (w * h * 4) as usize];
-    p.paint_bar(&grid, &roles, &bar.background("", settings.opacity, &grid), &mut px, w, h, SCALE);
+    p.paint_bar(&grid, &roles, &bar.background("", settings.opacity, &grid), &mut px, (w, h, SCALE));
     // Over the wallpaper (the buffer is premultiplied BGRA).
     let (ow, oh) = (OUTPUT_WIDTH * e, (Placement::for_style(BarStyle::Notch, DEFAULT_HEIGHT).surface_height + WALLPAPER_BELOW) * e);
     let mut rgb = vec![0u8; (ow * oh * 3) as usize];

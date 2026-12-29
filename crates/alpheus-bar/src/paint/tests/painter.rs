@@ -946,7 +946,7 @@ fn paint_bar_under_flat_is_paint_to_the_byte() {
         let mut new = vec![0xa5u8; old.len()];
         p.paint(&grid, &pal, &mut old, w, h, scale);
         let bg = Background { style: BarStyle::Flat, opacity: 0.3, module_colors: ModuleColors::Pills, groups: &groups, hovered: None };
-        p.paint_bar(&grid, &pal, &bg, &mut new, w, h, scale);
+        p.paint_bar(&grid, &pal, &bg, &mut new, (w, h, scale));
         assert!(old == new, "{columns} columns at scale {scale}: flat must be today's paint");
     }
     assert_eq!(p.corner_masks(), 0, "flat never makes a corner mask");
@@ -991,7 +991,7 @@ fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
         let av = p.advance(scale);
         let mid = |col: f32| ((col + 0.5) * av) as u32;
         let bg = Background { style: BarStyle::Underline, opacity: 0.8, module_colors: ModuleColors::None, groups: &groups, hovered: None };
-        p.paint_bar(&grid, &pal, &bg, &mut px, w, h, scale);
+        p.paint_bar(&grid, &pal, &bg, &mut px, (w, h, scale));
         assert!(px.chunks(4).all(|c| c[3] == 0xff), "a transparent pixel left, scale {scale}");
         let border = pal.border_over(pal.bar_bg);
         for x in [0, mid(8.0), w - 1] {
@@ -1012,7 +1012,7 @@ fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
         for mc in [ModuleColors::Icons, ModuleColors::Full, ModuleColors::Pills] {
             let bg = Background { module_colors: mc, ..bg };
             px.fill(0x33);
-            p.paint_bar(&grid, &pal, &bg, &mut px, w, h, scale);
+            p.paint_bar(&grid, &pal, &bg, &mut px, (w, h, scale));
             assert!(px.chunks(4).all(|c| c[3] == 0xff), "{mc:?}: a transparent pixel left, scale {scale}");
             assert_eq!(rgba(&px, w, mid(8.0), h - 2 * s), opaque(pal.hues.blue), "{mc:?}: the status block's blue");
             assert_eq!(rgba(&px, w, mid(16.0), h - 2 * s), opaque(pal.accent), "{mc:?}: the clock has no hue: accent");
@@ -1043,7 +1043,7 @@ fn underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill() {
         let av = p.advance(scale);
         let cell = |col: u32| ((col as f32 * av).round() as u32, ((col + 1) as f32 * av).round() as u32);
         let bg = Background { style: BarStyle::Underline, opacity: 0.8, module_colors: ModuleColors::None, groups: &groups, hovered: None };
-        p.paint_bar(&grid, &pal, &bg, &mut px, w, h, scale);
+        p.paint_bar(&grid, &pal, &bg, &mut px, (w, h, scale));
         let (x0, x1) = (cell(1).0, cell(3).1);
         let above = h - 3 * s;
         let colours: Vec<[u8; 4]> = (x0..x1).flat_map(|x| (0..above).map(move |y| (x, y))).map(|(x, y)| rgba(&px, w, x, y)).collect();
@@ -1073,7 +1073,7 @@ fn paint_bar_with_a_short_buffer_paints_nothing_and_never_panics() {
     let mut px = vec![7u8; 16];
     for style in BarStyle::ALL {
         let bg = Background { style, opacity: 0.8, module_colors: ModuleColors::Pills, groups: &groups, hovered: None };
-        p.paint_bar(&grid, &distinct(), &bg, &mut px, 100, 22, 1);
+        p.paint_bar(&grid, &distinct(), &bg, &mut px, (100, 22, 1));
         assert_eq!(px, vec![7u8; 16], "{style:?}");
     }
 }

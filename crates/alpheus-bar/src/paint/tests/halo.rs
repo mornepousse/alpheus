@@ -106,7 +106,7 @@ fn a_halo_surface_narrower_than_its_insets_does_not_panic() {
         for w in 0..=9u32 {
             for h in [0u32, 1, 3, 4, 5, 9, 30] {
                 let mut px = vec![0x11u8; (w * h * 4) as usize];
-                p.paint_bar(&Grid::empty(COLUMNS), &roles, &bg, &mut px, w, h, scale);
+                p.paint_bar(&Grid::empty(COLUMNS), &roles, &bg, &mut px, (w, h, scale));
             }
         }
     }

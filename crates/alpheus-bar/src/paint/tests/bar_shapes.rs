@@ -60,7 +60,7 @@ impl Painted {
         let e = scale as u32;
         let (w, h) = ((f32::from(grid.width()) * advance).ceil() as u32 + 2 * band_inset(bg.style) * e, rows * e);
         let mut px = vec![0x11u8; (w * h * 4) as usize];
-        p.paint_bar(grid, roles, bg, &mut px, w, h, scale);
+        p.paint_bar(grid, roles, bg, &mut px, (w, h, scale));
         Painted { px, w, h, e, advance }
     }
 
