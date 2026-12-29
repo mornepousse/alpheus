@@ -18,25 +18,37 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   page per live `Secret` (one to three per card: the Wi-Fi QR code holds two, pinentry two for a
   confirmation and a third briefly for the `D` line)
   ([polkit](docs/features/polkit.md)).
+- **The lock screen's panics no longer print their message** (28): a message can quote a PAM line
+  or a user name; the lock now installs the cards' panic hook first, which prints only the thread
+  and the place ([lock](docs/features/lock.md)).
+- **Saving a file no longer follows a planted link** (28). Saving the theme, the screen profiles
+  or the launcher's history writes a fresh file beside the old one and renames it over, keeping the
+  old file's permissions, and no longer follows a link planted at the temporary name
+  ([configuration](docs/configuration.md#where-the-files-are-and-when-they-are-read)).
 
 ### Changed
 
-- **The daemon is split into layered crates** (23). Internal, no change of behaviour: each
+- **The code is split into layered crates** (23). Internal, no change of behaviour: each
   feature's pure half is a crate of its own or a module of a family crate, and
-  `crates/alpheus-daemon` keeps the loop, Wayland, the socket and the glue. The layers are in
+  `crates/alpheus-daemon` keeps the loop, Wayland, the socket and the glue; `alpheus-lock` depends
+  on `alpheus-surface` and `alpheus-paint` only, so it no longer links libdbus. The layers are in
   [the architecture](docs/ARCHITECTURE.md).
+- **The bar repaints only what changed** (28). Each bar surface keeps its last frame: a clock tick
+  or a volume step redraws only the glyphs near the changed cells, and under the `flat` style only
+  the repainted spans are damaged; the result is the same pixel for pixel. Cost: one frame per bar
+  surface (110 KiB for a 1280 × 22 bar, about 330 KiB on three outputs); a held volume key spends
+  8 % fewer cycles ([measurements](docs/measurements.md#the-bars-kept-frame-2026-12-28)).
+- **Super+X, the symbol search and the control center cost fewer cycles** (28). The Tools panel is
+  drawn once per frame for all its state answers (reopening −20 %, opening −9 %), so its switches
+  can appear together; the symbol search scans each table once (typing −8 %); the control center
+  flushes the terminal once per frame (first frame −23 %, the Tab walk −10 %)
+  ([measurements](docs/measurements.md#the-cpu-batch-1-2026-12-28)).
+- **The glyph cache and the sound reader do less work** (24). A full glyph cache keeps the half it
+  used most recently instead of emptying itself and drawing the icons again (up to about 100 KB
+  more); the PipeWire reader parses each array from one reused buffer. Not measured back to back.
 - **Setting a wallpaper no longer stalls the bar** (22). The decode thread makes the shared-memory
   frame and draws into it; the loop only attaches it. The loop thread's 6 ms burst of a set is gone
   and the peak holds one 4K frame less ([wallpaper](docs/features/wallpaper.md)).
-- **A bug in one bar reader no longer stops the bar from updating** (22). Each reader of a bar
-  message and each step of a session-bus message runs under its own guard: a panic skips that
-  reader or step only.
-- **`alpheus-lock` no longer links libdbus** (22). It depends on `alpheus-surface` and
-  `alpheus-paint`, not on the daemon's library ([lock](docs/features/lock.md)).
-- **The control center's Bluetooth tab follows the quick panel** (21). It now unblocks a blocked radio
-  (`rfkill unblock bluetooth`, then power on) and treats an already-connected device as connected,
-  like the quick panel; the rules are decided once in `alpheus-common`
-  ([control center](docs/features/control-center.md)).
 - **`alpheus-lock` is the default lock command** (21), in place of `loginctl lock-session`, which
   only emits logind's Lock signal and locks nothing unless an idle daemon listens. It is the
   default of `[quick] lock`, so of the Lock button, the ⏻ menu and the launcher's `lock` entry, and
@@ -46,7 +58,8 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   listeners (idle daemons, the keyring) do not react to the button; set
   `[quick] lock = ["loginctl", "lock-session"]` to keep that path. Under systemd the session
   commands of the quick panel, the ⏻ menu and the Power tab start in their own scope, so the lock
-  survives a restart of the daemon ([lock](docs/features/lock.md)).
+  survives a restart of the daemon; a lock command that is not installed is still reported as not
+  found ([lock](docs/features/lock.md)).
 - **`alpheus-wm` is the default workspace and focus command** (20). The shipped POSIX shell script
   replaces the owner's private `wm-set` as the default `[workspaces] command` and launcher `focus`:
   it switches a workspace and focuses a window through `swaymsg` (Sway), `mmsg` (Mango), `hyprctl`
@@ -54,8 +67,8 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   against a real compositor; the Mango path is exercised against fakes, and the Hyprland and niri
   paths are unverified on a real session. A `command` or `focus` in your config keeps priority
   ([compositors](docs/compositors.md#alpheus-wm)).
-- **The packages carry all nine programs and the lock's PAM service** (20), not only the daemon and
-  the control center ([releasing](docs/releasing.md)).
+- **The packages carry all nine programs, the `alpheus-wm` script and the lock's PAM service**
+  (20), not only the daemon and the control center ([releasing](docs/releasing.md)).
 - **A release is built only after the full CI passes on the tagged commit** (20) (the reusable CI
   job, headless suite included) ([releasing](docs/releasing.md)).
 - **A command run costs no polling and no thread** (20). `SystemExecutor::run` waits in the calling
@@ -94,18 +107,19 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   failed capture copy or save says why ([captures](docs/features/captures.md)); a file preview that
   could not start no longer stays on `…`; the lock retries a background it could not show.
 - **A command is checked when its file is read** (29): one that is empty where one is required, has
-  a blank program or holds a NUL is refused with its line, in `bar.toml` and `config.toml` alike
-  (the control center no longer hides a button for a blank one), instead of failing at the click.
+  a blank program or holds a NUL makes the whole file invalid (the defaults apply), in `bar.toml`,
+  `config.toml` and `launcher.toml` alike, instead of failing at the click; the message gives the
+  line and never quotes the value, in the bar and the control center alike (the control center no
+  longer hides a button for a blank command).
   Every command of `bar.toml` follows it (hooks, shield, captures, bindings, actions, workspaces, the
   quick panel, the timer, the portal), and so does every command of `launcher.toml` (terminals,
   focus, copy, open, type, sources, file actions, Tools entries, `[wallpaper] then`); the message
-  gives the line, no longer the key.
-- An application whose `Exec` line expands to nothing, a blank program or a NUL is no longer listed
-  in the launcher (it failed at the click before); a desktop action with such a line is skipped.
-- A `[[diagnostics.checks]]` whose `run` is not a list drops only that check, with fixed words that
-  never quote it; before, the whole `config.toml` was refused and the message quoted the value.
-- A bar click whose filled command is refused (a NUL from the compositor, a blank workspace name in
-  place of the program) is logged and runs nothing, instead of a failed start.
+  gives the line, no longer the key. An application whose `Exec` line expands to nothing, a blank
+  program or a NUL is no longer listed in the launcher (a desktop action with such a line is
+  skipped); a `[[diagnostics.checks]]` whose `run` is not a list drops only that check, with fixed
+  words that never quote it (before, the whole `config.toml` was refused); a bar click whose filled
+  command is refused (a NUL from the compositor, a blank workspace name in place of the program) is
+  logged and runs nothing, instead of a failed start.
 - **The Wi-Fi list says when no saved network could be read** (29), instead of showing every
   known network as new.
 - **The control center no longer hides its failures** (29): a worker that stopped ends the program
@@ -113,23 +127,22 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   could not be focused is answered as an error instead of a silent success, and without a running
   bar an invalid `launcher.toml` is said before the defaults are used
   ([control center](docs/features/control-center.md)).
-
+- **A signal no longer breaks a socket exchange** (28). `alpheus-launch` and the control center read
+  again after an interrupted read, within the same deadline, instead of failing with
+  `Interrupted system call` or dropping the line.
 - **A config file that is not a regular file no longer freezes anything** (28). A named pipe, a
   device or a directory in place of `bar.toml`, `launcher.toml`, `theme.toml`, `config.toml` or
   `displays.toml` made its reader wait forever (the bar on a theme reload, the control center, the
   launcher); it is now refused at once, with a warning and the defaults, and a configuration file
   over 1 MiB is refused too (the theme files and the daemon's `displays.toml` were cut at 64 KiB
-  without a word, while the control center refused the same `displays.toml`). A config linked to `/dev/null` now warns that it is unreadable.
-  Saving the theme or the screen profiles writes a fresh file beside the old one and renames it
-  over, keeping the old file's permissions, and no longer follows a link planted at the temporary
-  name (the launcher's history neither) ([configuration](docs/configuration.md#where-the-files-are-and-when-they-are-read)).
-- **The lock screen's panics no longer print their message** (28): a message can quote a PAM line
-  or a user name; the lock now installs the cards' panic hook first, which prints only the thread
-  and the place ([lock](docs/features/lock.md)).
+  without a word, while the control center refused the same `displays.toml`). A config linked to `/dev/null` now warns that it is unreadable
+  ([configuration](docs/configuration.md#where-the-files-are-and-when-they-are-read)).
 - **The control center ends on SIGTERM even while blocked** (28): a guard thread waits for the stop
   signal and forces the exit (128 + the signal) when the loop does not end in time.
 - **A command that panicked no longer stops the executor** (28): a poisoned lock is recovered.
-
+- **A bug in one bar reader no longer stops the bar from updating** (22). Each reader of a bar
+  message and each step of a session-bus message runs under its own guard: a panic skips that
+  reader or step only.
 - **A lock with a bad `[font]` falls back to the default** (22). A size of 0, an infinite one or
   10^9 made the lock's painter assert or allocate without end once the session was locked, leaving
   you on a TTY; the same check as the bar's now runs first ([lock](docs/features/lock.md)).
@@ -143,6 +156,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   denies every password on Fedora and NixOS: the session locked and never unlocked. `alpheus-lock`
   now checks before it locks, says so on standard error and exits 1; the lock page gives the setup
   of each distribution ([lock](docs/features/lock.md)).
+- **The control center's Bluetooth tab can power on a blocked radio** (21). It now unblocks a blocked radio
+  (`rfkill unblock bluetooth`, then power on) and treats an already-connected device as connected,
+  like the quick panel; the rules are decided once in `alpheus-common`
+  ([control center](docs/features/control-center.md)).
 
 ## [0.4.11] - 2026-12-20
 
