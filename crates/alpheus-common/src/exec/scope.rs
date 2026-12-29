@@ -45,18 +45,15 @@ pub fn spawn_scoped(exec: &dyn Executor, runtime_dir: &Path, path_dirs: &[PathBu
     if !has_program(path_dirs, program) {
         return Err(ExecError::NotFound);
     }
-    spawn_in(exec, spawner(runtime_dir), argv, || {})
+    spawn_in(exec, spawner(runtime_dir), argv).1
 }
 
-/// The one scoped launch: `argv` wrapped for `spawner`, bare when `systemd-run` itself is missing
-/// (`going_bare` is told first).
-pub fn spawn_in(exec: &dyn Executor, spawner: Spawner, argv: &[String], going_bare: impl FnOnce()) -> Result<(), ExecError> {
+/// The one scoped launch: `argv` wrapped for `spawner`, bare when `systemd-run` itself is missing.
+/// The flag says it went bare, so the result is the program's own.
+pub fn spawn_in(exec: &dyn Executor, spawner: Spawner, argv: &[String]) -> (bool, Result<(), ExecError>) {
     match exec.spawn_argv(&wrap(spawner, argv.to_vec())) {
-        Err(ExecError::NotFound) if spawner == Spawner::SystemdScope => {
-            going_bare();
-            exec.spawn_argv(argv)
-        }
-        other => other,
+        Err(ExecError::NotFound) if spawner == Spawner::SystemdScope => (true, exec.spawn_argv(argv)),
+        other => (false, other),
     }
 }
 

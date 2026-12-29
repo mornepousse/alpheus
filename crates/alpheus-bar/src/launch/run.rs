@@ -42,12 +42,11 @@ pub fn launch(ctx: &RunContext, argv: Vec<String>) -> Result<(), String> {
     if !has_program(ctx.path_dirs, &program) {
         return Err(failure(&program, ExecError::NotFound));
     }
-    let mut bare = false;
-    let going_bare = || {
-        bare = true;
+    let (bare, started) = spawn_in(ctx.exec, ctx.spawner, &argv);
+    if bare {
         log("systemd-run not found: launching detached");
-    };
-    spawn_in(ctx.exec, ctx.spawner, &argv, going_bare).map_err(|e| {
+    }
+    started.map_err(|e| {
         // Any other failure wrapping in a scope: systemd-run itself is the
         // program that failed to run, not the app it was asked to start.
         failure(if ctx.spawner == Spawner::SystemdScope && !bare { "systemd-run" } else { &program }, e)

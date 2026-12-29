@@ -46,7 +46,7 @@ pub fn begin(exec: &dyn Executor, items: ShowItems) -> Option<ShowRun> {
 /// `open` of the parent. A failure is a fixed word: the argv holds the path.
 fn fall_back(exec: &dyn Executor, fallback: Option<&(Spawner, Vec<String>)>) {
     let Some((spawner, argv)) = fallback else { return };
-    if spawn_in(exec, *spawner, argv, || {}).is_err() {
+    if spawn_in(exec, *spawner, argv).1.is_err() {
         log("launcher files: folder fallback failed");
     }
 }
