@@ -108,7 +108,7 @@ fn every_click_only_runs_the_workspace_command() {
         for z in g.zones() {
             for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
                 if let Some(argv) = command(&b, output, &z.target, bt) {
-                    let _ = run(&fake, &Argv::new(argv).unwrap());
+                    let _ = run(&fake, &argv);
                 }
             }
         }
@@ -163,7 +163,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
             for z in g.zones() {
                 for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
                     if let Some(argv) = command(&b, output, &z.target, bt) {
-                        let _ = run(&fake, &Argv::new(argv).unwrap());
+                        let _ = run(&fake, &argv);
                     }
                 }
             }

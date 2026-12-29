@@ -468,7 +468,7 @@ fn keys_walk_the_profiles_then_more_and_enter_acts() {
     v.key(&c, Key::End, t);
     assert_eq!(
         v.key(&c, Key::Enter, t),
-        QuickAction::RunAndClose { argv: vec!["fake-vpn-more".into()], what: "vpn more".into() },
+        QuickAction::RunAndClose { argv: Argv::fixed(&["fake-vpn-more"]), what: "vpn more".into() },
         "More… acts during an attempt"
     );
     let no_more = QuickConfig { vpn_more: Override::Off, ..QuickConfig::default() };
@@ -497,7 +497,7 @@ fn a_left_press_chooses_and_enters_a_profile_or_runs_more() {
     assert_eq!(v.press(&c, Line::VpnProfile(9), Button::Left, t), QuickAction::Nothing, "past the list");
     assert_eq!(
         v.press(&c, Line::VpnMore, Button::Left, t),
-        QuickAction::RunAndClose { argv: vec!["fake-vpn-more".into()], what: "vpn more".into() }
+        QuickAction::RunAndClose { argv: Argv::fixed(&["fake-vpn-more"]), what: "vpn more".into() }
     );
     assert_eq!(v.pick, Pick::More);
     assert_eq!(v.press(&c, Line::VpnHeader, Button::Left, t), QuickAction::Redraw);

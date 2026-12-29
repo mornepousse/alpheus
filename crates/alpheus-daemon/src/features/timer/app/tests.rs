@@ -21,7 +21,7 @@ use alpheus_timer::steps::effects::Effects;
 use alpheus_timer::steps::hold::{Hold, hold_after};
 use alpheus_timer::steps::load_ctx::parse_btime;
 use alpheus_timer::steps::loaded::Loaded;
-use alpheus_timer::steps::power_off::{SERVER_GRACE, deferral_after, poweroff_end, shutdown_step, spawn_poweroff, warning_waits};
+use alpheus_timer::steps::power_off::{self, SERVER_GRACE, deferral_after, poweroff_end, shutdown_step, warning_waits};
 use std::time::Duration;
 
 /// The same lengths as the model's tests: 25 minutes of work, 5 and 15 of break, 4 rounds.
@@ -41,6 +41,21 @@ fn running_pomodoro(end: u64, phase: Phase, round: u8) -> Model {
 /// A sound command; it is never run, the tests only check whether one is set.
 fn sound() -> Vec<String> {
     vec!["x".to_string()]
+}
+
+/// `effects` of a sound written as words, none for no sound.
+fn effects(serving: bool, dnd: bool, sound: &[String]) -> Effects {
+    alpheus_timer::steps::effects::effects(serving, dnd, Argv::new(sound.to_vec()).ok().as_ref())
+}
+
+/// `shutdown_refusal` of a `poweroff` written as words, none for no command.
+fn shutdown_refusal(poweroff: &[String]) -> Option<&'static str> {
+    power_off::shutdown_refusal(Argv::new(poweroff.to_vec()).ok().as_ref())
+}
+
+/// `power_off::spawn_poweroff` of a command written as words, none for no command.
+fn spawn_poweroff(exec: &dyn alpheus_common::exec::executor::Executor, argv: &[String]) -> Result<Box<dyn Watched>, String> {
+    power_off::spawn_poweroff(exec, Argv::new(argv.to_vec()).ok().as_ref())
 }
 
 #[test]

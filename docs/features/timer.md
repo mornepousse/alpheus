@@ -152,7 +152,7 @@ yourself needs `"timer"` added.
 | `proc_dir` | `"/proc"` | an absolute path: where the scheduled shutdown lists processes to tell a locked session; only a test changes it |
 
 A value out of range, a blank sound program or an argument holding a NUL character is refused when
-the file is read, with a message naming the key. Example:
+the file is read, with the line. Example:
 
 ```toml
 [timer]

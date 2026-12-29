@@ -529,9 +529,10 @@ Status: awaiting confirmation at the trial
 
 A left click on the resources module opens the popup, which has a `Monitor…` row that runs
 `[actions] resources`; the right click runs the same command directly. It was the left click's job
-before the popup existed. With `[actions] resources` empty the popup has no `Monitor…` row.
+before the popup existed. The command is required: an empty `[actions] resources` refuses the file
+(2026-12-29, a command from a file is an Argv), so the row is always there.
 
-Date: 2026-11-15 · Source: tests `resources_left_opens_the_popup_right_runs_the_monitor`, `no_monitor_row_without_a_command` and `actions_and_resources_defaults_and_settings`; headless `resources_escape_closes_and_right_click_runs_the_monitor`
+Date: 2026-11-15 · Source: tests `resources_left_opens_the_popup_right_runs_the_monitor` and `actions_and_resources_defaults_and_settings`; headless `resources_escape_closes_and_right_click_runs_the_monitor`
 
 Status: awaiting confirmation at the trial
 

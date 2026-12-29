@@ -87,7 +87,7 @@ mod tests {
     /// inherited it would outlive the window it was started in.
     #[test]
     fn a_tool_starts_with_no_signal_blocked() {
-        let argv = ["grep", "-q", "^SigBlk:\t0000000000000000$", "/proc/self/status"].map(String::from);
+        let argv = Argv::fixed(&["grep", "-q", "^SigBlk:\t0000000000000000$", "/proc/self/status"]);
         let ran = std::thread::spawn(move || {
             block(&[libc::SIGTERM, libc::SIGHUP]).unwrap();
             ProcessLauncher::new(None).run(&argv)
@@ -100,7 +100,7 @@ mod tests {
     /// A SIGHUP ignored by `nohup` must not survive into a tool.
     #[test]
     fn a_tool_starts_with_no_signal_ignored() {
-        let argv = ["grep", "-q", "^SigIgn:\t0000000000000000$", "/proc/self/status"].map(String::from);
+        let argv = Argv::fixed(&["grep", "-q", "^SigIgn:\t0000000000000000$", "/proc/self/status"]);
         // SAFETY: signal(2) with SIG_IGN, restored below; this binary has no SIGHUP handler.
         let before = unsafe { libc::signal(libc::SIGHUP, libc::SIG_IGN) };
         let ran = ProcessLauncher::new(None).run(&argv);

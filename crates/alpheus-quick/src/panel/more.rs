@@ -85,7 +85,7 @@ mod tests {
     fn a_set_more_runs_as_given() {
         let argv = Argv::fixed(&["kitty", "-e", "nmtui"]);
         let c = QuickConfig { wifi_more: Override::Run(argv.clone()), ..QuickConfig::default() };
-        assert_eq!(wifi(&c).action("wifi more"), QuickAction::RunAndClose { argv: argv.as_slice().to_vec(), what: "wifi more".into() });
+        assert_eq!(wifi(&c).action("wifi more"), QuickAction::RunAndClose { argv, what: "wifi more".into() });
     }
 
     #[test]

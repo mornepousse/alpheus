@@ -356,8 +356,8 @@ A toggle's `state` is `""` (unknown: the row shows `·`), `"file:<path>"` (on wh
 the path starts with `/`, `~/` or `$XDG_RUNTIME_DIR/`) or `"process:<name>"` (on while a process
 with that `comm` runs, at most 15 bytes). It is read when the panel opens and 300 ms after the toggle
 ran. A `state` without a `toggle` is refused. Every command is run as given, never through a shell;
-a blank program or an argument holding a NUL character is refused when the file is read, with a
-message naming the key. The lock, reboot and power off commands handle no sleep or screen-off.
+a blank program or an argument holding a NUL character is refused when the file is read, with the
+line. The lock, reboot and power off commands handle no sleep or screen-off.
 
 ```toml
 [quick]

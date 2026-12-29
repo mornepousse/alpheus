@@ -39,7 +39,12 @@ impl Drop for RemoveOnDrop {
 #[test]
 fn every_builtin_argv_stays_on_the_allowlist() {
     use alpheus_config::panels::quick_config::QuickConfig;
-    use alpheus_daemon::features::tools::{Commands, builtin_argv};
+    use alpheus_daemon::features::tools::Commands;
+    use alpheus_launcher::tools::catalog::builtin::Builtin;
+    /// The built-in's command as words: what the list below compares.
+    fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, String> {
+        Ok(alpheus_daemon::features::tools::builtin_argv(b, c)?.map(|a| a.as_slice().to_vec()))
+    }
 
     use alpheus_config::tools::builtin_commands::BuiltinCommands;
 
@@ -66,16 +71,17 @@ fn every_builtin_argv_stays_on_the_allowlist() {
     quick.keep_awake.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["keepawake", "--flip"]));
     quick.night_light.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["nightlight"]));
     let reload = vec!["my-ctl".to_string(), "reload-bar".to_string()];
+    let reload_command = alpheus_common::exec::argv::Argv::new(reload.clone()).unwrap();
     // A set `open_tab` is run as given (empty, a tab asks the managed window and spawns nothing).
     let open_tab = alpheus_common::exec::argv::Argv::fixed(&["alpheus", "--tab", "{tab}"]);
-    let hold = vec!["foot".to_string(), "--hold".to_string(), "-e".to_string()];
-    let usb_reset = alpheus_common::exec::argv::words(BuiltinCommands::default().usb_reset.as_ref()).to_vec();
+    let hold = alpheus_common::exec::argv::Argv::fixed(&["foot", "--hold", "-e"]);
+    let usb_reset = BuiltinCommands::default().usb_reset;
     let c = Commands {
         quick: &quick,
-        reload: &reload,
+        reload: Some(&reload_command),
         open_tab: Some(&open_tab),
         terminal_hold: &hold,
-        usb_reset: &usb_reset,
+        usb_reset: usb_reset.as_ref(),
         subnet: &Net,
         choice: None,
         text: None,

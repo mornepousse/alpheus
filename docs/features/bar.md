@@ -221,7 +221,7 @@ middle = ["foot", "-e", "calcurse"]
 ```
 
 A binding's errors (an empty list, a blank program, a sleep word, a verb whose popup, tab or module
-is missing) name the key, never the command, and make the file fall back to its defaults like any other.
+is missing) give the line, never the command, and make the file fall back to its defaults like any other.
 
 ### When a file is wrong
 

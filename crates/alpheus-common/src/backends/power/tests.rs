@@ -171,7 +171,7 @@ fn an_action_that_is_not_configured_says_so() {
 }
 
 #[test]
-fn an_empty_or_blank_command_hides_its_action_and_runs_nothing() {
+fn a_command_turned_off_hides_its_action_and_runs_nothing() {
     let f = Arc::new(FakeExecutor::new());
     let c = SessionCommands { lock: None, logout: None, reboot: None, poweroff: None, ..SessionCommands::default() };
     let (p, _bin) = sp(&f, c);

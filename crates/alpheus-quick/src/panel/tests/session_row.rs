@@ -9,6 +9,7 @@ use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::session::{REBOOT, Session};
+use alpheus_common::exec::argv::Argv;
 use alpheus_surface::keys::key::Key;
 use std::time::{Duration, Instant};
 
@@ -71,7 +72,7 @@ fn countdown_runs_after_the_confirming_press_in_the_panel() {
     assert_eq!((d.redraw, d.run.len()), (true, 0), "one second on: 2 s, still waiting");
     assert_eq!(row_texts(&rows(&l, &q))[7], format!(" {REBOOT} Reboot in 2 s · Esc"));
     let d = q.due(on + Duration::from_secs(3));
-    assert_eq!(d.run, [QuickAction::RunAndClose { argv: argv(&["systemctl", "reboot"]), what: "reboot".into() }], "at 0 it runs");
+    assert_eq!(d.run, [QuickAction::RunAndClose { argv: Argv::fixed(&["systemctl", "reboot"]), what: "reboot".into() }], "at 0 it runs");
     assert_eq!((q.deadline(), q.ticking), (None, None), "and the timer rests");
 }
 
@@ -163,7 +164,7 @@ fn countdown_zero_and_unasked_sessions_keep_their_behaviour() {
     w.countdown = 3;
     let mut q = panel_opened_on(&w, Focus::Top);
     q.selected = Row::Session;
-    let lock = QuickAction::RunAndClose { argv: argv(&["alpheus-lock"]), what: "lock".into() };
+    let lock = QuickAction::RunAndClose { argv: Argv::fixed(&["alpheus-lock"]), what: "lock".into() };
     assert_eq!(q.key(&w.live(), Key::Enter, false, Instant::now()), lock, "lock never counts");
     w.countdown = 0;
     let t = Instant::now();

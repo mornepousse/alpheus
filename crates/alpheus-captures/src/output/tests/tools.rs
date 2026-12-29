@@ -31,10 +31,10 @@ fn private_dir(name: &str) -> (TempPath, PathBuf) {
 
 /// The worker's first run: the area's PNG written where the tool opens it.
 fn prepare(dir: &Path, files: &ToolFiles, goal: Goal) {
-    let copy = vec!["wl-copy".to_string()];
+    let copy = Argv::fixed(&["wl-copy"]);
     let d = Delivery {
         job: Job { scope: Scope::Area, goal },
-        copy: &copy,
+        copy: Some(&copy),
         save_dir: None,
         file_name: String::new(),
         temp_dir: dir,
@@ -44,9 +44,15 @@ fn prepare(dir: &Path, files: &ToolFiles, goal: Goal) {
 }
 
 /// The worker's second run, on `work`, with `copy` as `launcher.toml`'s copy.
-fn copy_result(exec: &FakeExecutor, dir: &Path, copy: &[String], goal: Goal, work: Work) -> Finish {
-    let d =
-        Delivery { job: Job { scope: Scope::Area, goal }, copy, save_dir: None, file_name: String::new(), temp_dir: dir, tool_input: None };
+fn copy_result(exec: &FakeExecutor, dir: &Path, copy: &Argv, goal: Goal, work: Work) -> Finish {
+    let d = Delivery {
+        job: Job { scope: Scope::Area, goal },
+        copy: Some(copy),
+        save_dir: None,
+        file_name: String::new(),
+        temp_dir: dir,
+        tool_input: None,
+    };
     run(exec, work, &d)
 }
 
@@ -99,7 +105,7 @@ fn annotate_passes_whole_file_and_out_and_copies_the_result() {
     assert!(!input.exists(), "the image handed to it goes once it ended");
     assert!(output.exists(), "the result stays for the worker's copy");
     exec.ok("wl-copy --type image/png", "");
-    let copy = vec!["wl-copy".to_string()];
+    let copy = Argv::fixed(&["wl-copy"]);
     let finish = copy_result(&exec, &dir, &copy, Goal::Annotate, Work::Annotated(files.output.clone()));
     assert_eq!(finish, Finish::Annotated);
     assert_eq!(exec.inputs(), [("wl-copy --type image/png".to_string(), b"\x89PNG\r\n\x1a\nannotated".to_vec())], "the tool's image");
@@ -112,7 +118,7 @@ fn annotate_passes_whole_file_and_out_and_copies_the_result() {
 fn ocr_copies_stdout_text_and_an_empty_output_is_a_cancel() {
     let (_root, dir) = private_dir("tools-ocr");
     let template = CapturesConfig::default().ocr;
-    let copy = vec!["wl-copy".to_string()];
+    let copy = Argv::fixed(&["wl-copy"]);
     let files = ToolFiles::new(&dir, 3, Tool::Ocr);
     prepare(&dir, &files, Goal::Ocr);
     let exec = FakeExecutor::new();

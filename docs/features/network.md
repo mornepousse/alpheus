@@ -44,8 +44,8 @@ cost. It describes the code as it is today.
 portal = ["xdg-open"]    # the opener's argv, the URL appended as the last argument; [] = no bubble, no Log in… row
 ```
 
-`["firefox", "--new-window"]` works too. A blank program or an argument holding a NUL is an error naming
-`network.portal`. `[]` leaves the tooltip's `login needed` alone: it only names the state the `!` shows.
+`["firefox", "--new-window"]` works too. A blank program or an argument holding a NUL refuses the file, with
+the line. `[]` leaves the tooltip's `login needed` alone: it only names the state the `!` shows.
 The key is in [configuration.md](../configuration.md#network).
 
 ### On NixOS: the check URI

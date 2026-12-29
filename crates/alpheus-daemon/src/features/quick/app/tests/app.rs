@@ -4,8 +4,8 @@
 use crate::features::quick::app::out::Out;
 use crate::features::quick::app::wifi_follow::{WifiFollow, followed, resumed, wifi_closed, wifi_scope};
 use crate::features::quick::app::{QuickApp, dnd_read};
+use crate::features::quick::spawn;
 use crate::features::quick::spawn::quick_spawn_secret;
-use crate::features::quick::spawn::{spawn_logged, spawn_logged_scoped};
 use crate::features::quick::wifi::outcome::Outcome;
 use crate::features::quick::{self};
 use crate::shell::debounce::verb_debounced;
@@ -43,6 +43,24 @@ use alpheus_sources_dbus::nm::wifi::wifi_tap::WifiTap;
 use alpheus_surface::keys::key::Key;
 use std::sync::Arc;
 use std::time::Instant;
+
+/// `spawn::spawn_logged` of a line's words, as the panel's actions give them.
+fn spawn_logged(exec: &dyn alpheus_common::exec::executor::Executor, q: Option<&mut Quick>, argv: &[String], what: &str) -> Option<String> {
+    spawn::spawn_logged(exec, q, &alpheus_common::exec::argv::Argv::new(argv.to_vec()).unwrap(), what)
+}
+
+/// `spawn::spawn_logged_scoped` of a line's words.
+fn spawn_logged_scoped(
+    exec: &dyn alpheus_common::exec::executor::Executor,
+    runtime_dir: &std::path::Path,
+    path_dirs: &[std::path::PathBuf],
+    q: Option<&mut Quick>,
+    argv: &[String],
+    what: &str,
+) -> Option<String> {
+    let command = alpheus_common::exec::argv::Argv::new(argv.to_vec()).unwrap();
+    spawn::spawn_logged_scoped(exec, runtime_dir, path_dirs, q, &command, what)
+}
 
 /// Closing the panel lets the D-Bus thread go back to reading nothing, unless
 /// an attempt on a new network is still followed: then the detail's reading stays, so a failed

@@ -26,8 +26,8 @@ A left click on the resources module opens a popup under it:
     painter in the theme's colours. A filled graph has a body at 40 % of the item's hue over the
     popup's background and a full-colour top edge, over a baseline in the border colour; the
     network's upload is a dim line over its download's fill. A point with no reading is a gap.
-- A separator, then `Monitor…`, which runs `[actions] resources`. With that setting empty the
-  popup has no `Monitor…` row and no separator.
+- A separator, then `Monitor…`, which runs `[actions] resources` (a required command: an empty one
+  refuses the file).
 
 The graphs' scales: CPU and disk 0 to 100 %; memory 0 to the machine's total; temperature 0 to 100 °C
 (clamped); GPU 0 to 100 % of usage when any sample of the ring has a usage reading, else 0 to
@@ -88,7 +88,7 @@ In `bar.toml`, read at start (a change needs a restart of the bar).
 | `[resources] disk_mounts` | `[]` | up to 4 absolute paths `disk` measures, one block each; `[]`: `$HOME`'s filesystem, one block named `Disk`. A path on a network filesystem (`nfs`, `cifs`, `sshfs`, any FUSE type not known to be local…) or an automount point (`autofs`), found once at start in `/proc/self/mountinfo`, is never read and shows `—`: `statvfs` runs on the event loop, where a hung server would stall the bar and an automount would mount its share; a local automount (systemd's `/boot`) shows `—` too |
 | `[resources] disk_interval` | `15` | seconds between two readings of the disks, 1 to 300; the last figures repeat in between |
 | `[resources] interval` | `2` | seconds between two readings, 1 to 60; the graphs span 60 of them, so `last N min` where N is the interval |
-| `[actions] resources` | `["foot", "-e", "btop"]` | the command of `Monitor…` and of the right click, run as written (no shell); `[]` removes the row |
+| `[actions] resources` | `["foot", "-e", "btop"]` | the command of `Monitor…` and of the right click, run as written (no shell); required, `[]` refuses the file |
 
 ```toml
 [resources]

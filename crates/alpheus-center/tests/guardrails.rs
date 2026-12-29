@@ -496,7 +496,7 @@ fn the_control_center_starts_the_known_tools_only() {
     let app = App::new(Config::default(), Theme::default(), Keymap::default(), Instant::now());
     for e in External::ALL {
         let argv = app.external_argv(e);
-        assert!(argv.first().is_some_and(|p| TOOLS.contains(&p.as_str())), "program off the list: {argv:?}");
+        assert!(TOOLS.contains(&argv.program()), "program off the list: {argv:?}");
     }
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
     let mut files = Vec::new();

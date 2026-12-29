@@ -117,9 +117,8 @@ fn every_quick_command_stays_on_the_allowlist() {
     let later = t + quick::CONFIRM_AFTER.max(quick::follow::COALESCE);
     let mut calls: Vec<String> = Vec::new();
     let mut record = |a: QuickAction| match a {
-        QuickAction::Run { argv, .. } | QuickAction::RunAndClose { argv, .. } | QuickAction::RunSecret { argv, .. } => {
-            calls.push(argv.join(" "));
-        }
+        QuickAction::Run { argv, .. } | QuickAction::RunSecret { argv, .. } => calls.push(argv.join(" ")),
+        QuickAction::RunAndClose { argv, .. } => calls.push(argv.as_slice().join(" ")),
         QuickAction::RunEach(each) => calls.extend(each.iter().map(|(argv, _)| argv.join(" "))),
         _ => {}
     };
@@ -329,7 +328,8 @@ fn every_quick_command_stays_on_the_allowlist() {
     // The paced paths: a second slider key inside the window waits; the
     // window's end (`due`) or the panel closing (`flush`) sends it. Each path is driven on its own.
     let line = |a: &QuickAction| match a {
-        QuickAction::Run { argv, .. } | QuickAction::RunAndClose { argv, .. } => Some(argv.join(" ")),
+        QuickAction::Run { argv, .. } => Some(argv.join(" ")),
+        QuickAction::RunAndClose { argv, .. } => Some(argv.as_slice().join(" ")),
         _ => None,
     };
     let soon = t + Duration::from_millis(1);

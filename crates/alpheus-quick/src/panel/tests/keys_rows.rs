@@ -7,6 +7,7 @@ use crate::panel::focus::Focus;
 use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::launch::session::Session;
+use alpheus_common::exec::argv::Argv;
 use alpheus_sources::power::profile::Profile;
 use alpheus_sources::power::profile_state::ProfileState;
 use alpheus_surface::keys::key::Key;
@@ -69,7 +70,7 @@ fn space_activates_the_session_button() {
     assert!(row_texts(&rows(&l, &q))[7].contains("Reboot? ⏎"));
     assert_eq!(
         q.key(&l, Key::Char(' '), false, t + Duration::from_millis(500)),
-        QuickAction::RunAndClose { argv: argv(&["systemctl", "reboot"]), what: "reboot".into() },
+        QuickAction::RunAndClose { argv: Argv::fixed(&["systemctl", "reboot"]), what: "reboot".into() },
         "the second within the window runs it"
     );
 }
@@ -82,7 +83,7 @@ fn space_on_lock_locks_at_once() {
     q.button = Session::Lock;
     assert_eq!(
         q.key(&w.live(), Key::Char(' '), false, Instant::now()),
-        QuickAction::RunAndClose { argv: argv(&["alpheus-lock"]), what: "lock".into() }
+        QuickAction::RunAndClose { argv: Argv::fixed(&["alpheus-lock"]), what: "lock".into() }
     );
 }
 

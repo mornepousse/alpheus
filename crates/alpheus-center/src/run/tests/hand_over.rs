@@ -4,6 +4,7 @@
 use crate::run::tools::hand_over::{open, open_noticed};
 use crate::run::tools::launcher::Launcher;
 use crate::run::tools::screen::Screen;
+use alpheus_common::exec::argv::Argv;
 use std::cell::RefCell;
 use std::io;
 use std::rc::Rc;
@@ -38,8 +39,8 @@ struct FakeLauncher {
     result: Result<(), String>,
 }
 impl Launcher for FakeLauncher {
-    fn run(&mut self, argv: &[String]) -> Result<(), String> {
-        self.log.borrow_mut().push(format!("run {}", argv.join(" ")));
+    fn run(&mut self, argv: &Argv) -> Result<(), String> {
+        self.log.borrow_mut().push(format!("run {}", argv.as_slice().join(" ")));
         self.result.clone()
     }
 }
@@ -49,8 +50,8 @@ fn fakes(fail_suspend: bool, result: Result<(), String>) -> (Log, FakeScreen, Fa
     (log.clone(), FakeScreen { log: log.clone(), fail_suspend }, FakeLauncher { log, result })
 }
 
-pub(super) fn argv(s: &str) -> Vec<String> {
-    s.split(' ').map(String::from).collect()
+pub(super) fn argv(s: &str) -> Argv {
+    Argv::new(s.split(' ').map(String::from).collect()).unwrap()
 }
 
 #[test]
@@ -72,13 +73,6 @@ fn nothing_runs_if_the_terminal_does_not_free_up() {
     let (log, mut s, mut l) = fakes(true, Ok(()));
     assert!(open(&mut s, &mut l, &argv("nmtui")).unwrap_err().contains("could not give up the terminal"));
     assert_eq!(*log.borrow(), vec!["leave screen"]);
-}
-
-#[test]
-fn an_empty_command_is_refused() {
-    let (log, mut s, mut l) = fakes(false, Ok(()));
-    assert!(open(&mut s, &mut l, &[]).is_err());
-    assert!(log.borrow().is_empty());
 }
 
 #[test]

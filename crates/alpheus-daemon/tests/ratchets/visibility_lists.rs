@@ -329,7 +329,7 @@ pub const PUB_FIELDS: &[(&str, usize)] = &[
     ("crates/alpheus-quick/src/details/vpn/mod.rs", 6),
     ("crates/alpheus-quick/src/details/vpn/attempt.rs", 5),
     ("crates/alpheus-quick/src/details/vpn/listed.rs", 4),
-    ("crates/alpheus-popups/src/resources/popup.rs", 2),
+    ("crates/alpheus-popups/src/resources/popup.rs", 1),
     ("crates/alpheus-daemon/src/features/settings/apply/bar.rs", 4),
     ("crates/alpheus-settings/src/settings/saved.rs", 3),
     ("crates/alpheus-daemon/src/features/settings/mod.rs", 8),

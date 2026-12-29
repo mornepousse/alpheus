@@ -348,7 +348,7 @@ fn logout_runs_at_once() {
 #[test]
 fn connections_runs_nmtui_edit_by_default() {
     let mut a = ready_app();
-    assert_eq!(a.external_argv(External::Connections), ["nmtui-edit"]);
+    assert_eq!(a.external_argv(External::Connections).as_slice(), ["nmtui-edit"]);
     assert_eq!(External::Connections.label(), "Edit connections");
     assert_eq!(External::from_slug("connections"), Some(External::Connections));
     assert_eq!(External::Connections.tab(), Tab::Network);
@@ -356,7 +356,7 @@ fn connections_runs_nmtui_edit_by_default() {
     assert_eq!(a.take_external(), Some(External::Connections));
     // A command the user set is run as given.
     a.config.commands.connections = alpheus_common::exec::argv::Argv::fixed(&["my-editor", "--x"]);
-    assert_eq!(a.external_argv(External::Connections), ["my-editor", "--x"]);
+    assert_eq!(a.external_argv(External::Connections).as_slice(), ["my-editor", "--x"]);
     let entries = palette_entries(&[], &[], &SessionCommands::default());
     assert!(entries.iter().any(|(l, c)| l == "Edit connections" && *c == Command::Open(External::Connections)), "the palette lists it");
 }
@@ -367,7 +367,7 @@ fn external_tool() {
     a.run_command(Command::Open(External::Mixer), Instant::now());
     assert_eq!(a.take_external(), Some(External::Mixer));
     assert_eq!(a.take_external(), None);
-    assert_eq!(a.external_argv(External::Mixer), vec!["wiremix"]);
+    assert_eq!(a.external_argv(External::Mixer).as_slice(), vec!["wiremix"]);
     a.external_done(External::Mixer, Err("wiremix not found".into()), Instant::now());
     assert_eq!(a.status.error.as_deref(), Some("Per-app mixer: wiremix not found"));
     assert!(a.toasts[0].error);

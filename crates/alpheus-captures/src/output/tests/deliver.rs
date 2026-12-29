@@ -12,6 +12,7 @@ use crate::request::scope::Scope;
 use crate::steps::finish::Finish;
 use crate::steps::notice::notice;
 use alpheus_base::files::state_file::write_private;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
@@ -29,12 +30,12 @@ fn save_job() -> Job {
 }
 
 /// A delivery into `dir` (saves go to `dir/shots`, the private copy file to `dir/run`).
-fn delivery<'a>(job: Job, copy: &'a [String], dir: &'a Path, shots: &'a Path) -> Delivery<'a> {
-    Delivery { job, copy, save_dir: Some(shots), file_name: "20261104-090507.png".into(), temp_dir: dir, tool_input: None }
+fn delivery<'a>(job: Job, copy: &'a Argv, dir: &'a Path, shots: &'a Path) -> Delivery<'a> {
+    Delivery { job, copy: Some(copy), save_dir: Some(shots), file_name: "20261104-090507.png".into(), temp_dir: dir, tool_input: None }
 }
 
-fn wl_copy() -> Vec<String> {
-    vec!["wl-copy".to_string()]
+fn wl_copy() -> Argv {
+    Argv::fixed(&["wl-copy"])
 }
 
 #[test]
@@ -135,14 +136,14 @@ fn a_custom_copy_command_is_run_as_written() {
     let dir = TempPath::dir("deliver-custom");
     let fake = FakeExecutor::new();
     fake.ok("xclip -selection clipboard -t image/png", "");
-    let copy: Vec<String> = ["xclip", "-selection", "clipboard", "-t", "image/png"].map(String::from).to_vec();
+    let copy = Argv::fixed(&["xclip", "-selection", "clipboard", "-t", "image/png"]);
     let finish = deliver(&fake, PNG, &delivery(copy_job(Scope::Screen), &copy, &dir.join("run"), &dir.join("shots")));
     assert_eq!(finish, Finish::Copied(Scope::Screen));
     assert_eq!(fake.calls(), ["xclip -selection clipboard -t image/png"], "nothing appended to a command the user wrote");
     // `["wl-copy", "--primary"]` is custom too: only the bare default gets the type.
-    let primary = vec!["wl-copy".to_string(), "--primary".to_string()];
-    assert_eq!(copy_argv(&primary), ["wl-copy", "--primary"]);
-    assert_eq!(copy_argv(&wl_copy()), ["wl-copy", "--type", "image/png"]);
+    let primary = Argv::fixed(&["wl-copy", "--primary"]);
+    assert_eq!(copy_argv(&primary).as_slice(), ["wl-copy", "--primary"]);
+    assert_eq!(copy_argv(&wl_copy()).as_slice(), ["wl-copy", "--type", "image/png"]);
 }
 
 #[test]
@@ -157,8 +158,8 @@ fn a_copy_that_cannot_start_is_a_copy_failure_and_no_file_stays() {
     );
     assert_eq!(std::fs::read_dir(&run).unwrap().count(), 0, "the private file is removed on failure too");
     // `copy = []` is no copy command at all: a failure, and nothing is run.
-    let none: Vec<String> = Vec::new();
-    assert_eq!(deliver(&fake, PNG, &delivery(copy_job(Scope::Screen), &none, &run, &dir)), Finish::CopyFailed(None));
+    let none = Delivery { copy: None, ..delivery(copy_job(Scope::Screen), &copy, &run, &dir) };
+    assert_eq!(deliver(&fake, PNG, &none), Finish::CopyFailed(None));
     assert_eq!(fake.calls(), ["wl-copy --type image/png"], "only the first try ran anything");
 }
 
@@ -320,6 +321,8 @@ fn a_picked_value_the_copy_command_refuses_is_a_copy_failure() {
     }
     // No copy command at all.
     let fake = FakeExecutor::new();
-    assert_eq!(run(&fake, Work::Text("#000000".into()), &delivery(pick_job(), &[], &run_dir, &dir)), Finish::CopyFailed(None));
+    let unused = wl_copy();
+    let none = Delivery { copy: None, ..delivery(pick_job(), &unused, &run_dir, &dir) };
+    assert_eq!(run(&fake, Work::Text("#000000".into()), &none), Finish::CopyFailed(None));
     assert!(fake.calls().is_empty());
 }

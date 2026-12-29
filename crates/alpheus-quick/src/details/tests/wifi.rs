@@ -156,7 +156,7 @@ fn enter_runs_the_command_of_each_kind_of_network() {
     pick(&mut w, "Labo-Test");
     assert_eq!(w.key(&c, Key::Enter, t), QuickAction::Redraw);
     assert_eq!(w.pick, Pick::More, "802.1X: More… instead");
-    assert_eq!(w.key(&c, Key::Enter, t), QuickAction::RunAndClose { argv: vec!["fake-more".into()], what: "wifi more".into() });
+    assert_eq!(w.key(&c, Key::Enter, t), QuickAction::RunAndClose { argv: Argv::fixed(&["fake-more"]), what: "wifi more".into() });
     let mut w = open(state());
     pick(&mut w, "Labo-Test");
     assert_eq!(w.key(&QuickConfig { wifi_more: Override::Off, ..config() }, Key::Enter, t), QuickAction::Nothing, "no More…");
@@ -262,7 +262,7 @@ fn a_left_press_acts_on_the_line_it_lands_on() {
     assert_eq!(w.press(&c, Line::Network(0), 0, Button::Right, t), QuickAction::Nothing, "the left button only");
     assert_eq!(
         w.press(&c, Line::WifiMore, 0, Button::Left, t),
-        QuickAction::RunAndClose { argv: vec!["fake-more".into()], what: "wifi more".into() }
+        QuickAction::RunAndClose { argv: Argv::fixed(&["fake-more"]), what: "wifi more".into() }
     );
     assert_eq!(w.press(&c, Line::WifiHeader, 0, Button::Left, t), QuickAction::Redraw);
     assert!(!w.open, "the header goes back");
@@ -906,7 +906,7 @@ fn sharing(s: WifiState) -> Wifi {
 }
 
 fn share_run() -> QuickAction {
-    QuickAction::RunAndClose { argv: vec![QR.into(), "--uuid".into(), HOME.into()], what: "wifi share".into() }
+    QuickAction::RunAndClose { argv: Argv::fixed(&[QR, "--uuid", HOME]), what: "wifi share".into() }
 }
 
 #[test]

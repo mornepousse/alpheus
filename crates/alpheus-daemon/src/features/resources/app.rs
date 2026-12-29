@@ -154,27 +154,26 @@ mod tests {
         assert!(!line.contains("fake-monitor"), "never the command: {line}");
     }
 
-    /// The last action answered by a popup opened with `monitor` after `keys`, then a press on `row`.
-    fn check(monitor: bool, keys: &[Key], press: Option<u16>) -> ResourcesAction {
+    /// The last action answered by a popup opened then given `keys`, then a press on `row`.
+    fn check(keys: &[Key], press: Option<u16>) -> ResourcesAction {
         let (r, c) = (Resources::default(), ResourcesConfig::default());
         let mut app = ResourcesApp::default();
-        app.open(monitor, &r, &c);
+        app.open(&r, &c);
         let last = keys.iter().fold(ResourcesAction::Nothing, |_, k| app.key(*k));
         press.map_or(last, |row| app.pointer(Some((0, row)), PopupPointer::Press(alpheus_bar::input::button::Button::Left), &c))
     }
 
     #[test]
     fn keys_close_run_or_do_nothing() {
-        assert_eq!(check(true, &[Key::Escape], None), ResourcesAction::Close);
-        assert_eq!(check(false, &[Key::Enter], None), ResourcesAction::Nothing, "no monitor row: nothing to run");
-        assert_eq!(check(true, &[Key::Down, Key::Enter], None), ResourcesAction::Monitor);
+        assert_eq!(check(&[Key::Escape], None), ResourcesAction::Close);
+        assert_eq!(check(&[Key::Down, Key::Enter], None), ResourcesAction::Monitor);
     }
 
     #[test]
     fn only_a_press_on_the_monitor_row_runs_it() {
         let on = alpheus_popups::resources::layout::monitor_row(&ResourcesConfig::default());
-        assert_eq!(check(true, &[], Some(on)), ResourcesAction::Monitor);
-        assert_eq!(check(true, &[], Some(on + 3)), ResourcesAction::Nothing);
+        assert_eq!(check(&[], Some(on)), ResourcesAction::Monitor);
+        assert_eq!(check(&[], Some(on + 3)), ResourcesAction::Nothing);
     }
 
     #[test]
@@ -182,7 +181,7 @@ mod tests {
         let (r, c) = (Resources::default(), ResourcesConfig::default());
         let mut app = ResourcesApp::default();
         assert!(app.rows(&r, &c).is_none() && app.key(Key::Escape) == ResourcesAction::Nothing);
-        app.open(true, &r, &c);
+        app.open(&r, &c);
         assert!(app.rows(&r, &c).is_some());
         app.closed();
         assert!(app.rows(&r, &c).is_none() && app.key(Key::Escape) == ResourcesAction::Nothing);

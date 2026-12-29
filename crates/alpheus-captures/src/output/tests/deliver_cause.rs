@@ -7,6 +7,7 @@ use crate::request::job::Job;
 use crate::request::scope::Scope;
 use crate::steps::cause::Cause;
 use crate::steps::notice::notice;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::output::Output;
@@ -26,8 +27,8 @@ fn folder(name: &str) -> PathBuf {
 /// The notice's body after delivering to `goal`, as the daemon builds it.
 fn body(exec: &FakeExecutor, goal: Goal, temp: &Path, shots: &Path) -> String {
     let job = Job { scope: Scope::Screen, goal };
-    let copy = ["wl-copy".to_string()];
-    let d = Delivery { job, copy: &copy, save_dir: Some(shots), file_name: "a.png".into(), temp_dir: temp, tool_input: None };
+    let copy = Argv::fixed(&["wl-copy"]);
+    let d = Delivery { job, copy: Some(&copy), save_dir: Some(shots), file_name: "a.png".into(), temp_dir: temp, tool_input: None };
     let finish = run(exec, Work::Text("#000000".into()), &d);
     let finish = if goal == Goal::Save { deliver(exec, PNG, &d) } else { finish };
     notice(&finish, job).unwrap().body

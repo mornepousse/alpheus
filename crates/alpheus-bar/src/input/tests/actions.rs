@@ -39,7 +39,7 @@ pub(super) fn workspace(reference: &str, output: &str) -> Target {
 
 /// The action of a command run as written.
 pub(super) fn act(v: &[&str]) -> Option<Action> {
-    argv(v).map(|a| Action::Run(Argv::new(a).unwrap()))
+    argv(v).map(Action::Run)
 }
 
 /// The managed window, asked for a tab.
@@ -49,8 +49,8 @@ fn center(tab: &str) -> Option<Action> {
 }
 
 #[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
-pub(super) fn argv(v: &[&str]) -> Option<Vec<String>> {
-    Some(v.iter().map(|s| s.to_string()).collect())
+pub(super) fn argv(v: &[&str]) -> Option<Argv> {
+    Some(Argv::new(v.iter().map(|s| s.to_string()).collect()).unwrap())
 }
 
 #[test]

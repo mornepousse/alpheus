@@ -10,6 +10,7 @@ use crate::run::tools::screen::Screen;
 use crate::state::intent::external::External;
 use crate::state::tab::Tab;
 use alpheus_common::center_control::{self, show::Show};
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_common::temp_path::TempPath;
 use std::cell::RefCell;
@@ -158,7 +159,7 @@ struct Spy<'a> {
 }
 
 impl Launcher for Spy<'_> {
-    fn run(&mut self, _: &[String]) -> Result<(), String> {
+    fn run(&mut self, _: &Argv) -> Result<(), String> {
         self.seen = Some(center_control::busy::is_busy(self.dir, self.token));
         Ok(())
     }
@@ -170,11 +171,11 @@ fn the_busy_lock_is_held_only_while_a_tool_runs() {
     let control = Control::bind(&dir, "7-2").unwrap();
     let mut spy = Spy { dir: &dir, token: "7-2", seen: None };
     assert!(!center_control::busy::is_busy(&dir, "7-2"), "free before");
-    while_busy(Some(&control), || open(&mut NoScreen, &mut spy, &["tool".to_string()])).unwrap();
+    while_busy(Some(&control), || open(&mut NoScreen, &mut spy, &Argv::fixed(&["tool"]))).unwrap();
     assert_eq!(spy.seen, Some(true), "held while the tool runs");
     assert!(!center_control::busy::is_busy(&dir, "7-2"), "free after");
     // A window nobody manages holds nothing.
     let mut spy = Spy { dir: &dir, token: "7-2", seen: None };
-    while_busy(None, || open(&mut NoScreen, &mut spy, &["tool".to_string()])).unwrap();
+    while_busy(None, || open(&mut NoScreen, &mut spy, &Argv::fixed(&["tool"]))).unwrap();
     assert_eq!(spy.seen, Some(false));
 }

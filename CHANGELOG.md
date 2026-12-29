@@ -100,6 +100,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   quick panel, the timer, the portal), and so does every command of `launcher.toml` (terminals,
   focus, copy, open, type, sources, file actions, Tools entries, `[wallpaper] then`); the message
   gives the line, no longer the key.
+- An application whose `Exec` line expands to nothing, a blank program or a NUL is no longer listed
+  in the launcher (it failed at the click before); a desktop action with such a line is skipped.
+- A `[[diagnostics.checks]]` whose `run` is not a list drops only that check, with fixed words that
+  never quote it; before, the whole `config.toml` was refused and the message quoted the value.
+- A bar click whose filled command is refused (a NUL from the compositor, a blank workspace name in
+  place of the program) is logged and runs nothing, instead of a failed start.
 - **The Wi-Fi list says when no saved network could be read** (29), instead of showing every
   known network as new.
 - **The control center no longer hides its failures** (29): a worker that stopped ends the program

@@ -907,7 +907,7 @@ fn reboot_and_power_off_ask_first_and_the_question_expires() {
     let mut q = panel_opened_on(&w, Focus::Top);
     q.selected = Row::Session;
     let t = Instant::now();
-    let lock = QuickAction::RunAndClose { argv: argv(&["alpheus-lock"]), what: "lock".into() };
+    let lock = QuickAction::RunAndClose { argv: Argv::fixed(&["alpheus-lock"]), what: "lock".into() };
     assert_eq!(q.key(&l, Key::Enter, false, t), lock, "lock: at once");
     q.button = Session::Reboot;
     assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Redraw, "the first activation asks");
@@ -922,14 +922,14 @@ fn reboot_and_power_off_ask_first_and_the_question_expires() {
     assert_eq!(q.confirm, Some((Question::Session(Session::Reboot), t + CONFIRM)), "the question stays, its 3 s unchanged");
     assert_eq!(
         q.key(&l, Key::Enter, false, t + Duration::from_millis(500)),
-        QuickAction::RunAndClose { argv: argv(&["systemctl", "reboot"]), what: "reboot".into() },
+        QuickAction::RunAndClose { argv: Argv::fixed(&["systemctl", "reboot"]), what: "reboot".into() },
         "0.5 s later: it runs"
     );
     q.button = Session::Reboot;
     assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Redraw);
     assert_eq!(
         q.key(&l, Key::Enter, false, t + Duration::from_secs(2)),
-        QuickAction::RunAndClose { argv: argv(&["systemctl", "reboot"]), what: "reboot".into() },
+        QuickAction::RunAndClose { argv: Argv::fixed(&["systemctl", "reboot"]), what: "reboot".into() },
         "the second within 3 s runs it"
     );
     q.button = Session::Poweroff;
@@ -966,7 +966,7 @@ fn moving_away_cancels_the_confirmation_and_coming_back_asks_again() {
     );
     assert_eq!(
         q.press(&l, (20, SESSION_LINE), Button::Left, t + CONFIRM_AFTER),
-        QuickAction::RunAndClose { argv: argv(&["systemctl", "reboot"]), what: "reboot".into() },
+        QuickAction::RunAndClose { argv: Argv::fixed(&["systemctl", "reboot"]), what: "reboot".into() },
         "anywhere on the question: the second activation"
     );
 }
@@ -1330,7 +1330,7 @@ fn the_mixer_row_runs_its_command_then_closes() {
     let b = rows(&l, &q);
     assert_eq!(row_texts(&b)[4], format!(" {MIXER} Mixer…"), "{:?}", row_texts(&b));
     assert_eq!(b.separators, [2, 7], "in the microphone's group");
-    let run = QuickAction::RunAndClose { argv: command.as_slice().to_vec(), what: "mixer".into() };
+    let run = QuickAction::RunAndClose { argv: command, what: "mixer".into() };
     for k in [Key::Enter, Key::Char(' ')] {
         let mut q = panel_opened_on(&w, Focus::Top);
         q.selected = Row::Mixer;
