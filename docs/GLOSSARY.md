@@ -92,7 +92,7 @@ nothing), `Down` (the source is gone, drawn as a dimmed dash) or `Ready(T)`.
 The half of a feature that talks to the outside (clock, files, processes, Wayland, the bus), in
 `app.rs`; the other half, the pure model in `mod.rs`, is handed everything it needs. In the target
 the only glue that may name `App` is Wayland glue (a `Dispatch` impl, a `QueueHandle<App>`
-parameter), in a file the ratchet lists.
+parameter).
 
 ### Guardrail
 

@@ -29,12 +29,10 @@ a model a reader fills to `alpheus-sources`, shared drawing and the launch of a 
 `alpheus-bar`. Each file's tests are a child module of that file (inline, or a `tests.rs` in that
 file's folder once long).
 
-A new crate, a new request, a new bar module and a new log line each need a row in the judge
-(`crates/alpheus-arch/`, step 9); `cargo test -q -p alpheus-arch` names the missing row. The root holds the
+A new crate needs its row in the layer table (`CRATES` in `crates/alpheus-arch/tests/it/edges.rs`);
+`cargo test -q -p alpheus-arch` names the missing row. The root holds the
 feature's object in one `App` field, typed with its full `crate::features::` path, and one mapper
 of its `Out` in `crates/alpheus-daemon/src/startup/route/`; nothing else is added to `App`.
-`crates/alpheus-daemon/tests/ratchets.rs` counts the fields, the methods, the files at the root and the functions
-over 60 lines, and its figures only go down.
 
 > **The timer's glue is older than the rule.** It still has `impl App` methods (`timer_do`,
 > `timer_toggle`, `timer_closed`). Where the steps below say `App::timer_x`, a new feature writes a
@@ -182,8 +180,7 @@ one function (`TimerApp::sync`) and released when its reason ends.
 A module popup is three small additions (then fill in the row's `popup` field):
 
 1. The names. `crates/alpheus-vocab/src/popup/module_popup.rs`: a `ModulePopup` variant
-   (`Timer`); it is shared data, so it lives in `alpheus-vocab`, whose public names are a snapshot
-   of the judge (`vocab_api_is_snapshotted` fails until the orchestrator records the new one).
+   (`Timer`); it is shared data, so it lives in `alpheus-vocab`.
    `crates/alpheus-daemon/src/shell/popup/popup_body.rs`: a `PopupBody` variant (`Timer`) and its arm in
    `module_popup`.
 2. The content. `crates/alpheus-timer/src/popup/timer_popup.rs`: the popup's pure content (`TimerPopup`, `items`, `render`, `key`, `hover`,
@@ -196,10 +193,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
    `timer_toggle` and `timer_closed`), and the key and the pointer in `popup_key` and
    `popup_pointer` (`crates/alpheus-daemon/src/shell/popup/pointer.rs`), which give the event to the
    model and carry out the action it answers (`timer_action`). The toggle does not open a surface:
-   it asks the host, which opens it after the dispatch; the guardrail
-   `the_module_popups_ask_the_host_and_the_table_is_gone`
-   (`crates/alpheus-daemon/tests/guardrails_host.rs`) lists each toggle and fails on one that opens
-   a popup itself. The close runs whatever closed the popup and lets go of what only it needed (the
+   it asks the host, which opens it after the dispatch; a toggle never opens a popup itself. The close runs whatever closed the popup and lets go of what only it needed (the
    one-second tick): the guardrail `the_timer_popup_closing_drops_its_tick_and_sees_the_end` keeps
    that. `popup_needs_quick` in the module's row says whether the popup needs the `quick` module.
 
@@ -252,21 +246,9 @@ A module popup is three small additions (then fill in the row's `popup` field):
   the test clicks it. The timer's clicks start no command (`timer_middle` is the daemon's own), so
   it is not there.
 
-**The judge's rows.** `crates/alpheus-arch/` is a crate of tests that reads the whole workspace.
-Its tables are not a contributor's to edit: say in the pull request which rows the change needs
-(an agent asks the orchestrator). `cargo test -q -p alpheus-arch` names each one that is missing:
-
-| What is new | The row | What the judge says without it |
-|---|---|---|
-| a bar module | `[modules]` in `classify.toml`: `rendered:` with a snapshot that draws it, `faked:` with a test that does (the timer's is `faked: the_timer_chip_by_look`), or `skip:` with a reason | `every_module_is_classified`: "module `<name>` has no row" |
-| a request | `[requests]` in `classify.toml`: `golden:` or `skip:` | `every_request_is_classified`: "Request variant `<Name>` has no row" |
-| a log line | its fixed words in `golden/words.txt` | `every_log_word_is_golden`: "log word `<words>` has no row" |
-| a public name in `alpheus-vocab` | the snapshot of its API | `vocab_api_is_snapshotted` |
-| a crate | its layer in `CRATES` (`tests/it/edges.rs`), and `MOVED` in `crates/alpheus-daemon/tests/support/files.rs` when it holds a feature's pure files | `every_crate_is_classified`; `the_graph_only_depends_down` names an edge that goes up |
-| a file in a leaf or family crate | `NO_THREAD_NOR_COMMAND` (or `THREAD_OR_COMMAND_FILES` with its reason) | `every_file_of_a_family_crate_is_under_the_no_thread_and_no_panic_guards`: "`<file>` is in neither" list, or a panicking call "in `<file>`'s production code" |
-
-A module added to an existing family crate also keeps `the_leaves_of_a_family_crate_name_no_sibling`:
-it names no other module of its crate.
+**A new crate** gets its layer in `CRATES` (`crates/alpheus-arch/tests/it/edges.rs`):
+`every_crate_is_classified` fails without it, and `the_graph_only_depends_down` names an edge that
+goes up. A module added to an existing family crate names no other module of its crate (by review).
 
 Some guardrails read your file's text for words that must not appear (`dpms`, `hyprctl`...), and
 they read the comments too: do not write a forbidden token in a comment of a file they cover, say it
@@ -349,10 +331,9 @@ anything.
 | glue, its `App` field | `crates/alpheus-daemon/src/features/timer/app/mod.rs`, `crates/alpheus-daemon/src/wayland/app/mod.rs` | `crates/alpheus-daemon/src/features/timer/app/tests.rs` |
 | clock tick, start | `crates/alpheus-daemon/src/features/timer/app/mod.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `crates/alpheus-bar/src/input/actions/direct.rs` (`timer_middle`) | `crates/alpheus-bar/src/input/tests/direct.rs` |
-| popup | `crates/alpheus-vocab/src/popup/module_popup.rs`, `crates/alpheus-timer/src/popup/timer_popup.rs`, `crates/alpheus-daemon/src/shell/popup/popup_body.rs`, `crates/alpheus-daemon/src/shell/popup/kinds.rs` | the compiler (exhaustive matches over `ModulePopup` and `PopupBody`), `the_module_popups_ask_the_host_and_the_table_is_gone` |
+| popup | `crates/alpheus-vocab/src/popup/module_popup.rs`, `crates/alpheus-timer/src/popup/timer_popup.rs`, `crates/alpheus-daemon/src/shell/popup/popup_body.rs`, `crates/alpheus-daemon/src/shell/popup/kinds.rs` | the compiler (exhaustive matches over `ModulePopup` and `PopupBody`), `the_timer_popup_closing_drops_its_tick_and_sees_the_end` |
 | verb | `crates/alpheus-common/src/launcher_ipc/request.rs`, `crates/alpheus-common/src/launcher_ipc/verbs/timer.rs`, `crates/alpheus-launch/src/args/parse.rs`, `crates/alpheus-daemon/src/shell/socket/glue/mod.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `an_unknown_request_exits_3_naming_the_option` |
 | guardrails | `crates/alpheus-daemon/tests/guardrails.rs`, the lists of `crates/alpheus-daemon/tests/support/` | the ones named in step 9 |
-| ratchets, judge | `crates/alpheus-daemon/tests/ratchets.rs` (a new feature adds its one `App` field and nothing else on `App`); `crates/alpheus-arch/` (the rows of step 9) | `app_gets_no_new_field`, `app_gets_no_new_method`, `no_function_is_longer_than_its_ceiling`, `every_module_is_classified`, `every_log_word_is_golden` |
 | headless | `crates/alpheus-daemon/tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
 | memory, rest | `crates/alpheus-daemon/tests/memory.rs` | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |
-| documents | `docs/features/timer.md`, `decisions.md`, `comparison.md`, `configuration.md` | `cited_paths_exist`, `the_living_documents_name_only_what_exists` |
+| documents | `docs/features/timer.md`, `decisions.md`, `comparison.md`, `configuration.md` | `cited_paths_exist` |

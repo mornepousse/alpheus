@@ -48,10 +48,8 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   lift it to the module's public surface, or delete it. A deleted test is
   covered by another, and the commit body names that test.
 - **File size ceiling.** A production `.rs` file has at most 800 lines and a
-  test file at most 1 500. `crates/alpheus-daemon/tests/size_ceiling.rs` lists
-  the files over their class ceiling with their own size; `guardrails.rs` is
-  the one permanent exception. An entry only goes down. A big file is split,
-  never its ceiling raised.
+  test file at most 1 500 (by review); `guardrails.rs` is the one permanent
+  exception. A big file is split, never its ceiling raised.
 - **Never a real session tool in a test.** These tools act on the machine that
   runs the tests, so a test never starts one for real: `wpctl`, `nmcli`,
   `bluetoothctl`, `rfkill`, `systemctl`, `journalctl`, `coredumpctl`,

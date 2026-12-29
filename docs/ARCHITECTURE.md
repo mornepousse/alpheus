@@ -106,10 +106,10 @@ outright read the comments too — and fails on a forbidden pattern.
 ## Crates
 
 One Cargo workspace of thirty-five crates in seven layers. **A crate names only crates of the
-layers below it.** The table is the judge's (`CRATES` in `crates/alpheus-arch/tests/it/edges.rs`);
+layers below it.** The layer table is `CRATES` in `crates/alpheus-arch/tests/it/edges.rs`;
 `the_graph_only_depends_down` reads `cargo metadata` and fails on an edge that does not go down,
 `every_crate_is_classified` on a crate with no layer. The few edges inside a layer are rows of
-`ALLOWED`, a list that only shrinks. Each crate's `AGENTS.md` says what to read first.
+`ALLOWED`, a list that only shrinks.
 
 | Layer | Crate | What it holds | It may name |
 |---|---|---|---|
@@ -118,7 +118,7 @@ layers below it.** The table is the judge's (`CRATES` in `crates/alpheus-arch/te
 | L0 base | `alpheus-base` | the log, the clock, state files, system calls, inotify, text width, the non-blocking executor | `alpheus-common` (`ALLOWED`) |
 | L0 base | `alpheus-surface` | what a layer-shell surface shares: the cell grid and its painting, keys, the [deadline timer](GLOSSARY.md#deadline-timer), retired Wayland objects | common, base, paint (`ALLOWED`) |
 | L1 config | `alpheus-config` | every config struct and its parser; nothing that acts on one | L0 |
-| L2 vocab | `alpheus-vocab` | plain data two crates share and neither owns: the views the bar paints, the asks, the popup kinds and placement. Types, constants, accessors of at most five lines, one public type a file in folders by subject, the files its judge lists (`vocab_is_data`, `vocab_api_is_snapshotted`) | L0 and L1; it names none |
+| L2 vocab | `alpheus-vocab` | plain data two crates share and neither owns: the views the bar paints, the asks, the popup kinds and placement. Types, constants, accessors of at most five lines, one public type a file in folders by subject | L0 and L1; it names none |
 | L3 sources | `alpheus-compositor` | the normalised compositor model, the four sessions (Hyprland, niri, Mango, Sway), the socket's peer lookup | L0 to L2 |
 | L3 sources | `alpheus-sources` | the readers (resources, backlight, sound, the PipeWire graph), the supervision of a source thread, and the models the bus crates fill so that readers link no D-Bus (the tray's, the uplink, the players, the notification centre's contract, Bluetooth's calls) | L0 to L2 |
 | L3 sources | `alpheus-sources-dbus` | the system bus readers (NetworkManager, UPower, BlueZ, power profiles, systemd's units) and the battery's charge-limit core | L0 to L2, and `alpheus-sources` (`ALLOWED`) |
@@ -147,7 +147,7 @@ layers below it.** The table is the judge's (`CRATES` in `crates/alpheus-arch/te
 | L6 programs | `alpheus-keyring-prompt` | gcr's prompter on the session bus, with the `sx-aes-1` crypto | card, common; the crypto crates are here only |
 | L6 programs | `alpheus-pinentry` | gpg-agent's PIN card (Assuan on stdin and stdout) | card, common |
 | L6 programs | `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md): the profile read through `nmcli`, encoded with `qrcodegen` | card, common; no D-Bus |
-| L6 programs | `alpheus-arch` | the judge, dev-only: tests over the workspace's sources, manifests, documents and test set | no crate; it reads the others as text |
+| L6 programs | `alpheus-arch` | the workspace checks, dev-only: the layers between crates and no symbolic links | no crate; it reads the others as text |
 
 The same test confines some dependencies to a few crates (`CONFINED`): `dbus` to the two bus
 crates, the daemon and the keyring and polkit programs; smithay-client-toolkit to the crates that
@@ -178,12 +178,11 @@ A feature is two halves in two crates.
   the files that name `App`, Wayland, the loop or the socket. It holds the feature's object in
   one field of `App`, feeds it and carries out what it answers. A feature whose glue is one file
   is that file, `crates/alpheus-daemon/src/features/<name>.rs`, not a folder of one `mod.rs`
-  (`features/config_errors.rs`); the ratchets read either as the feature's entry file.
+  (`features/config_errors.rs`).
 
 **Leaves do not name each other.** Between crates the manifest says so. Inside a family crate
 (`alpheus-popups`, `alpheus-status`, `alpheus-notify`, `alpheus-shield`, `alpheus-settings`) the
-modules are leaves too, and `the_leaves_of_a_family_crate_name_no_sibling`
-(`crates/alpheus-arch/tests/it/family.rs`) fails when one names the module beside it.
+modules are leaves too and name no module beside them (by review).
 
 **What two features share goes down, never sideways:**
 
@@ -202,8 +201,8 @@ modules are leaves too, and `the_leaves_of_a_family_crate_name_no_sibling`
 | It never learns `App`, the host, a surface or a loop handle | the compiler: those types live in the daemon |
 | It receives what it reads as arguments (the time, the executor, plain values) | the compiler: nothing else is reachable |
 | It answers with a small `Out` of its own, by value; a variant names a request and never carries the leaf's state | review |
-| The root maps the `Out` in one mapper of `startup/route/`, with no decision on a leaf's state | `the_mappers_route_and_do_not_decide` |
-| Every file of a leaf crate starts no thread and has no panicking call | `every_file_of_a_family_crate_is_under_the_no_thread_and_no_panic_guards`, over the daemon's lists |
+| The root maps the `Out` in one mapper of `startup/route/`, with no decision on a leaf's state | review |
+| Every file of a leaf crate starts no thread and has no panicking call | review, and the daemon's `guardrails_*.rs` where they list it |
 
 **How one feature asks another.** A leaf cannot name another leaf. Either it returns a variant of
 its `Out` that names the request with a type of `alpheus-vocab`, and the root's mapper hands it to
@@ -211,11 +210,8 @@ the other leaf (and hands the answer back as an input when one is needed); or it
 the other as an argument the root evaluates (a view from `alpheus-vocab`, a bool). An ask is never
 dropped.
 
-**A new crate, request or module** needs its row in the judge: `CRATES` for a crate,
-`crates/alpheus-arch/classify.toml` for a request or a bar module, `MOVED` in
-`crates/alpheus-daemon/tests/support/files.rs` for a crate the daemon links. The test that fails
-names the row. A move is scripted (`scripts/split/move.sh`) and is its own commit;
-`tests_are_kept` checks that it kept every test.
+**A new crate** needs its row in the layer table (`CRATES`); the test that fails names it. A move
+is its own commit.
 
 ## Target: what is not done
 
@@ -223,26 +219,16 @@ The split is done: the layers above are the code. What is left is written here a
 
 - **The glue is still `impl App`-shaped.** The files of `crates/alpheus-daemon/src/features/` hold
   about 22 000 production lines, most of them methods on `App`: 326 methods and 36 fields that
-  are not feature objects (`APP_METHODS`, `APP_FIELDS` in `crates/alpheus-daemon/tests/ratchets.rs`).
-  The counts only go down; no plan rewrites the glue as a whole.
+  are not feature objects. They are not to grow; no plan rewrites the glue as a whole.
 - **Four features stayed whole in the daemon**, pure half and glue together (see "What the root
   still holds"): the wallpaper, the hooks, the tray's bridge and the notification panel.
 - **Captures and notes are to become on-demand programs**, started per use as the cards are, so
   that the resident daemon stops carrying their glue. Not designed yet; this is why the
   screencopy protocol file stayed in the captures' glue and did not move to `wayland/`.
 - **Two re-exports are kept** in the daemon, the objects `App` holds
-  (`features::config_errors::ConfigErrorsApp`, `features::failed::Notice`); `REEXPORTS` in
-  `crates/alpheus-daemon/tests/ratchets/reexports.rs` says why.
-- **Three judge tests the design named**, and what holds each rule today:
-  - a leaf's front door (`leaf_front_door_shape` in the spec): in the daemon,
-    `features_get_no_new_deep_path_into_another` counts every path below a leaf crate's root
-    module (48, only down). The shape of the door itself is checked by nothing. (not written)
-  - the asks form no cycle (`asks_are_a_dag`): a leaf cannot name another leaf
-    (`the_graph_only_depends_down`, `the_leaves_of_a_family_crate_name_no_sibling`), so an ask
-    goes through a mapper of the root. A cycle through the mappers is checked by nothing. (not written)
-  - a new crate gets no exception row in the readability ratchets
-    (`new_crates_have_no_exceptions`): the ratchets read every crate and fail on a new offender,
-    and their lists are judge files. Nothing refuses a new row for a new crate. (not written)
+  (`features::config_errors::ConfigErrorsApp`, `features::failed::Notice`).
+- **The asks form no cycle** by construction: a leaf cannot name another leaf, so an ask goes
+  through a mapper of the root. A cycle through the mappers is checked by review.
 - **The watch's parsers** (`crates/alpheus-daemon/src/watch/`) did not go down to
   `alpheus-sources`: the theme's hot reload is still one module of the root.
 
@@ -331,7 +317,7 @@ answer in one `match`, and runs one refresh pass.
 
 `App` holds Wayland handles, `host`, `bus` (the notification service is in it today) and one object per feature, typed with its
 full path. Nothing else is added: no method, no free function over `App`.
-Today it holds far more ([Target: what is not done](#target-what-is-not-done)); the ratchets keep it from growing.
+Today it holds far more ([Target: what is not done](#target-what-is-not-done)); review keeps it from growing.
 
 #### The leaf and its `Out`
 
@@ -348,8 +334,7 @@ Today it holds far more ([Target: what is not done](#target-what-is-not-done)); 
 - A feature that needs another's answer gets it as an argument from the root; a feature that
   wants another to act returns a variant of its `Out`, and the root calls the other.
 - The one place a feature may name `App` is its Wayland glue: a `Dispatch` impl or a function that
-  takes `QueueHandle<App>`, in a file listed by the ratchet (the orphan rule keeps those impls
-  with `App`). The list only shrinks. A leaf crate cannot name `App` at all:
+  takes `QueueHandle<App>` (the orphan rule keeps those impls with `App`). A leaf crate cannot name `App` at all:
   its glue is in the root (`features/<name>/` or `wayland/`).
 - Tests: one `check(events, expected_out)` helper per feature builds the leaf and compares its
   `Out` by equality; only the routers need `App`.
@@ -398,12 +383,12 @@ overlays, the closing of the others, and the keyboard's request.
   never left behind.
 - **Facades.** One remains: `ask_open_now`, for a caller that must know at once whether its overlay
   opened (the launcher's reply to a waiting client, the notepad, the selector, the picker): ask,
-  settle, return the result. It is marked `// facade:` and counted. The popups ask and are answered
+  settle, return the result. It is marked `// facade:`. The popups ask and are answered
   in `route_answers`, one `match` on what was asked.
 - **The host rests.** `settle` returns at once unless something asked, closed, repainted,
   changed what is shown or left the keyboard out of step with the facts (`Host::touch`: `Popups::install` and `take`, the overlays' closes and fail
   paths, and `ask_open_now` after an overlay's answer). A quiet pass touches none of the host's
-  code; a ratchet reads the touch sites in the source.
+  code.
 - **Panic guards.** Every call into an owner from the refresh runs under its guard (`guarded`,
   `launcher_guarded`, `notes_guarded`, `select_guarded`). A panic closes that feature's surface by
   its own fail path (`launcher_fail`, `notes_fail`, `select_close(Error)`), never the bar.
@@ -441,8 +426,7 @@ callbacks (an output, a capability): they have no chain to replace.
   what is marked (I9, `take_changed` read last, so a panic while routing keeps the change). A notice that wants its click back is
   posted with a `NoticeOwner` (`Timer`, `Portal`); the click comes back as a `NoticeClick` and the
   root's match in `notify_activate` routes it to its owner. The service lives in `BusApp` (`bus.notify`),
-  beside the connection whose server it runs on, not in a field of `App`: the field and constructor
-  ratchets allow no new one. The loop dispatches without waiting while an idle callback is queued
+  beside the connection whose server it runs on, not in a field of `App`. The loop dispatches without waiting while an idle callback is queued
   (at most 8 times in a row): calloop runs only the idles queued before `dispatch_idles`.
 
 #### The feed orders
@@ -477,34 +461,15 @@ The constants are the contract; this page does not parse into a test.
 
 #### Invariants
 
-Each has a test that enforces it; "(partly enforced)" says what the test does not see.
+Each names the test that enforces it, or "(by review)"; "(partly enforced)" says what the test
+does not see.
 
 1. **I1a. A feature never names `App`**, except in its Wayland glue (a `Dispatch` impl, a
-   `QueueHandle<App>` parameter), in a listed file. `features_name_app_only_in_glue`, a text
-   ratchet over a shrinking list that counts every occurrence of the words `App` and `wayland`
-   (not lines, so a second `App` on a line costs too; the methods of an `impl App` block are held
-   per file by `app_gets_no_new_method`): 260 occurrences in 56 files outside the glue, 20 files
-   hold glue (the ratchet's list is the code's count to the unit, so its sum is
-   the figure: `awk -F'[(,)]' '/APP_NAMED_BY_FILE/{a=1;next} /^\];/{a=0} a&&NF>2{s+=$3;n++} END{print s, n}'
-   crates/alpheus-daemon/tests/ratchets/features_name_app_lists.rs`). (enforced) `app_is_never_renamed` makes the count sound: no `use ... as`, no
-   `type X = ...App`, anywhere in the daemon (a wall, zero today).
+   `QueueHandle<App>` parameter). (by review)
    **I1b. A feature never touches another feature's state**: no access to another feature's
-   field of `App`, no `crate::features::<other>::` path beyond its front door. An access is
-   `<receiver>.<field>` for the receivers `app`, `self` (inside an `impl App` or `impl X for App`
-   block only: elsewhere it is a feature's own object), and any name the
-   file types `: &App` or `: &mut App` (chosen over "any `.field.` on a non-local value" because
-   feature fields such as `timer` or `media` are also names of local fields and would give false
-   positives); and a foreign field named in `let App { a, b, .. } = ...` (or `let Self { .. }`
-   inside an `impl App`). `features_touch_no_foreign_state`, counted per feature, only down, target
-   0: 68 accesses and 9 deep paths over 23 features today (`TOUCHES_BY_FEATURE` in
-   `ratchets/features_touch_lists.rs`). A call to another feature's lender
-   (`.with_<feature>(..)`) counts as one access to that feature; the counter stays as a guard.
-   No lender exists: a caller returns an `Out` naming the request and the root's mapper delivers
-   it. `app_hands_out_no_feature_object` counts
-   the methods of `App` (any impl block, any file) that return a `&` or `&mut` of a feature's
-   object type: zero today, a per-file list that only goes down. Known gaps: a receiver bound by
-   `let s = &mut *app;`, a destructuring in a parameter pattern, a free function returning a
-   feature's object from `&mut App`. (enforced)
+   field of `App`, no `crate::features::<other>::` path beyond its front door, no lender. A caller
+   returns an `Out` naming the request and the root's mapper delivers it; `App` hands out no
+   feature's object. (by review)
 2. **I2. At most one overlay is shown; a grabbing popup is never shown with one; a tooltip is
    refused, and closes nothing, while the launcher or the notepad is open.**
    `host::every_sequence_keeps_the_invariants` (over every sequence of up to four ops) and
@@ -514,8 +479,8 @@ Each has a test that enforces it; "(partly enforced)" says what the test does no
    `host::every_sequence_keeps_the_invariants`, `host::the_launchers_close_keeps_the_keyboard_and_a_popups_releases_it`,
    `keyboard::a_deferred_release_runs_only_when_one_was_asked`, `keyboard::a_wanted_keyboard_cancels_a_deferred_release` and the launcher's memory test. (enforced)
 4. **I4. A close runs the owner's flush with the state, then drops, then the owner's `closed`.**
-   `host::every_sequence_keeps_the_invariants` (the host's order) and
-   `guardrails_popup::a_popup_close_is_flush_then_drop_then_closed` (the real close). (enforced)
+   `host::every_sequence_keeps_the_invariants` (the host's order). (partly enforced: the real
+   close is read in review)
 5. **I5. Every open ask is answered exactly once, `Opened` or `Refused` with its body; a refused
    prepare closes nothing.** `host::every_sequence_keeps_the_invariants`,
    `host::a_refused_prepare_closes_nothing`. (enforced)
@@ -532,40 +497,14 @@ Each has a test that enforces it; "(partly enforced)" says what the test does no
    `host::a_panicking_owner_closes_itself_only`. The same holds for a feeder of `FEED_ORDER` and a step of
    `BUS_ORDER`: `route::a_panicking_feeder_skips_only_itself` and `bus::a_panicking_step_skips_only_itself`. (enforced)
 9. **I9. Only `NotifyService` posts a bubble, and a posted bubble is synced once per pass.**
-   `service::one_sync_per_pass`, `guardrails_notify`; the posting features reach the service through `bus.post`, not through an `Out`: no test counts those sites. (partly enforced)
+   `service::one_sync_per_pass`; the posting features reach the service through `bus.post`, not through an `Out`: no test counts those sites. (partly enforced)
 10. **I10. A Wayland object dropped by the host is retired, never dropped inside a dispatch.**
     `a_released_keyboard_is_retired_then_dropped_after_the_dispatch`. (enforced)
 11. **I11. A refresh settles within its step bound.** `host::an_ask_that_cannot_settle_is_refused_at_the_bound` and
     `host::every_sequence_keeps_the_invariants`. (enforced)
 
-#### The ratchets
-
-The ratchets hold the shape of the daemon crate: their figures only go down, and a rise fails.
-`ratchets.rs` and `ratchets/` hold them. Between crates a manifest says what a ratchet counted;
-inside the daemon the ratchets still count the glue. A ratchet changes only in a judge commit.
-The figures are the lists' on 2026-12-23; the lists are the reference.
-
-| Ratchet | What it counts in the daemon | Today |
-|---|---|---|
-| `app_gets_no_new_field`, `app_gets_no_new_method`, `app_gets_no_new_free_function`, `app_gets_no_new_trait` | `App`'s fields that are not feature objects, the methods of its `impl` blocks (`ratchets/app_methods.rs`), the free functions over it (`ratchets/app_free_fns_lists.rs`), the traits implemented for it | 36 fields, 326 methods in 49 files, 80 free functions in 34 files |
-| `features_name_app_only_in_glue` (I1a), `app_is_never_renamed` | `App` and `wayland` named under `features/` outside the glue files | 260 in 56 files |
-| `features_touch_no_foreign_state` (I1b), `app_hands_out_no_feature_object` | accesses to another feature's object through `App`; accessors on `App` | 68 accesses; 0 accessors |
-| `features_get_no_new_public_submodule`, `features_get_no_new_deep_path_into_another` | public submodules of the features; paths into a submodule of another feature, a leaf crate's module read as its feature's | 36 submodules, 48 deep paths |
-| `two_features_never_come_to_depend_on_each_other` | pairs of features that name each other (`PAIRS`) | 2: clipboard and launcher, launcher and tools |
-| `features_name_startup_only_down` | `crate::startup` named by a feature | 6 |
-| `the_mappers_route_and_do_not_decide`, `the_route_holds_one_mapper_per_leaf` | decisions on a feature's state inside a mapper of `startup/route/`. Known hole: a decision on a local bound from state, or a condition on a second line | 4 in 3 mappers |
-| `the_daemon_re_exports_no_crate` | `pub use` of a workspace crate in the daemon | the 2 kept rows of `REEXPORTS` |
-| `the_daemon_s_root_gets_no_new_file` | `.rs` files at the root of `src/` | 4 |
-
-The readability ratchets ([`STYLE.md`](STYLE.md), "What is checked") and `size_ceiling.rs` read
-every crate, not only the daemon. The 28 `guardrails*.rs` files of `crates/alpheus-daemon/tests/`
-read the daemon and the crates of `MOVED` (`tests/support/files.rs`). The memory, `cpu`, headless
-and private-bus suites run the one binary.
-
-The judge's own rules, each with a canary, all in `alpheus-arch`: the edge test, the vocab
-snapshot and `vocab_is_data`, the family rule, the guards over the moved crates, the re-export
-count, the living documents, and the tripwires over the requests, the modules, the log words and
-the test set (`tests_are_kept`, `cargo_tomls_are_judged`).
+The `guardrails*.rs` files of `crates/alpheus-daemon/tests/` read the daemon and the crates its
+lists name (`tests/support/`). The memory, `cpu`, headless and private-bus suites run the one binary.
 
 #### Inside a feature
 
@@ -597,8 +536,7 @@ the file while they are short (80 lines at most, `alert.rs`, `bus.rs`). Past tha
   `<name>_tests.rs` beside it, declared from the parent's `mod.rs`.
 - **never** a file `<name>.rs` with a folder `<name>/` holding its tests: a folder named like a file
   suggests code, not tests. `clippy::self_named_module_files` (`deny`, STYLE rule 8) makes the
-  shape impossible and `ratchets/test_layout.rs` keeps its list at 0. No `#[path]` on a module
-  (`module_paths.rs`), and a `#[test]` only in the places above (`test_places.rs`).
+  shape impossible. No `#[path]` on a module, and a `#[test]` only in the places above (by review).
 
 The feature's own `tests.rs` holds only what crosses its files.
 
@@ -609,17 +547,10 @@ The feature's own `tests.rs` holds only what crosses its files.
 | A new feature | Born as a leaf crate at L5, or a module of a family crate (see [`CONTRIBUTING.md`](../CONTRIBUTING.md)); its glue and mapper in the root |
 | Real work on a feature that is still whole in the daemon | Its first batch cuts its pure half out, then the work starts |
 | A small fix | Only the functions it changes; nothing moves |
-| A move between crates | The scripted move, then the knots cut by hand, never in one commit |
+| A move between crates | The move, then the knots cut by hand, never in one commit |
 
 Moving and changing are never in the same commit. A move changes no behaviour. The guardrails a moved file keeps are in
-[`CONTRIBUTING.md`](../CONTRIBUTING.md) ("A move keeps the guardrails"), its header in [`STYLE.md`](STYLE.md). The ratchets in
-`crates/alpheus-daemon/tests/ratchets.rs` and its `ratchets/` folder keep the rest from getting worse
-(`App`'s fields and methods, file by file; the daemon's root files; public submodules and deep paths
-between features; the pairs of features that use each other; long functions) and, over every crate,
-what makes code costly to read: functions over 60 lines or nested over 4 blocks, inline tests over
-80 lines, constants below functions, several important types in one file, a folder of more than 12
-files, a bare `pub` field or feature item, a name like `helper`. See [`STYLE.md`](STYLE.md), "What is
-checked". Their figures only go down.
+[`CONTRIBUTING.md`](../CONTRIBUTING.md) ("A move keeps the guardrails"), its header in [`STYLE.md`](STYLE.md).
 
 #### Where each feature is
 
@@ -657,8 +588,7 @@ checked". Their figures only go down.
 ### Inside the root's folders
 
 "What the root still holds" says why each folder is in the root; this says what to open in it. The
-crates below the daemon are not listed again: the [Crates](#crates) table says what each holds, and
-each crate's `AGENTS.md` names the files to read first and the tests that guard it.
+crates below the daemon are not listed again: the [Crates](#crates) table says what each holds.
 
 - **`startup/`** assembles the daemon and owns the loop ([Entry points](#entry-points)). It is glue
   because it names the calloop loop and `App`.
@@ -761,10 +691,9 @@ plus transient command reapers).
 
 Unit tests sit beside the code, in each crate ("Inside a feature" gives the shapes). Guardrail tests
 read the *source files* (`crates/alpheus-daemon/tests/guardrails.rs`,
-`crates/alpheus-center/tests/guardrails.rs`, `crates/alpheus-common/tests/boundaries.rs`). The
-ratchets (`crates/alpheus-daemon/tests/ratchets.rs`) count what is not tidied yet; each figure only
-goes down. The judge (`crates/alpheus-arch/`) reads the whole workspace: the layers, the moved
-files, the living documents. Integration tests use a private `dbus-daemon`, fake compositor
+`crates/alpheus-center/tests/guardrails.rs`, `crates/alpheus-common/tests/boundaries.rs`).
+`crates/alpheus-arch/` checks the layers between crates and that no symbolic link is committed.
+Integration tests use a private `dbus-daemon`, fake compositor
 sockets, a headless sway and fake `pw-dump` and MPRIS peers; those that need sway are
 `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test) (`crates/alpheus-daemon/tests/memory.rs`)
 measure [PSS](GLOSSARY.md#pss) and wake-ups of the real daemon in a release build
