@@ -23,7 +23,11 @@ fn script(dir: &Path, name: &str, body: &str) -> PathBuf {
 /// The script runs as `sh <script>`, read rather than executed: a file just written can't be
 /// exec'd while another test's fork still holds its write descriptor ("Text file busy").
 fn source(name: &str, list: &Path) -> SourceConfig {
-    SourceConfig { name: name.into(), list: vec!["sh".into(), list.display().to_string()], run: vec!["fake-run".into(), "{line}".into()] }
+    SourceConfig {
+        name: name.into(),
+        list: alpheus_common::exec::argv::Argv::new(vec!["sh".into(), list.display().to_string()]).unwrap(),
+        run: alpheus_common::exec::argv::Argv::fixed(&["fake-run", "{line}"]),
+    }
 }
 
 /// The lines a real `sh` script gives, and what was logged.
@@ -111,8 +115,8 @@ fn a_flood_of_long_lines_stops_at_the_byte_cap() {
 fn a_missing_program_is_logged_and_gives_nothing() {
     let absent = SourceConfig {
         name: "Absent".into(),
-        list: vec!["/nonexistent/alpheus-fake-list".into()],
-        run: vec!["fake-run".into(), "{line}".into()],
+        list: alpheus_common::exec::argv::Argv::fixed(&["/nonexistent/alpheus-fake-list"]),
+        run: alpheus_common::exec::argv::Argv::fixed(&["fake-run", "{line}"]),
     };
     let (lines, logged) = read(&absent);
     assert!(lines.is_empty());
@@ -124,8 +128,16 @@ fn read_all_numbers_entries_by_source_and_goes_on_after_a_failure() {
     let fake = FakeExecutor::new();
     let out = "Captures · Zone\nVerrouiller\n".as_bytes().to_vec();
     fake.capture_ok("fake-list", Captured { stdout: out, end: CaptureEnd::Exited(Some(0)) });
-    let ok = SourceConfig { name: "Outils".into(), list: vec!["fake-list".into()], run: vec!["fake-run".into(), "{line}".into()] };
-    let gone = SourceConfig { name: "Absent".into(), list: vec!["absent-list".into()], run: vec!["fake-run".into(), "{line}".into()] };
+    let ok = SourceConfig {
+        name: "Outils".into(),
+        list: alpheus_common::exec::argv::Argv::fixed(&["fake-list"]),
+        run: alpheus_common::exec::argv::Argv::fixed(&["fake-run", "{line}"]),
+    };
+    let gone = SourceConfig {
+        name: "Absent".into(),
+        list: alpheus_common::exec::argv::Argv::fixed(&["absent-list"]),
+        run: alpheus_common::exec::argv::Argv::fixed(&["fake-run", "{line}"]),
+    };
     let mut logged = Vec::new();
     let e = read_all(&[gone.clone(), ok.clone()], &fake, &mut |m| logged.push(m.to_string()));
     assert_eq!(e.sources, [gone, ok]);

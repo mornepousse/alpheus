@@ -97,7 +97,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   a blank program or holds a NUL is refused with its line, in `bar.toml` and `config.toml` alike
   (the control center no longer hides a button for a blank one), instead of failing at the click.
   Every command of `bar.toml` follows it (hooks, shield, captures, bindings, actions, workspaces, the
-  quick panel, the timer, the portal); the message gives the line, no longer the key.
+  quick panel, the timer, the portal), and so does every command of `launcher.toml` (terminals,
+  focus, copy, open, type, sources, file actions, Tools entries, `[wallpaper] then`); the message
+  gives the line, no longer the key.
 - **The Wi-Fi list says when no saved network could be read** (29), instead of showing every
   known network as new.
 - **The control center no longer hides its failures** (29): a worker that stopped ends the program

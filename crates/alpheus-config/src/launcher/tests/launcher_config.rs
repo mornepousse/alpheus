@@ -6,6 +6,7 @@ use crate::launcher::source_config::{NAME_MAX, SourceConfig};
 use crate::tools::tools_config::ToolsConfig;
 use crate::wallpaper::WallpaperConfig;
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::argv::{Argv, words};
 use alpheus_common::temp_path::TempPath;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -75,7 +76,7 @@ fn a_type_error_never_quotes_the_value() {
     ] {
         let e = LauncherConfig::from_text(text).unwrap_err();
         assert!(!e.contains("secret") && !e.contains("token"), "{text:?}: {e}");
-        assert!(e.contains("invalid type"), "the error kind stays: {e}");
+        assert!(e.contains("a command is a list of strings"), "the error kind stays: {e}");
     }
     let (_dir, path) = file("launcher.toml", "[[tools.entry]]\nname = \"a\"\nrun = \"secret --token x\"\n");
     let (_, message) = LauncherConfig::load(&path);
@@ -87,11 +88,11 @@ fn absent_gives_the_spec_defaults_without_message() {
     let (c, w) = LauncherConfig::load(Path::new("/nonexistent/launcher.toml"));
     assert_eq!(w, None);
     assert_eq!(c, LauncherConfig::default());
-    assert_eq!(c.terminal, ["foot", "-e"]);
-    assert_eq!(c.terminal_hold, ["foot", "--hold", "-e"]);
+    assert_eq!(c.terminal.as_slice(), ["foot", "-e"]);
+    assert_eq!(c.terminal_hold.as_slice(), ["foot", "--hold", "-e"]);
     assert_eq!((c.rows, c.history), (10, 200));
     assert_eq!((c.prefixes.commands.as_str(), c.prefixes.windows.as_str()), (">", "w "));
-    assert_eq!(c.focus, ["alpheus-wm", "focus-window", "{window}"]);
+    assert_eq!(c.focus.as_slice(), ["alpheus-wm", "focus-window", "{window}"]);
     assert!(c.sources.is_empty(), "no source by default");
 }
 
@@ -102,18 +103,18 @@ fn settings_are_read() {
     let (c, w) = LauncherConfig::load(&p);
     assert_eq!(w, None);
     let expected = LauncherConfig {
-        terminal: vec!["foot".into()],
-        terminal_hold: vec!["foot".into(), "--hold".into()],
-        copy: vec!["wl-copy".into()],
+        terminal: Argv::fixed(&["foot"]),
+        terminal_hold: Argv::fixed(&["foot", "--hold"]),
+        copy: Some(Argv::fixed(&["wl-copy"])),
         search: "https://duckduckgo.com/?q={query}".into(),
-        open: vec!["xdg-open".into()],
+        open: Some(Argv::fixed(&["xdg-open"])),
         rows: 6,
         proc_dir: PathBuf::from("/proc"),
         history: 0,
         prefixes: Prefixes { commands: "!".into(), windows: "win:".into(), tools: "/".into(), files: "~".into() },
         files: FilesConfig::default(),
-        focus: vec!["my-wm".into(), "focus".into(), "--window={window}".into()],
-        type_argv: vec![],
+        focus: Argv::fixed(&["my-wm", "focus", "--window={window}"]),
+        type_argv: None,
         skin_tone: SkinTone::None,
         sources: vec![],
         tools: ToolsConfig::default(),
@@ -136,11 +137,11 @@ fn a_partial_file_keeps_the_other_defaults() {
 #[test]
 fn each_rule_refuses_with_its_reason() {
     for (text, needle) in [
-        ("terminal = []", "terminal empty"),
-        ("terminal = [\" \", \"-e\"]", "terminal empty"),
-        ("terminal_hold = []", "terminal_hold empty"),
-        ("terminal_hold = [\" \", \"-e\"]", "terminal_hold empty"),
-        ("focus = []", "focus empty"),
+        ("terminal = []", "a command is empty"),
+        ("terminal = [\" \", \"-e\"]", "a command's program is blank"),
+        ("terminal_hold = []", "a command is empty"),
+        ("terminal_hold = [\" \", \"-e\"]", "a command's program is blank"),
+        ("focus = []", "a command is empty"),
         ("focus = [\"alpheus-wm\", \"focus-window\"]", "{window}"),
         ("focus = [\"{window}\"]", "focus[0]"),
         ("rows = 2", "rows 2 out of range"),
@@ -200,12 +201,15 @@ fn sources_are_read_in_order() {
     let text =
         format!("{}{}", source("Outils", r#"["my-menu", "{line}"]"#), source("Réseau", r#"["net-menu", "--run", "{line}", "--quiet"]"#));
     let c = LauncherConfig::from_text(&text).unwrap();
-    let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
     assert_eq!(
         c.sources,
         [
-            SourceConfig { name: "Outils".into(), list: v(&["my-menu", "--list"]), run: v(&["my-menu", "{line}"]) },
-            SourceConfig { name: "Réseau".into(), list: v(&["my-menu", "--list"]), run: v(&["net-menu", "--run", "{line}", "--quiet"]) },
+            SourceConfig { name: "Outils".into(), list: Argv::fixed(&["my-menu", "--list"]), run: Argv::fixed(&["my-menu", "{line}"]) },
+            SourceConfig {
+                name: "Réseau".into(),
+                list: Argv::fixed(&["my-menu", "--list"]),
+                run: Argv::fixed(&["net-menu", "--run", "{line}", "--quiet"])
+            },
         ]
     );
     assert_eq!((c.rows, c.history), (10, 200), "the other keys keep their defaults");
@@ -220,8 +224,8 @@ fn each_source_rule_refuses_with_its_reason() {
         (source("Outils", r#"["my-menu", "{line}", "--line={line}"]"#), "exactly once, as a whole argument"),
         (source("Outils", r#"["my-menu", "{line}", "{line}"]"#), "exactly once, as a whole argument"),
         (source("Outils", r#"["{line}"]"#), "run[0] (the program)"),
-        (source("Outils", r#"[]"#), "sources[0].run empty"),
-        (source("Outils", r#"[" ", "{line}"]"#), "sources[0].run empty"),
+        (source("Outils", r#"[]"#), "a command is empty"),
+        (source("Outils", r#"[" ", "{line}"]"#), "a command's program is blank"),
         (source("", r#"["x", "{line}"]"#), "sources[0].name must be 1 to 32 characters"),
         (source("   ", r#"["x", "{line}"]"#), "must not be blank"),
         // Either would make every history key of the source invalid: frecency silently off.
@@ -234,7 +238,7 @@ fn each_source_rule_refuses_with_its_reason() {
             "sources[1].name \"Outils\" is used twice",
         ),
         (nine, "sources: 9 configured, at most 8"),
-        ("[[sources]]\nname = \"Outils\"\nlist = []\nrun = [\"x\", \"{line}\"]\n".to_string(), "sources[0].list empty"),
+        ("[[sources]]\nname = \"Outils\"\nlist = []\nrun = [\"x\", \"{line}\"]\n".to_string(), "a command is empty"),
         ("[[sources]]\nname = \"Outils\"\nrun = [\"x\", \"{line}\"]\n".to_string(), "missing field `list`"),
         (format!("{}icon = \"x\"\n", source("Outils", r#"["x", "{line}"]"#)), "unknown field `icon`"),
     ];
@@ -260,13 +264,13 @@ fn config_path_is_launcher_toml() {
 
 #[test]
 fn copy_defaults_to_wl_copy_and_accepts_empty() {
-    assert_eq!(LauncherConfig::default().copy, ["wl-copy"]);
-    assert_eq!(LauncherConfig::from_text("").unwrap().copy, ["wl-copy"]);
-    assert!(LauncherConfig::from_text("copy = []").unwrap().copy.is_empty());
-    assert_eq!(LauncherConfig::from_text("copy = [\"xclip\", \"-sel\", \"c\"]").unwrap().copy, ["xclip", "-sel", "c"]);
+    assert_eq!(words(LauncherConfig::default().copy.as_ref()), ["wl-copy"]);
+    assert_eq!(words(LauncherConfig::from_text("").unwrap().copy.as_ref()), ["wl-copy"]);
+    assert!(LauncherConfig::from_text("copy = []").unwrap().copy.is_none());
+    assert_eq!(words(LauncherConfig::from_text("copy = [\"xclip\", \"-sel\", \"c\"]").unwrap().copy.as_ref()), ["xclip", "-sel", "c"]);
     for text in ["copy = [\"\"]", "copy = [\" \", \"x\"]"] {
         let e = LauncherConfig::from_text(text).unwrap_err();
-        assert!(e.contains("copy"), "{text}: {e}");
+        assert!(e.contains("a command's program is blank"), "{text}: {e}");
     }
 }
 
@@ -283,13 +287,13 @@ fn a_scheme_is_a_letter_then_letters_digits_plus_minus_dot() {
 #[test]
 fn search_and_open_defaults_and_validation() {
     let d = LauncherConfig::default();
-    assert_eq!((d.search.as_str(), d.open.as_slice()), ("https://duckduckgo.com/?q={query}", ["xdg-open".to_string()].as_slice()));
+    assert_eq!((d.search.as_str(), words(d.open.as_ref())), ("https://duckduckgo.com/?q={query}", ["xdg-open".to_string()].as_slice()));
     assert!(d.search_enabled());
     assert!(!LauncherConfig::from_text("search = \"\"").unwrap().search_enabled());
     assert!(!LauncherConfig::from_text("open = []").unwrap().search_enabled());
     let c = LauncherConfig::from_text("search = \"https://x/?q={query}&a={query}\"\nopen = [\"firefox\", \"--new-tab\"]").unwrap();
     assert_eq!(
-        (c.search.as_str(), c.open.as_slice()),
+        (c.search.as_str(), words(c.open.as_ref())),
         ("https://x/?q={query}&a={query}", ["firefox".to_string(), "--new-tab".to_string()].as_slice())
     );
     let e = LauncherConfig::from_text("search = \"https://x/\"").unwrap_err();
@@ -306,17 +310,17 @@ fn search_and_open_defaults_and_validation() {
     }
     for text in ["open = [\"\"]", "open = [\" \", \"x\"]"] {
         let e = LauncherConfig::from_text(text).unwrap_err();
-        assert!(e.contains("open"), "{text}: {e}");
+        assert!(e.contains("a command's program is blank"), "{text}: {e}");
     }
 }
 
 #[test]
 fn type_defaults_to_nothing_and_takes_an_argv() {
-    assert!(LauncherConfig::default().type_argv.is_empty());
-    assert!(LauncherConfig::from_text("").unwrap().type_argv.is_empty());
-    assert_eq!(LauncherConfig::from_text("type = [\"wtype\", \"-\"]").unwrap().type_argv, ["wtype", "-"]);
+    assert!(LauncherConfig::default().type_argv.is_none());
+    assert!(LauncherConfig::from_text("").unwrap().type_argv.is_none());
+    assert_eq!(words(LauncherConfig::from_text("type = [\"wtype\", \"-\"]").unwrap().type_argv.as_ref()), ["wtype", "-"]);
     let e = LauncherConfig::from_text("type = [\"\"]").unwrap_err();
-    assert_eq!(e, "type: empty program (expected: [\"program\", \"argument\", …], or [] to type nothing)");
+    assert_eq!(e, "a command's program is blank, line 1");
 }
 
 #[test]

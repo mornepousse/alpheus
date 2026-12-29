@@ -129,7 +129,7 @@ fn typing_a_symbol_keeps_the_copy_rule() {
     std::fs::write(bin.join("wtype"), "#!/bin/sh\n").unwrap();
     std::fs::set_permissions(bin.join("wtype"), std::fs::Permissions::from_mode(0o755)).unwrap();
     let dirs = [bin.clone()];
-    let config = LauncherConfig { type_argv: vec!["wtype".into(), "-".into()], ..LauncherConfig::default() };
+    let config = LauncherConfig { type_argv: Some(alpheus_common::exec::argv::Argv::fixed(&["wtype", "-"])), ..LauncherConfig::default() };
     for spawner in [Spawner::SystemdScope, Spawner::Detached] {
         let mut l = Launcher::for_apps(config.clone(), vec![], History::empty(200), 1_800_000_000);
         for c in ":grinning face".chars() {
@@ -141,7 +141,7 @@ fn typing_a_symbol_keeps_the_copy_rule() {
         let ctx = Launch::new(RunContext { exec: &fake, spawner, path_dirs: &dirs }, None);
         let Ok(Done::Type { argv, text, .. }) = perform(&mut l, a, &ctx) else { panic!("{spawner:?}: not a Type") };
         assert!(fake.calls().is_empty(), "{spawner:?}: perform spawns nothing, the box closes first");
-        assert_eq!(argv, config.type_argv, "the argv is `type` unchanged");
+        assert_eq!(Some(&argv), config.type_argv.as_ref(), "the argv is `type` unchanged");
         assert_eq!(text, "\u{1f600}");
         type_text(&fake, &argv, &text);
         assert_eq!(fake.calls(), ["wtype -"], "{spawner:?}: one call, the program alone: no scope, no shell, no symbol in argv");

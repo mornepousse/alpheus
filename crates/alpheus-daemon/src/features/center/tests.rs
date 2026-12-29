@@ -56,8 +56,8 @@ impl Rig {
 
     /// A press at once after the last one.
     fn press_now(&mut self, ask: &CenterAsk, compositor: Option<&CompositorState>) -> Reply {
-        let terminal = ["foot", "-e"].map(String::from);
-        let focus = ["alpheus-wm", "focus-window", "{window}"].map(String::from);
+        let terminal = alpheus_common::exec::argv::Argv::fixed(&["foot", "-e"]);
+        let focus = alpheus_common::exec::argv::Argv::fixed(&["alpheus-wm", "focus-window", "{window}"]);
         let colors = Some(TermColors { background: Rgb(1, 2, 3), foreground: Rgb(4, 5, 6), selection: Rgb(7, 8, 9) });
         let setup =
             Setup { exec: &self.exec, dir: &self.dir, spawner: self.spawner, terminal: &terminal, focus: &focus, colors, now: self.now };
@@ -289,8 +289,8 @@ fn a_focus_that_does_not_start_is_an_error_reply() {
     let exec = FakeExecutor::new();
     exec.watch_ok("foot", None);
     let dir = TempPath::dir("center-focus-failed");
-    let terminal = ["foot", "-e"].map(String::from);
-    let focus = ["alpheus-wm", "focus-window", "{window}"].map(String::from);
+    let terminal = alpheus_common::exec::argv::Argv::fixed(&["foot", "-e"]);
+    let focus = alpheus_common::exec::argv::Argv::fixed(&["alpheus-wm", "focus-window", "{window}"]);
     let now = std::time::Instant::now();
     let setup = |now| Setup { exec: &exec, dir: &dir, spawner: Spawner::Detached, terminal: &terminal, focus: &focus, colors: None, now };
     let mut center = Center::new();

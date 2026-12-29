@@ -11,7 +11,7 @@ use crate::request::scope::Scope;
 use crate::steps::finish::Finish;
 use crate::steps::tool_end::ToolEnd;
 use alpheus_base::files::state_file::{remove_private, write_private};
-use alpheus_base::sys::argv::fill;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
 use alpheus_config::commands::captures_config::CapturesConfig;
@@ -64,9 +64,9 @@ fn names_in(dir: &Path) -> Vec<String> {
 /// and the placeholder inside a longer argument is left alone.
 #[test]
 fn placeholders_are_filled_as_whole_arguments_only() {
-    let template: Vec<String> = ["tool", "{file}", "--out={out}", "{out}", "{file}x"].map(String::from).to_vec();
-    let argv = fill(&template, &[(FILE, "/run/a b/capture-1.png"), (OUT, "/run/a b/capture-1-out.png")]);
-    assert_eq!(argv, ["tool", "/run/a b/capture-1.png", "--out={out}", "/run/a b/capture-1-out.png", "{file}x"]);
+    let template = Argv::fixed(&["tool", "{file}", "--out={out}", "{out}", "{file}x"]);
+    let argv = template.fill(&[(FILE, "/run/a b/capture-1.png"), (OUT, "/run/a b/capture-1-out.png")]).unwrap();
+    assert_eq!(argv.as_slice(), ["tool", "/run/a b/capture-1.png", "--out={out}", "/run/a b/capture-1-out.png", "{file}x"]);
 }
 
 /// The default annotation: satty gets the private image as `--filename` and the private output as

@@ -114,29 +114,37 @@ fn argv_builders() {
         v(&["my-focus", "--id=x{window}"]),
         "single pass"
     );
-    assert_eq!(shell_argv("ls -la | wc -l", None), v(&["sh", "-c", "--", "ls -la | wc -l"]), "one argument, the shell parses it");
-    assert_eq!(shell_argv("htop", Some(&v(&["foot", "-e"]))), v(&["foot", "-e", "sh", "-c", "--", "htop"]));
-    assert_eq!(shell_argv("-v foo", None), v(&["sh", "-c", "--", "-v foo"]), "typed text starting with - is not read by sh as an option");
+    assert_eq!(
+        shell_argv("ls -la | wc -l", None).unwrap().as_slice(),
+        v(&["sh", "-c", "--", "ls -la | wc -l"]),
+        "one argument, the shell parses it"
+    );
+    assert_eq!(shell_argv("htop", Some(&Argv::fixed(&["foot", "-e"]))).unwrap().as_slice(), v(&["foot", "-e", "sh", "-c", "--", "htop"]));
+    assert_eq!(
+        shell_argv("-v foo", None).unwrap().as_slice(),
+        v(&["sh", "-c", "--", "-v foo"]),
+        "typed text starting with - is not read by sh as an option"
+    );
 }
 
 #[test]
 fn app_argv_main_action_terminal_and_field_codes() {
     let c = catalog();
-    let term = v(&["foot", "-e"]);
-    assert_eq!(app_argv(&c.apps[0], None, &term), Ok(v(&["firefox"])), "%u removed: no file passed");
-    assert_eq!(app_argv(&c.apps[0], Some(1), &term), Ok(v(&["firefox", "--private-window"])));
+    let term = Argv::fixed(&["foot", "-e"]);
+    assert_eq!(app_argv(&c.apps[0], None, &term), Ok(Argv::fixed(&["firefox"])), "%u removed: no file passed");
+    assert_eq!(app_argv(&c.apps[0], Some(1), &term), Ok(Argv::fixed(&["firefox", "--private-window"])));
     assert!(app_argv(&c.apps[0], Some(5), &term).unwrap_err().contains("Firefox"), "an action that is not there");
-    assert_eq!(app_argv(&c.apps[1], None, &term), Ok(v(&["foot", "-e", "btop"])), "Terminal=true");
+    assert_eq!(app_argv(&c.apps[1], None, &term), Ok(Argv::fixed(&["foot", "-e", "btop"])), "Terminal=true");
     let mut e = entry("my.desktop", "My App", "my-app --name %c --file %k %i");
     e.icon = Some("my-icon".into());
     assert_eq!(
         app_argv(&e, None, &term),
-        Ok(v(&["my-app", "--name", "My App", "--file", "/usr/share/applications/my.desktop", "--icon", "my-icon"]))
+        Ok(Argv::fixed(&["my-app", "--name", "My App", "--file", "/usr/share/applications/my.desktop", "--icon", "my-icon"]))
     );
     e.icon = None;
     assert_eq!(
         app_argv(&e, None, &term),
-        Ok(v(&["my-app", "--name", "My App", "--file", "/usr/share/applications/my.desktop"])),
+        Ok(Argv::fixed(&["my-app", "--name", "My App", "--file", "/usr/share/applications/my.desktop"])),
         "%i without an icon: removed"
     );
     let bad = entry("bad.desktop", "Bad", "bad %z");
@@ -357,7 +365,11 @@ fn a_stale_index_is_refused_without_running_anything() {
 
 fn entries_launcher() -> Launcher {
     let mut l = launcher();
-    let source = SourceConfig { name: "Outils".into(), list: v(&["my-menu", "--list"]), run: v(&["my-menu", "--run", "{line}"]) };
+    let source = SourceConfig {
+        name: "Outils".into(),
+        list: Argv::fixed(&["my-menu", "--list"]),
+        run: Argv::fixed(&["my-menu", "--run", "{line}"]),
+    };
     l.set_entries(Entries { sources: vec![source], items: vec![SourceEntry::new(0, "Captures · Screenshot zone")] });
     l
 }
@@ -414,7 +426,7 @@ fn copy_runs_the_configured_command_with_its_arguments() {
     let dirs = [bin.to_path_buf()];
     let fake = FakeExecutor::new();
     fake.ok("xclip -sel c", "");
-    let config = LauncherConfig { copy: v(&["xclip", "-sel", "c"]), ..LauncherConfig::default() };
+    let config = LauncherConfig { copy: Some(Argv::fixed(&["xclip", "-sel", "c"])), ..LauncherConfig::default() };
     let mut l = Launcher::for_calc(config);
     assert_eq!(
         perform(&mut l, Activation::Copy { text: "2+2 = 4".into(), record: None }, &ctx(&fake, Spawner::Detached, None, &dirs)),
@@ -533,7 +545,7 @@ fn activation(l: &mut Launcher, key: alpheus_surface::keys::key::Key) -> Activat
 }
 
 fn typing() -> LauncherConfig {
-    LauncherConfig { type_argv: v(&["wtype", "-"]), ..LauncherConfig::default() }
+    LauncherConfig { type_argv: Some(Argv::fixed(&["wtype", "-"])), ..LauncherConfig::default() }
 }
 
 #[test]
@@ -548,11 +560,11 @@ fn shift_enter_types_with_type_set() {
     assert_eq!(a, Activation::Type { text: "\u{20ac}".into(), record: "sym:\u{20ac}".into() });
     let done = perform(&mut l, a, &ctx(&fake, Spawner::Detached, Some(&h), &dirs));
     let record = "sym:\u{20ac}".to_string();
-    assert_eq!(done, Ok(Done::Type { argv: v(&["wtype", "-"]), text: "\u{20ac}".into(), record: record.clone() }));
+    assert_eq!(done, Ok(Done::Type { argv: Argv::fixed(&["wtype", "-"]), text: "\u{20ac}".into(), record: record.clone() }));
     assert!(fake.calls().is_empty(), "perform spawns nothing: the box closes first");
     assert!(!h.exists(), "nothing is recorded before the command started");
     let at = Some((h.as_path(), 200, NOW));
-    type_recorded(&fake, (&v(&["wtype", "-"]), "\u{20ac}", &record), at);
+    type_recorded(&fake, (&Argv::fixed(&["wtype", "-"]), "\u{20ac}", &record), at);
     assert_eq!(fake.calls(), ["wtype -"]);
     assert_eq!(fake.inputs(), [("wtype -".to_string(), "\u{20ac}".as_bytes().to_vec())]);
     assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t1\tsym:\u{20ac}\n"));
@@ -563,7 +575,7 @@ fn a_failed_type_leaves_no_history_entry() {
     let fake = FakeExecutor::new();
     let h = TempDir::new("run-type-failed").join("history");
     let at = Some((h.as_path(), 200, NOW));
-    type_recorded(&fake, (&v(&["wtype", "-"]), "\u{20ac}", "sym:\u{20ac}"), at);
+    type_recorded(&fake, (&Argv::fixed(&["wtype", "-"]), "\u{20ac}", "sym:\u{20ac}"), at);
     assert_eq!(fake.calls(), ["wtype -"], "it was tried");
     assert!(!h.exists(), "a failed typing is not remembered");
 }
@@ -585,7 +597,7 @@ fn ctrl_c_on_a_symbol_row_copies_as_enter_does() {
 
 #[test]
 fn copy_empty_copies_nothing_from_a_symbol_row() {
-    let mut l = symbols_launcher(LauncherConfig { copy: vec![], ..LauncherConfig::default() }, "euro sign");
+    let mut l = symbols_launcher(LauncherConfig { copy: None, ..LauncherConfig::default() }, "euro sign");
     for k in [
         alpheus_surface::keys::key::Key::Enter,
         alpheus_surface::keys::key::Key::CtrlC,
@@ -709,27 +721,30 @@ choices_cmd = ["lines"]
 fn tool_argv_keeps_the_choice_whole() {
     let config = LauncherConfig::from_text(TOOLS).unwrap();
     let e = |i: usize| &config.tools.entries[i];
-    assert_eq!(tool_argv(e(0), None, None, &v(&["foot", "-e"]), &v(&["foot", "--hold", "-e"])), v(&["atool", "update", "--all"]));
     assert_eq!(
-        tool_argv(e(1), None, None, &v(&["foot", "-e"]), &v(&["foot", "--hold", "-e"])),
-        v(&["foot", "--hold", "-e", "atool", "hold"]),
+        tool_argv(e(0), None, None, &Argv::fixed(&["foot", "-e"]), &Argv::fixed(&["foot", "--hold", "-e"])),
+        Ok(Argv::fixed(&["atool", "update", "--all"]))
+    );
+    assert_eq!(
+        tool_argv(e(1), None, None, &Argv::fixed(&["foot", "-e"]), &Argv::fixed(&["foot", "--hold", "-e"])),
+        Ok(Argv::fixed(&["foot", "--hold", "-e", "atool", "hold"])),
         "hold: terminal_hold"
     );
     assert_eq!(
-        tool_argv(e(2), None, None, &v(&["foot", "-e"]), &v(&["foot", "--hold", "-e"])),
-        v(&["foot", "-e", "atool", "term"]),
+        tool_argv(e(2), None, None, &Argv::fixed(&["foot", "-e"]), &Argv::fixed(&["foot", "--hold", "-e"])),
+        Ok(Argv::fixed(&["foot", "-e", "atool", "term"])),
         "terminal: the plain one"
     );
     for choice in ["50%", "a b", "it's", "{choice}", "-rf", "--flag=\"x\"", "x;rm -rf ~", "$(id)", "two\tcells"] {
         assert_eq!(
-            tool_argv(e(3), Some(choice), None, &[], &[]),
-            vec!["atool".to_string(), choice.to_string(), "--".to_string()],
+            tool_argv(e(3), Some(choice), None, &Argv::fixed(&["unused"]), &Argv::fixed(&["unused"])).unwrap().as_slice(),
+            ["atool".to_string(), choice.to_string(), "--".to_string()],
             "{choice:?} stays one argument, replaced as it is"
         );
     }
     // A terminal in front never splits it either.
-    let held = tool_argv(e(4), Some("a b"), None, &v(&["foot", "-e"]), &v(&["foot", "--hold", "-e"]));
-    assert_eq!(held, v(&["atool", "pick", "a b"]));
+    let held = tool_argv(e(4), Some("a b"), None, &Argv::fixed(&["foot", "-e"]), &Argv::fixed(&["foot", "--hold", "-e"])).unwrap();
+    assert_eq!(held.as_slice(), v(&["atool", "pick", "a b"]));
 }
 
 #[test]
@@ -823,14 +838,15 @@ fn the_typed_text_is_one_whole_argv_element() {
     let e = |i: usize| &config.tools.entries[i];
     for text in ["a b; rm -rf /", "$(id)", "`id`", "-rf", "{text}", "{choice}", "it's \"x\"", "two\tcells", "x && y | z", "50%"] {
         assert_eq!(
-            tool_argv(e(0), None, Some(text), &[], &[]),
-            vec!["atool".to_string(), "scan".to_string(), text.to_string()],
+            tool_argv(e(0), None, Some(text), &Argv::fixed(&["unused"]), &Argv::fixed(&["unused"])).unwrap().as_slice(),
+            ["atool".to_string(), "scan".to_string(), text.to_string()],
             "{text:?} stays one argument, as typed"
         );
     }
     // Beside a choice, behind a terminal: still one element each, and no shell is put in front.
-    let held = tool_argv(e(1), Some("full"), Some("a b; c"), &v(&["foot", "-e"]), &v(&["foot", "--hold", "-e"]));
-    assert_eq!(held, v(&["foot", "--hold", "-e", "atool", "full", "--", "a b; c"]));
+    let held =
+        tool_argv(e(1), Some("full"), Some("a b; c"), &Argv::fixed(&["foot", "-e"]), &Argv::fixed(&["foot", "--hold", "-e"])).unwrap();
+    assert_eq!(held.as_slice(), v(&["foot", "--hold", "-e", "atool", "full", "--", "a b; c"]));
     // Through the executor: the one call the fake sees is the entry's program, not a shell.
     let bin = stubs("ask-whole", &["atool"]);
     let dirs = [bin.to_path_buf()];

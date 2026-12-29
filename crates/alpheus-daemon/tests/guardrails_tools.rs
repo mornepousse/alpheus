@@ -69,7 +69,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
     // A set `open_tab` is run as given (empty, a tab asks the managed window and spawns nothing).
     let open_tab = alpheus_common::exec::argv::Argv::fixed(&["alpheus", "--tab", "{tab}"]);
     let hold = vec!["foot".to_string(), "--hold".to_string(), "-e".to_string()];
-    let usb_reset = BuiltinCommands::default().usb_reset;
+    let usb_reset = alpheus_common::exec::argv::words(BuiltinCommands::default().usb_reset.as_ref()).to_vec();
     let c = Commands {
         quick: &quick,
         reload: &reload,

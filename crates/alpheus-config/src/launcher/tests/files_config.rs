@@ -28,7 +28,7 @@ fn the_spec_example_parses() {
         c.files.actions,
         vec![FileActionConfig {
             name: "Send to phone".into(),
-            run: ["kdeconnect-cli", "--share", "{path}", "-n", "phone"].map(String::from).to_vec(),
+            run: alpheus_common::exec::argv::Argv::fixed(&["kdeconnect-cli", "--share", "{path}", "-n", "phone"]),
         }]
     );
 }
@@ -45,7 +45,7 @@ fn errors_name_the_key() {
         ("[[file_actions]]\nname = \"\"\nrun = [\"x\", \"{path}\"]\n", "file_actions[0].name must be 1 to 32 characters"),
         (long.as_str(), "file_actions[0].name must be 1 to 32 characters"),
         (twice, "file_actions[1].name \"A\" is used twice"),
-        ("[[file_actions]]\nname = \"A\"\nrun = []\n", "file_actions[0].run empty (expected: [\"program\", \"argument\", …])"),
+        ("[[file_actions]]\nname = \"A\"\nrun = []\n", "a command is empty (expected: a list such as [program, argument]), line 3"),
         (
             "[[file_actions]]\nname = \"A\"\nrun = [\"x\", \"--to\", \"phone\"]\n",
             "file_actions[0].run must hold {path}, {uri}, {name} or {dir} as a whole argument",

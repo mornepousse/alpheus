@@ -4,6 +4,7 @@ use crate::tools::entry_config::EntryConfig;
 use crate::tools::limits::{BUILTIN_CATEGORIES, CHOICE_MAX, TOOL_NAME_MAX};
 use crate::tools::tools_config::ToolsConfig;
 use crate::tools::validate::{bounded, validate};
+use alpheus_common::exec::argv::{Argv, words};
 use std::fmt::Write as _;
 
 fn parse(text: &str) -> Result<LauncherConfig, String> {
@@ -19,15 +20,36 @@ fn v(s: &[&str]) -> Vec<String> {
     s.iter().map(|x| x.to_string()).collect()
 }
 
+/// An entry with nothing but what a `[[tools.entry]]` must have.
+fn blank_entry() -> EntryConfig {
+    EntryConfig {
+        name: String::new(),
+        category: None,
+        icon: None,
+        order: None,
+        run: Argv::fixed(&["x"]),
+        terminal: false,
+        hold: false,
+        confirm: false,
+        state: None,
+        choices: Vec::new(),
+        choices_cmd: None,
+        ask: None,
+        key: None,
+        description: None,
+        position: 0,
+    }
+}
+
 #[test]
 fn the_usb_reset_command_is_configurable_and_empty_hides_it() {
     let d = ToolsConfig::default();
-    assert_eq!(d.builtin.usb_reset, v(&["sh", "-c", "sudo modprobe -r xhci_pci && sudo modprobe xhci_pci"]));
+    assert_eq!(words(d.builtin.usb_reset.as_ref()), v(&["sh", "-c", "sudo modprobe -r xhci_pci && sudo modprobe xhci_pci"]));
     let mine = parse("[tools.builtin]\nusb_reset = [\"my-reset\", \"--now\"]\n").unwrap().tools;
-    assert_eq!(mine.builtin.usb_reset, v(&["my-reset", "--now"]));
-    assert!(parse("[tools.builtin]\nusb_reset = []\n").unwrap().tools.builtin.usb_reset.is_empty(), "[] is valid: it hides the entry");
+    assert_eq!(words(mine.builtin.usb_reset.as_ref()), v(&["my-reset", "--now"]));
+    assert!(parse("[tools.builtin]\nusb_reset = []\n").unwrap().tools.builtin.usb_reset.is_none(), "[] is valid: it hides the entry");
     let e = parse("[tools.builtin]\nusb_reset = [\" \"]\n").unwrap_err();
-    assert!(e.contains("tools.builtin.usb_reset"), "{e}");
+    assert!(e.contains("a command's program is blank"), "{e}");
     assert!(parse("[tools.builtin]\nnope = 1\n").is_err(), "an unknown key is refused");
 }
 
@@ -35,7 +57,7 @@ fn the_usb_reset_command_is_configurable_and_empty_hides_it() {
 fn defaults_are_builtins_on_and_nothing_else() {
     let d = ToolsConfig::default();
     assert!(d.builtins);
-    assert!(d.hide.is_empty() && d.root.is_empty() && d.reload.is_empty());
+    assert!(d.hide.is_empty() && d.root.is_empty() && d.reload.is_none());
     assert!(d.categories.is_empty() && d.entries.is_empty());
     let c = parse("").unwrap();
     assert_eq!(c.tools, d);
@@ -87,7 +109,10 @@ state = ["is-game"]
 "#;
     let t = parse(text).unwrap().tools;
     assert!(!t.builtins);
-    assert_eq!((t.hide, t.root, t.reload), (v(&["tab.power", "nope"]), v(&["keep_awake"]), v(&["my-ctl", "reload-bar"])));
+    assert_eq!(
+        (t.hide, t.root, words(t.reload.as_ref()).to_vec()),
+        (v(&["tab.power", "nope"]), v(&["keep_awake"]), v(&["my-ctl", "reload-bar"]))
+    );
     assert_eq!(t.categories, [CategoryConfig { name: "Nix".into(), icon: Some("󰏖".into()), order: Some(40) }]);
     let e = &t.entries;
     assert_eq!(e.len(), 4);
@@ -98,17 +123,17 @@ state = ["is-game"]
             category: Some("Nix".into()),
             icon: Some("󰚰".into()),
             order: Some(7),
-            run: v(&["atya", "update"]),
+            run: Argv::fixed(&["atya", "update"]),
             hold: true,
             confirm: true,
             position: 1,
-            ..EntryConfig::default()
+            ..blank_entry()
         }
     );
-    assert_eq!((e[1].choices.clone(), e[1].run.clone()), (v(&["a b", "c"]), v(&["pp", "{choice}"])));
-    assert_eq!(e[2].choices_cmd, v(&["ps-list"]));
+    assert_eq!((e[1].choices.clone(), e[1].run.as_slice().to_vec()), (v(&["a b", "c"]), v(&["pp", "{choice}"])));
+    assert_eq!(words(e[2].choices_cmd.as_ref()), v(&["ps-list"]));
     assert!(e[3].terminal && e[3].category.is_none());
-    assert_eq!(e[3].state, v(&["is-game"]));
+    assert_eq!(words(e[3].state.as_ref()), v(&["is-game"]));
 }
 
 #[test]
@@ -126,8 +151,6 @@ fn invalid_rules_make_the_file_invalid() {
     let cat = |name: &str| format!("[[tools.category]]\nname = {name:?}\n");
     let cases: Vec<(String, &str, &str)> = vec![
         // (text, the position named in the message, the rule's words)
-        ("[[tools.entry]]\nname = \"Zeta\"\nrun = []\n".into(), "tools.entry 1", "run empty"),
-        ("[[tools.entry]]\nname = \"Zeta\"\nrun = [\" \"]\n".into(), "tools.entry 1", "run empty"),
         ("[[tools.entry]]\nname = \"\"\nrun = [\"x\"]\n".into(), "tools.entry 1", "name must be 1 to 48 characters"),
         (
             format!("[[tools.entry]]\nname = \"Zeta{}\"\nrun = [\"x\"]\n", "z".repeat(45)),
@@ -215,8 +238,6 @@ fn invalid_rules_make_the_file_invalid() {
             "tools.entry 1",
             "choices_cmd must not hold \"{text}\"",
         ),
-        (entry("state = [\" \"]\n"), "tools.entry 1", "state empty"),
-        (entry("choices_cmd = [\" \"]\n").replace("run = [\"x\"]", "run = [\"x\", \"{choice}\"]"), "tools.entry 1", "choices_cmd empty"),
         (cat(""), "tools.category 1", "name must be 1 to 48 characters"),
         (cat("Ze/ta"), "tools.category 1", "name must not hold \"/\""),
         ("[[tools.entry]]\nname = \"Ze/ta\"\nrun = [\"x\"]\n".into(), "tools.entry 1", "name must not hold \"/\""),
@@ -224,8 +245,6 @@ fn invalid_rules_make_the_file_invalid() {
         (format!("{}{}", cat("Zeta"), cat("Zeta")), "tools.category 2", "used twice"),
         ("[[tools.category]]\nname = \"Zeta\"\nicon = \"ab\"\n".into(), "tools.category 1", "icon must be one character"),
         ("[[tools.category]]\nname = \"Zeta\"\norder = 1001\n".into(), "tools.category 1", "order 1001 past 1000"),
-        ("[tools]\nreload = [\" \"]\n".into(), "tools.reload", "empty program"),
-        ("[tools.builtin]\nusb_reset = [\" \"]\n".into(), "tools.builtin.usb_reset", "empty program"),
     ];
     for (text, at, rule) in cases {
         let e = parse(&text).unwrap_err();
@@ -303,9 +322,9 @@ fn bounds_cut_and_note_once() {
     assert_eq!(t.entries[0].choices[31], "ch31", "the first ones are kept");
     assert_eq!(t.categories[15].name, "c15");
     assert_eq!(t.entries[127].name, "e127");
-    let with_state: Vec<usize> = t.entries.iter().filter(|e| !e.state.is_empty()).map(|e| e.position).collect();
+    let with_state: Vec<usize> = t.entries.iter().filter(|e| e.state.is_some()).map(|e| e.position).collect();
     assert_eq!(with_state, (11..=26).collect::<Vec<_>>(), "the first 16 by file order keep their state");
-    assert!(t.entries[26].state.is_empty() && t.entries[27].state.is_empty(), "past the 16th the entry shows with no state");
+    assert!(t.entries[26].state.is_none() && t.entries[27].state.is_none(), "past the 16th the entry shows with no state");
     // The notes are counts only: no name.
     assert!(c.notes.iter().all(|n| !n.contains("ch3") && !n.contains("e1") && !n.contains("c1")), "{:?}", c.notes);
 }
@@ -332,10 +351,10 @@ fn a_cut_entry_leaves_the_later_positions_alone() {
     let entries = (1..=3)
         .map(|i| EntryConfig {
             name: format!("e{i}"),
-            run: v(&["x", "{choice}"]),
+            run: Argv::fixed(&["x", "{choice}"]),
             choices: vec!["a".into(); 40],
             position: i,
-            ..EntryConfig::default()
+            ..blank_entry()
         })
         .collect();
     let cfg = ToolsConfig { entries, ..ToolsConfig::default() };
@@ -425,7 +444,7 @@ fn an_invalid_entry_or_category_past_a_bound_is_still_refused() {
     let err = parse(&base("[[tools.category]]\nname = \" \"\n", "")).unwrap_err();
     assert!(err.starts_with("tools.category 17:"), "{err}");
     let err = parse(&base("", "[[tools.entry]]\nname = \"e\"\nrun = []\n")).unwrap_err();
-    assert!(err.starts_with("tools.entry 129:"), "{err}");
+    assert!(err.starts_with("a command is empty"), "{err}");
     assert!(parse(&base("", "")).is_ok());
 }
 
@@ -452,18 +471,18 @@ fn the_entries_note_counts_what_the_file_holds() {
 #[test]
 fn checked_numbers_validates_then_bounds() {
     let mut cfg = ToolsConfig::default();
-    cfg.entries.push(EntryConfig { name: "ok".into(), run: v(&["x"]), ..EntryConfig::default() });
+    cfg.entries.push(EntryConfig { name: "ok".into(), run: Argv::fixed(&["x"]), ..blank_entry() });
     let ok = cfg.clone().checked(&mut |_| {}).unwrap();
     assert_eq!(ok.entries[0].position, 1, "numbered by its place in the file");
-    cfg.entries.push(EntryConfig { name: " ".into(), run: v(&["x"]), ..EntryConfig::default() });
+    cfg.entries.push(EntryConfig { name: " ".into(), run: Argv::fixed(&["x"]), ..blank_entry() });
     assert!(cfg.checked(&mut |_| {}).unwrap_err().starts_with("tools.entry 2:"));
 }
 
 #[test]
 fn an_error_names_the_entry_by_its_place_in_the_file() {
     let mut cfg = ToolsConfig::default();
-    cfg.entries.push(EntryConfig { name: "ok".into(), run: v(&["x"]), position: 1, ..EntryConfig::default() });
-    cfg.entries.push(EntryConfig { name: " ".into(), run: v(&["x"]), position: 9, ..EntryConfig::default() });
+    cfg.entries.push(EntryConfig { name: "ok".into(), run: Argv::fixed(&["x"]), position: 1, ..blank_entry() });
+    cfg.entries.push(EntryConfig { name: " ".into(), run: Argv::fixed(&["x"]), position: 9, ..blank_entry() });
     assert!(validate(&cfg).unwrap_err().starts_with("tools.entry 9:"), "its file position, not its index");
 }
 

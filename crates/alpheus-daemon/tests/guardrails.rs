@@ -83,7 +83,7 @@ use std::time::{Duration, Instant};
 
 #[path = "support/files.rs"]
 mod files;
-use alpheus_common::exec::argv::Argv;
+use alpheus_common::exec::argv::{Argv, words};
 use files::{assert_listed, assert_moved_listed, entry_names, files_under, listed, unmatched_entries};
 
 fn workspace(name: &str, output: &str, windows: u16, visible: bool) -> Workspace {
@@ -1833,8 +1833,8 @@ fn every_launcher_activation_stays_on_the_allowlist() {
     let line = "Captures · Zone; echo $(id) > ~/x";
     let outils = SourceConfig {
         name: "Outils".into(),
-        list: vec!["my-menu".into(), "--list".into()],
-        run: vec!["my-menu".into(), "--run".into(), "{line}".into()],
+        list: Argv::fixed(&["my-menu", "--list"]),
+        run: Argv::fixed(&["my-menu", "--run", "{line}"]),
     };
     let entries = Entries { sources: vec![outils], items: vec![SourceEntry::new(0, line)] };
     let entry_call = format!("my-menu --run {line}");
@@ -2082,7 +2082,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 let Outcome::Activate(a) = l.key(key) else { unreachable!() };
                 let _ = perform(&mut l, a, &Launch::new(RunContext { exec: &spy, spawner, path_dirs: &copy_dirs }, None));
                 let calls = spy.0.lock().unwrap().clone();
-                assert_eq!(calls, std::slice::from_ref(&config.copy), "the argv is `copy` unchanged: {calls:?}");
+                assert_eq!(calls, [words(config.copy.as_ref())], "the argv is `copy` unchanged: {calls:?}");
             }
         }
     }
@@ -2112,10 +2112,10 @@ fn every_launcher_activation_stays_on_the_allowlist() {
             let Outcome::Activate(a) = l.key(key) else { unreachable!() };
             let _ = perform(&mut l, a, &Launch::new(RunContext { exec: &spy, spawner, path_dirs: &copy_dirs }, None));
             let calls = spy.0.lock().unwrap().clone();
-            assert_eq!(calls, std::slice::from_ref(&config.copy), "the argv is `copy` unchanged: {calls:?}");
+            assert_eq!(calls, [words(config.copy.as_ref())], "the argv is `copy` unchanged: {calls:?}");
         }
     }
-    let typing = LauncherConfig { type_argv: vec!["wtype".into(), "-".into()], ..LauncherConfig::default() };
+    let typing = LauncherConfig { type_argv: Some(Argv::fixed(&["wtype", "-"])), ..LauncherConfig::default() };
     // Copy is reached only from a Calc or an emoji hit: every other result of every mode, clicked
     // either way, never gives one.
     // A math query is part of the sweep: the positive case, the calculator's own row copies.
@@ -4829,7 +4829,7 @@ fn the_tools_glue_spawns_only_through_launch() {
     for forbidden in [".spawn(", ".spawn_argv(", ".run(", ".capture(", "Command::new", "\"sh\"", "-c\""] {
         assert!(!code.contains(forbidden), "{forbidden} in features/tools/app.rs");
     }
-    assert_eq!(code.matches("run::launch(").count() + code.matches("run::launch_words(").count(), 1, "the one spawn");
+    assert_eq!(code.matches("run::launch(").count(), 1, "the one spawn");
 }
 
 /// Review I1, I2, M1, M5: what a Mod+Space open leaves alone, and what a closed menu stops.
@@ -4946,7 +4946,7 @@ fn the_wallpaper_spawns_nothing_but_then() {
         ] {
             assert!(!code.contains(p), "{p} in {name}");
         }
-        for _ in code.matches("run::launch(").chain(code.matches("run::launch_words(")) {
+        for _ in code.matches("run::launch(") {
             launches.push(name.clone());
         }
     }

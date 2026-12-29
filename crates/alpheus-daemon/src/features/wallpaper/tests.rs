@@ -2,10 +2,11 @@
 
 use super::*;
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::argv::Argv;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 
-fn argv(a: &[&str]) -> Vec<String> {
-    a.iter().map(|s| s.to_string()).collect()
+fn argv(a: &[&str]) -> Argv {
+    Argv::new(a.iter().map(|s| s.to_string()).collect()).unwrap()
 }
 
 fn configured() -> WallpaperConfig {
@@ -38,11 +39,11 @@ fn a_dir_alone_is_the_feature_on_and_the_folder_is_checked() {
 
 #[test]
 fn then_takes_file_at_most_once_whole() {
-    let with_then = |then: &[&str]| WallpaperConfig { then: argv(then), ..configured() };
+    let with_then = |then: &[&str]| WallpaperConfig { then: (!then.is_empty()).then(|| argv(then)), ..configured() };
     assert!(validate(&with_then(&[])).is_ok());
     assert!(validate(&with_then(&["matugen", "image", "{file}"])).is_ok());
     assert!(validate(&with_then(&["my-reload"])).is_ok(), "{{file}} is optional in then");
-    for bad in [&["matugen", "{file}", "{file}"][..], &["matugen", "--image={file}"], &["{file}"], &["", "x"]] {
+    for bad in [&["matugen", "{file}", "{file}"][..], &["matugen", "--image={file}"], &["{file}"]] {
         let e = validate(&with_then(bad)).unwrap_err();
         assert!(e.contains("wallpaper.then"), "{bad:?}: {e}");
     }
@@ -162,22 +163,22 @@ fn fill_keeps_a_name_with_spaces_in_one_argument() {
     let file = Path::new("/srv/walls/my wall -x.png");
     assert_eq!(
         fill(&argv(&["paint", "-m", "fill", "-i", "{file}"]), file),
-        argv(&["paint", "-m", "fill", "-i", "/srv/walls/my wall -x.png"])
+        Ok(argv(&["paint", "-m", "fill", "-i", "/srv/walls/my wall -x.png"]))
     );
     // Only the whole element: a part is never substituted.
-    assert_eq!(fill(&argv(&["my-reload", "x{file}"]), file), argv(&["my-reload", "x{file}"]));
-    assert_eq!(fill(&argv(&["my-reload"]), file), argv(&["my-reload"]));
+    assert_eq!(fill(&argv(&["my-reload", "x{file}"]), file), Ok(argv(&["my-reload", "x{file}"])));
+    assert_eq!(fill(&argv(&["my-reload"]), file), Ok(argv(&["my-reload"])));
 }
 
 #[test]
 fn next_after_wraps_and_starts_at_the_first() {
     let names = argv(&["a.png", "b.png", "c.png"]);
-    assert_eq!(next_after(&names, None), Some("a.png"));
-    assert_eq!(next_after(&names, Some("a.png")), Some("b.png"));
-    assert_eq!(next_after(&names, Some("c.png")), Some("a.png"), "wraps");
-    assert_eq!(next_after(&names, Some("gone.png")), Some("a.png"), "unknown: the first");
+    assert_eq!(next_after(names.as_slice(), None), Some("a.png"));
+    assert_eq!(next_after(names.as_slice(), Some("a.png")), Some("b.png"));
+    assert_eq!(next_after(names.as_slice(), Some("c.png")), Some("a.png"), "wraps");
+    assert_eq!(next_after(names.as_slice(), Some("gone.png")), Some("a.png"), "unknown: the first");
     assert_eq!(next_after(&[], Some("a.png")), None);
-    assert_eq!(next_after(&argv(&["a.png"]), Some("a.png")), Some("a.png"));
+    assert_eq!(next_after(argv(&["a.png"]).as_slice(), Some("a.png")), Some("a.png"));
 }
 
 /// The configuration reference's `[wallpaper]` example is valid as written (the test reads

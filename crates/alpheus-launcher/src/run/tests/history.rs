@@ -28,7 +28,7 @@ fn use_twice(path: &Path) {
     let mut l = Launcher::for_apps(LauncherConfig::default(), vec![], History::empty(200), NOW);
     let ctx = Launch::new(RunContext { exec: &fake, spawner: Spawner::Detached, path_dirs: &dirs }, Some(path));
     assert!(perform(&mut l, Activation::Copy { text: "x".into(), record: Some("sym:x".into()) }, &ctx).is_ok());
-    type_recorded(&fake, (&["wtype".to_string(), "-".to_string()], "y", "sym:y"), Some((path, 200, NOW)));
+    type_recorded(&fake, (&alpheus_common::exec::argv::Argv::fixed(&["wtype", "-"]), "y", "sym:y"), Some((path, 200, NOW)));
 }
 
 #[test]

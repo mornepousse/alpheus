@@ -148,8 +148,8 @@ fn the_card_equals_the_action_list() {
     let mut gone = file("/home/user/gone.txt", false);
     gone.missing = true;
     let (mut l, _) = files_box(vec![file("/home/user/a.txt", false), file("/home/user/Projects", true), gone]);
-    l.config.open = vec!["opener".into()];
-    l.config.copy = vec!["clip-it".into()];
+    l.config.open = Some(alpheus_common::exec::argv::Argv::fixed(&["opener"]));
+    l.config.copy = Some(alpheus_common::exec::argv::Argv::fixed(&["clip-it"]));
     for i in 0..3 {
         let list: Vec<(String, String)> =
             row_actions(&l, Source::File(i)).iter().map(|r| (r.label.to_string(), r.keys.join(" "))).collect();
@@ -162,7 +162,7 @@ fn the_card_equals_the_action_list() {
         assert_eq!(shown, list, "file {i}");
         assert!(shown.iter().any(|a| a.1 == "Ctrl Shift C"), "{shown:?}");
     }
-    l.config.copy.clear();
+    l.config.copy = None;
     assert!(file_card(&l, 0).unwrap().actions.iter().all(|a| !a.label.contains("Copy")), "no copy command: no copy action");
 }
 
@@ -175,12 +175,12 @@ fn footer(l: &mut Launcher) -> String {
 #[test]
 fn the_footer_names_ctrl_k_on_file_and_symbol_rows_only() {
     let (mut l, _) = files_box(vec![file("/home/user/a.txt", false)]);
-    l.config.open = vec!["opener".into()];
+    l.config.open = Some(alpheus_common::exec::argv::Argv::fixed(&["opener"]));
     let on_file = footer(&mut l);
     assert!(on_file.contains("Ctrl") && on_file.contains("Actions"), "{on_file:?}");
     // With no opener and no copy tool the list still holds Preview, which needs neither.
-    l.config.open.clear();
-    l.config.copy.clear();
+    l.config.open = None;
+    l.config.copy = None;
     assert!(footer(&mut l).contains("Actions"));
 
     let config = LauncherConfig::from_text("copy = [\"clip-it\"]").unwrap();
@@ -202,8 +202,8 @@ fn the_footer_names_ctrl_k_on_file_and_symbol_rows_only() {
 #[test]
 fn the_open_list_snapshot() {
     let (mut l, b) = files_box(vec![file("/home/user/Documents/report.pdf", false)]);
-    l.config.open = vec!["opener".into()];
-    l.config.copy = vec!["clip-it".into()];
+    l.config.open = Some(alpheus_common::exec::argv::Argv::fixed(&["opener"]));
+    l.config.copy = Some(alpheus_common::exec::argv::Argv::fixed(&["clip-it"]));
     l.key(Key::CtrlK);
     l.key(Key::Down);
     fit(&mut l, &b);

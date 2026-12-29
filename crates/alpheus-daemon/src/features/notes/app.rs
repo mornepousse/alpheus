@@ -344,15 +344,15 @@ mod tests {
         let dirs = [bin.to_path_buf()];
         let fake = FakeExecutor::new();
         fake.ok("wl-copy", "");
-        let copy = vec!["wl-copy".to_string()];
-        assert_eq!(copy_call(&copy, &dirs, &fake, "token 1234"), Ok(()));
+        let copy = Argv::fixed(&["wl-copy"]);
+        assert_eq!(copy_call(Some(&copy), &dirs, &fake, "token 1234"), Ok(()));
         assert_eq!(fake.calls(), ["wl-copy"], "one call, no argument");
         assert_eq!(fake.inputs(), [("wl-copy".to_string(), b"token 1234".to_vec())]);
 
         let fake = FakeExecutor::new();
-        assert_eq!(copy_call(&[], &dirs, &fake, "token 1234"), Err("copy: no program configured".to_string()));
+        assert_eq!(copy_call(None, &dirs, &fake, "token 1234"), Err("copy: no program configured".to_string()));
         let empty = stub("copy-none", &[]);
-        let err = copy_call(&copy, &[empty.to_path_buf()], &fake, "token 1234").unwrap_err();
+        let err = copy_call(Some(&copy), &[empty.to_path_buf()], &fake, "token 1234").unwrap_err();
         assert_eq!(err, "wl-copy: program not found");
         assert!(!err.contains("token"), "never the text: {err}");
         assert!(fake.calls().is_empty(), "nothing run for a missing program or no command");

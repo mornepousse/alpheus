@@ -703,7 +703,11 @@ defaults (one warning in the log), like any other invalid key.
 
 Read at each open of the launcher (nothing kept while it is closed). Unknown keys make the file
 invalid. `terminal`, `terminal_hold` and `focus` are separate commands; switching terminal means
-setting both of the first two.
+setting both of the first two. A command is a list `[program, argument, …]`: a blank program or a
+NUL refuses the file, with the line. `terminal`, `terminal_hold`, `focus`, an entry's `run` and a
+source's `list` and `run` must not be empty; `copy`, `open`, `type`, `tools.reload`,
+`tools.builtin.usb_reset`, an entry's `state` and `choices_cmd` and `[wallpaper] then` are turned
+off by `[]`.
 
 ### Top level
 

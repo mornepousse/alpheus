@@ -576,7 +576,7 @@ fn the_command_card_shows_the_full_path_when_known() {
 
 #[test]
 fn an_empty_copy_leaves_the_copy_actions_out_of_the_card() {
-    let config = LauncherConfig { copy: vec![], ..LauncherConfig::default() };
+    let config = LauncherConfig { copy: None, ..LauncherConfig::default() };
     let (mut l, b) = in_panel(Launcher::for_apps(config, windows(), History::empty(200), NOW));
     type_text(&mut l, "2+2");
     assert!(l.selected_hit().is_some_and(|h| h.source == Source::Calc));
@@ -621,12 +621,12 @@ fn the_footer_names_what_enter_does_for_each_source_and_fits_the_narrowest_box()
     let mut bare = Launcher::for_calc(LauncherConfig::default());
     type_text(&mut bare, "2+2");
     assert_eq!(footer(&bare), "⏎ Copy, Ctrl+⏎ Copy all, Esc Close", "a lone calculator has no modes to cycle");
-    let mut none = Launcher::for_calc(LauncherConfig { copy: vec![], ..LauncherConfig::default() });
+    let mut none = Launcher::for_calc(LauncherConfig { copy: None, ..LauncherConfig::default() });
     type_text(&mut none, "2+2");
     assert_eq!(footer(&none), "Esc Close", "no Copy with `copy = []`");
     all.push(footer(&bare));
 
-    for copy in [vec!["wl-copy".to_string()], vec![]] {
+    for copy in [Some(alpheus_common::exec::argv::Argv::fixed(&["wl-copy"])), None] {
         let row = ClipRow { id: 1, preview: "text".into(), first: "text".into(), more_lines: 0, pinned: false };
         let clip = Launcher::for_clipboard(LauncherConfig { copy, ..LauncherConfig::default() }, vec![row]);
         assert_eq!(footer(&clip), "⏎ Copy, Ctrl+⏎ Pin, Del Forget, Esc Close");

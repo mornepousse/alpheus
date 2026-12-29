@@ -21,7 +21,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-launcher/src/state/launcher/rank.rs", "rank_results", 84),
     ("crates/alpheus-launcher/src/state/launcher/tools.rs", "apply_tools", 71),
     ("crates/alpheus-launcher/src/tools/binds/sway.rs", "parse", 91),
-    ("crates/alpheus-config/src/tools/validate.rs", "validate", 91),
+    ("crates/alpheus-config/src/tools/validate.rs", "validate", 77),
     ("crates/alpheus-launcher/src/tools/read/job_event.rs", "run_job", 62),
     ("crates/alpheus-launcher/src/view/binds.rs", "render", 78),
     ("crates/alpheus-launcher/src/view/panel/mod.rs", "render_sheet", 90),

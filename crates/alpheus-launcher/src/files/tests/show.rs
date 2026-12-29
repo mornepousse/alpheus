@@ -24,13 +24,19 @@ fn the_uri_is_reencoded_and_holds_no_quote() {
 fn show_items_uri_is_reencoded_and_holds_no_quote() {
     let i = items("/home/user/it's a #1 100%/Été.txt", Spawner::Detached);
     assert_eq!(i.gdbus.get(9).map(String::as_str), Some("['file:///home/user/it%27s%20a%20%231%20100%25/%C3%89t%C3%A9.txt']"));
-    assert_eq!(i.fallback, Some((Spawner::Detached, vec!["xdg-open".to_string(), "/home/user/it's a #1 100%".to_string()])));
+    assert_eq!(
+        i.fallback,
+        Some((
+            Spawner::Detached,
+            alpheus_common::exec::argv::Argv::new(vec!["xdg-open".to_string(), "/home/user/it's a #1 100%".to_string()]).unwrap()
+        ))
+    );
 }
 
 #[test]
 fn the_fallback_carries_its_scope_unwrapped_and_is_absent_without_open() {
     let i = items("/home/user/Documents/report.pdf", Spawner::SystemdScope);
-    assert_eq!(i.fallback, Some((Spawner::SystemdScope, vec!["xdg-open".to_string(), "/home/user/Documents".to_string()])));
+    assert_eq!(i.fallback, Some((Spawner::SystemdScope, alpheus_common::exec::argv::Argv::fixed(&["xdg-open", "/home/user/Documents"]))));
     let none = LauncherConfig::from_text("open = []").unwrap();
     assert_eq!(show_items(&file("/home/user/a.txt", false), &none, Spawner::Detached).fallback, None);
 }
@@ -39,5 +45,5 @@ fn the_fallback_carries_its_scope_unwrapped_and_is_absent_without_open() {
 fn a_folder_row_shows_itself_and_falls_back_on_its_parent() {
     let i = show_items(&file("/home/user/Projects", true), &config(), Spawner::Detached);
     assert_eq!(i.gdbus.get(9).map(String::as_str), Some("['file:///home/user/Projects']"));
-    assert_eq!(i.fallback, Some((Spawner::Detached, vec!["xdg-open".to_string(), "/home/user".to_string()])));
+    assert_eq!(i.fallback, Some((Spawner::Detached, alpheus_common::exec::argv::Argv::fixed(&["xdg-open", "/home/user"]))));
 }

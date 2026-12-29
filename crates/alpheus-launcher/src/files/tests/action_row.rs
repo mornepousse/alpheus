@@ -36,11 +36,11 @@ fn file_actions_in_order_with_alt_keys() {
 #[test]
 fn an_empty_open_or_copy_hides_what_needs_them() {
     let mut l = launcher("");
-    l.config.open.clear();
+    l.config.open = None;
     let labels = |l: &Launcher| rows(l, Source::File(0)).into_iter().map(|r| r.0).collect::<Vec<_>>();
     assert_eq!(labels(&l), ["Copy path", "Copy name", "Preview"], "both ways of opening use the opener");
     let mut l = launcher("");
-    l.config.copy.clear();
+    l.config.copy = None;
     assert_eq!(labels(&l), ["Open", "Open folder", "Preview"]);
 }
 
@@ -64,6 +64,6 @@ fn a_key_runs_what_the_list_says() {
     assert_eq!(key_action(Key::Alt(3), f, &l), None, "no third action");
     assert_eq!(key_action(Key::Alt(1), Source::Calc, &l), None);
     let mut l = launcher("");
-    l.config.open.clear();
+    l.config.open = None;
     assert_eq!(key_action(Key::Enter, f, &l), None, "Open is hidden without an opener");
 }

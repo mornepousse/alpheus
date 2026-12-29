@@ -362,7 +362,7 @@ fn a_choices_cmd_entry_drills_with_a_job_and_reading() {
     select(&mut l, "Pick");
     let o = l.key(Key::Enter);
     let Outcome::ReadChoices(Job::Choices { entry, position, argv, token }) = o else { panic!("{o:?}") };
-    assert_eq!((position, argv), (4, vec!["lines".to_string()]));
+    assert_eq!((position, argv.as_slice()), (4, &["lines".to_string()][..]));
     assert_eq!(breadcrumb(&l), "Tools › Zed › Pick");
     assert!(l.tools().unwrap().reading);
     assert!(texts(&l).is_empty(), "nothing selectable while reading");
@@ -459,7 +459,7 @@ fn the_slash_prefix_jumps_into_tools_and_backspace_returns() {
     let o = l.key(Key::Char('/'));
     let Outcome::EnterTools(Some(Job::States(jobs, _))) = o else { panic!("{o:?}") };
     assert_eq!(jobs.len(), 1);
-    assert_eq!((jobs[0].position, jobs[0].argv.clone()), (5, vec!["s".to_string()]), "Home thing, the entry that has a state");
+    assert_eq!((jobs[0].position, jobs[0].argv.as_slice().to_vec()), (5, vec!["s".to_string()]), "Home thing, the entry that has a state");
     assert_eq!((l.mode, l.query.as_str()), (Mode::Tools, ""));
     assert_eq!(texts(&l), ["Home thing", "Nix", "Zed"]);
     assert_eq!(l.key(Key::Backspace), Outcome::BackToAll);

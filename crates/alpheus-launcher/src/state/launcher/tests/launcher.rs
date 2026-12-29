@@ -343,8 +343,11 @@ fn clicks_and_wheel() {
 }
 
 fn entries(lines: &[&str]) -> Entries {
-    let outils =
-        SourceConfig { name: "Outils".into(), list: vec!["my-menu".into(), "--list".into()], run: vec!["my-menu".into(), "{line}".into()] };
+    let outils = SourceConfig {
+        name: "Outils".into(),
+        list: alpheus_common::exec::argv::Argv::fixed(&["my-menu", "--list"]),
+        run: alpheus_common::exec::argv::Argv::fixed(&["my-menu", "{line}"]),
+    };
     Entries { sources: vec![outils], items: lines.iter().map(|l| SourceEntry::new(0, l)).collect() }
 }
 

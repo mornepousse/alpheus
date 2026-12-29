@@ -11,6 +11,7 @@ use crate::state::launcher::Launcher;
 use crate::testing::file;
 use alpheus_bar::launch::run::RunContext;
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
@@ -103,15 +104,15 @@ fn copy_goes_on_stdin_never_argv() {
 
 #[test]
 fn a_user_action_gets_one_argument() {
-    let run = v(&["print-it", "--", "{path}", "{name}", "{dir}", "{uri}", "--copies=2"]);
+    let run = Argv::fixed(&["print-it", "--", "{path}", "{name}", "{dir}", "{uri}", "--copies=2"]);
     let mut f = file("/tmp/x; rm -rf ~", false);
     f.href = "file:///tmp/x%3B%20rm%20-rf%20~".into();
     assert_eq!(
-        user_argv(&run, &f),
+        user_argv(&run, &f).unwrap().as_slice(),
         v(&["print-it", "--", "/tmp/x; rm -rf ~", "x; rm -rf ~", "/tmp", "file:///tmp/x%3B%20rm%20-rf%20~", "--copies=2"])
     );
-    let embedded = v(&["print-it", "a{path}"]);
-    assert_eq!(user_argv(&embedded, &f), embedded, "a placeholder inside a longer argument stays as written");
+    let embedded = Argv::fixed(&["print-it", "a{path}"]);
+    assert_eq!(user_argv(&embedded, &f), Ok(embedded.clone()), "a placeholder inside a longer argument stays as written");
 }
 
 #[test]
@@ -143,7 +144,7 @@ fn open_folder_with_gdbus_hands_the_call_to_the_glue_and_spawns_nothing() {
     let done = run_on(&mut l, FileAction::OpenFolder, (Spawner::SystemdScope, &fake, None), &["xdg-open", "gdbus"]);
     let Ok(Done::ShowFolder(items)) = done else { panic!("{done:?}") };
     assert_eq!(items.gdbus.get(9).map(String::as_str), Some("['file:///home/user/Documents/report.pdf']"));
-    assert_eq!(items.fallback, Some((Spawner::SystemdScope, v(&["xdg-open", "/home/user/Documents"]))));
+    assert_eq!(items.fallback, Some((Spawner::SystemdScope, Argv::fixed(&["xdg-open", "/home/user/Documents"]))));
     assert!(fake.calls().is_empty(), "the box closes first: nothing is spawned here");
 }
 

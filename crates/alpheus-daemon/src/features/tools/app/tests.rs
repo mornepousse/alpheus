@@ -82,7 +82,7 @@ fn the_context_reads_the_configs() {
     bar.quick.keep_awake.toggle = Some(Argv::fixed(&["ka"]));
     bar.quick.night_light.toggle = Some(Argv::fixed(&["nl"]));
     bar.quick.lock = None;
-    launcher.tools.reload = strings(&["my-ctl", "reload-bar"]);
+    launcher.tools.reload = Some(Argv::fixed(&["my-ctl", "reload-bar"]));
     let c = context(&bar, &launcher, false, join_answers(true, true, true));
     assert!(c.keep_awake && c.night_light && c.shield && c.clipboard == Clip::Ready && c.diagnostics);
     assert!(!c.lock && c.session && !c.timer, "the lock alone is gone, reboot and power off stay");
@@ -96,9 +96,9 @@ fn the_context_reads_the_configs() {
     let c = context(&bar, &launcher, true, join_answers(false, false, false));
     assert!(c.quick && c.notifications);
     // The USB reset follows `[tools.builtin] usb_reset`, nmap follows the open's `$PATH` (the join).
-    assert!(!c.usb_reset == launcher.tools.builtin.usb_reset.is_empty());
+    assert!(!c.usb_reset == launcher.tools.builtin.usb_reset.is_none());
     assert!(context(&bar, &launcher, true, join_answers(false, false, false)).usb_reset, "set by default");
-    launcher.tools.builtin.usb_reset = Vec::new();
+    launcher.tools.builtin.usb_reset = None;
     assert!(!context(&bar, &launcher, true, join_answers(false, false, false)).usb_reset, "[] hides it");
     let with_nmap = Join { nmap: true, ..join_answers(false, false, false) };
     assert!(context(&bar, &launcher, true, with_nmap).nmap);
@@ -228,9 +228,20 @@ fn the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer() {
     let mut launcher = LauncherConfig::default();
     launcher.tools.entries.push(alpheus_config::tools::entry_config::EntryConfig {
         name: "Mine".into(),
-        run: strings(&["mine"]),
+        category: None,
+        icon: None,
+        order: None,
+        run: Argv::fixed(&["mine"]),
+        terminal: false,
+        hold: false,
+        confirm: false,
+        state: None,
+        choices: Vec::new(),
+        choices_cmd: None,
+        ask: None,
+        key: None,
+        description: None,
         position: 1,
-        ..Default::default()
     });
     let ctx = context(&bar, &launcher, true, join_answers(false, false, false));
     let catalog = Catalog::build(&launcher.tools, &ctx, &mut |_| {});
@@ -287,7 +298,7 @@ fn a_built_in_that_spawns_runs_in_its_own_scope() {
 
 /// A state read of entry `entry` running the program `argv`.
 fn a_state_job(entry: usize, argv: &str) -> StateJob {
-    StateJob { entry, position: entry + 1, argv: strings(&[argv]) }
+    StateJob { entry, position: entry + 1, argv: Argv::new(strings(&[argv])).unwrap() }
 }
 
 /// A states read of `n` entries.
@@ -297,7 +308,7 @@ fn a_states_job(n: usize) -> Job {
 
 /// A choices read of `entry` with this token.
 fn a_choices_job(entry: usize, token: u64) -> Job {
-    Job::Choices { entry, position: 1, argv: strings(&["c"]), token }
+    Job::Choices { entry, position: 1, argv: Argv::fixed(&["c"]), token }
 }
 
 /// Whether the job is a choices read.

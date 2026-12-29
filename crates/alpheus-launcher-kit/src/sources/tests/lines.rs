@@ -1,6 +1,7 @@
 //! The tests of `sources/lines.rs`.
 
 use crate::sources::lines::{clean, lines, run_argv, split};
+use alpheus_common::exec::argv::Argv;
 
 #[test]
 fn clean_keeps_a_flag_and_turns_separators_into_spaces() {
@@ -32,12 +33,12 @@ fn lines_drop_a_cut_fragment_but_keep_a_last_line() {
 
 #[test]
 fn run_argv_puts_the_whole_line_in_one_argument() {
-    let run: Vec<String> = ["my-menu", "--run", "{line}", "--then"].map(String::from).to_vec();
+    let run = Argv::fixed(&["my-menu", "--run", "{line}", "--then"]);
     for line in ["Captures · Screenshot zone", "it's \"quoted\" $HOME `x`", "{line}", "-rf", "a  b"] {
-        assert_eq!(run_argv(&run, line), ["my-menu", "--run", line, "--then"], "{line:?}");
+        assert_eq!(run_argv(&run, line).unwrap().as_slice(), ["my-menu", "--run", line, "--then"], "{line:?}");
     }
     // Only the element that is exactly `{line}` is replaced: one that merely contains it passes
     // through unchanged (launcher.toml refuses it anyway; this keeps run_argv honest on its own).
-    let run: Vec<String> = ["my-menu", "--line={line}", "{line}"].map(String::from).to_vec();
-    assert_eq!(run_argv(&run, "Verrouiller"), ["my-menu", "--line={line}", "Verrouiller"]);
+    let run = Argv::fixed(&["my-menu", "--line={line}", "{line}"]);
+    assert_eq!(run_argv(&run, "Verrouiller").unwrap().as_slice(), ["my-menu", "--line={line}", "Verrouiller"]);
 }

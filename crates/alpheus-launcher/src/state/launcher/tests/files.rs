@@ -186,7 +186,7 @@ fn the_keys_of_a_file_row_run_its_actions() {
     assert_eq!(action(l.key(Key::CtrlShiftC)), Some(FileAction::CopyName));
     assert_eq!(action(l.key(Key::Alt(1))), Some(FileAction::User(0)));
     assert_eq!(l.key(Key::Alt(2)), Outcome::Nothing, "only one action is configured");
-    l.config.open.clear();
+    l.config.open = None;
     assert_eq!(l.key(Key::Enter), Outcome::Nothing, "no opener: nothing to open with");
 }
 

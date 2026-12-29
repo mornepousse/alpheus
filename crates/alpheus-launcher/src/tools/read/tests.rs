@@ -5,6 +5,7 @@ use crate::tools::nav::counts::Counts;
 use crate::tools::nav::job::Job;
 use crate::tools::nav::state_job::StateJob;
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::captured::Captured;
 use alpheus_common::exec::captured::end::CaptureEnd;
 use alpheus_common::exec::error::ExecError;
@@ -28,17 +29,17 @@ fn real() -> SystemExecutor {
 
 /// An `sh` script in `dir`, run as `sh <script>` (a file just written can't be exec'd while another
 /// test's fork holds its write descriptor).
-fn script(dir: &Path, name: &str, body: &str) -> Vec<String> {
+fn script(dir: &Path, name: &str, body: &str) -> Argv {
     let p: PathBuf = dir.join(name);
     std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
-    vec!["sh".into(), p.display().to_string()]
+    Argv::new(vec!["sh".into(), p.display().to_string()]).unwrap()
 }
 
-fn state_job(entry: usize, position: usize, argv: Vec<String>) -> StateJob {
+fn state_job(entry: usize, position: usize, argv: Argv) -> StateJob {
     StateJob { entry, position, argv }
 }
 
-fn status(argv: &[String]) -> Result<CaptureEnd, ExecError> {
+fn status(argv: &Argv) -> Result<CaptureEnd, ExecError> {
     capture_status(argv, &real())
 }
 
@@ -67,11 +68,11 @@ fn a_hung_state_is_killed_at_1_s_and_unknown() {
 
 #[test]
 fn a_missing_state_program_is_unknown() {
-    let r = status(&v(&["/nonexistent/alpheus-fake-state"]));
+    let r = status(&Argv::fixed(&["/nonexistent/alpheus-fake-state"]));
     assert_eq!(state_of(r), (None, Some(Why::NotFound)));
     let fake = FakeExecutor::new();
     fake.capture_err("x", ExecError::Io("secret path /home/x".into()));
-    let (state, why) = state_of(capture_status(&v(&["x"]), &fake));
+    let (state, why) = state_of(capture_status(&Argv::fixed(&["x"]), &fake));
     assert_eq!((state, why), (None, Some(Why::CouldNotStart)));
     assert!(!why.unwrap().to_string().contains("secret"));
 }
@@ -92,7 +93,7 @@ fn the_whys_read_as_the_plan_says() {
     assert_eq!(Why::Capped.to_string(), "output cap reached (2000 lines or 256 KiB)");
 }
 
-fn lines_of(argv: &[String]) -> (Vec<String>, bool, Option<Why>) {
+fn lines_of(argv: &Argv) -> (Vec<String>, bool, Option<Why>) {
     choices_of(capture_lines(argv, &real()))
 }
 
@@ -184,7 +185,7 @@ fn a_resumed_slice_logs_the_whole_menus_totals() {
         state_job(0, 1, script(&d, "a", "exit 0")),
         state_job(1, 2, script(&d, "b", "exit 1")),
         state_job(2, 3, script(&d, "c", "exit 0")),
-        state_job(3, 4, vec!["/nonexistent/x".into()]),
+        state_job(3, 4, Argv::fixed(&["/nonexistent/x"])),
     ];
     let preempt = AtomicBool::new(true);
     let mut notes = Vec::new();
@@ -213,7 +214,7 @@ fn notes_name_the_position_only() {
     let d = TempDir::new("tools-notes");
     let jobs = vec![
         state_job(0, 4, script(&d, "secret-cmd-a", "echo secret-line; exit 0")),
-        state_job(1, 7, vec!["/nonexistent/secret-cmd".into(), "secret-name".into()]),
+        state_job(1, 7, Argv::fixed(&["/nonexistent/secret-cmd", "secret-name"])),
         state_job(2, 9, script(&d, "secret-cmd-b", "sleep 30")),
     ];
     let mut notes = Vec::new();
@@ -241,7 +242,7 @@ fn spawn(job: Job, exec: Arc<dyn Executor>) -> io::Result<mpsc::Receiver<JobEven
     Ok(rx)
 }
 
-fn choices_job(argv: Vec<String>) -> Job {
+fn choices_job(argv: Argv) -> Job {
     Job::Choices { entry: 0, position: 1, argv, token: 5 }
 }
 
@@ -290,9 +291,9 @@ impl Executor for Panics {
 #[test]
 fn a_panicking_job_is_caught_and_frees_the_slot() {
     let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
-    let rx = spawn(choices_job(v(&["x"])), Arc::new(Panics)).unwrap();
+    let rx = spawn(choices_job(Argv::fixed(&["x"])), Arc::new(Panics)).unwrap();
     assert_eq!(rx.recv_timeout(Duration::from_secs(3)).unwrap(), JobEvent::Choices { entry: 0, token: 5, lines: Vec::new(), failed: true });
-    let rx = spawn(Job::States(vec![state_job(0, 1, v(&["x"]))], Counts::default()), Arc::new(Panics)).unwrap();
+    let rx = spawn(Job::States(vec![state_job(0, 1, Argv::fixed(&["x"]))], Counts::default()), Arc::new(Panics)).unwrap();
     assert_eq!(rx.recv_timeout(Duration::from_secs(3)).unwrap(), JobEvent::StatesDone { unread: Vec::new(), counts: Counts::default() });
 }
 

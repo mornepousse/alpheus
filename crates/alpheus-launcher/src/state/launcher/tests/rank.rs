@@ -57,7 +57,7 @@ fn an_error_row_activates_nothing() {
 #[test]
 fn an_empty_copy_hides_the_action() {
     for (query, calc) in [("2+2", true), (":heart", false)] {
-        let config = LauncherConfig { copy: vec![], ..LauncherConfig::default() };
+        let config = LauncherConfig { copy: None, ..LauncherConfig::default() };
         let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
         l.set_catalog(catalog());
         typed(&mut l, query);
@@ -136,10 +136,9 @@ fn a_bare_prefix_lists_nothing_and_enter_does_nothing() {
 
 #[test]
 fn search_disabled_searches_the_text() {
-    for config in [
-        LauncherConfig { search: String::new(), ..LauncherConfig::default() },
-        LauncherConfig { open: vec![], ..LauncherConfig::default() },
-    ] {
+    for config in
+        [LauncherConfig { search: String::new(), ..LauncherConfig::default() }, LauncherConfig { open: None, ..LauncherConfig::default() }]
+    {
         let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
         l.set_catalog(catalog());
         typed(&mut l, "?rust");

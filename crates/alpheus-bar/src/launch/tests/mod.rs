@@ -3,4 +3,3 @@
 mod confirm;
 mod run;
 mod session;
-mod words;

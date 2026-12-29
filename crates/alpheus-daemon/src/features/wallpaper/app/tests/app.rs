@@ -8,13 +8,14 @@ use crate::features::wallpaper::decode::Deliver;
 use alpheus_bar::launch::run::RunContext;
 use alpheus_base::files::state_file::{read_wallpaper, save_wallpaper};
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::scope::Spawner;
 use std::os::unix::fs::PermissionsExt;
 use std::sync::mpsc::Receiver;
 
-fn argv(a: &[&str]) -> Vec<String> {
-    a.iter().map(|s| s.to_string()).collect()
+fn argv(a: &[&str]) -> Argv {
+    Argv::new(a.iter().map(|s| s.to_string()).collect()).unwrap()
 }
 
 /// A folder holding these files (empty), and a state directory beside it (not created).
@@ -31,7 +32,11 @@ fn folder(name: &str, files: &[&str]) -> (TempDir, PathBuf) {
 
 /// `walls` as the folder, matugen after it.
 fn config(walls: &Path) -> WallpaperConfig {
-    WallpaperConfig { dir: walls.to_string_lossy().into_owned(), then: argv(&["matugen", "image", "{file}"]), ..WallpaperConfig::default() }
+    WallpaperConfig {
+        dir: walls.to_string_lossy().into_owned(),
+        then: Some(argv(&["matugen", "image", "{file}"])),
+        ..WallpaperConfig::default()
+    }
 }
 
 #[test]
@@ -53,8 +58,8 @@ fn the_remembered_wallpaper_is_applied_at_start_without_then() {
     let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, path_dirs: &bin };
     let purpose = Purpose::Set { run_then: choice.run_then, remember: true };
     let (save, run_then) = after(purpose, true);
-    let then = if run_then { w.then.clone() } else { Vec::new() };
-    let outcome = apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), &then, save);
+    let then = if run_then { w.then.clone() } else { None };
+    let outcome = apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), then.as_ref(), save);
     assert_eq!(outcome.then, None, "no then at start");
     assert!(exec.calls().is_empty(), "nothing started: {:?}", exec.calls());
     // Not remembered: nothing is applied at start.
@@ -74,14 +79,14 @@ fn a_set_that_worked_saves_the_name_and_starts_then_with_the_file() {
     exec.ok(&format!("matugen image {}", file.display()), "");
     let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, path_dirs: &bin };
     let then = argv(&["matugen", "image", "{file}"]);
-    let outcome = apply_outcome(&ctx, &state, "a.png", &walls.join("a.png"), &then, true);
+    let outcome = apply_outcome(&ctx, &state, "a.png", &walls.join("a.png"), Some(&then), true);
     assert_eq!(outcome, Outcome { saved: Some(true), then: Some(true) });
     assert_eq!(read_wallpaper(&state).as_deref(), Some("a.png"));
     let calls = exec.calls();
     assert!(calls.iter().any(|c| c.starts_with("matugen image ") && c.ends_with("a.png")), "{calls:?}");
     // Nothing asked: nothing done.
     let (_, state) = folder("wp-then-none", &["a.png"]);
-    assert_eq!(apply_outcome(&ctx, &state, "a.png", &walls.join("a.png"), &[], false), Outcome { saved: None, then: None });
+    assert_eq!(apply_outcome(&ctx, &state, "a.png", &walls.join("a.png"), None, false), Outcome { saved: None, then: None });
     assert_eq!(read_wallpaper(&state), None);
 }
 
@@ -242,7 +247,7 @@ fn next_without_remember_steps_from_the_name_last_applied() {
         assert_eq!(choice.name, want, "steps from the name last applied");
         let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, path_dirs: &[] };
         let (save, _) = after(Purpose::Set { run_then: false, remember: w.remember }, true);
-        assert_eq!(apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), &[], save).saved, None, "nothing saved");
+        assert_eq!(apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), None, save).saved, None, "nothing saved");
         last = Some(choice.name.into());
     }
     assert_eq!(read_wallpaper(&state).as_deref(), Some("a.png"), "the state file is left as it was");
@@ -264,7 +269,7 @@ fn next_with_a_failed_save_steps_from_the_name_last_applied() {
         let choice = next_choice(&w, &state, None, last.as_deref()).unwrap();
         assert_eq!(choice.name, want, "steps from the name last applied, not the stale one");
         let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, path_dirs: &[] };
-        assert_eq!(apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), &[], true).saved, Some(false), "the save fails");
+        assert_eq!(apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), None, true).saved, Some(false), "the save fails");
         last = Some(choice.name.into());
     }
     std::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700)).unwrap();

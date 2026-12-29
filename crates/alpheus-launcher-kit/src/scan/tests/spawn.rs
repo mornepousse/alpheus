@@ -28,7 +28,11 @@ fn apps_only(env: ScanEnv, run_scan: fn(&ScanEnv) -> Catalog, deliver: impl FnOn
 }
 
 fn outils() -> SourceConfig {
-    SourceConfig { name: "Outils".into(), list: vec!["fake-list".into()], run: vec!["fake-run".into(), "{line}".into()] }
+    SourceConfig {
+        name: "Outils".into(),
+        list: alpheus_common::exec::argv::Argv::fixed(&["fake-list"]),
+        run: alpheus_common::exec::argv::Argv::fixed(&["fake-run", "{line}"]),
+    }
 }
 
 fn plan(fake: FakeExecutor) -> SourcePlan {

@@ -143,7 +143,11 @@ fn each_mode_lists_only_its_sources() {
 }
 
 fn outils() -> SourceConfig {
-    SourceConfig { name: "Outils".into(), list: vec!["my-menu".into(), "--list".into()], run: vec!["my-menu".into(), "{line}".into()] }
+    SourceConfig {
+        name: "Outils".into(),
+        list: alpheus_common::exec::argv::Argv::fixed(&["my-menu", "--list"]),
+        run: alpheus_common::exec::argv::Argv::fixed(&["my-menu", "{line}"]),
+    }
 }
 
 fn with_entries(lines: &[&str]) -> Lists {
