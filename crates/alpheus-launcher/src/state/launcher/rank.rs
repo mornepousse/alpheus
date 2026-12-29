@@ -34,52 +34,48 @@ impl Launcher {
         }
     }
 
+    /// The mode's rows. Only the catalog's ranking (All, Apps, Commands, Windows, Calc) makes a
+    /// calculator row.
     fn rank_results(&mut self) {
         self.tool_chips.clear();
         self.tool_marks.clear();
+        self.calc = None;
         // `--password`: no list to rank, and a nucleo pattern built from the query would copy
         // the secret into heap buffers the drop cannot wipe.
         if self.password {
             self.results.clear();
-            self.calc = None;
             return;
         }
-        // The kill list: the query filters its rows.
-        if self.mode == Mode::Processes {
-            self.results = self.ranker.rank_procs(&self.query, &self.procs);
-            self.calc = None;
-            return;
+        match self.mode {
+            // The query filters the list's own rows.
+            Mode::Processes => self.results = self.ranker.rank_procs(&self.query, &self.procs),
+            Mode::Clipboard => self.results = self.ranker.rank_clips(&self.query, &self.clips),
+            // The recent files' names (none before the catalog arrives).
+            Mode::Files => self.results = self.ranker.rank_files(&self.query, self.recent.as_deref().unwrap_or(&[])),
+            Mode::Tools => self.rank_tools(),
+            _ => self.rank_query(),
         }
-        // The history alone: the query filters its rows.
-        if self.mode == Mode::Clipboard {
-            self.results = self.ranker.rank_clips(&self.query, &self.clips);
-            self.calc = None;
-            return;
-        }
-        if self.mode == Mode::Tools {
-            self.rank_tools();
-            return;
-        }
-        // The recent files: the query filters their names (none before the catalog arrives).
-        if self.mode == Mode::Files {
-            let files = self.recent.as_deref().unwrap_or(&[]);
-            self.results = self.ranker.rank_files(&self.query, files);
-            self.calc = None;
-            return;
-        }
-        // A prefix lists only its own rows: no catalog ranking, no calculator.
+    }
+
+    /// A prefix lists only its own rows: no catalog ranking, no calculator. Else the catalog.
+    fn rank_query(&mut self) {
         // Field by field, not `prefixed()`: the ranker is borrowed mutably below.
-        if let Some((p, text)) = split_query(self.mode, &self.query, &self.config, self.clipboard_claimed()) {
-            self.results = match p {
-                Prefix::Clipboard => self.ranker.rank_clips(text, &self.clips),
-                Prefix::Search if !text.is_empty() => vec![Hit { source: Source::Search, score: u32::MAX, frecency: 0 }],
-                Prefix::Symbol => symbol_hits(&mut self.ranker, (&self.history, self.now), (self.config.rows, self.nerd), text),
-                Prefix::Shell if !text.is_empty() => vec![Hit { source: Source::Shell, score: u32::MAX, frecency: 0 }],
-                _ => Vec::new(),
-            };
-            self.calc = None;
+        let Some((p, text)) = split_query(self.mode, &self.query, &self.config, self.clipboard_claimed()) else {
+            self.rank_catalog();
+            self.rows_around_the_ranking();
             return;
-        }
+        };
+        self.results = match p {
+            Prefix::Clipboard => self.ranker.rank_clips(text, &self.clips),
+            Prefix::Search if !text.is_empty() => vec![Hit { source: Source::Search, score: u32::MAX, frecency: 0 }],
+            Prefix::Symbol => self.ranker.rank_symbols(text, self.config.rows.into(), self.nerd, &self.history.symbol_frecency(self.now)),
+            Prefix::Shell if !text.is_empty() => vec![Hit { source: Source::Shell, score: u32::MAX, frecency: 0 }],
+            _ => Vec::new(),
+        };
+    }
+
+    /// Apps, commands, windows, lines, command entries and tool rows, matched against the query.
+    fn rank_catalog(&mut self) {
         let (apps, commands) = match &self.catalog {
             Some(c) => (&c.apps[..], &c.commands[..]),
             None => (&[][..], &[][..]),
@@ -108,7 +104,6 @@ impl Launcher {
             now: self.now,
         };
         self.results = self.ranker.rank(&q);
-        self.rows_around_the_ranking();
     }
 
     /// What the catalog's ranking gets around it: the recent files in All, `--visible N`'s cut, the
@@ -142,7 +137,6 @@ impl Launcher {
     /// The Tools mode: the open level's rows (or, at the root, the flat search of a typed query),
     /// in the level's order, ranked by what is typed.
     fn rank_tools(&mut self) {
-        self.calc = None;
         let Some(t) = &self.tools else {
             self.results.clear();
             return;
@@ -153,17 +147,10 @@ impl Launcher {
             self.ranker.forget();
         }
         self.tool_flat_shown = flat;
-        let key = (t.level(), t.rev());
-        if !flat && self.tool_level_key != Some(key) {
-            self.tool_level_key = Some(key);
-            #[cfg(test)]
-            {
-                self.tool_level_builds += 1;
-            }
-            let rows = t.rows();
-            self.tool_level_hits = rows.iter().map(|r| t.hit_row(r)).collect();
-            self.tool_level = rows;
+        if !flat {
+            self.build_tool_level();
         }
+        let Some(t) = &self.tools else { return };
         // A prompt's one row is never filtered: what is typed is its answer.
         if t.prompting() {
             self.results = vec![Hit { source: Source::Tool(0), score: 0, frecency: 0 }];
@@ -185,22 +172,48 @@ impl Launcher {
         };
         let ranked = self.ranker.rank(&q);
         if flat && t.panel().is_some() {
-            let groups = group_by_category(&ranked, tools, |choice| holds_every_word(&self.query, choice));
-            self.tool_marks = groups
-                .hits
-                .iter()
-                .map(|h| match h.source {
-                    Source::Tool(i) => tools.get(i).map(|r| self.ranker.marks(&self.query, &r.name)).unwrap_or_default(),
-                    _ => Vec::new(),
-                })
-                .collect();
-            self.results = groups.hits;
-            self.tool_chips = groups.chips;
+            self.group_panel_search(&ranked);
         } else if let Some(b) = t.binds() {
             self.results = group_hits(&ranked, &self.tool_level, b);
         } else {
             self.results = group_choices(ranked, tools);
         }
+    }
+
+    /// The open level's rows and their search candidates, built again only when the level or the
+    /// state's revision changed.
+    fn build_tool_level(&mut self) {
+        let Some(t) = &self.tools else { return };
+        let key = (t.level(), t.rev());
+        if self.tool_level_key == Some(key) {
+            return;
+        }
+        self.tool_level_key = Some(key);
+        #[cfg(test)]
+        {
+            self.tool_level_builds += 1;
+        }
+        let rows = t.rows();
+        self.tool_level_hits = rows.iter().map(|r| t.hit_row(r)).collect();
+        self.tool_level = rows;
+    }
+
+    /// The panel's search: the flat hits grouped by category, each with the chip it matched and the
+    /// marks of its name.
+    fn group_panel_search(&mut self, ranked: &[Hit]) {
+        let Some(t) = &self.tools else { return };
+        let tools = t.flat().1;
+        let groups = group_by_category(ranked, tools, |choice| holds_every_word(&self.query, choice));
+        self.tool_marks = groups
+            .hits
+            .iter()
+            .map(|h| match h.source {
+                Source::Tool(i) => tools.get(i).map(|r| self.ranker.marks(&self.query, &r.name)).unwrap_or_default(),
+                _ => Vec::new(),
+            })
+            .collect();
+        self.results = groups.hits;
+        self.tool_chips = groups.chips;
     }
 
     /// New results, selection back on the first one. A typed character, Backspace, Ctrl+U,
@@ -240,9 +253,4 @@ impl Launcher {
         self.top = list::keep_visible(self.selected, self.top, self.list_rows, self.results.len());
         self.refresh_marks();
     }
-}
-
-/// The `:` prefix's rows: `(rows, nerd)` is the cap and whether the Nerd glyphs are offered.
-fn symbol_hits(ranker: &mut Ranker, (history, now): (&History, u64), (rows, nerd): (u16, bool), text: &str) -> Vec<Hit> {
-    ranker.rank_symbols(text, rows.into(), nerd, &history.symbol_frecency(now))
 }
