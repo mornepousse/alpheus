@@ -52,6 +52,12 @@ example with `kill` and its pid), then start it again.
 
 The bar follows theme changes without a restart; the control center reads them when it opens.
 
+Each file must be a regular file (a link to one is followed). Anything else (a directory, a named
+pipe, a device such as `/dev/null`) is refused without waiting on it, and counts as unreadable:
+a warning, then the defaults. `bar.toml`, `launcher.toml`, `config.toml` and the
+control center's reading of `displays.toml` refuse a file over 1 MiB the same way; the theme files,
+and the daemon's reading of `displays.toml`, read their first 64 KiB.
+
 ## Settable from the control center
 
 The Settings tab of the control center (key `9`) sets the keys below and keeps them in a settings

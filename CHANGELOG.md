@@ -83,6 +83,21 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Fixed
 
+- **A config file that is not a regular file no longer freezes anything** (28). A named pipe, a
+  device or a directory in place of `bar.toml`, `launcher.toml`, `theme.toml`, `config.toml` or
+  `displays.toml` made its reader wait forever (the bar on a theme reload, the control center, the
+  launcher); it is now refused at once, with a warning and the defaults, and a configuration file
+  over 1 MiB is refused too. A config linked to `/dev/null` now warns that it is unreadable.
+  Saving the theme or the screen profiles writes a fresh file beside the old one and renames it
+  over, keeping the old file's permissions, and no longer follows a link planted at the temporary
+  name (the launcher's history neither) ([configuration](docs/configuration.md#where-the-files-are-and-when-they-are-read)).
+- **The lock screen's panics no longer print their message** (28): a message can quote a PAM line
+  or a user name; the lock now installs the cards' panic hook first, which prints only the thread
+  and the place ([lock](docs/features/lock.md)).
+- **The control center ends on SIGTERM even while blocked** (28): a guard thread waits for the stop
+  signal and forces the exit (128 + the signal) when the loop does not end in time.
+- **A command that panicked no longer stops the executor** (28): a poisoned lock is recovered.
+
 - **A lock with a bad `[font]` falls back to the default** (22). A size of 0, an infinite one or
   10^9 made the lock's painter assert or allocate without end once the session was locked, leaving
   you on a TTY; the same check as the bar's now runs first ([lock](docs/features/lock.md)).
