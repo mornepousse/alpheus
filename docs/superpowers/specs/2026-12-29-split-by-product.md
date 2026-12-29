@@ -5,19 +5,19 @@ follows. Base: main at fd8f7d3be (0.4.11).
 
 ## Why
 
-alpheus is one Cargo workspace of 35 crates with one judge (`crates/alpheus-arch`), one CI and one
-docs tree. The judge ties every living document to the code, so a change in one product touches the
-docs, tables and tests of all of them: since 2026-12-26 one commit in three touched the docs or the
-judge. The owner judged that going on this way is a flight forward. The split gives each product
-its own repository, docs, judge and CI; what crosses a repository boundary is either a pinned Cargo
+alpheus is one Cargo workspace of 35 crates with one CI and one docs tree, so a change in one
+product touches the docs, tables and tests of all of them: from 2026-12-26 one commit in three
+touched the docs or the workspace checks (most of those checks were removed on 2026-12-29).
+The owner judged that going on this way is a flight forward. The split gives each product
+its own repository, docs and CI; what crosses a repository boundary is either a pinned Cargo
 dependency or a run-time contract written down in one place. These are products, not plugins: no
 dynamic loading, no new process.
 
 ## The owner's decisions (2026-12-29)
 
 **Revised the same day, after three outside critiques:** only steps 1 to 3 are done now: the four
-products are separated inside the present repository (each with its group of crates, its judge
-rows, its CI job and its docs). Separate repositories (steps 4 to 7) wait for a decision after a
+products are separated inside the present repository (each with its group of crates and its
+folder, the layer check knowing the groups). Separate repositories (steps 4 to 7) wait for a decision after a
 few weeks, taken on a measure: do changes stay inside one product? The critiques found that a core
 change would cost about 12 steps and 4 CI runs across repositories, that the center would receive
 core twice when pins drift (it builds core directly and through alpheus-ipc), that the sway harness
@@ -50,8 +50,7 @@ Technical choices (the orchestrator's):
 - `alpheus-wifi-qr` goes to prompts and is found on the `PATH`, with the lookup beside the running
   program kept as a fallback.
 - The session VM test goes to prompts (8 of its 11 steps are the lock or polkit).
-- Each repository has its own copy of the judge, trimmed to its crates; a shared engine only if the
-  copies drift.
+- Each repository has its own layer check (`edges.rs`, a few dozen lines).
 
 ## Crates per repository
 
@@ -148,16 +147,15 @@ against the shell's head.
 - The headless sway harness is copied: in full in the shell, trimmed in prompts. The center needs
   no sway.
 - `guardrails_center.rs` and `guardrails_secret.rs` stay in the shell (they check daemon files).
-- The ratchet lists are split by product; `crates/alpheus-common/tests/boundaries.rs` is split by
+- `crates/alpheus-common/tests/boundaries.rs` is split by
   repository's Cargo.lock.
-- The judge: one copy per repository. The shell keeps the rules, the vocabulary snapshot, tidy and
-  edges; the others keep edges, living documents, tidy and the crate pages. Each gets a new row: no
-  crate names a crate of another product except foundation (and alpheus-ipc in the center).
+- The layer check: one copy per repository, with one rule more: no crate names a crate of another
+  product except core (and alpheus-ipc in the center).
 - `tests/vm` goes to prompts, with the shell and the center as flake inputs that follow the host's.
 - `tests/site`, `site/` and the Pages workflow stay in the shell.
 - Each repository gets its own CI; the headless and private-bus jobs run in the shell and prompts.
-- Each repository gets the same session hooks (the judge guard that refuses to start a program on
-  the owner's session).
+- Each repository gets the same session hooks (the guard that refuses to start a program on the
+  owner's session).
 
 ## Docs
 
@@ -173,7 +171,6 @@ against the shell's head.
   GLOSSARY.md are copied and trimmed; the foundation's STYLE.md is the reference.
 - The released CHANGELOG sections stay in the shell's history; each new repository starts with
   "Split from alpheus v0.4.12".
-- Each crate's AGENTS.md and MAP.md go with the crate.
 
 ## History
 
@@ -194,13 +191,13 @@ No contract C1 to C14 changes between steps 1 and 7.
 0. **Release v0.4.12** from the present repository, once the clean-up branch is merged. Safe
    point: a release the owner's machine runs; the site's check is green again.
 1. **Cut alpheus-common in place:** create `crates/alpheus-ipc`, move the center, polkit and shell
-   modules, one green commit per module, the judge tables in the same commit. Nothing visible
+   modules, one green commit per module. Nothing visible
    changes.
 2. **Make the remaining cross-product links run-time only, in place:** wifi-qr on the `PATH`; the
-   prompts' tests out of `alpheus-daemon/tests`; the ratchet lists and `boundaries.rs` split; the
+   prompts' tests out of `alpheus-daemon/tests`; `boundaries.rs` split; the
    daemon's dev-dependencies on keyring-prompt and the card gone.
-3. **Prove the cut in the monorepo:** a judge rule for the four product groups, and a CI matrix in
-   which each group builds and tests with its own crates only. If this fails, the split is not
+3. **Prove the cut in the monorepo:** a rule of the layer check for the four product groups (no
+   crate names another product but core), then one folder per product. If this fails, the split is not
    ready.
 4. **Extract foundation**, tag 0.1.0; the monorepo switches its four foundation crates to the git
    dependency.
@@ -218,7 +215,7 @@ unit get new store paths at step 5: applied by `nixos-rebuild switch`, never by 
 
 - A contract breaks silently (a schema the center still reads the old way): the golden fixtures,
   `docs/contracts.md`, and the optional cross-build job.
-- Copied code (the test harness, the judge, the flake builder, CI files, STYLE.md): accepted until
+- Copied code (the test harness, the layer check, the flake builder, CI files, STYLE.md): accepted until
   two copies drift for real.
 - Two foundation tags in use at once: safe only while C8 and C13 stay backward compatible; a format
   change needs a compatibility period.
@@ -233,7 +230,7 @@ unit get new store paths at step 5: applied by `nixos-rebuild switch`, never by 
 The critiques of 2026-12-29 leave these conditions, to settle before step 4 if it ever comes:
 
 - The center must receive core once: either alpheus-ipc names no core type in its public items (a
-  judge rule), or the center pins core at exactly the shell tag's pin, checked by `cargo tree -d`
+  check of the layer test), or the center pins core at exactly the shell tag's pin, checked by `cargo tree -d`
   in its CI.
 - Nix: `cargoLock.allowBuiltinFetchGit = true` rather than one `outputHashes` entry per pin; the
   font folder exported once by core's flake (`lib.fontDir`), not copied.
