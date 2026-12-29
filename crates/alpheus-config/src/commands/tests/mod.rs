@@ -2,3 +2,4 @@
 
 mod auto_config;
 mod button_bindings;
+mod shield_config;

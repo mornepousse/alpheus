@@ -13,5 +13,5 @@ fn each_key_names_its_own_tool() {
     let one = |config: CapturesConfig| tools_named(&config);
     assert_eq!(one(CapturesConfig { annotate: named.clone(), ..none.clone() }), Tools { annotate: true, ..Tools::default() });
     assert_eq!(one(CapturesConfig { ocr: named.clone(), ..none.clone() }), Tools { ocr: true, ..Tools::default() });
-    assert_eq!(one(CapturesConfig { record: named, ..none.clone() }), Tools { record: true, ..Tools::default() });
+    assert_eq!(one(CapturesConfig { record: named, ..none }), Tools { record: true, ..Tools::default() });
 }

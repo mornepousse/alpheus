@@ -6,4 +6,5 @@ mod power_menu;
 mod retired;
 mod terminals;
 mod toggle_state;
+mod toml_errors;
 mod window;

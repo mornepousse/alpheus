@@ -3,5 +3,6 @@
 mod fake;
 mod path_dirs;
 mod scope;
+mod spawn_checked;
 mod system;
 mod system_run;

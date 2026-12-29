@@ -3,3 +3,4 @@
 mod argv;
 mod files_config;
 mod launcher_config;
+mod wallpaper;
