@@ -15,9 +15,8 @@ mod slot;
 use crate::features::launcher::show::slot::{cancel, settle};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
-use alpheus_common::exec::scope::SYSTEMD_RUN;
+use alpheus_common::exec::scope::{SYSTEMD_RUN, Spawner, spawn_in};
 use alpheus_common::exec::watched::Watched;
 use alpheus_launcher::files::show::ShowItems;
 #[cfg(test)]
@@ -47,17 +46,12 @@ pub fn begin(exec: &dyn Executor, items: ShowItems) -> Option<ShowRun> {
 /// `open` of the parent. A failure is a fixed word: the argv holds the path.
 fn fall_back(exec: &dyn Executor, fallback: Option<&[String]>) {
     let Some(argv) = fallback else { return };
-    let started = |argv: &[String]| {
-        let (prog, args) = argv.split_first().ok_or(ExecError::NotFound)?;
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        exec.spawn(prog, &args)
+    // The list comes wrapped: `spawn_in` wraps it again, and goes bare when `systemd-run` is missing.
+    let (spawner, argv) = match argv.strip_prefix(&SYSTEMD_RUN.map(String::from)) {
+        Some(bare) => (Spawner::SystemdScope, bare),
+        None => (Spawner::Detached, argv),
     };
-    let mut result = started(argv);
-    // `systemd-run` itself missing: the program is started bare, as `run::launch` does.
-    if let (Err(ExecError::NotFound), Some(bare)) = (&result, argv.strip_prefix(&SYSTEMD_RUN.map(String::from))) {
-        result = started(bare);
-    }
-    if result.is_err() {
+    if spawn_in(exec, spawner, argv, || {}).is_err() {
         log("launcher files: folder fallback failed");
     }
 }

@@ -51,9 +51,8 @@ pub(crate) fn start(app: &mut App, how: How, argv: &[String], what: &str) {
 /// (its row stays), the program itself never named. A
 /// connection whose nmcli never started (NotFound) ends its attempt at once: nothing to follow.
 pub(crate) fn spawn_logged(exec: &dyn Executor, q: Option<&mut Quick>, argv: &[String], what: &str) -> Option<String> {
-    let (program, args) = argv.split_first()?;
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    log_spawn(exec.spawn(program, &args), q, program, what)
+    let program = argv.first()?;
+    log_spawn(exec.spawn_argv(argv), q, program, what)
 }
 
 /// The line of one spawn's `result`: see `spawn_logged`.

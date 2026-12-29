@@ -265,9 +265,10 @@ pub(crate) fn carry_out(exec: &dyn Executor, orders: Vec<Order>, serving: bool) 
 /// start (<word>)`: the program and its arguments are never named, and `what` is an order's literal.
 /// Says whether the command started.
 fn run_logged(exec: &dyn Executor, argv: &[String], what: &'static str) -> bool {
-    let Some((program, args)) = argv.split_first() else { return false };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    match exec.spawn(program, &args) {
+    if argv.is_empty() {
+        return false;
+    }
+    match exec.spawn_argv(argv) {
         Ok(()) => {
             log(what);
             true

@@ -9,13 +9,11 @@ use crate::input::actions::substitute;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
-use alpheus_common::exec::scope::has_program;
+use alpheus_common::exec::scope::{has_program, spawn_in};
 use std::path::PathBuf;
 
-/// A session command (Lock, Log out, the ⏻ menu's rows) starts through `spawn_scoped`: in its own
-/// scope like a built-in, its program looked up first (docs/decisions.md, "Everything a built-in
-/// spawns runs in its own scope").
-pub use alpheus_common::exec::scope::{SYSTEMD_RUN, Spawner, spawn_scoped, spawner, wrap};
+/// The scope words of a `RunContext`, under the path its callers name it by.
+pub use alpheus_common::exec::scope::{SYSTEMD_RUN, Spawner, wrap};
 
 pub struct RunContext<'a> {
     pub exec: &'a dyn Executor,
@@ -27,12 +25,6 @@ pub struct RunContext<'a> {
 /// The `focus` template with {window} replaced by the selector (single pass, like actions::substitute).
 pub fn focus_argv(template: &[String], selector: &str) -> Vec<String> {
     template.iter().map(|a| substitute(a, &[("{window}", selector)])).collect()
-}
-
-pub fn spawn(exec: &dyn Executor, argv: &[String]) -> Result<(), ExecError> {
-    let Some((prog, args)) = argv.split_first() else { return Err(ExecError::Io("empty command".into())) };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    exec.spawn(prog, &args)
 }
 
 pub fn failure(program: &str, e: ExecError) -> String {
@@ -53,15 +45,14 @@ pub fn launch(ctx: &RunContext, argv: Vec<String>) -> Result<(), String> {
     if !has_program(ctx.path_dirs, &program) {
         return Err(failure(&program, ExecError::NotFound));
     }
-    match spawn(ctx.exec, &wrap(ctx.spawner, argv.clone())) {
-        Ok(()) => Ok(()),
-        Err(ExecError::NotFound) if ctx.spawner == Spawner::SystemdScope => {
-            log("systemd-run not found: launching detached");
-            spawn(ctx.exec, &argv).map_err(|e| failure(&program, e))
-        }
+    let mut bare = false;
+    let going_bare = || {
+        bare = true;
+        log("systemd-run not found: launching detached");
+    };
+    spawn_in(ctx.exec, ctx.spawner, &argv, going_bare).map_err(|e| {
         // Any other failure wrapping in a scope: systemd-run itself is the
         // program that failed to run, not the app it was asked to start.
-        Err(e) if ctx.spawner == Spawner::SystemdScope => Err(failure("systemd-run", e)),
-        Err(e) => Err(failure(&program, e)),
-    }
+        failure(if ctx.spawner == Spawner::SystemdScope && !bare { "systemd-run" } else { &program }, e)
+    })
 }

@@ -218,11 +218,7 @@ fn not_started() -> Reply {
 
 /// Brings the window `selector` names to the front through the launcher's `focus` command.
 fn focus(s: &Setup, selector: &str) {
-    let argv = focus_argv(s.focus, selector);
-    if let Some((prog, args)) = argv.split_first() {
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        let _ = s.exec.spawn(prog, &args);
-    }
+    let _ = s.exec.spawn_argv(&focus_argv(s.focus, selector));
 }
 
 fn remove_files(dir: &Path, token: &str) {

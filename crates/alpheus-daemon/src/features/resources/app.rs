@@ -36,12 +36,9 @@ pub(crate) struct ResourcesApp {
 /// never holds the command itself, whose program or arguments may name the user. None for an empty
 /// command, since there is nothing to run.
 pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<String> {
-    // `split_first` gives the program and the arguments; on an empty list the `?` ends the
-    // function at once with None.
-    let (program, args) = argv.split_first()?;
-    // The executor takes the arguments as `&str`, so the `String`s are borrowed into a list.
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    Some(match exec.spawn(program, &args) {
+    // On an empty list the `?` ends the function at once with None.
+    argv.first()?;
+    Some(match exec.spawn_argv(argv) {
         Ok(()) => "resources: monitor".to_string(),
         Err(e) => format!("resources: monitor could not start ({})", alpheus_base::log::exec_word(&e)),
     })

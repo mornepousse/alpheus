@@ -27,6 +27,7 @@ use alpheus_base::files::images::resolve_dir;
 use alpheus_base::files::state_file::save_wallpaper;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::executor::Executor;
+use alpheus_common::exec::scope::spawner;
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::paths;
@@ -239,7 +240,7 @@ impl Wallpaper {
         }
         let then = if run_then { self.then.clone() } else { Vec::new() };
         let path_dirs = if then.is_empty() { Vec::new() } else { ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs };
-        let ctx = RunContext { exec, spawner: run::spawner(&paths::runtime_dir()), path_dirs: &path_dirs };
+        let ctx = RunContext { exec, spawner: spawner(&paths::runtime_dir()), path_dirs: &path_dirs };
         let file = self.dir.join(name);
         let outcome = apply_outcome(&ctx, &paths::state_dir(), name, &file, &then, save);
         if outcome.saved == Some(false) {

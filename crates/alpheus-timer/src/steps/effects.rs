@@ -24,10 +24,9 @@ pub fn effects(serving: bool, dnd: bool, sound: &[String]) -> Effects {
 /// never waited for. Returns the log line of a failure, or None when it started (or no command is
 /// set). The line never holds the command itself, which may name the user.
 pub fn spawn_sound(exec: &dyn Executor, argv: &[String]) -> Option<String> {
-    // The first word is the program, the rest its arguments; an empty list means no sound is set.
-    let (program, args) = argv.split_first()?;
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    match exec.spawn(program, &args) {
+    // An empty list means no sound is set.
+    argv.first()?;
+    match exec.spawn_argv(argv) {
         Ok(()) => None,
         Err(e) => Some(format!("timer: sound could not start ({})", alpheus_base::log::exec_word(&e))),
     }

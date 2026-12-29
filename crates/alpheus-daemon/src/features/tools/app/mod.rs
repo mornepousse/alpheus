@@ -24,7 +24,7 @@ use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::log::write as log;
-use alpheus_common::exec::scope::has_program;
+use alpheus_common::exec::scope::{has_program, spawner};
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::launcher_ipc::verbs::dnd::DndVerb;
@@ -82,7 +82,7 @@ pub fn spawn_builtin(
     path_dirs: &[PathBuf],
     argv: Vec<String>,
 ) -> Result<(), String> {
-    let ctx = RunContext { exec, spawner: run::spawner(runtime_dir), path_dirs };
+    let ctx = RunContext { exec, spawner: spawner(runtime_dir), path_dirs };
     run::launch(&ctx, argv)
 }
 

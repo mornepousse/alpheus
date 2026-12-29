@@ -30,6 +30,13 @@ pub trait Executor: Send + Sync {
     /// long that is.
     fn spawn(&self, prog: &str, args: &[&str]) -> Result<(), ExecError>;
 
+    /// `spawn` of a whole command line, the program first. An empty one starts nothing.
+    fn spawn_argv(&self, argv: &[String]) -> Result<(), ExecError> {
+        let Some((prog, args)) = argv.split_first() else { return Err(ExecError::Io("empty command".into())) };
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        self.spawn(prog, &args)
+    }
+
     /// `spawn`, with `input`'s parts written in order to the program's standard input, which is then
     /// closed: a secret handed to a program this way (the Wi-Fi password, `nmcli --ask`) is never on
     /// its command line, never through a shell. The parts are written straight from the caller's

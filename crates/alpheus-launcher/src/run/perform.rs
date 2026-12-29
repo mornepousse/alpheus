@@ -13,7 +13,7 @@ use crate::tools::catalog::builtin::table::BUILTINS;
 use crate::tools::catalog::choices::Choices;
 use crate::tools::catalog::entry_kind::EntryKind;
 use crate::tools::nav::tool_action::ToolAction;
-use alpheus_bar::launch::run::{failure, focus_argv, launch, spawn};
+use alpheus_bar::launch::run::{failure, focus_argv, launch};
 use alpheus_base::log::write as log;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
@@ -214,7 +214,7 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
         Activation::Window(i) => {
             let selector = &l.windows.get(i).ok_or_else(gone)?.selector;
             let argv = focus_argv(&l.config.focus, selector);
-            spawn(ctx.run().exec, &argv).map_err(|e| failure(argv.first().map_or("focus", String::as_str), e))?;
+            ctx.run().exec.spawn_argv(&argv).map_err(|e| failure(argv.first().map_or("focus", String::as_str), e))?;
         }
     }
     Ok(Done::Close)

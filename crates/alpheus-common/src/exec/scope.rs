@@ -45,18 +45,19 @@ pub fn spawn_scoped(exec: &dyn Executor, runtime_dir: &Path, path_dirs: &[PathBu
     if !has_program(path_dirs, program) {
         return Err(ExecError::NotFound);
     }
-    let spawner = spawner(runtime_dir);
-    match spawn(exec, &wrap(spawner, argv.to_vec())) {
-        // `systemd-run` itself is missing: run bare.
-        Err(ExecError::NotFound) if spawner == Spawner::SystemdScope => spawn(exec, argv),
-        other => other,
-    }
+    spawn_in(exec, spawner(runtime_dir), argv, || {})
 }
 
-fn spawn(exec: &dyn Executor, argv: &[String]) -> Result<(), ExecError> {
-    let Some((prog, args)) = argv.split_first() else { return Err(ExecError::Io("empty command".into())) };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    exec.spawn(prog, &args)
+/// The one scoped launch: `argv` wrapped for `spawner`, bare when `systemd-run` itself is missing
+/// (`going_bare` is told first).
+pub fn spawn_in(exec: &dyn Executor, spawner: Spawner, argv: &[String], going_bare: impl FnOnce()) -> Result<(), ExecError> {
+    match exec.spawn_argv(&wrap(spawner, argv.to_vec())) {
+        Err(ExecError::NotFound) if spawner == Spawner::SystemdScope => {
+            going_bare();
+            exec.spawn_argv(argv)
+        }
+        other => other,
+    }
 }
 
 /// A regular file the caller can actually execute, checked with `access(2)` rather than the
