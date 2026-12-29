@@ -9,6 +9,7 @@ use crate::tools::catalog::builtin::table::BUILTINS;
 use crate::tools::nav::tool_action::ToolAction;
 use alpheus_bar::launch::run::{RunContext, focus_argv};
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::scope::Spawner;
@@ -103,9 +104,16 @@ fn v(s: &[&str]) -> Vec<String> {
 #[test]
 fn argv_builders() {
     let template = v(&["alpheus-wm", "focus-window", "{window}"]);
-    assert_eq!(focus_argv(&template, "address:0x583d9c60da90"), v(&["alpheus-wm", "focus-window", "address:0x583d9c60da90"]));
-    assert_eq!(focus_argv(&template, "id:12"), v(&["alpheus-wm", "focus-window", "id:12"]));
-    assert_eq!(focus_argv(&v(&["my-focus", "--id={window}"]), "x{window}"), v(&["my-focus", "--id=x{window}"]), "single pass");
+    assert_eq!(
+        focus_argv(&Argv::new(template.clone()).unwrap(), "address:0x583d9c60da90").unwrap().as_slice(),
+        v(&["alpheus-wm", "focus-window", "address:0x583d9c60da90"])
+    );
+    assert_eq!(focus_argv(&Argv::new(template).unwrap(), "id:12").unwrap().as_slice(), v(&["alpheus-wm", "focus-window", "id:12"]));
+    assert_eq!(
+        focus_argv(&Argv::fixed(&["my-focus", "--id={window}"]), "x{window}").unwrap().as_slice(),
+        v(&["my-focus", "--id=x{window}"]),
+        "single pass"
+    );
     assert_eq!(shell_argv("ls -la | wc -l", None), v(&["sh", "-c", "--", "ls -la | wc -l"]), "one argument, the shell parses it");
     assert_eq!(shell_argv("htop", Some(&v(&["foot", "-e"]))), v(&["foot", "-e", "sh", "-c", "--", "htop"]));
     assert_eq!(shell_argv("-v foo", None), v(&["sh", "-c", "--", "-v foo"]), "typed text starting with - is not read by sh as an option");

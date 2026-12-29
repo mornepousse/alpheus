@@ -6,6 +6,7 @@ use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_common::backends::sound::volume::Volume;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
@@ -38,7 +39,7 @@ pub(super) fn workspace(reference: &str, output: &str) -> Target {
 
 /// The action of a command run as written.
 pub(super) fn act(v: &[&str]) -> Option<Action> {
-    argv(v).map(Action::Run)
+    argv(v).map(|a| Action::Run(Argv::new(a).unwrap()))
 }
 
 /// The managed window, asked for a tab.
@@ -348,7 +349,7 @@ fn right_click_never_mutes() {
     for b in [full(), without_quick(full())] {
         for m in ModuleId::ALL {
             if let Some(Action::Run(argv)) = module_action(&b, m, Button::Right) {
-                assert!(!argv.contains(&"set-mute".to_string()), "{m:?}: {argv:?}");
+                assert!(!argv.as_slice().contains(&"set-mute".to_string()), "{m:?}: {argv:?}");
             }
         }
     }

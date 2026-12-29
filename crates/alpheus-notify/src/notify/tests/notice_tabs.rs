@@ -3,6 +3,7 @@
 
 use crate::notify::{center::Center, close_reason::CloseReason, notice_tabs::click_action};
 use alpheus_bar::input::actions::Action;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::notify::notifications_config::NotificationsConfig;
 use alpheus_vocab::notify::incoming::BATTERY_TAG;
@@ -53,7 +54,7 @@ fn the_user_command_gets_the_tab() {
     let (mut c, now) = (center(), Instant::now());
     let id = failed(&mut c, now);
     let open = vec!["my-opener".to_string(), "{tab}".to_string()];
-    assert_eq!(click_action(&c, id, revision(&c, id), &open), Some(Action::Run(vec!["my-opener".into(), "diagnostics".into()])));
+    assert_eq!(click_action(&c, id, revision(&c, id), &open), Some(Action::Run(Argv::fixed(&["my-opener", "diagnostics"]))));
 }
 
 #[test]

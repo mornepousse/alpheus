@@ -2,5 +2,6 @@
 
 mod argv;
 mod de;
+mod exec_error;
 mod fill;
 mod r#override;

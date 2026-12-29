@@ -1,5 +1,6 @@
 //! Where a program is started: the scope's wrapper, the bare fallback, the executable test.
 
+use crate::exec::argv::Argv;
 use crate::exec::error::ExecError;
 use crate::exec::fake::FakeExecutor;
 use crate::exec::scope::*;
@@ -25,11 +26,11 @@ fn the_scope_follows_the_private_socket() {
     assert_eq!(spawner(&dir), Spawner::Detached);
     fs::write(dir.join("systemd/private"), "").unwrap();
     assert_eq!(spawner(&dir), Spawner::SystemdScope);
-    let argv = vec!["alpheus-lock".to_string()];
+    let argv = Argv::fixed(&["alpheus-lock"]);
     assert_eq!(wrap(Spawner::Detached, argv.clone()), argv);
     let scoped = wrap(Spawner::SystemdScope, argv);
-    assert_eq!(scoped[..6], SYSTEMD_RUN);
-    assert_eq!(scoped[6], "alpheus-lock");
+    assert_eq!(scoped.as_slice()[..6], SYSTEMD_RUN);
+    assert_eq!(scoped.as_slice()[6], "alpheus-lock");
 }
 
 /// The program is looked up before `systemd-run` starts it detached, which would hide a missing
@@ -41,7 +42,7 @@ fn a_missing_program_is_not_found_even_in_a_scope() {
     fs::write(rt.join("systemd/private"), "").unwrap();
     let bin = TempPath::dir("scope-missing-bin");
     let exec = FakeExecutor::new();
-    let argv = vec!["alpheus-lock".to_string()];
+    let argv = Argv::fixed(&["alpheus-lock"]);
     assert_eq!(spawn_scoped(&exec, &rt, std::slice::from_ref(&*bin), &argv), Err(ExecError::NotFound));
     assert!(exec.calls().is_empty(), "{:?}", exec.calls());
 }
@@ -52,7 +53,7 @@ fn a_program_starts_in_its_scope_or_bare_when_systemd_run_is_missing() {
     let bin = TempPath::dir("scope-run-bin");
     executable(&bin.join("alpheus-lock"));
     let dirs = [bin.to_path_buf()];
-    let argv = vec!["alpheus-lock".to_string(), "--now".to_string()];
+    let argv = Argv::fixed(&["alpheus-lock", "--now"]);
     let scope = format!("{} ", SYSTEMD_RUN.join(" "));
     let bare = FakeExecutor::new();
     bare.ok("alpheus-lock --now", "");

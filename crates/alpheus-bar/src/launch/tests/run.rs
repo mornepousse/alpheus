@@ -1,6 +1,7 @@
 //! Tests of `launch`: the bare start, the scope and the names an error gives.
 
 use crate::launch::run::*;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::scope::Spawner;
@@ -22,7 +23,7 @@ fn path_with_app(tag: &str) -> TempPath {
 fn start(f: &FakeExecutor, spawner: Spawner, path: &TempPath) -> Result<(), String> {
     let path_dirs = [path.to_path_buf()];
     let ctx = RunContext { exec: f, spawner, path_dirs: &path_dirs };
-    launch(&ctx, vec!["example-app".into(), "--flag".into()])
+    launch(&ctx, &Argv::fixed(&["example-app", "--flag"]))
 }
 
 #[test]

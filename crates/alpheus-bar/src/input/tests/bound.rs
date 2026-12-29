@@ -4,6 +4,7 @@ use super::super::button::Button;
 use super::actions::{full, workspace};
 use crate::layout::target::Target;
 use crate::state::bar::Bar;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 use alpheus_vocab::popup::module_popup::ModulePopup;
@@ -17,7 +18,7 @@ fn bound_bar(bindings: &str) -> Bar {
 
 #[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn run_argv(v: &[&str]) -> Option<Bound> {
-    Some(Bound::Run(v.iter().map(|s| s.to_string()).collect()))
+    Some(Bound::Run(Argv::new(v.iter().map(|s| s.to_string()).collect()).unwrap()))
 }
 
 #[test]

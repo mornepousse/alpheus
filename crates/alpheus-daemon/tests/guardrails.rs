@@ -83,6 +83,7 @@ use std::time::{Duration, Instant};
 
 #[path = "support/files.rs"]
 mod files;
+use alpheus_common::exec::argv::Argv;
 use files::{assert_listed, assert_moved_listed, entry_names, files_under, listed, unmatched_entries};
 
 fn workspace(name: &str, output: &str, windows: u16, visible: bool) -> Workspace {
@@ -107,7 +108,7 @@ fn every_click_only_runs_the_workspace_command() {
         for z in g.zones() {
             for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
                 if let Some(argv) = command(&b, output, &z.target, bt) {
-                    let _ = run(&fake, &argv);
+                    let _ = run(&fake, &Argv::new(argv).unwrap());
                 }
             }
         }
@@ -162,7 +163,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
             for z in g.zones() {
                 for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
                     if let Some(argv) = command(&b, output, &z.target, bt) {
-                        let _ = run(&fake, &argv);
+                        let _ = run(&fake, &Argv::new(argv).unwrap());
                     }
                 }
             }
@@ -4828,8 +4829,7 @@ fn the_tools_glue_spawns_only_through_launch() {
     for forbidden in [".spawn(", ".spawn_argv(", ".run(", ".capture(", "Command::new", "\"sh\"", "-c\""] {
         assert!(!code.contains(forbidden), "{forbidden} in features/tools/app.rs");
     }
-    assert!(code.contains("run::launch("), "the one spawn");
-    assert_eq!(code.matches("run::launch(").count(), 1);
+    assert_eq!(code.matches("run::launch(").count() + code.matches("run::launch_words(").count(), 1, "the one spawn");
 }
 
 /// Review I1, I2, M1, M5: what a Mod+Space open leaves alone, and what a closed menu stops.
@@ -4946,7 +4946,7 @@ fn the_wallpaper_spawns_nothing_but_then() {
         ] {
             assert!(!code.contains(p), "{p} in {name}");
         }
-        for _ in code.matches("run::launch(") {
+        for _ in code.matches("run::launch(").chain(code.matches("run::launch_words(")) {
             launches.push(name.clone());
         }
     }

@@ -1351,12 +1351,12 @@ test	alpheus-common	src/radios/rfkill.rs	airplane_hidden_without_a_radio	ee8c973
 test	alpheus-common	src/radios/rfkill.rs	airplane_reads_each_radio	ffe1a9e1ecc2c308
 test	alpheus-common	src/radios/rfkill.rs	airplane_state_from_sysfs	feba8ee6e8bd5c6c
 test	alpheus-common	src/retired.rs	each_warning_names_key_replacement_and_version	53fbcc8e9b7a6746
-test	alpheus-common	src/scope.rs	a_missing_program_is_not_found_even_in_a_scope	47df2b28bbfed6de
-test	alpheus-common	src/scope.rs	a_program_starts_in_its_scope_or_bare_when_systemd_run_is_missing	b230cbb3512c4811
+test	alpheus-common	src/scope.rs	a_missing_program_is_not_found_even_in_a_scope	73c3002a653b41c0
+test	alpheus-common	src/scope.rs	a_program_starts_in_its_scope_or_bare_when_systemd_run_is_missing	71f0276d830ad1c9
 test	alpheus-common	src/scope.rs	has_program_both_forms	7d1862a8063f5df0
 test	alpheus-common	src/scope.rs	is_executable_file_checks_the_callers_own_category_not_any_bit	5df0930a2dd3acf6
 test	alpheus-common	src/scope.rs	is_executable_file_respects_the_owner_exec_bit	0c61d4bae3c26144
-test	alpheus-common	src/scope.rs	the_scope_follows_the_private_socket	1893a0739a7432a9
+test	alpheus-common	src/scope.rs	the_scope_follows_the_private_socket	fcf48d665e13a505
 test	alpheus-common	src/secret/tests.rs	a_four_byte_character_is_never_split	8795004fd7954cba
 test	alpheus-common	src/secret/tests.rs	a_moved_secret_keeps_its_locked_page	d9bdfc09f3d0c2d9
 test	alpheus-common	src/secret/tests.rs	a_refused_mlock_never_stops_the_buffer	da479fb9dfefe953
@@ -1547,7 +1547,7 @@ test	alpheus-common	tests/durability/retired.rs	versions_compare_numerically	b8e
 test	alpheus-config	src/config/tests/lines.rs	a_voice_section_left_in_the_file_is_dropped_and_the_rest_is_kept	2b80156af9ecddb8
 test	alpheus-daemon	src/actions/tests.rs	a_bar_click_with_default_open_tab_opens_the_managed_window	5fa2201c0479969c
 test	alpheus-daemon	src/actions/tests.rs	a_command_binding_runs_as_written	052d668865102200
-test	alpheus-daemon	src/actions/tests.rs	a_failed_start_logs_a_kind_word_and_no_command	b9216f44b0b1db66
+test	alpheus-daemon	src/actions/tests.rs	a_failed_start_logs_a_kind_word_and_no_command	bc2aab6bac5c92c3
 test	alpheus-daemon	src/actions/tests.rs	a_left_click_opens_the_diag_tab	64af72a80a9e6730
 test	alpheus-daemon	src/actions/tests.rs	a_middle_click_on_privacy_toggles_the_source_mute	924db8144449d2f2
 test	alpheus-daemon	src/actions/tests.rs	a_passive_zone_takes_no_click_of_its_own	58013e0cc4e5a7c5
@@ -1578,9 +1578,9 @@ test	alpheus-daemon	src/actions/tests.rs	quick_cell_left_opens_the_whole_panel	e
 test	alpheus-daemon	src/actions/tests.rs	quick_cell_right_opens_the_center_without_a_tab	bd696693a6477f9c
 test	alpheus-daemon	src/actions/tests.rs	reference_literally_containing_a_placeholder_not_resubstituted	1a66af0a6dcd3b54
 test	alpheus-daemon	src/actions/tests.rs	resources_left_opens_the_popup_right_runs_the_monitor	fffc86dbcd6272ed
-test	alpheus-daemon	src/actions/tests.rs	right_click_never_mutes	7a76120375477e8e
+test	alpheus-daemon	src/actions/tests.rs	right_click_never_mutes	e2a7d97d07dcc030
 test	alpheus-daemon	src/actions/tests.rs	right_click_opens_the_tab_on_every_module_that_has_one	30029a93bea069a6
-test	alpheus-daemon	src/actions/tests.rs	run_through_the_injected_executor	4ca4a3bf2bb31709
+test	alpheus-daemon	src/actions/tests.rs	run_through_the_injected_executor	e1526febb047b08d
 test	alpheus-daemon	src/actions/tests.rs	shield_without_quick_opens_the_network_tab	7ff6da086727b3c0
 test	alpheus-daemon	src/actions/tests.rs	stop_resets_the_continuous_remainder_and_the_notch_accumulator	24b6f0c0971538cc
 test	alpheus-daemon	src/actions/tests.rs	the_media_module_answers_the_middle_button_and_the_wheel	4c0ab8e7d0219d12
@@ -2907,7 +2907,7 @@ test	alpheus-daemon	src/features/launcher/run/tests.rs	a_wallpaper_choice_is_rec
 test	alpheus-daemon	src/features/launcher/run/tests.rs	an_app_starts_in_its_scope_or_detached	aa5c4e7ec3259d87
 test	alpheus-daemon	src/features/launcher/run/tests.rs	app_argv_main_action_terminal_and_field_codes	4885970282e17b6b
 test	alpheus-daemon	src/features/launcher/run/tests.rs	apps_and_their_actions_are_recorded_under_the_app	300871ed812bc94c
-test	alpheus-daemon	src/features/launcher/run/tests.rs	argv_builders	670b801359d42835
+test	alpheus-daemon	src/features/launcher/run/tests.rs	argv_builders	9fafdf0b21d04c91
 test	alpheus-daemon	src/features/launcher/run/tests.rs	commands_and_the_shell	c0e18bc255258cbd
 test	alpheus-daemon	src/features/launcher/run/tests.rs	copy_empty_copies_nothing_from_a_symbol_row	2977b7bf7b7a16ea
 test	alpheus-daemon	src/features/launcher/run/tests.rs	copy_hands_the_text_on_stdin_never_on_argv	9264795ccf0b7154
@@ -3549,7 +3549,7 @@ test	alpheus-daemon	src/features/notify/tests/notice_tabs.rs	a_dismiss_opens_not
 test	alpheus-daemon	src/features/notify/tests/notice_tabs.rs	a_notice_without_the_tag_or_the_default_action_opens_nothing	285ce77f9660c890
 test	alpheus-daemon	src/features/notify/tests/notice_tabs.rs	click_on_the_battery_notice_asks_for_power	78f6729c31d19dc3
 test	alpheus-daemon	src/features/notify/tests/notice_tabs.rs	click_on_the_failed_notice_asks_for_diagnostics	b45bebcf3de2bc0b
-test	alpheus-daemon	src/features/notify/tests/notice_tabs.rs	the_user_command_gets_the_tab	203342955836ad0e
+test	alpheus-daemon	src/features/notify/tests/notice_tabs.rs	the_user_command_gets_the_tab	92a7830f7b97b6ae
 test	alpheus-daemon	src/features/osd/app/surface.rs	a_closed_layer_hides_the_pill_and_arms_nothing	5e6572d4941222b7
 test	alpheus-daemon	src/features/osd/app/tests.rs	a_hidden_pill_is_never_reopened	e278b541b51e1c89
 test	alpheus-daemon	src/features/osd/app/tests.rs	a_kind_not_listed_or_a_module_off_shows_nothing_and_keeps_no_memory	4210016de824ce14
@@ -4225,7 +4225,7 @@ test	alpheus-daemon	src/features/timer/tests.rs	the_saved_line_round_trips	5af20
 test	alpheus-daemon	src/features/timer/tests.rs	the_state_file_round_trips_both	274d6ae4a4e7ed45
 test	alpheus-daemon	src/features/timer/tests.rs	the_stopwatch_counts_and_caps	5276e85bfaa42915
 test	alpheus-daemon	src/features/timer/tests.rs	the_time_left_is_clamped_and_each_kind_has_its_word	7c5852fa2075dd21
-test	alpheus-daemon	src/features/tools/app/tests.rs	a_built_in_that_spawns_runs_in_its_own_scope	1834e02f55f76a6b
+test	alpheus-daemon	src/features/tools/app/tests.rs	a_built_in_that_spawns_runs_in_its_own_scope	124562d5e75293bb
 test	alpheus-daemon	src/features/tools/app/tests.rs	a_closed_menu_stops_the_running_states_read_after_its_entry	33c91e1074536f38
 test	alpheus-daemon	src/features/tools/app/tests.rs	a_diagnostics_terminal_run_needs_the_held_terminal	1eeef12c3ce87ffb
 test	alpheus-daemon	src/features/tools/app/tests.rs	a_glue_load_reads_through_real_files_only_once	3fdf70bfcff3ff3e
@@ -4252,7 +4252,7 @@ test	alpheus-daemon	src/features/tools/app/tests.rs	the_clipboard_builtin_needs_
 test	alpheus-daemon	src/features/tools/app/tests.rs	the_context_reads_the_configs	4d1dd8ca9a8dd310
 test	alpheus-daemon	src/features/tools/app/tests.rs	the_context_tells_the_quick_and_notifications_modules_apart	aebc6942aca0030c
 test	alpheus-daemon	src/features/tools/app/tests.rs	the_dialect_is_mango_or_sway	911deb2cecca29a2
-test	alpheus-daemon	src/features/tools/app/tests.rs	the_glues_spawn_follows_the_runtime_dirs_systemd	27795ba039d442b1
+test	alpheus-daemon	src/features/tools/app/tests.rs	the_glues_spawn_follows_the_runtime_dirs_systemd	57b9fbd237570426
 test	alpheus-daemon	src/features/tools/app/tests.rs	the_night_entry_says_in_use_while_every_gamma_control_is_dead	a2cbf4e83ad43da1
 test	alpheus-daemon	src/features/tools/app/tests.rs	the_shutdown_needs_the_timer_and_a_poweroff_command	353be583343b74c6
 test	alpheus-daemon	src/features/tools/app/tests.rs	the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer	97cadae0a0cf0b42
@@ -5933,8 +5933,8 @@ test	alpheus-daemon	tests/guardrails.rs	connection_allowed_anywhere_in_sources_n
 test	alpheus-daemon	tests/guardrails.rs	d_bus_is_confined_to_sources_and_read_only	dcc5a26457fd9dc7
 test	alpheus-daemon	tests/guardrails.rs	data_control_only_in_control_rs	d95903a233173fdd
 test	alpheus-daemon	tests/guardrails.rs	eprint_forbidden_outside_tests	452bc55307eca389
-test	alpheus-daemon	tests/guardrails.rs	every_click_on_a_full_bar_stays_on_the_allowlist	0f298a2cdf09ecb7
-test	alpheus-daemon	tests/guardrails.rs	every_click_only_runs_the_workspace_command	4aa2091dad17e846
+test	alpheus-daemon	tests/guardrails.rs	every_click_on_a_full_bar_stays_on_the_allowlist	7b89e5454e6303fc
+test	alpheus-daemon	tests/guardrails.rs	every_click_only_runs_the_workspace_command	634cf96c7e3ab367
 test	alpheus-daemon	tests/guardrails.rs	every_clipboard_read_start_and_end_syncs_the_timer	90f708692b624a1d
 test	alpheus-daemon	tests/guardrails.rs	every_dnd_change_goes_through_dnd_apply	929caa9bc4ace4c6
 test	alpheus-daemon	tests/guardrails.rs	every_launcher_activation_stays_on_the_allowlist	25a3076a10cacca4
@@ -6037,7 +6037,7 @@ test	alpheus-daemon	tests/guardrails.rs	the_theme_and_camera_watches_only_read	a
 test	alpheus-daemon	tests/guardrails.rs	the_timer_has_no_panicking_path	1ee04f2fd214a1b3
 test	alpheus-daemon	tests/guardrails.rs	the_timer_is_wired_through_one_path	bfc641d16dbfa6b2
 test	alpheus-daemon	tests/guardrails.rs	the_timer_popup_closing_drops_its_tick_and_sees_the_end	37b2f31459e7c425
-test	alpheus-daemon	tests/guardrails.rs	the_tools_glue_spawns_only_through_launch	4f3cc0bcb7ccc070
+test	alpheus-daemon	tests/guardrails.rs	the_tools_glue_spawns_only_through_launch	cfcaaca048a11c54
 test	alpheus-daemon	tests/guardrails.rs	the_tools_menu_hides_the_captures_without_screencopy	be6135502846ecf8
 test	alpheus-daemon	tests/guardrails.rs	the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box	c09505b3daaddb52
 test	alpheus-daemon	tests/guardrails.rs	the_tools_timer_is_disarmed_by_close_and_by_a_panic	18711c20c6255ad5
@@ -6048,7 +6048,7 @@ test	alpheus-daemon	tests/guardrails.rs	the_vpn_tap_follows_the_panel	edd1c75451
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_hooks_are_guarded	0a4761a9de7b39cf
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_logs_fixed_words_only	5316a231f94c64b2
 test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing	3d4f059f25ec583a
-test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_spawns_nothing_but_then	5472871b887ab46f
+test	alpheus-daemon	tests/guardrails.rs	the_wallpaper_spawns_nothing_but_then	abb8c4a5c37a6db0
 test	alpheus-daemon	tests/guardrails.rs	tooltips_name_no_private_field	2ed887be6c92497b
 test	alpheus-daemon	tests/guardrails.rs	tray_d_bus_is_confined_and_allowlisted	0aedea1e67f8dc86
 test	alpheus-daemon	tests/guardrails.rs	uses_crate_tells_the_crate_from_a_module_path	e1409dec0e97689d
@@ -6073,7 +6073,7 @@ test	alpheus-daemon	tests/guardrails_captures.rs	the_picker_logs_fixed_words_onl
 test	alpheus-daemon	tests/guardrails_captures.rs	the_recording_signal_reaches_only_the_recorder_alpheus_started	62be16d1f1cc9bc8
 test	alpheus-daemon	tests/guardrails_captures.rs	the_selector_log_guardrail_helper_bites	b7d87ad31c1d4558
 test	alpheus-daemon	tests/guardrails_captures.rs	the_selector_logs_fixed_words_only	6910cd22d709e98f
-test	alpheus-daemon	tests/guardrails_center.rs	a_default_bar_click_only_asks_the_window_for_a_tab	c1edd2013e9c7662
+test	alpheus-daemon	tests/guardrails_center.rs	a_default_bar_click_only_asks_the_window_for_a_tab	4e2da2a6c2806054
 test	alpheus-daemon	tests/guardrails_center.rs	center_logs_only_fixed_words	3646cd39cfb9e4ba
 test	alpheus-daemon	tests/guardrails_center.rs	center_signals_only_the_terminal_it_started	ce38b81b6a5b4dea
 test	alpheus-daemon	tests/guardrails_charge.rs	enable_charge_threshold_is_sent_from_charge_act_alone	289240d07f1c3b77

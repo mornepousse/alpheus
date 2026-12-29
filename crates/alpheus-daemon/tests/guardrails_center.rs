@@ -201,10 +201,10 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
                             asked += 1;
                         }
                         Some(Action::Run(argv)) => {
-                            let line = argv.join(" ");
+                            let line = argv.as_slice().join(" ");
                             // The shipped workspace command is the one program named alpheus-*; nothing else
                             // on the line, and no other program, may mention alpheus.
-                            let rest = if argv[0] == "alpheus-wm" { &argv[1..] } else { &argv[..] };
+                            let rest = if argv.program() == "alpheus-wm" { argv.args() } else { argv.as_slice() };
                             assert!(!rest.join(" ").contains("alpheus"), "{line}");
                             assert!(!line.to_lowercase().contains("dpms"), "{line}");
                             assert!(

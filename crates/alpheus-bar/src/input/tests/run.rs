@@ -1,12 +1,12 @@
 use super::super::actions::run::*;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 
 #[test]
 fn run_through_the_injected_executor() {
     let fake = FakeExecutor::new();
-    let _ = run(&fake, &["alpheus-wm".into(), "workspace".into(), "4".into(), "HDMI-A-1".into()]);
-    assert_eq!(run(&fake, &[]), Ok(()));
+    let _ = run(&fake, &Argv::fixed(&["alpheus-wm", "workspace", "4", "HDMI-A-1"]));
     assert_eq!(fake.calls(), ["alpheus-wm workspace 4 HDMI-A-1"]);
 }
 
@@ -14,7 +14,7 @@ fn run_through_the_injected_executor() {
 /// user, nor the error's own text.
 #[test]
 fn a_failed_start_logs_a_kind_word_and_no_command() {
-    let argv = vec!["/home/someone/bin/open".to_string(), "--file".into(), "/home/someone/notes".into()];
+    let argv = Argv::fixed(&["/home/someone/bin/open", "--file", "/home/someone/notes"]);
     let fake = FakeExecutor::new();
     let mut lines = Vec::new();
     assert_eq!(run_logged(&fake, &argv, &mut |l| lines.push(l.to_string())), Err("not found"), "the kind, for the bubble");
@@ -29,6 +29,4 @@ fn a_failed_start_logs_a_kind_word_and_no_command() {
     let mut lines = Vec::new();
     assert_eq!(run_logged(&ok, &argv, &mut |l| lines.push(l.to_string())), Ok(()));
     assert!(lines.is_empty(), "a start that works logs nothing: {lines:?}");
-    assert_eq!(run_logged(&fake, &[], &mut |l| lines.push(l.to_string())), Ok(()));
-    assert!(lines.is_empty(), "an empty command is nothing to run");
 }

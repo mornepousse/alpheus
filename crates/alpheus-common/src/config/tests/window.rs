@@ -1,10 +1,11 @@
 //! Tests of the managed window's command line.
 
 use crate::config::terminals::window::*;
+use crate::exec::argv::Argv;
 use crate::theme::rgb::Rgb;
 
-fn v(a: &[&str]) -> Vec<String> {
-    a.iter().map(|s| s.to_string()).collect()
+fn v(a: &[&str]) -> Argv {
+    Argv::new(a.iter().map(|s| s.to_string()).collect()).unwrap()
 }
 
 fn colors() -> TermColors {
