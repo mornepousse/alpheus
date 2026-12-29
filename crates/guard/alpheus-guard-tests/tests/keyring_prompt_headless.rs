@@ -12,6 +12,7 @@ mod gcr_client;
 #[path = "common/locker.rs"]
 mod locker;
 
+use alpheus_card::screen::keys::ARM_DELAY;
 use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::rgb::Rgb;
 use alpheus_common::theme::roles::Roles;
@@ -245,7 +246,11 @@ fn confirm_card() {
     let mut c = s.client(1);
     c.perform("confirm", props(&[("message", "Allow?")])).unwrap();
     s.wait_for_card();
-    // Text goes nowhere on a confirmation; Enter says yes.
+    // An Enter as the card takes the keyboard is held back (ARM_DELAY, docs/decisions.md).
+    s.keys(&["-k", "Return"]);
+    assert!(c.callback_within(Duration::from_millis(300)).is_none(), "an Enter at once answers nothing");
+    std::thread::sleep(ARM_DELAY);
+    // Text goes nowhere on a confirmation; a fresh Enter once armed says yes.
     s.keys(&["-s", "200", "confirm", "-k", "Return"]);
     let (reply, _, _) = c.ready();
     assert_eq!(reply, "yes");
@@ -370,6 +375,7 @@ fn idle_exit() {
     let mut c = s.client(1);
     c.perform("confirm", props(&[])).unwrap();
     s.wait_for_card();
+    std::thread::sleep(ARM_DELAY);
     s.keys(&["-s", "200", "-k", "Return"]);
     assert_eq!(c.ready().0, "yes");
     c.stop().unwrap();

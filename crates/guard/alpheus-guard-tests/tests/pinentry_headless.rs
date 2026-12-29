@@ -10,6 +10,7 @@ mod locker;
 #[path = "common/pinentry.rs"]
 mod pinentry;
 
+use alpheus_card::screen::keys::ARM_DELAY;
 use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::rgb::Rgb;
 use alpheus_common::theme::roles::Roles;
@@ -177,6 +178,10 @@ fn confirm_and_cancel() {
     s.agent.ask("SETDESC Allow%20this%20key?", "OK");
     s.agent.send("CONFIRM");
     s.wait_for_card();
+    // An Enter as the card takes the keyboard is held back (ARM_DELAY, docs/decisions.md).
+    s.keys(&["-k", "Return"]);
+    assert_eq!(s.agent.reply(Duration::from_millis(300)), None, "an Enter at once answers nothing");
+    std::thread::sleep(ARM_DELAY);
     s.keys(&["-s", "200", "typed", "-k", "Return"]);
     s.agent.expect("OK", WITHIN);
     s.agent.send("CONFIRM");
