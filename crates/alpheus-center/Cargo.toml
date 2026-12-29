@@ -22,7 +22,6 @@ toml.workspace = true
 
 [dev-dependencies]
 alpheus-common = { workspace = true, features = ["testing"] }
-alpheus-config.workspace = true
 alpheus-ipc = { workspace = true, features = ["testing"] }
 insta.workspace = true
 

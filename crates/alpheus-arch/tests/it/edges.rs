@@ -23,46 +23,77 @@ enum Layer {
 /// The card and the control center's library are kits under their programs, so `Model`; so is the
 /// launcher's kit (the sources it lists), beside `alpheus-bar` and below every leaf; the launcher's
 /// pure half above it is a leaf.
-const CRATES: &[(&str, Layer)] = &[
-    ("alpheus-common", Layer::Base),
-    ("alpheus-paint", Layer::Base),
-    ("alpheus-surface", Layer::Base),
-    ("alpheus-base", Layer::Base),
-    ("alpheus-ipc", Layer::Base),
-    ("alpheus-config", Layer::Config),
-    ("alpheus-vocab", Layer::Vocab),
-    ("alpheus-compositor", Layer::Source),
-    ("alpheus-sources", Layer::Source),
-    ("alpheus-sources-dbus", Layer::Source),
-    ("alpheus-session-bus", Layer::Source),
-    ("alpheus-bar", Layer::Model),
-    ("alpheus-card", Layer::Model),
-    ("alpheus-center", Layer::Model),
-    ("alpheus-launcher-kit", Layer::Model),
-    ("alpheus-polkit-request", Layer::Model),
-    ("alpheus-displays", Layer::Leaf),
-    ("alpheus-popups", Layer::Leaf),
-    ("alpheus-status", Layer::Leaf),
-    ("alpheus-timer", Layer::Leaf),
-    ("alpheus-notify", Layer::Leaf),
-    ("alpheus-shield", Layer::Leaf),
-    ("alpheus-quick", Layer::Leaf),
-    ("alpheus-captures", Layer::Leaf),
-    ("alpheus-notes", Layer::Leaf),
-    ("alpheus-settings", Layer::Leaf),
-    ("alpheus-launcher", Layer::Leaf),
-    ("alpheus", Layer::Root),
-    ("alpheus-arch", Layer::Root),
-    ("alpheus-daemon", Layer::Root),
-    ("alpheus-guard-tests", Layer::Root),
-    ("alpheus-keyring-prompt", Layer::Root),
-    ("alpheus-launch", Layer::Root),
-    ("alpheus-lock", Layer::Root),
-    ("alpheus-pinentry", Layer::Root),
-    ("alpheus-polkit", Layer::Root),
-    ("alpheus-polkit-prompt", Layer::Root),
-    ("alpheus-wifi-qr", Layer::Root),
+const CRATES: &[(&str, Layer, Group)] = &[
+    ("alpheus-common", Layer::Base, Group::Core),
+    ("alpheus-paint", Layer::Base, Group::Core),
+    ("alpheus-surface", Layer::Base, Group::Core),
+    ("alpheus-base", Layer::Base, Group::Core),
+    ("alpheus-ipc", Layer::Base, Group::Shell),
+    ("alpheus-config", Layer::Config, Group::Shell),
+    ("alpheus-vocab", Layer::Vocab, Group::Shell),
+    ("alpheus-compositor", Layer::Source, Group::Shell),
+    ("alpheus-sources", Layer::Source, Group::Shell),
+    ("alpheus-sources-dbus", Layer::Source, Group::Shell),
+    ("alpheus-session-bus", Layer::Source, Group::Shell),
+    ("alpheus-bar", Layer::Model, Group::Shell),
+    ("alpheus-card", Layer::Model, Group::Guard),
+    ("alpheus-center", Layer::Model, Group::Control),
+    ("alpheus-launcher-kit", Layer::Model, Group::Shell),
+    ("alpheus-polkit-request", Layer::Model, Group::Guard),
+    ("alpheus-displays", Layer::Leaf, Group::Shell),
+    ("alpheus-popups", Layer::Leaf, Group::Shell),
+    ("alpheus-status", Layer::Leaf, Group::Shell),
+    ("alpheus-timer", Layer::Leaf, Group::Shell),
+    ("alpheus-notify", Layer::Leaf, Group::Shell),
+    ("alpheus-shield", Layer::Leaf, Group::Shell),
+    ("alpheus-quick", Layer::Leaf, Group::Shell),
+    ("alpheus-captures", Layer::Leaf, Group::Shell),
+    ("alpheus-notes", Layer::Leaf, Group::Shell),
+    ("alpheus-settings", Layer::Leaf, Group::Shell),
+    ("alpheus-launcher", Layer::Leaf, Group::Shell),
+    ("alpheus", Layer::Root, Group::Control),
+    ("alpheus-arch", Layer::Root, Group::Shell),
+    ("alpheus-daemon", Layer::Root, Group::Shell),
+    ("alpheus-guard-tests", Layer::Root, Group::Guard),
+    ("alpheus-keyring-prompt", Layer::Root, Group::Guard),
+    ("alpheus-launch", Layer::Root, Group::Shell),
+    ("alpheus-lock", Layer::Root, Group::Guard),
+    ("alpheus-pinentry", Layer::Root, Group::Guard),
+    ("alpheus-polkit", Layer::Root, Group::Guard),
+    ("alpheus-polkit-prompt", Layer::Root, Group::Guard),
+    ("alpheus-wifi-qr", Layer::Root, Group::Guard),
 ];
+
+/// The products of split-in-place: a crate builds and tests with its own group and core only.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Group {
+    Core,
+    Shell,
+    Control,
+    Guard,
+}
+
+/// The one crate of another group a group may name: the control center speaks the shell's protocol.
+const ACROSS: &[(Group, &str)] = &[(Group::Control, "alpheus-ipc")];
+
+fn group_of(name: &str) -> Option<Group> {
+    CRATES.iter().find(|(n, ..)| *n == name).map(|(.., g)| *g)
+}
+
+/// Every dependency of a crate on another product's, one message each.
+fn group_violations(packages: &[Package]) -> Vec<String> {
+    let mut out = Vec::new();
+    for p in packages {
+        let Some(from) = group_of(&p.name) else { continue };
+        for d in &p.deps {
+            let Some(to) = group_of(d) else { continue };
+            if to != from && to != Group::Core && !ACROSS.contains(&(from, d.as_str())) {
+                out.push(format!("{} ({from:?}) names {d} ({to:?})", p.name));
+            }
+        }
+    }
+    out
+}
 
 /// The edges of today's graph that do not go down a layer: inside the base layer, a bus crate over
 /// the readers' crate beside it (the orchestrator's decision at wave B: the bus crates may name
@@ -153,7 +184,7 @@ pub fn metadata() -> Vec<Package> {
 }
 
 fn layer_of(name: &str) -> Option<Layer> {
-    CRATES.iter().find(|(n, _)| *n == name).map(|(_, l)| *l)
+    CRATES.iter().find(|(n, ..)| *n == name).map(|(_, l, _)| *l)
 }
 
 /// Every unclassified crate, every edge neither downward nor allowed, every allowed edge that is
@@ -192,8 +223,41 @@ fn the_graph_only_depends_down() {
 #[test]
 fn every_crate_is_classified() {
     let members: BTreeSet<String> = metadata().into_iter().map(|p| p.name).collect();
-    let classified: BTreeSet<String> = CRATES.iter().map(|(n, _)| n.to_string()).collect();
+    let classified: BTreeSet<String> = CRATES.iter().map(|(n, ..)| n.to_string()).collect();
     assert_eq!(members, classified, "workspace members == CRATES, both ways");
+}
+
+#[test]
+fn no_crate_names_another_product() {
+    assert_eq!(group_violations(&metadata()), Vec::<String>::new());
+}
+
+#[test]
+fn the_product_rule_bites() {
+    let package = |name: &str, deps: &[&str]| Package { name: name.into(), deps: deps.iter().map(|d| d.to_string()).collect() };
+    let bad = [
+        // shell -> guard, guard -> shell, control -> shell beyond the protocol, core -> a product.
+        package("alpheus-daemon", &["alpheus-card"]),
+        package("alpheus-lock", &["alpheus-ipc"]),
+        package("alpheus-center", &["alpheus-config"]),
+        package("alpheus-common", &["alpheus-ipc"]),
+        package("alpheus-card", &[]),
+        package("alpheus-ipc", &[]),
+        package("alpheus-config", &[]),
+    ];
+    assert_eq!(group_violations(&bad).len(), 4, "{:?}", group_violations(&bad));
+    // Core from anywhere, its own group, the protocol from the center, a crate of no workspace.
+    let good = [
+        package("alpheus-daemon", &["alpheus-common", "alpheus-ipc", "serde"]),
+        package("alpheus-lock", &["alpheus-card", "alpheus-surface"]),
+        package("alpheus-center", &["alpheus-ipc", "alpheus-base"]),
+        package("alpheus-common", &[]),
+        package("alpheus-card", &[]),
+        package("alpheus-ipc", &[]),
+        package("alpheus-base", &[]),
+        package("alpheus-surface", &[]),
+    ];
+    assert_eq!(group_violations(&good), Vec::<String>::new());
 }
 
 #[test]

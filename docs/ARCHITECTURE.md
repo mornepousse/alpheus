@@ -158,6 +158,12 @@ draw a surface; `cosmic-text` to `alpheus-paint`, `alpheus-surface`, `alpheus-ba
 `nucleo-matcher` to `alpheus-launcher`. The daemon's end-to-end tests name `alpheus-launch`, the
 guard group's name `alpheus-keyring-prompt`: two rows of `ALLOWED`.
 
+The table also puts each crate in one of four products: core (`alpheus-common`, `alpheus-base`,
+`alpheus-paint`, `alpheus-surface`), the control center (`alpheus`, `alpheus-center`), the guard
+(the lock, the polkit agent, the cards and their tests) and the shell (the rest). A crate names its
+own group and core; the control center also names `alpheus-ipc`
+(`no_crate_names_another_product`).
+
 The `boundaries.rs` tests enforce these boundaries from `Cargo.lock`, each group beside its own
 crates: core in `alpheus-common/tests`, the control center's in `alpheus-center/tests`, the cards'
 in `alpheus-guard-tests/tests`, the daemon's and the workspace-wide ones in `alpheus-arch/tests/it`.

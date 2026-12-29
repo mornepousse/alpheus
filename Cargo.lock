@@ -110,7 +110,6 @@ version = "0.4.12"
 dependencies = [
  "alpheus-base",
  "alpheus-common",
- "alpheus-config",
  "alpheus-ipc",
  "insta",
  "libc",
