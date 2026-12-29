@@ -27,6 +27,7 @@ use alpheus_captures::pixels::rect::Rect;
 use alpheus_captures::request::goal::Goal;
 use alpheus_captures::request::job::Job;
 use alpheus_captures::request::scope::Scope;
+use alpheus_captures::steps::cause::Cause;
 use alpheus_captures::steps::flow::Flow;
 use alpheus_common::exec::watched::Watched;
 use alpheus_common::theme::settings::read_capped;
@@ -51,6 +52,8 @@ pub(crate) struct CaptureApp {
     /// When the frame is due, while one is awaited; the timer is armed for it and nothing else.
     due: Option<Instant>,
     timer: DeadlineTimer,
+    /// Why the worker's copy or save failed, until its ending is told.
+    why: Option<Cause>,
     /// The external tool of the capture in progress, while it runs.
     tool: Option<ToolRun>,
     /// The recording, while it runs: beside the captures, never in their slot.
@@ -105,6 +108,7 @@ impl CaptureApp {
             pending: None,
             due: None,
             timer: DeadlineTimer::new(),
+            why: None,
             tool: None,
             recording: None,
         }

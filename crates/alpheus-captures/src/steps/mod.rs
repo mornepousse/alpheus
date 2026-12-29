@@ -1,5 +1,6 @@
 //! One capture from its verb to its end: the flow, its steps, the answers it takes, the ending and its notice.
 
+pub mod cause;
 pub mod finish;
 pub mod flow;
 pub mod notice;

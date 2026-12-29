@@ -216,6 +216,9 @@ impl App {
     pub(crate) fn capture_mail(&mut self, mail: CaptureMail) {
         self.capture_guarded("mail", |app| match mail {
             CaptureMail::Frame(generation, result) => app.capture_frame(generation, result),
+            CaptureMail::Why(generation, why) => {
+                app.capture.why = (generation == app.capture.flow.generation()).then_some(why);
+            }
             CaptureMail::Delivered(generation, finish) => {
                 let step = app.capture.flow.delivered(generation, finish);
                 app.capture_step(step);

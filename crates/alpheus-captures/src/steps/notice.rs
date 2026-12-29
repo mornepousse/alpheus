@@ -6,6 +6,7 @@
 use crate::request::goal::Goal;
 use crate::request::job::Job;
 use crate::request::scope::Scope;
+use crate::steps::cause::Cause;
 use crate::steps::finish::Finish;
 
 /// A notice to show: app `alpheus`, the summary `Screenshot`, `Colour picker`, `Text from area` or
@@ -15,6 +16,16 @@ pub struct Notice {
     pub summary: &'static str,
     pub body: String,
     pub critical: bool,
+}
+
+impl Notice {
+    /// The notice of a copy or a save that failed, saying why when that is known.
+    pub fn because(mut self, finish: &Finish, why: Option<Cause>) -> Notice {
+        if let (Finish::CopyFailed | Finish::SaveFailed, Some(why)) = (finish, why) {
+            self.body = why.words().to_string();
+        }
+        self
+    }
 }
 
 /// The notice an ending of capture `job` gives: none for a cancel, a calm one for a success, a

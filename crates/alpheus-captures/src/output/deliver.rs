@@ -15,9 +15,12 @@ use crate::pixels::encode::{EncodeError, encode_png};
 use crate::pixels::frame::{Frame, cut_size, to_rgba};
 use crate::pixels::rect::Rect;
 use crate::request::goal::Goal;
+use crate::steps::cause::Cause;
 use crate::steps::finish::Finish;
 use alpheus_base::files::state_file::{dir_is_ours, remove_private, write_private};
+use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
+use std::cell::Cell;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -115,20 +118,13 @@ pub fn run(exec: &dyn Executor, work: Work, d: &Delivery) -> Finish {
             }
         }
         // The text as written, by the copy command as written: no image type for it.
-        Work::Text(value) => {
-            if copy_through(exec, d.copy, value.as_bytes(), d.temp_dir, PICK_FILE) {
-                Finish::Picked(value)
-            } else {
-                Finish::CopyFailed
-            }
-        }
+        Work::Text(value) => match copy_through(exec, d.copy, value.as_bytes(), d.temp_dir, PICK_FILE) {
+            Ok(()) => Finish::Picked(value),
+            Err(why) => copy_failed(why),
+        },
         Work::Annotated(name) => copy_file(exec, d, &name),
         Work::Recognised(text) => {
-            if copy_through(exec, d.copy, text.as_bytes(), d.temp_dir, OCR_FILE) {
-                Finish::TextCopied
-            } else {
-                Finish::CopyFailed
-            }
+            copy_through(exec, d.copy, text.as_bytes(), d.temp_dir, OCR_FILE).map_or_else(copy_failed, |()| Finish::TextCopied)
         }
     }));
     done.unwrap_or_else(|_| {
@@ -152,6 +148,44 @@ pub fn copy_argv(copy: &[String]) -> Vec<String> {
         argv.extend(["--type".to_string(), "image/png".to_string()]);
     }
     argv
+}
+
+thread_local! {
+    /// Why this thread's last failed copy or save failed: beside the ending, on its worker only.
+    static WHY: Cell<Option<Cause>> = const { Cell::new(None) };
+}
+
+impl Finish {
+    /// Hands `tell` why this ending, a copy or a save that failed on this thread, did so, when that
+    /// is known.
+    pub fn telling_why(self, tell: impl FnOnce(Cause)) -> Finish {
+        let why = WHY.take();
+        if let (Finish::CopyFailed | Finish::SaveFailed, Some(why)) = (&self, why) {
+            tell(why);
+        }
+        self
+    }
+}
+
+fn copy_failed(why: Option<Cause>) -> Finish {
+    WHY.set(why);
+    Finish::CopyFailed
+}
+
+fn save_failed(why: Option<Cause>) -> Finish {
+    WHY.set(why);
+    Finish::SaveFailed
+}
+
+/// How the copy command's foreground ended: only an exit 0 is a copy.
+fn copy_ending(ended: Result<Option<i32>, ExecError>) -> Result<(), Option<Cause>> {
+    match ended {
+        Ok(Some(0)) => Ok(()),
+        Ok(_) => Err(Some(Cause::ProgramFailed)),
+        Err(ExecError::NotFound) => Err(Some(Cause::ProgramNotFound)),
+        Err(ExecError::Timeout) => Err(Some(Cause::TimedOut)),
+        Err(ExecError::Io(_)) => Err(None),
+    }
 }
 
 /// Copies or saves the PNG as `d.job` says, and reports how it ended.
@@ -183,53 +217,49 @@ fn copy_file(exec: &dyn Executor, d: &Delivery, name: &str) -> Finish {
     let copied = match argv.split_first() {
         Some((prog, args)) => {
             let args: Vec<&str> = args.iter().map(String::as_str).collect();
-            matches!(exec.run_with_stdin_file(prog, &args, &d.temp_dir.join(name), COPY_LIMIT), Ok(Some(0)))
+            copy_ending(exec.run_with_stdin_file(prog, &args, &d.temp_dir.join(name), COPY_LIMIT))
         }
-        None => false,
+        None => Err(None),
     };
     let _ = remove_private(d.temp_dir, name);
-    if copied { Finish::Annotated } else { Finish::CopyFailed }
+    copied.map_or_else(copy_failed, |()| Finish::Annotated)
 }
 
 fn copy(exec: &dyn Executor, png: &[u8], d: &Delivery) -> Finish {
-    if copy_through(exec, &copy_argv(d.copy), png, d.temp_dir, COPY_FILE) { Finish::Copied(d.job.scope) } else { Finish::CopyFailed }
+    copy_through(exec, &copy_argv(d.copy), png, d.temp_dir, COPY_FILE).map_or_else(copy_failed, |()| Finish::Copied(d.job.scope))
 }
 
 /// Runs `argv` with `bytes` on its standard input, through the private file `name` of `temp_dir`,
-/// and says whether it took them: copied means its foreground exit is 0 (`wl-copy` forks to hold the
+/// and says whether it took them (else why, when known): copied means its foreground exit is 0 (`wl-copy` forks to hold the
 /// clipboard and its foreground ends once it has read the file), as `screenshot.sh` checks it.
-fn copy_through(exec: &dyn Executor, argv: &[String], bytes: &[u8], temp_dir: &Path, name: &str) -> bool {
-    let Some((prog, args)) = argv.split_first() else { return false };
-    if write_private(temp_dir, name, bytes).is_err() {
-        return false;
-    }
+fn copy_through(exec: &dyn Executor, argv: &[String], bytes: &[u8], temp_dir: &Path, name: &str) -> Result<(), Option<Cause>> {
+    let Some((prog, args)) = argv.split_first() else { return Err(None) };
+    write_private(temp_dir, name, bytes).map_err(|e| Cause::of_io(&e))?;
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let ended = exec.run_with_stdin_file(prog, &args, &temp_dir.join(name), COPY_LIMIT);
     // The command has read it, or never started, or was killed: the file goes either way.
     let _ = remove_private(temp_dir, name);
-    matches!(ended, Ok(Some(0)))
+    copy_ending(ended)
 }
 
 fn save(png: &[u8], d: &Delivery) -> Finish {
-    let Some(save_dir) = d.save_dir else { return Finish::SaveFailed };
-    if std::fs::create_dir_all(save_dir).is_err() {
-        return Finish::SaveFailed;
+    let Some(save_dir) = d.save_dir else { return save_failed(None) };
+    if let Err(e) = std::fs::create_dir_all(save_dir) {
+        return save_failed(Cause::of_io(&e));
     }
     // A taken name gets a number: never over a file the user has.
     for n in std::iter::once(0).chain(2..=MAX_TRIES) {
         let name = numbered(&d.file_name, n);
         match OpenOptions::new().write(true).create_new(true).open(save_dir.join(&name)) {
             Ok(mut file) => {
-                return if file.write_all(png).is_ok() {
-                    Finish::Saved(name)
-                } else {
+                let written = file.write_all(png).inspect_err(|_| {
                     let _ = std::fs::remove_file(save_dir.join(&name));
-                    Finish::SaveFailed
-                };
+                });
+                return written.map_or_else(|e| save_failed(Cause::of_io(&e)), |()| Finish::Saved(name));
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(_) => return Finish::SaveFailed,
+            Err(e) => return save_failed(Cause::of_io(&e)),
         }
     }
-    Finish::SaveFailed
+    save_failed(None)
 }

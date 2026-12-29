@@ -1,6 +1,8 @@
 //! What a capture leaves: the delivery and its worker, the paths, the recorder and the external tools.
 
 pub mod deliver;
+#[cfg(test)]
+mod deliver_cause_tests;
 pub mod delivery;
 pub mod paths;
 pub mod record;
