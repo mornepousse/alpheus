@@ -347,7 +347,7 @@ fn systemctl_never_starts_stops_or_changes_the_environment() {
         "link",
     ];
     let mut files = Vec::new();
-    for krate in ["alpheus", "alpheus-center", "alpheus-common"] {
+    for krate in ["alpheus", "alpheus-center", "alpheus-common", "alpheus-ipc"] {
         rs_files(&alpheus_common::workspace::crate_dir(krate).join("src"), &mut files);
     }
     let mut scanned = 0;
@@ -374,6 +374,8 @@ fn no_suspend_anywhere_in_the_center() {
     let mut files = Vec::new();
     rs_files(&alpheus_common::workspace::crate_dir("alpheus-center").join("src"), &mut files);
     rs_files(&alpheus_common::workspace::crate_dir("alpheus-common").join("src").join("backends"), &mut files);
+    // The power actions and session commands the center runs moved to alpheus-ipc.
+    rs_files(&alpheus_common::workspace::crate_dir("alpheus-ipc").join("src").join("backends"), &mut files);
     // The journal queries' test names the word in a unit filter it proves refused.
     files.retain(|f| !f.ends_with("diagnostics/tests/query.rs"));
     let mut scanned = 0;

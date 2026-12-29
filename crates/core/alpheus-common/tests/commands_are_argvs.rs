@@ -76,7 +76,8 @@ fn word_lists(crates: &Path, dirs: &[&str]) -> Vec<String> {
 #[test]
 fn every_list_of_words_in_a_config_struct_is_no_command() {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|p| p.ends_with("crates")).expect("crates/");
-    let found = word_lists(crates, &["alpheus-config/src", "alpheus-common/src/config", "alpheus-center/src/config"]);
+    let found =
+        word_lists(crates, &["alpheus-config/src", "alpheus-common/src/config", "alpheus-center/src/config", "alpheus-ipc/src/config"]);
     let mut known: Vec<String> = NOT_COMMANDS.iter().map(|(at, _)| (*at).to_owned()).collect();
     known.sort();
     let new: Vec<&String> = found.iter().filter(|f| !known.contains(f)).collect();
