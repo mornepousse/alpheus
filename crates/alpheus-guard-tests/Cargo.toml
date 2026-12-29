@@ -10,7 +10,7 @@ description = "The end-to-end and guardrail tests of the cards and the polkit ag
 [dependencies]
 
 [dev-dependencies]
-alpheus-common.workspace = true
+alpheus-common = { workspace = true, features = ["testing"] }
 alpheus-card.workspace = true
 alpheus-polkit-request.workspace = true
 # The fake gcr client runs the client side of the secret exchange with the prompt's own `Exchange`

@@ -1,6 +1,6 @@
 //! F7: every test target that holds `#[ignore]` tests has a line in `tests/ignored.sh`.
 
-use super::helpers::{files_with, root};
+use super::helpers::{crate_dirs, files_with, root};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -14,21 +14,20 @@ const IGNORE: &str = concat!("#[ign", "ore");
 pub fn ignored_targets(crates: &Path) -> BTreeSet<(String, String)> {
     let holds = |p: &Path| std::fs::read_to_string(p).is_ok_and(|t| super::code::without_comments(&t).contains(IGNORE));
     let mut out = BTreeSet::new();
-    let Ok(dirs) = std::fs::read_dir(crates) else { return out };
-    for dir in dirs.flatten() {
-        let name = dir.file_name().to_string_lossy().into_owned();
-        if files_with(&dir.path().join("src"), "rs").iter().any(|p| holds(p)) {
+    for dir in crate_dirs(crates) {
+        let name = dir.file_name().expect("a crate's folder").to_string_lossy().into_owned();
+        if files_with(&dir.join("src"), "rs").iter().any(|p| holds(p)) {
             out.insert((name.clone(), "lib".to_string()));
         }
-        for target in files_with(&dir.path().join("tests"), "rs") {
-            let rel = target.strip_prefix(dir.path().join("tests")).expect("below tests/");
+        for target in files_with(&dir.join("tests"), "rs") {
+            let rel = target.strip_prefix(dir.join("tests")).expect("below tests/");
             // A target is `tests/<name>.rs` or cargo's folder layout, `tests/<name>/main.rs`.
             let stem = match rel.components().count() {
                 1 => rel.file_stem().expect("a stem").to_string_lossy().into_owned(),
                 2 if rel.file_name().is_some_and(|n| n == "main.rs") => rel.parent().expect("a folder").to_string_lossy().into_owned(),
                 _ => continue,
             };
-            let own = files_with(&dir.path().join("tests").join(&stem), "rs");
+            let own = files_with(&dir.join("tests").join(&stem), "rs");
             if holds(&target) || own.iter().any(|p| holds(p)) {
                 out.insert((name.clone(), stem));
             }

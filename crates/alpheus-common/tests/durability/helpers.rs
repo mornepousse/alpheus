@@ -8,6 +8,20 @@ pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().expect("the repository's root")
 }
 
+/// Every crate's folder under `crates`, directly or in a group folder.
+pub fn crate_dirs(crates: &Path) -> Vec<PathBuf> {
+    let below = |dir: &Path| -> Vec<PathBuf> {
+        std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()
+    };
+    let is_crate = |p: &PathBuf| ["Cargo.toml", "src", "tests"].iter().any(|n| p.join(n).exists());
+    let mut out: Vec<PathBuf> = below(crates)
+        .into_iter()
+        .flat_map(|p| if is_crate(&p) { vec![p] } else { below(&p).into_iter().filter(is_crate).collect() })
+        .collect();
+    out.sort();
+    out
+}
+
 /// Every file below `dir` with the extension `ext`, sorted.
 pub fn files_with(dir: &Path, ext: &str) -> Vec<PathBuf> {
     fn walk(d: &Path, ext: &str, out: &mut Vec<PathBuf>) {

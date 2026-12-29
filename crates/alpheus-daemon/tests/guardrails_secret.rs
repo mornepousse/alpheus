@@ -98,7 +98,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         }
     }
     // The buffer is the common one: pinned in `guardrails_polkit.rs` too; here, what the Wi-Fi password needs of it.
-    let common = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret/buffer/mod.rs")).unwrap();
+    let common = std::fs::read_to_string(alpheus_common::workspace::crate_dir("alpheus-common").join("src/secret/buffer/mod.rs")).unwrap();
     let secret = production_code_without_comments(&common);
     assert_eq!(secret.matches("unsafe").count(), 3, "three unsafe blocks: the volatile write, mlock and munlock");
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
@@ -122,15 +122,16 @@ const KEEP_DUMPABLE_HOMES: &[&str] = &[
 ];
 
 /// The production files of every crate that name `KeepDumpable`, outside its homes.
-fn keep_dumpable_outside_its_homes(crates: &Path) -> Vec<String> {
+fn keep_dumpable_outside_its_homes(crates: &[PathBuf]) -> Vec<String> {
     let mut found = Vec::new();
-    for entry in std::fs::read_dir(crates).unwrap().flatten() {
-        let src = entry.path().join("src");
+    for krate in crates {
+        let src = krate.join("src");
         if !src.is_dir() {
             continue;
         }
         for (path, text) in files_under(&src) {
-            let rel = format!("{}/src/{}", entry.file_name().to_string_lossy(), path.strip_prefix(&src).unwrap().to_string_lossy());
+            let name = krate.file_name().expect("a crate's folder").to_string_lossy();
+            let rel = format!("{name}/src/{}", path.strip_prefix(&src).unwrap().to_string_lossy());
             let tests_file = path.file_name().is_some_and(|n| n == "tests.rs") || rel.contains("/tests/");
             let home = KEEP_DUMPABLE_HOMES.iter().any(|h| rel.starts_with(h));
             if !home && !tests_file && production_code_without_comments(&text).contains("KeepDumpable") {
@@ -143,7 +144,7 @@ fn keep_dumpable_outside_its_homes(crates: &Path) -> Vec<String> {
 
 #[test]
 fn keep_dumpable_stays_in_its_homes() {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let crates = alpheus_common::workspace::crate_dirs();
     assert_eq!(keep_dumpable_outside_its_homes(&crates), Vec::<String>::new(), "a process that stays dumpable outside its homes");
     // The guard bites: a crate that names it in production code is found.
     let dir = std::env::temp_dir().join(format!("alpheus-keepdump-{}", std::process::id()));
@@ -151,6 +152,6 @@ fn keep_dumpable_stays_in_its_homes() {
     std::fs::create_dir_all(&src).unwrap();
     std::fs::write(src.join("main.rs"), "fn main() { let h = Hardening::KeepDumpable; }\n").unwrap();
     std::fs::write(src.join("tests.rs"), "fn t() { Hardening::KeepDumpable }\n").unwrap();
-    assert_eq!(keep_dumpable_outside_its_homes(&dir), ["alpheus-x/src/main.rs"]);
+    assert_eq!(keep_dumpable_outside_its_homes(&[dir.join("alpheus-x")]), ["alpheus-x/src/main.rs"]);
     std::fs::remove_dir_all(dir).unwrap();
 }

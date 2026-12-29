@@ -161,7 +161,7 @@ fn the_secret_types_cannot_be_printed() {
     let file = |n: &str| files.iter().find(|(p, _)| p == n).map_or_else(|| panic!("{n}"), |(_, t)| t.clone());
     // The buffer itself is the common one: its file is scanned as well as the lock's.
     let common =
-        |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src/secret").join(n)).unwrap();
+        |n: &str| std::fs::read_to_string(alpheus_common::workspace::crate_dir("alpheus-common").join("src/secret").join(n)).unwrap();
     let (mod_rs, page_rs) = (common("buffer/mod.rs"), common("buffer/page.rs"));
     let secret = file("password/secret.rs");
     for (name, text) in [

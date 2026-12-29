@@ -1,8 +1,6 @@
 //! The guardrail of `alpheus-surface`, which both the bar and the lock run. Separate from
 //! `guardrails.rs`, which sits at its ceiling; the scanners are the same (`support/code.rs`).
 
-use std::path::Path;
-
 #[path = "support/code.rs"]
 mod code;
 use code::production_code;
@@ -15,7 +13,7 @@ use files::files_under;
 /// Production code only; the daemon's own scans cannot see these files.
 #[test]
 fn the_surface_crate_carries_no_dbus_thread_or_command() {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-surface/src");
+    let src = alpheus_common::workspace::crate_dir("alpheus-surface").join("src");
     let files = files_under(&src);
     assert!(!files.is_empty(), "alpheus-surface's files were not found");
     for (p, t) in files.iter().filter(|(p, _)| !files::is_test_file(p)) {
@@ -46,7 +44,7 @@ fn the_surface_crate_carries_no_dbus_thread_or_command() {
 /// says of the daemon, for the code that left it): the old 7-colour `Palette` is never named.
 #[test]
 fn the_surface_crate_paints_with_roles_never_the_legacy_palette() {
-    let files = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-surface/src"));
+    let files = files_under(&alpheus_common::workspace::crate_dir("alpheus-surface").join("src"));
     for (p, t) in &files {
         assert!(!t.contains("Palette"), "the legacy Palette in {}", p.display());
     }

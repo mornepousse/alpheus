@@ -557,10 +557,8 @@ fn screencopy_only_in_screencopy_rs() {
 /// No output power management anywhere in alpheus, never a screen powered off (`dpms` is already a forbidden word in the daemon).
 #[test]
 fn output_power_management_never_appears() {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let mut files = 0;
-    let mut stack: Vec<PathBuf> =
-        std::fs::read_dir(crates).unwrap().flatten().map(|e| e.path().join("src")).filter(|p| p.is_dir()).collect();
+    let mut stack: Vec<PathBuf> = alpheus_common::workspace::crate_dirs().iter().map(|c| c.join("src")).filter(|p| p.is_dir()).collect();
     while let Some(d) = stack.pop() {
         for e in std::fs::read_dir(&d).unwrap().flatten() {
             let p = e.path();
@@ -1299,7 +1297,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
 /// scans cannot see these files.
 #[test]
 fn the_painting_crate_starts_no_thread_timer_watch_or_command() {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-paint/src");
+    let src = alpheus_common::workspace::crate_dir("alpheus-paint").join("src");
     let files = files_under(&src);
     assert!(files.len() >= 6, "alpheus-paint's files were not found");
     let mut binds = 0;
@@ -3290,7 +3288,8 @@ fn the_join_hooks_are_filled_in() {
     assert!(available.contains("shield.is_some()") && available.contains("quick_enabled()"), "shield_available: {available}");
     assert!(!join.contains("fn open_shield"), "Tools opens Shield through the quick verb, no path of its own");
     assert!(join.contains("pub const DIAGNOSTICS_TAB: Option<&str> = Some(\"diagnostics\");"), "DIAGNOSTICS_TAB");
-    let tab = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/src/state/tab_spec.rs")).expect("the tabs");
+    let tab =
+        std::fs::read_to_string(alpheus_common::workspace::crate_dir("alpheus-center").join("src/state/tab_spec.rs")).expect("the tabs");
     assert!(tab.contains("slug: \"diagnostics\""), "the control center has no tab with the slug alpheus-launch passes");
 }
 
@@ -4248,17 +4247,21 @@ fn stray_clipboard_spawns_reads_the_code_not_the_comments() {
 /// names the program.
 #[test]
 fn no_test_spawns_wl_copy_outside_the_harness_helper() {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("crates/").to_path_buf();
     let mut files = Vec::new();
-    let mut dirs: Vec<_> = std::fs::read_dir(&crates).unwrap().flatten().map(|e| e.path().join("tests")).filter(|p| p.is_dir()).collect();
+    // Each folder with the one its files are named against: the crate's parent, so `<crate>/tests/…`.
+    let mut dirs: Vec<(PathBuf, PathBuf)> = alpheus_common::workspace::crate_dirs()
+        .into_iter()
+        .map(|c| (c.join("tests"), c.parent().expect("a folder of crates/").to_path_buf()))
+        .filter(|(tests, _)| tests.is_dir())
+        .collect();
     assert!(dirs.len() >= 3, "every crate's tests: {dirs:?}");
-    while let Some(d) = dirs.pop() {
+    while let Some((d, above)) = dirs.pop() {
         for e in std::fs::read_dir(&d).unwrap().flatten() {
             let path = e.path();
             if path.is_dir() {
-                dirs.push(path);
+                dirs.push((path, above.clone()));
             } else if path.extension().is_some_and(|x| x == "rs") {
-                let name = path.strip_prefix(&crates).unwrap().to_string_lossy().into_owned();
+                let name = path.strip_prefix(&above).unwrap().to_string_lossy().into_owned();
                 files.push((name, std::fs::read_to_string(&path).unwrap()));
             }
         }

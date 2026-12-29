@@ -23,13 +23,18 @@ fn links_under(dir: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn no_crate_holds_a_symbolic_link_in_its_sources_or_its_tests() {
-    let crates = root().join("crates");
+    // A folder of `crates/` is a crate, or a group folder that holds crates.
+    let folders = |dir: &Path| -> Vec<PathBuf> {
+        std::fs::read_dir(dir).expect("a folder of crates/").flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()
+    };
+    let crates = folders(&root().join("crates"));
+    let crates = crates.into_iter().flat_map(|p| if p.join("Cargo.toml").is_file() { vec![p] } else { folders(&p) });
     let mut walked = 0;
     let mut found = Vec::new();
-    for krate in std::fs::read_dir(&crates).expect("crates/").flatten() {
+    for krate in crates {
         for sub in ["src", "tests"] {
-            walked += usize::from(krate.path().join(sub).is_dir());
-            found.extend(links_under(&krate.path().join(sub)));
+            walked += usize::from(krate.join(sub).is_dir());
+            found.extend(links_under(&krate.join(sub)));
         }
     }
     assert!(walked > 30, "the crates' folders were not walked: {walked}");

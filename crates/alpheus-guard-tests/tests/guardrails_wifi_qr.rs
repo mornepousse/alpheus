@@ -39,7 +39,7 @@ fn common_files() -> Vec<(String, String)> {
     ["secret/buffer/mod.rs", "secret/buffer/page.rs", "process/harden.rs"]
         .into_iter()
         .map(|n| {
-            let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n);
+            let path = alpheus_common::workspace::crate_dir("alpheus-common").join("src").join(n);
             let text = std::fs::read_to_string(path).unwrap_or_else(|_| panic!("alpheus-common {n}"));
             (format!("alpheus-common/{n}"), production_code_without_comments(&text))
         })

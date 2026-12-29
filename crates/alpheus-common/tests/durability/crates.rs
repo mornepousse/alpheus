@@ -16,8 +16,9 @@ fn section<'a>(doc: &'a str, heading: &str) -> &'a str {
     ""
 }
 
-/// The crates of `crates` that AGENTS.md "The code" does not give a `crates/<name>` line, and
-/// that ARCHITECTURE.md's "Crates" table does not name in backticks: `(crate, where)`.
+/// The crates of `crates` (paths under `crates/`) that AGENTS.md "The code" does not give a
+/// `crates/<path>` line, and whose name ARCHITECTURE.md's "Crates" table does not hold in
+/// backticks: `(crate, where)`.
 pub fn undocumented(crates: &[String], agents: &str, architecture: &str) -> Vec<(String, &'static str)> {
     let code = section(agents, "## The code");
     let table = section(architecture, "## Crates");
@@ -26,29 +27,25 @@ pub fn undocumented(crates: &[String], agents: &str, architecture: &str) -> Vec<
         if !code.contains(&format!("`crates/{name}`")) {
             out.push((name.clone(), "AGENTS.md, The code"));
         }
-        if !table.contains(&format!("`{name}`")) {
+        if !table.contains(&format!("`{}`", name.rsplit('/').next().unwrap_or(name))) {
             out.push((name.clone(), "docs/ARCHITECTURE.md, Crates"));
         }
     }
     out
 }
 
-fn crate_dirs(root: &std::path::Path) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(root.join("crates"))
-        .expect("crates/")
-        .flatten()
-        .filter(|e| e.path().join("Cargo.toml").is_file())
-        .filter_map(|e| e.file_name().into_string().ok())
-        .collect();
-    names.sort();
-    names
+/// Each crate as its path under `crates/`: `<name>`, or `<group>/<name>`.
+fn crate_paths(root: &std::path::Path) -> Vec<String> {
+    let crates = root.join("crates");
+    let below = |dir: &std::path::PathBuf| dir.strip_prefix(&crates).expect("below crates/").to_string_lossy().into_owned();
+    super::helpers::crate_dirs(&crates).iter().filter(|d| d.join("Cargo.toml").is_file()).map(below).collect()
 }
 
 #[test]
 fn every_crate_is_documented() {
     let root = root();
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_else(|e| panic!("{p}: {e}"));
-    let crates = crate_dirs(&root);
+    let crates = crate_paths(&root);
     assert!(crates.len() >= 12, "crates/ was not found ({crates:?})");
     let missing = undocumented(&crates, &read("AGENTS.md"), &read("docs/ARCHITECTURE.md"));
     assert!(missing.is_empty(), "a crate is missing from a document that lists the crates: {missing:?}");

@@ -28,3 +28,5 @@ pub mod settings;
 pub mod temp_path;
 pub mod text;
 pub mod theme;
+#[cfg(any(test, feature = "testing"))]
+pub mod workspace;

@@ -346,10 +346,9 @@ fn systemctl_never_starts_stops_or_changes_the_environment() {
         "import-environment",
         "link",
     ];
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
     let mut files = Vec::new();
     for krate in ["alpheus", "alpheus-center", "alpheus-common"] {
-        rs_files(&crates.join(krate).join("src"), &mut files);
+        rs_files(&alpheus_common::workspace::crate_dir(krate).join("src"), &mut files);
     }
     let mut scanned = 0;
     for f in files {
@@ -372,10 +371,9 @@ fn systemctl_never_starts_stops_or_changes_the_environment() {
 /// as a label.
 #[test]
 fn no_suspend_anywhere_in_the_center() {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
     let mut files = Vec::new();
-    rs_files(&crates.join("alpheus-center").join("src"), &mut files);
-    rs_files(&crates.join("alpheus-common").join("src").join("backends"), &mut files);
+    rs_files(&alpheus_common::workspace::crate_dir("alpheus-center").join("src"), &mut files);
+    rs_files(&alpheus_common::workspace::crate_dir("alpheus-common").join("src").join("backends"), &mut files);
     // The journal queries' test names the word in a unit filter it proves refused.
     files.retain(|f| !f.ends_with("diagnostics/tests/query.rs"));
     let mut scanned = 0;

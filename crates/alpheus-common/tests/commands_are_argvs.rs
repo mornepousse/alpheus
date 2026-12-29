@@ -36,15 +36,29 @@ fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// The folder of the crate `name`: directly in `crates/`, or in one of its group folders.
+fn crate_dir(crates: &Path, name: &str) -> PathBuf {
+    let direct = crates.join(name);
+    if direct.is_dir() {
+        return direct;
+    }
+    let mut grouped = fs::read_dir(crates).unwrap().flatten().map(|group| group.path().join(name));
+    grouped.find(|p| p.is_dir()).unwrap_or_else(|| panic!("no crate named {name}"))
+}
+
 /// The `file:field` of each `field: Vec<String>` or `field: Option<Vec<String>>` under `dirs`.
 fn word_lists(crates: &Path, dirs: &[&str]) -> Vec<String> {
     let mut files = Vec::new();
     for dir in dirs {
-        rust_files(&crates.join(dir), &mut files);
+        // `<crate>/<path>`, named as such wherever the crate's group folder is.
+        let (krate, below) = dir.split_once('/').expect("<crate>/<path>");
+        let folder = crate_dir(crates, krate);
+        let mut inside = Vec::new();
+        rust_files(&folder.join(below), &mut inside);
+        files.extend(inside.into_iter().map(|f| (format!("{krate}/{}", f.strip_prefix(&folder).unwrap().to_string_lossy()), f)));
     }
     let mut found = Vec::new();
-    for file in files {
-        let rel = file.strip_prefix(crates).unwrap().to_string_lossy().into_owned();
+    for (rel, file) in files {
         for line in fs::read_to_string(&file).unwrap().lines() {
             let line = line.trim_start().trim_start_matches("pub(crate) ").trim_start_matches("pub ");
             let Some((field, ty)) = line.split_once(": ") else { continue };
@@ -61,7 +75,7 @@ fn word_lists(crates: &Path, dirs: &[&str]) -> Vec<String> {
 
 #[test]
 fn every_list_of_words_in_a_config_struct_is_no_command() {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|p| p.ends_with("crates")).expect("crates/");
     let found = word_lists(crates, &["alpheus-config/src", "alpheus-common/src/config", "alpheus-center/src/config"]);
     let mut known: Vec<String> = NOT_COMMANDS.iter().map(|(at, _)| (*at).to_owned()).collect();
     known.sort();

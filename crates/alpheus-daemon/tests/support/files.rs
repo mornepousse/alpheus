@@ -76,7 +76,7 @@ pub fn daemon_files() -> Vec<(PathBuf, String)> {
     let mut found = files_under(&daemon.join("src"));
     assert!(found.len() > 10);
     for krate in MOVED {
-        let moved = files_under(&daemon.join("..").join(krate).join("src"));
+        let moved = files_under(&alpheus_common::workspace::crate_dir(krate).join("src"));
         assert!(moved.len() >= 5, "the files moved to {krate} were found: {}", moved.len());
         found.extend(moved);
     }
@@ -91,7 +91,7 @@ pub fn daemon_path(p: &Path) -> String {
     if let Ok(rel) = p.strip_prefix(daemon.join("src")) {
         return rel.to_string_lossy().into_owned();
     }
-    let moved = MOVED.iter().find_map(|krate| Some((krate, p.strip_prefix(daemon.join("..").join(krate).join("src")).ok()?)));
+    let moved = MOVED.iter().find_map(|krate| Some((krate, p.strip_prefix(alpheus_common::workspace::crate_dir(krate).join("src")).ok()?)));
     let (krate, rel) = moved.expect("path outside the daemon's src/ and the moved crates'");
     format!("{krate}/{}", rel.to_string_lossy())
 }
@@ -193,7 +193,7 @@ pub fn assert_moved_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)
     let (krate, below) = folder.split_once('/').unwrap_or((folder, ""));
     assert!(MOVED.contains(&krate), "{krate} is not one of the moved crates");
     if folder.ends_with(".rs") {
-        assert!(Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("src").join(below).is_file(), "{folder} is no file");
+        assert!(alpheus_common::workspace::crate_dir(krate).join("src").join(below).is_file(), "{folder} is no file");
         let named = list.iter().any(|e| entry_names(e, folder)) || excluded.iter().any(|(e, _)| entry_names(e, folder));
         assert!(named, "{folder} is a file its list does not name: list it or exclude it with a reason");
         return;
@@ -203,7 +203,7 @@ pub fn assert_moved_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)
     let listed: Vec<&str> = listed.iter().map(String::as_str).collect();
     let out: Vec<(String, &str)> = excluded.iter().filter_map(|(e, why)| Some((own(e)?, *why))).collect();
     let out: Vec<(&str, &str)> = out.iter().map(|(e, why)| (e.as_str(), *why)).collect();
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("src").join(below);
+    let dir = alpheus_common::workspace::crate_dir(krate).join("src").join(below);
     let missing = folder_fully_listed(&listed, &dir, &out);
     assert!(missing.is_empty(), "{folder}/ holds files its list does not name: {missing:?}: list it or exclude it with a reason");
 }
@@ -248,7 +248,7 @@ pub fn production_sources() -> Vec<(String, String)> {
 pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
     let source = |n: &&str| {
         let (krate, file) = n.strip_prefix("alpheus-ipc/").map_or(("alpheus-common", *n), |f| ("alpheus-ipc", f));
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("src").join(file);
+        let path = alpheus_common::workspace::crate_dir(krate).join("src").join(file);
         (format!("{krate}/{file}"), std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{n}: {e}")))
     };
     names.iter().map(source).collect()
