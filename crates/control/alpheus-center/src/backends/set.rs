@@ -97,8 +97,9 @@ impl Backends {
 
     /// The same for tests: the diagnostics look for the journal under `runtime_dir` (where there
     /// is none) and know no user, host or machine id, so no test reads the machine it runs on.
-    /// Always built: the integration tests call it, and no program does.
-    #[doc(hidden)]
+    /// Never in a binary: the integration tests reach it through the crate's own `testing`
+    /// feature (a dev-dependency on itself).
+    #[cfg(any(test, feature = "testing"))]
     pub fn system_isolated(exec: Arc<dyn Executor>, runtime_dir: PathBuf) -> Self {
         let mut b = Backends::system(exec.clone(), runtime_dir.clone(), SessionCommands::default(), Arc::new(|_| None));
         b.energy = Arc::new(PowerProfiles::new(exec.clone(), None, runtime_dir.join("no-proc"), Arc::new(|_| None)));

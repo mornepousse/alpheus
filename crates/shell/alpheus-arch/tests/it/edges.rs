@@ -116,6 +116,8 @@ const ALLOWED: &[(&str, &str)] = &[
     ("alpheus-session-bus", "alpheus-sources-dbus"),
     ("alpheus-guard-tests", "alpheus-keyring-prompt"),
     ("alpheus-daemon", "alpheus-launch"),
+    // A dev-dependency on itself: the integration tests turn on its own `testing` feature.
+    ("alpheus-center", "alpheus-center"),
 ];
 
 /// Crates that only some crates may name: today's allowances (`wayland-client` and `calloop` come
@@ -272,6 +274,7 @@ fn the_rule_bites() {
         package("alpheus-daemon", &["alpheus-launch"]),
         package("alpheus-guard-tests", &["alpheus-keyring-prompt"]),
         package("alpheus-keyring-prompt", &[]),
+        package("alpheus-center", &["alpheus-center"]),
         package("alpheus-launch", &["alpheus-lock"]),
         package("alpheus-lock", &[]),
         package("alpheus-card", &["alpheus-daemon", "dbus"]),

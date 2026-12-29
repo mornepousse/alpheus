@@ -109,6 +109,7 @@ name = "alpheus-center"
 version = "0.4.12"
 dependencies = [
  "alpheus-base",
+ "alpheus-center",
  "alpheus-common",
  "alpheus-ipc",
  "insta",

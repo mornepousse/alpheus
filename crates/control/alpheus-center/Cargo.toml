@@ -23,6 +23,8 @@ toml.workspace = true
 [dev-dependencies]
 alpheus-common = { workspace = true, features = ["testing"] }
 alpheus-ipc = { workspace = true, features = ["testing"] }
+# Its own fakes and test constructors (`Backends::system_isolated`) for the integration tests.
+alpheus-center = { path = ".", features = ["testing"] }
 insta.workspace = true
 
 [lints]
