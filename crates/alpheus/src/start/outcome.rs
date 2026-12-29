@@ -1,8 +1,8 @@
 //! `Outcome`, what the daemon's answer leads to, and the terminal opened when no daemon answers.
 
-use alpheus_common::config::terminals::window::window_argv;
-use alpheus_common::config::terminals::{Terminals, launcher_terminals};
 use alpheus_common::exec::argv::Argv;
+use alpheus_ipc::config::terminals::window::window_argv;
+use alpheus_ipc::config::terminals::{Terminals, launcher_terminals};
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use std::io;
 use std::path::Path;

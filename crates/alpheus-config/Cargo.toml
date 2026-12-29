@@ -9,6 +9,7 @@ description = "Every config struct and its parser: nothing that acts on one, not
 [dependencies]
 alpheus-base.workspace = true
 alpheus-common.workspace = true
+alpheus-ipc.workspace = true
 serde.workspace = true
 toml.workspace = true
 

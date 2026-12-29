@@ -1,8 +1,8 @@
 //! The step a press takes, from what is seen: which window is ours, and what to do with it.
 
 use crate::center::{seen::Seen, step::Step};
-use alpheus_common::config::terminals::window::APP_ID;
 use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel};
+use alpheus_ipc::config::terminals::window::APP_ID;
 use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 
 /// Our window: of the app id, and, when any of them names a process, the one whose pid is our

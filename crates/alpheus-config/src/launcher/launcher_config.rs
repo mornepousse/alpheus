@@ -8,9 +8,9 @@ use crate::launcher::source_config::{SourceConfig, check_sources};
 use crate::tools::tools_config::ToolsConfig;
 use crate::wallpaper::WallpaperConfig;
 use crate::wallpaper::validate as validate_wallpaper;
-use alpheus_common::config::terminals::Terminals;
 use alpheus_common::config::toml_errors::with_line;
 use alpheus_common::exec::argv::{Argv, optional};
+use alpheus_ipc::config::terminals::Terminals;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 

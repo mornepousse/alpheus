@@ -1,8 +1,8 @@
 //! Tests of the managed window's command line.
 
 use crate::config::terminals::window::*;
-use crate::exec::argv::Argv;
-use crate::theme::rgb::Rgb;
+use alpheus_common::exec::argv::Argv;
+use alpheus_common::theme::rgb::Rgb;
 
 fn v(a: &[&str]) -> Argv {
     Argv::new(a.iter().map(|s| s.to_string()).collect()).unwrap()

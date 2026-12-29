@@ -45,7 +45,6 @@ mod tests {
     use super::*;
     use crate::backends::power::session_commands::SessionCommands;
     use crate::config::font::font_config;
-    use crate::config::terminals::launcher_terminals;
     use crate::temp_path::{TempPath, mkfifo, promptly};
     use std::path::PathBuf;
 
@@ -75,13 +74,6 @@ mod tests {
         let (dir, _) = fifo("font-fifo", "bar.toml");
         let path = dir.to_path_buf();
         assert_eq!(promptly(move || font_config(&path)), font_config(Path::new("/nonexistent")));
-    }
-
-    #[test]
-    fn the_terminals_of_a_fifo_launcher_toml_are_the_default() {
-        let (_dir, path) = fifo("terminals-fifo", "launcher.toml");
-        let message = promptly(move || launcher_terminals(&path).1);
-        assert_eq!(message.as_deref(), Some("launcher.toml: unreadable, defaults used"));
     }
 
     #[test]

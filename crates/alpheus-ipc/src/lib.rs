@@ -7,6 +7,7 @@
 
 pub mod backends;
 pub mod center_control;
+pub mod config;
 pub mod displays;
 pub mod dnd;
 pub mod launcher_ipc;

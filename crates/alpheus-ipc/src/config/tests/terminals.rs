@@ -1,7 +1,7 @@
 //! Tests of the launcher's two terminal commands.
 
 use crate::config::terminals::*;
-use crate::temp_path::TempPath;
+use alpheus_common::temp_path::TempPath;
 use std::path::Path;
 
 fn launcher_toml(name: &str, content: &str) -> TempPath {
@@ -27,8 +27,8 @@ fn launcher_terminals_read_only_their_two_keys() {
     assert_eq!(
         t,
         Terminals {
-            terminal: crate::exec::argv::Argv::fixed(&["kitty"]),
-            terminal_hold: crate::exec::argv::Argv::fixed(&["kitty", "--hold"])
+            terminal: alpheus_common::exec::argv::Argv::fixed(&["kitty"]),
+            terminal_hold: alpheus_common::exec::argv::Argv::fixed(&["kitty", "--hold"])
         }
     );
     assert_eq!(w, None);

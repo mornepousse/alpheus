@@ -1,7 +1,7 @@
 //! The managed window's command line: the terminal given an app id and, where it takes them, the theme's colours.
 
-use crate::exec::argv::Argv;
-use crate::theme::rgb::Rgb;
+use alpheus_common::exec::argv::Argv;
+use alpheus_common::theme::rgb::Rgb;
 use std::path::Path;
 
 /// The app id of the managed control-center window: a fixed word (`docs/decisions.md`).
