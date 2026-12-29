@@ -1,4 +1,4 @@
-//! `Activation`, the question before a reboot, a power off or anything that asks first. It is
+//! `ConfirmStep`, the question before a reboot, a power off or anything that asks first. It is
 //! asked by a first activation, confirmed by a second within CONFIRM, never before CONFIRM_AFTER.
 //! Pure: nothing here runs a command or arms a timer.
 //!
@@ -22,7 +22,7 @@ const TOO_SOON: Duration = CONFIRM.saturating_sub(CONFIRM_AFTER);
 
 /// What an activation of an entry does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Activation {
+pub enum ConfirmStep {
     /// Run its command now: lock and log out at once, reboot and power off on the confirming one.
     Run,
     /// The question shows (or shows again): the entry asks first.
@@ -33,10 +33,10 @@ pub enum Activation {
 
 /// An activation of `s` at `now`, `question` the one pending ("Reboot? ⏎" until that instant):
 /// lock and log out run at once; reboot and power off ask (`ask`).
-pub fn activate(question: &mut Option<(Session, Instant)>, s: Session, now: Instant) -> Activation {
+pub fn activate(question: &mut Option<(Session, Instant)>, s: Session, now: Instant) -> ConfirmStep {
     if !s.asks() {
         *question = None;
-        return Activation::Run;
+        return ConfirmStep::Run;
     }
     ask(question, s, now)
 }
@@ -44,16 +44,16 @@ pub fn activate(question: &mut Option<(Session, Instant)>, s: Session, now: Inst
 /// A question `q` at `now`, `question` the one pending until that instant: asked on a first
 /// activation, answered on a second within CONFIRM, one inside CONFIRM_AFTER ignored. Another
 /// question, or an expired one, never answers it: `q` asks its own.
-pub fn ask<Q: PartialEq + Clone>(question: &mut Option<(Q, Instant)>, q: Q, now: Instant) -> Activation {
+pub fn ask<Q: PartialEq + Clone>(question: &mut Option<(Q, Instant)>, q: Q, now: Instant) -> ConfirmStep {
     match question {
-        Some((c, until)) if *c == q && now < *until && until.saturating_duration_since(now) > TOO_SOON => Activation::Wait,
+        Some((c, until)) if *c == q && now < *until && until.saturating_duration_since(now) > TOO_SOON => ConfirmStep::Wait,
         Some((c, until)) if *c == q && now < *until => {
             *question = None;
-            Activation::Run
+            ConfirmStep::Run
         }
         _ => {
             *question = Some((q, now + CONFIRM));
-            Activation::Ask
+            ConfirmStep::Ask
         }
     }
 }

@@ -7,7 +7,7 @@ use crate::power::{
     power_row::{PowerRow, rows},
 };
 use alpheus_bar::launch::confirm;
-use alpheus_bar::launch::confirm::Activation;
+use alpheus_bar::launch::confirm::ConfirmStep;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::tint::Tint;
@@ -85,9 +85,9 @@ impl Power {
             return self.run(entry, secs, now);
         }
         match confirm::ask(&mut self.question, entry, now) {
-            Activation::Run => self.run(entry, secs, now),
-            Activation::Ask => PowerAction::Redraw,
-            Activation::Wait => PowerAction::Nothing,
+            ConfirmStep::Run => self.run(entry, secs, now),
+            ConfirmStep::Ask => PowerAction::Redraw,
+            ConfirmStep::Wait => PowerAction::Nothing,
         }
     }
 

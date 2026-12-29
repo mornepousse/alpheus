@@ -133,11 +133,11 @@ impl Launcher {
         }
         if self.proc_pending((pid, start), now) {
             return match confirm::ask(&mut self.proc_ask, (pid, start), now) {
-                confirm::Activation::Run => {
+                confirm::ConfirmStep::Run => {
                     self.proc_signalled_at = Some(now);
                     Outcome::Signal { pid, start, sig: Sig::Kill }
                 }
-                confirm::Activation::Wait | confirm::Activation::Ask => Outcome::Nothing,
+                confirm::ConfirmStep::Wait | confirm::ConfirmStep::Ask => Outcome::Nothing,
             };
         }
         if matches!(self.proc_ask, Some((_, until)) if now < until) {

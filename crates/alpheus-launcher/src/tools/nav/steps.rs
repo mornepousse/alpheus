@@ -215,9 +215,9 @@ impl ToolsState {
             return Step::Run(action);
         }
         match confirm::ask(&mut self.question, row, now) {
-            Ask::Run => Step::Run(action),
-            Ask::Ask => Step::Ask,
-            Ask::Wait => Step::Wait,
+            ConfirmStep::Run => Step::Run(action),
+            ConfirmStep::Ask => Step::Ask,
+            ConfirmStep::Wait => Step::Wait,
         }
     }
 

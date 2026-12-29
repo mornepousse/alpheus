@@ -227,20 +227,20 @@ impl Quick {
     /// activation within CONFIRM, the first one turning the row into the question.
     pub(super) fn activate(&mut self, live: &Live, s: Session, now: Instant) -> QuickAction {
         let Some(argv) = s.command(live.config).cloned() else { return QuickAction::Nothing };
-        let activation = if s.asks() {
+        let step = if s.asks() {
             confirm::ask(&mut self.confirm, Question::Session(s), now)
         } else {
             self.confirm = None;
-            Activation::Run
+            ConfirmStep::Run
         };
-        match activation {
+        match step {
             // Too soon after the question: a double activation, which never confirms; the question
             // stays. See docs/decisions.md, "Reboot and power off ask first, and a second activation
             // confirms from 0.4 s to 3 s".
-            Activation::Wait => QuickAction::Nothing,
-            Activation::Ask => QuickAction::Redraw,
-            Activation::Run if s.asks() => self.confirmed(live, s, argv, now),
-            Activation::Run => QuickAction::RunAndClose { argv, what: s.word().to_string() },
+            ConfirmStep::Wait => QuickAction::Nothing,
+            ConfirmStep::Ask => QuickAction::Redraw,
+            ConfirmStep::Run if s.asks() => self.confirmed(live, s, argv, now),
+            ConfirmStep::Run => QuickAction::RunAndClose { argv, what: s.word().to_string() },
         }
     }
 

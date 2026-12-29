@@ -19,7 +19,7 @@ src/
       direct.rs       The clicks the daemon answers itself, starting no command.
       run.rs          A command started through the executor, without waiting for it.
   launch/             How a command is started: the runner, the session's entries, the question, the delays.
-    confirm.rs        `Activation`, the question before a reboot, a power off or anything that asks first.
+    confirm.rs        `ConfirmStep`, the question before a reboot, a power off or anything that asks first.
     run.rs            `RunContext`, what every feature that starts a program shares.
     session.rs        `Session`, the entries the quick panel and the power menu share.
     shutdown.rs       The scheduled shutdown's words: the chip's minutes and the Tools menu's choices.

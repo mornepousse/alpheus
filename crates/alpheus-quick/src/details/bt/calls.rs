@@ -8,7 +8,7 @@ use super::step::Step;
 use super::{Bt, CALL_DEADLINE, UNKNOWN_OBJECT, orders};
 use crate::panel::question::Question;
 use crate::panel::quick_action::QuickAction;
-use alpheus_bar::launch::confirm::{self, Activation};
+use alpheus_bar::launch::confirm::{self, ConfirmStep};
 use alpheus_common::backends::bluetooth::rules::{connect_after_pairing, connect_already_done};
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::act_error::ActError;
@@ -76,10 +76,10 @@ impl Bt {
             return QuickAction::Nothing;
         };
         match confirm::ask(confirm, Question::Forget(device.clone()), now) {
-            Activation::Wait => QuickAction::Nothing,
-            Activation::Ask => QuickAction::Redraw,
-            Activation::Run if self.action.is_some() => QuickAction::Redraw,
-            Activation::Run => {
+            ConfirmStep::Wait => QuickAction::Nothing,
+            ConfirmStep::Ask => QuickAction::Redraw,
+            ConfirmStep::Run if self.action.is_some() => QuickAction::Redraw,
+            ConfirmStep::Run => {
                 let call = ActCall::RemoveDevice { adapter, device: device.clone() };
                 QuickAction::Bluetooth(vec![self.start(Some(device), Step::Forget, call, Some(now))])
             }

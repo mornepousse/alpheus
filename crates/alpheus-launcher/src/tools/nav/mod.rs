@@ -28,7 +28,7 @@ use crate::tools::nav::trail::Trail;
 #[cfg(test)]
 use crate::tools::panel;
 use crate::tools::panel::Panel;
-use alpheus_bar::launch::confirm::{self, Activation as Ask};
+use alpheus_bar::launch::confirm::{self, ConfirmStep};
 use alpheus_config::tools::tools_config::ToolsConfig;
 use std::path::PathBuf;
 use std::time::Instant;

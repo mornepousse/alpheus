@@ -26,7 +26,7 @@ use crate::panel::more;
 use crate::panel::question::Question;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
-use alpheus_bar::launch::confirm::{self, Activation};
+use alpheus_bar::launch::confirm::{self, ConfirmStep};
 use alpheus_bar::layout::grid::text_width;
 use alpheus_bar::widgets::level::PERCENT_CELLS;
 use alpheus_bar::widgets::list;
