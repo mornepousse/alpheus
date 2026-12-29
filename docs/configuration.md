@@ -1138,10 +1138,10 @@ their values).
 |---|---|---|---|---|
 | `[keys] dvorak_nav` | bool | `false` | | `true`: `d`/`h`/`t`/`n` also move left/down/up/right, beside the arrow keys (their hjkl positions on a Dvorak layout). |
 | `[keys.bindings]` | table, action = list of chords | empty | see below | Replaces that action's keys. |
-| `[commands] mixer` | command | `["wiremix"]` |  not empty, non-blank program, no NUL | Opened in alpheus's own window. |
-| `[commands] network` | command | `["nmtui"]` |  not empty, non-blank program, no NUL | Opened in alpheus's own window. |
-| `[commands] bluetooth` | command | `["bluetui"]` |  not empty, non-blank program, no NUL | Opened in alpheus's own window. |
-| `[commands] connections` | command | `["nmtui-edit"]` |  not empty, non-blank program, no NUL | The Network tab's "Edit connections" button; opened in alpheus's own window. |
+| `[commands] mixer` | command | `["wiremix"]` | not empty, non-blank program, no NUL | Opened in alpheus's own window. |
+| `[commands] network` | command | `["nmtui"]` | not empty, non-blank program, no NUL | Opened in alpheus's own window. |
+| `[commands] bluetooth` | command | `["bluetui"]` | not empty, non-blank program, no NUL | Opened in alpheus's own window. |
+| `[commands] connections` | command | `["nmtui-edit"]` | not empty, non-blank program, no NUL | The Network tab's "Edit connections" button; opened in alpheus's own window. |
 | `[diagnostics] copy` | command | `["wl-copy"]` | non-blank program, no NUL | The bug report's clipboard program (the text on its standard input); `[]` disables Copy. |
 | `[diagnostics] system_actions` | bool | `true` | | Restart and reset-failed on system units, in the control center's own window (polkit asks there); `false` hides both keys on system units. |
 | `[diagnostics] restart_loop` | integer | `3` | 1 to 1000 | `NRestarts` at or above this is "restarting in a loop". |
