@@ -58,7 +58,8 @@ pub fn underline_blocks(px: &mut [u8], width: u32, height: u32, roles: &Roles) {
 ///   active workspace (the `Style::ACTIVE` cells);
 /// - the one logical px bottom line in the border colour across the bar.
 pub(crate) fn underline_lines(canvas: &mut Canvas<'_>, active: impl Iterator<Item = (u16, u16)>) {
-    let ((width, height), (scale, advance), (roles, bg)) = (canvas.size(), canvas.metrics(), canvas.theme());
+    let (width, height, scale, advance, roles, bg) =
+        (canvas.width(), canvas.band(), canvas.scale(), canvas.advance(), canvas.roles(), canvas.bg());
     let px = canvas.px();
     let edge = |col: u16| cell_edge(col, advance);
     let s = scale.max(1) as u32;

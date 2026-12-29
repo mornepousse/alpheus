@@ -128,7 +128,7 @@ pub(crate) fn band_rows(style: BarStyle, surface_height: u32, scale: i32) -> (u3
 
 /// The bar's band background pass; the rows the cells' backgrounds may fill.
 fn band_background(c: &mut Canvas<'_>, grid: &Grid, look: &Look) -> (u32, u32) {
-    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     let mut rows = (0, band);
     match look.outside() {
         _ if look.underline() => background::underline_blocks(c.px(), width, band, roles),
@@ -158,7 +158,7 @@ fn band_edges(
 ) {
     if let Some(bands) = split {
         split::edges(masks, c, height, bands);
-        let ((width, _), (_, advance), (roles, _)) = (c.size(), c.metrics(), c.theme());
+        let (width, advance, roles) = (c.width(), c.advance(), c.roles());
         split::lift(above, width, bands, |col| background::cell_edge(col, advance), roles);
     } else {
         floating::edges(masks, c, height);
@@ -252,7 +252,7 @@ impl BarPaint for Fonts {
 
 impl BarCells for Fonts {
     fn cell_backgrounds(&self, canvas: &mut Canvas<'_>, grid: &Grid, rows: (u32, u32), clip: Clip) {
-        let ((width, band), (_, advance), (roles, _)) = (canvas.size(), canvas.metrics(), canvas.theme());
+        let (width, band, advance, roles) = (canvas.width(), canvas.band(), canvas.advance(), canvas.roles());
         let px = canvas.px();
         self.fill_cells(grid, px, width, band, 0, |col, c| {
             let style = if matches!(clip, Clip::Underline) { underlined(c.style) } else { c.style };

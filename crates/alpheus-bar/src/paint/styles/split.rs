@@ -86,7 +86,7 @@ pub(crate) fn bands(shape: Shape, groups: &[Group], split: u16, centred: bool) -
 /// each band's corners rounded, then each band's shadow.
 pub(crate) fn edges(masks: &mut MaskCache, c: &mut Canvas<'_>, height: u32, bands: &[Option<Band>; 3]) {
     pills_blocks(masks, c);
-    let ((width, band), (scale, advance), (_, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, advance, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.bg());
     let px = c.px();
     let edge = |col: u16| crate::paint::background::cell_edge(col, advance);
     // Between the bands, and beyond them, transparent; and nothing under the band but the shadow.

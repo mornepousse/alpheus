@@ -92,7 +92,7 @@ fn around(roles: &Roles, bg: &Background) -> Rgb {
 /// Background pass, after the band's fill: wells' lighter band, then every group's block, and
 /// under chips the square of each icon.
 pub(crate) fn background(c: &mut Canvas<'_>, cells: &[Cell]) {
-    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     let px = c.px();
     if let Some(g) = hovered(bg) {
         fill_px(px, width, band, block_x(g, advance), island_y(band, scale), opaque(roles.pill_bg));
@@ -188,7 +188,7 @@ pub(crate) fn icon_inks(cells: &[Cell], roles: &Roles, bg: &Background) -> ([OnB
 /// rounded against the band (and the wells' inner shadow inside them), rails' lines and brackets'
 /// strokes.
 pub(crate) fn edges(masks: &mut MaskCache, c: &mut Canvas<'_>, cells: &[Cell]) {
-    match c.theme().1.style.parts().decoration {
+    match c.bg().style.parts().decoration {
         Decoration::Capsules | Decoration::Wells | Decoration::Chips => blocks(masks, c),
         Decoration::Rails => rails(c),
         Decoration::Brackets => brackets(masks, c),
@@ -231,7 +231,7 @@ fn hovered<'a>(bg: &Background<'a>) -> Option<&'a Group> {
 /// Dividers: a hairline in the free cell between two adjacent groups, and the hovered group's
 /// block rounded against the band.
 fn dividers(masks: &mut MaskCache, c: &mut Canvas<'_>) {
-    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     let px = c.px();
     let e = scale.max(1) as u32;
     if band > 2 * DIVIDER_INSET * e {
@@ -257,7 +257,8 @@ fn dividers(masks: &mut MaskCache, c: &mut Canvas<'_>) {
 /// Dots: a disc in each hued group's icon cell, in the group's hue or, for an icon in a state, its
 /// colour (states win over hues); the glyph itself is hidden by `icon_inks`.
 fn dots(masks: &mut MaskCache, canvas: &mut Canvas<'_>, cells: &[Cell]) {
-    let ((width, band), (scale, advance), (roles, bg)) = (canvas.size(), canvas.metrics(), canvas.theme());
+    let (width, band, scale, advance, roles, bg) =
+        (canvas.width(), canvas.band(), canvas.scale(), canvas.advance(), canvas.roles(), canvas.bg());
     let px = canvas.px();
     let e = scale.max(1) as u32;
     // Even logical diameter: four quarter masks make the disc.
@@ -292,7 +293,7 @@ fn dots(masks: &mut MaskCache, canvas: &mut Canvas<'_>, cells: &[Cell]) {
 
 /// Rails: before each group, a line centred in the free cell.
 fn rails(c: &mut Canvas<'_>) {
-    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     let px = c.px();
     let e = scale.max(1) as u32;
     let rows = centred(band, scale, RAIL_HEIGHT);
@@ -305,7 +306,7 @@ fn rails(c: &mut Canvas<'_>) {
 
 /// Brackets: a `(` in the free cell before each group and a `)` in the one after it.
 fn brackets(masks: &mut MaskCache, c: &mut Canvas<'_>) {
-    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     let rows = centred(band, scale, BRACKET_HEIGHT);
     let mask = masks.get(BRACKET_RADIUS, scale);
     for g in bg.groups {
@@ -322,7 +323,7 @@ fn brackets(masks: &mut MaskCache, c: &mut Canvas<'_>) {
 /// One bracket whose vertical stroke is the `mask.stroke` px column at `x`: the stroke between the
 /// two arcs, an arc at each end bending toward the group (right for `(`, left for `)`).
 fn bracket(c: &mut Canvas<'_>, x: u32, rows: (u32, u32), mask: &CornerMask, ink: Px, closing: bool) {
-    let (width, band) = c.size();
+    let (width, band) = (c.width(), c.band());
     let px = c.px();
     let (s, r) = (mask.stroke, mask.radius);
     if rows.1.saturating_sub(rows.0) < 2 * r {
@@ -345,7 +346,7 @@ fn bracket(c: &mut Canvas<'_>, x: u32, rows: (u32, u32), mask: &CornerMask, ink:
 
 /// Capsules', wells' and chips' blocks.
 fn blocks(masks: &mut MaskCache, c: &mut Canvas<'_>) {
-    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     let e = scale.max(1) as u32;
     let radius = island_radius(band / e);
     let radius = if bg.style.parts().decoration == Decoration::Chips { radius.min(CHIP_RADIUS) } else { radius };
@@ -366,7 +367,7 @@ fn blocks(masks: &mut MaskCache, c: &mut Canvas<'_>) {
 /// `WELL_SHADE_ALPHA` to 0 and scaled by `cover(cx, cy)` (the corner mask's coverage) within `r`
 /// px of the block's sides, so a rounded corner is not shaded outside its arc.
 fn shade(canvas: &mut Canvas<'_>, x: (u32, u32), top: u32, rows: u32, r: u32, cover: impl Fn(u32, u32) -> u8) {
-    let (width, band) = canvas.size();
+    let (width, band) = (canvas.width(), canvas.band());
     let px = canvas.px();
     for k in 0..rows.min(band.saturating_sub(top)) {
         let alpha = WELL_SHADE_ALPHA * (1.0 - k as f32 / rows as f32);

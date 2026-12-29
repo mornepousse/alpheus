@@ -27,7 +27,7 @@ pub(crate) fn glow_alpha(d: f32, reach: f32) -> f32 {
 /// corner to `inset` px from its top and sides, in a buffer `width` × `height` (`width` =
 /// `inner_w` + 2 `inset`, `height` = `inner_h` + `inset`), then clears the room and draws the glow.
 pub(crate) fn place(masks: &mut MaskCache, c: &mut Canvas<'_>, width: u32, height: u32, inset: u32) {
-    let ((inner_w, band), (scale, _), (roles, _)) = (c.size(), c.metrics(), c.theme());
+    let (inner_w, band, scale, roles) = (c.width(), c.band(), c.scale(), c.roles());
     let px = c.px();
     let (w, h, i, iw) = (width as usize, height as usize, inset as usize, inner_w as usize);
     let rows = h.saturating_sub(i);

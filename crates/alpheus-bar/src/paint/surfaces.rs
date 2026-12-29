@@ -54,7 +54,7 @@ pub(crate) fn tint(c: Rgb, base: Rgb, a: f32) -> Rgb {
 
 /// The band's background: rows [0, band) of a `width` px buffer.
 pub(crate) fn fill(c: &mut Canvas<'_>) {
-    let ((width, band), (roles, bg)) = (c.size(), c.theme());
+    let (width, band, roles, bg) = (c.width(), c.band(), c.roles(), c.bg());
     let px = c.px();
     let base = roles.bar_bg;
     match bg.style.parts().surface {
@@ -88,7 +88,7 @@ fn run(roles: &Roles, x: u32, width: u32) -> Rgb {
 
 /// The overlays, over the rounded band and under the glyphs.
 pub(crate) fn overlay(masks: &mut MaskCache, c: &mut Canvas<'_>) {
-    let ((width, band), (scale, _), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, roles, bg) = (c.width(), c.band(), c.scale(), c.roles(), c.bg());
     let px = c.px();
     let e = scale.max(1) as u32;
     let mask = masks.get(fitted_radius(FLOAT_RADIUS, width, band, scale), scale);

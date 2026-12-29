@@ -7,34 +7,50 @@ use alpheus_common::theme::roles::Roles;
 
 pub(crate) struct Canvas<'a> {
     px: &'a mut [u8],
-    size: (u32, u32),
-    metrics: (i32, f32),
-    theme: (&'a Roles, &'a Background<'a>),
+    width: u32,
+    band: u32,
+    scale: i32,
+    advance: f32,
+    roles: &'a Roles,
+    bg: &'a Background<'a>,
 }
 
 impl<'a> Canvas<'a> {
     /// `px` is `size` = (width, band) pixels or more (a floating band's shadow rows follow it);
     /// `metrics` = (scale, advance of a cell); `theme` = (roles, background).
     pub(crate) fn new(px: &'a mut [u8], size: (u32, u32), metrics: (i32, f32), theme: (&'a Roles, &'a Background<'a>)) -> Self {
-        Canvas { px, size, metrics, theme }
+        let ((width, band), (scale, advance), (roles, bg)) = (size, metrics, theme);
+        Canvas { px, width, band, scale, advance, roles, bg }
     }
 
     pub(crate) fn px(&mut self) -> &mut [u8] {
         self.px
     }
 
-    /// (width, band) in physical px.
-    pub(crate) fn size(&self) -> (u32, u32) {
-        self.size
+    /// In physical px.
+    pub(crate) fn width(&self) -> u32 {
+        self.width
     }
 
-    /// (scale, advance of a cell).
-    pub(crate) fn metrics(&self) -> (i32, f32) {
-        self.metrics
+    /// The band's height in physical px.
+    pub(crate) fn band(&self) -> u32 {
+        self.band
     }
 
-    /// (roles, background).
-    pub(crate) fn theme(&self) -> (&'a Roles, &'a Background<'a>) {
-        self.theme
+    pub(crate) fn scale(&self) -> i32 {
+        self.scale
+    }
+
+    /// Advance of a cell.
+    pub(crate) fn advance(&self) -> f32 {
+        self.advance
+    }
+
+    pub(crate) fn roles(&self) -> &'a Roles {
+        self.roles
+    }
+
+    pub(crate) fn bg(&self) -> &'a Background<'a> {
+        self.bg
     }
 }

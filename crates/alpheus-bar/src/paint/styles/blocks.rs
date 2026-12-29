@@ -142,7 +142,7 @@ pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_INKS],
 /// The cell backgrounds then go in those rows only, and `round_islands` rounds and
 /// borders the blocks before the glyphs.
 pub(crate) fn background(c: &mut Canvas<'_>, outside: Px) {
-    let ((width, height), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, height, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     let px = c.px();
     fill_px(px, width, height, (0, width), (0, height), outside);
     let rows = island_y(height, scale);
@@ -155,7 +155,7 @@ pub(crate) fn background(c: &mut Canvas<'_>, outside: Px) {
 /// glyph pixel is ever erased): each block's corners rounded to the island radius
 /// (cached mask per radius and scale), and a 1 logical px border in `border_over` its fill.
 pub(crate) fn round_islands(masks: &mut MaskCache, c: &mut Canvas<'_>, outside: Px) {
-    let ((width, height), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, height, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     let px = c.px();
     let e = scale.max(1) as u32;
     let radius = island_radius(height / e);

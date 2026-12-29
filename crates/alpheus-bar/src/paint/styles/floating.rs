@@ -32,7 +32,7 @@ pub(crate) fn shadow_alpha(k: u32, rows: u32) -> f32 {
 /// rectangle in the island rows (rounded by `edges`).
 pub(crate) fn background(c: &mut Canvas<'_>, cells: &[Cell]) {
     super::super::surfaces::fill(c);
-    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     if pills(bg) {
         let px = c.px();
         let rows = island_y(band, scale);
@@ -50,7 +50,7 @@ pub(crate) fn background(c: &mut Canvas<'_>, cells: &[Cell]) {
 /// - the shadow under it.
 pub(crate) fn edges(masks: &mut MaskCache, c: &mut Canvas<'_>, height: u32) {
     pills_blocks(masks, c);
-    let ((width, band), (scale, _), (_, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, bg) = (c.width(), c.band(), c.scale(), c.bg());
     let mask = masks.get(fitted_radius(FLOAT_RADIUS, width, band, scale), scale);
     round_block(c.px(), width, band, (0, width), (0, band), mask, CLEAR, None);
     let peak = super::super::surfaces::shadow_peak(bg.style.parts().surface);
@@ -60,7 +60,7 @@ pub(crate) fn edges(masks: &mut MaskCache, c: &mut Canvas<'_>, height: u32) {
 /// Under pills, each hued block rounded against `bar_bg` (its hue rectangle is `background`'s).
 /// The decorations that draw every group's block round them themselves (`decorations::edges`).
 pub(crate) fn pills_blocks(masks: &mut MaskCache, c: &mut Canvas<'_>) {
-    let ((width, band), (scale, advance), (roles, bg)) = (c.size(), c.metrics(), c.theme());
+    let (width, band, scale, advance, roles, bg) = (c.width(), c.band(), c.scale(), c.advance(), c.roles(), c.bg());
     let px = c.px();
     if !pills(bg) || super::super::decorations::draws_blocks(bg) {
         return;
@@ -95,7 +95,7 @@ fn silhouette(x: u32, span: (u32, u32), mask: &CornerMask, round: [bool; 2]) -> 
 /// first row; 0: none), times the bar's silhouette. Every pixel of the span there is replaced:
 /// those rows hold nothing else.
 pub(crate) fn shadow(c: &mut Canvas<'_>, height: u32, span: (u32, u32), mask: &CornerMask, round: [bool; 2], peak: f32) {
-    let (width, band) = c.size();
+    let (width, band) = (c.width(), c.band());
     let px = c.px();
     let rows = height.saturating_sub(band);
     for k in 0..rows {
