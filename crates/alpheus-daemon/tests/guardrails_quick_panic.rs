@@ -101,8 +101,8 @@ fn the_quick_panel_has_no_panicking_path() {
         "config/toggle_state.rs",
         "alpheus-ipc/dnd/choices.rs",
         "alpheus-ipc/radios/quick_argv.rs",
-        "config/power_menu/mod.rs",
-        "config/power_menu/entry.rs",
+        "alpheus-ipc/config/power_menu/mod.rs",
+        "alpheus-ipc/config/power_menu/entry.rs",
     ]) {
         assert!([".expect(", ".unwrap()", "panic!("].iter().all(|p| !production_code(&t).contains(p)), "a panic in {n}");
     }

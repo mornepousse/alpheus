@@ -70,12 +70,12 @@ pub fn check_power(p: &PowerConfig) -> Result<(), String> {
         if !(1..=POWER_NAME_MAX).contains(&name) || e.name.trim().is_empty() {
             return Err(format!("power.entry {at}: name must be 1 to {POWER_NAME_MAX} characters"));
         }
-        if e.name.chars().any(|c| c.is_control() || crate::text::invisible(c)) {
+        if e.name.chars().any(|c| c.is_control() || alpheus_common::text::invisible(c)) {
             return Err(format!("power.entry {at}: name holds a control character"));
         }
         if let Some(icon) = &e.icon {
             let mut chars = icon.chars();
-            let one = chars.next().filter(|c| !c.is_control() && !c.is_whitespace() && !crate::text::invisible(*c));
+            let one = chars.next().filter(|c| !c.is_control() && !c.is_whitespace() && !alpheus_common::text::invisible(*c));
             if one.is_none() || chars.next().is_some() {
                 return Err(format!("power.entry {at}: icon must be one character"));
             }

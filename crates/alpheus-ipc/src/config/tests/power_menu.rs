@@ -7,7 +7,7 @@ fn row(name: &str, run: &[&str]) -> PowerEntryConfig {
     PowerEntryConfig {
         name: name.into(),
         icon: None,
-        run: crate::exec::argv::Argv::new(run.iter().map(|s| s.to_string()).collect()).unwrap(),
+        run: alpheus_common::exec::argv::Argv::new(run.iter().map(|s| s.to_string()).collect()).unwrap(),
         confirm: false,
         countdown: None,
     }

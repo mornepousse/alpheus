@@ -1,6 +1,6 @@
 //! `PowerEntryConfig`, one `[[power.entry]]` row.
 
-use crate::exec::argv::Argv;
+use alpheus_common::exec::argv::Argv;
 use serde::Deserialize;
 
 /// One `[[power.entry]]`: a row of the user's own in the ⏻ menu.

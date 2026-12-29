@@ -9,12 +9,12 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use alpheus_common::config::power_menu::PowerConfig;
-use alpheus_common::config::power_menu::entry::PowerEntryConfig;
 use alpheus_common::exec::argv::Argv;
 use alpheus_common::settings::keys;
 use alpheus_common::settings::keys::page::Page;
 use alpheus_ipc::backends::power::session_commands::SessionCommands;
+use alpheus_ipc::config::power_menu::PowerConfig;
+use alpheus_ipc::config::power_menu::entry::PowerEntryConfig;
 use alpheus_ipc::displays::active::Active;
 use alpheus_ipc::displays::geometry::align::Align;
 use alpheus_ipc::displays::geometry::placement::Placement;

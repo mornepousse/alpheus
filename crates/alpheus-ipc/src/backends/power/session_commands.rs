@@ -3,7 +3,7 @@
 use crate::backends::power::action::PowerAction;
 use crate::backends::power::keep_awake::KeepAwake;
 use crate::backends::power::raw_toggle::RawToggle;
-use alpheus_common::config::power_menu::{PowerConfig, check_power};
+use crate::config::power_menu::{PowerConfig, check_power};
 use alpheus_common::config::toml_errors::with_line;
 use alpheus_common::exec::argv::{Argv, Override};
 use alpheus_common::local_time::wall_clock::parse_clock;

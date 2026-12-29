@@ -3,7 +3,7 @@
 use crate::backends::power::action::PowerAction;
 use crate::backends::power::keep_awake::KeepAwake;
 use crate::backends::power::session_commands::SessionCommands;
-use alpheus_common::config::power_menu::PowerConfig;
+use crate::config::power_menu::PowerConfig;
 use alpheus_common::exec::argv::Argv;
 use std::path::Path;
 

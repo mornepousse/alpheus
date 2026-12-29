@@ -1,12 +1,12 @@
 //! `[quick]` and `[power]`, with their checks.
 
 use crate::panels::toggle_config::ToggleConfig;
-pub use alpheus_common::config::power_menu::{
+pub use alpheus_common::config::toggle_state::{StateForm, state_form};
+use alpheus_common::exec::argv::{Argv, Override, optional};
+pub use alpheus_ipc::config::power_menu::{
     POWER_COUNTDOWN_MAX, POWER_ENTRIES_MAX, POWER_NAME_MAX, POWER_SLEEP_WORDS, PowerConfig, check_power, entry::PowerEntryConfig,
     sleep_word,
 };
-pub use alpheus_common::config::toggle_state::{StateForm, state_form};
-use alpheus_common::exec::argv::{Argv, Override, optional};
 use serde::Deserialize;
 use std::path::PathBuf;
 

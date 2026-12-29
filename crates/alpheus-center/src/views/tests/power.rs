@@ -62,7 +62,7 @@ fn the_section_says_what_it_shows_and_hides_with_the_battery() {
 }
 
 fn with_rows() -> crate::app::center::App {
-    use alpheus_common::config::power_menu::entry::PowerEntryConfig;
+    use alpheus_ipc::config::power_menu::entry::PowerEntryConfig;
     let row = |name: &str, confirm| PowerEntryConfig {
         name: name.into(),
         icon: None,

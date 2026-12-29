@@ -99,7 +99,7 @@ fn a_session_command_runs_in_its_own_scope_under_systemd() {
     std::fs::create_dir_all(dir.join("systemd")).unwrap();
     let scope = format!("{} ", scope::SYSTEMD_RUN.join(" "));
     let mut c = SessionCommands { lock: Some(argv(&["alpheus-lock"])), ..SessionCommands::default() };
-    c.power.entry = vec![alpheus_common::config::power_menu::entry::PowerEntryConfig {
+    c.power.entry = vec![alpheus_ipc::config::power_menu::entry::PowerEntryConfig {
         name: "Wipe".into(),
         icon: None,
         run: argv(&["my-wipe", "--now"]),

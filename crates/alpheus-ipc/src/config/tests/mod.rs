@@ -2,5 +2,6 @@
 
 mod argv;
 mod files;
+mod power_menu;
 mod terminals;
 mod window;
