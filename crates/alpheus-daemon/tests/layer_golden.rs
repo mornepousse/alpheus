@@ -3,7 +3,7 @@
 //! the bar at start, the launcher, a popup, the OSD, the capture selector. Each surface is named
 //! by its order of creation (`s1`, `s2`…) and each output likewise (`o1`…), so the golden keeps
 //! the order of the requests (a scrim made after its box) and nothing that changes per run.
-//! Compared with `crates/alpheus-arch/golden/layer-requests.txt`; recorded as the socket goldens are
+//! Compared with `crates/alpheus-daemon/tests/goldens/data/layer-requests.txt`; recorded as the socket goldens are
 //! (`goldens/io.rs`). Only this binary's daemon gets `WAYLAND_DEBUG`: the log-word checks never
 //! see that stderr. `cargo test -p alpheus-daemon --test layer_golden -- --ignored`.
 

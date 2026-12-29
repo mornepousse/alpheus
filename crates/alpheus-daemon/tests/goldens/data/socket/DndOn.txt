@@ -1,0 +1,12 @@
+# bare
+> alpheus-launcher/1 dnd on for 600\n
+< done\n
+# bare
+> alpheus-launcher/1 dnd on until 4102444800\n
+< error the end must be within the next 24 hours\n
+# on
+> alpheus-launcher/1 dnd on for 600\n
+< done\n
+# on
+> alpheus-launcher/1 dnd on until 4102444800\n
+< error the end must be within the next 24 hours\n

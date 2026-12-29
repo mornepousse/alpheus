@@ -1,0 +1,6 @@
+# bare
+> alpheus-launcher/1 shield allow 1\n
+< error shield is not configured in bar.toml\n
+# on
+> alpheus-launcher/1 shield allow 1\n
+< error shield is not configured in bar.toml\n

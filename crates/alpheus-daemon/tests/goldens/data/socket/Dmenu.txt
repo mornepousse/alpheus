@@ -1,0 +1,12 @@
+# bare
+> alpheus-launcher/1 dmenu 4 7\npickone\ntwo
+< cancelled\n
+# bare, while one is open
+> alpheus-launcher/1 dmenu 4 7\npickone\ntwo
+< busy\n
+# on
+> alpheus-launcher/1 dmenu 4 7\npickone\ntwo
+< cancelled\n
+# on, while one is open
+> alpheus-launcher/1 dmenu 4 7\npickone\ntwo
+< busy\n

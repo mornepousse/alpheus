@@ -1,6 +1,6 @@
 //! The socket goldens (harness §3.1): every `Request` verb sent, as `alpheus-launch` encodes it,
 //! to a daemon in the isolated harness, and the reply's wire bytes compared with
-//! `crates/alpheus-arch/golden/socket/<Verb>.txt`. Two scenarios: `bare` (no bar.toml: the
+//! `crates/alpheus-daemon/tests/goldens/data/socket/<Verb>.txt`. Two scenarios: `bare` (no bar.toml: the
 //! default modules) and `on` (a shorter list, the displays and shield left off: their
 //! refusals). Each opening
 //! verb is followed by `close`, and the closed launcher's `close` is a case of its own.

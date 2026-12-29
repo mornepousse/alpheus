@@ -1,14 +1,14 @@
 //! What the golden tests share (harness §3): where the goldens live, the record switch, the
-//! placeholders and the line diff. A judge file: `crates/alpheus-arch/golden/` is the judge's.
+//! placeholders and the line diff.
 
 #![allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-/// `crates/alpheus-arch/golden/`.
+/// `crates/alpheus-daemon/tests/goldens/data/`.
 pub fn golden_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-arch/golden")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/goldens/data")
 }
 
 /// Record, never replay: only with `ALPHEUS_GOLDEN=record` and `ALPHEUS_ORCHESTRATOR=1` (harness §3.1).

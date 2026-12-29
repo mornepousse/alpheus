@@ -1,0 +1,24 @@
+# bare
+> alpheus-launcher/1 dnd on\n
+< done\n
+# bare
+> alpheus-launcher/1 dnd toggle\n
+< done\n
+# bare
+> alpheus-launcher/1 dnd off\n
+< done\n
+# bare
+> alpheus-launcher/1 dnd off\n
+< done\n
+# on
+> alpheus-launcher/1 dnd on\n
+< done\n
+# on
+> alpheus-launcher/1 dnd toggle\n
+< done\n
+# on
+> alpheus-launcher/1 dnd off\n
+< done\n
+# on
+> alpheus-launcher/1 dnd off\n
+< done\n

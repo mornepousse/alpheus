@@ -1,0 +1,6 @@
+# bare
+> alpheus-launcher/1 outputs-try 19\nnot a desired state
+< error malformed request: a step line needs three fields\n
+# on
+> alpheus-launcher/1 outputs-try 19\nnot a desired state
+< error displays are off in bar.toml\n

@@ -1,0 +1,12 @@
+# bare
+> alpheus-launcher/1 close\n
+< done\n
+# bare
+> alpheus-launcher/1 close\n
+< done\n
+# on
+> alpheus-launcher/1 close\n
+< done\n
+# on
+> alpheus-launcher/1 close\n
+< done\n
