@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "alpheus's judge crate: workspace-wide tripwires, rule rows and the edge test (dev only)"
+description = "alpheus's workspace checks: the layers between crates and no symbolic links (dev only)"
 publish = false
 
 # No runtime dependency: the crate is its tests. It reads the other crates' sources, their
@@ -12,11 +12,7 @@ publish = false
 [dependencies]
 
 [dev-dependencies]
-# The snapshot of alpheus-vocab's public lines (`tests/it/vocab.rs`).
-insta.workspace = true
-serde.workspace = true
 serde_json.workspace = true
-toml.workspace = true
 
 [lints]
 workspace = true

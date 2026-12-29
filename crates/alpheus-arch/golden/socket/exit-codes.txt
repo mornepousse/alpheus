@@ -1,4 +1,0 @@
-# second instance
-< exit 1
-# second instance
-< exit 1

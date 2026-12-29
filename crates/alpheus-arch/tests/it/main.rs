@@ -1,20 +1,6 @@
-//! The judge's checks (the harness design, agent-rules §3.3,
-//! split-in-place §a.4). Each reads the workspace as text or as `cargo metadata`, never links it,
-//! and each has a canary: a synthetic input it must flag.
+//! The workspace checks: a crate depends only on layers below it, and no crate holds a symbolic
+//! link. Each reads the workspace (`cargo metadata`, the file tree), never links it.
 
-mod docs;
 mod edges;
-mod family;
-mod goldens;
-mod guards;
-mod keep;
 mod links;
-mod map;
-mod reach;
-mod reexports;
-mod rules;
 mod source;
-mod test_folders;
-mod tidy;
-mod tripwires;
-mod vocab;

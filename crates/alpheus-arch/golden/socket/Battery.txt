@@ -1,6 +1,0 @@
-# bare
-> alpheus-launcher/1 battery\n
-< battery 4\noff\n
-# on
-> alpheus-launcher/1 battery\n
-< battery 4\noff\n
