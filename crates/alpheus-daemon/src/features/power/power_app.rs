@@ -166,10 +166,10 @@ mod tests {
     #[test]
     fn a_menu_with_no_row_does_not_open() {
         let quick = alpheus_config::panels::quick_config::QuickConfig {
-            lock: vec![],
-            logout: vec![],
-            reboot: vec![],
-            poweroff: vec![],
+            lock: None,
+            logout: None,
+            reboot: None,
+            poweroff: None,
             ..Default::default()
         };
         let mut p = PowerApp::new();

@@ -85,9 +85,12 @@ fn every_quick_command_stays_on_the_allowlist() {
     const UUID_VPN_1: &str = "00000000-0000-4000-8000-000000000001";
     const UUID_VPN_2: &str = "00000000-0000-4000-8000-000000000002";
     let config = QuickConfig {
-        keep_awake: ToggleConfig { toggle: vec!["fake-keep-awake".into()], state: String::new() },
-        night_light: ToggleConfig { toggle: vec!["fake-night".into(), "--toggle".into()], state: String::new() },
-        logout: vec!["fake-logout".into()],
+        keep_awake: ToggleConfig { toggle: Some(alpheus_common::exec::argv::Argv::fixed(&["fake-keep-awake"])), state: String::new() },
+        night_light: ToggleConfig {
+            toggle: Some(alpheus_common::exec::argv::Argv::fixed(&["fake-night", "--toggle"])),
+            state: String::new(),
+        },
+        logout: Some(alpheus_common::exec::argv::Argv::fixed(&["fake-logout"])),
         wifi_more: Some(vec!["fake-more".into()]),
         vpn_more: Some(vec!["fake-vpn-more".into()]),
         mixer: Some(vec!["fake-mixer".into()]),

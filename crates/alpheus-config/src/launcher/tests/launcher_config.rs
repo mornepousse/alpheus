@@ -353,7 +353,11 @@ fn the_daemon_and_common_read_the_same_terminals() {
         let daemon = LauncherConfig::from_text(launcher).unwrap();
         let (common, warning) = launcher_terminals(&lp);
         assert_eq!(warning, None);
-        assert_eq!((daemon.terminal, daemon.terminal_hold), (common.terminal, common.terminal_hold), "{launcher}");
+        assert_eq!(
+            (daemon.terminal.as_slice(), daemon.terminal_hold.as_slice()),
+            (common.terminal.as_slice(), common.terminal_hold.as_slice()),
+            "{launcher}"
+        );
     }
 }
 

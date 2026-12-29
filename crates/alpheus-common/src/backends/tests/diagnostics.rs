@@ -188,21 +188,27 @@ fn a_user_action_timeout_is_a_timeout() {
 fn copy_sends_the_text_on_stdin() {
     let (f, t) = tools();
     f.ok("wl-copy --trim-newline", "");
-    t.copy(&["wl-copy".into(), "--trim-newline".into()], "report text").unwrap();
+    t.copy(&crate::exec::argv::Argv::fixed(&["wl-copy", "--trim-newline"]), "report text").unwrap();
     assert_eq!(f.inputs(), [("wl-copy --trim-newline".to_string(), b"report text".to_vec())]);
     assert!(f.calls().iter().all(|c| !c.contains("report text")), "never on the command line");
-    assert!(t.copy(&[], "x").is_err());
     f.ok("wl-copy", "");
-    assert_eq!(t.copy(&["wl-copy".into()], &"x".repeat(MAX_INPUT)), Ok(()), "a page exactly is fine");
-    assert!(t.copy(&["wl-copy".into()], &"x".repeat(MAX_INPUT + 1)).is_err(), "over a page is refused before anything starts");
+    assert_eq!(t.copy(&crate::exec::argv::Argv::fixed(&["wl-copy"]), &"x".repeat(MAX_INPUT)), Ok(()), "a page exactly is fine");
+    assert!(
+        t.copy(&crate::exec::argv::Argv::fixed(&["wl-copy"]), &"x".repeat(MAX_INPUT + 1)).is_err(),
+        "over a page is refused before anything starts"
+    );
     assert_eq!(f.inputs().len(), 2, "the refused one started nothing");
-    assert_eq!(t.copy(&["missing".into()], "x"), Err(BackendError::Missing { tool: "missing".into() }));
+    assert_eq!(t.copy(&crate::exec::argv::Argv::fixed(&["missing"]), "x"), Err(BackendError::Missing { tool: "missing".into() }));
 }
 
 #[test]
 fn a_check_reports_its_first_line() {
     let (f, t) = tools();
-    let check = |run: &[&str]| Check { name: "c".into(), run: run.iter().map(|s| s.to_string()).collect(), fix: None };
+    let check = |run: &[&str]| Check {
+        name: "c".into(),
+        run: crate::exec::argv::Argv::new(run.iter().map(|s| s.to_string()).collect()).unwrap(),
+        fix: None,
+    };
     f.ok("good", "");
     assert_eq!(t.check(&check(&["good"])), CheckResult { ok: true, detail: String::new() });
     f.respond(
@@ -217,7 +223,6 @@ fn a_check_reports_its_first_line() {
     assert_eq!(t.check(&check(&["slow"])).detail, "slow is not responding");
     f.respond("long", Ok(crate::exec::output::Output::fail(1, &"x".repeat(300))));
     assert_eq!(t.check(&check(&["long"])).detail.chars().count(), 120);
-    assert!(!t.check(&check(&[])).ok);
 }
 
 #[test]

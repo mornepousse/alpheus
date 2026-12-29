@@ -274,11 +274,11 @@ fn the_power_button_is_its_own_block_with_no_hue_removed_last_and_hidden_without
     let g = styled(b.clone(), BarStyle::Islands).grid("HDMI-A-1", 60);
     assert_eq!(g.groups().last().map(|x| (x.kind, x.hue)), Some((GroupKind::Power, None)), "a block of its own, no hue");
     let q = &mut b.config.quick;
-    (q.lock, q.reboot, q.poweroff) = (vec![], vec![], vec![]);
+    (q.lock, q.reboot, q.poweroff) = (None, None, None);
     let g = b.grid("HDMI-A-1", 60);
     assert!(!g.text().contains('\u{23fb}') && g.text().ends_with(" 14:05 "), "all four empty: no button: {}", g.text());
     assert!(g.zones().iter().all(|z| z.target != power), "nor its zone");
-    b.config.quick.logout = vec!["fake-logout".into()];
+    b.config.quick.logout = Some(alpheus_common::exec::argv::Argv::fixed(&["fake-logout"]));
     assert!(b.grid("HDMI-A-1", 60).text().ends_with("  ·  \u{23fb} "), "one command is enough");
 }
 

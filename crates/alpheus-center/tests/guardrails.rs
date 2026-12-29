@@ -34,8 +34,8 @@ const ALLOWED: [&str; 11] = [
 
 /// The bug report's clipboard program, read from the config's default rather than spelled here: the
 /// daemon's guardrail keeps its name out of every test file, so that no test can start it by hand.
-fn copy_program() -> String {
-    alpheus_center::config::center::diagnostics::DiagnosticsConfig::default().copy.remove(0)
+fn copy_program() -> alpheus_common::exec::argv::Argv {
+    alpheus_center::config::center::diagnostics::DiagnosticsConfig::default().copy.unwrap()
 }
 
 /// The only `systemctl` lines the TUI's executor may run: the two power actions, the
@@ -87,7 +87,7 @@ fn exercise_diagnostics(b: &Backends) {
     }
     let _ = b.diagnostics.user_action(UnitAction::Restart, "-.mount");
     let _ = b.diagnostics.user_action(UnitAction::ResetFailed, "example-sync.service");
-    let _ = b.diagnostics.copy(&[copy_program()], "report");
+    let _ = b.diagnostics.copy(&copy_program(), "report");
     let _ = b.diagnostics.report("Mango", 3);
 }
 
@@ -168,7 +168,7 @@ fn every_launched_command_is_on_the_allowlist() {
         if share {
             assert_eq!(c, &format!("{prog} --uuid {UUID}"), "the QR program takes the connection's uuid only");
         }
-        assert!(ALLOWED.contains(&prog) || prog == copy_program() || share, "command off the list: {c}");
+        assert!(ALLOWED.contains(&prog) || prog == copy_program().program() || share, "command off the list: {c}");
         assert!(!c.to_lowercase().contains("dpms"), "turning a display off is forbidden: {c}");
         if prog == "systemctl" {
             assert!(systemctl_line_is_allowed(c), "systemctl line off the list: {c}");
@@ -212,7 +212,7 @@ fn every_launched_command_is_on_the_allowlist() {
                     "{c}"
                 );
             }
-            p if p == copy_program() => assert_eq!(c, p, "the report goes on its standard input, never an argument"),
+            p if p == copy_program().program() => assert_eq!(c, p, "the report goes on its standard input, never an argument"),
             _ => {}
         }
     }

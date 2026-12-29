@@ -352,11 +352,18 @@ fn health_rows_cases() {
     // Declared checks: none until answered, then ✓, or ✗ with the detail and the fix.
     let checks = vec![
         (
-            Check { name: "One hypridle".into(), run: vec!["true".into()], fix: Some("pkill -x hypridle".into()) },
+            Check {
+                name: "One hypridle".into(),
+                run: alpheus_common::exec::argv::Argv::fixed(&["true"]),
+                fix: Some("pkill -x hypridle".into()),
+            },
             Some(CheckResult { ok: false, detail: "2 running".into() }),
         ),
-        (Check { name: "Quiet".into(), run: vec!["true".into()], fix: None }, Some(CheckResult { ok: true, detail: String::new() })),
-        (Check { name: "Later".into(), run: vec!["true".into()], fix: None }, None),
+        (
+            Check { name: "Quiet".into(), run: alpheus_common::exec::argv::Argv::fixed(&["true"]), fix: None },
+            Some(CheckResult { ok: true, detail: String::new() }),
+        ),
+        (Check { name: "Later".into(), run: alpheus_common::exec::argv::Argv::fixed(&["true"]), fix: None }, None),
     ];
     let rows = rows_of(None, &ok_user(), None, &checks);
     assert_eq!(rows.len(), 3, "the unanswered check has no row");

@@ -5,6 +5,7 @@ use crate::bar::bar_config::BarConfig;
 use crate::bar::module_id::ModuleId;
 use crate::panels::quick_config::QuickConfig;
 use crate::panels::toggle_config::ToggleConfig;
+use alpheus_common::exec::argv::Argv;
 use std::path::PathBuf;
 
 /// `wifi_more` as given; absent, left `None` (the managed window); an explicit empty list hides
@@ -70,10 +71,10 @@ fn quick_defaults_and_settings() {
     let q = &d.quick;
     assert_eq!(q.step, 5);
     assert_eq!((&q.keep_awake, &q.night_light), (&ToggleConfig::default(), &ToggleConfig::default()), "no toggle: rows hidden");
-    assert_eq!(q.lock, ["alpheus-lock"]);
-    assert!(q.logout.is_empty(), "no neutral logout: the button is hidden");
-    assert_eq!(q.reboot, ["systemctl", "reboot"]);
-    assert_eq!(q.poweroff, ["systemctl", "poweroff"]);
+    assert_eq!(q.lock, cmd(&["alpheus-lock"]));
+    assert!(q.logout.is_none(), "no neutral logout: the button is hidden");
+    assert_eq!(q.reboot, cmd(&["systemctl", "reboot"]));
+    assert_eq!(q.poweroff, cmd(&["systemctl", "poweroff"]));
     assert_eq!(BarConfig::from_text("height = 22").unwrap().quick, QuickConfig::default(), "absent: defaults");
     let c = BarConfig::from_text(
         "[quick]\nstep = 10\n\
@@ -83,15 +84,12 @@ fn quick_defaults_and_settings() {
     )
     .unwrap();
     assert_eq!(c.quick.step, 10);
-    assert_eq!(c.quick.keep_awake.toggle, ["my-menu", "Système · Garder éveillé"]);
+    assert_eq!(c.quick.keep_awake.toggle, cmd(&["my-menu", "Système · Garder éveillé"]));
     assert_eq!(c.quick.keep_awake.state, "file:$XDG_RUNTIME_DIR/garder-eveille");
-    assert_eq!(
-        (c.quick.night_light.toggle.as_slice(), c.quick.night_light.state.as_str()),
-        (["fake-night".to_string()].as_slice(), "process:hyprsunset")
-    );
-    assert_eq!(c.quick.logout, ["wm-set", "exit"]);
-    assert!(c.quick.lock.is_empty(), "an empty command hides its button");
-    assert_eq!(c.quick.reboot, ["systemctl", "reboot"], "the others keep their defaults");
+    assert_eq!((c.quick.night_light.toggle.clone(), c.quick.night_light.state.as_str()), (cmd(&["fake-night"]), "process:hyprsunset"));
+    assert_eq!(c.quick.logout, cmd(&["wm-set", "exit"]));
+    assert!(c.quick.lock.is_none(), "an empty command hides its button");
+    assert_eq!(c.quick.reboot, cmd(&["systemctl", "reboot"]), "the others keep their defaults");
     for t in ["[quick]\nstep = 1", "[quick]\nstep = 25"] {
         assert!(BarConfig::from_text(t).is_ok(), "{t}: bounds included");
     }
@@ -124,8 +122,8 @@ fn quick_refused_with_reason() {
     for (t, want) in [
         ("[quick]\nstep = 0", "quick.step 0 out of range 1 to 25"),
         ("[quick]\nstep = 26", "quick.step 26"),
-        ("[quick]\nlock = [\" \"]", "quick.lock: the program is blank"),
-        ("[quick]\nkeep_awake = { toggle = [\"\"] }", "quick.keep_awake.toggle: the program is blank"),
+        ("[quick]\nlock = [\" \"]", "a command's program is blank, line 2"),
+        ("[quick]\nkeep_awake = { toggle = [\"\"] }", "a command's program is blank, line 2"),
         ("[quick]\nkeep_awake = { state = \"file:/run/x\" }", "quick.keep_awake.state without a toggle"),
         (
             "[quick]\nnight_light = { toggle = [\"x\"], state = \"pid:12\" }",
@@ -142,8 +140,8 @@ fn quick_refused_with_reason() {
             "[quick]\nnight_light = { toggle = [\"x\"], state = \"file:/run/a\\nb\" }",
             "quick.night_light.state: the file path holds a control character: \"/run/a\\nb\"",
         ),
-        ("[quick]\nlogout = [\"fake-logout\", \"a\\u0000b\"]", "quick.logout: an argument holds a NUL"),
-        ("[quick]\nkeep_awake = { toggle = [\"x\\u0000\"] }", "quick.keep_awake.toggle: an argument holds a NUL"),
+        ("[quick]\nlogout = [\"fake-logout\", \"a\\u0000b\"]", "an argument of a command holds a NUL, line 2"),
+        ("[quick]\nkeep_awake = { toggle = [\"x\\u0000\"] }", "an argument of a command holds a NUL, line 2"),
     ] {
         let e = err(t);
         assert!(e.contains(want), "{t}: {e}");
@@ -202,4 +200,9 @@ fn the_kbd_backlight_and_airplane_keys_default_parse_and_refuse_a_relative_dir()
         let err = BarConfig::from_text(text).unwrap_err();
         assert!(err.contains(want), "{err}");
     }
+}
+
+#[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
+fn cmd(words: &[&'static str]) -> Option<Argv> {
+    Some(Argv::fixed(words))
 }

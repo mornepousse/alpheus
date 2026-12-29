@@ -86,7 +86,7 @@ fn the_report_is_shown_before_copy() {
     a.on_update(Update::Diag(DiagRead::Report { compositor: String::new(), restart_loop: 3 }, DiagResult::Report(text.clone())), shown);
     assert!(a.take_requests().is_empty(), "showing it copies nothing");
     key_at(&mut a, KeyCode::Enter, shown + Duration::from_secs(1));
-    let argv = vec![Config::default().diagnostics.copy[0].clone()];
+    let argv = Config::default().diagnostics.copy.unwrap();
     assert_eq!(a.take_requests(), vec![Request::Do(Op::Copy { argv, text })], "exactly the text that is on screen, and only on Enter");
     // Esc closes: nothing was copied by it.
     key(&mut a, KeyCode::Esc);
@@ -105,7 +105,7 @@ fn the_compositor_name_comes_from_the_health_read() {
 #[test]
 fn no_copy_program_means_no_copy() {
     let mut config = Config::default();
-    config.diagnostics.copy = vec![];
+    config.diagnostics.copy = None;
     let mut a = on_diag(config);
     a.diag_activate(DiagItem::Report);
     a.take_requests();
@@ -122,7 +122,7 @@ fn no_copy_program_means_no_copy() {
 #[test]
 fn enter_after_the_delay_copies_nothing_when_there_is_no_copy_program() {
     let mut config = Config::default();
-    config.diagnostics.copy = vec![];
+    config.diagnostics.copy = None;
     let mut a = on_diag(config);
     a.diag_activate(DiagItem::Report);
     a.take_requests();
@@ -146,7 +146,7 @@ fn the_boot_view_counts_a_line_for_each_failed_list_and_three_for_its_headings()
 #[test]
 fn the_copy_answer_says_so() {
     let mut a = on_diag(Config::default());
-    let op = Op::Copy { argv: vec!["x".into()], text: "t".into() };
+    let op = Op::Copy { argv: alpheus_common::exec::argv::Argv::fixed(&["x"]), text: "t".into() };
     let t = Instant::now();
     a.on_update(Update::Done(op.clone(), Ok(())), t);
     assert!(a.toasts.iter().any(|t| t.text == "Copied to the clipboard" && !t.error));

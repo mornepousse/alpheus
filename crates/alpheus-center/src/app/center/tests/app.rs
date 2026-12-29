@@ -355,7 +355,7 @@ fn connections_runs_nmtui_edit_by_default() {
     a.run_command(Command::Open(External::Connections), Instant::now());
     assert_eq!(a.take_external(), Some(External::Connections));
     // A command the user set is run as given.
-    a.config.commands.connections = vec!["my-editor".into(), "--x".into()];
+    a.config.commands.connections = alpheus_common::exec::argv::Argv::fixed(&["my-editor", "--x"]);
     assert_eq!(a.external_argv(External::Connections), ["my-editor", "--x"]);
     let entries = palette_entries(&[], &[], &SessionCommands::default());
     assert!(entries.iter().any(|(l, c)| l == "Edit connections" && *c == Command::Open(External::Connections)), "the palette lists it");
@@ -681,7 +681,7 @@ fn an_empty_session_command_hides_its_power_action() {
     let labels = |a: &App| a.palette_matches().into_iter().map(|(l, _)| l).collect::<Vec<_>>();
     assert!(!labels(&a).contains(&"Log out".to_string()), "not in the palette either");
     // Everything empty: no button at all.
-    a.session = SessionCommands { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![], ..SessionCommands::default() };
+    a.session = SessionCommands { lock: None, logout: None, reboot: None, poweroff: None, ..SessionCommands::default() };
     assert_eq!(shown(&a), vec![]);
     assert!(!labels(&a).contains(&"Power off".to_string()));
     // The focus never points past the shorter list.

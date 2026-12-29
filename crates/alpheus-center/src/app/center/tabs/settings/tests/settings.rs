@@ -415,7 +415,7 @@ fn show_as_toml_shows_the_daemons_lines_in_the_report_view() {
     a.on_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE), shown);
     assert!(a.take_requests().is_empty(), "an Enter typed ahead copies nothing");
     a.on_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE), shown + Duration::from_secs(1));
-    let want = Request::Do(Op::Copy { argv: a.config.diagnostics.copy.clone(), text: "height = 30\n".into() });
+    let want = Request::Do(Op::Copy { argv: a.config.diagnostics.copy.clone().unwrap(), text: "height = 30\n".into() });
     assert_eq!(a.take_requests(), vec![want]);
     key_(&mut a, KeyCode::Esc);
     assert_eq!(a.overlay, Overlay::None);

@@ -4,7 +4,13 @@ use crate::config::power_menu::entry::PowerEntryConfig;
 use crate::config::power_menu::*;
 
 fn row(name: &str, run: &[&str]) -> PowerEntryConfig {
-    PowerEntryConfig { name: name.into(), icon: None, run: run.iter().map(|s| s.to_string()).collect(), confirm: false, countdown: None }
+    PowerEntryConfig {
+        name: name.into(),
+        icon: None,
+        run: crate::exec::argv::Argv::new(run.iter().map(|s| s.to_string()).collect()).unwrap(),
+        confirm: false,
+        countdown: None,
+    }
 }
 
 fn with(entry: Vec<PowerEntryConfig>) -> PowerConfig {
@@ -24,9 +30,6 @@ fn a_good_row_passes_and_a_bad_one_is_named_by_its_position() {
     for (bad, key) in [
         (row("", &["x"]), "power.entry 2: name"),
         (row("a\nb", &["x"]), "power.entry 2: name holds"),
-        (row("a", &[]), "power.entry 2: run empty"),
-        (row("a", &[" "]), "power.entry 2: the program is blank"),
-        (row("a", &["x", "a\0b"]), "power.entry 2: an argument holds a NUL"),
         (row("a", &["systemctl", "Hybrid-Sleep"]), "power.entry 2: an argument of run contains"),
     ] {
         let err = check_power(&with(vec![row("ok", &["x"]), bad])).unwrap_err();

@@ -1,10 +1,11 @@
 use super::super::session::*;
 use crate::layout::icons::POWER;
+use alpheus_common::exec::argv::Argv;
 use alpheus_config::panels::quick_config::QuickConfig;
 
 /// The four commands set or not by the bits of `mask` (1 lock, 2 logout, 4 reboot, 8 poweroff).
 fn config(mask: u8) -> QuickConfig {
-    let set = |bit: u8, argv: &[&str]| if mask & bit != 0 { argv.iter().map(|s| s.to_string()).collect() } else { Vec::new() };
+    let set = |bit: u8, argv: &[&'static str]| (mask & bit != 0).then(|| Argv::fixed(argv));
     QuickConfig {
         lock: set(1, &["fake-lock"]),
         logout: set(2, &["fake-logout"]),

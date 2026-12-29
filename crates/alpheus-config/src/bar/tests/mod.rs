@@ -1,6 +1,7 @@
 //! The tests of `bar/`, one file per file tested.
 
 mod actions_config;
+mod argv;
 mod bar_config;
 mod battery_config;
 mod button_bindings;

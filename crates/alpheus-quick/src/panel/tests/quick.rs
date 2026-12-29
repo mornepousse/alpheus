@@ -208,7 +208,7 @@ fn a_press_hits_the_button_drawn_under_it() {
     let now = Instant::now();
     let with = |lock: bool, logout: bool, poweroff: bool, reboot: bool| {
         let mut c = QuickConfig { mixer: Some(vec![]), ..QuickConfig::default() };
-        let set = |on: bool| if on { vec!["fake".to_string()] } else { vec![] };
+        let set = |on: bool| on.then(|| alpheus_common::exec::argv::Argv::fixed(&["fake"]));
         c.lock = set(lock);
         c.logout = set(logout);
         c.poweroff = set(poweroff);
@@ -294,7 +294,7 @@ fn toggle_rows_end_in_a_switch() {
     assert!(b.rows[4].text().ends_with(" ON  ●  "), "{:?}", b.rows[4].text());
     assert_eq!(b.rows[4].styles()[26..33], *"AAAAAAA");
     let mut c = QuickConfig::default();
-    c.night_light.toggle = vec!["fake-night".into()];
+    c.night_light.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["fake-night"]));
     w.config = c;
     let q = panel_opened_on(&w, Focus::Top);
     let b = rows(&w.live(), &q);
@@ -372,8 +372,8 @@ fn the_rows_style_their_switches_and_tracks_in_warn_accent_and_dim() {
     w.sound.source = a_volume_of(100, true);
     w.sound.sink = a_volume_of(120, false);
     w.dnd = Some(true);
-    w.config.keep_awake.toggle = vec!["fake-keep-awake".into()];
-    w.config.night_light.toggle = vec!["fake-night".into()];
+    w.config.keep_awake.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["fake-keep-awake"]));
+    w.config.night_light.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["fake-night"]));
     let q = Quick::new(Focus::Top, &w.live(), two_sinks(), a_backlight(75), [Some(true), None], 40);
     let b = rows(&w.live(), &q);
     let t = row_texts(&b);
@@ -410,14 +410,14 @@ fn a_row_whose_tool_hardware_or_command_is_missing_is_not_shown() {
     );
     assert_eq!(rows_of(&Live { sound: None, ..l }, a_backlight(75))[0], Row::Brightness, "pw-dump down: no volume, no microphone");
     assert!(!rows_of(&Live { dnd: None, ..l }, a_backlight(75)).contains(&Row::Dnd), "no notifications module");
-    let mut c = QuickConfig { lock: vec![], reboot: vec![], poweroff: vec![], ..QuickConfig::default() };
+    let mut c = QuickConfig { lock: None, reboot: None, poweroff: None, ..QuickConfig::default() };
     assert!(!rows_of(&Live { config: &c, ..l }, a_backlight(75)).contains(&Row::Session), "every session command empty");
-    c.logout = vec!["fake-logout".into()];
+    c.logout = Some(alpheus_common::exec::argv::Argv::fixed(&["fake-logout"]));
     let one = Live { config: &c, ..l };
     let b = rows(&one, &Quick::new(Focus::Top, &one, two_sinks(), None, [None, None], 40));
     assert_eq!(row_texts(&b).last().cloned(), Some(session_text(&[Session::Logout])), "one button: log out");
     let k = QuickConfig {
-        keep_awake: ToggleConfig { toggle: vec!["fake-keep-awake".into()], state: String::new() },
+        keep_awake: ToggleConfig { toggle: Some(alpheus_common::exec::argv::Argv::fixed(&["fake-keep-awake"])), state: String::new() },
         mixer: Some(vec![]),
         ..QuickConfig::default()
     };
@@ -431,7 +431,7 @@ fn a_row_whose_tool_hardware_or_command_is_missing_is_not_shown() {
 /// Nothing at all to show.
 #[test]
 fn with_nothing_to_show_the_panel_is_empty() {
-    let c = QuickConfig { lock: vec![], reboot: vec![], poweroff: vec![], mixer: Some(vec![]), ..QuickConfig::default() };
+    let c = QuickConfig { lock: None, reboot: None, poweroff: None, mixer: Some(vec![]), ..QuickConfig::default() };
     let l = Live {
         sound: None,
         dnd: None,
@@ -484,9 +484,9 @@ fn the_selection_stays_on_its_row_when_rows_come_and_go() {
     q.fit(&w.live());
     assert_eq!(q.selected, Row::Dnd, "it stays where it went: by identity, never by line");
     q.selected = Row::Session;
-    w.config.lock = vec![];
-    w.config.reboot = vec![];
-    w.config.poweroff = vec![];
+    w.config.lock = None;
+    w.config.reboot = None;
+    w.config.poweroff = None;
     q.fit(&w.live());
     assert_eq!(q.selected, Row::Profile, "the last row gone: the one above");
     let mut w = World::full();
@@ -853,8 +853,8 @@ fn the_drawn_bar_spans_bar_start_and_its_bar_cells() {
 #[test]
 fn the_toggles_run_their_command_and_re_read_their_state() {
     let mut w = World::full();
-    w.config.keep_awake.toggle = vec!["fake-keep-awake".into()];
-    w.config.night_light.toggle = vec!["fake-night".into(), "--toggle".into()];
+    w.config.keep_awake.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["fake-keep-awake"]));
+    w.config.night_light.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["fake-night", "--toggle"]));
     let l = w.live();
     let mut q = panel_opened_on(&w, Focus::Top);
     let t = Instant::now();
@@ -1386,7 +1386,7 @@ fn the_in_use_word_is_drawn_dim_like_hard_blocked() {
 #[test]
 fn space_on_the_native_row_toggles_it() {
     let mut w = native_night(NightRow::Auto);
-    w.config.night_light.toggle = vec![];
+    w.config.night_light.toggle = None;
     let l = w.live();
     let mut q = panel_opened_on(&w, Focus::Top);
     q.selected = Row::NightLight;

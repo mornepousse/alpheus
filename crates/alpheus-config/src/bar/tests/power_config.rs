@@ -27,14 +27,14 @@ fn power_entries_parse_and_bounds() {
             PowerEntryConfig {
                 name: "Quit".into(),
                 icon: None,
-                run: vec!["fake-quit".into(), "--now".into()],
+                run: alpheus_common::exec::argv::Argv::fixed(&["fake-quit", "--now"]),
                 confirm: false,
                 countdown: None
             },
             PowerEntryConfig {
                 name: "Lock it".into(),
                 icon: Some("x".into()),
-                run: vec!["fake-lock".into()],
+                run: alpheus_common::exec::argv::Argv::fixed(&["fake-lock"]),
                 confirm: true,
                 countdown: Some(30)
             },
@@ -52,12 +52,12 @@ fn power_entries_parse_and_bounds() {
         (entry("name = \"a\\u0007\"\nrun = [\"fake\"]"), "power.entry 1: name holds a control character".into()),
         ("[power]\ncountdown = 31\n".to_string(), "power.countdown 31 out of range 0 to 30 s".into()),
         (entry(&format!("{ok}\ncountdown = 31")), "power.entry 1: countdown out of range 0 to 30 s".into()),
-        (entry("name = \"N\"\nrun = []"), "power.entry 1: run empty (expected: [\"program\", \"argument\", …])".into()),
+        (entry("name = \"N\"\nrun = []"), "a command is empty (expected: [\"…\", \"…\", …]), line 3".into()),
         (
             entry(&format!("{ok}\n[[power.entry]]\nname = \"{secret}\"\nrun = [\" \", \"{secret}\"]")),
-            "power.entry 2: the program is blank".into(),
+            "a command's program is blank, line 6".into(),
         ),
-        (entry(&format!("name = \"N\"\nrun = [\"{secret}\", \"a\\u0000b\"]")), "power.entry 1: an argument holds a NUL".into()),
+        (entry(&format!("name = \"N\"\nrun = [\"{secret}\", \"a\\u0000b\"]")), "an argument of a command holds a NUL, line 3".into()),
         (entry(&format!("{ok}\nicon = \"ab\"")), "power.entry 1: icon must be one character".into()),
         (entry(&format!("{ok}\nicon = \"\"")), "power.entry 1: icon must be one character".into()),
     ] {

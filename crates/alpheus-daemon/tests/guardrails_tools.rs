@@ -63,8 +63,8 @@ fn every_builtin_argv_stays_on_the_allowlist() {
     }
     let dirs = [bin];
     let mut quick = QuickConfig::default();
-    quick.keep_awake.toggle = vec!["keepawake".into(), "--flip".into()];
-    quick.night_light.toggle = vec!["nightlight".into()];
+    quick.keep_awake.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["keepawake", "--flip"]));
+    quick.night_light.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["nightlight"]));
     let reload = vec!["my-ctl".to_string(), "reload-bar".to_string()];
     // A set `open_tab` is run as given (empty, a tab asks the managed window and spawns nothing).
     let open_tab = vec!["alpheus".to_string(), "--tab".to_string(), "{tab}".to_string()];
@@ -108,8 +108,8 @@ fn every_builtin_argv_stays_on_the_allowlist() {
         }
         let got = builtin_argv(b, &c).unwrap_or_else(|e| panic!("{}: {e}", b.id));
         let expected: Option<Vec<String>> = match b.action {
-            BuiltinAction::Lock => Some(quick.lock.clone()),
-            BuiltinAction::Toggle(t) => Some(t.config(&quick).toggle.clone()),
+            BuiltinAction::Lock => quick.lock.as_ref().map(|c| c.as_slice().to_vec()),
+            BuiltinAction::Toggle(t) => t.config(&quick).toggle.as_ref().map(|c| c.as_slice().to_vec()),
             BuiltinAction::Reload => Some(reload.clone()),
             BuiltinAction::Tab => {
                 let slug = b.id.strip_prefix("tab.").expect("a tab id");

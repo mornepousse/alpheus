@@ -200,8 +200,7 @@ mod tests {
 
     /// A bar config whose four `[quick]` session commands are empty.
     fn no_session() -> BarConfig {
-        let quick =
-            QuickConfig { lock: Vec::new(), logout: Vec::new(), reboot: Vec::new(), poweroff: Vec::new(), ..QuickConfig::default() };
+        let quick = QuickConfig { lock: None, logout: None, reboot: None, poweroff: None, ..QuickConfig::default() };
         BarConfig { quick, ..BarConfig::default() }
     }
 
@@ -210,7 +209,7 @@ mod tests {
         PowerEntryConfig {
             name: name.into(),
             icon: None,
-            run: run.iter().map(|s| s.to_string()).collect(),
+            run: Argv::new(run.iter().map(|s| s.to_string()).collect()).unwrap(),
             confirm: false,
             countdown: None,
         }
@@ -235,7 +234,7 @@ mod tests {
         assert_eq!(power_refusal(&c), None);
         c = no_session();
         assert_eq!(power_refusal(&c), Some(REFUSED));
-        c.quick.logout = vec!["leave".into()];
+        c.quick.logout = Some(Argv::fixed(&["leave"]));
         assert_eq!(power_refusal(&c), None);
     }
 
@@ -269,8 +268,8 @@ mod tests {
         assert_eq!(spawn_session(&fake, none, &dirs, poweroff.command(&c), poweroff), Some("power: power off".into()));
         assert_eq!(fake.calls(), ["systemctl poweroff"]);
         let fake = FakeExecutor::new();
-        let mine = vec!["/home/someone/bin/leave".to_string(), "--user".into(), "someone".into()];
-        let line = spawn_session(&fake, none, &dirs, &mine, logout).unwrap_or_default();
+        let mine = Argv::fixed(&["/home/someone/bin/leave", "--user", "someone"]);
+        let line = spawn_session(&fake, none, &dirs, Some(&mine), logout).unwrap_or_default();
         assert_eq!(line, "power: log out could not start (not found)");
         assert!(!line.contains("someone"), "never the command: {line}");
         assert!(fake.calls().is_empty(), "looked up first: a missing program is never handed to systemd-run");

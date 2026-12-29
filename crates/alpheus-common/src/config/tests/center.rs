@@ -15,8 +15,8 @@ fn absent_gives_the_defaults_with_no_message() {
     let (c, w) = Config::load(Path::new("/nonexistent/alpheus/config.toml"));
     assert_eq!(c, Config::default());
     assert_eq!(w, None);
-    assert_eq!(c.commands.mixer, vec!["wiremix"]);
-    assert_eq!(c.commands.connections, vec!["nmtui-edit"]);
+    assert_eq!(c.commands.mixer.as_slice(), ["wiremix"]);
+    assert_eq!(c.commands.connections.as_slice(), ["nmtui-edit"]);
     assert!(!c.keys.dvorak_nav);
 }
 
@@ -26,8 +26,8 @@ fn partial_file() {
         file("partial", "[commands]\nmixer = [\"pavucontrol\"]\n\n[keys]\ndvorak_nav = true\n\n[keys.bindings]\npalette = [\"ctrl+k\"]\n");
     let (c, w) = Config::load(&p);
     assert_eq!(w, None);
-    assert_eq!(c.commands.mixer, vec!["pavucontrol"]);
-    assert_eq!(c.commands.network, vec!["nmtui"]);
+    assert_eq!(c.commands.mixer.as_slice(), ["pavucontrol"]);
+    assert_eq!(c.commands.network.as_slice(), ["nmtui"]);
     assert!(c.keys.dvorak_nav);
     assert_eq!(c.keys.bindings["palette"], vec!["ctrl+k"]);
 }
@@ -45,7 +45,7 @@ fn invalid_gives_the_defaults_and_a_message() {
 fn diagnostics_defaults_and_bounds() {
     let (c, w) = Config::load(Path::new("/nonexistent/alpheus/config.toml"));
     assert_eq!(w, None);
-    assert_eq!(c.diagnostics.copy, vec!["wl-copy"]);
+    assert_eq!(c.diagnostics.copy, Some(crate::exec::argv::Argv::fixed(&["wl-copy"])));
     assert!(c.diagnostics.system_actions);
     assert_eq!((c.diagnostics.restart_loop, c.diagnostics.journal_lines), (3, 500));
     assert!(c.diagnostics.checks.is_empty());
@@ -55,7 +55,7 @@ fn diagnostics_defaults_and_bounds() {
         "[diagnostics]\ncopy = []\nsystem_actions = false\nrestart_loop = 1000\njournal_lines = 5000\n\n[[diagnostics.checks]]\nname = \"One hypridle\"\nrun = [\"true\"]\nfix = \"pkill -x hypridle\"\n\n[[diagnostics.checks]]\nname = \"No fix\"\nrun = [\"true\"]\n",
     ));
     assert_eq!(w, None);
-    assert!(c.diagnostics.copy.is_empty() && !c.diagnostics.system_actions);
+    assert!(c.diagnostics.copy.is_none() && !c.diagnostics.system_actions);
     assert_eq!((c.diagnostics.restart_loop, c.diagnostics.journal_lines), (1000, 5000));
     assert_eq!(c.diagnostics.checks.len(), 2);
     assert_eq!(c.diagnostics.checks[1].fix, None);

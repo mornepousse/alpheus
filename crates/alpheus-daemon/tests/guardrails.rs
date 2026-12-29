@@ -2712,7 +2712,7 @@ fn every_power_menu_activation_is_a_configured_session() {
         // 0: no user row; 1: a plain one; 2: one with `confirm`.
         for extra in 0..3u8 {
             for mask in 0..16u8 {
-                let set = |bit: u8, argv: &str| if mask & bit != 0 { vec![argv.to_string()] } else { Vec::new() };
+                let set = |bit: u8, argv: &'static str| (mask & bit != 0).then(|| Argv::fixed(&[argv]));
                 let quick = QuickConfig {
                     lock: set(1, "fake-lock"),
                     logout: set(2, "fake-logout"),
@@ -2729,7 +2729,7 @@ fn every_power_menu_activation_is_a_configured_session() {
                     let row = PowerEntryConfig {
                         name: "Row".into(),
                         icon: None,
-                        run: vec!["fake-entry".into()],
+                        run: Argv::fixed(&["fake-entry"]),
                         confirm: extra == 2,
                         countdown: (extra == 1 && cd > 0).then_some(cd),
                     };
@@ -2767,7 +2767,7 @@ fn every_power_menu_activation_is_a_configured_session() {
                             );
                         }
                         if let PowerAction::RunAndClose(e) = a {
-                            assert!(!e.command(&config).is_empty(), "{e:?} has no command ({case})");
+                            assert!(e.command(&config).is_some(), "{e:?} has no command ({case})");
                             if let PowerEntry::Session(s) = e {
                                 assert!(builtins, "{s:?} ran with the built-ins hidden ({case})");
                                 assert_eq!(e.command(&config), s.command(&config.quick), "a fixed row runs its [quick] command ({case})");
@@ -2834,7 +2834,7 @@ fn every_power_menu_activation_is_a_configured_session() {
                     assert!(ran.contains(&PowerEntry::User(i)), "user row {i} never reached ({case})");
                 }
                 for e in &ran {
-                    let line = e.command(&config).join(" ").to_lowercase();
+                    let line = e.command(&config).map_or_else(String::new, |c| c.as_slice().join(" ")).to_lowercase();
                     assert!(
                         !["suspend", "hibernate", "hybrid-sleep", "dpms", "power-off-monitors", "wlopm"].iter().any(|w| line.contains(w)),
                         "{line}"
@@ -3493,9 +3493,9 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     // The command `power_spawn` hands on is the row's own and nothing else: a fixed row's `[quick]`
     // command, a user row's `run` (nothing past the rows), in exactly two arms.
     let power_mod = src("alpheus-popups/power/power_entry.rs");
-    let command = function_body(&power_mod, "pub fn command(self, c: &BarConfig) -> &[String]");
+    let command = function_body(&power_mod, "pub fn command(self, c: &BarConfig) -> Option<&Argv>");
     assert!(command.contains("PowerEntry::Session(s) => s.command(&c.quick),"), "{command}");
-    assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),"), "{command}");
+    assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map(|e| &e.run),"), "{command}");
     assert_eq!(command.matches("=>").count(), 2, "two arms, nothing else: {command}");
     let session = function_body(&power_app, "pub(crate) fn spawn_session(");
     assert!(session.contains("scope::spawn_scoped(") && !session.contains(".spawn(") && !session.contains(".spawn_argv("), "{session}");

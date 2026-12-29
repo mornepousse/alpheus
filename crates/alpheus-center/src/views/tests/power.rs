@@ -63,8 +63,13 @@ fn the_section_says_what_it_shows_and_hides_with_the_battery() {
 
 fn with_rows() -> crate::app::center::App {
     use alpheus_common::config::power_menu::entry::PowerEntryConfig;
-    let row =
-        |name: &str, confirm| PowerEntryConfig { name: name.into(), icon: None, run: vec!["example-run".into()], confirm, countdown: None };
+    let row = |name: &str, confirm| PowerEntryConfig {
+        name: name.into(),
+        icon: None,
+        run: alpheus_common::exec::argv::Argv::fixed(&["example-run"]),
+        confirm,
+        countdown: None,
+    };
     let mut a = ready_app();
     a.session.power.entry = vec![row("Example Backup", false), row("Example Wipe", true)];
     a.go_tab(Tab::Power, Instant::now());

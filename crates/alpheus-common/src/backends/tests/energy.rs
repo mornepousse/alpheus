@@ -45,7 +45,7 @@ fn detail_without_a_value_ignored() {
 
 #[expect(clippy::unnecessary_wraps, reason = "a fixture for the `Option` field the tests compare")]
 fn awake(state: &str) -> Option<KeepAwake> {
-    Some(KeepAwake { toggle: vec!["my-awake".into(), "--flip".into()], state: state.into() })
+    Some(KeepAwake { toggle: crate::exec::argv::Argv::fixed(&["my-awake", "--flip"]), state: state.into() })
 }
 
 #[test]
@@ -184,7 +184,8 @@ fn the_two_toggles_do_not_share_a_state() {
     std::fs::write(dir.join("awake"), "").unwrap();
     let f = Arc::new(FakeExecutor::new());
     f.ok("night-flip", "");
-    let night = Some(KeepAwake { toggle: vec!["night-flip".into()], state: format!("file:{}", dir.join("night").display()) });
+    let night =
+        Some(KeepAwake { toggle: crate::exec::argv::Argv::fixed(&["night-flip"]), state: format!("file:{}", dir.join("night").display()) });
     let e = PowerProfiles::new(f.clone(), awake(&format!("file:{}", dir.join("awake").display())), dir.clone(), no_env())
         .with_night_light(night);
     assert_eq!((e.keep_awake(), e.night_light()), (Ok(Some(true)), Ok(Some(false))));

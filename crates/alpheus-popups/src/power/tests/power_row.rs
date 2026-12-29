@@ -61,9 +61,9 @@ fn user_rows_follow_the_fixed_ones_in_file_order() {
     assert_eq!(row_texts(&p.render())[3..], [format!(" {USER_GLYPH} Quit"), " x Hold".to_string()]);
     assert_eq!(p.describe(), "lock reboot poweroff entry 1 entry 2", "never a name");
     assert_eq!((p.rows[3].asks, p.rows[4].asks), (false, true));
-    assert_eq!(PowerEntry::User(1).command(&c), ["fake-Hold"]);
-    assert_eq!(PowerEntry::User(2).command(&c), [] as [String; 0], "past the entries: nothing to run");
-    assert_eq!(PowerEntry::Session(Session::Lock).command(&c), c.quick.lock.as_slice());
+    assert_eq!(PowerEntry::User(1).command(&c), Some(&alpheus_common::exec::argv::Argv::fixed(&["fake-Hold"])));
+    assert_eq!(PowerEntry::User(2).command(&c), None, "past the entries: nothing to run");
+    assert_eq!(PowerEntry::Session(Session::Lock).command(&c), c.quick.lock.as_ref());
     assert_eq!((PowerEntry::User(1).word(), PowerEntry::Session(Session::Poweroff).word()), ("entry 2".into(), "power off".into()));
 }
 
@@ -92,7 +92,7 @@ fn the_rows_follow_the_commands_in_order_and_none_means_no_menu() {
         "log out once set, second"
     );
     for mask in 0..16u8 {
-        let set = |bit: u8| if mask & bit != 0 { vec!["fake".to_string()] } else { Vec::new() };
+        let set = |bit: u8| (mask & bit != 0).then(|| alpheus_common::exec::argv::Argv::fixed(&["fake"]));
         let quick = QuickConfig { lock: set(1), logout: set(2), reboot: set(4), poweroff: set(8), ..QuickConfig::default() };
         let c = BarConfig { quick, ..BarConfig::default() };
         let want: Vec<Session> = Session::ALL.into_iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, s)| s).collect();

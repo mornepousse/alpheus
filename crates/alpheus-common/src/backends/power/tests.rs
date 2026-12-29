@@ -7,6 +7,7 @@ use crate::backends::power::perform::Power;
 use crate::backends::power::session_commands::SessionCommands;
 use crate::backends::power::*;
 use crate::config::power_menu::PowerConfig;
+use crate::exec::argv::Argv;
 use crate::exec::fake::FakeExecutor;
 use crate::exec::scope;
 use std::path::{Path, PathBuf};
@@ -39,9 +40,7 @@ fn bin_for(c: &SessionCommands) -> crate::temp_path::TempPath {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let bin = crate::temp_path::TempPath::dir(&format!("power-bin-{}", N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     let rows = c.power.entry.iter().map(|e| &e.run);
-    for program in
-        [&c.lock, &c.logout, &c.reboot, &c.poweroff].into_iter().chain(rows).filter_map(|a| a.first()).filter(|p| !p.trim().is_empty())
-    {
+    for program in [&c.lock, &c.logout, &c.reboot, &c.poweroff].into_iter().flatten().chain(rows).map(Argv::program) {
         let file = bin.join(program.trim());
         std::fs::write(&file, "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -54,8 +53,8 @@ fn sp(f: &Arc<FakeExecutor>, c: SessionCommands) -> (SessionPower, crate::temp_p
     (SessionPower::new(f.clone(), c, PathBuf::from("/nonexistent"), vec![bin.to_path_buf()]), bin)
 }
 
-fn argv(v: &[&str]) -> Vec<String> {
-    v.iter().map(|s| s.to_string()).collect()
+fn argv(v: &[&str]) -> Argv {
+    Argv::new(v.iter().map(|s| s.to_string()).collect()).unwrap()
 }
 
 #[test]
@@ -80,10 +79,10 @@ fn configured_commands_run_as_given() {
         f.ok(l, "");
     }
     let c = SessionCommands {
-        lock: argv(&["screen-lock", "-f"]),
-        logout: argv(&["session-logout", "--now"]),
-        reboot: argv(&["my-reboot", "--now"]),
-        poweroff: argv(&["my-off"]),
+        lock: Some(argv(&["screen-lock", "-f"])),
+        logout: Some(argv(&["session-logout", "--now"])),
+        reboot: Some(argv(&["my-reboot", "--now"])),
+        poweroff: Some(argv(&["my-off"])),
         ..SessionCommands::default()
     };
     let (p, _bin) = sp(&f, c);
@@ -103,9 +102,9 @@ fn configured_session_commands_are_started_detached_not_run_with_a_limit() {
     f.ok("my-reboot", "");
     f.ok("my-off", "");
     let c = SessionCommands {
-        logout: argv(&["session-logout", "--now"]),
-        reboot: argv(&["my-reboot"]),
-        poweroff: argv(&["my-off"]),
+        logout: Some(argv(&["session-logout", "--now"])),
+        reboot: Some(argv(&["my-reboot"])),
+        poweroff: Some(argv(&["my-off"])),
         ..SessionCommands::default()
     };
     let (p, _bin) = sp(&f, c);
@@ -121,7 +120,7 @@ fn a_session_command_runs_in_its_own_scope_under_systemd() {
     let dir = crate::temp_path::TempPath::new("power-scope");
     std::fs::create_dir_all(dir.join("systemd")).unwrap();
     let scope = format!("{} ", scope::SYSTEMD_RUN.join(" "));
-    let mut c = SessionCommands { lock: argv(&["alpheus-lock"]), ..SessionCommands::default() };
+    let mut c = SessionCommands { lock: Some(argv(&["alpheus-lock"])), ..SessionCommands::default() };
     c.power.entry = vec![crate::config::power_menu::entry::PowerEntryConfig {
         name: "Wipe".into(),
         icon: None,
@@ -156,7 +155,7 @@ fn a_program_that_is_not_installed_is_reported_and_nothing_is_started() {
     std::fs::write(dir.join("systemd/private"), "").unwrap();
     let bin = crate::temp_path::TempPath::dir("power-missing-bin");
     let f = Arc::new(FakeExecutor::new());
-    let c = SessionCommands { lock: argv(&["alpheus-lock"]), ..SessionCommands::default() };
+    let c = SessionCommands { lock: Some(argv(&["alpheus-lock"])), ..SessionCommands::default() };
     for runtime in [dir.to_path_buf(), dir.join("none")] {
         let p = SessionPower::new(f.clone(), c.clone(), runtime, vec![bin.to_path_buf()]);
         assert_eq!(p.perform(PowerAction::Lock), Err(BackendError::Missing { tool: "alpheus-lock".into() }));
@@ -174,7 +173,7 @@ fn an_action_that_is_not_configured_says_so() {
 #[test]
 fn an_empty_or_blank_command_hides_its_action_and_runs_nothing() {
     let f = Arc::new(FakeExecutor::new());
-    let c = SessionCommands { lock: vec![], logout: argv(&["  "]), reboot: vec![], poweroff: vec![], ..SessionCommands::default() };
+    let c = SessionCommands { lock: None, logout: None, reboot: None, poweroff: None, ..SessionCommands::default() };
     let (p, _bin) = sp(&f, c);
     for a in [PowerAction::Lock, PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff] {
         assert!(!p.commands.shows(a), "{a:?}");
@@ -188,9 +187,9 @@ fn bar_toml_quick_commands_are_read_and_the_rest_is_ignored() {
     let text = "modules = [\"clock\"]\n[quick]\nstep = 10\nlock = [\"screen-lock\"]\nlogout = [\"session-logout\", \"--now\"]\nreboot = []\n[quick.keep_awake]\ntoggle = [\"x\"]\n";
     let c = SessionCommands::from_text(text).unwrap();
     let d = SessionCommands::default();
-    assert_eq!(c.lock, argv(&["screen-lock"]));
-    assert_eq!(c.logout, argv(&["session-logout", "--now"]));
-    assert!(c.reboot.is_empty(), "given and empty: kept, hidden");
+    assert_eq!(c.lock, Some(argv(&["screen-lock"])));
+    assert_eq!(c.logout, Some(argv(&["session-logout", "--now"])));
+    assert!(c.reboot.is_none(), "given and empty: hidden");
     assert_eq!(c.poweroff, d.poweroff, "absent: the default");
     assert_eq!(SessionCommands::from_text("height = 22\n").unwrap(), d);
 }
@@ -226,14 +225,14 @@ fn a_missing_or_bad_bar_toml_gives_the_defaults() {
     std::fs::write(&wrong, "[quick]\nlock = \"screen-lock\"\n").unwrap();
     assert_eq!(SessionCommands::load(&wrong).0, d, "a key of the wrong type: the bar refuses the file too");
     std::fs::write(&wrong, "[quick]\nlock = [\"screen-lock\"]\n").unwrap();
-    assert_eq!(SessionCommands::load(&wrong).0.lock, argv(&["screen-lock"]));
+    assert_eq!(SessionCommands::load(&wrong).0.lock, Some(argv(&["screen-lock"])));
 }
 
 #[test]
 fn an_invalid_keep_awake_is_refused_like_the_daemon_refuses_it() {
     for (text, want) in [
-        ("[quick]\nkeep_awake = { toggle = [\" \"] }", "quick.keep_awake.toggle: the program is blank"),
-        ("[quick]\nkeep_awake = { toggle = [\"a\", \"b\\u0000\"] }", "quick.keep_awake.toggle: an argument holds a NUL"),
+        ("[quick]\nkeep_awake = { toggle = [\" \"] }", "a command's program is blank, line 2"),
+        ("[quick]\nkeep_awake = { toggle = [\"a\", \"b\\u0000\"] }", "an argument of a command holds a NUL, line 2"),
         ("[quick]\nkeep_awake = { state = \"file:/x\" }", "quick.keep_awake.state without a toggle"),
         ("[quick]\nkeep_awake = { toggle = [], state = \"process:x\" }", "quick.keep_awake.state without a toggle"),
         ("[quick]\nkeep_awake = { toggle = [\"a\"], state = \"proc:x\" }", "quick.keep_awake.state: "),
@@ -282,7 +281,7 @@ fn quick_reads_follow_the_daemon() {
         ("[quick]\nrfkill_dir = \"rel\"\n", "quick.rfkill_dir"),
         ("[quick]\nkbd_backlight_dir = \"rel\"\n", "quick.kbd_backlight_dir"),
         ("[quick]\ndnd_until = \"24:00\"\n", "quick.dnd_until"),
-        ("[quick]\nnight_light = { toggle = [\" \"] }\n", "quick.night_light.toggle: the program is blank"),
+        ("[quick]\nnight_light = { toggle = [\" \"] }\n", "a command's program is blank, line 2"),
         ("[quick]\nnight_light = { state = \"file:/x\" }\n", "quick.night_light.state without a toggle"),
     ] {
         let err = SessionCommands::from_text(text).unwrap_err();
@@ -301,5 +300,5 @@ fn power_entries_are_read_in_file_order() {
     assert!(p.entry[1].confirm && !p.entry[0].confirm);
     assert_eq!(SessionCommands::default().power, PowerConfig::default());
     let err = SessionCommands::from_text("[[power.entry]]\nname = \"x\"\nrun = []\n").unwrap_err();
-    assert!(err.starts_with("power.entry"), "{err}");
+    assert_eq!(err, "a command is empty (expected: [\"program\", \"argument\", …]), line 3");
 }

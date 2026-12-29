@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 /// All four commands set (Log out is empty by default).
 pub(super) fn all_four_commands_set() -> BarConfig {
     let mut c = BarConfig::default();
-    c.quick.logout = vec!["fake-logout".into()];
+    c.quick.logout = Some(alpheus_common::exec::argv::Argv::fixed(&["fake-logout"]));
     c
 }
 
@@ -26,7 +26,13 @@ pub(super) fn entries(p: &Power) -> Vec<PowerEntry> {
 
 /// A user row named `name` running `fake-<name>`, asking first when `confirm`.
 pub(super) fn user(name: &str, confirm: bool) -> PowerEntryConfig {
-    PowerEntryConfig { name: name.into(), icon: None, run: vec![format!("fake-{name}")], confirm, countdown: None }
+    PowerEntryConfig {
+        name: name.into(),
+        icon: None,
+        run: alpheus_common::exec::argv::Argv::new(vec![format!("fake-{name}")]).unwrap(),
+        confirm,
+        countdown: None,
+    }
 }
 
 /// The default `[quick]` rows and the user rows `entry`.

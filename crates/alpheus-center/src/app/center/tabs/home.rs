@@ -163,5 +163,8 @@ impl App {
 /// A configured Keep awake: the test apps show its tile, so every Home snapshot keeps it.
 #[cfg(test)]
 pub(crate) fn test_keep_awake() -> crate::backends::power::keep_awake::KeepAwake {
-    crate::backends::power::keep_awake::KeepAwake { toggle: vec!["keep-awake-test".into()], state: String::new() }
+    crate::backends::power::keep_awake::KeepAwake {
+        toggle: alpheus_common::exec::argv::Argv::fixed(&["keep-awake-test"]),
+        state: String::new(),
+    }
 }

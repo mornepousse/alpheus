@@ -13,8 +13,8 @@ fn launcher_toml(name: &str, content: &str) -> TempPath {
 #[test]
 fn launcher_terminals_default_to_foot() {
     let d = Terminals::default();
-    assert_eq!(d.terminal, ["foot", "-e"]);
-    assert_eq!(d.terminal_hold, ["foot", "--hold", "-e"]);
+    assert_eq!(d.terminal.as_slice(), ["foot", "-e"]);
+    assert_eq!(d.terminal_hold.as_slice(), ["foot", "--hold", "-e"]);
     assert_eq!(launcher_terminals(Path::new("/nonexistent/alpheus/launcher.toml")), (d.clone(), None));
     let (t, w) = launcher_terminals(&launcher_toml("default", "rows = 6\n[prefixes]\ncommands = \"!\"\n"));
     assert_eq!((t, w), (d, None));
@@ -24,7 +24,13 @@ fn launcher_terminals_default_to_foot() {
 fn launcher_terminals_read_only_their_two_keys() {
     let (t, w) =
         launcher_terminals(&launcher_toml("two", "terminal = [\"kitty\"]\nterminal_hold = [\"kitty\", \"--hold\"]\nfuture_key = 1\n"));
-    assert_eq!(t, Terminals { terminal: vec!["kitty".into()], terminal_hold: vec!["kitty".into(), "--hold".into()] });
+    assert_eq!(
+        t,
+        Terminals {
+            terminal: crate::exec::argv::Argv::fixed(&["kitty"]),
+            terminal_hold: crate::exec::argv::Argv::fixed(&["kitty", "--hold"])
+        }
+    );
     assert_eq!(w, None);
 }
 

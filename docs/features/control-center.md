@@ -883,8 +883,8 @@ or key gives the neutral defaults. A `bar.toml` that cannot be read, is not vali
 wrong type in one of those four keys gives the defaults and a warning on the status line; the
 control center reads only these four keys, so an error elsewhere in the file (which the daemon
 rejects as a whole) does not show here. A command is run as given, never through a shell and started
-detached, like the bar's, so it is not timed and its exit status is not waited for; an empty one (or
-a blank program) hides its action. The keys come from `[keys]` and
+detached, like the bar's, so it is not timed and its exit status is not waited for; `[]` hides its
+action, and a blank program or a NUL refuses the file (the defaults apply, with the line). The keys come from `[keys]` and
 `[keys.bindings]` (the names are `activate`, `left`, `right`, `back`; see
 [the action list](../configuration.md#configtoml)).
 

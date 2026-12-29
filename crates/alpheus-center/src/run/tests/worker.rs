@@ -35,7 +35,10 @@ fn backends(f: &Arc<FakeExecutor>) -> Backends {
 /// Backends whose Keep awake has the given `state` (a toggle that runs nothing here: the fake answers).
 fn with_keep_awake(f: &Arc<FakeExecutor>, state: &str) -> Backends {
     let mut b = backends(f);
-    let ka = crate::backends::power::keep_awake::KeepAwake { toggle: vec!["awaketoggle".into()], state: state.into() };
+    let ka = crate::backends::power::keep_awake::KeepAwake {
+        toggle: alpheus_common::exec::argv::Argv::fixed(&["awaketoggle"]),
+        state: state.into(),
+    };
     b.energy = Arc::new(crate::backends::energy::power_profiles::PowerProfiles::new(
         f.clone(),
         Some(ka),

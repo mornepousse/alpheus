@@ -370,8 +370,8 @@ the row shows `·`), `"file:<path>"` (on while the file exists; the path starts 
 no `/`). A `state` without a `toggle` is refused. A row whose tool, device or command is missing
 does not show. Nothing in `[quick]` handles sleep or screen-off. Reboot and power off ask once more;
 the ⏻ menu, the quick panel and the control center's Power tab share `lock`, `logout`, `reboot` and
-`poweroff` (the control center reads them from this file, once at its start; an empty one hides the
-button there too). See
+`poweroff` (the control center reads them from this file, once at its start; `[]` hides the button
+there too, and a blank program or a NUL refuses the file there as in the bar). See
 [the quick settings panel](features/quick-settings.md) and [the power menu](features/power.md).
 
 ### `[power]`
@@ -1138,18 +1138,18 @@ their values).
 |---|---|---|---|---|
 | `[keys] dvorak_nav` | bool | `false` | | `true`: `d`/`h`/`t`/`n` also move left/down/up/right, beside the arrow keys (their hjkl positions on a Dvorak layout). |
 | `[keys.bindings]` | table, action = list of chords | empty | see below | Replaces that action's keys. |
-| `[commands] mixer` | command | `["wiremix"]` | | Opened in alpheus's own window. |
-| `[commands] network` | command | `["nmtui"]` | | Opened in alpheus's own window. |
-| `[commands] bluetooth` | command | `["bluetui"]` | | Opened in alpheus's own window. |
-| `[commands] connections` | command | `["nmtui-edit"]` | | The Network tab's "Edit connections" button; opened in alpheus's own window. |
-| `[diagnostics] copy` | command | `["wl-copy"]` | | The bug report's clipboard program (the text on its standard input); `[]` disables Copy. |
+| `[commands] mixer` | command | `["wiremix"]` |  not empty, non-blank program, no NUL | Opened in alpheus's own window. |
+| `[commands] network` | command | `["nmtui"]` |  not empty, non-blank program, no NUL | Opened in alpheus's own window. |
+| `[commands] bluetooth` | command | `["bluetui"]` |  not empty, non-blank program, no NUL | Opened in alpheus's own window. |
+| `[commands] connections` | command | `["nmtui-edit"]` |  not empty, non-blank program, no NUL | The Network tab's "Edit connections" button; opened in alpheus's own window. |
+| `[diagnostics] copy` | command | `["wl-copy"]` | non-blank program, no NUL | The bug report's clipboard program (the text on its standard input); `[]` disables Copy. |
 | `[diagnostics] system_actions` | bool | `true` | | Restart and reset-failed on system units, in the control center's own window (polkit asks there); `false` hides both keys on system units. |
 | `[diagnostics] restart_loop` | integer | `3` | 1 to 1000 | `NRestarts` at or above this is "restarting in a loop". |
 | `[diagnostics] journal_lines` | integer | `500` | 1 to 5000 | Entries read when the journal view opens. |
 | `[[diagnostics.checks]]` | table | none | **at most 8**; a bad one is dropped with a warning | Checks of your own, run on showing the Diagnostics tab and on F5. |
 
 `[[diagnostics.checks]]` keys: `name` (required, 1 to 40 characters, no control or invisible
-character), `run` (required, a non-empty command; exit 0 is fine), `fix` (optional, at most 200
+character), `run` (required, a command with a non-blank program and no NUL, otherwise the check alone is dropped; exit 0 is fine), `fix` (optional, at most 200
 characters, no control or invisible character; shown as text, never run).
 
 Action names for `[keys.bindings]`: `quit`, `back`, `help`, `palette`, `search`, `next_tab`,

@@ -91,7 +91,7 @@ fn the_report_view() {
 #[test]
 fn without_a_copy_program_the_button_is_not_drawn() {
     let mut a = diag_app(false);
-    a.config.diagnostics.copy.clear();
+    a.config.diagnostics.copy = None;
     a.diag_activate(DiagItem::Report);
     a.on_update(
         Update::Diag(DiagRead::Report { compositor: String::new(), restart_loop: 3 }, DiagResult::Report("x\n".into())),

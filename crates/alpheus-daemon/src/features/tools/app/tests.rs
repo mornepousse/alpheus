@@ -79,15 +79,15 @@ fn the_context_reads_the_configs() {
     assert_eq!(c.quick, bar.modules.contains(&ModuleId::Quick));
     assert!(c.timer && c.lock && c.session, "the defaults: a lock command, a session");
     assert!(!c.keep_awake && !c.night_light && !c.shield && c.clipboard == Clip::Off && !c.diagnostics);
-    bar.quick.keep_awake.toggle = strings(&["ka"]);
-    bar.quick.night_light.toggle = strings(&["nl"]);
-    bar.quick.lock = Vec::new();
+    bar.quick.keep_awake.toggle = Some(Argv::fixed(&["ka"]));
+    bar.quick.night_light.toggle = Some(Argv::fixed(&["nl"]));
+    bar.quick.lock = None;
     launcher.tools.reload = strings(&["my-ctl", "reload-bar"]);
     let c = context(&bar, &launcher, false, join_answers(true, true, true));
     assert!(c.keep_awake && c.night_light && c.shield && c.clipboard == Clip::Ready && c.diagnostics);
     assert!(!c.lock && c.session && !c.timer, "the lock alone is gone, reboot and power off stay");
-    bar.quick.reboot = Vec::new();
-    bar.quick.poweroff = Vec::new();
+    bar.quick.reboot = None;
+    bar.quick.poweroff = None;
     assert!(!context(&bar, &launcher, true, join_answers(false, false, false)).session);
     bar.modules = vec![ModuleId::Clock];
     let c = context(&bar, &launcher, true, join_answers(false, false, false));
@@ -111,10 +111,10 @@ fn the_shutdown_needs_the_timer_and_a_poweroff_command() {
     let mut bar = BarConfig::default();
     let launcher = LauncherConfig::default();
     let join = || join_answers(false, false, false);
-    assert!(!bar.quick.poweroff.is_empty(), "the default has a poweroff command");
+    assert!(bar.quick.poweroff.is_some(), "the default has a poweroff command");
     assert!(context(&bar, &launcher, true, join()).shutdown);
     assert!(!context(&bar, &launcher, false, join()).shutdown, "no timer module");
-    bar.quick.poweroff = Vec::new();
+    bar.quick.poweroff = None;
     assert!(!context(&bar, &launcher, true, join()).shutdown, "no poweroff command: the entry is hidden");
     assert_eq!(context(&bar, &launcher, true, join()).shutdown_left, None, "no shutdown pending by itself");
 }
@@ -153,8 +153,8 @@ fn builtin_argv_is_only_the_configured_command() {
     let bin = Bin::new("argv", &["alpheus-lock", "ka", "my-ctl", "alpheus-toggle", "foot"]);
     let dirs = [bin.0.clone()];
     let mut quick = QuickConfig::default();
-    quick.keep_awake.toggle = strings(&["ka", "--flip"]);
-    quick.night_light.toggle = strings(&["no-such-toggle"]);
+    quick.keep_awake.toggle = Some(Argv::fixed(&["ka", "--flip"]));
+    quick.night_light.toggle = Some(Argv::fixed(&["no-such-toggle"]));
     let reload = strings(&["my-ctl", "reload-bar"]);
     let open_tab = strings(&["alpheus-toggle", "{tab}"]);
     let c = commands_with(&quick, &reload, &open_tab, &dirs);
@@ -224,8 +224,8 @@ fn the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer() {
 
     use alpheus_launcher::tools::catalog::Catalog;
     let mut bar = BarConfig { modules: vec![ModuleId::Quick, ModuleId::Notifications], ..Default::default() };
-    bar.quick.keep_awake.toggle = strings(&["ka"]);
-    bar.quick.night_light.toggle = strings(&["nl"]);
+    bar.quick.keep_awake.toggle = Some(Argv::fixed(&["ka"]));
+    bar.quick.night_light.toggle = Some(Argv::fixed(&["nl"]));
     let mut launcher = LauncherConfig::default();
     launcher.tools.entries.push(alpheus_config::tools::entry_config::EntryConfig {
         name: "Mine".into(),

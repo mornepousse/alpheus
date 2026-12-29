@@ -76,7 +76,11 @@ pub fn node(id: u32, name: &str, percent: u8, default: bool) -> AudioNode {
 
 /// The four `[quick]` commands all set: the Power tab offers its five buttons.
 pub fn full_session() -> SessionCommands {
-    SessionCommands { logout: vec!["session-logout".into()], keep_awake: Some(home::test_keep_awake()), ..SessionCommands::default() }
+    SessionCommands {
+        logout: Some(alpheus_common::exec::argv::Argv::fixed(&["session-logout"])),
+        keep_awake: Some(home::test_keep_awake()),
+        ..SessionCommands::default()
+    }
 }
 
 /// Ready data, taken from the machine's recordings, with the five Power buttons.
