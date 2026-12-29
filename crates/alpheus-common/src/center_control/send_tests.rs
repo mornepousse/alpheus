@@ -1,0 +1,62 @@
+//! Tests of `connect_now`'s bounds on the path's length.
+
+use super::send::connect_now;
+use crate::temp_path::TempPath;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::unix::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
+
+/// A listener bound on the `sun_path` bytes given, the whole array counted in the address: no
+/// terminating zero is needed, and all zeros is an abstract name.
+fn listener(sun_path: &[u8]) -> OwnedFd {
+    // SAFETY: socket(2), then bind/listen with a zeroed `sockaddr_un` filled within bounds; the
+    // descriptor is wrapped at once.
+    unsafe {
+        let fd = libc::socket(libc::AF_UNIX, libc::SOCK_STREAM | libc::SOCK_CLOEXEC, 0);
+        assert!(fd >= 0);
+        let owned = OwnedFd::from_raw_fd(fd);
+        let mut addr: libc::sockaddr_un = std::mem::zeroed();
+        addr.sun_family = libc::AF_UNIX as libc::sa_family_t;
+        for (d, s) in addr.sun_path.iter_mut().zip(sun_path) {
+            *d = *s as libc::c_char;
+        }
+        let len = size_of::<libc::sockaddr_un>() as libc::socklen_t;
+        assert_eq!(libc::bind(owned.as_raw_fd(), (&raw const addr).cast(), len), 0);
+        assert_eq!(libc::listen(owned.as_raw_fd(), 8), 0);
+        owned
+    }
+}
+
+fn sun_path_len() -> usize {
+    // SAFETY: an all-zero `sockaddr_un` is a valid value.
+    let addr: libc::sockaddr_un = unsafe { std::mem::zeroed() };
+    addr.sun_path.len()
+}
+
+/// A path in `dir` of exactly `len` bytes.
+fn path_of_len(dir: &Path, len: usize) -> PathBuf {
+    let used = dir.as_os_str().as_bytes().len() + 1;
+    assert!(used < len, "the temporary directory's path is too long for this test");
+    dir.join("s".repeat(len - used))
+}
+
+#[test]
+fn an_empty_path_connects_to_nothing() {
+    // An empty path copied into the address would name the all-zero abstract socket.
+    let _listener = listener(&[]);
+    assert!(connect_now(Path::new("")).is_none());
+}
+
+#[test]
+fn a_path_with_no_room_for_its_end_is_refused() {
+    let dir = TempPath::dir("cc-len");
+    let max = sun_path_len();
+    // Fills `sun_path`: the kernel would take it, and a longer path cut to it.
+    let full = path_of_len(&dir, max);
+    let _full = listener(full.as_os_str().as_bytes());
+    assert!(connect_now(&full).is_none(), "exactly at the limit");
+    assert!(connect_now(&path_of_len(&dir, max + 1)).is_none(), "one over it");
+    let fits = path_of_len(&dir, max - 1);
+    let _fits = listener(fits.as_os_str().as_bytes());
+    assert!(connect_now(&fits).is_some(), "one byte under it");
+}

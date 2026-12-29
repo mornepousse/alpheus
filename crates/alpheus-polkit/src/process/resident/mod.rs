@@ -217,4 +217,6 @@ fn stop(mut resident: Resident, session: &str) -> i32 {
 }
 
 #[cfg(test)]
+mod poll_tests;
+#[cfg(test)]
 mod tests;

@@ -20,4 +20,6 @@ pub mod show;
 pub mod token;
 
 #[cfg(test)]
+mod send_tests;
+#[cfg(test)]
 mod tests;

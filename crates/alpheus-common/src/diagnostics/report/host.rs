@@ -112,3 +112,14 @@ impl HostFacts {
         Redactions::build(&self.users, &self.homes, host, short, self.machine_id.as_deref())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::HostFacts;
+
+    #[test]
+    fn gather_reads_at_least_the_kernel_release() {
+        // `uname` always answers. A boolean only: the facts are private.
+        assert!(!HostFacts::gather().kernel.is_empty(), "no kernel release");
+    }
+}
