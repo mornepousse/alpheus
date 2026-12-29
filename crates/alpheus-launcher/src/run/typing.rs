@@ -45,6 +45,12 @@ pub fn copy_instead(exec: &dyn Executor, copy: &[String], text: &str) -> &'stati
     "symbol not typed"
 }
 
+/// What to tell the user after a typing: nothing when the symbol went in; otherwise it is handed to
+/// the copy program (`copy_instead`), and the words are its own.
+pub fn copy_if_untyped(exec: &dyn Executor, typed: bool, copy: &[String], text: &str) -> Option<&'static str> {
+    (!typed).then(|| copy_instead(exec, copy, text))
+}
+
 /// Ids only, never typed text; a save error is logged, not shown.
 /// On the event loop: one small read, write and rename, no fsync (`History::save`;
 /// a crash may lose the last use, never the file).

@@ -64,8 +64,8 @@ pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], 
         let _ = backend.flush();
     }
     let history = at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t));
-    if !run::typing::type_recorded(app.exec.as_ref(), (argv, text, record), history) {
-        let said = run::typing::copy_instead(app.exec.as_ref(), &copy, text);
+    let typed = run::typing::type_recorded(app.exec.as_ref(), (argv, text, record), history);
+    if let Some(said) = run::typing::copy_if_untyped(app.exec.as_ref(), typed, &copy, text) {
         app.bus.post(plain_notice(said, ""), Posting::PLAIN);
     }
 }
