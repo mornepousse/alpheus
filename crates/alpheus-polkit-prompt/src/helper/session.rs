@@ -14,6 +14,7 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
+use alpheus_base::sys::calls::set_nonblocking;
 use alpheus_common::polkit_request::probe::HelperPaths;
 
 use super::line::HelperLine;
@@ -36,18 +37,6 @@ pub struct HelperSession {
 fn check_line(s: &str) -> io::Result<()> {
     if s.contains('\n') {
         return Err(io::Error::from(io::ErrorKind::InvalidInput));
-    }
-    Ok(())
-}
-
-fn set_nonblocking(fd: BorrowedFd<'_>) -> io::Result<()> {
-    use std::os::fd::AsRawFd;
-    // SAFETY: plain fcntl on a descriptor we hold.
-    unsafe {
-        let flags = libc::fcntl(fd.as_raw_fd(), libc::F_GETFL);
-        if flags < 0 || libc::fcntl(fd.as_raw_fd(), libc::F_SETFL, flags | libc::O_NONBLOCK) < 0 {
-            return Err(io::Error::last_os_error());
-        }
     }
     Ok(())
 }

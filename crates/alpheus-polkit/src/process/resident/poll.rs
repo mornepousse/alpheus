@@ -5,8 +5,8 @@ use crate::log::log;
 use crate::polkitd::effect::Effect;
 use crate::process::prompt::Prompt;
 use crate::process::prompt::outcome::PromptOutcome;
+use alpheus_base::sys::calls::poll;
 use std::collections::VecDeque;
-use std::io;
 use std::os::fd::{AsRawFd, OwnedFd};
 use std::time::Duration;
 
@@ -81,12 +81,8 @@ impl Resident {
                 libc::pollfd { fd: signals.as_raw_fd(), events: libc::POLLIN, revents: 0 },
                 libc::pollfd { fd: self.prompt.as_ref().map_or(-1, |p| p.pidfd().as_raw_fd()), events: libc::POLLIN, revents: 0 },
             ];
-            // SAFETY: `fds` is three valid pollfds and the count says so; a negative fd is ignored.
-            let n = unsafe { libc::poll(fds.as_mut_ptr(), 3, -1) };
-            if n < 0 {
-                if io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
-                    continue;
-                }
+            // A negative fd is ignored.
+            if poll(&mut fds, -1).is_err() {
                 return Ending::Failure;
             }
             if fds[1].revents != 0 {
