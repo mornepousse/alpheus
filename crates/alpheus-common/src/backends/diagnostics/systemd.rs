@@ -22,6 +22,7 @@ use crate::diagnostics::report::unit::ReportUnit;
 use crate::diagnostics::report::{self, ReportInputs};
 use crate::diagnostics::show::{self, Restarts};
 use crate::diagnostics::units::{self, FailedUnit};
+use crate::exec::argv::Argv;
 use crate::exec::captured::end::CaptureEnd;
 use crate::exec::captured::limits::CaptureLimits;
 use crate::exec::error::ExecError;
@@ -211,15 +212,12 @@ impl Diagnostics for SystemdTools {
         crate::backends::result::run_ok(&*self.exec, "systemctl", args).map(|_| ())
     }
 
-    fn copy(&self, argv: &[String], text: &str) -> BResult<()> {
-        let Some((prog, args)) = argv.split_first() else {
-            return Err(BackendError::Failed { tool: "copy".into(), code: None, stderr: "no copy program configured".into() });
-        };
+    fn copy(&self, argv: &Argv, text: &str) -> BResult<()> {
+        let prog = argv.program();
         if text.len() > MAX_INPUT {
-            return Err(BackendError::Failed { tool: prog.clone(), code: None, stderr: "the text is too large to copy".into() });
+            return Err(BackendError::Failed { tool: prog.into(), code: None, stderr: "the text is too large to copy".into() });
         }
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        self.exec.spawn_with_input(prog, &args, &[text.as_bytes()]).map_err(|e| exec_error(prog, e))
+        argv.with(|prog, args| self.exec.spawn_with_input(prog, args, &[text.as_bytes()])).map_err(|e| exec_error(prog, e))
     }
 
     fn journal_readable(&self) -> bool {
@@ -269,11 +267,8 @@ impl Diagnostics for SystemdTools {
     }
 
     fn check(&self, check: &Check) -> CheckResult {
-        let Some((prog, args)) = check.run.split_first() else {
-            return CheckResult { ok: false, detail: "no command".into() };
-        };
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        match self.exec.run(prog, &args) {
+        let prog = check.run.program();
+        match check.run.with(|prog, args| self.exec.run(prog, args)) {
             Ok(out) if out.success() => CheckResult { ok: true, detail: String::new() },
             Ok(out) => {
                 let first = |s: &str| s.lines().map(str::trim).find(|l| !l.is_empty()).map(|l| clean_line(l, CHECK_DETAIL));

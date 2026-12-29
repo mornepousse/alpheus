@@ -13,6 +13,7 @@ pub mod commands;
 pub mod diagnostics;
 pub mod keys;
 
+use crate::config::toml_message;
 use commands::CommandsConfig;
 use diagnostics::DiagnosticsConfig;
 use keys::KeysConfig;
@@ -38,7 +39,7 @@ impl Config {
                     let warnings = c.diagnostics.normalise();
                     (c, (!warnings.is_empty()).then(|| warnings.join("; ")))
                 }
-                Err(e) => (Config::default(), Some(format!("invalid config.toml: {}", e.message()))),
+                Err(e) => (Config::default(), Some(format!("invalid config.toml: {}", toml_message(&s, &e)))),
             },
         }
     }

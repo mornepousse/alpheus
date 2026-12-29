@@ -44,10 +44,10 @@ impl External {
     /// The command that opens the tool: `[commands]` in config.toml, or its default.
     pub fn argv(self, c: &alpheus_common::config::center::commands::CommandsConfig) -> Vec<String> {
         match self {
-            External::Mixer => c.mixer.clone(),
-            External::Network => c.network.clone(),
-            External::Bluetooth => c.bluetooth.clone(),
-            External::Connections => c.connections.clone(),
+            External::Mixer => c.mixer.as_slice().to_vec(),
+            External::Network => c.network.as_slice().to_vec(),
+            External::Bluetooth => c.bluetooth.as_slice().to_vec(),
+            External::Connections => c.connections.as_slice().to_vec(),
         }
     }
 

@@ -169,7 +169,7 @@ impl App {
             Some(Action::Activate) => {
                 let read = v.shown_at.is_some_and(|at| now.saturating_duration_since(at) >= COPY_GRACE);
                 let argv = self.config.diagnostics.copy.clone();
-                if let (true, false, Some(text)) = (read, argv.is_empty(), v.text.clone()) {
+                if let (true, Some(argv), Some(text)) = (read, argv, v.text.clone()) {
                     self.send_op(Op::Copy { argv, text });
                 }
             }

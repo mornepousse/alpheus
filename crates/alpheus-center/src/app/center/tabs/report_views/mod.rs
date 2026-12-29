@@ -118,7 +118,7 @@ impl App {
 
     /// Whether the report can be copied at all (`copy = []` turns it off).
     pub fn report_can_copy(&self) -> bool {
-        !self.config.diagnostics.copy.is_empty()
+        self.config.diagnostics.copy.is_some()
     }
 
     /// The answers of the boot and report reads; anything else is handed back.
@@ -141,7 +141,6 @@ impl App {
         if self.tab != Tab::Diagnostics || e.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) {
             return false;
         }
-        let can_copy = self.report_can_copy();
         let argv = self.config.diagnostics.copy.clone();
         // Scrolling goes through the key table, so the Dvorak keys and a user's own keys scroll.
         let action = self.keymap.lookup(&e);
@@ -169,8 +168,8 @@ impl App {
                         Some(shown_at) => now.saturating_duration_since(shown_at) >= COPY_GRACE,
                         None => false,
                     };
-                    if can_copy
-                        && read
+                    if read
+                        && let Some(argv) = argv
                         && let Some(text) = r.text.clone()
                     {
                         self.send_op(Op::Copy { argv, text });
@@ -207,10 +206,7 @@ impl App {
     /// Enter typed ahead of the text, and a click is a pointing act at a button that is on screen
     /// (the button is drawn only once the text is there).
     pub(crate) fn report_copy_click(&mut self) {
-        let argv = self.config.diagnostics.copy.clone();
-        if argv.is_empty() {
-            return;
-        }
+        let Some(argv) = self.config.diagnostics.copy.clone() else { return };
         if let View::Report(r) = &self.diag.view
             && let Some(text) = r.text.clone()
         {

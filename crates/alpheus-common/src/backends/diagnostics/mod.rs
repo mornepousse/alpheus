@@ -28,6 +28,7 @@ use crate::diagnostics::query::JournalQuery;
 use crate::diagnostics::query::scope::Scope;
 use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
+use crate::exec::argv::Argv;
 use check_result::CheckResult;
 use journal_read::JournalRead;
 use unit_action::UnitAction;
@@ -50,7 +51,7 @@ pub trait Diagnostics: Send + Sync {
     /// A user unit's restart (queued, not waited for) or reset-failed.
     fn user_action(&self, action: UnitAction, unit: &str) -> BResult<()>;
     /// Puts `text` on the standard input of the copy program `argv`.
-    fn copy(&self, argv: &[String], text: &str) -> BResult<()>;
+    fn copy(&self, argv: &Argv, text: &str) -> BResult<()>;
     fn check(&self, check: &Check) -> CheckResult;
     /// Whether this user can open the system journal's files (a member of `systemd-journal`,
     /// `adm` or `wheel`); false means `journalctl` shows only that user's own messages.

@@ -67,8 +67,8 @@ impl Default for LauncherConfig {
     fn default() -> Self {
         let terminals = Terminals::default();
         LauncherConfig {
-            terminal: terminals.terminal,
-            terminal_hold: terminals.terminal_hold,
+            terminal: terminals.terminal.as_slice().to_vec(),
+            terminal_hold: terminals.terminal_hold.as_slice().to_vec(),
             copy: vec!["wl-copy".into()],
             search: "https://duckduckgo.com/?q={query}".into(),
             open: vec!["xdg-open".into()],

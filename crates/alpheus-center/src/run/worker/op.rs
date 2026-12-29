@@ -7,6 +7,7 @@ use crate::backends::power::action::PowerAction;
 use crate::backends::sound::node_ref::NodeRef;
 use crate::displays::plan::Plan;
 use crate::run::worker::domain::Domain;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_common::launcher_ipc::verbs::night_set::NightSet;
 
@@ -83,7 +84,7 @@ pub enum Op {
     FailedRefresh,
     /// Puts the bug report on the clipboard: the text on the copy program's standard input.
     Copy {
-        argv: Vec<String>,
+        argv: Argv,
         text: String,
     },
 }

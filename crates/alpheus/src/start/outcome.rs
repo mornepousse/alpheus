@@ -54,9 +54,9 @@ pub fn alone_argv(t: &Terminals, args: &[String]) -> Vec<String> {
             _ => command.push(a.clone()),
         }
     }
-    match (Argv::new(t.terminal.clone()), Argv::new(command.clone())) {
-        (Ok(terminal), Ok(command)) => window_argv(&terminal, None, &command).as_slice().to_vec(),
-        // No command to make of them: run as written, and the start says why it failed.
-        _ => t.terminal.iter().cloned().chain(command).collect(),
+    match Argv::new(command.clone()) {
+        Ok(command) => window_argv(&t.terminal, None, &command).as_slice().to_vec(),
+        // No command to make of it: run as written, and the start says why it failed.
+        Err(_) => t.terminal.as_slice().iter().cloned().chain(command).collect(),
     }
 }

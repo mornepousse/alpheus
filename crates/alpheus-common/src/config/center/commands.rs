@@ -1,25 +1,26 @@
 //! `CommandsConfig`, `config.toml`'s `[commands]` table.
 
+use crate::exec::argv::Argv;
 use serde::Deserialize;
 
 /// External tools opened in alpheus's window (program + arguments).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct CommandsConfig {
-    pub mixer: Vec<String>,
-    pub network: Vec<String>,
-    pub bluetooth: Vec<String>,
+    pub mixer: Argv,
+    pub network: Argv,
+    pub bluetooth: Argv,
     /// The connection profiles' editor (the Network tab's "Edit connections").
-    pub connections: Vec<String>,
+    pub connections: Argv,
 }
 
 impl Default for CommandsConfig {
     fn default() -> Self {
         CommandsConfig {
-            mixer: vec!["wiremix".into()],
-            network: vec!["nmtui".into()],
-            bluetooth: vec!["bluetui".into()],
-            connections: vec!["nmtui-edit".into()],
+            mixer: Argv::fixed(&["wiremix"]),
+            network: Argv::fixed(&["nmtui"]),
+            bluetooth: Argv::fixed(&["bluetui"]),
+            connections: Argv::fixed(&["nmtui-edit"]),
         }
     }
 }
