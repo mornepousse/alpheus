@@ -1,7 +1,7 @@
 //! `alpheus-polkit-prompt` on the isolated headless sway (`tests/common`): the card, the dim, the keys
 //! and the conversation with a fake helper (a `/bin/sh` script in the test's own directory, given as the
 //! request's setuid helper). Never a real polkit helper, PAM or password; never the user's session.
-//! `nix develop -c cargo test -p alpheus-daemon --test polkit_prompt_headless -- --ignored`
+//! `nix develop -c cargo test -p alpheus-guard-tests --test polkit_prompt_headless -- --ignored`
 
 mod common;
 #[path = "common/locker.rs"]

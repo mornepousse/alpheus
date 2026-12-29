@@ -1,7 +1,7 @@
 //! The resident `alpheus-polkit` against a PRIVATE dbus-daemon started by the test, with a fake
 //! polkitd (`support/polkit.rs`) and fake prompts (`/bin/sh` scripts in the test's own directory):
 //! never the system bus, never a real polkitd, helper or password.
-//! `nix develop -c cargo test -p alpheus-daemon --test polkit_private_bus -- --ignored`
+//! `nix develop -c cargo test -p alpheus-guard-tests --test polkit_private_bus -- --ignored`
 
 mod common;
 

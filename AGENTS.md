@@ -39,7 +39,8 @@ The daemon is split into layered crates; a crate names only layers below it (the
   socket and each feature's glue in `crates/alpheus-daemon/src/features/<name>/`. `crates/alpheus`: the
   control center. `crates/alpheus-launch`: the socket's client. `crates/alpheus-lock`: the lock screen.
   `crates/alpheus-polkit`, `crates/alpheus-polkit-prompt`, `crates/alpheus-keyring-prompt`, `crates/alpheus-pinentry`,
-  `crates/alpheus-wifi-qr`: the agent and the cards. `crates/alpheus-arch`: the workspace checks (tests only).
+  `crates/alpheus-wifi-qr`: the agent and the cards. `crates/alpheus-guard-tests`: their end-to-end and
+  guardrail tests (tests only). `crates/alpheus-arch`: the workspace checks (tests only).
 
 A new feature of the daemon:
 
@@ -64,7 +65,7 @@ nix develop -c cargo clippy --workspace --all-targets -- -D warnings
 nix develop -c cargo test --workspace
 nix develop -c cargo test -q -p alpheus-arch      # the layers between crates and no symbolic links (light)
 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored
-nix develop -c cargo test -q -p alpheus-daemon --test '*_private_bus' --test screencopy_headless -- --include-ignored
+nix develop -c cargo test -q -p alpheus-daemon -p alpheus-guard-tests --test '*_private_bus' --test screencopy_headless -- --include-ignored
 RUSTDOCFLAGS="-D warnings" nix develop -c cargo doc --workspace --no-deps --document-private-items
 nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1
 nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1

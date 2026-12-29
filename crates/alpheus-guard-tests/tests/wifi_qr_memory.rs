@@ -7,7 +7,7 @@
 //! this test (the namespace's owner) may still read it.
 //!
 //! **Release only**:
-//! `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test wifi_qr_memory -- --include-ignored --test-threads=1`
+//! `nice -n 19 nix develop -c cargo test -q --release -p alpheus-guard-tests --test wifi_qr_memory -- --include-ignored --test-threads=1`
 
 mod common;
 
@@ -29,7 +29,7 @@ fn require_release(debug_assertions: bool) {
     assert!(
         !debug_assertions,
         "run with --release: these bounds are tuned for the release binary — \
-         nix develop -c cargo test --release -p alpheus-daemon --test wifi_qr_memory -- --include-ignored --test-threads=1"
+         nix develop -c cargo test --release -p alpheus-guard-tests --test wifi_qr_memory -- --include-ignored --test-threads=1"
     );
 }
 

@@ -6,7 +6,7 @@
 //! **Release only**, like `memory.rs` and `launch_memory.rs`: `require_release` panics with the
 //! command if it's missing. The binaries are this tree's release builds (or the ones
 //! `ALPHEUS_POLKIT_UNDER_TEST` / `ALPHEUS_POLKIT_PROMPT_UNDER_TEST` name):
-//! `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test polkit_memory -- --ignored --test-threads=1`
+//! `nice -n 19 nix develop -c cargo test -q --release -p alpheus-guard-tests --test polkit_memory -- --ignored --test-threads=1`
 //!
 //! The resident's bounds are those of docs/features/polkit.md, "What it costs" (2048 KB anonymous, 5120 KB PSS, one thread, no wake-up);
 //! the prompt's follow the `launch_memory.rs` rule: about twice the highest of three runs, rounded up
@@ -43,7 +43,7 @@ fn require_release(debug_assertions: bool) {
     assert!(
         !debug_assertions,
         "run with --release: these bounds are tuned for the release binaries — \
-         nix develop -c cargo test --release -p alpheus-daemon --test polkit_memory -- --ignored --test-threads=1"
+         nix develop -c cargo test --release -p alpheus-guard-tests --test polkit_memory -- --ignored --test-threads=1"
     );
 }
 

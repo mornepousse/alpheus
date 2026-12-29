@@ -159,20 +159,17 @@ dependencies = [
  "alpheus-bar",
  "alpheus-base",
  "alpheus-captures",
- "alpheus-card",
  "alpheus-common",
  "alpheus-compositor",
  "alpheus-config",
  "alpheus-displays",
  "alpheus-ipc",
- "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-launcher",
  "alpheus-launcher-kit",
  "alpheus-notes",
  "alpheus-notify",
  "alpheus-paint",
- "alpheus-polkit-request",
  "alpheus-popups",
  "alpheus-quick",
  "alpheus-session-bus",
@@ -203,6 +200,20 @@ version = "0.4.12"
 dependencies = [
  "alpheus-common",
  "alpheus-ipc",
+]
+
+[[package]]
+name = "alpheus-guard-tests"
+version = "0.4.12"
+dependencies = [
+ "alpheus-card",
+ "alpheus-common",
+ "alpheus-keyring-prompt",
+ "alpheus-polkit-request",
+ "dbus",
+ "libc",
+ "smithay-client-toolkit",
+ "toml",
 ]
 
 [[package]]

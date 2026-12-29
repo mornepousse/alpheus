@@ -3,17 +3,13 @@
 //! PNG into `$ALPHEUS_SITE_SHOTS` (an absolute folder of the caller's, never under the repository),
 //! to be cropped and run through oxipng by hand. Without that variable each test says so and does
 //! nothing: they are a tool for the site, not a check of behaviour. Never a real network, program,
-//! bus or session.
+//! bus or session. The cards' own pictures are in `alpheus-guard-tests/tests/site_shots.rs`.
 //!
 //! `ALPHEUS_SITE_SHOTS=/tmp/shots nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --ignored site_shots`
 
 use super::*;
-use alpheus_polkit_request::request::{Request as PolkitRequest, encode};
-use alpheus_polkit_request::{identity::Identity, probe::HelperPaths};
-use common::polkit::{build_sibling, coreutils, fake_script};
 use common::skip;
 use std::fmt::Write as _;
-use std::os::unix::process::CommandExt;
 
 const OUTPUT: &str = "HEADLESS-1";
 /// The page's own background behind the cards and the lock (Ink dark's `bar_bg`).
@@ -195,73 +191,4 @@ fn site_shots_quick_wifi() {
     assert!(wait_for_the_detail(&nm), "{:?}", nm.calls());
     thread::sleep(Duration::from_millis(500));
     grab(&sway, &dir, "quick-wifi");
-}
-
-/// A program of this workspace started on `sway` with a cleared environment, `bin` first on its PATH,
-/// killed with the test.
-fn card(sway: &Sway, program: &Path, bin: &Path, stdin: Option<&[u8]>) -> GroupChild {
-    let mut command = Command::new(program);
-    command
-        .env_clear()
-        .env("PATH", format!("{}:{}", bin.display(), coreutils().display()))
-        .env("HOME", &sway.runtime)
-        .env("XDG_RUNTIME_DIR", &sway.runtime)
-        .env("XDG_CONFIG_HOME", sway.runtime.join("config"))
-        .env("WAYLAND_DISPLAY", &sway.wayland)
-        .stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::null() })
-        .stdout(Stdio::null());
-    // SAFETY: one prctl(2) between fork and exec: the card dies with the test even on a SIGKILL.
-    unsafe {
-        command.pre_exec(|| {
-            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-            Ok(())
-        });
-    }
-    let mut child = GroupChild::spawn(&mut command);
-    if let Some(bytes) = stdin {
-        let _ = child.stdin.take().unwrap().write_all(bytes);
-    }
-    child
-}
-
-/// `alpheus-wifi-qr` on an invented network, read through a fake `nmcli`.
-#[test]
-#[ignore = "headless sway and grim (nix develop); a tool for the site"]
-fn site_shots_wifi_qr() {
-    let Some(dir) = shots("wifi-qr") else { return };
-    let sway = stage("site-wifi-qr");
-    let _keyboard = sway.keyboard();
-    let bin = TempDir::new("alpheus-site-wifi-qr");
-    let body = "case \"$*\" in\n*UUID,TYPE*) echo 'bbbb1111-2222-4333-8444-555555555555:802-11-wireless';;\n\
-                *ssid*) printf 'Maison-Test\\nno\\nwpa-psk\\n0 (none)\\n\\n\\n';;\n*-s*) echo 'fake-pass-1234';;\nesac";
-    fake_script(&bin.0, "nmcli", body);
-    let mut qr = card(&sway, &build_sibling("alpheus-wifi-qr"), &bin.0, None);
-    thread::sleep(Duration::from_millis(1500));
-    grab(&sway, &dir, "wifi-qr");
-    let _ = qr.kill();
-}
-
-/// The polkit card for an invented action, asked for `nobody` (never the user running the test).
-#[test]
-#[ignore = "headless sway and grim (nix develop); a tool for the site"]
-fn site_shots_polkit() {
-    let Some(dir) = shots("polkit") else { return };
-    let sway = stage("site-polkit");
-    let _keyboard = sway.keyboard();
-    let bin = TempDir::new("alpheus-site-polkit");
-    let helper = fake_script(&bin.0, "helper", "read cookie\nprintf '%s\\n' 'PAM_PROMPT_ECHO_OFF Password: '\nread answer\necho FAILURE");
-    let request = PolkitRequest {
-        cookie: "cookie-for-the-site".into(),
-        message: "Authentication is needed to change the system's time zone".into(),
-        identities: vec![Identity::User(65534)],
-        helper: HelperPaths { socket: None, setuid: Some(helper) },
-    };
-    let mut prompt = card(&sway, &build_sibling("alpheus-polkit-prompt"), &bin.0, Some(&encode(&request)));
-    thread::sleep(Duration::from_millis(1500));
-    // A few typed characters show as dots; nothing is ever sent.
-    let typing = wtype_spawn(&sway, &["-s", "300", "abcdefgh", "-s", "8000"]);
-    thread::sleep(Duration::from_millis(1500));
-    grab(&sway, &dir, "polkit");
-    drop(typing);
-    let _ = prompt.kill();
 }

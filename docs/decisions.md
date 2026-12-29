@@ -2791,7 +2791,7 @@ polkit's business ([the page](features/network.md#does-networkmanager-ask-polkit
 price is one more binary to package and one more process at the moment of use; the gain is a resident
 daemon that cost nothing for it (measured equal to `main`, `docs/measurements.md`).
 
-Date: 2026-12-15 · Source: `crates/alpheus-daemon/tests/guardrails_wifi_qr.rs`, `crates/alpheus-daemon/tests/wifi_qr_memory.rs`
+Date: 2026-12-15 · Source: `crates/alpheus-guard-tests/tests/guardrails_wifi_qr.rs`, `crates/alpheus-guard-tests/tests/wifi_qr_memory.rs`
 
 ### The QR encoder is a crate, not a copy
 

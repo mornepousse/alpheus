@@ -108,6 +108,8 @@ Three crates over a fourth; no program links another.
 
 ## Rules they keep
 
+The `tests/` files below are in `crates/alpheus-guard-tests/`, unless a crate is named.
+
 - `tests/guardrails_keyring.rs`: `logs_are_fixed_words` (a log line is a fixed word, never a
   description, title, keyring name, bus name or caller path), `pin_never_in_a_string`,
   `no_secret_in_a_string`, `no_cache_status`, `the_pinentry_hardens_itself_before_reading`,

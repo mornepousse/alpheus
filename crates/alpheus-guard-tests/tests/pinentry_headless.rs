@@ -2,7 +2,7 @@
 //! pipes (`common/pinentry.rs`): the PIN typed reaches the agent escaped, a retry keeps one card, a
 //! new PIN is asked twice, confirmations, cancel, timeout, and the end of the pipe. Never a real
 //! gpg-agent, card or key; never the user's session.
-//! `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test pinentry_headless -- --include-ignored`
+//! `nice -n 19 nix develop -c cargo test -q -p alpheus-guard-tests --test pinentry_headless -- --include-ignored`
 
 mod common;
 #[path = "common/locker.rs"]

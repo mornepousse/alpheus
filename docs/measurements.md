@@ -750,13 +750,13 @@ Failures of the full run, rerun alone with `--exact`, three times on each side:
 ### The polkit agent
 
 `alpheus-polkit` (the resident) and `alpheus-polkit-prompt` (started per request, exits when the
-card closes) are measured by `crates/alpheus-daemon/tests/polkit_memory.rs`, release only. The
+card closes) are measured by `crates/alpheus-guard-tests/tests/polkit_memory.rs`, release only. The
 resident runs against a private `dbus-daemon` with a fake polkitd (`tests/support/polkit.rs`) and,
 for the request, a fake prompt (`exit 0`); the prompt runs on the isolated headless sway with a fake
 helper script. No real polkitd, helper, password or session is touched.
 
 ```sh
-nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test polkit_memory -- --ignored --test-threads=1
+nice -n 19 nix develop -c cargo test -q --release -p alpheus-guard-tests --test polkit_memory -- --ignored --test-threads=1
 ```
 
 Method: `Anonymous:` and `Pss:` of `/proc/<pid>/smaps_rollup`, `Threads:` and the context switches of
@@ -819,14 +819,14 @@ it on the context switches (18 against 8); a leaked 512-byte box per `BeginAuthe
 ### The keyring prompt and the pinentry
 
 `alpheus-keyring-prompt` and `alpheus-pinentry` (neither resident) are measured by
-`crates/alpheus-daemon/tests/keyring_memory.rs` and `pinentry_memory.rs`, release only, on the
+`crates/alpheus-guard-tests/tests/keyring_memory.rs` and `pinentry_memory.rs`, release only, on the
 isolated headless sway. The keyring prompt runs against a private `dbus-daemon` with a fake gcr
 client, the pinentry against a fake gpg-agent on pipes; no real keyring, gpg-agent, card or session
 is touched. Each program runs in its own user namespace (`harden` makes its `smaps_rollup`
 unreadable to the test otherwise).
 
 ```sh
-nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test pinentry_memory --test keyring_memory -- --include-ignored --test-threads=1
+nice -n 19 nix develop -c cargo test -q --release -p alpheus-guard-tests --test pinentry_memory --test keyring_memory -- --include-ignored --test-threads=1
 ```
 
 Method: as the polkit prompt's, `Pss:` and `VmHWM:` sampled every 10 ms for 2 s with the card up. The

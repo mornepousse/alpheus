@@ -7,7 +7,7 @@
 //! still read it (`FakeAgent::start_readable`).
 //!
 //! **Release only**, like `polkit_memory.rs`:
-//! `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test pinentry_memory -- --include-ignored --test-threads=1`
+//! `nice -n 19 nix develop -c cargo test -q --release -p alpheus-guard-tests --test pinentry_memory -- --include-ignored --test-threads=1`
 
 mod common;
 #[path = "common/pinentry.rs"]
@@ -30,7 +30,7 @@ fn require_release(debug_assertions: bool) {
     assert!(
         !debug_assertions,
         "run with --release: these bounds are tuned for the release binary — \
-         nix develop -c cargo test --release -p alpheus-daemon --test pinentry_memory -- --include-ignored --test-threads=1"
+         nix develop -c cargo test --release -p alpheus-guard-tests --test pinentry_memory -- --include-ignored --test-threads=1"
     );
 }
 

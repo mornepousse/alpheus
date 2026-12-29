@@ -283,7 +283,8 @@ pub fn polkit_binary() -> PathBuf {
     build_sibling("alpheus-polkit")
 }
 
-/// Builds `package`'s binary of the same name in this build's profile and target directory.
+/// Builds `package`'s binary of the same name in this build's profile and target directory: the
+/// one holding this test binary's `deps/`.
 pub fn build_sibling(package: &str) -> PathBuf {
     let mut build = Command::new(env!("CARGO"));
     build.args(["build", "--quiet", "-p", package, "--bin", package]).current_dir(env!("CARGO_MANIFEST_DIR"));
@@ -291,7 +292,8 @@ pub fn build_sibling(package: &str) -> PathBuf {
         build.arg("--release");
     }
     assert!(build.status().expect("cargo").success(), "cargo build -p {package} failed");
-    PathBuf::from(env!("CARGO_BIN_EXE_alpheus-demon")).with_file_name(package)
+    let test = std::env::current_exe().expect("this test binary");
+    test.parent().and_then(Path::parent).expect("target/<profile>/deps").join(package)
 }
 
 /// An executable `#!/bin/sh` script `dir/prompt` with `body`: the fake prompt of a test.

@@ -54,6 +54,7 @@ const CRATES: &[(&str, Layer)] = &[
     ("alpheus", Layer::Root),
     ("alpheus-arch", Layer::Root),
     ("alpheus-daemon", Layer::Root),
+    ("alpheus-guard-tests", Layer::Root),
     ("alpheus-keyring-prompt", Layer::Root),
     ("alpheus-launch", Layer::Root),
     ("alpheus-lock", Layer::Root),
@@ -68,7 +69,8 @@ const CRATES: &[(&str, Layer)] = &[
 /// `alpheus-sources` and `alpheus-compositor`), the session bus over the system bus crate, which
 /// holds the D-Bus plumbing both share (`dbusrs_bus`, the well-known names; the same orchestrator's
 /// decision, one way only: `alpheus-sources-dbus` never names `alpheus-session-bus`), and the
-/// daemon's end-to-end tests driving two other programs. The list only shrinks: an edge that is gone fails
+/// end-to-end tests that run another program's own code: the daemon's over its bridge, the guard
+/// group's over the keyring prompt's exchange. The list only shrinks: an edge that is gone fails
 /// until its row is removed, and a new one has no row.
 const ALLOWED: &[(&str, &str)] = &[
     ("alpheus-paint", "alpheus-common"),
@@ -81,7 +83,7 @@ const ALLOWED: &[(&str, &str)] = &[
     ("alpheus-sources-dbus", "alpheus-sources"),
     ("alpheus-session-bus", "alpheus-sources"),
     ("alpheus-session-bus", "alpheus-sources-dbus"),
-    ("alpheus-daemon", "alpheus-keyring-prompt"),
+    ("alpheus-guard-tests", "alpheus-keyring-prompt"),
     ("alpheus-daemon", "alpheus-launch"),
 ];
 
@@ -92,12 +94,23 @@ const CONFINED: &[(&str, &[&str])] = &[
     // (`alpheus-sources-dbus`, `alpheus-session-bus`, and the daemon, whose features still read
     // messages). The keyring prompt and the polkit agent are programs of their own, each on its
     // own bus connection, and no part of that family.
-    ("dbus", &["alpheus-daemon", "alpheus-sources-dbus", "alpheus-session-bus", "alpheus-keyring-prompt", "alpheus-polkit"]),
+    (
+        "dbus",
+        &[
+            "alpheus-daemon",
+            "alpheus-guard-tests",
+            "alpheus-sources-dbus",
+            "alpheus-session-bus",
+            "alpheus-keyring-prompt",
+            "alpheus-polkit",
+        ],
+    ),
     (
         "smithay-client-toolkit",
         &[
             "alpheus-card",
             "alpheus-daemon",
+            "alpheus-guard-tests",
             "alpheus-keyring-prompt",
             "alpheus-lock",
             "alpheus-paint",
@@ -192,7 +205,8 @@ fn the_rule_bites() {
         package("alpheus-surface", &["alpheus-common", "alpheus-paint", "alpheus-base"]),
         package("alpheus-base", &["alpheus-common"]),
         package("alpheus-ipc", &["alpheus-common", "alpheus-base"]),
-        package("alpheus-daemon", &["alpheus-keyring-prompt", "alpheus-launch"]),
+        package("alpheus-daemon", &["alpheus-launch"]),
+        package("alpheus-guard-tests", &["alpheus-keyring-prompt"]),
         package("alpheus-keyring-prompt", &[]),
         package("alpheus-launch", &["alpheus-lock"]),
         package("alpheus-lock", &[]),

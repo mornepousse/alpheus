@@ -4,7 +4,7 @@
 //! card, two prompts in one run hide and show the card again, the idle exit, the screen lock, the
 //! five-minute limit (shortened by the debug-build override), and one card across alpheus. Never a
 //! real gcr, keyring or password; never the user's session or bus.
-//! `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test keyring_prompt_headless -- --include-ignored`
+//! `nice -n 19 nix develop -c cargo test -q -p alpheus-guard-tests --test keyring_prompt_headless -- --include-ignored`
 
 mod common;
 #[path = "common/gcr_client.rs"]

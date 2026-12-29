@@ -89,6 +89,8 @@ Two programs, two crates, so that neither links the other's stack.
 
 ## Rules it keeps
 
+The `tests/` files below are in `crates/alpheus-guard-tests/`.
+
 - `the_polkit_agent_logs_fixed_words_only`, `the_polkit_password_stays_in_its_buffer`,
   `the_polkit_request_never_goes_on_a_command_line`, `the_polkit_agent_kills_only_its_prompt` and
   `the_polkit_panic_hook_is_installed_first_and_prints_no_message`,

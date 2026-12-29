@@ -1,0 +1,25 @@
+[package]
+name = "alpheus-guard-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "The end-to-end and guardrail tests of the cards and the polkit agent"
+
+[dependencies]
+
+[dev-dependencies]
+alpheus-common.workspace = true
+alpheus-card.workspace = true
+alpheus-polkit-request.workspace = true
+# The fake gcr client runs the client side of the secret exchange with the prompt's own `Exchange`
+# and reads it into a `Secret`.
+alpheus-keyring-prompt = { path = "../alpheus-keyring-prompt" }
+dbus.workspace = true
+libc.workspace = true
+smithay-client-toolkit.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

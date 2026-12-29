@@ -3,7 +3,7 @@
 //! password. The card is the test: it answers with `In::Answered` through the service thread.
 //! `nix develop -c cargo test -p alpheus-keyring-prompt --test private_bus -- --ignored`
 
-#[path = "../../alpheus-daemon/tests/common/gcr_client.rs"]
+#[path = "../../alpheus-guard-tests/tests/common/gcr_client.rs"]
 mod gcr_client;
 
 use gcr_client::{Client, bool_prop, bus_call, connect, field, int_prop, owner, props};

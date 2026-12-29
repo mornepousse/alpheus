@@ -1,7 +1,7 @@
 //! `alpheus-wifi-qr` on the isolated headless sway (`tests/common`): the card with its code at output
 //! scale 1 and 2, Escape, and a refusal. The program's `nmcli` is a fake script (the only program on
 //! its `PATH` besides coreutils): never a real nmcli, never the user's session.
-//! `nix develop -c cargo test -p alpheus-daemon --test wifi_qr_headless -- --ignored`
+//! `nix develop -c cargo test -p alpheus-guard-tests --test wifi_qr_headless -- --ignored`
 
 mod common;
 

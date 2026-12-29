@@ -173,8 +173,8 @@ None: it runs only on request, costs nothing otherwise, and its program absent h
 
 ### Rules it keeps
 
-Enforced by `crates/alpheus-daemon/tests/guardrails_wifi_qr.rs` and
-`crates/alpheus-common/tests/boundaries.rs`:
+Enforced by `crates/alpheus-guard-tests/tests/guardrails_wifi_qr.rs`,
+`crates/alpheus-guard-tests/tests/boundaries.rs` and `crates/alpheus-arch/tests/it/boundaries.rs`:
 
 - `harden` runs before the arguments are read and before anything is captured.
 - A log line is a fixed word: never the network's name, the password or an argument.
