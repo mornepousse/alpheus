@@ -25,7 +25,9 @@ the image; a resolution or scale change draws it again at the new size. Outputs 
 share one frame.
 
 **Rotation.** `alpheus-launch --wallpaper next` draws the image after the last one drawn
-(remembered, or in memory with `remember = false`; the first when none), then runs `then`. Call it
+(remembered, or in memory with `remember = false`; the first when none), then runs `then`. An image
+it cannot read is skipped for the next one, once round the folder, and a bubble says `image
+unreadable, skipped` (`image unreadable` when no other image could be drawn). Call it
 from a cron line or a systemd user timer
 ([../cli.md](../cli.md#alpheus-launch-scripting-bridge-to-the-daemon) has both). The daemon has no
 timer of its own. The verb answers once the decode has started: an image that cannot be drawn is

@@ -64,7 +64,8 @@ menus, where they are plain text. A prefix alone shows a hint line, not a row.
   and so does a needle that folds to nothing (`:-`).
   Enter copies the symbol through `copy`, `Ctrl+C` does the same, `Ctrl+Enter` copies its name (the id
   of a Nerd glyph), and `Shift+Enter` types it through `type` (`["wtype", "-"]`; unset, it copies
-  like Enter). The pick is remembered by its symbol alone, never by what you typed
+  like Enter; when the typing program cannot start, the symbol is copied instead and a bubble says
+  `symbol not typed: copied instead`). The pick is remembered by its symbol alone, never by what you typed
   ([decisions](../decisions.md#a-picked-symbol-is-recorded-in-the-history)). `skin_tone` (`light`
   to `dark`) is applied when a hand or a person is copied or typed; the history keeps the neutral
   one. A symbol your fonts cannot draw stays in the list, dimmed, with its code point in place of

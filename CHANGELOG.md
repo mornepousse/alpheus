@@ -88,6 +88,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   made in Super+A; it is now kept, and a change answers that the file must be fixed first
   ([settings](docs/features/settings.md)). The launcher's usage history, when it could not be read
   whole, was saved back with one entry; it is now left as it is.
+- **Fewer silent failures elsewhere** (29): `--wallpaper next` skips an image it cannot read instead
+  of landing on it at every press, with a bubble ([wallpaper](docs/features/wallpaper.md)); a symbol
+  whose typing program cannot start is copied instead ([launcher](docs/features/launcher.md)); a
+  failed capture copy or save says why ([captures](docs/features/captures.md)); a file preview that
+  could not start no longer stays on `…`; the lock retries a background it could not show.
 - **The control center no longer hides its failures** (29): a worker that stopped ends the program
   with `alpheus: the worker stopped` instead of drawing into a restored terminal, a window that
   could not be focused is answered as an error instead of a silent success, and without a running
