@@ -28,6 +28,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Changed
 
+- **The bar starts about 0.4 MB larger** (29). Not the heap: where the release build places the
+  code, so more of its pages are touched at start and on the launcher's first open
+  (`launcher_calc_pss_open_and_closed` goes over its 768 KB warm-up bound on the build machine).
+  Building for size would save about 1.2 MB but cost 15 to 40 % more CPU while typing or
+  decoding; the release keeps speed.
 - **The code is split into layered crates** (23). Internal, no change of behaviour: each
   feature's pure half is a crate of its own or a module of a family crate, and
   `crates/alpheus-daemon` keeps the loop, Wayland, the socket and the glue; `alpheus-lock` depends
