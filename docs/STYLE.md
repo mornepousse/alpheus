@@ -208,9 +208,8 @@ a `*_tests.rs`, a file under a `tests/` folder.
 `mod.rs` (as rustc and zed lay out theirs), never `<name>.rs` beside `<name>/`; the lint
 `clippy::self_named_module_files` is `deny` in `[workspace.lints.clippy]` (Lot 1b of the
 architecture plan moved the 251 files). One style; and the tests beside a `mod.rs` are
-unambiguous: `tests.rs` there tests that folder. `test_layout.rs`'s list is empty, and
-`module_paths.rs` lists one `#[path]` (`crates/alpheus-sources-dbus/src/lib.rs`, which shares a file with the
-integration tests).
+unambiguous: `tests.rs` there tests that folder. One `#[path]` remains
+(`crates/alpheus-sources-dbus/src/lib.rs`, which shares a file with the integration tests).
 
 Why: whoever reads the code, a person or a model, should not pay for 400 lines of tests to read
 100 of code; the tests are opened when they are the point. A folder named like a file suggests

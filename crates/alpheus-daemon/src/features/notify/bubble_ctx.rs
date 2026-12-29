@@ -32,8 +32,7 @@ pub(crate) struct BubbleCtx<'a> {
 
 impl<'a> BubbleCtx<'a> {
     /// The bubbles and what they paint with, out of one `&mut App`: different fields, so both borrow.
-    /// The one place that splits the borrow, as `Popups::split` is for the popups; the ratchet on
-    /// free functions over `App` counts only functions at the left margin, so neither is a free one.
+    /// The one place that splits the borrow, as `Popups::split` is for the popups.
     pub(crate) fn split(app: &'a mut App) -> (&'a mut BubbleSurface, BubbleCtx<'a>) {
         let App { bubbles, fonts, roles, compositor, bar, .. } = app;
         (bubbles, BubbleCtx { fonts, roles, compositor, height: bar.config.height })

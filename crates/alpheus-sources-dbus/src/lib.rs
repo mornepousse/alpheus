@@ -13,7 +13,7 @@ pub mod wire;
 #[path = "../tests/support/busctl_wire.rs"]
 mod busctl_wire;
 // The fake bus, for this crate's tests and, through the `testing` feature, for the tests of the
-// crates above. Declared once per case: the ratchets' file walker reads a `#[cfg(test)] mod` line.
+// crates above. Declared once per case.
 #[cfg(test)]
 pub mod fake;
 #[cfg(all(not(test), feature = "testing"))]

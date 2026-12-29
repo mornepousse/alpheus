@@ -267,7 +267,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "alpheus-config/modules/battery_config.rs",
     "alpheus-config/modules/battery_visibility.rs",
     // The rest of the family crates: every file of a crate that took a feature's pure files is
-    // named here or in `THREAD_OR_COMMAND_FILES` (alpheus-arch's `guards.rs` reads both lists).
+    // named here or in `THREAD_OR_COMMAND_FILES`.
     "alpheus-timer/lib.rs",
     "alpheus-notify/lib.rs",
     "alpheus-notify/config_errors/mod.rs",

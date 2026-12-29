@@ -226,7 +226,7 @@ fn release_mode(p: &ZwlrOutputModeV1) {
 }
 
 impl Dispatch<ZwlrOutputManagerV1, ()> for App {
-    #[expect(clippy::ignored_unit_patterns, reason = "`()` would wrap this glue signature over lines a ratchet reads one by one")]
+    #[expect(clippy::ignored_unit_patterns, reason = "`()` would wrap this glue signature over several lines")]
     fn event(state: &mut App, _: &ZwlrOutputManagerV1, event: zwlr_output_manager_v1::Event, _: &(), _: &Connection, _: &QueueHandle<App>) {
         let Some(wlr) = state.displays.as_mut().map(|d| &mut d.wlr) else { return };
         match event {

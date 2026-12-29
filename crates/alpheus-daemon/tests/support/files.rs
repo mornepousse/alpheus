@@ -25,8 +25,7 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
 }
 
 /// Whether a file under a crate's `src/` is test code by its place: a `tests.rs`, or any file under
-/// a folder named `tests` (the judge's `every_tests_folder_is_declared_under_cfg_test` keeps
-/// production code out of such a folder). Only the path below the last `src` is read.
+/// a folder named `tests`. Only the path below the last `src` is read.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub fn is_test_file(path: &Path) -> bool {
     let parts: Vec<_> = path.components().map(|c| c.as_os_str()).collect();

@@ -1,7 +1,7 @@
 //! No symbolic link under a crate's `src/` or `tests/`. A fixture belongs to the crate whose reader
 //! it feeds; a test of another crate names the owner's file by its path. A link hides the owner,
-//! is followed by every walker of the judge and of the ratchets as if the file were there twice,
-//! and does not survive every checkout.
+//! is followed by every file walker of the tests as if the file were there twice, and does not
+//! survive every checkout.
 
 use std::path::{Path, PathBuf};
 
