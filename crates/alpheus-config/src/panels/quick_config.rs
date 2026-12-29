@@ -6,7 +6,7 @@ pub use alpheus_common::config::power_menu::{
     sleep_word,
 };
 pub use alpheus_common::config::toggle_state::{StateForm, state_form};
-use alpheus_common::exec::argv::{Argv, optional};
+use alpheus_common::exec::argv::{Argv, Override, optional};
 use serde::Deserialize;
 use std::path::PathBuf;
 
@@ -35,15 +35,15 @@ pub struct QuickConfig {
     #[serde(deserialize_with = "optional")]
     pub poweroff: Option<Argv>,
     /// The Wi-Fi detail's `More…`, run as given: enterprise Wi-Fi, hidden
-    /// networks, VPN, hotspot. None: absent from bar.toml, the managed window on the network
+    /// networks, VPN, hotspot. Absent from bar.toml: the managed window on the network
     /// tool (`quick/more.rs`); an empty list hides the row.
-    pub wifi_more: Option<Vec<String>>,
-    /// The VPN detail's `More…`, run as given: editing a profile, a secret. None:
-    /// absent from bar.toml, the managed window on the connection editor; an empty list hides the row.
-    pub vpn_more: Option<Vec<String>>,
-    /// The `Mixer…` row, run as given. None: absent from bar.toml, the managed window on the
+    pub wifi_more: Override,
+    /// The VPN detail's `More…`, run as given: editing a profile, a secret. Absent from
+    /// bar.toml: the managed window on the connection editor; an empty list hides the row.
+    pub vpn_more: Override,
+    /// The `Mixer…` row, run as given. Absent from bar.toml: the managed window on the
     /// mixer; an empty list hides the row.
-    pub mixer: Option<Vec<String>>,
+    pub mixer: Override,
     /// The do-not-disturb detail's "Until" entry, `HH:MM` (local time).
     pub dnd_until: String,
     /// The keyboard backlight row (still hidden without a `*::kbd_backlight` LED); false: nothing
@@ -86,9 +86,9 @@ impl Default for QuickConfig {
             logout: session.logout,
             reboot: session.reboot,
             poweroff: session.poweroff,
-            wifi_more: None,
-            vpn_more: None,
-            mixer: None,
+            wifi_more: Override::Default,
+            vpn_more: Override::Default,
+            mixer: Override::Default,
             dnd_until: format!("{:02}:{:02}", session.dnd_until.0, session.dnd_until.1),
             kbd_backlight: session.kbd_backlight,
             kbd_backlight_dir: session.kbd_backlight_dir,
@@ -98,29 +98,14 @@ impl Default for QuickConfig {
     }
 }
 
-/// `[quick]` checked: `step` in range; every non-empty `More…` and mixer command with a non-blank program
-/// and no NUL; a toggle's `state` only with its `toggle`, and in one of the three forms. The session and
-/// toggle commands are `Argv`s, checked at the reading.
+/// `[quick]` checked: `step` in range; a toggle's `state` only with its `toggle`, and in one of the
+/// three forms. The commands are `Argv`s, checked at the reading.
 pub(crate) fn check_quick(q: &QuickConfig) -> Result<(), String> {
     if !(1..=QUICK_STEP_MAX).contains(&q.step) {
         return Err(format!("quick.step {} out of range 1 to {QUICK_STEP_MAX}", q.step));
     }
     if q.glyph.chars().count() > 1 || q.glyph.chars().any(char::is_control) {
         return Err("quick.glyph: at most one character, not a control character".into());
-    }
-    let no_more: &[String] = &[];
-    for (key, command) in [
-        ("quick.wifi_more", q.wifi_more.as_deref().unwrap_or(no_more)),
-        ("quick.vpn_more", q.vpn_more.as_deref().unwrap_or(no_more)),
-        ("quick.mixer", q.mixer.as_deref().unwrap_or(no_more)),
-    ] {
-        if command.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err(format!("{key}: the program is blank"));
-        }
-        // spawn refuses an argument with a NUL in it: refused here, with the reason, never at a click.
-        if command.iter().any(|a| a.contains('\0')) {
-            return Err(format!("{key}: an argument holds a NUL"));
-        }
     }
     if alpheus_common::local_time::wall_clock::parse_clock(&q.dnd_until).is_none() {
         return Err(format!("quick.dnd_until: expected a local time HH:MM (0:00 to 23:59), not {:?}", q.dnd_until));

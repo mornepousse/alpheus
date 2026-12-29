@@ -12,7 +12,6 @@ use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::log::{exec_word, write as log};
 use alpheus_common::exec::argv::Argv;
-use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
@@ -74,8 +73,8 @@ impl PortalApp {
 }
 
 /// Spawns the opener; the log line is a fixed word and, when it could not start, the executor's.
-pub(super) fn run(argv: &[String], exec: &dyn Executor) -> String {
-    match Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv)) {
+pub(super) fn run(argv: &Argv, exec: &dyn Executor) -> String {
+    match exec.spawn_argv(argv) {
         Ok(()) => "portal: open".into(),
         Err(e) => format!("portal: open could not start ({})", exec_word(&e)),
     }

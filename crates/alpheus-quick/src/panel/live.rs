@@ -124,5 +124,5 @@ fn ask_of(net: &Feed<NetState>, config: &NetworkConfig) -> PortalAsk {
         _ => None,
     };
     let portal = matches!(reach, Some(Reach::Portal { .. }));
-    PortalAsk { login: portal && !config.portal.is_empty(), recheck: portal || matches!(reach, Some(Reach::Limited)) }
+    PortalAsk { login: portal && config.portal.is_some(), recheck: portal || matches!(reach, Some(Reach::Limited)) }
 }

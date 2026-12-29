@@ -4,6 +4,7 @@
 //! tool (docs/decisions.md, "A tab opens in the managed window").
 
 use crate::panel::quick_action::QuickAction;
+use alpheus_common::exec::argv::{Argv, Override};
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_common::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_config::panels::quick_config::QuickConfig;
@@ -14,18 +15,18 @@ pub enum More<'a> {
     /// `[]` in bar.toml: no row.
     Hidden,
     /// Set in bar.toml: run as given.
-    Run(&'a [String]),
+    Run(&'a Argv),
     /// Absent: the managed window on this tab and tool.
     Center(CenterAsk),
 }
 
 /// `set` (a `[quick]` key) against the door's `default`: absent opens the managed window, an empty
 /// list hides the row, anything else runs as given.
-pub fn more(set: Option<&[String]>, default: CenterAsk) -> More<'_> {
+pub fn more(set: &Override, default: CenterAsk) -> More<'_> {
     match set {
-        None => More::Center(default),
-        Some([]) => More::Hidden,
-        Some(argv) => More::Run(argv),
+        Override::Default => More::Center(default),
+        Override::Off => More::Hidden,
+        Override::Run(argv) => More::Run(argv),
     }
 }
 
@@ -39,7 +40,7 @@ impl More<'_> {
     pub fn action(&self, what: &str) -> QuickAction {
         match self {
             More::Hidden => QuickAction::Nothing,
-            More::Run(argv) => QuickAction::RunAndClose { argv: argv.to_vec(), what: what.into() },
+            More::Run(argv) => QuickAction::RunAndClose { argv: argv.as_slice().to_vec(), what: what.into() },
             More::Center(ask) => QuickAction::Center(ask.clone()),
         }
     }
@@ -51,17 +52,17 @@ fn ask(tab: &str, tool: &str) -> CenterAsk {
 
 /// The Wi-Fi detail's `More…`: the network tab's own picker.
 pub fn wifi(config: &QuickConfig) -> More<'_> {
-    more(config.wifi_more.as_deref(), ask("network", "network"))
+    more(&config.wifi_more, ask("network", "network"))
 }
 
 /// The VPN detail's `More…`: the connection editor.
 pub fn vpn(config: &QuickConfig) -> More<'_> {
-    more(config.vpn_more.as_deref(), ask("network", "connections"))
+    more(&config.vpn_more, ask("network", "connections"))
 }
 
 /// The `Mixer…` row.
 pub fn mixer(config: &QuickConfig) -> More<'_> {
-    more(config.mixer.as_deref(), ask("sound", "mixer"))
+    more(&config.mixer, ask("sound", "mixer"))
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 //! `[displays]`, `[hooks]`, `[timer]`, `[clipboard]` and `[keyboard]`.
 
 use crate::panels::timer_idle::TimerIdle;
+use alpheus_common::exec::argv::{Argv, optional};
 use serde::Deserialize;
 use std::path::PathBuf;
 
@@ -24,8 +25,9 @@ pub struct TimerConfig {
     pub long_break: u32,
     /// Work sessions before the long break.
     pub rounds: u8,
-    /// Run as given at each end, never through a shell; empty: no sound.
-    pub sound: Vec<String>,
+    /// Run as given at each end, never through a shell; `[]`: no sound.
+    #[serde(deserialize_with = "optional")]
+    pub sound: Option<Argv>,
     pub idle: TimerIdle,
     /// Where the scheduled shutdown lists processes to tell a locked session (`timer/lockscreen/mod.rs`);
     /// only a test changes it.
@@ -40,15 +42,14 @@ impl Default for TimerConfig {
             short_break: 5,
             long_break: 15,
             rounds: 4,
-            sound: Vec::new(),
+            sound: None,
             idle: TimerIdle::Glyph,
             proc_dir: PathBuf::from("/proc"),
         }
     }
 }
 
-/// `[timer]` checked: every length 1 to 180 minutes, `rounds` 1 to 12, a non-blank sound program
-/// with no NUL (as `[quick]`'s commands).
+/// `[timer]` checked: every length 1 to 180 minutes, `rounds` 1 to 12, `proc_dir` absolute.
 pub(crate) fn check_timer(t: &TimerConfig) -> Result<(), String> {
     for (key, v) in
         [("timer.countdown", t.countdown), ("timer.work", t.work), ("timer.short_break", t.short_break), ("timer.long_break", t.long_break)]
@@ -59,12 +60,6 @@ pub(crate) fn check_timer(t: &TimerConfig) -> Result<(), String> {
     }
     if !(1..=TIMER_ROUNDS_MAX).contains(&t.rounds) {
         return Err(format!("timer.rounds {} out of range 1 to {TIMER_ROUNDS_MAX}", t.rounds));
-    }
-    if t.sound.first().is_some_and(|p| p.trim().is_empty()) {
-        return Err("timer.sound: the program is blank".into());
-    }
-    if t.sound.iter().any(|a| a.contains('\0')) {
-        return Err("timer.sound: an argument holds a NUL".into());
     }
     if !t.proc_dir.is_absolute() {
         return Err("timer.proc_dir must be an absolute path".into());

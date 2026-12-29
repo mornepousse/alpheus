@@ -237,14 +237,15 @@ impl App {
         let Some(n) = incoming(end, &self.timer.lengths) else { return };
         // `serving`: the notification server exists and owns its D-Bus name.
         let serving = self.notifications().is_some_and(|n| n.held());
-        let fx = effects(serving, self.dnd.on(), &self.bar.config.timer.sound);
+        let fx = effects(serving, self.dnd.on(), words(self.bar.config.timer.sound.as_ref()));
         if fx.notify {
             self.bus.post(n, Posting::PLAIN);
         } else if !serving && self.bar.config.modules.contains(&ModuleId::Notifications) {
             log("timer: no notification (not serving)");
         }
         if fx.sound
-            && let Some(line) = spawn_sound(self.exec.as_ref(), &self.bar.config.timer.sound)
+            && let Some(sound) = &self.bar.config.timer.sound
+            && let Some(line) = spawn_sound(self.exec.as_ref(), sound)
         {
             log(&line);
         }

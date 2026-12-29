@@ -1,14 +1,15 @@
 //! `Portal`, the machine that gives one bubble per portal episode.
 
 use crate::portal::{login::login_url, order::Order};
+use alpheus_common::exec::argv::Argv;
 use alpheus_config::modules::network_config::NetworkConfig;
 use alpheus_sources::network::{link::Link, net_state::NetState, reach::Reach};
 
 /// The portal state of the network: which episode it is in, and whether its bubble was given.
 #[derive(Debug)]
 pub struct Portal {
-    /// The opener's argv (`[network] portal`); empty: nothing is ever ordered.
-    argv: Vec<String>,
+    /// The opener (`[network] portal`); None: nothing is ever ordered.
+    argv: Option<Argv>,
     /// No bubble was given in this episode yet.
     armed: bool,
     /// A bubble due while the notification server did not hold its name: `wifi`.
@@ -29,7 +30,7 @@ impl Portal {
     /// A network state (None: the feed is down, which says nothing). `serving`: alpheus's
     /// notification server holds its name.
     pub fn net(&mut self, net: Option<&NetState>, serving: bool) -> Vec<Order> {
-        if self.argv.is_empty() {
+        if self.argv.is_none() {
             return Vec::new();
         }
         match net {
@@ -90,7 +91,7 @@ impl Portal {
     }
 
     /// A click on notification `id`: the command that opens the page when it is the episode's bubble.
-    pub fn clicked(&mut self, id: u32) -> Option<Vec<String>> {
+    pub fn clicked(&mut self, id: u32) -> Option<Argv> {
         if self.shown != Some(id) {
             return None;
         }
@@ -99,16 +100,14 @@ impl Portal {
     }
 
     /// The command of the `Log in…` row: only while the state is 2.
-    pub fn login(&self) -> Option<Vec<String>> {
+    pub fn login(&self) -> Option<Argv> {
         if self.in_portal { self.command() } else { None }
     }
 
-    fn command(&self) -> Option<Vec<String>> {
-        if self.argv.is_empty() {
-            return None;
-        }
-        let mut argv = self.argv.clone();
-        argv.push(login_url(self.uri.as_deref()).to_string());
-        Some(argv)
+    /// The opener with the login page as its last argument.
+    fn command(&self) -> Option<Argv> {
+        let opener = self.argv.as_ref()?;
+        let url = login_url(self.uri.as_deref()).to_string();
+        Argv::new(opener.as_slice().iter().cloned().chain([url]).collect()).ok()
     }
 }

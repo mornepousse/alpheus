@@ -25,7 +25,7 @@ use crate::modules::clock_config::ClockConfig;
 use crate::modules::failed_config::FailedConfig;
 use crate::modules::keyboard_config::KeyboardConfig;
 use crate::modules::media_config::{MediaConfig, check_media};
-use crate::modules::network_config::{NetworkConfig, check_network};
+use crate::modules::network_config::NetworkConfig;
 use crate::modules::privacy_config::PrivacyConfig;
 use crate::modules::resources::{ResourcesConfig, check_resources};
 use crate::modules::tray_config::{TrayConfig, tray_icons};
@@ -196,7 +196,7 @@ pub fn finish(mut b: Raw) -> Result<BarConfig, String> {
         battery: b.battery.checked(&modules)?,
         modules,
         auto: b.auto.checked(&b.shield, &b.quick)?,
-        network: check_network(b.network)?,
+        network: b.network,
         tray: TrayConfig { icons: tray_icons(b.tray.icons)?, ..b.tray },
         media: b.media,
         privacy: b.privacy,
