@@ -7,9 +7,9 @@
 
 use super::{Quick, argv, moved, nav, run};
 use crate::panel::quick_action::QuickAction;
-use alpheus_common::radios::kbd_backlight::{Kbd, reread::KbdReread};
-use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_config::panels::toggle::Toggle;
+use alpheus_ipc::radios::kbd_backlight::{Kbd, reread::KbdReread};
+use alpheus_ipc::radios::rfkill::airplane::Airplane;
 use alpheus_sources::backlight::Reread;
 use alpheus_sources::sound::headset::Headset;
 use alpheus_sources::sound::headset_mode::HeadsetMode;

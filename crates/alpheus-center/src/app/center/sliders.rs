@@ -3,8 +3,8 @@
 use super::App;
 use crate::state::item::slider_id::SliderId;
 use crate::state::loadable::Loadable;
-use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_ipc::backends::sound::node::AudioNode;
+use alpheus_ipc::radios::kbd_backlight::Kbd;
 
 impl App {
     /// The audio node `id`, an output or an input, once the audio data has loaded.

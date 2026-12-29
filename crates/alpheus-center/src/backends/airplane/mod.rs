@@ -13,7 +13,7 @@
 pub mod sys;
 
 use alpheus_common::backends::result::BResult;
-use alpheus_common::radios::rfkill::airplane::Airplane;
+use alpheus_ipc::radios::rfkill::airplane::Airplane;
 
 pub trait AirplaneMode: Send + Sync {
     /// The switch's state; `None` hides the row (`[quick] airplane = false`, or no radio to switch).

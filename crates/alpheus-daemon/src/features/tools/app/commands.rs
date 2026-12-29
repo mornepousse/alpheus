@@ -113,7 +113,7 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Argv>, String> {
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
         BuiltinAction::WifiQr => {
-            let line = alpheus_quick::details::qr_argv(alpheus_common::radios::quick_argv::qr_path(std::env::current_exe()).as_deref())?;
+            let line = alpheus_quick::details::qr_argv(alpheus_ipc::radios::quick_argv::qr_path(std::env::current_exe()).as_deref())?;
             return line.map(Argv::new).transpose().map_err(|e| run::failure("alpheus-wifi-qr", e.into()));
         }
         BuiltinAction::UsbEvents => return line_in_terminal(c.terminal_hold, diag::argv::usb_events_argv(), c.path_dirs),

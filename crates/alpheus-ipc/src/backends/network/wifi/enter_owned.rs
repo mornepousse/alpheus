@@ -1,6 +1,6 @@
 //! `WifiEnterOwned`, what Enter on a network runs through the executor.
 
-use alpheus_common::radios::quick_argv::{WifiEnter, wifi_enter_argv};
+use crate::radios::quick_argv::{WifiEnter, wifi_enter_argv};
 
 /// What Enter on a network runs through the executor (a secured, unsaved one is the window's).
 #[derive(Debug, Clone, PartialEq, Eq)]

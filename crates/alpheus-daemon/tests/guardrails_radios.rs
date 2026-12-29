@@ -1,4 +1,4 @@
-//! The radio readers' guardrails, read from `alpheus-common`'s sources: the sysfs readers only
+//! The radio readers' guardrails, read from `alpheus-ipc`'s sources: the sysfs readers only
 //! read and never panic. Separate from `guardrails.rs`, which sits at its ceiling; the scanners
 //! are the same (`support/code.rs`).
 
@@ -8,14 +8,14 @@ use std::path::Path;
 mod code;
 use code::production_code;
 
-/// Files of `alpheus-common/src`, labelled `alpheus-common/<name>`; an unreadable one fails.
-fn common_sources(names: &[&str]) -> Vec<(String, String)> {
-    let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n));
-    names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
+/// Files of `alpheus-ipc/src`, labelled `alpheus-ipc/<name>`; an unreadable one fails.
+fn ipc_sources(names: &[&str]) -> Vec<(String, String)> {
+    let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-ipc/src").join(n));
+    names.iter().map(|n| (format!("alpheus-ipc/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
 }
 
-/// The sysfs readers of the keyboard backlight and the radios, which live in `alpheus-common`
-/// since the control center reads them too: `common_sources` fails on a file that is gone, so a
+/// The sysfs readers of the keyboard backlight and the radios, which live in `alpheus-ipc`
+/// since the control center reads them too: `ipc_sources` fails on a file that is gone, so a
 /// rename cannot take one out of the checks in silence.
 const RADIO_READERS: &[&str] = &[
     "radios/sysfs.rs",
@@ -32,7 +32,7 @@ const RADIO_READERS: &[&str] = &[
 /// through the panel's `QuickAction`, never from here). Production code only.
 #[test]
 fn the_radio_readers_only_read() {
-    let files = common_sources(RADIO_READERS);
+    let files = ipc_sources(RADIO_READERS);
     assert_eq!(files.len(), RADIO_READERS.len());
     for (name, t) in files {
         let prod = production_code(&t);
@@ -57,7 +57,7 @@ fn the_radio_readers_only_read() {
 /// No panic in the radio readers' production code, whatever sysfs says.
 #[test]
 fn the_radio_readers_have_no_panicking_path() {
-    for (name, t) in common_sources(RADIO_READERS) {
+    for (name, t) in ipc_sources(RADIO_READERS) {
         let production = production_code(&t);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");

@@ -6,8 +6,8 @@
 use crate::details::wifi::Wifi;
 use crate::details::wifi::secret::Secret;
 use crate::panel::quick_action::QuickAction;
-use alpheus_common::radios::quick_argv::{WifiEnter, wifi_enter_argv};
 use alpheus_config::panels::quick_config::QuickConfig;
+use alpheus_ipc::radios::quick_argv::{WifiEnter, wifi_enter_argv};
 use alpheus_surface::keys::key::Key;
 use std::time::Instant;
 

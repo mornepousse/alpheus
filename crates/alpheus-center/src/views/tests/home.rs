@@ -546,7 +546,7 @@ fn the_durations_list_is_drawn_and_clicked() {
 fn the_dashboard_fits_the_keyboard_gauge() {
     let mut a = ready_app();
     a.data.kbd =
-        Loadable::Ready(Some(alpheus_common::radios::kbd_backlight::Kbd { device: "tpacpi::kbd_backlight".into(), level: 1, max: 2 }));
+        Loadable::Ready(Some(alpheus_ipc::radios::kbd_backlight::Kbd { device: "tpacpi::kbd_backlight".into(), level: 1, max: 2 }));
     for (w, h, name) in [(87, 26, "home_dashboard_kbd_87x26"), (120, 36, "home_dashboard_kbd_120x36"), (80, 24, "home_tab_kbd")] {
         let (rows, hits) = draw_at(&a, w, h, Some(T));
         let all = rows.join("\n");

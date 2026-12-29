@@ -100,7 +100,7 @@ fn the_quick_panel_has_no_panicking_path() {
     for (n, t) in common_sources(&[
         "config/toggle_state.rs",
         "alpheus-ipc/dnd/choices.rs",
-        "radios/quick_argv.rs",
+        "alpheus-ipc/radios/quick_argv.rs",
         "config/power_menu/mod.rs",
         "config/power_menu/entry.rs",
     ]) {

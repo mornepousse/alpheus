@@ -9,8 +9,8 @@ use super::{BAR, BAR_START, SINK, argv, run};
 use crate::panel::backlight::Backlight;
 use crate::panel::live::Live;
 use crate::panel::quick_action::QuickAction;
-use alpheus_common::radios::kbd_backlight::Kbd;
-use alpheus_common::radios::quick_argv;
+use alpheus_ipc::radios::kbd_backlight::Kbd;
+use alpheus_ipc::radios::quick_argv;
 use alpheus_sources::sound::sink::Sink;
 
 /// `wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ N%`: never beyond 100 % from the panel.

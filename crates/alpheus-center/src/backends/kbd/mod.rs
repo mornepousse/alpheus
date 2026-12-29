@@ -17,7 +17,7 @@
 pub mod sys;
 
 use alpheus_common::backends::result::BResult;
-use alpheus_common::radios::kbd_backlight::Kbd;
+use alpheus_ipc::radios::kbd_backlight::Kbd;
 
 pub trait KbdBacklight: Send + Sync {
     /// The backlight, or None when there is none (no LED, or `[quick] kbd_backlight = false`).

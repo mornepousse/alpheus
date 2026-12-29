@@ -22,8 +22,8 @@ pub mod kind;
 pub mod radio;
 
 use super::sysfs::plain;
-use crate::theme::settings::read_capped;
 use airplane::Airplane;
+use alpheus_common::theme::settings::read_capped;
 use kind::Kind;
 use radio::Radio;
 use std::path::Path;

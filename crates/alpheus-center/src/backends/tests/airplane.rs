@@ -3,8 +3,8 @@
 use crate::backends::airplane::sys::SysAirplane;
 use crate::backends::airplane::*;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_common::temp_path::TempPath;
+use alpheus_ipc::radios::rfkill::airplane::Airplane;
 use std::fs;
 use std::sync::Arc;
 

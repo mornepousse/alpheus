@@ -23,7 +23,6 @@ pub mod local_time;
 pub mod paths;
 pub mod polkit_request;
 pub mod process;
-pub mod radios;
 pub mod secret;
 pub mod settings;
 #[cfg(any(test, feature = "testing"))]

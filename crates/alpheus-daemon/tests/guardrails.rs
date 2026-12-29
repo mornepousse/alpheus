@@ -2520,7 +2520,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
             ("alpheus-quick/panel/taken.rs", w),
         ],
     );
-    let common = common_sources(&["config/toggle_state.rs", "alpheus-ipc/dnd/choices.rs", "radios/quick_argv.rs"]);
+    let common = common_sources(&["config/toggle_state.rs", "alpheus-ipc/dnd/choices.rs", "alpheus-ipc/radios/quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(QUICK_MODEL_FILES, &names);
     assert!(unmatched.is_empty(), "QUICK_MODEL_FILES names no existing file: {unmatched:?}");

@@ -3,8 +3,8 @@
 use crate::backends::airplane::AirplaneMode;
 use alpheus_common::backends::result::{BResult, run_ok};
 use alpheus_common::exec::executor::Executor;
-use alpheus_common::radios::quick_argv::airplane_argv;
-use alpheus_common::radios::rfkill::{self, airplane::Airplane};
+use alpheus_ipc::radios::quick_argv::airplane_argv;
+use alpheus_ipc::radios::rfkill::{self, airplane::Airplane};
 use std::path::PathBuf;
 use std::sync::Arc;
 

@@ -102,7 +102,7 @@ fn a_timed_dnd_reads_on() {
 
 use crate::app::center::STEP;
 use crate::state::item::slider_id::SliderId;
-use alpheus_common::radios::kbd_backlight::Kbd;
+use alpheus_ipc::radios::kbd_backlight::Kbd;
 
 const LED: &str = "tpacpi::kbd_backlight";
 

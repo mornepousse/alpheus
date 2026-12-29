@@ -3,8 +3,8 @@
 use crate::backends::kbd::KbdBacklight;
 use alpheus_common::backends::result::{BResult, run_ok};
 use alpheus_common::exec::executor::Executor;
-use alpheus_common::radios::kbd_backlight::{Kbd, find};
-use alpheus_common::radios::quick_argv::kbd_argv;
+use alpheus_ipc::radios::kbd_backlight::{Kbd, find};
+use alpheus_ipc::radios::quick_argv::kbd_argv;
 use std::path::PathBuf;
 use std::sync::Arc;
 

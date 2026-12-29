@@ -2,10 +2,10 @@
 //! Separate from `guardrails.rs`, which sits at its ceiling.
 
 use alpheus_bar::input::button::Button;
-use alpheus_common::radios::kbd_backlight::Kbd;
-use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_config::panels::{quick_config::QuickConfig, toggle_config::ToggleConfig};
 use alpheus_ipc::backends::sound::volume::Volume;
+use alpheus_ipc::radios::kbd_backlight::Kbd;
+use alpheus_ipc::radios::rfkill::airplane::Airplane;
 use alpheus_quick::layout::{line, row};
 use alpheus_quick::panel::backlight::Backlight;
 use alpheus_quick::panel::focus::Focus;

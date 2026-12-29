@@ -113,7 +113,7 @@ impl App {
             ToggleId::KeepAwake => self.data.keep_awake.map(|on| *on),
             ToggleId::Shield => network::shield::shield_loadable(&self.data.shield).map(|on| Some(*on)),
             ToggleId::NightLight => self.data.night_quick.map(|on| *on),
-            ToggleId::Airplane => self.data.airplane.map(|a| Some(*a == Some(alpheus_common::radios::rfkill::airplane::Airplane::On))),
+            ToggleId::Airplane => self.data.airplane.map(|a| Some(*a == Some(alpheus_ipc::radios::rfkill::airplane::Airplane::On))),
         }
     }
 

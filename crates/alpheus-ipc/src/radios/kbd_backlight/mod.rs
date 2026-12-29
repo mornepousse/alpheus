@@ -22,7 +22,7 @@
 pub mod reread;
 
 use super::sysfs::{MAX_ENTRIES, parse_level, plain};
-use crate::theme::settings::read_capped;
+use alpheus_common::theme::settings::read_capped;
 use std::path::Path;
 
 /// What a keyboard backlight's LED name ends with (`tpacpi::kbd_backlight`, `asus::kbd_backlight`).

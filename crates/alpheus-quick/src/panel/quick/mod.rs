@@ -37,9 +37,9 @@ pub use alpheus_bar::{
     },
     layout::icons::POWER,
 };
-use alpheus_common::radios::kbd_backlight::{self, Kbd};
-use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_config::panels::toggle::Toggle;
+use alpheus_ipc::radios::kbd_backlight::{self, Kbd};
+use alpheus_ipc::radios::rfkill::airplane::Airplane;
 use alpheus_sources::backlight::BRIGHTNESS_MIN;
 use alpheus_sources::bluetooth::act::act_call::ActCall;
 use alpheus_sources::bluetooth::act::act_error::ActError;

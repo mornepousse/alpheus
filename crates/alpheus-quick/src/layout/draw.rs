@@ -20,9 +20,9 @@ use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_bar::widgets::level::{self, PERCENT_CELLS, volume_glyph};
 use alpheus_bar::widgets::row;
 use alpheus_bar::widgets::switch::switch;
-use alpheus_common::radios::rfkill::airplane::Airplane;
 use alpheus_config::panels::toggle::Toggle;
 use alpheus_ipc::backends::sound::volume::Volume;
+use alpheus_ipc::radios::rfkill::airplane::Airplane;
 use alpheus_sources::sound::headset_mode::HeadsetMode;
 use alpheus_vocab::quick::night_row::NightRow;
 

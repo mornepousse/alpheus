@@ -16,9 +16,9 @@
 //! See: docs/features/osd.md ("Brightness"), docs/features/quick-settings.md (the brightness row),
 //! docs/configuration.md (`[osd] backlight`, `backlight_dir`).
 
-use alpheus_common::radios::sysfs::MAX_ENTRIES;
-use alpheus_common::radios::sysfs::{parse_level, plain};
 use alpheus_common::theme::settings::read_capped;
+use alpheus_ipc::radios::sysfs::MAX_ENTRIES;
+use alpheus_ipc::radios::sysfs::{parse_level, plain};
 use std::path::{Path, PathBuf};
 
 /// The backlight's floor from the panel: never a black screen. See docs/decisions.md, "The quick

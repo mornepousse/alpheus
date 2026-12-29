@@ -6,10 +6,10 @@ use crate::backends::network::vpn_profile::VpnProfile;
 use crate::backends::network::wifi::enter_owned::WifiEnterOwned;
 use crate::backends::network::wifi::{self, WifiNetwork};
 use crate::backends::network::{Network, VPN_MAX, valid_uuid};
+use crate::radios::quick_argv::vpn_argv;
 use alpheus_common::backends::error::unparsable;
 use alpheus_common::backends::result::{BResult, run_ok};
 use alpheus_common::exec::executor::Executor;
-use alpheus_common::radios::quick_argv::vpn_argv;
 use std::sync::Arc;
 
 pub(super) const TOOL: &str = "nmcli";

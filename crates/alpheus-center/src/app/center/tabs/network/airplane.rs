@@ -12,7 +12,7 @@
 use crate::app::center::App;
 use crate::run::worker::op::Op;
 use crate::state::loadable::Loadable;
-use alpheus_common::radios::rfkill::airplane::Airplane;
+use alpheus_ipc::radios::rfkill::airplane::Airplane;
 
 impl App {
     /// Whether the airplane row is listed.

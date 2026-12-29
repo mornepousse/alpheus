@@ -119,7 +119,7 @@ impl App {
             annotate: program_state(tools.annotate.as_ref(), &path_dirs),
             ocr: program_state(tools.ocr.as_ref(), &path_dirs),
             record: program_state(tools.record.as_ref(), &path_dirs),
-            wifi_qr: alpheus_common::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file).is_some(),
+            wifi_qr: alpheus_ipc::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
         // A shutdown pending: the entry's first choice cancels it, with the time left.

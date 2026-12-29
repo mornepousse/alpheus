@@ -3,8 +3,8 @@
 use crate::backends::kbd::sys::SysKbd;
 use crate::backends::kbd::*;
 use alpheus_common::exec::fake::FakeExecutor;
-use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::temp_path::TempPath;
+use alpheus_ipc::radios::kbd_backlight::Kbd;
 use std::path::PathBuf;
 use std::sync::Arc;
 

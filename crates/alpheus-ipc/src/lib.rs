@@ -10,4 +10,5 @@ pub mod center_control;
 pub mod displays;
 pub mod dnd;
 pub mod launcher_ipc;
+pub mod radios;
 pub mod wire;
