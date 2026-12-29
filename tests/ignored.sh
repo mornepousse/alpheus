@@ -28,7 +28,6 @@ cd "$(dirname "$0")/.."
 #   filter    a test name filter, or -
 table() {
 	cat <<'TABLE'
-alpheus-arch it debug - - test_counts_hold
 alpheus-daemon appearance_private_bus debug - - -
 alpheus-daemon bluetooth_private_bus debug - - -
 alpheus-daemon calendar_locale debug - - -
