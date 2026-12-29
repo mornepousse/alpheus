@@ -113,8 +113,10 @@ Actions.
 - Move: `alpheus-common/src/config/center` → `alpheus-center/src/config/`;
   `alpheus-common/src/diagnostics` (all but `query`) → `alpheus-center/src/diagnostics/`; the rest of
   `alpheus-common/src/backends` (airplane, battery, brightness, diagnostics, displays client,
-  energy, env, error, kbd, night, notifications, portal, power but `session_commands`, result,
-  set, settings, shield) → `alpheus-center/src/backends/`
+  energy, env, kbd, night, notifications, portal, power but `session_commands`, set, settings,
+  shield) → `alpheus-center/src/backends/`. `backends::{error, result}`, `config::toggle_state` and
+  `config::toml_errors` stay in core: both sides use them (spec, "What the foundation keeps").
+- Move: `crates/alpheus-daemon/tests/wiki.rs` (it reads `config::center::Config`) → `crates/alpheus-center/tests/wiki.rs`
 - Modify: `crates/alpheus-center/src/lib.rs:15`: the re-exports of core's modules become `mod`
   declarations of the moved ones; `exec` is imported from core where used.
 
@@ -126,8 +128,8 @@ Actions.
 ### Task B2: polkit's request and the config helpers (scripted, orchestrator)
 
 - Move: `alpheus-common/src/polkit_request` → `crates/alpheus-polkit/src/request/` (a `pub`
-  module; alpheus-polkit-prompt depends on alpheus-polkit's library); `config/{toggle_state,
-  toml_errors, retired}` → `crates/alpheus-config/src/`.
+  module; alpheus-polkit-prompt depends on alpheus-polkit's library); `config/retired` →
+  `crates/alpheus-config/src/`.
 - [ ] **Step 1:** one commit per move; `cargo check --workspace --all-targets` green.
 
 ### Task B3: core's boundary test (implementer)
@@ -137,7 +139,7 @@ Actions.
 - Create: a test in `crates/alpheus-common/tests/` that lists core's modules
 
 - [ ] **Step 1: Write** `core_holds_no_protocol`: alpheus-common's `lib.rs` declares exactly
-  `config` (font only), `exec`, `files`, `local_time`, `paths`, `process`, `secret`, `temp_path`,
+  `backends` (error and result only), `config` (font, toggle_state, toml_errors), `exec`, `files`, `local_time`, `paths`, `process`, `secret`, `temp_path`,
   `text`, `theme`; and no file under `crates/alpheus-common/src` names `launcher_ipc`, `wire`,
   `settings::keys`, `center_control` or `displays`.
 - [ ] **Step 2: Run** it on the tree before B1 → FAIL naming `backends`; after B1 and B2 → PASS.
@@ -220,8 +222,22 @@ Actions.
   each passes alone.
 - [ ] **Step 2:** commit; push to the build machine only.
 
+## Batch E: one folder per product (scripted, orchestrator)
+
+The owner's decision: the repository keeps its name, and the products are folders inside it.
+
+- Move: `crates/<name>` → `crates/<group>/<name>` for the four groups `core`, `shell`, `control`,
+  `guard` (the table of Global Constraints); one commit per group, `git mv` only.
+- Modify in the same commit: the workspace `members` and path dependencies, `flake.nix` paths,
+  CI paths, `base-tests.txt` paths, the judge's tables, and every path cited in the living docs
+  (a script rewrites `crates/<name>` → `crates/<group>/<name>`; the judge's living-documents check
+  proves none is left).
+- [ ] **Step 1:** judge green after each group; `nix build .#alpheus-demon .#alpheus` on the build
+  machine after the last.
+
 ### Final
 
 - [ ] Workspace, headless, private-bus and memory suites on the build machine; mutants on the
   changed lines (`scripts/mutants.sh`); a whole-branch review; the owner's go to merge.
-- [ ] Next plan: extraction (steps 4 to 7) and the release v0.4.12 before it (the owner's call).
+- [ ] Then the owner's decision point (spec, revised decisions): measure for a few weeks whether
+  commits stay within one group (`git log --name-only` by group) before any separate repository.
