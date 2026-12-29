@@ -48,8 +48,8 @@ pub(crate) struct Setup<'a> {
     pub exec: &'a dyn Executor,
     pub dir: &'a Path,
     pub spawner: Spawner,
-    pub terminal: &'a [String],
-    pub focus: &'a [String],
+    pub terminal: &'a Argv,
+    pub focus: &'a Argv,
     pub colors: Option<TermColors>,
     /// The time of this press (the only clock read: no timer).
     pub now: Instant,
@@ -119,10 +119,9 @@ impl Center {
         self.forget(s.dir);
         let token = format!("{}-{}", std::process::id(), self.counter);
         self.counter = self.counter.wrapping_add(1);
-        let (Ok(terminal), Ok(command)) = (Argv::new(s.terminal.to_vec()), Argv::new(managed_argv(ask, &token))) else {
-            return not_started();
-        };
-        let argv = wrap(s.spawner, window_argv(&terminal, s.colors.as_ref(), &command));
+        // The window's own command holds the tab asked and this press's token: checked here.
+        let Ok(command) = Argv::new(managed_argv(ask, &token)) else { return not_started() };
+        let argv = wrap(s.spawner, window_argv(s.terminal, s.colors.as_ref(), &command));
         match argv.with(|program, args| s.exec.spawn_watched_free(program, args)) {
             Ok(child) => {
                 log("center: opened");
@@ -218,7 +217,7 @@ fn not_started() -> Reply {
 
 /// Brings the window `selector` names to the front through the launcher's `focus` command.
 fn focus(s: &Setup, selector: &str) -> Reply {
-    let command = Argv::new(s.focus.to_vec()).and_then(|template| focus_argv(&template, selector));
+    let command = focus_argv(s.focus, selector);
     let focused = command.map_err(ExecError::from).and_then(|argv| s.exec.spawn_argv(&argv));
     if focused.is_err() {
         log("center: focus failed");

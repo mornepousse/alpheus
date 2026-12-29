@@ -24,7 +24,7 @@ use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::log::write as log;
-use alpheus_common::exec::argv::words;
+use alpheus_common::exec::argv::{Argv, words};
 use alpheus_common::exec::scope::{has_program, spawner};
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
@@ -84,7 +84,10 @@ pub fn spawn_builtin(
     argv: Vec<String>,
 ) -> Result<(), String> {
     let ctx = RunContext { exec, spawner: spawner(runtime_dir), path_dirs };
-    run::launch_words(&ctx, argv)
+    // A built-in's line is put together at run time (a terminal, a scan's target): checked here.
+    let program = argv.first().cloned().unwrap_or_default();
+    let argv = Argv::new(argv).map_err(|e| run::failure(&program, e.into()))?;
+    run::launch(&ctx, &argv)
 }
 
 impl ToolsApp {
@@ -324,10 +327,10 @@ impl App {
         let (Some(b), Some(open)) = (BUILTINS.get(i), self.launcher.as_ref()) else { return Ok(None) };
         let commands = Commands {
             quick: &self.bar.config.quick,
-            reload: &open.model.config.tools.reload,
+            reload: words(open.model.config.tools.reload.as_ref()),
             open_tab: self.bar.config.actions.open_tab.as_ref(),
-            terminal_hold: &open.model.config.terminal_hold,
-            usb_reset: &open.model.config.tools.builtin.usb_reset,
+            terminal_hold: open.model.config.terminal_hold.as_slice(),
+            usb_reset: words(open.model.config.tools.builtin.usb_reset.as_ref()),
             subnet: &diag::proc_subnet::ProcSubnet::new(),
             choice,
             text,

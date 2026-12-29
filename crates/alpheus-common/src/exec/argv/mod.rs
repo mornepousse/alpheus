@@ -68,6 +68,12 @@ impl Argv {
         Self::new(self.0.iter().map(|a| substitute(a, values)).collect())
     }
 
+    /// This command with `arg` as its last argument, checked again (a path or a URL built at run
+    /// time).
+    pub fn with_arg(&self, arg: &str) -> Result<Self, ArgvError> {
+        Self::new(self.0.iter().cloned().chain([arg.to_string()]).collect())
+    }
+
     /// This command run by `front` (a terminal, `systemd-run`): `front`'s words, then these.
     pub fn after(&self, front: &Self) -> Self {
         Self(front.0.iter().chain(&self.0).cloned().collect())

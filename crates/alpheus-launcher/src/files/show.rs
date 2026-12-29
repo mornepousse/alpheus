@@ -1,5 +1,6 @@
 //! What Open folder runs and the file's URI: the pure half of `show`, no loop and no `App`.
 
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
 use alpheus_launcher_kit::files::recent_file::RecentFile;
@@ -10,7 +11,7 @@ use std::fmt::Write;
 pub struct ShowItems {
     pub gdbus: Vec<String>,
     /// Unwrapped, with the scope it starts in.
-    pub fallback: Option<(Spawner, Vec<String>)>,
+    pub fallback: Option<(Spawner, Argv)>,
 }
 
 /// `file://` plus the path, every byte percent-encoded except `A-Z a-z 0-9 - . _ ~ /`: the result
@@ -47,6 +48,6 @@ pub fn show_items(file: &RecentFile, config: &LauncherConfig, spawner: Spawner) 
     .map(|s| (*s).to_string())
     .chain([format!("['{}']", path_uri(&file.path)), String::new(), "--timeout".into(), "2".into()])
     .collect();
-    let fallback = (!config.open.is_empty()).then(|| (spawner, config.open.iter().cloned().chain([file.parent().to_string()]).collect()));
+    let fallback = config.open.as_ref().and_then(|open| Some((spawner, open.with_arg(file.parent()).ok()?)));
     ShowItems { gdbus, fallback }
 }

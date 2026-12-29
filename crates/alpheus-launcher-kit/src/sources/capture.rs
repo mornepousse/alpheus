@@ -4,6 +4,7 @@ use super::entries::Entries;
 use super::limits::{LIMITS, LIST_DEADLINE, MAX_SOURCE_BYTES, MAX_SOURCE_LINES};
 use super::lines::lines;
 use super::source_entry::SourceEntry;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::captured::end::CaptureEnd;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
@@ -20,18 +21,14 @@ fn refusal(e: &ExecError) -> String {
 /// `argv`'s program run for its end only (the Tools menu's `state`): its exit status and the caps,
 /// the output dropped at once. Never through a shell. `.capture(` lives here and in `nonblocking.rs`
 /// only (the guardrail), so the Tools reader calls these.
-pub fn capture_status(argv: &[String], exec: &dyn Executor) -> Result<CaptureEnd, ExecError> {
-    let Some((program, args)) = argv.split_first() else { return Err(ExecError::NotFound) };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    exec.capture(program, &args, LIMITS).map(|c| c.end)
+pub fn capture_status(argv: &Argv, exec: &dyn Executor) -> Result<CaptureEnd, ExecError> {
+    argv.with(|program, args| exec.capture(program, args, LIMITS)).map(|c| c.end)
 }
 
 /// `argv`'s program run for its lines (the Tools menu's `choices_cmd`): cleaned as a source's are
 /// (`lines`), the ones read before a kill or a cap kept, and how the read ended.
-pub fn capture_lines(argv: &[String], exec: &dyn Executor) -> Result<(Vec<String>, CaptureEnd), ExecError> {
-    let Some((program, args)) = argv.split_first() else { return Err(ExecError::NotFound) };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let captured = exec.capture(program, &args, LIMITS)?;
+pub fn capture_lines(argv: &Argv, exec: &dyn Executor) -> Result<(Vec<String>, CaptureEnd), ExecError> {
+    let captured = argv.with(|program, args| exec.capture(program, args, LIMITS))?;
     let kept = lines(&captured.stdout, !matches!(captured.end, CaptureEnd::Exited(_)));
     Ok((kept, captured.end))
 }
@@ -40,9 +37,7 @@ pub fn capture_lines(argv: &[String], exec: &dyn Executor) -> Result<(Vec<String
 /// non-zero, was killed, timed out or passed a cap — with its name and how many lines were kept,
 /// never a line.
 pub fn read_source(source: &SourceConfig, exec: &dyn Executor, log: &mut dyn FnMut(&str)) -> Vec<String> {
-    let Some((program, args)) = source.list.split_first() else { return Vec::new() };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let captured = match exec.capture(program, &args, LIMITS) {
+    let captured = match source.list.with(|program, args| exec.capture(program, args, LIMITS)) {
         Ok(c) => c,
         Err(e) => {
             log(&format!("launcher source {:?}: {}", source.name, refusal(&e)));

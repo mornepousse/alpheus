@@ -28,6 +28,7 @@ use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::files::images::resolve_dir;
 use alpheus_base::files::state_file::save_wallpaper;
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope::spawner;
 use alpheus_common::launcher_ipc::reply::Reply;
@@ -88,7 +89,7 @@ pub(crate) struct Wallpaper {
     step: Step,
     /// The folder and `then` of the last set asked: what a thread's ending needs.
     dir: PathBuf,
-    then: Vec<String>,
+    then: Option<Argv>,
     /// A set asked while no backdrop was configured: started by the first configure.
     waiting: Option<Intent>,
     /// The running thread's go-ahead channel; dropping it ends the thread at its next wait.
@@ -253,11 +254,11 @@ impl Wallpaper {
         if !save && !run_then {
             return;
         }
-        let then = if run_then { self.then.clone() } else { Vec::new() };
-        let path_dirs = if then.is_empty() { Vec::new() } else { ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs };
+        let then = if run_then { self.then.as_ref() } else { None };
+        let path_dirs = if then.is_none() { Vec::new() } else { ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs };
         let ctx = RunContext { exec, spawner: spawner(&paths::runtime_dir()), path_dirs: &path_dirs };
         let file = self.dir.join(name);
-        let outcome = apply_outcome(&ctx, &paths::state_dir(), name, &file, &then, save);
+        let outcome = apply_outcome(&ctx, &paths::state_dir(), name, &file, then, save);
         if outcome.saved == Some(false) {
             log("wallpaper: not saved");
         }
@@ -295,11 +296,11 @@ pub(crate) fn wants_backdrops(on: bool) -> bool {
     on
 }
 
-/// After a set that worked: the name saved under `state_dir` when `save`, then `then` (empty: none)
-/// filled with `file` and started in its scope (`run::launch_words`, fire and forget).
-pub(crate) fn apply_outcome(ctx: &RunContext, state_dir: &Path, name: &str, file: &Path, then: &[String], save: bool) -> Outcome {
+/// After a set that worked: the name saved under `state_dir` when `save`, then `then` (None: none)
+/// filled with `file` and started in its scope (`run::launch`, fire and forget).
+pub(crate) fn apply_outcome(ctx: &RunContext, state_dir: &Path, name: &str, file: &Path, then: Option<&Argv>, save: bool) -> Outcome {
     let saved = save.then(|| save_wallpaper(state_dir, name).is_ok());
-    let then = (!then.is_empty()).then(|| run::launch_words(ctx, fill(then, file)).is_ok());
+    let then = then.map(|then| fill(then, file).is_ok_and(|line| run::launch(ctx, &line).is_ok()));
     Outcome { saved, then }
 }
 

@@ -10,6 +10,7 @@ use crate::shell::overlay::CloseReason;
 use crate::wayland::App;
 use alpheus_bar::launch::run;
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope::has_program;
@@ -140,13 +141,13 @@ pub(super) fn copy_failure(prog: &str, e: &ExecError) -> String {
 
 /// Hands `text` to the `copy` command (launcher.toml) on its standard input, never its argv; a
 /// program missing from `path_dirs` is said without running anything.
-pub(super) fn copy_call(copy: &[String], path_dirs: &[PathBuf], exec: &dyn Executor, text: &str) -> Result<(), String> {
-    let (prog, args) = copy.split_first().ok_or_else(|| "copy: no program configured".to_string())?;
+pub(super) fn copy_call(copy: Option<&Argv>, path_dirs: &[PathBuf], exec: &dyn Executor, text: &str) -> Result<(), String> {
+    let command = copy.ok_or_else(|| "copy: no program configured".to_string())?;
+    let prog = command.program();
     if !has_program(path_dirs, prog) {
         return Err(copy_failure(prog, &ExecError::NotFound));
     }
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    exec.spawn_with_input(prog, &args, &[text.as_bytes()]).map_err(|e| copy_failure(prog, &e))
+    command.with(|prog, args| exec.spawn_with_input(prog, args, &[text.as_bytes()])).map_err(|e| copy_failure(prog, &e))
 }
 
 /// A held key repeats moves and edits, never a copy, a cut, a paste or the close (P8): each repeat
@@ -286,7 +287,7 @@ impl App {
             NotesOutcome::Copy { text, cut } => {
                 let App { notes, exec, .. } = self;
                 let Some(open) = notes.open.as_mut() else { return };
-                let result = copy_call(&open.copy, &open.path_dirs, exec.as_ref(), &text);
+                let result = copy_call(open.copy.as_ref(), &open.path_dirs, exec.as_ref(), &text);
                 let out = open.model.after_copy(cut, result);
                 open.stamp_dirty();
                 self.notes.sync_timer(self.loop_handle.as_ref());

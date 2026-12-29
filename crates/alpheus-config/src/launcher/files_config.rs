@@ -32,8 +32,8 @@ impl Default for FilesConfig {
 
 impl FilesConfig {
     /// Bounds: `recent_files` ≤ RECENT_MAX, `query_history` ≤ QUERIES_MAX; at most FILE_ACTIONS_MAX
-    /// actions, each name 1 to NAME_MAX characters and unique; `run` with a non-blank program that is
-    /// no placeholder, and at least one placeholder as a whole element (never inside an argument).
+    /// actions, each name 1 to NAME_MAX characters and unique; `run`'s program is no placeholder,
+    /// and at least one placeholder is a whole element (never inside an argument).
     pub fn checked(recent_files: usize, query_history: usize, actions: Vec<FileActionConfig>) -> Result<FilesConfig, String> {
         if recent_files > RECENT_MAX {
             return Err(format!("recent_files {recent_files} out of range 0 to {RECENT_MAX}"));
@@ -64,13 +64,10 @@ fn check_action(i: usize, a: &FileActionConfig, before: &[FileActionConfig]) -> 
     if before.iter().any(|o| o.name == a.name) {
         return Err(format!("{at}.name {:?} is used twice", a.name));
     }
-    if a.run.first().is_none_or(|p| p.trim().is_empty()) {
-        return Err(format!("{at}.run empty (expected: [\"program\", \"argument\", …])"));
-    }
-    if PLACEHOLDERS.iter().any(|p| a.run[0].contains(p)) {
+    if PLACEHOLDERS.iter().any(|p| a.run.program().contains(p)) {
         return Err(format!("{at}.run[0] (the program) must not be a placeholder"));
     }
-    if !a.run.iter().any(|e| PLACEHOLDERS.contains(&e.as_str())) {
+    if !a.run.as_slice().iter().any(|e| PLACEHOLDERS.contains(&e.as_str())) {
         return Err(format!("{at}.run must hold {{path}}, {{uri}}, {{name}} or {{dir}} as a whole argument"));
     }
     Ok(())

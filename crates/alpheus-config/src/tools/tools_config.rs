@@ -4,6 +4,7 @@ use crate::tools::builtin_commands::BuiltinCommands;
 use crate::tools::category_config::CategoryConfig;
 use crate::tools::entry_config::{EntryConfig, letter_map};
 use crate::tools::validate::{bounded, validate};
+use alpheus_common::exec::argv::{Argv, optional};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -16,8 +17,9 @@ pub struct ToolsConfig {
     pub hide: Vec<String>,
     /// Built-in ids also listed at the root, first, in this order.
     pub root: Vec<String>,
-    /// The "Reload the bar" built-in's argv; empty restarts the daemon in place.
-    pub reload: Vec<String>,
+    /// The "Reload the bar" built-in's argv; None (`[]`) restarts the daemon in place.
+    #[serde(deserialize_with = "optional")]
+    pub reload: Option<Argv>,
     /// `false`: Super+X opens on the category list instead of the command panel.
     pub panel: bool,
     /// Built-in id to the letter that runs it from the panel (one lowercase ASCII letter); an unknown id is noted and ignored.
@@ -41,7 +43,7 @@ impl Default for ToolsConfig {
             builtins: true,
             hide: Vec::new(),
             root: Vec::new(),
-            reload: Vec::new(),
+            reload: None,
             panel: true,
             keys: BTreeMap::new(),
             builtin: BuiltinCommands::default(),

@@ -1,5 +1,6 @@
 //! `FileActionConfig`, one `[[file_actions]]` table.
 
+use alpheus_common::exec::argv::Argv;
 use serde::Deserialize;
 
 /// One `[[file_actions]]` table: a program run on the selected file, no shell.
@@ -7,5 +8,5 @@ use serde::Deserialize;
 #[serde(deny_unknown_fields)]
 pub struct FileActionConfig {
     pub name: String,
-    pub run: Vec<String>,
+    pub run: Argv,
 }

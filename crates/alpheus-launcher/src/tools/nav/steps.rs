@@ -17,11 +17,9 @@ impl ToolsState {
             .iter()
             .enumerate()
             .filter_map(|(entry, e)| match e.kind {
-                EntryKind::User(i) => config.entries.get(i).filter(|c| !c.state.is_empty()).map(|c| StateJob {
-                    entry,
-                    position: c.position,
-                    argv: c.state.clone(),
-                }),
+                EntryKind::User(i) => {
+                    config.entries.get(i).and_then(|c| Some(StateJob { entry, position: c.position, argv: c.state.clone()? }))
+                }
                 EntryKind::Builtin(_) => None,
             })
             .collect();
@@ -93,10 +91,12 @@ impl ToolsState {
         self.rev += 1;
         let Some(e) = self.catalog.entries.get(entry) else { return Step::Drill(None) };
         let job = match (&e.choices, e.kind) {
-            (Choices::Command, EntryKind::User(i)) => config.entries.get(i).map(|c| {
-                self.reading = true;
-                Job::Choices { entry, position: c.position, argv: c.choices_cmd.clone(), token: self.token }
-            }),
+            (Choices::Command, EntryKind::User(i)) => {
+                config.entries.get(i).and_then(|c| Some((c.position, c.choices_cmd.clone()?))).map(|(position, argv)| {
+                    self.reading = true;
+                    Job::Choices { entry, position, argv, token: self.token }
+                })
+            }
             (Choices::Command, EntryKind::Builtin(b)) if BUILTINS.get(b).is_some_and(|b| b.action == BuiltinAction::Wallpaper) => {
                 self.folder.clone().map(|dir| {
                     self.reading = true;

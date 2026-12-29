@@ -1,6 +1,7 @@
 //! `Job`, what the reader's thread is asked.
 
 use crate::tools::{Counts, StateJob};
+use alpheus_common::exec::argv::Argv;
 use std::path::PathBuf;
 
 /// What the reader thread is asked: the states of every entry that has one, a `choices_cmd`, or
@@ -13,7 +14,7 @@ pub enum Job {
     Choices {
         entry: usize,
         position: usize,
-        argv: Vec<String>,
+        argv: Argv,
         token: u64,
     },
     /// The wallpaper built-in's level: `dir`'s image names, answered as a choices read.

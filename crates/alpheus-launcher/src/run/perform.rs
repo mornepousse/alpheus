@@ -14,9 +14,9 @@ use crate::tools::catalog::builtin::table::BUILTINS;
 use crate::tools::catalog::choices::Choices;
 use crate::tools::catalog::entry_kind::EntryKind;
 use crate::tools::nav::tool_action::ToolAction;
-use alpheus_bar::launch::run::{failure, focus_argv, launch_words};
+use alpheus_bar::launch::run::{failure, focus_argv, launch};
 use alpheus_base::log::write as log;
-use alpheus_common::exec::argv::Argv;
+use alpheus_common::exec::argv::{Argv, ArgvError};
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
 use alpheus_common::launcher_ipc::reply::Reply;
@@ -35,16 +35,28 @@ fn remember(l: &mut Launcher, ctx: &Launch, key: &str) {
 /// a scope): a missing program is said, and the box stays open. A symbol is recorded by its id
 /// alone once copied; the answer never is.
 fn copy(l: &mut Launcher, ctx: &Launch, text: &str, record: Option<String>) -> Result<(), String> {
-    let (prog, args) = l.config.copy.split_first().ok_or_else(|| "copy: no program configured".to_string())?;
+    let command = l.config.copy.as_ref().ok_or_else(|| "copy: no program configured".to_string())?;
+    let prog = command.program();
     if !has_program(ctx.run().path_dirs, prog) {
         return Err(failure(prog, ExecError::NotFound));
     }
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    ctx.run().exec.spawn_with_input(prog, &args, &[text.as_bytes()]).map_err(|e| failure(prog, e))?;
+    command.with(|prog, args| ctx.run().exec.spawn_with_input(prog, args, &[text.as_bytes()])).map_err(|e| failure(prog, e))?;
     if let Some(key) = record {
         remember(l, ctx, &key);
     }
     Ok(())
+}
+
+/// Starts a line built for this activation: one that is no command fails as a launch does, naming
+/// `program`, and starts nothing.
+fn start(ctx: &Launch, program: &str, line: Result<Argv, ArgvError>) -> Result<(), String> {
+    launch(ctx.run(), &line.map_err(|e| failure(program, e.into()))?)
+}
+
+/// Starts `open` with `target` (a path, a URL) as its last argument.
+fn start_open(l: &Launcher, ctx: &Launch, target: &str) -> Result<(), String> {
+    let open = l.config.open.as_ref().ok_or_else(|| "open: no program configured".to_string())?;
+    start(ctx, open.program(), open.with_arg(target))
 }
 
 /// A file row's action. Never recorded: a path is not an id the history may hold. Open folder asks
@@ -53,17 +65,17 @@ fn perform_file(l: &mut Launcher, index: usize, action: FileAction, ctx: &Launch
     let gone = || "the list changed: try again".to_string();
     let file = l.recent.as_ref().and_then(|r| r.get(index)).ok_or_else(gone)?.clone();
     match action {
-        FileAction::Open => launch_words(ctx.run(), l.config.open.iter().cloned().chain([file.path]).collect())?,
+        FileAction::Open => start_open(l, ctx, &file.path)?,
         FileAction::OpenFolder if has_program(ctx.run().path_dirs, "gdbus") => {
             return Ok(Done::ShowFolder(show_items(&file, &l.config, ctx.run().spawner)));
         }
-        FileAction::OpenFolder if l.config.open.is_empty() => return Err(failure("gdbus", ExecError::NotFound)),
-        FileAction::OpenFolder => launch_words(ctx.run(), l.config.open.iter().cloned().chain([file.parent().to_string()]).collect())?,
+        FileAction::OpenFolder if l.config.open.is_none() => return Err(failure("gdbus", ExecError::NotFound)),
+        FileAction::OpenFolder => start_open(l, ctx, file.parent())?,
         FileAction::CopyPath => copy(l, ctx, &file.path, None)?,
         FileAction::CopyName => copy(l, ctx, file.name(), None)?,
         FileAction::User(n) => {
             let run = &l.config.files.actions.get(n).ok_or_else(gone)?.run;
-            launch_words(ctx.run(), user_argv(run, &file))?;
+            start(ctx, run.program(), user_argv(run, &file))?;
         }
     }
     Ok(Done::Close)
@@ -73,11 +85,11 @@ fn perform_file(l: &mut Launcher, index: usize, action: FileAction, ctx: &Launch
 /// and the box stays), the pick is recorded, and nothing is spawned here; the glue closes the
 /// box first, then calls `type_text`.
 fn type_pick(l: &Launcher, ctx: &Launch, text: String, record: &str) -> Result<Done, String> {
-    let prog = l.config.type_argv.first().ok_or_else(|| "type: no program configured".to_string())?;
-    if !has_program(ctx.run().path_dirs, prog) {
-        return Err(failure(prog, ExecError::NotFound));
+    let command = l.config.type_argv.as_ref().ok_or_else(|| "type: no program configured".to_string())?;
+    if !has_program(ctx.run().path_dirs, command.program()) {
+        return Err(failure(command.program(), ExecError::NotFound));
     }
-    Ok(Done::Type { argv: l.config.type_argv.clone(), text, record: record.to_string() })
+    Ok(Done::Type { argv: command.clone(), text, record: record.to_string() })
 }
 
 /// A Tools menu row. A built-in is recorded under `tool:builtin:<id>` and handed
@@ -124,7 +136,7 @@ fn perform_tool(l: &mut Launcher, action: ToolAction, ctx: &Launch) -> Result<Do
                 (Choices::None, Some(_)) => None,
             };
             let i = config.position;
-            launch_words(ctx.run(), argv)?;
+            start(ctx, config.run.program(), argv)?;
             log(&format!("tools: entry {i} run"));
             if let Some(key) = key {
                 remember(l, ctx, &key);
@@ -151,11 +163,10 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, St
 }
 
 /// Brings the window `selector` names to the front through the `focus` command.
-fn focus_window(template: &[String], selector: &str, ctx: &Launch) -> Result<(), String> {
-    let program = template.first().map_or("focus", String::as_str);
-    let command = Argv::new(template.to_vec()).and_then(|template| focus_argv(&template, selector));
+fn focus_window(template: &Argv, selector: &str, ctx: &Launch) -> Result<(), String> {
+    let command = focus_argv(template, selector);
     let focused = command.map_err(ExecError::from).and_then(|argv| ctx.run().exec.spawn_argv(&argv));
-    focused.map_err(|e| failure(program, e))
+    focused.map_err(|e| failure(template.program(), e))
 }
 
 /// The search that led to the action just done goes on top of the query history (read and written
@@ -183,14 +194,16 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
             let entry = l.catalog.as_ref().and_then(|c| c.apps.get(index)).ok_or_else(gone)?;
             let argv = app_argv(entry, action, &l.config.terminal)?;
             let key = app_key(&entry.id);
-            launch_words(ctx.run(), argv)?;
+            launch(ctx.run(), &argv)?;
             remember(l, ctx, &key);
         }
         Activation::Command { index, terminal } => {
             let name = l.catalog.as_ref().and_then(|c| c.commands.get(index)).ok_or_else(gone)?.clone();
             // By itself, never through `sh -c`: the held terminal runs the name as its argv.
-            let terminal = if terminal { &l.config.terminal_hold[..] } else { &[] };
-            launch_words(ctx.run(), terminal.iter().cloned().chain([name.clone()]).collect())?;
+            // A file's name on `$PATH`, known at run time: checked here.
+            let alone = Argv::new(vec![name.clone()]);
+            let line = alone.map(|c| if terminal { c.after(&l.config.terminal_hold) } else { c });
+            start(ctx, &name, line)?;
             remember(l, ctx, &command_key(&name));
         }
         Activation::Entry(i) => {
@@ -199,20 +212,18 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
             let source = entries.sources.get(item.source).ok_or_else(gone)?;
             let argv = run_argv(&source.run, &item.line);
             let key = source_key(&source.name, &item.line);
-            launch_words(ctx.run(), argv)?;
+            start(ctx, source.run.program(), argv)?;
             remember(l, ctx, &key);
         }
         Activation::Shell { text, terminal } => {
-            let terminal = terminal.then_some(&l.config.terminal_hold[..]);
-            launch_words(ctx.run(), shell_argv(&text, terminal))?;
+            let terminal = terminal.then_some(&l.config.terminal_hold);
+            start(ctx, terminal.map_or("sh", Argv::program), shell_argv(&text, terminal))?;
         }
         Activation::Copy { text, record } => copy(l, ctx, &text, record)?,
         Activation::Type { text, record } => return type_pick(l, ctx, text, &record),
         // The `?` row: `open` with the URL as its last argument, in a scope like an app; never
         // recorded, and a failure names the program only (the URL holds what the user typed).
-        Activation::Open { url } => {
-            launch_words(ctx.run(), l.config.open.iter().cloned().chain([url]).collect())?;
-        }
+        Activation::Open { url } => start_open(l, ctx, &url)?,
         Activation::File { index, action } => return perform_file(l, index, action, ctx),
         // A history row never runs here: the app copies it from its own history first.
         Activation::Clip { .. } => return Err("not a launcher action".to_string()),

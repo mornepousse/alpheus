@@ -31,11 +31,11 @@ pub fn row_actions(l: &Launcher, source: Source) -> Vec<ActionRow<'_>> {
 fn symbol_actions(l: &Launcher) -> Vec<ActionRow<'_>> {
     let row = |action, label: &'static str, keys| ActionRow { action, label: Cow::Borrowed(label), keys };
     let mut out = Vec::new();
-    if !l.config.copy.is_empty() {
+    if l.config.copy.is_some() {
         out.push(row(RowAction::SymbolCopy, "Copy", &["⏎"]));
         out.push(row(RowAction::SymbolCopyName, "Copy name", &["Ctrl", "⏎"]));
     }
-    if !l.config.type_argv.is_empty() {
+    if l.config.type_argv.is_some() {
         out.push(row(RowAction::SymbolType, "Type", &["Shift", "⏎"]));
     }
     out
@@ -45,11 +45,11 @@ fn symbol_actions(l: &Launcher) -> Vec<ActionRow<'_>> {
 fn file_actions(l: &Launcher, preview: bool) -> Vec<ActionRow<'_>> {
     let row = |action, label: &'static str, keys| ActionRow { action, label: Cow::Borrowed(label), keys };
     let mut out = Vec::new();
-    if !l.config.open.is_empty() {
+    if l.config.open.is_some() {
         out.push(row(RowAction::Open, "Open", &["⏎"]));
         out.push(row(RowAction::OpenFolder, "Open folder", &["Ctrl", "⏎"]));
     }
-    if !l.config.copy.is_empty() {
+    if l.config.copy.is_some() {
         out.push(row(RowAction::CopyPath, "Copy path", &["Ctrl", "C"]));
         out.push(row(RowAction::CopyName, "Copy name", &["Ctrl", "Shift", "C"]));
     }

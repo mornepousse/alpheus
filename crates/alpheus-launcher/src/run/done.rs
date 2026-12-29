@@ -1,6 +1,7 @@
 //! `Done`, what an activation leaves for the glue to do once it has run.
 
 use crate::files::show::ShowItems;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::reply::Reply;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,7 +17,7 @@ pub enum Done {
     BuiltinChoice(usize, String),
     /// A symbol to type with `argv` (the open's `type`), once the box has closed (`type_text`).
     Type {
-        argv: Vec<String>,
+        argv: Argv,
         text: String,
         /// The history id, kept once the typing command started (`type_recorded`).
         record: String,

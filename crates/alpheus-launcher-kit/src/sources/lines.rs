@@ -2,6 +2,7 @@
 
 use super::limits::MAX_SOURCE_LINES;
 use alpheus_base::text::invisible;
+use alpheus_common::exec::argv::{Argv, ArgvError};
 use alpheus_config::launcher::source_config::{LINE_MAX, LINE_PLACEHOLDER};
 use std::collections::HashSet;
 
@@ -59,6 +60,6 @@ pub fn lines(bytes: &[u8], cut: bool) -> Vec<String> {
 
 /// `run` with its one `{line}` element replaced by `line`, whole: element by element, never a
 /// substitution inside an argument (launcher.toml refuses one), never a shell.
-pub fn run_argv(run: &[String], line: &str) -> Vec<String> {
-    run.iter().map(|a| if a == LINE_PLACEHOLDER { line.to_string() } else { a.clone() }).collect()
+pub fn run_argv(run: &Argv, line: &str) -> Result<Argv, ArgvError> {
+    run.fill(&[(LINE_PLACEHOLDER, line)])
 }

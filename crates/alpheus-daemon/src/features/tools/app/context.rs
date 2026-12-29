@@ -37,7 +37,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         clipboard: join.clipboard,
         diagnostics: join.diagnostics,
         nmap: join.nmap,
-        usb_reset: !launcher.tools.builtin.usb_reset.is_empty(),
+        usb_reset: launcher.tools.builtin.usb_reset.is_some(),
         shutdown: timer && bar.quick.poweroff.is_some(),
         shutdown_left: None,
         // The captures' own answers are the daemon's, added by `tools_context`.

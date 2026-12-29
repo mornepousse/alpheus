@@ -1,5 +1,6 @@
 //! The `[[sources]]` tables of launcher.toml: menu scripts whose lines the launcher searches.
 
+use alpheus_common::exec::argv::Argv;
 use serde::Deserialize;
 
 /// At most this many `[[sources]]`.
@@ -17,14 +18,13 @@ pub const LINE_PLACEHOLDER: &str = "{line}";
 pub struct SourceConfig {
     pub name: String,
     /// Run once per open, without a shell: its standard output's lines are the entries.
-    pub list: Vec<String>,
+    pub list: Argv,
     /// Run when an entry is chosen; its `{line}` element becomes the whole line, one argument.
-    pub run: Vec<String>,
+    pub run: Argv,
 }
 
 /// At most MAX_SOURCES; each name 1 to NAME_MAX characters, not blank, without a control character
-/// or U+FFFD, unique; `list` and `run`
-/// non-empty with a non-blank program; `run[0]` without "{line}"; "{line}" exactly once in `run`,
+/// or U+FFFD, unique; `run[0]` without "{line}"; "{line}" exactly once in `run`,
 /// as a whole element (no partial substitution: a line is never split nor reinterpreted).
 pub(crate) fn check_sources(sources: &[SourceConfig]) -> Result<(), String> {
     if sources.len() > MAX_SOURCES {
@@ -46,16 +46,12 @@ pub(crate) fn check_sources(sources: &[SourceConfig]) -> Result<(), String> {
         if sources[..i].iter().any(|o| o.name == s.name) {
             return Err(format!("{at}.name {:?} is used twice", s.name));
         }
-        for (key, command) in [("list", &s.list), ("run", &s.run)] {
-            if command.first().is_none_or(|p| p.trim().is_empty()) {
-                return Err(format!("{at}.{key} empty (expected: [\"program\", \"argument\", …])"));
-            }
-        }
-        if s.run[0].contains(LINE_PLACEHOLDER) {
+        if s.run.program().contains(LINE_PLACEHOLDER) {
             return Err(format!("{at}.run[0] (the program) must not contain \"{LINE_PLACEHOLDER}\""));
         }
-        let whole = s.run.iter().filter(|a| a.as_str() == LINE_PLACEHOLDER).count();
-        let partial = s.run.iter().any(|a| a.contains(LINE_PLACEHOLDER) && a.as_str() != LINE_PLACEHOLDER);
+        let run = s.run.as_slice();
+        let whole = run.iter().filter(|a| a.as_str() == LINE_PLACEHOLDER).count();
+        let partial = run.iter().any(|a| a.contains(LINE_PLACEHOLDER) && a.as_str() != LINE_PLACEHOLDER);
         if whole != 1 || partial {
             return Err(format!("{at}.run must hold \"{LINE_PLACEHOLDER}\" exactly once, as a whole argument"));
         }

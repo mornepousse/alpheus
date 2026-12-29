@@ -88,7 +88,7 @@ pub(super) fn calc_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) {
     if l.calc.is_some() {
         c.lines.push((calc_text(l).into(), if matches!(l.calc, Some(Err(_))) { Style::ERROR } else { Style::NORMAL }));
     }
-    if !l.config.copy.is_empty() {
+    if l.config.copy.is_some() {
         c.actions.push(act("Copy", &["⏎"]));
         c.actions.push(act("Copy expression", &["Ctrl", "⏎"]));
     }

@@ -55,7 +55,7 @@ pub(super) fn prefix_placeholder(l: &Launcher) -> String {
 /// The footer's keys: what Enter does with the selected row, then the keys around it.
 pub(super) fn hints(l: &Launcher) -> &'static [Hint] {
     let tabs = l.has_modes();
-    let copies = !l.config.copy.is_empty();
+    let copies = l.config.copy.is_some();
     let source = l.selected_hit().map(|h| h.source);
     // Ctrl+K lists what a file or a symbol can do, when it can do anything.
     let listed = source.is_some_and(|s| !row_actions(l, s).is_empty());

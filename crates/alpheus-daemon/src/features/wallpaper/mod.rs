@@ -12,6 +12,7 @@ pub(crate) mod surface;
 
 #[cfg(test)]
 use alpheus_base::files::images::{MAX_FILES, is_image_name, list, resolve_dir};
+use alpheus_common::exec::argv::{Argv, ArgvError};
 use alpheus_config::wallpaper as config;
 pub(crate) use app::Out;
 use config::FILE_PLACEHOLDER;
@@ -27,8 +28,8 @@ use std::path::PathBuf;
 /// `argv` with the element exactly `{file}` replaced by `file`, whole: a name with spaces or a
 /// leading dash stays one argument (and `file` is absolute, so it never starts with `-`). `file` is
 /// a `resolve_dir` folder joined to a listed name, both UTF-8, so the conversion never alters it.
-pub fn fill(argv: &[String], file: &Path) -> Vec<String> {
-    argv.iter().map(|a| if a == FILE_PLACEHOLDER { file.to_string_lossy().into_owned() } else { a.clone() }).collect()
+pub fn fill(argv: &Argv, file: &Path) -> Result<Argv, ArgvError> {
+    argv.fill(&[(FILE_PLACEHOLDER, &file.to_string_lossy())])
 }
 
 /// The name after `current` in `names`, wrapping; the first when `current` is absent or not listed.

@@ -29,7 +29,7 @@ use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, Reg
 pub struct ShowRun {
     child: Box<dyn Watched>,
     watch: Option<RegistrationToken>,
-    fallback: Option<(Spawner, Vec<String>)>,
+    fallback: Option<(Spawner, Argv)>,
 }
 
 /// Starts the call. A `gdbus` that cannot start runs the fallback at once and gives no run.
@@ -45,9 +45,9 @@ pub fn begin(exec: &dyn Executor, items: ShowItems) -> Option<ShowRun> {
 }
 
 /// `open` of the parent. A failure is a fixed word: the argv holds the path.
-fn fall_back(exec: &dyn Executor, fallback: Option<&(Spawner, Vec<String>)>) {
+fn fall_back(exec: &dyn Executor, fallback: Option<&(Spawner, Argv)>) {
     let Some((spawner, argv)) = fallback else { return };
-    if Argv::new(argv.clone()).map_or(true, |argv| spawn_in(exec, *spawner, &argv).1.is_err()) {
+    if spawn_in(exec, *spawner, argv).1.is_err() {
         log("launcher files: folder fallback failed");
     }
 }

@@ -71,7 +71,7 @@ impl Launcher {
     /// matched). No `copy` command copies nothing.
     pub(super) fn symbol(&self, row: Row, name: bool) -> Outcome {
         match symbols::lookup::shown(row) {
-            Some(l) if !self.config.copy.is_empty() => Outcome::Activate(Activation::Copy {
+            Some(l) if self.config.copy.is_some() => Outcome::Activate(Activation::Copy {
                 text: if name { l.name.to_string() } else { self.toned(row, l.symbol) },
                 record: Some(symbol_key(l.symbol)),
             }),
@@ -89,7 +89,7 @@ impl Launcher {
     /// Shift+Enter on a symbol row: typed when `type` is set (even with `copy` empty), else as Enter.
     pub(super) fn symbol_typed(&self, row: Row) -> Outcome {
         match symbols::lookup::shown(row) {
-            Some(l) if !self.config.type_argv.is_empty() => {
+            Some(l) if self.config.type_argv.is_some() => {
                 Outcome::Activate(Activation::Type { text: self.toned(row, l.symbol), record: symbol_key(l.symbol) })
             }
             _ => self.symbol(row, false),
@@ -100,7 +100,7 @@ impl Launcher {
     /// ("2+2 = 4"). An error answer, or no `copy` command, copies nothing.
     fn copy(&self, expression: bool) -> Outcome {
         match &self.calc {
-            Some(Ok(answer)) if !self.config.copy.is_empty() => {
+            Some(Ok(answer)) if self.config.copy.is_some() => {
                 let text = if expression { format!("{} = {}", self.query.trim(), answer.text) } else { answer.text.clone() };
                 Outcome::Activate(Activation::Copy { text, record: None })
             }

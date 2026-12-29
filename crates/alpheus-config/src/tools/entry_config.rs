@@ -1,32 +1,41 @@
 //! `EntryConfig`, one `[[tools.entry]]` table, and how its letters are read.
 
+use alpheus_common::exec::argv::{Argv, optional};
 use serde::{Deserialize, Deserializer};
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
+/// One `[[tools.entry]]` table: every key but `run` may be left out.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EntryConfig {
+    #[serde(default)]
     pub name: String,
     /// A `[[tools.category]]` or a built-in category; absent: the root.
     pub category: Option<String>,
     pub icon: Option<String>,
     pub order: Option<u16>,
     /// Argv, no shell; with choices, one element is exactly `{choice}`.
-    pub run: Vec<String>,
+    pub run: Argv,
     /// `terminal` in front of `run`.
+    #[serde(default)]
     pub terminal: bool,
     /// `terminal_hold` in front of `run`.
+    #[serde(default)]
     pub hold: bool,
+    #[serde(default)]
     pub confirm: bool,
     /// Argv run when the Tools mode is entered: exit 0 is on, any other exit off.
-    pub state: Vec<String>,
+    #[serde(default, deserialize_with = "optional")]
+    pub state: Option<Argv>,
+    #[serde(default)]
     pub choices: Vec<String>,
     /// Argv whose output lines are the choices, run at drill-in.
-    pub choices_cmd: Vec<String>,
+    #[serde(default, deserialize_with = "optional")]
+    pub choices_cmd: Option<Argv>,
     /// A label: the entry asks for a text (after its choice, if any) and `run` holds `{text}`.
     pub ask: Option<String>,
     /// The letter that runs the entry from the Tools panel: one lowercase ASCII letter.
-    #[serde(deserialize_with = "letter")]
+    #[serde(default, deserialize_with = "letter")]
     pub key: Option<char>,
     /// One line on what the entry does, shown under its name; absent: its category's name.
     pub description: Option<String>,
@@ -38,7 +47,7 @@ pub struct EntryConfig {
 impl EntryConfig {
     /// Whether the entry has choices, fixed or dynamic.
     pub fn has_choices(&self) -> bool {
-        !self.choices.is_empty() || !self.choices_cmd.is_empty()
+        !self.choices.is_empty() || self.choices_cmd.is_some()
     }
 }
 

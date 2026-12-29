@@ -295,7 +295,7 @@ fn builtin_entries(t: &ToolsConfig, c: &Context, category_of: &dyn Fn(&str) -> O
 fn user_entry(i: usize, e: &EntryConfig, category_of: &dyn Fn(&str) -> Option<usize>) -> Entry {
     let choices = if !e.choices.is_empty() {
         Choices::Fixed(e.choices.clone())
-    } else if !e.choices_cmd.is_empty() {
+    } else if e.choices_cmd.is_some() {
         Choices::Command
     } else {
         Choices::None
@@ -310,7 +310,7 @@ fn user_entry(i: usize, e: &EntryConfig, category_of: &dyn Fn(&str) -> Option<us
         confirm: e.confirm,
         ask: e.ask.clone(),
         ask_overrides: Vec::new(),
-        has_state: !e.state.is_empty(),
+        has_state: e.state.is_some(),
         key: format!("tool:user:{}/{}", e.category.as_deref().unwrap_or(""), e.name),
         letter: None,
         description: e.description.clone().map(Cow::Owned),

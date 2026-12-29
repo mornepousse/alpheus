@@ -6,6 +6,7 @@ use crate::tools::limits::{
     MAX_STATES, ORDER_MAX, TEXT_PLACEHOLDER, TOOL_NAME_MAX,
 };
 use crate::tools::tools_config::ToolsConfig;
+use alpheus_common::exec::argv::words;
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
@@ -50,19 +51,12 @@ fn check_order(at: &str, order: Option<u16>) -> Result<(), String> {
     }
 }
 
-/// An argv with a non-blank program.
-fn check_argv(at: &str, key: &str, argv: &[String]) -> Result<(), String> {
-    match argv.first() {
-        Some(p) if !p.trim().is_empty() => Ok(()),
-        _ => Err(format!("{at}: {key} empty (expected: [\"program\", \"argument\", …])")),
-    }
-}
-
 /// `ask` and `{text}` go together: the label is a name's text, `confirm` is not offered (the typed
 /// text is the confirmation), and `{text}` is one whole argument, never the program, as `{choice}` is.
 fn check_ask(at: &str, e: &EntryConfig) -> Result<(), String> {
-    let whole = e.run.iter().filter(|a| a.as_str() == TEXT_PLACEHOLDER).count();
-    let partial = e.run.iter().any(|a| a.contains(TEXT_PLACEHOLDER) && a.as_str() != TEXT_PLACEHOLDER);
+    let run = e.run.as_slice();
+    let whole = run.iter().filter(|a| a.as_str() == TEXT_PLACEHOLDER).count();
+    let partial = run.iter().any(|a| a.contains(TEXT_PLACEHOLDER) && a.as_str() != TEXT_PLACEHOLDER);
     let Some(label) = &e.ask else {
         if whole != 0 || partial {
             return Err(format!("{at}: run holds \"{TEXT_PLACEHOLDER}\" but the entry has no ask"));
@@ -73,7 +67,7 @@ fn check_ask(at: &str, e: &EntryConfig) -> Result<(), String> {
     if e.confirm {
         return Err(format!("{at}: ask and confirm are both set"));
     }
-    if e.run.first().is_some_and(|p| p.as_str() == TEXT_PLACEHOLDER) {
+    if e.run.program() == TEXT_PLACEHOLDER {
         return Err(format!("{at}: run's program must not be \"{TEXT_PLACEHOLDER}\""));
     }
     if whole != 1 || partial {
@@ -85,14 +79,6 @@ fn check_ask(at: &str, e: &EntryConfig) -> Result<(), String> {
 /// The rules of a valid `[tools]` table. A message names the key and `tools.entry <i>` / `tools.category <i>`
 /// (1-based), never the text of a name, command or choice.
 pub fn validate(t: &ToolsConfig) -> Result<(), String> {
-    if !t.reload.is_empty() {
-        check_argv("tools.reload", "reload", &t.reload)
-            .map_err(|_| "tools.reload: empty program (expected: [\"program\", \"argument\", …], or [] to restart)".to_string())?;
-    }
-    if !t.builtin.usb_reset.is_empty() {
-        check_argv("tools.builtin", "usb_reset", &t.builtin.usb_reset)
-            .map_err(|_| "tools.builtin.usb_reset: empty program (expected: [\"program\", \"argument\", …], or [] to hide)".to_string())?;
-    }
     if t.binds_files.len() > MAX_BINDS_FILES {
         return Err(format!("tools.binds_files: at most {MAX_BINDS_FILES} paths"));
     }
@@ -137,22 +123,15 @@ pub fn validate(t: &ToolsConfig) -> Result<(), String> {
         if e.terminal && e.hold {
             return Err(format!("{at}: terminal and hold are both set"));
         }
-        if !e.choices.is_empty() && !e.choices_cmd.is_empty() {
+        if !e.choices.is_empty() && e.choices_cmd.is_some() {
             return Err(format!("{at}: choices and choices_cmd are both set"));
         }
-        if !e.state.is_empty() && e.has_choices() {
+        if e.state.is_some() && e.has_choices() {
             return Err(format!("{at}: state with choices (an entry with choices has no single state)"));
-        }
-        check_argv(&at, "run", &e.run)?;
-        if !e.state.is_empty() {
-            check_argv(&at, "state", &e.state)?;
-        }
-        if !e.choices_cmd.is_empty() {
-            check_argv(&at, "choices_cmd", &e.choices_cmd)?;
         }
         // Those two run before anything is typed: only `run` has a text to receive.
         for (key, argv) in [("state", &e.state), ("choices_cmd", &e.choices_cmd)] {
-            if argv.iter().any(|a| a.contains(TEXT_PLACEHOLDER)) {
+            if words(argv.as_ref()).iter().any(|a| a.contains(TEXT_PLACEHOLDER)) {
                 return Err(format!("{at}: {key} must not hold \"{TEXT_PLACEHOLDER}\" (only run takes the typed text)"));
             }
         }
@@ -160,10 +139,11 @@ pub fn validate(t: &ToolsConfig) -> Result<(), String> {
             check_text(&at, &format!("choice {}", k + 1), choice, CHOICE_MAX)?;
         }
         check_ask(&at, e)?;
-        let whole = e.run.iter().filter(|a| a.as_str() == CHOICE_PLACEHOLDER).count();
-        let partial = e.run.iter().any(|a| a.contains(CHOICE_PLACEHOLDER) && a.as_str() != CHOICE_PLACEHOLDER);
+        let run = e.run.as_slice();
+        let whole = run.iter().filter(|a| a.as_str() == CHOICE_PLACEHOLDER).count();
+        let partial = run.iter().any(|a| a.contains(CHOICE_PLACEHOLDER) && a.as_str() != CHOICE_PLACEHOLDER);
         if e.has_choices() {
-            if e.run.first().is_some_and(|p| p.as_str() == CHOICE_PLACEHOLDER) {
+            if e.run.program() == CHOICE_PLACEHOLDER {
                 return Err(format!("{at}: run's program must not be \"{CHOICE_PLACEHOLDER}\""));
             }
             if whole != 1 || partial {
@@ -210,14 +190,14 @@ pub fn bounded(mut t: ToolsConfig, note: &mut dyn FnMut(&str)) -> ToolsConfig {
             e.choices.truncate(MAX_CHOICES);
         }
     }
-    let states = t.entries.iter().filter(|e| !e.state.is_empty()).count();
+    let states = t.entries.iter().filter(|e| e.state.is_some()).count();
     if states > MAX_STATES {
         note(&format!("tools: {states} entries with a state, the first {MAX_STATES} read"));
         let mut seen = 0;
-        for e in t.entries.iter_mut().filter(|e| !e.state.is_empty()) {
+        for e in t.entries.iter_mut().filter(|e| e.state.is_some()) {
             seen += 1;
             if seen > MAX_STATES {
-                e.state.clear();
+                e.state = None;
             }
         }
     }

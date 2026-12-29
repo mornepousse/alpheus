@@ -124,7 +124,7 @@ impl Launcher {
             (Source::File(index), a) => self.run_action(index, a),
             (Source::Symbol(row), RowAction::SymbolCopy) => self.symbol(row, false),
             (Source::Symbol(row), RowAction::SymbolCopyName) => self.symbol(row, true),
-            (Source::Symbol(row), RowAction::SymbolType) if !self.config.type_argv.is_empty() => self.symbol_typed(row),
+            (Source::Symbol(row), RowAction::SymbolType) if self.config.type_argv.is_some() => self.symbol_typed(row),
             _ => Outcome::Nothing,
         }
     }

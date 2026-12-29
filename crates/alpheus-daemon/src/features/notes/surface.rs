@@ -63,7 +63,7 @@ pub(super) struct OpenNotes {
     /// The tab number the state file held at open: the close writes only a change.
     pub(super) tab_read: Option<u8>,
     /// launcher.toml's `copy`, read at open.
-    pub(super) copy: Vec<String>,
+    pub(super) copy: Option<alpheus_common::exec::argv::Argv>,
     /// `$PATH`, read at open: the copy program is looked up there.
     pub(super) path_dirs: Vec<PathBuf>,
     /// The seat's data device, for the selection offer Ctrl+V reads (created before the first

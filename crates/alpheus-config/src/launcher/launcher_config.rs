@@ -4,12 +4,13 @@ use crate::bar::errors::with_line;
 use crate::launcher::file_action_config::FileActionConfig;
 use crate::launcher::files_config::FilesConfig;
 use crate::launcher::prefixes::{Prefixes, check_prefixes};
-use crate::launcher::skin_tone::{SkinTone, check_type};
+use crate::launcher::skin_tone::SkinTone;
 use crate::launcher::source_config::{SourceConfig, check_sources};
 use crate::tools::tools_config::ToolsConfig;
 use crate::wallpaper::WallpaperConfig;
 use crate::wallpaper::validate as validate_wallpaper;
 use alpheus_common::config::terminals::Terminals;
+use alpheus_common::exec::argv::{Argv, optional};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -21,21 +22,21 @@ pub const HISTORY_MAX: usize = 1_000;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LauncherConfig {
     /// `Terminal=true` apps: never held (the app manages its own terminal's lifetime).
-    pub terminal: Vec<String>,
+    pub terminal: Argv,
     /// A $PATH command or typed shell text, Enter: held open after the command
     /// exits, so its output stays readable. Ctrl+Enter never uses this (it runs detached).
-    pub terminal_hold: Vec<String>,
+    pub terminal_hold: Argv,
     /// The calculator's copy command: the text goes on its stdin, never on
-    /// its argv; empty hides the action.
-    pub copy: Vec<String>,
+    /// its argv; None (`[]`) hides the action.
+    pub copy: Option<Argv>,
     /// The `?` prefix's URL template (launcher 2): `{query}` is replaced by the percent-encoded
     /// text; empty disables the prefix.
     pub search: String,
-    /// Opens the search URL: the URL is appended as the last argument; empty disables the prefix.
-    pub open: Vec<String>,
+    /// Opens the search URL: the URL is appended as the last argument; None (`[]`) disables the prefix.
+    pub open: Option<Argv>,
     /// Shift+Enter on a symbol: the symbol goes on its stdin after the box closes (`["wtype", "-"]`);
-    /// empty types nothing and Shift+Enter copies.
-    pub type_argv: Vec<String>,
+    /// None (`[]`) types nothing and Shift+Enter copies.
+    pub type_argv: Option<Argv>,
     /// The tone `:` applies to tone-capable symbols at copy or type time.
     pub skin_tone: SkinTone,
     pub rows: u16,
@@ -49,7 +50,7 @@ pub struct LauncherConfig {
     /// Recent files, the query history and the file actions (`recent_files`, `query_history`,
     /// `[[file_actions]]`).
     pub files: FilesConfig,
-    pub focus: Vec<String>,
+    pub focus: Argv,
     /// Command sources: none by default.
     pub sources: Vec<SourceConfig>,
     /// The Tools menu's entries and categories, bounded.
@@ -67,19 +68,19 @@ impl Default for LauncherConfig {
     fn default() -> Self {
         let terminals = Terminals::default();
         LauncherConfig {
-            terminal: terminals.terminal.as_slice().to_vec(),
-            terminal_hold: terminals.terminal_hold.as_slice().to_vec(),
-            copy: vec!["wl-copy".into()],
+            terminal: terminals.terminal,
+            terminal_hold: terminals.terminal_hold,
+            copy: Some(Argv::fixed(&["wl-copy"])),
             search: "https://duckduckgo.com/?q={query}".into(),
-            open: vec!["xdg-open".into()],
-            type_argv: Vec::new(),
+            open: Some(Argv::fixed(&["xdg-open"])),
+            type_argv: None,
             skin_tone: SkinTone::None,
             rows: 10,
             proc_dir: PathBuf::from("/proc"),
             history: 200,
             prefixes: Prefixes::default(),
             files: FilesConfig::default(),
-            focus: vec!["alpheus-wm".into(), "focus-window".into(), "{window}".into()],
+            focus: Argv::fixed(&["alpheus-wm", "focus-window", "{window}"]),
             sources: Vec::new(),
             tools: ToolsConfig::default(),
             wallpaper: WallpaperConfig::default(),
@@ -92,13 +93,15 @@ impl Default for LauncherConfig {
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Raw {
-    terminal: Vec<String>,
-    terminal_hold: Vec<String>,
-    copy: Vec<String>,
+    terminal: Argv,
+    terminal_hold: Argv,
+    #[serde(deserialize_with = "optional")]
+    copy: Option<Argv>,
     search: String,
-    open: Vec<String>,
-    #[serde(rename = "type")]
-    type_argv: Vec<String>,
+    #[serde(deserialize_with = "optional")]
+    open: Option<Argv>,
+    #[serde(rename = "type", deserialize_with = "optional")]
+    type_argv: Option<Argv>,
     skin_tone: SkinTone,
     rows: u16,
     proc_dir: PathBuf,
@@ -107,7 +110,7 @@ struct Raw {
     recent_files: usize,
     query_history: usize,
     file_actions: Vec<FileActionConfig>,
-    focus: Vec<String>,
+    focus: Argv,
     sources: Vec<SourceConfig>,
     tools: ToolsConfig,
     wallpaper: WallpaperConfig,
@@ -142,7 +145,7 @@ impl Default for Raw {
 impl LauncherConfig {
     /// Whether the `?` prefix is on: a URL template and a program to open it with.
     pub fn search_enabled(&self) -> bool {
-        !self.search.is_empty() && !self.open.is_empty()
+        !self.search.is_empty() && self.open.is_some()
     }
 
     /// Absent → (defaults, None); unreadable/invalid → (defaults, Some("launcher.toml …")).
@@ -157,11 +160,10 @@ impl LauncherConfig {
         }
     }
 
-    /// Validation:
-    /// - terminal, terminal_hold and focus: non-empty, with a non-blank program (copy may be
-    ///   empty, otherwise the same rule);
-    /// - type may be empty, otherwise the same rule as copy; skin_tone is one of its six words;
-    /// - search empty, or a `<scheme>://` URL holding "{query}"; open may be empty, otherwise the same rule as copy;
+    /// Validation (every command is an `Argv`, checked as it is read; `[]` turns off copy, open and
+    /// type):
+    /// - skin_tone is one of its six words;
+    /// - search empty, or a `<scheme>://` URL holding "{query}";
     /// - focus contains "{window}";
     /// - rows in ROWS_MIN..=ROWS_MAX, history ≤ HISTORY_MAX;
     /// - prefixes non-empty (`tools` and `files` may be empty: off), not starting with whitespace, none a
@@ -174,12 +176,6 @@ impl LauncherConfig {
     pub fn from_text(s: &str) -> Result<LauncherConfig, String> {
         let mut r: Raw = toml::from_str(s).map_err(|e| with_line(s, &e))?;
         let mut notes = Vec::new();
-        for (key, command) in [("terminal", &r.terminal), ("terminal_hold", &r.terminal_hold), ("focus", &r.focus)] {
-            if command.first().is_none_or(|p| p.trim().is_empty()) {
-                return Err(format!("{key} empty (expected: [\"program\", \"argument\", …])"));
-            }
-        }
-        check_optional_argvs(&r.copy, &r.open, &r.type_argv)?;
         if !r.search.is_empty() && !r.search.contains("{query}") {
             return Err(
                 "search: no \"{query}\" placeholder (expected a URL such as \"https://duckduckgo.com/?q={query}\", or \"\" to disable `?`)"
@@ -189,10 +185,10 @@ impl LauncherConfig {
         if !r.search.is_empty() && !has_scheme(&r.search) {
             return Err("search: not a URL (expected it to start with a scheme such as \"https://\", or \"\" to disable `?`)".into());
         }
-        if r.focus.first().is_some_and(|p| p.contains("{window}")) {
+        if r.focus.program().contains("{window}") {
             return Err("focus[0] (the program) must not contain \"{window}\" (it names the compositor binary, not a window)".into());
         }
-        if !r.focus.iter().any(|a| a.contains("{window}")) {
+        if !r.focus.as_slice().iter().any(|a| a.contains("{window}")) {
             return Err("focus must contain \"{window}\" (the window to focus)".into());
         }
         check_limits(&r)?;
@@ -237,17 +233,6 @@ fn check_limits(r: &Raw) -> Result<(), String> {
         return Err(format!("history {} out of range 0 to {HISTORY_MAX}", r.history));
     }
     Ok(())
-}
-
-/// `copy`, `open` and `type` may be empty (the feature is off), otherwise their program is not blank.
-fn check_optional_argvs(copy: &[String], open: &[String], type_argv: &[String]) -> Result<(), String> {
-    if copy.first().is_some_and(|p| p.trim().is_empty()) {
-        return Err("copy: empty program (expected: [\"program\", \"argument\", …], or [] for no copy)".into());
-    }
-    if open.first().is_some_and(|p| p.trim().is_empty()) {
-        return Err("open: empty program (expected: [\"program\", \"argument\", …], or [] to disable `?`)".into());
-    }
-    check_type(type_argv)
 }
 
 /// Whether `url` starts with RFC 3986's `<scheme>://` (a letter, then letters, digits, `+`, `-`, `.`).

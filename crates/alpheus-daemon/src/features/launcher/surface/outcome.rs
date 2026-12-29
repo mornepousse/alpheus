@@ -54,9 +54,9 @@ pub(super) fn reply_to_client(pending: Option<Pending>, reply: &mut Reply, passw
 /// A symbol to type: the box closes, the close is sent to the compositor now (not at the loop's next
 /// turn, or the keys land on a box about to go), then the typing command starts and the pick is
 /// recorded if it did. One that cannot start has the symbol copied, and a bubble says so.
-pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], &str, &str)) {
+pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&alpheus_common::exec::argv::Argv, &str, &str)) {
     let at = app.launcher.as_ref().and_then(|o| Some((o.history_path.clone()?, o.model.config.history, o.model.now)));
-    let copy = app.launcher.as_ref().map(|o| o.model.config.copy.clone()).unwrap_or_default();
+    let copy = app.launcher.as_ref().and_then(|o| o.model.config.copy.clone());
     app.launcher_close(CloseReason::Activated);
     // A flush that fails (`WouldBlock` on a full socket) is ignored: the close is queued all the
     // same, and the typing goes ahead.
@@ -65,7 +65,7 @@ pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], 
     }
     let history = at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t));
     let typed = run::typing::type_recorded(app.exec.as_ref(), (argv, text, record), history);
-    if let Some(said) = run::typing::copy_if_untyped(app.exec.as_ref(), typed, &copy, text) {
+    if let Some(said) = run::typing::copy_if_untyped(app.exec.as_ref(), typed, copy.as_ref(), text) {
         app.bus.post(plain_notice(said, ""), Posting::PLAIN);
     }
 }
