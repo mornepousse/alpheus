@@ -14,7 +14,7 @@ pub enum ArgvError {
 impl fmt::Display for ArgvError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Empty => r#"a command is empty (expected: ["program", "argument", …])"#,
+            Self::Empty => "a command is empty (expected: a list such as [program, argument])",
             Self::BlankProgram => "a command's program is blank",
             Self::Nul => "an argument of a command holds a NUL",
         })

@@ -4,7 +4,7 @@ use super::Argv;
 use serde::de::{Deserialize, Deserializer, Error, MapAccess, SeqAccess, Visitor};
 use std::fmt;
 
-const NOT_A_LIST: &str = r#"a command is a list of strings: ["program", "argument", …]"#;
+const NOT_A_LIST: &str = "a command is a list of strings, such as [program, argument]";
 const NOT_A_STRING: &str = "every argument must be a string";
 
 /// Takes a list of strings. Every other shape a file can hold is answered here: serde's own
