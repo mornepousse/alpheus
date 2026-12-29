@@ -22,7 +22,7 @@ use alpheus_bar::input::button::{self, Button};
 use alpheus_bar::state::feed::Feed;
 use alpheus_base::log::write as log;
 use alpheus_compositor::state::compositor_state::CompositorState as CompositorFeed;
-use alpheus_notify::notify::activation::{self, Activation, DEFAULT_ACTION};
+use alpheus_notify::notify::activation::{self, BubbleClick, DEFAULT_ACTION};
 use alpheus_notify::notify::close_reason::CloseReason;
 use alpheus_notify::notify::notice_tabs;
 use alpheus_paint::overlay::redraw::{Redraw, plan_configure, plan_redraw};
@@ -104,9 +104,9 @@ impl App {
             // Read before the click: invoking closes the notice, and its tag with it.
             tab = notice_tabs::click_action(n.center(), id, revision, open_tab.as_ref());
             n.act(|c| match what {
-                Activation::Invoke { .. } => c.invoke(id, revision, DEFAULT_ACTION, now),
-                Activation::Dismiss => c.close(id, CloseReason::Dismissed, now),
-                Activation::Stale => Vec::new(),
+                BubbleClick::Invoke { .. } => c.invoke(id, revision, DEFAULT_ACTION, now),
+                BubbleClick::Dismiss => c.close(id, CloseReason::Dismissed, now),
+                BubbleClick::Stale => Vec::new(),
             });
         });
         // The owner's answer: the shutdown's warning by any click (its Cancel), the portal's page

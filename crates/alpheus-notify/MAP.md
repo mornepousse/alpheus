@@ -15,7 +15,7 @@ src/
     notice.rs             `Notice`, when the failed units' notice goes and what it says
     out.rs                `Out`, what the failed units' notice answered
   notify/                 The notifications' pure half: the centre, a notification's text, the bubbles' layout and what a click does
-    activation.rs         `Activation`, what a left click on a bubble does
+    activation.rs         `BubbleClick`, what a left click on a bubble does
     bubbles.rs            The notification bubbles' layout: each shown notification as a boxed set of rows
     close_reason.rs       `CloseReason`, the reason `NotificationClosed` carries
     effect.rs             `Effect`, what the D-Bus side must emit, and its form on the wire

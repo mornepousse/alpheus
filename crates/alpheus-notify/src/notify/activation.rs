@@ -1,4 +1,4 @@
-//! `Activation`, what a left click on a bubble does.
+//! `BubbleClick`, what a left click on a bubble does.
 
 use crate::notify::{center::Center, entry::Entry};
 
@@ -7,7 +7,7 @@ pub const DEFAULT_ACTION: &str = "default";
 
 /// What a left click on a bubble does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Activation {
+pub enum BubbleClick {
     /// `ActionInvoked("default")`, then closed (dismissed) unless the notification is resident.
     Invoke { resident: bool },
     /// No `default` action: the click only dismisses.
@@ -16,11 +16,11 @@ pub enum Activation {
     Stale,
 }
 
-impl Activation {
+impl BubbleClick {
     /// Whether the click ran the `default` action (what a feature that answers it, as the portal's
     /// bubble does, must wait for: a late or action-less click answers nothing).
     pub fn invokes(self) -> bool {
-        matches!(self, Activation::Invoke { .. })
+        matches!(self, BubbleClick::Invoke { .. })
     }
 }
 
@@ -31,15 +31,15 @@ pub fn find(center: &Center, id: u32) -> Option<&Entry> {
 }
 
 /// The left click's rule for the bubble drawn as (`entry`'s id, `revision`).
-pub fn activation(entry: Option<&Entry>, revision: u32) -> Activation {
+pub fn activation(entry: Option<&Entry>, revision: u32) -> BubbleClick {
     match entry {
         Some(e) if e.live && e.revision == revision => {
             if e.actions.iter().any(|a| a.key == DEFAULT_ACTION) {
-                Activation::Invoke { resident: e.resident }
+                BubbleClick::Invoke { resident: e.resident }
             } else {
-                Activation::Dismiss
+                BubbleClick::Dismiss
             }
         }
-        _ => Activation::Stale,
+        _ => BubbleClick::Stale,
     }
 }
