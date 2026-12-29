@@ -1,6 +1,7 @@
 //! `PowerEntry`, what a row of the power menu runs.
 
 use alpheus_bar::launch::session::Session;
+use alpheus_common::exec::argv::Argv;
 use alpheus_config::bar::bar_config::BarConfig;
 use std::borrow::Cow;
 
@@ -15,11 +16,11 @@ pub enum PowerEntry {
 
 impl PowerEntry {
     /// Its command: the `[quick]` one for a fixed row, the `run` of its `[[power.entry]]` for a
-    /// user row (empty past the entries, so nothing runs).
-    pub fn command(self, c: &BarConfig) -> &[String] {
+    /// user row (None past the entries, so nothing runs).
+    pub fn command(self, c: &BarConfig) -> Option<&Argv> {
         match self {
             PowerEntry::Session(s) => s.command(&c.quick),
-            PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),
+            PowerEntry::User(i) => c.power.entry.get(i).map(|e| &e.run),
         }
     }
 

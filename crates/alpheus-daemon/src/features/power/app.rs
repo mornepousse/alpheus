@@ -15,7 +15,6 @@ use alpheus_bar::input::button::Button;
 use alpheus_bar::input::popup_pointer::PopupPointer;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::argv::Argv;
-use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::scope;
 use alpheus_common::launcher_ipc::reply::Reply;
@@ -33,7 +32,7 @@ use std::time::Instant;
 /// waiting for it, and returns the log line to write: `"power: <word>"`, or
 /// `"power: <word> could not start (<kind word>)"`, the word "power off" for a fixed row and "entry 2" for a user row. The line
 /// never holds the command itself, whose program or arguments may name the user (a path in a home
-/// directory), nor a user row's name. None when `argv` is empty, since there is nothing to run.
+/// directory), nor a user row's name. None when there is no command, since there is nothing to run.
 ///
 /// The command starts in its own scope under systemd (`scope::spawn_scoped`): a locker lives as long as
 /// the lock, and a restart of the daemon must not take it down.
@@ -41,13 +40,11 @@ pub(crate) fn spawn_session(
     exec: &dyn Executor,
     runtime_dir: &Path,
     path_dirs: &[PathBuf],
-    argv: &[String],
+    argv: Option<&Argv>,
     entry: PowerEntry,
 ) -> Option<String> {
-    // On an empty list the `?` ends the function at once with None.
-    argv.first()?;
-    let checked = Argv::new(argv.to_vec()).map_err(ExecError::from);
-    Some(match checked.and_then(|argv| scope::spawn_scoped(exec, runtime_dir, path_dirs, &argv)) {
+    let argv = argv?;
+    Some(match scope::spawn_scoped(exec, runtime_dir, path_dirs, argv) {
         Ok(()) => format!("power: {}", entry.word()),
         Err(e) => format!("power: {} could not start ({})", entry.word(), alpheus_base::log::exec_word(&e)),
     })

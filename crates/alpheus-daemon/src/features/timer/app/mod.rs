@@ -23,6 +23,7 @@ use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::files::state_file;
 use alpheus_base::log::write as log;
+use alpheus_common::exec::argv::words;
 use alpheus_common::exec::watched::Watched;
 use alpheus_common::paths;
 use alpheus_config::bar::module_id::ModuleId;
@@ -277,7 +278,10 @@ impl App {
             return;
         }
         let text = state_file::read_timer(&paths::state_dir());
-        let ctx = LoadCtx { boot_secs: boot_time_secs(), has_poweroff: shutdown_refusal(&self.bar.config.quick.poweroff).is_none() };
+        let ctx = LoadCtx {
+            boot_secs: boot_time_secs(),
+            has_poweroff: shutdown_refusal(words(self.bar.config.quick.poweroff.as_ref())).is_none(),
+        };
         let loaded = load(text.as_deref(), &self.timer.lengths, now_ms, &ctx);
         self.timer.model = loaded.model;
         self.timer.shutdown = loaded.shutdown;

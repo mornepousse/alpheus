@@ -86,14 +86,14 @@ pub(crate) const ROWS: [RowSpec; 17] = [
         row: Row::KeepAwake,
         name: "keep-awake",
         group: 1,
-        present: |live, _| !live.config.keep_awake.toggle.is_empty(),
+        present: |live, _| live.config.keep_awake.toggle.is_some(),
         draw: |g, _, q, selected| draw_mark(g, KEEP_AWAKE, "Keep awake", q.toggles[Toggle::KeepAwake.index()], selected),
     },
     RowSpec {
         row: Row::NightLight,
         name: "night-light",
         group: 1,
-        present: |live, _| live.night.is_some() || !live.config.night_light.toggle.is_empty(),
+        present: |live, _| live.night.is_some() || live.config.night_light.toggle.is_some(),
         draw: draw_night,
     },
     RowSpec {

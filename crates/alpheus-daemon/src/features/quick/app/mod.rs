@@ -211,9 +211,7 @@ pub(crate) fn dnd_read(dnd: &alpheus_notify::dnd::Dnd) -> quick::DndRead {
 /// A configured toggle's state, read now; None without its toggle.
 pub(crate) fn toggle_state(quick: &QuickConfig, t: Toggle) -> Option<bool> {
     let c = t.config(quick);
-    if c.toggle.is_empty() {
-        return None;
-    }
+    c.toggle.as_ref()?;
     alpheus_common::config::toggle_state::read(&c.state, Path::new("/proc"), &|k| std::env::var_os(k))
 }
 

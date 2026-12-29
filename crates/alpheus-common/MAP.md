@@ -88,6 +88,7 @@ src/
   config/                  The settings read from the user's files that more than one program shares
     font.rs                The bar's `[font]` table: the type the daemon parses
     retired.rs             Keys that are on their way out, one table so the policy has a single place to read
+    toml_message.rs        `toml_message`, a refused file's error with its line
     toggle_state.rs        Whether a configured toggle (keep-awake, night light) is on, read from its `state` setting
     center/                Optional configuration: ~/.config/alpheus/config.toml
       check.rs             `Check`, a health check declared in `config.toml`

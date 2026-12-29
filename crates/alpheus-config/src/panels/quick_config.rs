@@ -6,6 +6,7 @@ pub use alpheus_common::config::power_menu::{
     sleep_word,
 };
 pub use alpheus_common::config::toggle_state::{StateForm, state_form};
+use alpheus_common::exec::argv::{Argv, optional};
 use serde::Deserialize;
 use std::path::PathBuf;
 
@@ -23,12 +24,16 @@ pub struct QuickConfig {
     pub step: u8,
     pub keep_awake: ToggleConfig,
     pub night_light: ToggleConfig,
-    /// The session buttons' commands, run as given; an empty one hides its button. Reboot and power
+    /// The session buttons' commands, run as given; `[]` hides its button. Reboot and power
     /// off ask once more first. Nothing here handles sleep or screen-off.
-    pub lock: Vec<String>,
-    pub logout: Vec<String>,
-    pub reboot: Vec<String>,
-    pub poweroff: Vec<String>,
+    #[serde(deserialize_with = "optional")]
+    pub lock: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub logout: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub reboot: Option<Argv>,
+    #[serde(deserialize_with = "optional")]
+    pub poweroff: Option<Argv>,
     /// The Wi-Fi detail's `More…`, run as given: enterprise Wi-Fi, hidden
     /// networks, VPN, hotspot. None: absent from bar.toml, the managed window on the network
     /// tool (`quick/more.rs`); an empty list hides the row.
@@ -62,7 +67,7 @@ impl QuickConfig {
     /// Whether any session entry (lock, logout, reboot, power off) has a command: the power button
     /// and the panel's session buttons exist only then.
     pub fn any_session_command(&self) -> bool {
-        [&self.lock, &self.logout, &self.reboot, &self.poweroff].iter().any(|c| !c.is_empty())
+        [&self.lock, &self.logout, &self.reboot, &self.poweroff].iter().any(|c| c.is_some())
     }
 }
 
@@ -93,8 +98,9 @@ impl Default for QuickConfig {
     }
 }
 
-/// `[quick]` checked: `step` in range; every non-empty command with a non-blank program and no NUL; a toggle's
-/// `state` only with its `toggle`, and in one of the three forms.
+/// `[quick]` checked: `step` in range; every non-empty `More…` and mixer command with a non-blank program
+/// and no NUL; a toggle's `state` only with its `toggle`, and in one of the three forms. The session and
+/// toggle commands are `Argv`s, checked at the reading.
 pub(crate) fn check_quick(q: &QuickConfig) -> Result<(), String> {
     if !(1..=QUICK_STEP_MAX).contains(&q.step) {
         return Err(format!("quick.step {} out of range 1 to {QUICK_STEP_MAX}", q.step));
@@ -104,12 +110,6 @@ pub(crate) fn check_quick(q: &QuickConfig) -> Result<(), String> {
     }
     let no_more: &[String] = &[];
     for (key, command) in [
-        ("quick.lock", q.lock.as_slice()),
-        ("quick.logout", q.logout.as_slice()),
-        ("quick.reboot", q.reboot.as_slice()),
-        ("quick.poweroff", q.poweroff.as_slice()),
-        ("quick.keep_awake.toggle", q.keep_awake.toggle.as_slice()),
-        ("quick.night_light.toggle", q.night_light.toggle.as_slice()),
         ("quick.wifi_more", q.wifi_more.as_deref().unwrap_or(no_more)),
         ("quick.vpn_more", q.vpn_more.as_deref().unwrap_or(no_more)),
         ("quick.mixer", q.mixer.as_deref().unwrap_or(no_more)),
@@ -126,7 +126,7 @@ pub(crate) fn check_quick(q: &QuickConfig) -> Result<(), String> {
         return Err(format!("quick.dnd_until: expected a local time HH:MM (0:00 to 23:59), not {:?}", q.dnd_until));
     }
     for (key, t) in [("quick.keep_awake", &q.keep_awake), ("quick.night_light", &q.night_light)] {
-        if t.toggle.is_empty() && !t.state.is_empty() {
+        if t.toggle.is_none() && !t.state.is_empty() {
             return Err(format!("{key}.state without a toggle (the row shows only with one)"));
         }
         state_form(&t.state).map_err(|m| format!("{key}.state: {m}"))?;

@@ -74,6 +74,11 @@ impl Argv {
     }
 }
 
+/// The words of a command that may be turned off: none for one that is.
+pub fn words(command: Option<&Argv>) -> &[String] {
+    command.map_or(&[], Argv::as_slice)
+}
+
 /// Whether `words` can be a command.
 fn check(words: &[String]) -> Result<(), ArgvError> {
     let Some(program) = words.first() else { return Err(ArgvError::Empty) };

@@ -1,5 +1,6 @@
 //! `PowerEntryConfig`, one `[[power.entry]]` row.
 
+use crate::exec::argv::Argv;
 use serde::Deserialize;
 
 /// One `[[power.entry]]`: a row of the user's own in the ⏻ menu.
@@ -11,8 +12,8 @@ pub struct PowerEntryConfig {
     /// One character; None shows `•`.
     #[serde(default)]
     pub icon: Option<String>,
-    /// The argv run as given, never through a shell; not empty.
-    pub run: Vec<String>,
+    /// The argv run as given, never through a shell.
+    pub run: Argv,
     /// Asks first, as Reboot and Power off do.
     #[serde(default)]
     pub confirm: bool,

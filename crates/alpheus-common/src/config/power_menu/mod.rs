@@ -55,8 +55,8 @@ impl Default for PowerConfig {
 }
 
 /// `[power]` checked: the countdowns in range, at most 8 rows, each with a name of 1 to 24
-/// printable characters, an icon of one, a non-empty `run` whose program is not blank, no NUL, and
-/// no sleep word. A message names a row by its position, never its name or command.
+/// printable characters, an icon of one, and a `run` with no sleep word (that it is a command is
+/// `Argv`'s word, at the reading). A message names a row by its position, never its name or command.
 pub fn check_power(p: &PowerConfig) -> Result<(), String> {
     if p.countdown > POWER_COUNTDOWN_MAX {
         return Err(format!("power.countdown {} out of range 0 to {POWER_COUNTDOWN_MAX} s", p.countdown));
@@ -80,18 +80,9 @@ pub fn check_power(p: &PowerConfig) -> Result<(), String> {
                 return Err(format!("power.entry {at}: icon must be one character"));
             }
         }
-        if e.run.is_empty() {
-            return Err(format!("power.entry {at}: run empty (expected: [\"program\", \"argument\", …])"));
-        }
-        if e.run.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err(format!("power.entry {at}: the program is blank"));
-        }
-        if e.run.iter().any(|a| a.contains('\0')) {
-            return Err(format!("power.entry {at}: an argument holds a NUL"));
-        }
         // The word found, from the fixed list, and never the argument, which may be a path or a
         // command naming the user.
-        if let Some(w) = e.run.iter().find_map(|a| sleep_word(a)) {
+        if let Some(w) = e.run.as_slice().iter().find_map(|a| sleep_word(a)) {
             return Err(format!("power.entry {at}: an argument of run contains \"{w}\" (a row never sleeps nor powers the screens)"));
         }
         if e.countdown.is_some_and(|c| c > POWER_COUNTDOWN_MAX) {

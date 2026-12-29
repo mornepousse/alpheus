@@ -1,7 +1,7 @@
 //! `Commands`, what a built-in that spawns runs, and the argv each built-in comes to.
 
 use alpheus_bar::launch::run;
-use alpheus_common::exec::argv::Argv;
+use alpheus_common::exec::argv::{Argv, words};
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
 use alpheus_config::panels::quick_config::QuickConfig;
@@ -95,8 +95,8 @@ fn scan_in_terminal(c: &Commands) -> Result<Option<Vec<String>>, String> {
 /// when its program is not on the `$PATH`.
 pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, String> {
     let argv: Vec<String> = match b.action {
-        BuiltinAction::Toggle(t) => t.config(c.quick).toggle.clone(),
-        BuiltinAction::Lock => c.quick.lock.clone(),
+        BuiltinAction::Toggle(t) => words(t.config(c.quick).toggle.as_ref()).to_vec(),
+        BuiltinAction::Lock => words(c.quick.lock.as_ref()).to_vec(),
         // Unset: the daemon starts itself again, in place (`run_builtin`).
         BuiltinAction::Reload if c.reload.is_empty() => return Ok(None),
         BuiltinAction::Reload => c.reload.to_vec(),

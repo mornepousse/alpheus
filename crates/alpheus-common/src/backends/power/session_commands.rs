@@ -4,20 +4,22 @@ use crate::backends::power::action::PowerAction;
 use crate::backends::power::keep_awake::KeepAwake;
 use crate::backends::power::raw_toggle::RawToggle;
 use crate::config::power_menu::{PowerConfig, check_power};
+use crate::config::toml_message;
+use crate::exec::argv::{Argv, Override};
 use crate::local_time::wall_clock::parse_clock;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-/// `[quick]`'s four session commands, run as given and never through a shell (an empty one hides
+/// `[quick]`'s four session commands, run as given and never through a shell (`[]` hides
 /// its action), and the other `[quick]` and `[power]` keys the control center reads as the panel
 /// does. The daemon's `QuickConfig` takes its defaults from here, so the bar and the control center
 /// cannot drift apart.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionCommands {
-    pub lock: Vec<String>,
-    pub logout: Vec<String>,
-    pub reboot: Vec<String>,
-    pub poweroff: Vec<String>,
+    pub lock: Option<Argv>,
+    pub logout: Option<Argv>,
+    pub reboot: Option<Argv>,
+    pub poweroff: Option<Argv>,
     /// `[quick] keep_awake`, as the daemon reads it; None when it has no `toggle` (the daemon
     /// hides its row, and the control center hides its tile).
     pub keep_awake: Option<KeepAwake>,
@@ -40,12 +42,11 @@ pub struct SessionCommands {
 impl Default for SessionCommands {
     /// Neutral: the lock by `alpheus-lock`, reboot and power off through systemd, no log out.
     fn default() -> Self {
-        let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         SessionCommands {
-            lock: argv(&["alpheus-lock"]),
-            logout: Vec::new(),
-            reboot: argv(&["systemctl", "reboot"]),
-            poweroff: argv(&["systemctl", "poweroff"]),
+            lock: Some(Argv::fixed(&["alpheus-lock"])),
+            logout: None,
+            reboot: Some(Argv::fixed(&["systemctl", "reboot"])),
+            poweroff: Some(Argv::fixed(&["systemctl", "poweroff"])),
             keep_awake: None,
             night_light: None,
             kbd_backlight: true,
@@ -66,11 +67,12 @@ struct RawFile {
 }
 
 #[derive(Deserialize, Default)]
+#[serde(default)]
 struct RawQuick {
-    lock: Option<Vec<String>>,
-    logout: Option<Vec<String>>,
-    reboot: Option<Vec<String>>,
-    poweroff: Option<Vec<String>>,
+    lock: Override,
+    logout: Override,
+    reboot: Override,
+    poweroff: Override,
     keep_awake: Option<RawToggle>,
     night_light: Option<RawToggle>,
     kbd_backlight: Option<bool>,
@@ -78,6 +80,15 @@ struct RawQuick {
     airplane: Option<bool>,
     rfkill_dir: Option<PathBuf>,
     dnd_until: Option<String>,
+}
+
+/// A session command of the file over its default: absent keeps it, `[]` turns it off.
+fn command(given: Override, default: Option<Argv>) -> Option<Argv> {
+    match given {
+        Override::Default => default,
+        Override::Off => None,
+        Override::Run(argv) => Some(argv),
+    }
 }
 
 /// A directory key: the given path, which must be absolute (the daemon's word), else the default.
@@ -90,20 +101,20 @@ fn absolute(key: &str, given: Option<PathBuf>, default: PathBuf) -> Result<PathB
 }
 
 impl SessionCommands {
-    /// From bar.toml's text: a key that is absent keeps its default, one that is given (even
-    /// empty) is kept as is. Unreadable or invalid text is an error, and `load` falls back on the
+    /// From bar.toml's text: a key that is absent keeps its default, `[]` turns its action off,
+    /// and a command that is no `Argv` is an error. Unreadable or invalid text is an error, and `load` falls back on the
     /// defaults, like the daemon's own fallback: a `keep_awake` or `night_light` the daemon's
     /// `check_quick` refuses, a `kbd_backlight_dir` or `rfkill_dir` that is not absolute, a
     /// `dnd_until` that is not a local time, a `[power]` that `check_power` refuses.
     pub fn from_text(s: &str) -> Result<SessionCommands, String> {
-        let raw: RawFile = toml::from_str(s).map_err(|e| e.message().to_string())?;
+        let raw: RawFile = toml::from_str(s).map_err(|e| toml_message(s, &e))?;
         let q = raw.quick.unwrap_or_default();
         let d = SessionCommands::default();
         Ok(SessionCommands {
-            lock: q.lock.unwrap_or(d.lock),
-            logout: q.logout.unwrap_or(d.logout),
-            reboot: q.reboot.unwrap_or(d.reboot),
-            poweroff: q.poweroff.unwrap_or(d.poweroff),
+            lock: command(q.lock, d.lock),
+            logout: command(q.logout, d.logout),
+            reboot: command(q.reboot, d.reboot),
+            poweroff: command(q.poweroff, d.poweroff),
             keep_awake: q.keep_awake.map(|t| t.checked("quick.keep_awake")).transpose()?.flatten(),
             night_light: q.night_light.map(|t| t.checked("quick.night_light")).transpose()?.flatten(),
             kbd_backlight: q.kbd_backlight.unwrap_or(d.kbd_backlight),
@@ -138,18 +149,17 @@ impl SessionCommands {
     }
 
     /// The configured command of `a`.
-    pub(super) fn command(&self, a: PowerAction) -> &[String] {
+    pub(super) fn command(&self, a: PowerAction) -> Option<&Argv> {
         match a {
-            PowerAction::Lock => &self.lock,
-            PowerAction::Logout => &self.logout,
-            PowerAction::Reboot => &self.reboot,
-            PowerAction::Poweroff => &self.poweroff,
+            PowerAction::Lock => self.lock.as_ref(),
+            PowerAction::Logout => self.logout.as_ref(),
+            PowerAction::Reboot => self.reboot.as_ref(),
+            PowerAction::Poweroff => self.poweroff.as_ref(),
         }
     }
 
-    /// Whether the Power tab offers `a`: when its command has a program (an empty one, or one
-    /// whose program is blank, hides the action).
+    /// Whether the Power tab offers `a`: when it has a command.
     pub fn shows(&self, a: PowerAction) -> bool {
-        self.command(a).first().is_some_and(|p| !p.trim().is_empty())
+        self.command(a).is_some()
     }
 }

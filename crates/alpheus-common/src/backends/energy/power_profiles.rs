@@ -43,9 +43,7 @@ impl PowerProfiles {
     /// Runs a toggle's configured argv as given.
     fn press(&self, toggle: &Option<KeepAwake>, name: &str) -> BResult<()> {
         let argv = &toggle.as_ref().ok_or_else(|| not_configured(name))?.toggle;
-        let (program, args) = argv.split_first().ok_or_else(|| not_configured(name))?;
-        let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        run_ok(&*self.exec, program, &args).map(|_| ())
+        argv.with(|program, args| run_ok(&*self.exec, program, args)).map(|_| ())
     }
 }
 

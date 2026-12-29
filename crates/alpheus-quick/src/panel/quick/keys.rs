@@ -5,6 +5,7 @@
 //! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 
 use super::*;
+use alpheus_common::exec::argv::words;
 use std::time::Duration;
 
 impl Quick {
@@ -206,7 +207,7 @@ impl Quick {
 
     /// A configured toggle: its command as given; its state re-read TOGGLE_REREAD later.
     fn toggle(&mut self, live: &Live, t: Toggle, now: Instant) -> QuickAction {
-        let argv = t.config(live.config).toggle.clone();
+        let argv = words(t.config(live.config).toggle.as_ref()).to_vec();
         if argv.is_empty() {
             return QuickAction::Nothing;
         }
@@ -227,7 +228,7 @@ impl Quick {
     /// A session button: lock and log out at once; reboot and power off on a second
     /// activation within CONFIRM, the first one turning the row into the question.
     pub(super) fn activate(&mut self, live: &Live, s: Session, now: Instant) -> QuickAction {
-        let argv = s.command(live.config).to_vec();
+        let argv = words(s.command(live.config)).to_vec();
         if argv.is_empty() {
             return QuickAction::Nothing;
         }

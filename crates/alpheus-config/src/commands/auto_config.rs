@@ -30,7 +30,7 @@ impl AutoConfig {
         if self.shield.is_some() && !shield.configured() {
             return Err("auto.shield needs [shield]".into());
         }
-        if self.night_light.is_some() && !quick.night_light.toggle.is_empty() {
+        if self.night_light.is_some() && quick.night_light.toggle.is_some() {
             return Err("auto.night_light and quick.night_light: set one".into());
         }
         Ok(self)

@@ -14,6 +14,7 @@
 //! See: docs/features/power.md, docs/features/quick-settings.md ("Reboot and power off"),
 //! docs/configuration.md (`[quick]`'s four commands).
 
+use alpheus_common::exec::argv::Argv;
 use alpheus_config::panels::quick_config::QuickConfig;
 
 // The session glyphs: Nerd Font Material Design icons, and the power symbol.
@@ -34,13 +35,13 @@ pub enum Session {
 impl Session {
     pub const ALL: [Session; 4] = [Session::Lock, Session::Logout, Session::Reboot, Session::Poweroff];
 
-    /// Its configured command; empty: the entry is not shown.
-    pub fn command(self, c: &QuickConfig) -> &[String] {
+    /// Its configured command; None: the entry is not shown.
+    pub fn command(self, c: &QuickConfig) -> Option<&Argv> {
         match self {
-            Session::Lock => &c.lock,
-            Session::Logout => &c.logout,
-            Session::Reboot => &c.reboot,
-            Session::Poweroff => &c.poweroff,
+            Session::Lock => c.lock.as_ref(),
+            Session::Logout => c.logout.as_ref(),
+            Session::Reboot => c.reboot.as_ref(),
+            Session::Poweroff => c.poweroff.as_ref(),
         }
     }
 
@@ -97,7 +98,7 @@ impl Session {
 /// The entries whose command is set, in `Session::ALL`'s order: the quick panel's buttons, the
 /// power menu's rows.
 pub fn configured(c: &QuickConfig) -> Vec<Session> {
-    Session::ALL.into_iter().filter(|s| !s.command(c).is_empty()).collect()
+    Session::ALL.into_iter().filter(|s| s.command(c).is_some()).collect()
 }
 
 /// Whether any entry has a command: `!configured(c).is_empty()` without building the list (the bar
