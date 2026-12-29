@@ -15,6 +15,7 @@ use crate::layout::line::Line;
 use crate::panel::quick::{moved, nav};
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::radios::quick_argv::share_argv;
 use alpheus_common::radios::quick_argv::{WifiEnter, wifi_enter_argv};
 use alpheus_config::panels::quick_config::QuickConfig;
@@ -148,7 +149,9 @@ impl Wifi {
     pub(in crate::details::wifi) fn share_of(&self, n: &Network) -> Option<QuickAction> {
         let program = self.share.as_deref()?;
         let uuid = self.device()?.active_uuid.as_deref().filter(|u| n.connected && alpheus_common::backends::network::valid_uuid(u))?;
-        Some(QuickAction::RunAndClose { argv: share_argv(program, uuid), what: "wifi share".into() })
+        // The program's path and the network's UUID, read at run time: checked here.
+        let argv = Argv::new(share_argv(program, uuid)).ok()?;
+        Some(QuickAction::RunAndClose { argv, what: "wifi share".into() })
     }
 
     /// `share_of`, only while the `share` tag is the one drawn: under a `…` or a `failed` the row

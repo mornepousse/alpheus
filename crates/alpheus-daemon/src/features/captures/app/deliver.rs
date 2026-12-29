@@ -72,7 +72,7 @@ impl App {
         let started = std::thread::Builder::new().name("alpheus-capture".into()).spawn(move || {
             let delivery = Delivery {
                 job,
-                copy: alpheus_common::exec::argv::words(launcher.copy.as_ref()),
+                copy: launcher.copy.as_ref(),
                 save_dir: dir.as_deref(),
                 file_name: name,
                 temp_dir: &thread_dir,

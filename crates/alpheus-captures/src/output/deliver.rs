@@ -18,6 +18,7 @@ use crate::request::goal::Goal;
 use crate::steps::cause::Cause;
 use crate::steps::finish::Finish;
 use alpheus_base::files::state_file::{dir_is_ours, remove_private, write_private};
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use std::fs::OpenOptions;
@@ -141,12 +142,8 @@ pub fn run(exec: &dyn Executor, work: Work, d: &Delivery) -> Finish {
 /// The copy command for a PNG: the user's, as written, unless it is the bare default `wl-copy`,
 /// which is told the type (it would guess from the bytes, but only with the type does every
 /// paste target see an image). A custom command must accept PNG on its standard input.
-pub fn copy_argv(copy: &[String]) -> Vec<String> {
-    let mut argv = copy.to_vec();
-    if copy == ["wl-copy"] {
-        argv.extend(["--type".to_string(), "image/png".to_string()]);
-    }
-    argv
+pub fn copy_argv(copy: &Argv) -> Argv {
+    if copy.as_slice() == ["wl-copy"] { Argv::fixed(&["wl-copy", "--type", "image/png"]) } else { copy.clone() }
 }
 
 /// How the copy command's foreground ended: only an exit 0 is a copy.
@@ -185,12 +182,8 @@ fn prepare(png: &[u8], d: &Delivery) -> Finish {
 /// The annotated image `name` (in `d.temp_dir`, written by the tool) copied as a PNG, through the
 /// file itself on the copy command's standard input, then removed whatever came of it.
 fn copy_file(exec: &dyn Executor, d: &Delivery, name: &str) -> Finish {
-    let argv = copy_argv(d.copy);
-    let copied = match argv.split_first() {
-        Some((prog, args)) => {
-            let args: Vec<&str> = args.iter().map(String::as_str).collect();
-            copy_ending(exec.run_with_stdin_file(prog, &args, &d.temp_dir.join(name), COPY_LIMIT))
-        }
+    let copied = match d.copy.map(copy_argv) {
+        Some(argv) => copy_ending(argv.with(|prog, args| exec.run_with_stdin_file(prog, args, &d.temp_dir.join(name), COPY_LIMIT))),
         None => Err(None),
     };
     let _ = remove_private(d.temp_dir, name);
@@ -198,18 +191,18 @@ fn copy_file(exec: &dyn Executor, d: &Delivery, name: &str) -> Finish {
 }
 
 fn copy(exec: &dyn Executor, png: &[u8], d: &Delivery) -> Finish {
-    copy_through(exec, &copy_argv(d.copy), png, d.temp_dir, COPY_FILE).map_or_else(Finish::CopyFailed, |()| Finish::Copied(d.job.scope))
+    copy_through(exec, d.copy.map(copy_argv).as_ref(), png, d.temp_dir, COPY_FILE)
+        .map_or_else(Finish::CopyFailed, |()| Finish::Copied(d.job.scope))
 }
 
 /// Runs `argv` with `bytes` on its standard input, through the private file `name` of `temp_dir`,
 /// and says whether it took them (else why, when known): copied means its foreground exit is 0 (`wl-copy` forks to hold the
 /// clipboard and its foreground ends once it has read the file), as `screenshot.sh` checks it.
-fn copy_through(exec: &dyn Executor, argv: &[String], bytes: &[u8], temp_dir: &Path, name: &str) -> Result<(), Option<Cause>> {
-    let Some((prog, args)) = argv.split_first() else { return Err(None) };
+fn copy_through(exec: &dyn Executor, command: Option<&Argv>, bytes: &[u8], temp_dir: &Path, name: &str) -> Result<(), Option<Cause>> {
+    let Some(argv) = command else { return Err(None) };
     // The runtime folder, not the user's: its errors are not the disk's two causes.
     write_private(temp_dir, name, bytes).map_err(|_| None)?;
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let ended = exec.run_with_stdin_file(prog, &args, &temp_dir.join(name), COPY_LIMIT);
+    let ended = argv.with(|prog, args| exec.run_with_stdin_file(prog, args, &temp_dir.join(name), COPY_LIMIT));
     // The command has read it, or never started, or was killed: the file goes either way.
     let _ = remove_private(temp_dir, name);
     copy_ending(ended)

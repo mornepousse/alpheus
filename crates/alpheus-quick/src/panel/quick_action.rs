@@ -5,6 +5,7 @@
 
 use crate::details::bt::order::BtOrder;
 use alpheus_common::dnd::choices::DndChoice;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_vocab::shield::shield_ask::ShieldAsk;
 
@@ -27,7 +28,7 @@ pub enum QuickAction {
     Center(CenterAsk),
     /// A session button: spawn, then close the panel.
     RunAndClose {
-        argv: Vec<String>,
+        argv: Argv,
         what: String,
     },
     /// Do-not-disturb flips through `App::set_dnd`, the bell's and the verb's one path.

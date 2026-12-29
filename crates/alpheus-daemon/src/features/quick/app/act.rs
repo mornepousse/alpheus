@@ -6,7 +6,7 @@ use super::out::Out;
 use super::wifi_follow::{WifiFollow, followed, run_each, wifi_closed};
 use super::{airplane_at_open, panel_live, toggle_state};
 use crate::features::notify::verb as notify_verb;
-use crate::features::quick::spawn::{How, quick_spawn_secret, start};
+use crate::features::quick::spawn::{How, checked_line, quick_spawn_secret, start};
 use crate::features::quick::wifi::outcome::Outcome;
 use crate::features::quick::{self};
 use crate::shell::popup::popup_body::PopupBody;
@@ -127,7 +127,10 @@ impl App {
 
     /// Spawns `argv` through the daemon's executor, never waiting: `spawn_logged`.
     pub(crate) fn quick_spawn(&mut self, argv: &[String], what: &str) {
-        start(self, How::Bare, argv, what);
+        match checked_line(argv, what) {
+            Ok(argv) => start(self, How::Bare, &argv, what),
+            Err(line) => line.iter().for_each(|l| log(l)),
+        }
     }
 
     /// After anything that may change what the panel shows (a key, a press, a sound or profile

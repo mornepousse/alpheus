@@ -5,7 +5,7 @@
 //! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 
 use super::*;
-use alpheus_common::exec::argv::words;
+use alpheus_common::exec::argv::Argv;
 use std::time::Duration;
 
 impl Quick {
@@ -207,10 +207,8 @@ impl Quick {
 
     /// A configured toggle: its command as given; its state re-read TOGGLE_REREAD later.
     fn toggle(&mut self, live: &Live, t: Toggle, now: Instant) -> QuickAction {
-        let argv = words(t.config(live.config).toggle.as_ref()).to_vec();
-        if argv.is_empty() {
-            return QuickAction::Nothing;
-        }
+        let Some(command) = &t.config(live.config).toggle else { return QuickAction::Nothing };
+        let argv = command.as_slice().to_vec();
         self.reread_toggles[t.index()] = Some(now + TOGGLE_REREAD);
         QuickAction::Run { argv, what: t.word().to_string() }
     }
@@ -228,10 +226,7 @@ impl Quick {
     /// A session button: lock and log out at once; reboot and power off on a second
     /// activation within CONFIRM, the first one turning the row into the question.
     pub(super) fn activate(&mut self, live: &Live, s: Session, now: Instant) -> QuickAction {
-        let argv = words(s.command(live.config)).to_vec();
-        if argv.is_empty() {
-            return QuickAction::Nothing;
-        }
+        let Some(argv) = s.command(live.config).cloned() else { return QuickAction::Nothing };
         let activation = if s.asks() {
             confirm::ask(&mut self.confirm, Question::Session(s), now)
         } else {
@@ -290,7 +285,7 @@ impl Quick {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Counting {
     pub session: Session,
-    argv: Vec<String>,
+    argv: Argv,
     pub ends: Instant,
     pub left: u8,
 }
@@ -311,7 +306,7 @@ impl Counting {
 impl Quick {
     /// `s` confirmed at `now`: its countdown starts when `[power] countdown` is set, and the order
     /// to run waits for `due`; else it runs now.
-    pub(super) fn confirmed(&mut self, live: &Live, s: Session, argv: Vec<String>, now: Instant) -> QuickAction {
+    pub(super) fn confirmed(&mut self, live: &Live, s: Session, argv: Argv, now: Instant) -> QuickAction {
         let secs = live.session_countdown;
         if secs == 0 {
             return QuickAction::RunAndClose { argv, what: s.word().to_string() };

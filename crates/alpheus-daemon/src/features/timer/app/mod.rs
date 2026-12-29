@@ -23,7 +23,6 @@ use crate::wayland::App;
 use alpheus_bar::state::msg::Msg;
 use alpheus_base::files::state_file;
 use alpheus_base::log::write as log;
-use alpheus_common::exec::argv::words;
 use alpheus_common::exec::watched::Watched;
 use alpheus_common::paths;
 use alpheus_config::bar::module_id::ModuleId;
@@ -237,7 +236,7 @@ impl App {
         let Some(n) = incoming(end, &self.timer.lengths) else { return };
         // `serving`: the notification server exists and owns its D-Bus name.
         let serving = self.notifications().is_some_and(|n| n.held());
-        let fx = effects(serving, self.dnd.on(), words(self.bar.config.timer.sound.as_ref()));
+        let fx = effects(serving, self.dnd.on(), self.bar.config.timer.sound.as_ref());
         if fx.notify {
             self.bus.post(n, Posting::PLAIN);
         } else if !serving && self.bar.config.modules.contains(&ModuleId::Notifications) {
@@ -279,10 +278,8 @@ impl App {
             return;
         }
         let text = state_file::read_timer(&paths::state_dir());
-        let ctx = LoadCtx {
-            boot_secs: boot_time_secs(),
-            has_poweroff: shutdown_refusal(words(self.bar.config.quick.poweroff.as_ref())).is_none(),
-        };
+        let ctx =
+            LoadCtx { boot_secs: boot_time_secs(), has_poweroff: shutdown_refusal(self.bar.config.quick.poweroff.as_ref()).is_none() };
         let loaded = load(text.as_deref(), &self.timer.lengths, now_ms, &ctx);
         self.timer.model = loaded.model;
         self.timer.shutdown = loaded.shutdown;

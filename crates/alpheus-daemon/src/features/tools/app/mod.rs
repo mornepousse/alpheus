@@ -24,7 +24,7 @@ use crate::startup::mail::Mail;
 use crate::wayland::App;
 use alpheus_bar::launch::run::{self, RunContext};
 use alpheus_base::log::write as log;
-use alpheus_common::exec::argv::{Argv, words};
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::scope::{has_program, spawner};
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
@@ -81,13 +81,10 @@ pub fn spawn_builtin(
     exec: &dyn alpheus_common::exec::executor::Executor,
     runtime_dir: &Path,
     path_dirs: &[PathBuf],
-    argv: Vec<String>,
+    argv: &Argv,
 ) -> Result<(), String> {
     let ctx = RunContext { exec, spawner: spawner(runtime_dir), path_dirs };
-    // A built-in's line is put together at run time (a terminal, a scan's target): checked here.
-    let program = argv.first().cloned().unwrap_or_default();
-    let argv = Argv::new(argv).map_err(|e| run::failure(&program, e.into()))?;
-    run::launch(&ctx, &argv)
+    run::launch(&ctx, argv)
 }
 
 impl ToolsApp {
@@ -119,9 +116,9 @@ impl App {
             binds: binds_dialect(compositor.as_ref()).is_some(),
             captures: self.screencopy.is_some(),
             recording: self.capture.is_recording(),
-            annotate: program_state(words(tools.annotate.as_ref()), &path_dirs),
-            ocr: program_state(words(tools.ocr.as_ref()), &path_dirs),
-            record: program_state(words(tools.record.as_ref()), &path_dirs),
+            annotate: program_state(tools.annotate.as_ref(), &path_dirs),
+            ocr: program_state(tools.ocr.as_ref(), &path_dirs),
+            record: program_state(tools.record.as_ref(), &path_dirs),
             wifi_qr: alpheus_common::radios::quick_argv::qr_program(std::env::current_exe(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
@@ -323,14 +320,14 @@ impl App {
 
     /// What a built-in that spawns will run, checked while the box is still open: Err stays in the
     /// box. None for a built-in that replays a verb, or when the box is gone.
-    pub(crate) fn tools_prepare(&self, i: usize, choice: Option<&str>, text: Option<&str>) -> Result<Option<Vec<String>>, String> {
+    pub(crate) fn tools_prepare(&self, i: usize, choice: Option<&str>, text: Option<&str>) -> Result<Option<Argv>, String> {
         let (Some(b), Some(open)) = (BUILTINS.get(i), self.launcher.as_ref()) else { return Ok(None) };
         let commands = Commands {
             quick: &self.bar.config.quick,
-            reload: words(open.model.config.tools.reload.as_ref()),
+            reload: open.model.config.tools.reload.as_ref(),
             open_tab: self.bar.config.actions.open_tab.as_ref(),
-            terminal_hold: open.model.config.terminal_hold.as_slice(),
-            usb_reset: words(open.model.config.tools.builtin.usb_reset.as_ref()),
+            terminal_hold: &open.model.config.terminal_hold,
+            usb_reset: open.model.config.tools.builtin.usb_reset.as_ref(),
             subnet: &diag::proc_subnet::ProcSubnet::new(),
             choice,
             text,
@@ -341,7 +338,7 @@ impl App {
 
     /// Replays the built-in `i` after the box closed, as the socket verb would; `argv` is what
     /// `tools_prepare` returned. One log line, by id.
-    pub(crate) fn run_builtin(&mut self, qh: &QueueHandle<App>, i: usize, argv: Option<Vec<String>>) {
+    pub(crate) fn run_builtin(&mut self, qh: &QueueHandle<App>, i: usize, argv: Option<Argv>) {
         let Some(b) = BUILTINS.get(i) else { return };
         let id = b.id;
         log(&format!("tools: built-in {id}"));
@@ -368,7 +365,7 @@ impl App {
             | BuiltinAction::UsbReset
             | BuiltinAction::Preset(_) => match (argv, b.center_ask()) {
                 (Some(argv), _) => {
-                    self.tools_spawn(id, argv);
+                    self.tools_spawn(id, &argv);
                     None
                 }
                 // No command: `open_tab` is empty, the managed window.
@@ -431,7 +428,7 @@ impl App {
     }
 
     /// `argv` in its own scope, looked up on the daemon's own `$PATH`.
-    fn tools_spawn(&self, id: &str, argv: Vec<String>) {
+    fn tools_spawn(&self, id: &str, argv: &Argv) {
         let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
         if spawn_builtin(self.exec.as_ref(), &paths::runtime_dir(), &path_dirs, argv).is_err() {
             log(&format!("tools: built-in {id} could not start"));

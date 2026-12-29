@@ -2,14 +2,12 @@
 
 use super::launcher::Launcher;
 use super::screen::Screen;
+use alpheus_common::exec::argv::Argv;
 
-/// Opens `argv` in the window: suspends the screen, runs it, resumes the screen. An empty command, a
-/// screen that cannot be given up, a screen that is not restored, or the tool failing, each is an
-/// error message for the user. A screen that is not restored is reported even if the tool ran.
-pub fn open(screen: &mut dyn Screen, launcher: &mut dyn Launcher, argv: &[String]) -> Result<(), String> {
-    if argv.is_empty() {
-        return Err("empty command in config.toml".into());
-    }
+/// Opens `argv` in the window: suspends the screen, runs it, resumes the screen. A screen that
+/// cannot be given up, a screen that is not restored, or the tool failing, each is an error message
+/// for the user. A screen that is not restored is reported even if the tool ran.
+pub fn open(screen: &mut dyn Screen, launcher: &mut dyn Launcher, argv: &Argv) -> Result<(), String> {
     screen.suspend().map_err(|e| format!("could not give up the terminal: {e}"))?;
     let ran = launcher.run(argv);
     match screen.resume() {
@@ -22,10 +20,7 @@ pub fn open(screen: &mut dyn Screen, launcher: &mut dyn Launcher, argv: &[String
 /// being run, and how to stop waiting), and, success or failure, the result is printed and waits for
 /// Enter before the alternate screen comes back, so the output and the error are read rather than
 /// wiped (the control center now runs in a window of its own: no other place shows them).
-pub fn open_noticed(screen: &mut dyn Screen, launcher: &mut dyn Launcher, argv: &[String], intro: &str) -> Result<(), String> {
-    if argv.is_empty() {
-        return Err("empty command".into());
-    }
+pub fn open_noticed(screen: &mut dyn Screen, launcher: &mut dyn Launcher, argv: &Argv, intro: &str) -> Result<(), String> {
     screen.suspend().map_err(|e| format!("could not give up the terminal: {e}"))?;
     let _ = screen.say(intro);
     let ran = launcher.run(argv);

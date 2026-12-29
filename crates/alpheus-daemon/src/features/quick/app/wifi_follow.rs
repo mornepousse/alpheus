@@ -8,7 +8,7 @@
 //!
 //! See: docs/decisions.md ("A Wi-Fi attempt on a new network outlives the quick panel").
 
-use crate::features::quick::spawn::spawn_logged;
+use crate::features::quick::spawn::{checked_line, spawn_logged};
 use crate::features::quick::wifi::attempt::Attempt;
 use crate::features::quick::wifi::outcome::Outcome;
 use crate::features::quick::wifi::{NM_GONE, Wifi};
@@ -119,7 +119,7 @@ pub(crate) fn followed(exec: &dyn Executor, follow: &mut Option<WifiFollow>, out
         Outcome::Failed { why, cleanup } => {
             lines.push(format!("quick: wifi connection failed ({why})"));
             if let Some(QuickAction::Run { argv, what }) = cleanup {
-                lines.extend(spawn_logged(exec, None, &argv, &what));
+                lines.extend(checked_line(&argv, &what).map_or_else(|line| line, |argv| spawn_logged(exec, None, &argv, &what)));
             }
         }
     }

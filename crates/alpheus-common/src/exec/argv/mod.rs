@@ -80,7 +80,8 @@ impl Argv {
     }
 }
 
-/// The words of a command that may be turned off: none for one that is.
+/// The words of a command that may be turned off, none for one that is: for a config check that
+/// counts placeholders. What starts a command takes the `Option<&Argv>` itself.
 pub fn words(command: Option<&Argv>) -> &[String] {
     command.map_or(&[], Argv::as_slice)
 }

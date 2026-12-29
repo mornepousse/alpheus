@@ -4,13 +4,14 @@
 //! See: docs/features/captures.md
 
 use crate::request::job::Job;
+use alpheus_common::exec::argv::Argv;
 use std::path::Path;
 
 /// Where a capture goes, and under what name.
 pub struct Delivery<'a> {
     pub job: Job,
     /// `launcher.toml`'s `copy`: the program and its arguments; empty: no copy command.
-    pub copy: &'a [String],
+    pub copy: Option<&'a Argv>,
     /// Where `Goal::Save` writes, made when missing; None: no folder could be chosen (no home to
     /// anchor the default), and a save fails rather than land in the working directory.
     pub save_dir: Option<&'a Path>,

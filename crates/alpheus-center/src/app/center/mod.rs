@@ -216,7 +216,7 @@ impl App {
     }
 
     /// The command that opens `e`, from `[commands]` in config.toml (or its default).
-    pub fn external_argv(&self, e: External) -> Vec<String> {
+    pub fn external_argv(&self, e: External) -> &alpheus_common::exec::argv::Argv {
         e.argv(&self.config.commands)
     }
 

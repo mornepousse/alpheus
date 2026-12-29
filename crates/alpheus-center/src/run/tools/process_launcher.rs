@@ -1,6 +1,7 @@
 //! `ProcessLauncher`, the real launcher: the program run and waited for, Ctrl+C kept from the control center.
 
 use super::launcher::Launcher;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::unblock_signals;
 use std::io;
 use std::os::unix::process::CommandExt;
@@ -36,10 +37,8 @@ impl ProcessLauncher {
 }
 
 impl Launcher for ProcessLauncher {
-    fn run(&mut self, argv: &[String]) -> Result<(), String> {
-        let Some((prog, args)) = argv.split_first() else {
-            return Err("empty command".into());
-        };
+    fn run(&mut self, argv: &Argv) -> Result<(), String> {
+        let (prog, args) = (argv.program(), argv.args());
         // A poisoned mutex (a previous call panicked while holding the
         // lock) must not block later launches: the protected data is `()`,
         // a poisoning can't corrupt anything in it.

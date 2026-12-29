@@ -1,7 +1,7 @@
 //! `Commands`, what a built-in that spawns runs, and the argv each built-in comes to.
 
 use alpheus_bar::launch::run;
-use alpheus_common::exec::argv::{Argv, words};
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
 use alpheus_config::panels::quick_config::QuickConfig;
@@ -17,13 +17,13 @@ use std::path::PathBuf;
 pub struct Commands<'a> {
     pub quick: &'a QuickConfig,
     /// `[tools] reload`.
-    pub reload: &'a [String],
+    pub reload: Option<&'a Argv>,
     /// `[actions] open_tab`: None, a tab or a preset opens the managed window.
     pub open_tab: Option<&'a Argv>,
     /// launcher.toml's `terminal_hold`: where the diagnostics run, so `sudo` can ask there.
-    pub terminal_hold: &'a [String],
+    pub terminal_hold: &'a Argv,
     /// `[tools.builtin] usb_reset`.
-    pub usb_reset: &'a [String],
+    pub usb_reset: Option<&'a Argv>,
     /// Where the host discovery's subnet is read.
     pub subnet: &'a dyn Subnet,
     /// The built-in's fixed choice, when it has one (the scan).
@@ -34,9 +34,9 @@ pub struct Commands<'a> {
     pub path_dirs: &'a [PathBuf],
 }
 
-/// What the open finds of `argv`'s program (its first element): none, on `path_dirs`, or missing.
-pub(super) fn program_state<'a>(argv: &'a [String], path_dirs: &[PathBuf]) -> Program<'a> {
-    match argv.first() {
+/// What the open finds of `command`'s program: no command, on `path_dirs`, or missing.
+pub(super) fn program_state<'a>(command: Option<&'a Argv>, path_dirs: &[PathBuf]) -> Program<'a> {
+    match command.map(Argv::program) {
         None => Program::Unset,
         Some(program) if has_program(path_dirs, program) => Program::Ready,
         Some(program) => Program::Missing(program),
@@ -47,27 +47,31 @@ pub(super) fn program_state<'a>(argv: &'a [String], path_dirs: &[PathBuf]) -> Pr
 /// command with `{tab}` substituted, run as given, when its program is on the open's `$PATH`; None
 /// otherwise. No `open_tab` is the managed window (`Builtin::center_ask`). See
 /// docs/decisions.md, "A tab opens in the managed window unless `[actions] open_tab` is set".
-pub fn tab_argv(open_tab: &Argv, slug: &str, path_dirs: &[PathBuf]) -> Option<Vec<String>> {
+pub fn tab_argv(open_tab: &Argv, slug: &str, path_dirs: &[PathBuf]) -> Option<Argv> {
     if !has_program(path_dirs, open_tab.program()) {
         return None;
     }
-    let filled = open_tab.substitute(&[("{tab}", slug)]);
-    filled.ok().map(|a| a.as_slice().to_vec())
+    open_tab.substitute(&[("{tab}", slug)]).ok()
 }
 
-/// `rest` behind `terminal` (its first element's program must be on the `$PATH`); `name` is what
-/// the box says when the setting is empty.
-fn in_terminal(terminal: &[String], name: &str, rest: Vec<String>, path_dirs: &[PathBuf]) -> Result<Option<Vec<String>>, String> {
-    let Some(program) = terminal.first() else { return Err(run::failure(name, ExecError::NotFound)) };
-    if !has_program(path_dirs, program) {
-        return Err(run::failure(program, ExecError::NotFound));
+/// `rest` behind `terminal`, whose program must be on the `$PATH`.
+fn in_terminal(terminal: &Argv, rest: &Argv, path_dirs: &[PathBuf]) -> Result<Option<Argv>, String> {
+    if !has_program(path_dirs, terminal.program()) {
+        return Err(run::failure(terminal.program(), ExecError::NotFound));
     }
-    Ok(Some(terminal.iter().cloned().chain(rest).collect()))
+    Ok(Some(rest.after(terminal)))
+}
+
+/// `words`, a line put together here, behind `terminal` (`in_terminal`). What was typed is in it:
+/// checked here.
+fn line_in_terminal(terminal: &Argv, words: Vec<String>, path_dirs: &[PathBuf]) -> Result<Option<Argv>, String> {
+    let line = Argv::new(words).map_err(|e| run::failure(terminal.program(), e.into()))?;
+    in_terminal(terminal, &line, path_dirs)
 }
 
 /// The scan the choice names, with the box's answers: the argv in the held terminal. Err says, in
 /// the box, what is missing: nothing is started.
-fn scan_in_terminal(c: &Commands) -> Result<Option<Vec<String>>, String> {
+fn scan_in_terminal(c: &Commands) -> Result<Option<Argv>, String> {
     let Some(scan) = c.choice.and_then(Scan::from_label) else { return Err("the list changed: try again".to_string()) };
     let (target, ports) = match (scan, c.text) {
         (Scan::Ports, Some(text)) => match diag::argv::split_ports(text) {
@@ -79,7 +83,7 @@ fn scan_in_terminal(c: &Commands) -> Result<Option<Vec<String>>, String> {
     };
     let subnet = if scan == Scan::HostDiscovery { c.subnet.default_v4() } else { None };
     match diag::argv::scan_argv(scan, target, ports, subnet.as_deref()) {
-        Some(argv) => in_terminal(c.terminal_hold, "terminal_hold", argv, c.path_dirs),
+        Some(argv) => line_in_terminal(c.terminal_hold, argv, c.path_dirs),
         None if scan == Scan::HostDiscovery => Err("no network".to_string()),
         None => Err("no target".to_string()),
     }
@@ -88,13 +92,15 @@ fn scan_in_terminal(c: &Commands) -> Result<Option<Vec<String>>, String> {
 /// The command a built-in spawns (never a shell, always the configured argv or the `alpheus --tab`
 /// fallback): None for one that replays a verb instead; Err (said in the box, which stays open)
 /// when its program is not on the `$PATH`.
-pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, String> {
-    let argv: Vec<String> = match b.action {
-        BuiltinAction::Toggle(t) => words(t.config(c.quick).toggle.as_ref()).to_vec(),
-        BuiltinAction::Lock => words(c.quick.lock.as_ref()).to_vec(),
+pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Argv>, String> {
+    let command = match b.action {
+        BuiltinAction::Toggle(t) => t.config(c.quick).toggle.as_ref(),
+        BuiltinAction::Lock => c.quick.lock.as_ref(),
         // Unset: the daemon starts itself again, in place (`run_builtin`).
-        BuiltinAction::Reload if c.reload.is_empty() => return Ok(None),
-        BuiltinAction::Reload => c.reload.to_vec(),
+        BuiltinAction::Reload => match c.reload {
+            Some(reload) => Some(reload),
+            None => return Ok(None),
+        },
         // A tab with `open_tab` empty (and a preset, below, always: `open_tab` takes a tab and
         // nothing else) asks the managed window, by `run_builtin`; set: run as given.
         BuiltinAction::Tab => {
@@ -107,14 +113,13 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
         BuiltinAction::WifiQr => {
-            return alpheus_quick::details::qr_argv(alpheus_common::radios::quick_argv::qr_path(std::env::current_exe()).as_deref());
+            let line = alpheus_quick::details::qr_argv(alpheus_common::radios::quick_argv::qr_path(std::env::current_exe()).as_deref())?;
+            return line.map(Argv::new).transpose().map_err(|e| run::failure("alpheus-wifi-qr", e.into()));
         }
-        BuiltinAction::UsbEvents => return in_terminal(c.terminal_hold, "terminal_hold", diag::argv::usb_events_argv(), c.path_dirs),
+        BuiltinAction::UsbEvents => return line_in_terminal(c.terminal_hold, diag::argv::usb_events_argv(), c.path_dirs),
         BuiltinAction::UsbReset => {
-            if c.usb_reset.is_empty() {
-                return Err("nothing to run".to_string());
-            }
-            return in_terminal(c.terminal_hold, "terminal_hold", c.usb_reset.to_vec(), c.path_dirs);
+            let Some(reset) = c.usb_reset else { return Err("nothing to run".to_string()) };
+            return in_terminal(c.terminal_hold, reset, c.path_dirs);
         }
         BuiltinAction::Quick(_)
         | BuiltinAction::Dnd
@@ -131,9 +136,9 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         | BuiltinAction::Popup(_)
         | BuiltinAction::Preset(_) => return Ok(None),
     };
-    let Some(program) = argv.first() else { return Err("nothing to run".to_string()) };
-    if !has_program(c.path_dirs, program) {
-        return Err(run::failure(program, ExecError::NotFound));
+    let Some(argv) = command else { return Err("nothing to run".to_string()) };
+    if !has_program(c.path_dirs, argv.program()) {
+        return Err(run::failure(argv.program(), ExecError::NotFound));
     }
-    Ok(Some(argv))
+    Ok(Some(argv.clone()))
 }

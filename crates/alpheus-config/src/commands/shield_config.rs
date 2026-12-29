@@ -1,7 +1,7 @@
 //! `ShieldConfig`, the `[shield]` section, and its check.
 
 use crate::commands::captures_config::format_char;
-use alpheus_common::exec::argv::{Argv, optional, words};
+use alpheus_common::exec::argv::{Argv, optional};
 use serde::Deserialize;
 use std::path::Path;
 
@@ -66,8 +66,8 @@ pub(crate) fn check_shield(sh: &ShieldConfig) -> Result<(), String> {
             return Err("shield.flag: must be an absolute path to a file".into());
         }
     }
-    let allow = words(sh.allow.as_ref());
-    if !allow.is_empty() {
+    if let Some(allow) = &sh.allow {
+        let allow = allow.as_slice();
         let whole = allow.iter().filter(|a| a.as_str() == "{id}").count();
         let any = allow.iter().filter(|a| a.contains("{id}")).count();
         if whole != 1 || any != 1 {

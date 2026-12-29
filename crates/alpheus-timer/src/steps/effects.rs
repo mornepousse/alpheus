@@ -17,8 +17,8 @@ pub struct Effects {
 /// applies do-not-disturb itself, with no bubble but the history and the bell still keep the
 /// notice. The sound plays only if a command is set and do-not-disturb is off. See
 /// docs/decisions.md, "Under do-not-disturb the end goes to the history only".
-pub fn effects(serving: bool, dnd: bool, sound: &[String]) -> Effects {
-    Effects { notify: serving, sound: !dnd && !sound.is_empty() }
+pub fn effects(serving: bool, dnd: bool, sound: Option<&Argv>) -> Effects {
+    Effects { notify: serving, sound: !dnd && sound.is_some() }
 }
 
 /// Starts the end's sound as given: the program and its arguments, never through a shell, and

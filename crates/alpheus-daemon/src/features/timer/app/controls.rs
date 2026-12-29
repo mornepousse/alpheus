@@ -9,7 +9,6 @@ use crate::shell::popup::popup_close::PopupClose;
 use crate::wayland::App;
 use alpheus_bar::layout::target::Target;
 use alpheus_base::log::write as log;
-use alpheus_common::exec::argv::words;
 use alpheus_common::launcher_ipc::reply::Reply;
 use alpheus_common::launcher_ipc::request::Request;
 use alpheus_common::launcher_ipc::verbs::timer::{TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb};
@@ -47,7 +46,7 @@ impl App {
         }
         // Nothing would run at the end: a shutdown is refused up front, never scheduled.
         if matches!(verb, TimerVerb::Shutdown(_))
-            && let Some(refusal) = shutdown_refusal(words(self.bar.config.quick.poweroff.as_ref()))
+            && let Some(refusal) = shutdown_refusal(self.bar.config.quick.poweroff.as_ref())
         {
             return Reply::Error(refusal.into());
         }

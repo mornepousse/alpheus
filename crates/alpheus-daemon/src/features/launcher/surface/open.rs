@@ -118,7 +118,7 @@ pub(super) fn open_box(
 
 /// A built-in that spawns has its program checked while the box is still open: a missing one is
 /// said in the box, which stays (None: nothing to run, the activation is over).
-fn prepare_builtin(app: &mut App, a: &Activation) -> Option<Option<Vec<String>>> {
+fn prepare_builtin(app: &mut App, a: &Activation) -> Option<Option<alpheus_common::exec::argv::Argv>> {
     match a {
         Activation::Tool(ToolAction::Builtin { index, choice, text }) => {
             match app.tools_prepare(*index, choice.as_deref(), text.as_deref()) {

@@ -1,6 +1,8 @@
 //! `External`, a tool opened in the control center's window.
 
 use crate::state::tab::Tab;
+use alpheus_common::config::center::commands::CommandsConfig;
+use alpheus_common::exec::argv::Argv;
 
 /// External TUI tool opened in the same window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -42,12 +44,12 @@ impl External {
     }
 
     /// The command that opens the tool: `[commands]` in config.toml, or its default.
-    pub fn argv(self, c: &alpheus_common::config::center::commands::CommandsConfig) -> Vec<String> {
+    pub fn argv(self, c: &CommandsConfig) -> &Argv {
         match self {
-            External::Mixer => c.mixer.as_slice().to_vec(),
-            External::Network => c.network.as_slice().to_vec(),
-            External::Bluetooth => c.bluetooth.as_slice().to_vec(),
-            External::Connections => c.connections.as_slice().to_vec(),
+            External::Mixer => &c.mixer,
+            External::Network => &c.network,
+            External::Bluetooth => &c.bluetooth,
+            External::Connections => &c.connections,
         }
     }
 

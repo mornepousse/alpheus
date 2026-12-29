@@ -3,6 +3,7 @@
 
 use crate::poweroff::shutdown::{Shutdown, warning_holds};
 use crate::poweroff::shutdown_step::{ShutdownStep, next};
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::watched::Watched;
 use std::time::{Duration, Instant};
@@ -11,8 +12,8 @@ use std::time::{Duration, Instant};
 pub const SERVER_GRACE: Duration = Duration::from_secs(10);
 
 /// What a `--timer shutdown` verb is refused for, if it is: no command to run at the end.
-pub fn shutdown_refusal(poweroff: &[String]) -> Option<&'static str> {
-    poweroff.is_empty().then_some("no [quick] poweroff command is set")
+pub fn shutdown_refusal(poweroff: Option<&Argv>) -> Option<&'static str> {
+    poweroff.is_none().then_some("no [quick] poweroff command is set")
 }
 
 /// Whether a due warning must wait: the notifications module is on, its server does not hold the
@@ -61,13 +62,12 @@ pub fn shutdown_step(
     }
 }
 
-/// Runs the `[quick] poweroff` command `argv`, never through a shell, as a watched child that does not die with
+/// Runs the `[quick] poweroff` command, never through a shell, as a watched child that does not die with
 /// the daemon: its end is heard on its pidfd, never waited for. Err holds the log line of a command that did not start:
 /// a fixed word, with the kind of the failure, never the command.
-pub fn spawn_poweroff(exec: &dyn Executor, argv: &[String]) -> Result<Box<dyn Watched>, String> {
-    let Some((program, args)) = argv.split_first() else { return Err("timer: shutdown has no poweroff command".into()) };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    exec.spawn_watched_free(program, &args)
+pub fn spawn_poweroff(exec: &dyn Executor, command: Option<&Argv>) -> Result<Box<dyn Watched>, String> {
+    let Some(argv) = command else { return Err("timer: shutdown has no poweroff command".into()) };
+    argv.with(|program, args| exec.spawn_watched_free(program, args))
         .map_err(|e| format!("timer: shutdown power off could not start ({})", alpheus_base::log::exec_word(&e)))
 }
 

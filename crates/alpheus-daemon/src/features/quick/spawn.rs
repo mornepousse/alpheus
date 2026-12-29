@@ -29,7 +29,7 @@ pub(crate) enum How {
 
 /// Starts `argv` for the open panel, never waiting, and logs the line `spawn_logged` or
 /// `spawn_logged_scoped` returns.
-pub(crate) fn start(app: &mut App, how: How, argv: &[String], what: &str) {
+pub(crate) fn start(app: &mut App, how: How, argv: &Argv, what: &str) {
     let App { popup, exec, .. } = app;
     let q = match popup.body_mut() {
         Some(PopupBody::Quick(q)) => Some(q.as_mut()),
@@ -47,16 +47,18 @@ pub(crate) fn start(app: &mut App, how: How, argv: &[String], what: &str) {
     }
 }
 
+/// `words`, a line the panel built at run time (a UUID, a device) beside the config's own commands,
+/// checked. Err holds the log line of one that is no command.
+pub(crate) fn checked_line(words: &[String], what: &str) -> Result<Argv, Option<String>> {
+    Argv::new(words.to_vec()).map_err(|e| log_spawn(Err(e.into()), None, "", what))
+}
+
 /// Spawns `argv` for the open panel `q` (None: none open), never waiting: the log line,
 /// `"quick: <what>"`, or `"quick: <what> could not start (<kind word>)"` once per program per open
 /// (its row stays), the program itself never named. A
 /// connection whose nmcli never started (NotFound) ends its attempt at once: nothing to follow.
-pub(crate) fn spawn_logged(exec: &dyn Executor, q: Option<&mut Quick>, argv: &[String], what: &str) -> Option<String> {
-    let program = argv.first()?;
-    // The panel's one way out: its lines are built at run time (a UUID, a device) beside the
-    // config's own commands, so they are checked here.
-    let started = Argv::new(argv.to_vec()).map_err(ExecError::from).and_then(|argv| exec.spawn_argv(&argv));
-    log_spawn(started, q, program, what)
+pub(crate) fn spawn_logged(exec: &dyn Executor, q: Option<&mut Quick>, argv: &Argv, what: &str) -> Option<String> {
+    log_spawn(exec.spawn_argv(argv), q, argv.program(), what)
 }
 
 /// The line of one spawn's `result`: see `spawn_logged`.
@@ -114,11 +116,8 @@ pub(crate) fn spawn_logged_scoped(
     runtime_dir: &Path,
     path_dirs: &[PathBuf],
     q: Option<&mut Quick>,
-    argv: &[String],
+    argv: &Argv,
     what: &str,
 ) -> Option<String> {
-    let program = argv.first()?;
-    // Checked here, as `spawn_logged`'s lines are.
-    let argv = Argv::new(argv.to_vec()).map_err(ExecError::from);
-    log_spawn(argv.and_then(|argv| scope::spawn_scoped(exec, runtime_dir, path_dirs, &argv)), q, program, what)
+    log_spawn(scope::spawn_scoped(exec, runtime_dir, path_dirs, argv), q, argv.program(), what)
 }

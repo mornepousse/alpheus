@@ -12,6 +12,7 @@ use crate::app::center::run::front::Front;
 use crate::run::tools::crossterm_screen::CrosstermScreen;
 use crate::run::tools::hand_over;
 use crate::ui;
+use alpheus_common::exec::argv::Argv;
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
 use ratatui::crossterm::event::{self, Event};
@@ -46,7 +47,7 @@ impl Front for TerminalFront<'_> {
             // The `while_busy` wrapping and the launcher passed here (`launcher`, not a bare
             // `ProcessLauncher::new(None)`) are not covered by a test: they need this real front.
             let r =
-                control::while_busy(self.control.as_ref(), || hand_over::open(&mut CrosstermScreen, &mut launcher(&process_env()), &argv));
+                control::while_busy(self.control.as_ref(), || hand_over::open(&mut CrosstermScreen, &mut launcher(&process_env()), argv));
             self.terminal.clear()?;
             app.external_done(ext, r, Instant::now());
             return Ok(true);
@@ -57,8 +58,10 @@ impl Front for TerminalFront<'_> {
             let argv = App::system_unit_argv(&job);
             let intro = App::system_unit_intro(&job);
             // Same: the `while_busy` wrapping and the launcher passed here are not covered by a test.
-            let r = control::while_busy(self.control.as_ref(), || {
-                hand_over::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &argv, &intro)
+            let r = checked(argv).and_then(|argv| {
+                control::while_busy(self.control.as_ref(), || {
+                    hand_over::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &argv, &intro)
+                })
             });
             self.terminal.clear()?;
             app.system_unit_done(&job, r, Instant::now());
@@ -66,9 +69,11 @@ impl Front for TerminalFront<'_> {
         }
         if let Some(f) = app.take_foreground() {
             // Same: the `while_busy` wrapping and the launcher passed here are not covered by a test.
-            let r = control::while_busy(self.control.as_ref(), || match &f.intro {
-                Some(intro) => hand_over::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &f.argv, intro),
-                None => hand_over::open(&mut CrosstermScreen, &mut launcher(&process_env()), &f.argv),
+            let r = checked(f.argv.clone()).and_then(|argv| {
+                control::while_busy(self.control.as_ref(), || match &f.intro {
+                    Some(intro) => hand_over::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &argv, intro),
+                    None => hand_over::open(&mut CrosstermScreen, &mut launcher(&process_env()), &argv),
+                })
             });
             self.terminal.clear()?;
             app.foreground_done(&f, r, Instant::now());
@@ -119,6 +124,12 @@ fn init_with<T>(restore: impl Fn() + Send + Sync + 'static, enter: impl FnOnce()
         hook(info);
     }));
     enter()
+}
+
+/// A line put together at run time (a unit's name, an editor's path), checked before it takes the
+/// window.
+fn checked(words: Vec<String>) -> Result<Argv, String> {
+    Argv::new(words).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

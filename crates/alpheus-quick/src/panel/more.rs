@@ -40,7 +40,7 @@ impl More<'_> {
     pub fn action(&self, what: &str) -> QuickAction {
         match self {
             More::Hidden => QuickAction::Nothing,
-            More::Run(argv) => QuickAction::RunAndClose { argv: argv.as_slice().to_vec(), what: what.into() },
+            More::Run(argv) => QuickAction::RunAndClose { argv: (*argv).clone(), what: what.into() },
             More::Center(ask) => QuickAction::Center(ask.clone()),
         }
     }

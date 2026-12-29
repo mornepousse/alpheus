@@ -4,7 +4,6 @@ use super::unix_ms;
 use crate::features::notify::{NoticeOwner, Posting};
 use crate::wayland::App;
 use alpheus_base::log::write as log;
-use alpheus_common::exec::argv::words;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_notify::notify::CloseReason;
 use alpheus_timer::focus::text::length_text;
@@ -56,7 +55,7 @@ impl App {
     pub(crate) fn shutdown_check_clock(&mut self) {
         let Some(s) = self.timer.shutdown else { return };
         // Nothing to run at the end: the shutdown goes before any warning.
-        if shutdown_refusal(words(self.bar.config.quick.poweroff.as_ref())).is_some() {
+        if shutdown_refusal(self.bar.config.quick.poweroff.as_ref()).is_some() {
             shutdown_drop_no_poweroff(self);
             return;
         }
@@ -181,7 +180,7 @@ fn shutdown_run_step(app: &mut App, due: Option<ShutdownStep>) {
         Some(ShutdownStep::PowerOff) => {
             app.timer.save();
             app.shutdown_notice_close();
-            match spawn_poweroff(app.exec.as_ref(), words(app.bar.config.quick.poweroff.as_ref())) {
+            match spawn_poweroff(app.exec.as_ref(), app.bar.config.quick.poweroff.as_ref()) {
                 Ok(child) => {
                     log("timer: shutdown power off");
                     app.timer.shutdown_watch(app.loop_handle.as_ref(), child);
