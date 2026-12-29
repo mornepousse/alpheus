@@ -16,8 +16,12 @@ dynamic loading, no new process.
 ## The owner's decisions (2026-12-29)
 
 - Four separate Git repositories, one per product.
-- Names: `alpheus` (the shell; it keeps the present repository, its URL, flake URL, site and
-  history), `alpheus-center`, `alpheus-prompts`, `alpheus-foundation`.
+- Names say what each holds: `alpheus-shell` (the present repository, renamed: it keeps its
+  history, tags and site; GitHub redirects the old address), `alpheus-control` (the control
+  center), `alpheus-guard` (the lock, polkit, keyring, pinentry and Wi-Fi cards), `alpheus-core`
+  (the shared foundation). The owner renames the repository on GitHub.
+- Program names do not change (`alpheus` is still the control center, `alpheus-demon` the bar):
+  they are contracts.
 - The three new repositories keep the history of their files, extracted with `git filter-repo`.
 - One site, the shell's: it shows the shell's docs and links to the other repositories' docs.
 - A last joint release v0.4.12 before the split; then independent versions: foundation starts at
@@ -39,10 +43,10 @@ Technical choices (the orchestrator's):
 
 | Repository | Crates | Lines (with tests) |
 |---|---|---|
-| alpheus (shell) | alpheus-daemon (bin `alpheus-demon`), alpheus-launch, alpheus-launcher, alpheus-launcher-kit, alpheus-bar, alpheus-quick, alpheus-sources, alpheus-sources-dbus, alpheus-session-bus, alpheus-compositor, alpheus-config, alpheus-vocab, alpheus-status, alpheus-notes, alpheus-captures, alpheus-notify, alpheus-shield, alpheus-displays, alpheus-timer, alpheus-popups, alpheus-settings, alpheus-arch, new alpheus-ipc | ~240k |
-| alpheus-center | alpheus (bin), alpheus-center | ~33k |
-| alpheus-prompts | alpheus-lock, alpheus-polkit, alpheus-polkit-prompt, alpheus-keyring-prompt, alpheus-pinentry, alpheus-wifi-qr, alpheus-card | ~19k |
-| alpheus-foundation | alpheus-common (cut down), alpheus-base, alpheus-paint, alpheus-surface | ~16k after the cut |
+| alpheus-shell | alpheus-daemon (bin `alpheus-demon`), alpheus-launch, alpheus-launcher, alpheus-launcher-kit, alpheus-bar, alpheus-quick, alpheus-sources, alpheus-sources-dbus, alpheus-session-bus, alpheus-compositor, alpheus-config, alpheus-vocab, alpheus-status, alpheus-notes, alpheus-captures, alpheus-notify, alpheus-shield, alpheus-displays, alpheus-timer, alpheus-popups, alpheus-settings, alpheus-arch, new alpheus-ipc | ~240k |
+| alpheus-control | alpheus (bin), alpheus-center | ~33k |
+| alpheus-guard | alpheus-lock, alpheus-polkit, alpheus-polkit-prompt, alpheus-keyring-prompt, alpheus-pinentry, alpheus-wifi-qr, alpheus-card | ~19k |
+| alpheus-core | alpheus-common (cut down), alpheus-base, alpheus-paint, alpheus-surface | ~16k after the cut |
 
 Boundary crates:
 
@@ -85,8 +89,8 @@ change, not when a verb is added. `the_foundation_carries_no_display_dependency`
 - Nix: each flake keeps today's package builder, with `cargoLock.outputHashes` for the git
   dependencies. The font directory the paint crate needs at build time is copied into the shell's
   and the prompts' flakes. The foundation's flake has a dev shell and checks, no packages.
-- The owner's NixOS flake goes from one input to three, each following its nixpkgs: `alpheus`
-  (`alpheus-demon`, `alpheus-launch`), `alpheus-center` (`alpheus`), `alpheus-prompts`
+- The owner's NixOS flake goes from one input to three, each following its nixpkgs: `alpheus-shell`
+  (`alpheus-demon`, `alpheus-launch`), `alpheus-control` (`alpheus`), `alpheus-guard`
   (`alpheus-lock`, `alpheus-polkit`, `alpheus-pinentry`, `alpheus-keyring-prompt`,
   `alpheus-wifi-qr`). No umbrella flake: it would tie the products together again.
 
@@ -153,8 +157,11 @@ against the shell's head.
 
 ## History
 
-- The shell keeps the present repository, history and tags; the split is ordinary commits that
-  delete the moved crates.
+- The shell keeps the present repository (renamed `alpheus-shell`), history and tags; the split is
+  ordinary commits that delete the moved crates. The flake URL `github:mornepousse/alpheus` follows
+  GitHub's redirect, but the owner's flake input is updated to the new name; the Pages site's
+  address changes with the repository's name (Pages does not redirect), so the rename is done at
+  step 7 together with the site's new address.
 - The new repositories are filtered with `git filter-repo`. The path list must hold every earlier
   path of their files: crates were cut in place in waves, so the old paths are collected with
   `git log --name-status -M` first, or the history before a move is lost. The monorepo's tags are
@@ -178,7 +185,7 @@ No contract C1 to C14 changes between steps 1 and 7.
 4. **Extract foundation**, tag 0.1.0; the monorepo switches its four foundation crates to the git
    dependency.
 5. **Extract prompts.** The owner switches the lock, polkit, pinentry, keyring prompt and wifi-qr
-   to the `alpheus-prompts` input, runs the VM test, then a real lock. Rollback: the input back.
+   to the `alpheus-guard` input, runs the VM test, then a real lock. Rollback: the input back.
 6. **Extract the center.** The owner switches the center's input. An old daemon still answers: C1
    does not change.
 7. **The shell repository:** delete the moved crates, trim the docs and the site, tag 0.5.0.
