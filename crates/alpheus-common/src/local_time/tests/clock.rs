@@ -63,34 +63,6 @@ fn tick_at_the_minute_or_the_second() {
 }
 
 #[test]
-fn tzset_called_again_on_each_read() {
-    // Fixed offsets ("FOO-3" = UTC+3, without a ":") rather than zone
-    // names ("Europe/Paris"): no tzdata base needed, the test stays
-    // portable (sandbox or CI without /usr/share/zoneinfo). Only THIS
-    // function reads TZ (`tzset`, see `from_epoch`, `utc_offset_minutes`); no other test in
-    // this suite depends on it, so the risk from writing an environment
-    // variable shared across test threads is nil in practice here.
-    let before = std::env::var("TZ").ok();
-    // SAFETY: only this test reads or writes TZ in this suite.
-    unsafe { std::env::set_var("TZ", "FOO-3") }; // UTC+3
-    let h1 = LocalTime::from_epoch(1_700_000_000);
-    // SAFETY: same.
-    unsafe { std::env::set_var("TZ", "BAR2") }; // UTC-2
-    let h2 = LocalTime::from_epoch(1_700_000_000);
-    assert_eq!(utc_offset_minutes(1_700_000_000), -120, "the offset follows the zone, in minutes east");
-    // SAFETY: same.
-    unsafe { std::env::set_var("TZ", "FOO-3") };
-    assert_eq!(utc_offset_minutes(1_700_000_000), 180);
-    assert_ne!(h1.hour, h2.hour, "the timezone changes: without tzset(), the second read would keep the first timezone");
-    match before {
-        // SAFETY: same.
-        Some(v) => unsafe { std::env::set_var("TZ", v) },
-        // SAFETY: same.
-        None => unsafe { std::env::remove_var("TZ") },
-    }
-}
-
-#[test]
 fn system_local_time_consistent() {
     // 2026-10-15 12:00 UTC: same month and year in any timezone (±14 h).
     let h = LocalTime::from_epoch(1_792_065_600);

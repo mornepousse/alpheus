@@ -1305,7 +1305,7 @@ test	alpheus-common	src/local_time/clock/tests.rs	local_minutes_count_days_then_
 test	alpheus-common	src/local_time/clock/tests.rs	system_local_time_consistent	f2c47260468ad90d
 test	alpheus-common	src/local_time/clock/tests.rs	the_day_and_month_names_are_english	e319f77a986141a6
 test	alpheus-common	src/local_time/clock/tests.rs	tick_at_the_minute_or_the_second	b3a3fa4d0fedaa25
-test	alpheus-common	src/local_time/clock/tests.rs	tzset_called_again_on_each_read	810e18a3df75c0cb
+test	alpheus-common	tests/timezone.rs	tzset_called_again_on_each_read	f580e8d666396283
 test	alpheus-common	src/local_time/mod.rs	clocks	30270591b63e4fd0
 test	alpheus-common	src/local_time/mod.rs	local_hm_reads_what_next_local_set	5e60a19d1eea94c7
 test	alpheus-common	src/local_time/mod.rs	next_local_is_ahead_and_reads_that_local_time	b371beb23b49a926
@@ -6578,7 +6578,7 @@ test	alpheus-daemon	tests/headless_session/wallpaper.rs	a_pick_draws_the_image_o
 test	alpheus-daemon	tests/headless_session/wallpaper.rs	a_resolution_or_scale_change_redraws_it	8e6402c83e049ac2
 test	alpheus-daemon	tests/headless_session/wallpaper.rs	a_retired_wallpaper_key_leaves_the_feature_off_and_the_value_out_of_the_log	1e5660b2d428b8a5
 test	alpheus-daemon	tests/headless_session/wallpaper.rs	a_saved_folder_unset_frees_the_backdrops_and_set_again_creates_them	8e508ef1b6e0bfcc
-test	alpheus-daemon	tests/headless_session/wallpaper.rs	hot_plugged_output_gets_the_wallpaper	586375938908418a
+test	alpheus-daemon	tests/headless_session/wallpaper.rs	hot_plugged_output_gets_the_wallpaper	b05a6e54d77e157c
 test	alpheus-daemon	tests/headless_session/wallpaper.rs	next_steps_through_png_and_jpeg	653c6646cb7cfef1
 test	alpheus-daemon	tests/headless_session/wallpaper.rs	next_steps_without_remember	ce1c9500195f4b50
 test	alpheus-daemon	tests/headless_session/wallpaper.rs	off_draws_nothing_and_enabling_it_later_creates_the_surfaces	2e45fee668cc77ae
