@@ -14,10 +14,11 @@ use crate::run::tools::hand_over;
 use crate::ui;
 use alpheus_common::exec::argv::Argv;
 use ratatui::Terminal;
-use ratatui::backend::CrosstermBackend;
+use ratatui::backend::{Backend, CrosstermBackend};
 use ratatui::crossterm::event::{self, Event};
 use ratatui::crossterm::execute;
 use ratatui::crossterm::terminal::{EnterAlternateScreen, enable_raw_mode};
+use std::error::Error;
 use std::io::{self, BufWriter, Stdout, Write};
 use std::time::Instant;
 
@@ -28,16 +29,20 @@ const OUTPUT: usize = 64 * 1024;
 pub(super) type BufferedTerminal = Terminal<CrosstermBackend<BufWriter<Stdout>>>;
 
 /// The terminal: ratatui's, crossterm's input, and the external tools in its own window.
-pub(super) struct TerminalFront<'a> {
-    pub(super) terminal: &'a mut BufferedTerminal,
+pub(super) struct TerminalFront<'a, B: Backend = CrosstermBackend<BufWriter<Stdout>>> {
+    /// Generic over the backend for the tests only: the program's is `BufferedTerminal`.
+    pub(super) terminal: &'a mut Terminal<B>,
     pub(super) hits: ui::hit_map::HitMap,
     /// The daemon's control socket and busy lock, for a managed window.
     pub(super) control: Option<control::Control>,
 }
 
-impl Front for TerminalFront<'_> {
+impl<B: Backend> Front for TerminalFront<'_, B>
+where
+    B::Error: Error + Send + Sync + 'static,
+{
     fn draw(&mut self, app: &App) -> io::Result<()> {
-        self.terminal.draw(|f| self.hits = ui::render::render(f, app))?;
+        self.terminal.draw(|f| self.hits = ui::render::render(f, app)).map_err(io::Error::other)?;
         Ok(())
     }
 
@@ -48,7 +53,7 @@ impl Front for TerminalFront<'_> {
             // `ProcessLauncher::new(None)`) are not covered by a test: they need this real front.
             let r =
                 control::while_busy(self.control.as_ref(), || hand_over::open(&mut CrosstermScreen, &mut launcher(&process_env()), argv));
-            self.terminal.clear()?;
+            self.terminal.clear().map_err(io::Error::other)?;
             app.external_done(ext, r, Instant::now());
             return Ok(true);
         }
@@ -63,7 +68,7 @@ impl Front for TerminalFront<'_> {
                     hand_over::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &argv, &intro)
                 })
             });
-            self.terminal.clear()?;
+            self.terminal.clear().map_err(io::Error::other)?;
             app.system_unit_done(&job, r, Instant::now());
             return Ok(true);
         }
@@ -75,7 +80,7 @@ impl Front for TerminalFront<'_> {
                     None => hand_over::open(&mut CrosstermScreen, &mut launcher(&process_env()), &argv),
                 })
             });
-            self.terminal.clear()?;
+            self.terminal.clear().map_err(io::Error::other)?;
             app.foreground_done(&f, r, Instant::now());
             return Ok(true);
         }
