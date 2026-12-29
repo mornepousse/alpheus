@@ -1,6 +1,6 @@
 //! A symbol that could not be typed goes to the copy program.
 
-use super::typing::{copy_instead, type_recorded};
+use crate::run::typing::{copy_instead, type_recorded};
 use alpheus_common::exec::fake::FakeExecutor;
 
 fn argv(a: &[&str]) -> Vec<String> {

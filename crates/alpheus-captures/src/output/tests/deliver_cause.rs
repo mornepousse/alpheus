@@ -1,7 +1,7 @@
 //! Why a copy or a save failed, in the notice's words.
 
-use super::deliver::{Work, deliver, run};
-use super::delivery::Delivery;
+use super::super::deliver::{Work, deliver, run};
+use super::super::delivery::Delivery;
 use crate::request::goal::Goal;
 use crate::request::job::Job;
 use crate::request::scope::Scope;
