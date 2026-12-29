@@ -382,6 +382,7 @@ impl App {
     /// What the wallpaper answered: the decode thread it asks for is started (and each start that
     /// ends at once hands back the next).
     pub(crate) fn map_wallpaper(&mut self, out: WallpaperOut) {
+        self.wallpaper.notice().into_iter().for_each(|n| _ = self.bus.post(n, Posting::PLAIN));
         match out {
             WallpaperOut::Nothing => {}
             WallpaperOut::Run(generation, intent) => self.wallpaper_run(Some((generation, intent))),

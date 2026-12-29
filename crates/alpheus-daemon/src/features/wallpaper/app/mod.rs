@@ -18,7 +18,8 @@ use super::job::intent::Intent;
 use super::job::purpose::{Purpose, after, repair};
 use super::job::view::{View, refresh_wanted, sizes_to_paint, stranded};
 use super::surface::{Backdrop, Frame};
-use crate::features::wallpaper::app::choice::{DirChange, Start, dir_change, home, next_choice, start_choice, startable_name};
+use crate::features::notify::plain_notice;
+use crate::features::wallpaper::app::choice::{DirChange, Start, Step, dir_change, home, next_choice, start_choice, startable_name};
 use crate::features::wallpaper::app::thread::run_thread;
 use crate::startup::mail::Mail;
 use crate::wayland::App;
@@ -34,6 +35,7 @@ use alpheus_common::paths;
 use alpheus_config::launcher::launcher_config::{LauncherConfig, config_path};
 use alpheus_config::wallpaper::{WallpaperConfig, parse_color};
 use alpheus_launcher_kit::scan::ScanEnv;
+use alpheus_vocab::notify::incoming::Incoming;
 use smithay_client_toolkit::reexports::calloop::channel::Sender;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::protocol::{wl_output::WlOutput, wl_shm::WlShm, wl_surface::WlSurface};
@@ -79,6 +81,10 @@ pub(crate) struct Wallpaper {
     pub job: Job,
     /// The name last applied, for `--wallpaper next` and for the sizes that lack it.
     pub last: Option<Box<str>>,
+    /// The `next` in flight, for a file the decode refuses.
+    step: Step,
+    /// Such a file was just passed over, not told yet.
+    skipped: bool,
     /// The folder and `then` of the last set asked: what a thread's ending needs.
     dir: PathBuf,
     then: Vec<String>,
@@ -166,6 +172,11 @@ impl Wallpaper {
         self.job.ask(intent).into()
     }
 
+    /// The bubble of an image `next` just passed over, once.
+    pub(crate) fn notice(&mut self) -> Option<Incoming> {
+        std::mem::take(&mut self.skipped).then(|| plain_notice("image unreadable, skipped"))
+    }
+
     /// A mail of the decode thread, on the loop's thread: a frame is shown, an ending leads to the
     /// next thread to start.
     pub(crate) fn mail(&mut self, mail: WallpaperMail, shm: &Shm, exec: &dyn Executor) -> Out {
@@ -225,12 +236,18 @@ impl Wallpaper {
         for i in stranded(intent.purpose, outcome.is_ok(), self.last.as_deref(), &self.views()) {
             self.paint_color(i, shm);
         }
-        if let Some(intent) = repair(intent.purpose, outcome.is_ok(), self.last.as_deref()) {
-            // Idle: it starts now. Busy (`next` started): it queues behind it.
-            let again = self.job.ask(intent);
-            return next.or(again);
-        }
-        next
+        let skipped = match intent.purpose {
+            Purpose::Set { .. } => self.step.ended(&intent.name, outcome.is_err(), &self.dir),
+            Purpose::Refresh => None,
+        };
+        let after_it = match &skipped {
+            Some(Some(name)) => Some(Intent { name: name.as_str().into(), purpose: intent.purpose }),
+            _ => repair(intent.purpose, outcome.is_ok(), self.last.as_deref()),
+        };
+        // Idle: it starts now. Busy (`next` started): it queues behind it.
+        let again = after_it.and_then(|intent| self.job.ask(intent));
+        self.skipped = skipped.is_some();
+        next.or(again)
     }
 
     /// A set worked: the name saved when remembered, `then` started when there is one.
@@ -312,6 +329,7 @@ impl App {
             log("wallpaper: refused, unsupported");
             return;
         }
+        self.wallpaper.step = Step::default();
         self.wallpaper.dir = dir;
         self.wallpaper.then = w.then.clone();
         self.wallpaper.on = true;
@@ -409,6 +427,7 @@ impl App {
         match next_choice(&w, &paths::state_dir(), home().as_deref(), self.wallpaper.last.as_deref()) {
             Ok(choice) => {
                 self.wallpaper_apply(&w, &choice.name, choice.run_then);
+                self.wallpaper.step = Step::of(&choice.name);
                 Reply::Done
             }
             Err(why) => {

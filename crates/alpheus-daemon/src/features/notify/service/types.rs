@@ -2,6 +2,9 @@
 //!
 //! It also has the click that comes back to the owner.
 
+use alpheus_vocab::notify::incoming::Incoming;
+use alpheus_vocab::notify::urgency::Urgency;
+
 /// Who asked for the click of a notice back. A closed list: the root's match is exhaustive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NoticeOwner {
@@ -38,5 +41,23 @@ impl Posting {
 
     pub(crate) fn is_exempt(&self) -> bool {
         self.exempt
+    }
+}
+
+/// A notice of the shell's own that is one line: normal urgency, kept by the server's usual rules.
+pub(crate) fn plain_notice(summary: &str) -> Incoming {
+    Incoming {
+        app_name: "alpheus".into(),
+        replaces_id: 0,
+        summary: summary.into(),
+        body: String::new(),
+        actions: Vec::new(),
+        urgency: Urgency::Normal,
+        expire_ms: -1,
+        desktop_entry: None,
+        category: None,
+        transient: false,
+        resident: false,
+        tag: None,
     }
 }

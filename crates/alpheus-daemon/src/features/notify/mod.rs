@@ -26,7 +26,7 @@ pub(crate) use bubbles_surface::{BubbleSurface, focused_output};
 pub(crate) use panel::Panel;
 pub(crate) use service::{
     NotifyService, refresh,
-    types::{NoticeOwner, Posting},
+    types::{NoticeOwner, Posting, plain_notice},
 };
 
 /// The server on the bus with this centre.
