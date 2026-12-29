@@ -9,6 +9,7 @@ use crate::panel::focus::Focus;
 use crate::panel::quick::*;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
+use alpheus_common::exec::argv::{Argv, Override};
 use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::vpn::active_vpn::ActiveVpn;
@@ -42,7 +43,7 @@ pub(super) fn vpn_state(count: usize, active: &[(usize, u32)]) -> VpnState {
 }
 
 fn vpn_config() -> QuickConfig {
-    QuickConfig { vpn_more: Some(vec!["fake-vpn-more".into()]), ..QuickConfig::default() }
+    QuickConfig { vpn_more: Override::Run(Argv::fixed(&["fake-vpn-more"])), ..QuickConfig::default() }
 }
 
 #[test]

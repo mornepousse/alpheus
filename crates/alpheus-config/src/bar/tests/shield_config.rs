@@ -26,11 +26,11 @@ fn the_shield_table_is_read_as_configured_only_when_it_is_whole() {
     let c = BarConfig::from_text(shield_text()).unwrap();
     assert!(c.shield.configured());
     assert_eq!(c.shield.flag, "/var/lib/test-shield/on");
-    assert_eq!(c.shield.blocked_argv(), ["usbguard", "list-devices", "--blocked"]);
+    assert_eq!(alpheus_common::exec::argv::words(c.shield.blocked.as_ref()), ["usbguard", "list-devices", "--blocked"]);
     assert_eq!(c.shield.on_body(), "Protections for public networks are on.");
     assert_eq!(c.shield.off_body(), "Back to the usual settings.");
     let c = BarConfig::from_text(&format!("{}blocked = []\non_text = \"Up\"\n", shield_text())).unwrap();
-    assert!(c.shield.blocked_argv().is_empty());
+    assert!(c.shield.blocked.is_none());
     assert_eq!(c.shield.on_body(), "Up");
     // Only some of the three: not configured (startup warns).
     let c = BarConfig::from_text("[shield]\nflag = \"/a/b\"\n").unwrap();
@@ -59,9 +59,9 @@ fn shield_hard_checks_refuse_the_file() {
         assert!(err(with(&format!("on_text = \"a{c}b\"\n"))).contains("shield.on_text"), "{c}");
         assert!(err(with(&format!("off_text = \"a{c}b\"\n"))).contains("shield.off_text"), "{c}");
     }
-    assert!(
-        err(shield_text().replace("\"/x/helper\", \"on\"", "\"\", \"on\"").replace("\"pkexec\", \"\"", "\" \", \"\""))
-            .contains("shield.on")
+    assert_eq!(
+        err(shield_text().replace("\"/x/helper\", \"on\"", "\"\", \"on\"").replace("\"pkexec\", \"\"", "\" \", \"\"")),
+        "a command's program is blank, line 4"
     );
-    assert!(err(shield_text().replace("\"off\"]", "\"o\\u0000ff\"]")).contains("shield.off"), "NUL");
+    assert_eq!(err(shield_text().replace("\"off\"]", "\"o\\u0000ff\"]")), "an argument of a command holds a NUL, line 5");
 }

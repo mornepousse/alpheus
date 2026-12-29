@@ -36,7 +36,7 @@ fn a_nul_anywhere_is_refused() {
 
 #[test]
 fn the_refusals_say_fixed_words() {
-    assert_eq!(ArgvError::Empty.to_string(), r#"a command is empty (expected: ["program", "argument", …])"#);
+    assert_eq!(ArgvError::Empty.to_string(), "a command is empty (expected: a list such as [program, argument])");
     assert_eq!(ArgvError::BlankProgram.to_string(), "a command's program is blank");
     assert_eq!(ArgvError::Nul.to_string(), "an argument of a command holds a NUL");
 }
@@ -74,4 +74,13 @@ fn a_command_is_no_bigger_than_a_list() {
     assert_eq!(size_of::<Argv>(), list);
     assert_eq!(size_of::<Option<Argv>>(), list);
     assert_eq!(size_of::<Override>(), list);
+}
+
+/// A file's errors have their quoted runs blanked before they are logged (bar.toml): the words
+/// hold none, so they read the same in every file.
+#[test]
+fn the_refusals_hold_no_quote() {
+    for e in [ArgvError::Empty, ArgvError::BlankProgram, ArgvError::Nul] {
+        assert!(!e.to_string().contains('"'), "{e}");
+    }
 }

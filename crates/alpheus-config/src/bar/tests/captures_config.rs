@@ -2,6 +2,7 @@
 
 use crate::bar::bar_config::BarConfig;
 use crate::commands::captures_config::CapturesConfig;
+use alpheus_common::exec::argv::{Argv, words};
 
 #[test]
 fn captures_default_to_the_external_tools_and_no_folder() {
@@ -13,7 +14,7 @@ fn captures_default_to_the_external_tools_and_no_folder() {
     // `--disable-notifications` leaves the notice to alpheus.
     assert_eq!(
         c.annotate,
-        [
+        Some(Argv::fixed(&[
             "satty",
             "--filename",
             "{file}",
@@ -24,10 +25,10 @@ fn captures_default_to_the_external_tools_and_no_folder() {
             "cat >/dev/null",
             "--save-after-copy",
             "--disable-notifications"
-        ]
+        ]))
     );
-    assert_eq!(c.ocr, ["tesseract", "{file}", "-", "-l", "eng"]);
-    assert_eq!(c.record, ["wf-recorder", "-g", "{geometry}", "-f", "{out}"]);
+    assert_eq!(words(c.ocr.as_ref()), ["tesseract", "{file}", "-", "-l", "eng"]);
+    assert_eq!(words(c.record.as_ref()), ["wf-recorder", "-g", "{geometry}", "-f", "{out}"]);
     assert_eq!(c.pick_format, "{hex}");
 }
 
@@ -38,9 +39,9 @@ fn captures_default_to_the_external_tools_and_no_folder() {
 /// exit is the answer (`sh` only, never satty).
 #[test]
 fn the_default_annotate_copy_command_reads_a_whole_large_image() {
-    let annotate = CapturesConfig::default().annotate;
-    let at = annotate.iter().position(|a| a == "--copy-command").expect("the default sets satty's copy command");
-    let copy_command = annotate.get(at + 1).expect("its value");
+    let annotate = CapturesConfig::default().annotate.expect("an annotation tool by default");
+    let at = annotate.as_slice().iter().position(|a| a == "--copy-command").expect("the default sets satty's copy command");
+    let copy_command = annotate.as_slice().get(at + 1).expect("its value");
     // fd 3 carries the writer's exit out of the pipe; fd 4 is the script's own standard output.
     let script = "exec 4>&1; s=$( { { head -c 1048576 /dev/zero; echo $? >&3; } | sh -c \"$1\" >&4; } 3>&1 ); exit \"$s\"";
     let exec = alpheus_common::exec::system::SystemExecutor::new(std::time::Duration::from_secs(10));
@@ -55,20 +56,20 @@ fn the_captures_table_is_read_and_checked() {
             .unwrap()
             .captures;
     assert_eq!((c.dir.as_str(), c.pick_format.as_str()), ("~/Shots", "{r} {g} {b}"));
-    assert_eq!(c.ocr, ["tesseract", "{file}", "-"]);
+    assert_eq!(words(c.ocr.as_ref()), ["tesseract", "{file}", "-"]);
     assert_eq!(c.record, CapturesConfig::default().record, "a key left out keeps its default");
     for (text, key) in [
         ("[captures]\ndir = \"relative/shots\"", "captures.dir"),
         ("[captures]\ndir = \"/a\\u0000b\"", "captures.dir"),
-        ("[captures]\nannotate = [\" \"]", "captures.annotate"),
-        ("[captures]\nocr = [\"tesseract\", \"a\\u0000\"]", "captures.ocr"),
-        ("[captures]\nrecord = [\"\"]", "captures.record"),
+        ("[captures]\nannotate = [\" \"]", "a command's program is blank, line 2"),
+        ("[captures]\nocr = [\"tesseract\", \"a\\u0000\"]", "an argument of a command holds a NUL, line 2"),
+        ("[captures]\nrecord = [\"\"]", "a command's program is blank, line 2"),
         ("[captures]\nbogus = 1", "bogus"),
     ] {
         let e = BarConfig::from_text(text).unwrap_err();
         assert!(e.contains(key), "{text}: {e}");
     }
-    assert!(BarConfig::from_text("[captures]\nannotate = []").unwrap().captures.annotate.is_empty(), "[] turns the tool off");
+    assert!(BarConfig::from_text("[captures]\nannotate = []").unwrap().captures.annotate.is_none(), "[] turns the tool off");
 }
 
 /// `pick_format` is the colour picker's text: one line of at most 256 bytes, with at least one of

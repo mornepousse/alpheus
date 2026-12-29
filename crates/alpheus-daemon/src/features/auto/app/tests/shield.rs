@@ -7,6 +7,7 @@ use crate::features::shield::Step;
 use crate::features::shield::app::ShieldApp;
 use crate::startup::route::shield::ask_shield;
 use alpheus_bar::state::msg::Msg;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::captured::Captured;
 use alpheus_common::exec::captured::end::CaptureEnd;
 use alpheus_common::exec::fake::FakeExecutor;
@@ -45,8 +46,8 @@ fn rig(name: &str) -> Rig {
     let dir = TempPath::dir(&format!("auto-shield-{name}"));
     let shield_config = ShieldConfig {
         flag: dir.join("on").display().to_string(),
-        on: vec!["fake-on".into()],
-        off: vec!["fake-off".into()],
+        on: Some(Argv::fixed(&["fake-on"])),
+        off: Some(Argv::fixed(&["fake-off"])),
         ..Default::default()
     };
     let mut config = BarConfig::default();

@@ -82,7 +82,7 @@ fn the_row_shows_only_with_a_limitable_laptop_battery_that_is_read() {
 
 #[test]
 fn the_row_sits_right_under_the_profile_row() {
-    let (p, c) = (profile(), QuickConfig { mixer: Some(vec![]), ..QuickConfig::default() });
+    let (p, c) = (profile(), QuickConfig { mixer: alpheus_common::exec::argv::Override::Off, ..QuickConfig::default() });
     let with = laptop(Some(limit(true, Some(80), false)));
     let l = live(Some(&with), &p, &c);
     let q = Quick::new(Focus::Top, &l, vec![], None, [None, None], 40);

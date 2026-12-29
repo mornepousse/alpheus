@@ -8,7 +8,7 @@ use std::path::PathBuf;
 fn timer_defaults_and_bounds() {
     let d = BarConfig::default().timer;
     assert_eq!((d.countdown, d.work, d.short_break, d.long_break, d.rounds), (10, 25, 5, 15, 4));
-    assert!(d.sound.is_empty());
+    assert!(d.sound.is_none());
     assert_eq!(d.idle, TimerIdle::Glyph);
     assert_eq!(d.proc_dir, PathBuf::from("/proc"));
     let c = BarConfig::from_text("[timer]\nproc_dir = \"/tmp/y\"\n").unwrap();
@@ -26,8 +26,8 @@ fn timer_defaults_and_bounds() {
         ("[timer]\nlong_break = 0", "timer.long_break"),
         ("[timer]\nrounds = 13", "timer.rounds"),
         ("[timer]\nrounds = 0", "timer.rounds"),
-        ("[timer]\nsound = [\"\"]", "timer.sound"),
-        ("[timer]\nsound = [\"a\\u0000b\"]", "timer.sound"),
+        ("[timer]\nsound = [\"\"]", "a command's program is blank, line 2"),
+        ("[timer]\nsound = [\"a\\u0000b\"]", "an argument of a command holds a NUL, line 2"),
     ] {
         assert!(err(text).contains(key), "{text}: {}", err(text));
     }

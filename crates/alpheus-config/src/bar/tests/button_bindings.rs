@@ -19,7 +19,7 @@ fn bindings_default_empty_and_tooltips_on() {
 fn a_binding_parses_as_argv_or_verb() {
     let c = BarConfig::from_text("[bindings.volume]\nright = [\"pavucontrol\"]\nwheel_up = \"none\"\nleft = \"open_tab\"").unwrap();
     let b = &c.bindings[&ModuleId::Volume];
-    assert_eq!(b.right, Some(Binding::Command(vec!["pavucontrol".into()])));
+    assert_eq!(b.right, Some(Binding::Command(alpheus_common::exec::argv::Argv::fixed(&["pavucontrol"]))));
     assert_eq!(b.wheel_up, Some(Binding::Verb(Verb::None)));
     assert_eq!(b.left, Some(Binding::Verb(Verb::OpenTab)));
     assert_eq!((&b.middle, &b.wheel_down), (&None, &None), "a button left out keeps today's behaviour");
@@ -40,16 +40,16 @@ fn the_binding_table() {
     let unbindable = ["tray", "workspaces", "osd", "quick", "displays"];
     let keys: Vec<String> = unbindable.iter().map(|m| format!("bindings.{m}")).collect();
     let mut rows: Vec<Row> = vec![
-        ("[bindings.volume]\nright = []".into(), Some(vec!["bindings.volume.right", "none"]), vec![]), // [] points to the verb "none"
-        ("[bindings.volume]\nright = [\" \"]".into(), Some(vec!["bindings.volume.right"]), vec![]),
-        ("[bindings.clock]\nwheel_down = [\"\"]".into(), Some(vec!["bindings.clock.wheel_down"]), vec![]),
+        ("[bindings.volume]\nright = []".into(), Some(vec!["use none to silence a button", "line 2"]), vec![]), // [] points to the verb "none"
+        ("[bindings.volume]\nright = [\" \"]".into(), Some(vec!["a command's program is blank, line 2"]), vec![]),
+        ("[bindings.clock]\nwheel_down = [\"\"]".into(), Some(vec!["a command's program is blank, line 2"]), vec![]),
         ("[bindings.nowhere]\nright = [\"x\"]".into(), Some(vec!["nowhere"]), vec![]),
         ("[bindings.volume]\nright = \"explode\"".into(), Some(vec!["verb", "open_tab"]), vec![]), // names the accepted list
         ("[bindings.volume]\nscroll = [\"x\"]".into(), Some(vec!["scroll"]), vec![]),
         ("[bindings.volume]\nright = 3".into(), Some(vec![]), vec![]), // neither a string nor a list
         (on("volume", &sixteen), None, vec![]),
         (on("volume", &seventeen), Some(vec!["bindings.volume.right"]), vec![]),
-        ("[bindings.volume]\nright = [\"x\", \"a\\u0000b\"]".into(), Some(vec!["bindings.volume.right", "NUL"]), vec![]),
+        ("[bindings.volume]\nright = [\"x\", \"a\\u0000b\"]".into(), Some(vec!["an argument of a command holds a NUL, line 2"]), vec![]),
         (on("clock", &["x", "{tab}"]), Some(vec!["bindings.clock.right"]), vec![]), // the clock has no tab
         (on("volume", &["x", "{tab}"]), None, vec![]),                              // the volume has the sound tab
         (on("volume", &["x", "{tab}", "{tab}"]), Some(vec![]), vec![]),             // twice
@@ -70,7 +70,7 @@ fn the_binding_table() {
         (with("\"clock\"", "clock", "dnd"), Some(vec!["bindings.clock.middle"]), vec![]),
         (with(all, "clock", "dnd"), None, vec![]),
         ("modules = [\"clock\"]\n[bindings.volume]\nright = [\"pavucontrol\"]".into(), None, vec![]), // an absent module is accepted
-        // The error names the key, never the command.
+        // The error never holds the command.
         ("[bindings.volume]\nright = [\"secret-tool\", \"\\u0000\"]".into(), Some(vec![]), vec!["secret-tool"]),
         // {tab} on a tab-less module reads plainly.
         ("[bindings.clock]\nright = [\"secret-tool\", \"{tab}\"]".into(), Some(vec!["not accepted"]), vec!["secret-tool"]),

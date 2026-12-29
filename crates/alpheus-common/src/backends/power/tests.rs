@@ -300,5 +300,5 @@ fn power_entries_are_read_in_file_order() {
     assert!(p.entry[1].confirm && !p.entry[0].confirm);
     assert_eq!(SessionCommands::default().power, PowerConfig::default());
     let err = SessionCommands::from_text("[[power.entry]]\nname = \"x\"\nrun = []\n").unwrap_err();
-    assert_eq!(err, "a command is empty (expected: [\"program\", \"argument\", …]), line 3");
+    assert_eq!(err, "a command is empty (expected: a list such as [program, argument]), line 3");
 }

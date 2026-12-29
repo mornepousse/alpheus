@@ -140,21 +140,20 @@ mod tests {
     /// configured path may hold the user's name).
     #[test]
     fn spawn_monitor_logs_without_the_command() {
-        let argv = vec!["fake-monitor".to_string(), "--x".into()];
+        let argv = Argv::fixed(&["fake-monitor", "--x"]);
         let fake = FakeExecutor::new();
         fake.ok("fake-monitor --x", "");
         let line = spawn_monitor(&fake, &argv);
-        assert_eq!(line.as_deref(), Some("resources: monitor"));
+        assert_eq!(line, "resources: monitor");
         assert_eq!(fake.calls(), ["fake-monitor --x"]);
         let fake = FakeExecutor::new();
         fake.respond("fake-monitor --x", Err(ExecError::Io("busy".into())));
-        let line = spawn_monitor(&fake, &argv).unwrap_or_default();
+        let line = spawn_monitor(&fake, &argv);
         assert_eq!(line, "resources: monitor could not start (io)");
         let fake = FakeExecutor::new();
-        let line = spawn_monitor(&fake, &argv).unwrap_or_default();
+        let line = spawn_monitor(&fake, &argv);
         assert_eq!(line, "resources: monitor could not start (not found)");
         assert!(!line.contains("fake-monitor"), "never the command: {line}");
-        assert_eq!(spawn_monitor(&fake, &[]), None, "empty: nothing to spawn");
     }
 
     /// The last action answered by a popup opened with `monitor` after `keys`, then a press on `row`.

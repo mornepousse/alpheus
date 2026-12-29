@@ -3,6 +3,7 @@
 //! executor stands in for the real one, so no program is ever started.
 
 use super::*;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_notify::notify::CloseReason;
@@ -90,23 +91,20 @@ fn each_end_has_its_fixed_log_line() {
 fn the_sound_spawns_its_argv_and_logs_no_command() {
     let fake = FakeExecutor::new();
     fake.ok("touch /fictional/rang", "");
-    let argv = vec!["touch".to_string(), "/fictional/rang".to_string()];
+    let argv = Argv::fixed(&["touch", "/fictional/rang"]);
     assert_eq!(spawn_sound(&fake, &argv), None);
     assert_eq!(fake.calls(), ["touch /fictional/rang"]);
     let fake = FakeExecutor::new();
-    let mine = vec!["/home/someone/bin/ring".to_string(), "--user".into(), "someone".into()];
+    let mine = Argv::fixed(&["/home/someone/bin/ring", "--user", "someone"]);
     let line = spawn_sound(&fake, &mine).unwrap_or_default();
     assert_eq!(line, "timer: sound could not start (not found)");
     assert!(!line.contains("someone") && !line.contains("ring"), "never the command: {line}");
     for (e, word) in [(ExecError::Io("/home/someone/x: busy".into()), "io"), (ExecError::Timeout, "timeout")] {
         let fake = FakeExecutor::new();
         fake.respond("ring", Err(e));
-        let line = spawn_sound(&fake, &["ring".to_string()]).unwrap_or_default();
+        let line = spawn_sound(&fake, &Argv::fixed(&["ring"])).unwrap_or_default();
         assert_eq!(line, format!("timer: sound could not start ({word})"), "a kind word, never the error's text");
     }
-    let fake = FakeExecutor::new();
-    assert_eq!(spawn_sound(&fake, &[]), None);
-    assert!(fake.calls().is_empty(), "no sound set: nothing spawned");
 }
 
 #[test]

@@ -3,8 +3,8 @@
 use super::super::{Argv, optional};
 use serde::Deserialize;
 
-const EMPTY: &str = r#"a command is empty (expected: ["program", "argument", …])"#;
-const NOT_A_LIST: &str = r#"a command is a list of strings: ["program", "argument", …]"#;
+const EMPTY: &str = "a command is empty (expected: a list such as [program, argument])";
+const NOT_A_LIST: &str = "a command is a list of strings, such as [program, argument]";
 
 #[derive(Debug, Deserialize)]
 struct Required {

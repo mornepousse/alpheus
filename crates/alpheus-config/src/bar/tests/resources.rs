@@ -8,13 +8,13 @@ use std::path::PathBuf;
 #[test]
 fn actions_and_resources_defaults_and_settings() {
     let d = BarConfig::default();
-    assert!(d.actions.open_tab.is_empty());
-    assert_eq!(d.actions.resources, ["foot", "-e", "btop"]);
+    assert!(d.actions.open_tab.is_none());
+    assert_eq!(d.actions.resources.as_slice(), ["foot", "-e", "btop"]);
     assert_eq!((d.resources.interval, d.resources.sensor.as_str()), (2, ""));
     let text = "[actions]\nopen_tab = [\"my-panel\", \"--tab\", \"{tab}\"]\nresources = [\"foot\", \"htop\"]\n[resources]\ninterval = 5\nsensor = \"k10temp\"\n";
     let c = BarConfig::from_text(text).unwrap();
-    assert_eq!(c.actions.open_tab, ["my-panel", "--tab", "{tab}"]);
-    assert_eq!(c.actions.resources, ["foot", "htop"]);
+    assert_eq!(alpheus_common::exec::argv::words(c.actions.open_tab.as_ref()), ["my-panel", "--tab", "{tab}"]);
+    assert_eq!(c.actions.resources.as_slice(), ["foot", "htop"]);
     assert_eq!((c.resources.interval, c.resources.sensor.as_str()), (5, "k10temp"));
 }
 
@@ -103,9 +103,9 @@ fn actions_and_resources_refused_with_reason() {
     let err = |t: &str| BarConfig::from_text(t).unwrap_err();
     assert!(err("[resources]\ninterval = 0").contains("resources.interval"));
     assert!(err("[resources]\ninterval = 61").contains("resources.interval"));
-    assert!(err("[actions]\nopen_tab = [\" \"]").contains("actions.open_tab"));
-    assert!(err("[actions]\nresources = []").contains("actions.resources"));
-    assert!(err("[actions]\nresources = [\" \"]").contains("actions.resources"));
+    assert_eq!(err("[actions]\nopen_tab = [\" \"]"), "a command's program is blank, line 2");
+    assert_eq!(err("[actions]\nresources = []"), "a command is empty (expected: a list such as [program, argument]), line 2");
+    assert_eq!(err("[actions]\nresources = [\" \"]"), "a command's program is blank, line 2");
     assert!(err("[resources]\nperiod = 2").contains("period"), "unknown key refused");
     let c = BarConfig::from_text("[resources]\ninterval = 60").unwrap();
     assert_eq!(c.resources.interval, 60, "bound included");

@@ -9,6 +9,7 @@ use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::{Grid, text_width};
+use alpheus_common::exec::argv::{Argv, Override};
 use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::network::vpn::active_vpn::ActiveVpn;
 use alpheus_sources::network::vpn::vpn_kind::VpnKind;
@@ -340,7 +341,7 @@ fn space_ups_the_last_used_even_past_the_listed_16() {
 }
 
 fn config() -> QuickConfig {
-    QuickConfig { vpn_more: Some(vec!["fake-vpn-more".into()]), ..QuickConfig::default() }
+    QuickConfig { vpn_more: Override::Run(Argv::fixed(&["fake-vpn-more"])), ..QuickConfig::default() }
 }
 
 fn opened(v: Vpn) -> Vpn {
@@ -369,7 +370,7 @@ fn the_detail_lines_are_the_header_the_profiles_and_more() {
         [VpnHeader, Separator, VpnProfile(0), VpnProfile(1), VpnProfile(2), Separator, VpnMore],
         "unset: More… opens the managed window"
     );
-    let hidden = QuickConfig { vpn_more: Some(vec![]), ..QuickConfig::default() };
+    let hidden = QuickConfig { vpn_more: Override::Off, ..QuickConfig::default() };
     assert_eq!(v.lines(&hidden).last(), Some(&VpnProfile(2)), "[]: no More…, no separator");
     assert!(crate::panel::more::vpn(&config()).shown());
     assert!(!crate::panel::more::vpn(&hidden).shown());
@@ -470,7 +471,7 @@ fn keys_walk_the_profiles_then_more_and_enter_acts() {
         QuickAction::RunAndClose { argv: vec!["fake-vpn-more".into()], what: "vpn more".into() },
         "More… acts during an attempt"
     );
-    let no_more = QuickConfig { vpn_more: Some(vec![]), ..QuickConfig::default() };
+    let no_more = QuickConfig { vpn_more: Override::Off, ..QuickConfig::default() };
     let mut v = opened(three(&[]));
     v.key(&no_more, Key::End, t);
     assert_eq!(v.pick, Pick::Profile(uuid(3)), "no More… to reach");
@@ -547,7 +548,7 @@ fn fit_closes_without_profiles_and_moves_the_pick_to_a_neighbour() {
     // More… kept as a pick when it is configured; lost when hidden.
     let mut v = opened(three(&[]));
     v.pick = Pick::More;
-    v.fit(&QuickConfig { vpn_more: Some(vec![]), ..QuickConfig::default() });
+    v.fit(&QuickConfig { vpn_more: Override::Off, ..QuickConfig::default() });
     assert_eq!(v.pick, Pick::Profile(uuid(1)));
 }
 

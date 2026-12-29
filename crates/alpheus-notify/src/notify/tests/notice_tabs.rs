@@ -39,22 +39,22 @@ fn ask(tab: &str) -> Option<Action> {
 fn click_on_the_failed_notice_asks_for_diagnostics() {
     let (mut c, now) = (center(), Instant::now());
     let id = failed(&mut c, now);
-    assert_eq!(click_action(&c, id, revision(&c, id), &[]), ask("diagnostics"));
+    assert_eq!(click_action(&c, id, revision(&c, id), None), ask("diagnostics"));
 }
 
 #[test]
 fn click_on_the_battery_notice_asks_for_power() {
     let (mut c, now) = (center(), Instant::now());
     let id = battery(&mut c, now);
-    assert_eq!(click_action(&c, id, revision(&c, id), &[]), ask("power"));
+    assert_eq!(click_action(&c, id, revision(&c, id), None), ask("power"));
 }
 
 #[test]
 fn the_user_command_gets_the_tab() {
     let (mut c, now) = (center(), Instant::now());
     let id = failed(&mut c, now);
-    let open = vec!["my-opener".to_string(), "{tab}".to_string()];
-    assert_eq!(click_action(&c, id, revision(&c, id), &open), Some(Action::Run(Argv::fixed(&["my-opener", "diagnostics"]))));
+    let open = Argv::fixed(&["my-opener", "{tab}"]);
+    assert_eq!(click_action(&c, id, revision(&c, id), Some(&open)), Some(Action::Run(Argv::fixed(&["my-opener", "diagnostics"]))));
 }
 
 #[test]
@@ -63,11 +63,11 @@ fn a_dismiss_opens_nothing() {
     let id = failed(&mut c, now);
     let rev = revision(&c, id);
     // A late click on a replaced notice (an older revision).
-    assert_eq!(click_action(&c, id, rev + 1, &[]), None);
+    assert_eq!(click_action(&c, id, rev + 1, None), None);
     // A click on a notice that was closed, or never was.
     c.close(id, CloseReason::Dismissed, now);
-    assert_eq!(click_action(&c, id, rev, &[]), None);
-    assert_eq!(click_action(&c, 999, 1, &[]), None);
+    assert_eq!(click_action(&c, id, rev, None), None);
+    assert_eq!(click_action(&c, 999, 1, None), None);
 }
 
 #[test]
@@ -77,10 +77,10 @@ fn a_notice_without_the_tag_or_the_default_action_opens_nothing() {
     let mut other = crate::failed::notice::incoming(1);
     other.tag = Some("other".into());
     let id = c.notify(other, now, 600);
-    assert_eq!(click_action(&c, id, revision(&c, id), &[]), None);
+    assert_eq!(click_action(&c, id, revision(&c, id), None), None);
     // The right tag without a `default` action: the click only dismisses.
     let mut bare = crate::failed::notice::incoming(1);
     bare.actions.clear();
     let id = c.notify(bare, now, 600);
-    assert_eq!(click_action(&c, id, revision(&c, id), &[]), None);
+    assert_eq!(click_action(&c, id, revision(&c, id), None), None);
 }

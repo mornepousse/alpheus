@@ -83,14 +83,14 @@ mod tests {
 
     #[test]
     fn a_set_more_runs_as_given() {
-        let argv: Vec<String> = ["kitty", "-e", "nmtui"].map(String::from).into();
-        let c = QuickConfig { wifi_more: Some(argv.clone()), ..QuickConfig::default() };
-        assert_eq!(wifi(&c).action("wifi more"), QuickAction::RunAndClose { argv, what: "wifi more".into() });
+        let argv = Argv::fixed(&["kitty", "-e", "nmtui"]);
+        let c = QuickConfig { wifi_more: Override::Run(argv.clone()), ..QuickConfig::default() };
+        assert_eq!(wifi(&c).action("wifi more"), QuickAction::RunAndClose { argv: argv.as_slice().to_vec(), what: "wifi more".into() });
     }
 
     #[test]
     fn an_empty_more_hides_the_row() {
-        let c = QuickConfig { wifi_more: Some(vec![]), vpn_more: Some(vec![]), mixer: Some(vec![]), ..QuickConfig::default() };
+        let c = QuickConfig { wifi_more: Override::Off, vpn_more: Override::Off, mixer: Override::Off, ..QuickConfig::default() };
         for m in [wifi(&c), vpn(&c), mixer(&c)] {
             assert!(!m.shown());
             assert_eq!(m.action("x"), QuickAction::Nothing);

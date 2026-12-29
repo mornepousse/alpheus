@@ -38,7 +38,8 @@ fn hooks_are_read_in_order() {
     );
     let c = BarConfig::from_text(&text).unwrap();
     assert!(!c.hooks.is_empty());
-    let got: Vec<(&str, Vec<String>)> = c.hooks.commands().iter().map(|(k, v)| (*k, v.to_vec())).collect();
+    let got: Vec<(&str, Vec<String>)> =
+        c.hooks.commands().iter().map(|(k, v)| (*k, alpheus_common::exec::argv::words(*v).to_vec())).collect();
     let want: Vec<(&str, Vec<String>)> = keys.iter().map(|k| (*k, vec![format!("hook-{k}")])).collect();
     assert_eq!(got, want);
     assert!(BarConfig::from_text("[hooks]\n").unwrap().hooks.is_empty());
@@ -47,9 +48,9 @@ fn hooks_are_read_in_order() {
 #[test]
 fn hooks_check_their_commands() {
     let e = BarConfig::from_text("[hooks]\ndnd = [\" \"]").unwrap_err();
-    assert!(e.contains("hooks.dnd: the program is blank"), "{e}");
+    assert_eq!(e, "a command's program is blank, line 2");
     let e = BarConfig::from_text("[hooks]\nvpn = [\"x\", \"a\\u0000b\"]").unwrap_err();
-    assert!(e.contains("hooks.vpn: an argument holds a NUL"), "{e}");
+    assert_eq!(e, "an argument of a command holds a NUL, line 2");
     assert!(BarConfig::from_text("[hooks]\nwifi = [\"x\"]").is_err(), "unknown field");
     assert!(BarConfig::from_text("[hooks]\ndnd = []").is_ok());
 }
@@ -57,8 +58,8 @@ fn hooks_check_their_commands() {
 #[test]
 fn the_hooks_table_accepts_the_shield_event() {
     let c = BarConfig::from_text("[hooks]\nshield = [\"notify-send\", \"shield\"]\n").unwrap();
-    assert_eq!(c.hooks.shield, ["notify-send", "shield"]);
+    assert_eq!(alpheus_common::exec::argv::words(c.hooks.shield.as_ref()), ["notify-send", "shield"]);
     assert!(!c.hooks.is_empty());
     let e = BarConfig::from_text("[hooks]\nshield = [\" \"]").unwrap_err();
-    assert!(e.contains("hooks.shield"), "{e}");
+    assert_eq!(e, "a command's program is blank, line 2");
 }

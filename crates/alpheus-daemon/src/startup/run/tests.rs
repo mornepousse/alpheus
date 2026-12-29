@@ -6,6 +6,7 @@ use crate::startup::wanted::{camera_wanted, keyboard_wanted, keyboard_wanted_for
 use crate::startup::windows_feed::{WindowsFeed, after_dispatch_windows, note_compositor_message};
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::backends::sound::volume::Volume;
+use alpheus_common::exec::argv::{Argv, Override};
 use alpheus_common::theme::mode::Mode as Scheme;
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_compositor::state::example::example;
@@ -403,11 +404,11 @@ fn settings_absent_or_invalid() {
     // The launcher's terminal does not shape More…: unset stays None, given is kept.
     std::fs::write(d.join("bar.toml"), "height = 22\n").unwrap();
     std::fs::write(d.join("launcher.toml"), "terminal = [\"alacritty\", \"-e\"]\n").unwrap();
-    assert_eq!(settings(&d).0.quick.wifi_more, None);
+    assert_eq!(settings(&d).0.quick.wifi_more, Override::Default);
     std::fs::write(d.join("bar.toml"), "[quick]\nwifi_more = []\n").unwrap();
-    assert_eq!(settings(&d).0.quick.wifi_more, Some(vec![]), "given in bar.toml: kept");
+    assert_eq!(settings(&d).0.quick.wifi_more, Override::Off, "given in bar.toml: kept");
     std::fs::write(d.join("bar.toml"), "[quick]\nmixer = []\n").unwrap();
-    assert_eq!(settings(&d).0.quick.mixer, Some(vec![]), "given in bar.toml: kept");
+    assert_eq!(settings(&d).0.quick.mixer, Override::Off, "given in bar.toml: kept");
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -499,8 +500,8 @@ fn the_quick_panel_reads_the_sound() {
 fn shield_in(flag: &str) -> alpheus_config::commands::shield_config::ShieldConfig {
     alpheus_config::commands::shield_config::ShieldConfig {
         flag: flag.into(),
-        on: vec!["x".into(), "on".into()],
-        off: vec!["x".into(), "off".into()],
+        on: Some(Argv::fixed(&["x", "on"])),
+        off: Some(Argv::fixed(&["x", "off"])),
         ..Default::default()
     }
 }
@@ -513,7 +514,7 @@ fn a_partial_shield_table_warns_and_turns_off() {
     assert!(w.contains("needs flag, on and off"), "{w}");
     assert!(!s.configured() && s == alpheus_config::commands::shield_config::ShieldConfig::default());
     // Only an allow: partial too.
-    let mut s = alpheus_config::commands::shield_config::ShieldConfig { allow: vec!["x".into(), "{id}".into()], ..Default::default() };
+    let mut s = alpheus_config::commands::shield_config::ShieldConfig { allow: Some(Argv::fixed(&["x", "{id}"])), ..Default::default() };
     assert!(resolve_shield(&mut s, cfg).is_some());
     // Nothing at all: silent.
     let mut s = alpheus_config::commands::shield_config::ShieldConfig::default();

@@ -120,9 +120,9 @@ fn at_most_64_devices() {
 
 #[test]
 fn allow_takes_the_id_as_a_whole_element() {
-    let allow: Vec<String> = ["pkexec", "/x/helper", "allow", "{id}"].iter().map(|s| s.to_string()).collect();
-    assert_eq!(allow_argv(&allow, 7).unwrap(), ["pkexec", "/x/helper", "allow", "7"]);
-    assert_eq!(allow_argv(&[], 7), None);
+    let allow = alpheus_common::exec::argv::Argv::fixed(&["pkexec", "/x/helper", "allow", "{id}"]);
+    assert_eq!(allow_argv(Some(&allow), 7).unwrap().as_slice(), ["pkexec", "/x/helper", "allow", "7"]);
+    assert_eq!(allow_argv(None, 7), None);
 }
 
 #[test]

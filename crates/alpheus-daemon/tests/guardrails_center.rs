@@ -181,7 +181,7 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
     ];
     let mut asked = 0;
     for b in [full_bar(), without_quick] {
-        assert!(b.config.actions.open_tab.is_empty(), "the default");
+        assert!(b.config.actions.open_tab.is_none(), "the default");
         for output in ["eDP-1", "HDMI-A-1"] {
             let g = b.grid(output, 240);
             for z in g.zones() {

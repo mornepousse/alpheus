@@ -183,14 +183,14 @@ See [the calendar](features/calendar.md).
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `command` | command | `["alpheus-wm", "workspace", "{workspace}", "{output}"]` | non-empty, non-blank program | Run to go to a workspace (a click or the wheel); `{workspace}` and `{output}` are replaced. `alpheus-wm` is a script alpheus ships (Sway and Mango run, Hyprland and niri unverified), see [compositors.md](compositors.md#external-commands). |
+| `command` | command | `["alpheus-wm", "workspace", "{workspace}", "{output}"]` | non-empty, non-blank program, no NUL | Run to go to a workspace (a click or the wheel); `{workspace}` and `{output}` are replaced. `alpheus-wm` is a script alpheus ships (Sway and Mango run, Hyprland and niri unverified), see [compositors.md](compositors.md#external-commands). |
 
 ### `[actions]`
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `open_tab` | command | `[]` (the managed window) | empty, or a non-blank program | Opens the control center on a tab: a click on volume, network, Bluetooth, battery or `failed`; `{tab}` becomes `sound`, `network` (network and Shield), `bluetooth`, `power` (battery), `diagnostics` (`failed`) or `home` (the `quick` button's right click); no other module runs it. With the quick panel (`quick` in `modules`) a left click on volume, network, Bluetooth, Shield or the battery opens the panel instead, and `open_tab` runs on the right click. The Tools menu's control-center entries use it too. Empty (the default), they ask the daemon's managed window (see [the control center](features/control-center.md)); set, the command is run as given; a Journal preset entry always asks the managed window. |
-| `resources` | command | `["foot", "-e", "btop"]` | non-empty, non-blank program | A system monitor: the right click on the resources module, and the popup's `Monitor…` row (a left click opens the popup); with it empty the popup has no `Monitor…` row. |
+| `open_tab` | command | `[]` (the managed window) | empty, or a non-blank program; no NUL | Opens the control center on a tab: a click on volume, network, Bluetooth, battery or `failed`; `{tab}` becomes `sound`, `network` (network and Shield), `bluetooth`, `power` (battery), `diagnostics` (`failed`) or `home` (the `quick` button's right click); no other module runs it. With the quick panel (`quick` in `modules`) a left click on volume, network, Bluetooth, Shield or the battery opens the panel instead, and `open_tab` runs on the right click. The Tools menu's control-center entries use it too. Empty (the default), they ask the daemon's managed window (see [the control center](features/control-center.md)); set, the command is run as given; a Journal preset entry always asks the managed window. |
+| `resources` | command | `["foot", "-e", "btop"]` | non-empty, non-blank program, no NUL | A system monitor: the right click on the resources module, and the popup's `Monitor…` row (a left click opens the popup). |
 
 ### `[bindings.<module>]`
 

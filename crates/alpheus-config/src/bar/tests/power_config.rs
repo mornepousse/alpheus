@@ -52,7 +52,7 @@ fn power_entries_parse_and_bounds() {
         (entry("name = \"a\\u0007\"\nrun = [\"fake\"]"), "power.entry 1: name holds a control character".into()),
         ("[power]\ncountdown = 31\n".to_string(), "power.countdown 31 out of range 0 to 30 s".into()),
         (entry(&format!("{ok}\ncountdown = 31")), "power.entry 1: countdown out of range 0 to 30 s".into()),
-        (entry("name = \"N\"\nrun = []"), "a command is empty (expected: [\"…\", \"…\", …]), line 3".into()),
+        (entry("name = \"N\"\nrun = []"), "a command is empty (expected: a list such as [program, argument]), line 3".into()),
         (
             entry(&format!("{ok}\n[[power.entry]]\nname = \"{secret}\"\nrun = [\" \", \"{secret}\"]")),
             "a command's program is blank, line 6".into(),

@@ -249,7 +249,7 @@ fn a_binding_changes_the_legend() {
     ready_volume(&mut b, 40);
     let buttons = ButtonBindings {
         middle: Some(Binding::Verb(Verb::None)),
-        right: Some(Binding::Command(vec!["foo".into()])),
+        right: Some(Binding::Command(alpheus_common::exec::argv::Argv::fixed(&["foo"]))),
         wheel_up: Some(Binding::Verb(Verb::Launcher)),
         ..ButtonBindings::default()
     };

@@ -80,7 +80,7 @@ fn annotate_passes_whole_file_and_out_and_copies_the_result() {
     let exec = FakeExecutor::new();
     exec.watch_ok("satty", None);
     let template = CapturesConfig::default().annotate;
-    let mut child = start(&exec, Tool::Annotate, &template, &files).expect("started");
+    let mut child = start(&exec, Tool::Annotate, template.as_ref(), &files).expect("started");
     let (input, output) = (files.input_path(), files.output_path());
     assert_eq!(
         exec.calls(),
@@ -117,7 +117,7 @@ fn ocr_copies_stdout_text_and_an_empty_output_is_a_cancel() {
     prepare(&dir, &files, Goal::Ocr);
     let exec = FakeExecutor::new();
     exec.watch_ok("tesseract", None);
-    let mut child = start(&exec, Tool::Ocr, &template, &files).expect("started");
+    let mut child = start(&exec, Tool::Ocr, template.as_ref(), &files).expect("started");
     assert_eq!(exec.calls(), [format!("tesseract {} - -l eng", files.input_path().display())]);
     assert_eq!(exec.children()[0].stdout(), Some(files.output_path()), "its standard output is the private text file");
     std::fs::write(files.output_path(), "\n  Hello, world\n\n").unwrap();
@@ -135,7 +135,7 @@ fn ocr_copies_stdout_text_and_an_empty_output_is_a_cancel() {
     prepare(&dir, &files, Goal::Ocr);
     let exec = FakeExecutor::new();
     exec.watch_ok("tesseract", None);
-    let mut child = start(&exec, Tool::Ocr, &template, &files).unwrap();
+    let mut child = start(&exec, Tool::Ocr, template.as_ref(), &files).unwrap();
     std::fs::write(files.output_path(), " \n\t\n").unwrap();
     exec.children()[0].end(Some(0));
     assert_eq!(judge(Tool::Ocr, child.try_exit().unwrap(), &files), ToolEnd::Cancelled);
@@ -146,7 +146,7 @@ fn ocr_copies_stdout_text_and_an_empty_output_is_a_cancel() {
     prepare(&dir, &files, Goal::Annotate);
     let exec = FakeExecutor::new();
     exec.watch_ok("satty", None);
-    let _child = start(&exec, Tool::Annotate, &CapturesConfig::default().annotate, &files).unwrap();
+    let _child = start(&exec, Tool::Annotate, CapturesConfig::default().annotate.as_ref(), &files).unwrap();
     assert_eq!(judge(Tool::Annotate, Some(0), &files), ToolEnd::Cancelled);
     assert_eq!(names_in(&dir), Vec::<String>::new());
 }
@@ -165,7 +165,7 @@ fn a_tool_failure_is_critical_and_never_copies() {
             prepare(&dir, &files, goal);
             let exec = FakeExecutor::new();
             exec.watch_ok(prog, None);
-            let _child = start(&exec, tool, &template, &files).unwrap();
+            let _child = start(&exec, tool, template.as_ref(), &files).unwrap();
             // Even with an output written: the exit decides.
             std::fs::write(files.output_path(), "something").unwrap();
             assert_eq!(judge(tool, exit, &files), ToolEnd::Failed, "{tool:?} {exit:?}");
@@ -176,10 +176,9 @@ fn a_tool_failure_is_critical_and_never_copies() {
         let files = ToolFiles::new(&dir, 9, tool);
         prepare(&dir, &files, goal);
         let exec = FakeExecutor::new();
-        assert!(start(&exec, tool, &template, &files).is_none(), "{tool:?}: not found");
+        assert!(start(&exec, tool, template.as_ref(), &files).is_none(), "{tool:?}: not found");
         assert_eq!(names_in(&dir), Vec::<String>::new());
-        let empty: Vec<String> = Vec::new();
-        assert!(start(&exec, tool, &empty, &files).is_none(), "{tool:?}: no program");
+        assert!(start(&exec, tool, None, &files).is_none(), "{tool:?}: no program");
         assert_eq!(names_in(&dir), Vec::<String>::new());
     }
     // A recognition that printed more than MAX_TEXT is a failure, never a cut text copied.
@@ -204,7 +203,7 @@ fn temp_files_are_0600_and_removed() {
         prepare(&dir, &files, goal);
         let exec = FakeExecutor::new();
         exec.watch_ok(prog, None);
-        let child = start(&exec, tool, &template, &files).unwrap();
+        let child = start(&exec, tool, template.as_ref(), &files).unwrap();
         assert_eq!(mode(&files.input_path()), 0o600, "{tool:?}: the image");
         assert_eq!(mode(&files.output_path()), 0o600, "{tool:?}: the output");
         assert_eq!(std::fs::metadata(files.output_path()).unwrap().len(), 0, "{tool:?}: empty until the tool writes");

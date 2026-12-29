@@ -5,6 +5,7 @@ use crate::portal::{
     login::{FALLBACK_URL, bubble},
     order::Order,
 };
+use alpheus_common::exec::argv::Argv;
 use alpheus_config::{bar::bar_config::BarConfig, modules::network_config::NetworkConfig};
 use alpheus_sources::network::{link::Link, net_state::NetState, reach::Reach};
 use alpheus_vocab::notify::urgency::Urgency;
@@ -122,19 +123,19 @@ fn given(p: &mut Portal, id: u32) {
 fn a_click_opens_the_url() {
     let mut p = machine();
     given(&mut p, 5);
-    assert_eq!(p.clicked(5), Some(vec!["xdg-open".to_string(), URL.to_string()]));
+    assert_eq!(p.clicked(5), Some(Argv::fixed(&["xdg-open", URL])));
     assert_eq!(p.clicked(5), None, "the id is forgotten");
 
     let cfg = BarConfig::from_text("[network]\nportal = [\"firefox\", \"--new-window\"]\n").unwrap().network;
     let mut p = Portal::new(&cfg);
     given(&mut p, 5);
-    assert_eq!(p.clicked(5), Some(vec!["firefox".into(), "--new-window".into(), URL.into()]));
+    assert_eq!(p.clicked(5), Some(Argv::fixed(&["firefox", "--new-window", URL])));
 
     let mut p = machine();
     let no_uri = NetState::Online { link: Link::Wifi, vpns: 0, reach: Reach::Portal { uri: None }, connectivity: 2 };
     p.net(Some(&no_uri), true);
     p.bubble_given(5);
-    assert_eq!(p.clicked(5), Some(vec!["xdg-open".into(), FALLBACK_URL.into()]));
+    assert_eq!(p.clicked(5), Some(Argv::fixed(&["xdg-open", FALLBACK_URL])));
 }
 
 #[test]
@@ -179,7 +180,7 @@ fn login_only_in_portal_state() {
     let mut p = machine();
     assert_eq!(p.login(), None);
     p.net(Some(&online(Link::Wifi, 2)), true);
-    assert_eq!(p.login(), Some(vec!["xdg-open".to_string(), URL.to_string()]));
+    assert_eq!(p.login(), Some(Argv::fixed(&["xdg-open", URL])));
     for c in [3, 1, 0, 4] {
         p.net(Some(&online(Link::Wifi, 2)), true);
         p.net(Some(&online(Link::Wifi, c)), true);
@@ -193,12 +194,12 @@ fn login_only_in_portal_state() {
 #[test]
 fn the_network_table_is_read_and_checked() {
     let c = BarConfig::from_text("").unwrap();
-    assert_eq!(c.network.portal, ["xdg-open"]);
-    assert!(BarConfig::from_text("[network]\nportal = []\n").unwrap().network.portal.is_empty());
-    assert_eq!(BarConfig::from_text("[network]\nportal = [\" \"]\n").unwrap_err(), "network.portal: the program is blank");
+    assert_eq!(c.network.portal, Some(Argv::fixed(&["xdg-open"])));
+    assert!(BarConfig::from_text("[network]\nportal = []\n").unwrap().network.portal.is_none());
+    assert_eq!(BarConfig::from_text("[network]\nportal = [\" \"]\n").unwrap_err(), "a command's program is blank, line 2");
     assert!(BarConfig::from_text("[network]\nportal = []\nx = 1\n").is_err());
     let nul = BarConfig::from_text("[network]\nportal = [\"firefox\", \"a\\u0000b\"]\n").unwrap_err();
-    assert_eq!(nul, "network.portal: an argument holds a NUL");
+    assert_eq!(nul, "an argument of a command holds a NUL, line 2");
 }
 
 #[test]

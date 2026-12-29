@@ -5,21 +5,21 @@ use crate::bar::bar_config::BarConfig;
 use crate::bar::module_id::ModuleId;
 use crate::panels::quick_config::QuickConfig;
 use crate::panels::toggle_config::ToggleConfig;
-use alpheus_common::exec::argv::Argv;
+use alpheus_common::exec::argv::{Argv, Override};
 use std::path::PathBuf;
 
-/// `wifi_more` as given; absent, left `None` (the managed window); an explicit empty list hides
+/// `wifi_more` as given; absent, left to the default (the managed window); an explicit empty list hides
 /// `More…`.
 #[test]
 fn wifi_more_is_read_checked_and_resolved() {
-    assert_eq!(QuickConfig::default().wifi_more, None, "absent: the managed window");
+    assert_eq!(QuickConfig::default().wifi_more, Override::Default, "absent: the managed window");
     let c = BarConfig::from_text("[quick]\nwifi_more = [\"foot\", \"-e\", \"nmtui\"]\n").unwrap();
-    assert_eq!(c.quick.wifi_more, Some(vec!["foot".to_string(), "-e".into(), "nmtui".into()]));
+    assert_eq!(c.quick.wifi_more, Override::Run(Argv::fixed(&["foot", "-e", "nmtui"])));
     let hidden = BarConfig::from_text("[quick]\nwifi_more = []\n").unwrap();
-    assert_eq!(hidden.quick.wifi_more, Some(vec![]), "an explicit empty list");
+    assert_eq!(hidden.quick.wifi_more, Override::Off, "an explicit empty list");
     for (t, want) in [
-        ("[quick]\nwifi_more = [\" \"]", "quick.wifi_more: the program is blank"),
-        ("[quick]\nwifi_more = [\"foot\", \"a\\u0000b\"]", "quick.wifi_more: an argument holds a NUL"),
+        ("[quick]\nwifi_more = [\" \"]", "a command's program is blank, line 2"),
+        ("[quick]\nwifi_more = [\"foot\", \"a\\u0000b\"]", "an argument of a command holds a NUL, line 2"),
     ] {
         let e = BarConfig::from_text(t).unwrap_err();
         assert!(e.contains(want), "{t}: {e}");
@@ -30,14 +30,14 @@ fn wifi_more_is_read_checked_and_resolved() {
 /// `vpn_more` is read as `wifi_more` is.
 #[test]
 fn vpn_more_is_read_checked_and_resolved() {
-    assert_eq!(QuickConfig::default().vpn_more, None, "absent: the managed window");
+    assert_eq!(QuickConfig::default().vpn_more, Override::Default, "absent: the managed window");
     let c = BarConfig::from_text("[quick]\nvpn_more = [\"foot\", \"-e\", \"nmtui-edit\"]\n").unwrap();
-    assert_eq!(c.quick.vpn_more, Some(vec!["foot".to_string(), "-e".into(), "nmtui-edit".into()]));
+    assert_eq!(c.quick.vpn_more, Override::Run(Argv::fixed(&["foot", "-e", "nmtui-edit"])));
     let hidden = BarConfig::from_text("[quick]\nvpn_more = []\n").unwrap();
-    assert_eq!(hidden.quick.vpn_more, Some(vec![]), "an explicit empty list");
+    assert_eq!(hidden.quick.vpn_more, Override::Off, "an explicit empty list");
     for (t, want) in [
-        ("[quick]\nvpn_more = [\" \"]", "quick.vpn_more: the program is blank"),
-        ("[quick]\nvpn_more = [\"foot\", \"a\\u0000b\"]", "quick.vpn_more: an argument holds a NUL"),
+        ("[quick]\nvpn_more = [\" \"]", "a command's program is blank, line 2"),
+        ("[quick]\nvpn_more = [\"foot\", \"a\\u0000b\"]", "an argument of a command holds a NUL, line 2"),
     ] {
         let e = BarConfig::from_text(t).unwrap_err();
         assert!(e.contains(want), "{t}: {e}");
@@ -45,17 +45,17 @@ fn vpn_more_is_read_checked_and_resolved() {
     assert!(BarConfig::from_text("[quick]\nvpn_mor = []").unwrap_err().contains("vpn_mor"), "unknown key refused");
 }
 
-/// `mixer` is read as `wifi_more` is: as given, absent `None`, `[]` hides the row.
+/// `mixer` is read as `wifi_more` is: as given, absent left to the default, `[]` hides the row.
 #[test]
 fn mixer_is_read_checked_and_resolved() {
-    assert_eq!(QuickConfig::default().mixer, None, "absent: the managed window");
+    assert_eq!(QuickConfig::default().mixer, Override::Default, "absent: the managed window");
     let c = BarConfig::from_text("[quick]\nmixer = [\"foot\", \"-e\", \"wiremix\"]\n").unwrap();
-    assert_eq!(c.quick.mixer, Some(vec!["foot".to_string(), "-e".into(), "wiremix".into()]));
+    assert_eq!(c.quick.mixer, Override::Run(Argv::fixed(&["foot", "-e", "wiremix"])));
     let hidden = BarConfig::from_text("[quick]\nmixer = []\n").unwrap();
-    assert_eq!(hidden.quick.mixer, Some(vec![]));
+    assert_eq!(hidden.quick.mixer, Override::Off);
     for (t, want) in [
-        ("[quick]\nmixer = [\" \"]", "quick.mixer: the program is blank"),
-        ("[quick]\nmixer = [\"foot\", \"a\\u0000b\"]", "quick.mixer: an argument holds a NUL"),
+        ("[quick]\nmixer = [\" \"]", "a command's program is blank, line 2"),
+        ("[quick]\nmixer = [\"foot\", \"a\\u0000b\"]", "an argument of a command holds a NUL, line 2"),
     ] {
         let e = BarConfig::from_text(t).unwrap_err();
         assert!(e.contains(want), "{t}: {e}");

@@ -91,9 +91,9 @@ fn every_quick_command_stays_on_the_allowlist() {
             state: String::new(),
         },
         logout: Some(alpheus_common::exec::argv::Argv::fixed(&["fake-logout"])),
-        wifi_more: Some(vec!["fake-more".into()]),
-        vpn_more: Some(vec!["fake-vpn-more".into()]),
-        mixer: Some(vec!["fake-mixer".into()]),
+        wifi_more: alpheus_common::exec::argv::Override::Run(alpheus_common::exec::argv::Argv::fixed(&["fake-more"])),
+        vpn_more: alpheus_common::exec::argv::Override::Run(alpheus_common::exec::argv::Argv::fixed(&["fake-vpn-more"])),
+        mixer: alpheus_common::exec::argv::Override::Run(alpheus_common::exec::argv::Argv::fixed(&["fake-mixer"])),
         ..QuickConfig::default()
     };
     let sound = SoundState {

@@ -2,6 +2,8 @@
 
 mod actions_config;
 mod argv;
+mod argv_commands;
+mod argv_panels;
 mod bar_config;
 mod battery_config;
 mod button_bindings;

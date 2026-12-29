@@ -6,6 +6,7 @@ use super::out::Out;
 use super::*;
 use crate::features::shield::Step;
 use crate::watch::watches::Watches;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::temp_path::TempPath;
 use alpheus_shield::shield::notice_kind::NoticeKind;
 use alpheus_shield::shield::run::job::Job;
@@ -27,7 +28,12 @@ fn an_unconfigured_shield_adds_no_watch() {
     let theme = TempPath::dir("shield-app-theme");
     let w = Watches::start(theme.as_ref(), None).unwrap();
     assert!(!w.shield_armed());
-    let c = ShieldConfig { flag: "/var/lib/test-shield/on".into(), on: vec!["x".into()], off: vec!["x".into()], ..Default::default() };
+    let c = ShieldConfig {
+        flag: "/var/lib/test-shield/on".into(),
+        on: Some(Argv::fixed(&["x"])),
+        off: Some(Argv::fixed(&["x"])),
+        ..Default::default()
+    };
     assert!(ShieldApp::new(&c).is_some());
 }
 
@@ -54,7 +60,12 @@ fn a_click_on_the_row_switches_to_the_other_state_and_does_nothing_when_unknown(
 
 #[test]
 fn the_panels_close_forgets_the_listing() {
-    let c = ShieldConfig { flag: "/var/lib/test-shield/on".into(), on: vec!["x".into()], off: vec!["x".into()], ..Default::default() };
+    let c = ShieldConfig {
+        flag: "/var/lib/test-shield/on".into(),
+        on: Some(Argv::fixed(&["x"])),
+        off: Some(Argv::fixed(&["x"])),
+        ..Default::default()
+    };
     let mut shield = ShieldApp::new(&c).unwrap();
     shield.listing = Some(Err(Reason::TimedOut));
     shield.forget_listing();
@@ -91,11 +102,11 @@ fn shield_with(name: &str, on: bool, blocked: bool) -> (ShieldApp, TempPath) {
     if on {
         std::fs::write(&flag, "").unwrap();
     }
-    let blocked = Some(if blocked { vec!["usbguard".to_string()] } else { Vec::new() });
+    let blocked = blocked.then(|| Argv::fixed(&["usbguard"]));
     let c = ShieldConfig {
         flag: flag.to_string_lossy().into_owned(),
-        on: vec!["x".into()],
-        off: vec!["x".into()],
+        on: Some(Argv::fixed(&["x"])),
+        off: Some(Argv::fixed(&["x"])),
         blocked,
         ..Default::default()
     };
@@ -175,7 +186,7 @@ fn a_flag_edge_after_a_failed_switch_tells_the_refusal_before_the_edge() {
 fn the_steps_of_one_answer_come_in_the_order_the_root_runs_them() {
     let answer = Out::followed(Some(Edge::On))
         .then(Out::with_quick(QuickOut::AllowRefused(3)))
-        .then(Out::spawned(Job::List, 0, vec!["x".into()]))
+        .then(Out::spawned(Job::List, 0, Argv::fixed(&["x"])))
         .hooking(Some(Edge::On));
     assert_eq!(kinds(answer), ["spawn list", "quick allow refused", "hooks on", "publish", "timer", "auto"]);
 }

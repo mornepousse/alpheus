@@ -90,8 +90,8 @@ array; absent or `[]` means no hook. The keys are the events' names above: `star
 `displays`, `shield`, `failed_units`.
 
 A misspelt key is an error (`deny_unknown_fields`), as everywhere in the file. A hook whose program
-is blank is refused with `hooks.<key>: the program is blank`, and an argument holding a NUL with
-`hooks.<key>: an argument holds a NUL`.
+is blank, or with an argument holding a NUL, refuses the file: `a command's program is blank, line N`
+or `an argument of a command holds a NUL, line N`.
 
 An empty or absent `[hooks]` costs nothing: no model is kept and each place that would feed it is
 one `Option` check.

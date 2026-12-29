@@ -67,13 +67,13 @@ fn every_builtin_argv_stays_on_the_allowlist() {
     quick.night_light.toggle = Some(alpheus_common::exec::argv::Argv::fixed(&["nightlight"]));
     let reload = vec!["my-ctl".to_string(), "reload-bar".to_string()];
     // A set `open_tab` is run as given (empty, a tab asks the managed window and spawns nothing).
-    let open_tab = vec!["alpheus".to_string(), "--tab".to_string(), "{tab}".to_string()];
+    let open_tab = alpheus_common::exec::argv::Argv::fixed(&["alpheus", "--tab", "{tab}"]);
     let hold = vec!["foot".to_string(), "--hold".to_string(), "-e".to_string()];
     let usb_reset = BuiltinCommands::default().usb_reset;
     let c = Commands {
         quick: &quick,
         reload: &reload,
-        open_tab: &open_tab,
+        open_tab: Some(&open_tab),
         terminal_hold: &hold,
         usb_reset: &usb_reset,
         subnet: &Net,

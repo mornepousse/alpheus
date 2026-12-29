@@ -9,7 +9,7 @@ use crate::temp_path::TempPath;
 
 const BLANK: &str = "a command's program is blank";
 const NUL: &str = "an argument of a command holds a NUL";
-const EMPTY: &str = r#"a command is empty (expected: ["program", "argument", …])"#;
+const EMPTY: &str = "a command is empty (expected: a list such as [program, argument])";
 
 fn file(name: &str, toml: &str, content: &str) -> TempPath {
     let p = TempPath::dir(&format!("argv-{name}")).below(toml);

@@ -1,5 +1,6 @@
 use crate::features::portal::app::*;
 use alpheus_bar::state::msg::Msg;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::output::Output;
@@ -37,7 +38,7 @@ fn a_click_spawns_the_argv_and_the_url() {
 #[test]
 fn an_opener_that_cannot_start_logs_one_word() {
     let (mut p, exec) = (app(), FakeExecutor::new());
-    let argv = ["xdg-open".to_string(), URL.to_string()];
+    let argv = Argv::fixed(&["xdg-open", URL]);
     exec.respond(&format!("xdg-open {URL}"), Err(ExecError::NotFound));
     assert_eq!(run(&argv, &exec), "portal: open could not start (not found)");
     exec.respond(&format!("xdg-open {URL}"), Ok(Output::ok("")));

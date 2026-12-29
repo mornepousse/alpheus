@@ -208,7 +208,7 @@ fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
     let t = production_code_without_comments(
         &files.iter().find(|(p, _)| relative_path(p) == "alpheus-shield/shield/run/mod.rs").expect("alpheus-shield/shield/run/mod.rs").1,
     );
-    let body = function_body(&t, "pub fn run_job(");
+    let body = function_body(&t, "fn run_program(");
     let list_at = body.find("exec.capture(").expect("the listing's capture");
     let silent_at = body.find("exec.run_silent(").expect("the actions' run_silent");
     assert!(silent_at < list_at, "the actions' branch comes first and returns before the listing's capture");

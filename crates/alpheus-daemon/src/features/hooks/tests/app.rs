@@ -5,6 +5,7 @@ use crate::features::hooks::app::{Failure, Spawned, hook_spawn, path_dirs, start
 use crate::features::hooks::fire::Fire;
 use crate::features::hooks::{HookId, Hooks};
 use alpheus_base::files::testing::TempDir;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::scope::Spawner;
@@ -30,7 +31,7 @@ fn bin(name: &str) -> TempDir {
 fn fire() -> Fire {
     Fire {
         id: HookId::Dnd,
-        argv: vec!["hook-x".into(), "--flag".into()],
+        argv: Argv::fixed(&["hook-x", "--flag"]),
         env: vec![("ALPHEUS_EVENT", "dnd".into()), ("ALPHEUS_DND", "on".into())],
         unset: vec!["ALPHEUS_DEVICE", "ALPHEUS_MODE"],
     }
@@ -89,16 +90,14 @@ fn a_systemd_run_failure_is_named_and_the_hook_is_not_run_bare() {
 fn a_missing_program_is_never_started() {
     let d = bin("missing");
     let f = FakeExecutor::new();
-    let absent = Fire { argv: vec!["hook-absent".into()], ..fire() };
+    let absent = Fire { argv: Argv::fixed(&["hook-absent"]), ..fire() };
     assert_eq!(hook_spawn(&f, Spawner::SystemdScope, &dirs(&d), &absent), Err(Failure::NotFound));
     assert_eq!(hook_spawn(&f, Spawner::Detached, &dirs(&d), &absent), Err(Failure::NotFound));
     assert!(f.calls().is_empty());
     let abs = d.join("hook-x").to_string_lossy().to_string();
     f.ok(&abs, "");
-    let by_path = Fire { argv: vec![abs], ..fire() };
+    let by_path = Fire { argv: Argv::new(vec![abs]).unwrap(), ..fire() };
     assert_eq!(hook_spawn(&f, Spawner::Detached, &dirs(&d), &by_path), Ok(Spawned::Ran));
-    let empty = Fire { argv: vec![], ..fire() };
-    assert_eq!(hook_spawn(&f, Spawner::Detached, &dirs(&d), &empty), Err(Failure::Start));
 }
 
 #[test]

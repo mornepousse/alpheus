@@ -156,7 +156,7 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
     let mut calls = Vec::new();
     for mut b in [full_bar(), without_quick] {
         // The default `open_tab` is empty (the managed window, no command: `actions/tests.rs`); a set one is run as given.
-        b.config.actions.open_tab = ["alpheus", "--tab", "{tab}"].map(String::from).to_vec();
+        b.config.actions.open_tab = Some(Argv::fixed(&["alpheus", "--tab", "{tab}"]));
         let fake = FakeExecutor::new();
         for output in ["eDP-1", "HDMI-A-1"] {
             let g = b.grid(output, 240);

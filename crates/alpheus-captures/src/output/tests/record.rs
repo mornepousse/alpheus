@@ -4,6 +4,7 @@
 
 use crate::output::record::{Recording, STOP_LIMIT};
 use crate::steps::finish::Finish;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::executor::Executor;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
@@ -25,7 +26,7 @@ fn record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only() {
     // Another child of the daemon, an editor left open, must never get the recorder's signal.
     let editor = exec.spawn_watched("satty", &["--filename", "x.png"], None).unwrap();
     let template = CapturesConfig::default().record;
-    let mut recording = Recording::start(&exec, &template, "1930,20 300x200", &videos, NAME).expect("started");
+    let mut recording = Recording::start(&exec, template.as_ref(), "1930,20 300x200", &videos, NAME).expect("started");
     let file = videos.join(NAME);
     assert_eq!(exec.calls()[1], format!("wf-recorder -g 1930,20 300x200 -f {}", file.display()));
     assert_eq!(exec.children()[1].stdout(), None);
@@ -49,11 +50,11 @@ fn the_geometry_and_the_file_are_whole_arguments() {
     let root = TempPath::dir("record-argv");
     let exec = FakeExecutor::new();
     exec.watch_ok("rec", None);
-    let template: Vec<String> = ["rec", "--file", "{out}", "--area", "{geometry}"].map(String::from).to_vec();
-    let _r = Recording::start(&exec, &template, "0,0 1280x720", &root, NAME).unwrap();
+    let template = Argv::fixed(&["rec", "--file", "{out}", "--area", "{geometry}"]);
+    let _r = Recording::start(&exec, Some(&template), "0,0 1280x720", &root, NAME).unwrap();
     assert_eq!(exec.calls(), [format!("rec --file {} --area 0,0 1280x720", root.join(NAME).display())]);
-    let template: Vec<String> = ["rec", "-o", "{out}"].map(String::from).to_vec();
-    let _r = Recording::start(&exec, &template, "0,0 1280x720", &root, "other.mp4").unwrap();
+    let template = Argv::fixed(&["rec", "-o", "{out}"]);
+    let _r = Recording::start(&exec, Some(&template), "0,0 1280x720", &root, "other.mp4").unwrap();
     assert_eq!(exec.calls()[1], format!("rec -o {}", root.join("other.mp4").display()));
 }
 
@@ -65,7 +66,7 @@ fn a_recording_never_writes_over_a_file() {
     std::fs::write(root.join("screenrecord-20261125-101500-2.mp4"), "another").unwrap();
     let exec = FakeExecutor::new();
     exec.watch_ok("wf-recorder", None);
-    let r = Recording::start(&exec, &CapturesConfig::default().record, "0,0 10x10", &root, NAME).unwrap();
+    let r = Recording::start(&exec, CapturesConfig::default().record.as_ref(), "0,0 10x10", &root, NAME).unwrap();
     assert!(exec.calls()[0].ends_with("screenrecord-20261125-101500-3.mp4"), "{:?}", exec.calls());
     assert_eq!(std::fs::read_to_string(root.join(NAME)).unwrap(), "an older recording");
     assert_eq!(r.finish(Some(0)), Finish::RecordFailed, "no file was written");
@@ -81,15 +82,15 @@ fn a_recording_that_fails_or_leaves_nothing_is_a_failure() {
     exec.watch_ok("wf-recorder", None);
     for (exit, content) in [(Some(1), Some("partial")), (None, Some("partial")), (Some(0), Some("")), (Some(0), None)] {
         let name = format!("rec-{exit:?}-{}.mp4", content.map_or(0, str::len));
-        let r = Recording::start(&exec, &template, "0,0 10x10", &root, &name).unwrap();
+        let r = Recording::start(&exec, template.as_ref(), "0,0 10x10", &root, &name).unwrap();
         if let Some(c) = content {
             std::fs::write(root.join(&name), c).unwrap();
         }
         assert_eq!(r.finish(exit), Finish::RecordFailed, "{exit:?} {content:?}");
         assert_eq!(root.join(&name).exists(), content.is_some_and(|c| !c.is_empty()), "{exit:?} {content:?}");
     }
-    assert!(Recording::start(&FakeExecutor::new(), &template, "0,0 10x10", &root, "x.mp4").is_none(), "not found");
-    assert!(Recording::start(&exec, &[], "0,0 10x10", &root, "y.mp4").is_none(), "no program");
+    assert!(Recording::start(&FakeExecutor::new(), template.as_ref(), "0,0 10x10", &root, "x.mp4").is_none(), "not found");
+    assert!(Recording::start(&exec, None, "0,0 10x10", &root, "y.mp4").is_none(), "no program");
 }
 
 /// The daemon stopping while it records sends SIGINT to the recorder, waits for it at most 2 s, and
@@ -103,7 +104,7 @@ fn the_daemon_stop_ends_the_recording_with_sigint() {
     let template = CapturesConfig::default().record;
     let exec = FakeExecutor::new();
     exec.watch_ok("wf-recorder", Some(Some(0)));
-    let recording = Recording::start(&exec, &template, "0,0 1280x720", &root, NAME).unwrap();
+    let recording = Recording::start(&exec, template.as_ref(), "0,0 1280x720", &root, NAME).unwrap();
     std::fs::write(root.join(NAME), b"frames").unwrap();
     assert_eq!(recording.end_at_shutdown(STOP_LIMIT), Some(Finish::Recorded(NAME.into())));
     let child = &exec.children()[0];
@@ -112,7 +113,7 @@ fn the_daemon_stop_ends_the_recording_with_sigint() {
     assert!(!child.killed());
     let deaf = FakeExecutor::new();
     deaf.watch_ok("wf-recorder", None);
-    let recording = Recording::start(&deaf, &template, "0,0 1280x720", &root, "deaf.mp4").unwrap();
+    let recording = Recording::start(&deaf, template.as_ref(), "0,0 1280x720", &root, "deaf.mp4").unwrap();
     // The recorder has not written its file's end yet: what is there must stay.
     std::fs::write(root.join("deaf.mp4"), b"").unwrap();
     assert_eq!(recording.end_at_shutdown(STOP_LIMIT), None, "not confirmed");

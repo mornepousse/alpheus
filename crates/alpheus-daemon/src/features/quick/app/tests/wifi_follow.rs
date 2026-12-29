@@ -57,7 +57,10 @@ fn device(s: &mut WifiState) -> &mut WifiDevice {
 }
 
 fn config() -> QuickConfig {
-    QuickConfig { wifi_more: Some(vec!["fake-more".into()]), ..QuickConfig::default() }
+    QuickConfig {
+        wifi_more: alpheus_common::exec::argv::Override::Run(alpheus_common::exec::argv::Argv::fixed(&["fake-more"])),
+        ..QuickConfig::default()
+    }
 }
 
 /// The detail open on `s`, fitted (the first network chosen).

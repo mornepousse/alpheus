@@ -383,7 +383,7 @@ fn started_ignores_the_quiet_window() {
         h.fire(Event::Started, t0),
         Verdict::Run(Fire {
             id: HookId::Started,
-            argv: vec!["hook-started".into()],
+            argv: alpheus_common::exec::argv::Argv::fixed(&["hook-started"]),
             env: vec![variable("ALPHEUS_EVENT", "started")],
             unset: unset_for(&[variable("ALPHEUS_EVENT", "started")])
         })

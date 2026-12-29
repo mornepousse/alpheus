@@ -31,5 +31,5 @@ fn a_list_replaces_it() {
 #[test]
 fn a_wrong_command_is_refused() {
     assert_eq!(read(r#"mixer = [" "]"#), Err("a command's program is blank".to_string()));
-    assert_eq!(read(r#"mixer = "a""#), Err(r#"a command is a list of strings: ["program", "argument", …]"#.to_string()));
+    assert_eq!(read(r#"mixer = "a""#), Err("a command is a list of strings, such as [program, argument]".to_string()));
 }

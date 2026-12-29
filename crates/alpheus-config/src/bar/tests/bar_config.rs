@@ -13,7 +13,7 @@ fn absent_defaults_without_message() {
     let d = BarConfig::default();
     assert_eq!((d.modules.first(), d.modules.last()), (Some(&ModuleId::Launcher), Some(&ModuleId::Power)));
     assert_eq!((d.height, d.font.size, d.font.fallback.as_slice()), (22, 14.0, ["DejaVu Sans Mono".to_string()].as_slice()));
-    assert_eq!(d.workspaces.command, ["alpheus-wm", "workspace", "{workspace}", "{output}"]);
+    assert_eq!(d.workspaces.command.as_slice(), ["alpheus-wm", "workspace", "{workspace}", "{output}"]);
 }
 
 #[test]
@@ -25,7 +25,7 @@ fn every_setting_of_the_file_is_read() {
     assert_eq!((c.height, c.font.family.as_str(), c.font.size), (28, "Fira Code", 14.0));
     assert_eq!((c.clock.format.as_str(), c.clock.date.as_str()), ("%H:%M:%S", "%a %e %b"));
     assert_eq!(c.font.fallback, ["Noto Color Emoji"]);
-    assert_eq!(c.workspaces.command, ["my-tool", "{workspace}"]);
+    assert_eq!(c.workspaces.command.as_slice(), ["my-tool", "{workspace}"]);
 }
 
 #[test]
@@ -46,7 +46,7 @@ fn a_refused_value_says_which_key_and_why() {
     assert!(err("height = 4").contains("height"));
     assert!(err("[font]\nsize = 200.0").contains("font.size"));
     assert!(err("[font]\nfamily = \" \"").contains("font.family"));
-    assert!(err("[workspaces]\ncommand = []").contains("workspaces.command"));
+    assert_eq!(err("[workspaces]\ncommand = []"), "a command is empty (expected: a list such as [program, argument]), line 2");
     assert!(BarConfig::from_text("size = 3").is_err(), "unknown key refused");
     assert_eq!(BarConfig::from_text("modules = []").unwrap().modules, vec![]);
 }

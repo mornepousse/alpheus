@@ -7,6 +7,7 @@ use crate::shield::run::run_job;
 use crate::shield::run::run_outcome::RunOutcome;
 use crate::shield::run::shield_mail::ShieldMail;
 use crate::shield::run::spawn_job;
+use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::captured::Captured;
 use alpheus_common::exec::captured::end::CaptureEnd;
 use alpheus_common::exec::captured::limits::CaptureLimits;
@@ -17,8 +18,8 @@ use alpheus_common::exec::output::Output;
 use std::sync::Arc;
 use std::sync::mpsc;
 
-fn argv(s: &[&str]) -> Vec<String> {
-    s.iter().map(|a| a.to_string()).collect()
+fn argv(s: &[&str]) -> Argv {
+    Argv::new(s.iter().map(|a| a.to_string()).collect()).unwrap()
 }
 
 fn exited(code: i32, out: &str) -> Captured {

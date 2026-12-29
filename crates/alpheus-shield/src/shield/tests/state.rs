@@ -96,8 +96,8 @@ fn the_view_follows_the_config() {
     let s = Shield::default();
     let v = s.view(&c, Instant::now());
     assert_eq!((v.state, v.can_list, v.can_allow), (None, true, false), "USBGuard's list by default");
-    c.blocked = Some(vec![]);
-    c.allow = vec!["x".into(), "{id}".into()];
+    c.blocked = None;
+    c.allow = Some(alpheus_common::exec::argv::Argv::fixed(&["x", "{id}"]));
     let v = s.view(&c, Instant::now());
     assert_eq!((v.can_list, v.can_allow), (false, true));
 }

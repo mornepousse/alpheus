@@ -127,8 +127,8 @@ mod tests {
     fn a_worker_starts_only_when_the_loops_mail_channel_exists() {
         use alpheus_common::exec::fake::FakeExecutor;
         let exec: std::sync::Arc<dyn alpheus_common::exec::executor::Executor> = std::sync::Arc::new(FakeExecutor::new());
-        assert!(!start_worker(None, exec.clone(), Job::List, 0, vec!["usbguard".into()]), "no channel, no worker");
+        assert!(!start_worker(None, exec.clone(), Job::List, 0, Argv::fixed(&["usbguard"])), "no channel, no worker");
         let (tx, _rx) = smithay_client_toolkit::reexports::calloop::channel::channel::<Mail>();
-        assert!(start_worker(Some(tx), exec, Job::List, 0, vec!["usbguard".into()]));
+        assert!(start_worker(Some(tx), exec, Job::List, 0, Argv::fixed(&["usbguard"])));
     }
 }

@@ -91,7 +91,7 @@ fn reference_literally_containing_a_placeholder_not_resubstituted() {
 #[test]
 fn command_configurable_in_bar_toml() {
     let mut b = bar();
-    b.config.workspaces.command = vec!["my-tool".into(), "--go".into(), "{workspace}".into()];
+    b.config.workspaces.command = Argv::fixed(&["my-tool", "--go", "{workspace}"]);
     assert_eq!(command(&b, "HDMI-A-1", &workspace("4", "HDMI-A-1"), Button::Left), argv(&["my-tool", "--go", "4"]));
 }
 
@@ -172,7 +172,7 @@ fn indicators_open_their_tab() {
 #[test]
 fn resources_left_opens_the_popup_right_runs_the_monitor() {
     let mut b = without_quick(full());
-    b.config.actions.resources = vec!["foot".into(), "htop".into()];
+    b.config.actions.resources = Argv::fixed(&["foot", "htop"]);
     let r = Target::Module(ModuleId::Resources);
     assert_eq!(command(&b, "eDP-1", &r, Button::Left), None);
     assert_eq!(command(&b, "eDP-1", &r, Button::Right), argv(&["foot", "htop"]));
@@ -203,19 +203,19 @@ fn a_left_click_opens_the_diag_tab() {
 fn a_bar_click_with_default_open_tab_opens_the_managed_window() {
     let b = without_quick(full());
     let v = Target::Module(ModuleId::Volume);
-    assert!(b.config.actions.open_tab.is_empty());
+    assert!(b.config.actions.open_tab.is_none());
     assert_eq!(action(&b, "eDP-1", &v, Button::Left), center("sound"));
     assert_eq!(command(&b, "eDP-1", &v, Button::Left), None, "no command to run");
     let mut set = b;
-    set.config.actions.open_tab = vec!["my-panel".into(), "{tab}".into()];
+    set.config.actions.open_tab = Some(Argv::fixed(&["my-panel", "{tab}"]));
     assert_eq!(action(&set, "eDP-1", &v, Button::Left), act(&["my-panel", "sound"]), "a set open_tab runs as given");
 }
 
 #[test]
 fn click_commands_configurable_in_bar_toml() {
     let mut b = without_quick(full());
-    b.config.actions.open_tab = vec!["my-panel".into(), "--tab={tab}".into(), "{output}".into()];
-    b.config.actions.resources = vec!["foot".into(), "htop".into()];
+    b.config.actions.open_tab = Some(Argv::fixed(&["my-panel", "--tab={tab}", "{output}"]));
+    b.config.actions.resources = Argv::fixed(&["foot", "htop"]);
     assert_eq!(
         command(&b, "eDP-1", &Target::Module(ModuleId::Volume), Button::Left),
         argv(&["my-panel", "--tab=sound", "{output}"]),
@@ -382,7 +382,7 @@ fn quick_cell_right_opens_the_center_without_a_tab() {
     let t = Target::Module(ModuleId::Quick);
     assert_eq!(action(&full(), "eDP-1", &t, Button::Right), Some(Action::Center(CenterAsk { tab: None, then: None })));
     let mut set = full();
-    set.config.actions.open_tab = vec!["my-panel".into(), "--tab={tab}".into()];
+    set.config.actions.open_tab = Some(Argv::fixed(&["my-panel", "--tab={tab}"]));
     assert_eq!(action(&set, "eDP-1", &t, Button::Right), act(&["my-panel", "--tab=home"]), "{{tab}} is home");
     for other in [Button::Middle, Button::WheelUp, Button::WheelDown] {
         assert_eq!(action(&full(), "eDP-1", &t, other), None, "{other:?}");

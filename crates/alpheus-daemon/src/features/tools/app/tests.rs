@@ -123,18 +123,17 @@ fn the_shutdown_needs_the_timer_and_a_poweroff_command() {
 fn a_set_open_tab_runs_as_given() {
     let bin = Bin::new("tab", &["alpheus-toggle"]);
     let dirs = [bin.0.clone()];
-    let open_tab = strings(&["alpheus-toggle", "{tab}"]);
+    let open_tab = Argv::fixed(&["alpheus-toggle", "{tab}"]);
     assert_eq!(tab_argv(&open_tab, "network", &dirs), Some(strings(&["alpheus-toggle", "network"])));
     // open_tab's program missing: nothing, never a terminal in its place.
-    assert_eq!(tab_argv(&strings(&["no-such-opener", "{tab}"]), "sound", &dirs), None);
-    assert_eq!(tab_argv(&[], "sound", &dirs), None);
+    assert_eq!(tab_argv(&Argv::fixed(&["no-such-opener", "{tab}"]), "sound", &dirs), None);
     // The slug is one whole element, whatever it holds.
-    let o = strings(&["alpheus-toggle", "--tab={tab}"]);
+    let o = Argv::fixed(&["alpheus-toggle", "--tab={tab}"]);
     assert_eq!(tab_argv(&o, "x y;z", &dirs), Some(strings(&["alpheus-toggle", "--tab=x y;z"])));
 }
 
 /// The commands a built-in that spawns may run, from the five things that name them.
-fn commands_with<'a>(quick: &'a QuickConfig, reload: &'a [String], open_tab: &'a [String], dirs: &'a [PathBuf]) -> Commands<'a> {
+fn commands_with<'a>(quick: &'a QuickConfig, reload: &'a [String], open_tab: Option<&'a Argv>, dirs: &'a [PathBuf]) -> Commands<'a> {
     Commands { quick, reload, open_tab, terminal_hold: &[], usb_reset: &[], subnet: &NO_SUBNET, choice: None, text: None, path_dirs: dirs }
 }
 
@@ -156,8 +155,8 @@ fn builtin_argv_is_only_the_configured_command() {
     quick.keep_awake.toggle = Some(Argv::fixed(&["ka", "--flip"]));
     quick.night_light.toggle = Some(Argv::fixed(&["no-such-toggle"]));
     let reload = strings(&["my-ctl", "reload-bar"]);
-    let open_tab = strings(&["alpheus-toggle", "{tab}"]);
-    let c = commands_with(&quick, &reload, &open_tab, &dirs);
+    let open_tab = Argv::fixed(&["alpheus-toggle", "{tab}"]);
+    let c = commands_with(&quick, &reload, Some(&open_tab), &dirs);
     assert_eq!(builtin_argv(builtin_by_id("lock"), &c), Ok(Some(strings(&["alpheus-lock"]))));
     assert_eq!(builtin_argv(builtin_by_id("keep_awake"), &c), Ok(Some(strings(&["ka", "--flip"]))));
     assert_eq!(builtin_argv(builtin_by_id("reload"), &c), Ok(Some(strings(&["my-ctl", "reload-bar"]))));
@@ -169,7 +168,7 @@ fn builtin_argv_is_only_the_configured_command() {
         assert_eq!(builtin_argv(builtin_by_id(id), &c), Ok(None), "{id}");
     }
     let empty_reload: Vec<String> = Vec::new();
-    let c = commands_with(&quick, &empty_reload, &open_tab, &dirs);
+    let c = commands_with(&quick, &empty_reload, Some(&open_tab), &dirs);
     assert_eq!(builtin_argv(builtin_by_id("reload"), &c), Ok(None), "no command: the daemon starts itself again");
 }
 
@@ -179,8 +178,8 @@ fn a_tab_with_no_program_to_open_it_names_the_open_tab_program() {
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
     let reload: Vec<String> = Vec::new();
-    let open_tab = strings(&["no-such-opener", "{tab}"]);
-    let named = |open_tab: &[String]| builtin_argv(builtin_by_id("tab.displays"), &commands_with(&quick, &reload, open_tab, &dirs));
+    let open_tab = Argv::fixed(&["no-such-opener", "{tab}"]);
+    let named = |open_tab: &Argv| builtin_argv(builtin_by_id("tab.displays"), &commands_with(&quick, &reload, Some(open_tab), &dirs));
     assert_eq!(named(&open_tab), Err("no-such-opener: program not found".into()), "open_tab's program");
 }
 
@@ -189,7 +188,7 @@ fn a_tab_with_no_program_to_open_it_names_the_open_tab_program() {
 #[test]
 fn a_tab_entry_asks_the_managed_window() {
     let quick = QuickConfig::default();
-    let c = commands_with(&quick, &[], &[], &[]);
+    let c = commands_with(&quick, &[], None, &[]);
     let displays = builtin_by_id("tab.displays");
     assert_eq!(builtin_argv(displays, &c), Ok(None), "nothing to spawn");
     assert_eq!(displays.center_ask(), Some(CenterAsk { tab: Some("displays".into()), then: None }));
@@ -198,7 +197,7 @@ fn a_tab_entry_asks_the_managed_window() {
 #[test]
 fn a_preset_asks_the_managed_window() {
     let quick = QuickConfig::default();
-    let c = commands_with(&quick, &[], &[], &[]);
+    let c = commands_with(&quick, &[], None, &[]);
     let usb = builtin_by_id("diag.preset.usb");
     assert_eq!(builtin_argv(usb, &c), Ok(None), "nothing to spawn");
     assert_eq!(usb.center_ask(), Some(CenterAsk { tab: Some("diagnostics".into()), then: Some(CenterThen::Preset("usb".into())) }));
@@ -271,8 +270,8 @@ fn a_built_in_that_spawns_runs_in_its_own_scope() {
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
     let reload = strings(&["my-ctl", "reload-bar"]);
-    let open_tab = strings(&["alpheus-toggle", "{tab}"]);
-    let c = commands_with(&quick, &reload, &open_tab, &dirs);
+    let open_tab = Argv::fixed(&["alpheus-toggle", "{tab}"]);
+    let c = commands_with(&quick, &reload, Some(&open_tab), &dirs);
     for id in ["reload", "lock", "tab.home"] {
         let argv = builtin_argv(builtin_by_id(id), &c).unwrap().unwrap();
         let fake = FakeExecutor::new();
@@ -463,7 +462,7 @@ fn diag_with<'a>(
     choice: Option<&'a str>,
     text: Option<&'a str>,
 ) -> Commands<'a> {
-    Commands { terminal_hold: hold, usb_reset: reset, subnet, choice, text, ..commands_with(quick, &[], &[], dirs) }
+    Commands { terminal_hold: hold, usb_reset: reset, subnet, choice, text, ..commands_with(quick, &[], None, dirs) }
 }
 
 #[test]
@@ -578,8 +577,8 @@ fn a_preset_asks_the_managed_window_even_with_open_tab_set() {
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
     // `open_tab` takes a tab only, so it never carries a preset: nothing is spawned, whatever it says.
-    for open_tab in [vec![], strings(&["alpheus", "--tab", "{tab}"])] {
-        let c = commands_with(&quick, &[], &open_tab, &dirs);
+    for open_tab in [None, Some(Argv::fixed(&["alpheus", "--tab", "{tab}"]))] {
+        let c = commands_with(&quick, &[], open_tab.as_ref(), &dirs);
         for p in Preset::ALL {
             let b = builtin_by_id(&format!("diag.preset.{}", p.slug()));
             assert_eq!(builtin_argv(b, &c), Ok(None), "{p:?}");
@@ -592,7 +591,7 @@ fn a_preset_asks_the_managed_window_even_with_open_tab_set() {
 #[test]
 fn the_wallpaper_builtin_spawns_nothing_through_the_tools_glue() {
     let quick = QuickConfig::default();
-    let mut c = commands_with(&quick, &[], &[], &[]);
+    let mut c = commands_with(&quick, &[], None, &[]);
     c.choice = Some("a.png");
     assert_eq!(builtin_argv(builtin_by_id("wallpaper.pick"), &c), Ok(None));
 }
@@ -763,7 +762,7 @@ fn the_night_entry_says_in_use_while_every_gamma_control_is_dead() {
 fn the_wifi_qr_entry_spawns_the_program_alone() {
     // The program is the one beside the running executable, with no argument and no PATH lookup.
     let (quick, dirs) = (QuickConfig::default(), Vec::new());
-    let c = commands_with(&quick, &[], &[], &dirs);
+    let c = commands_with(&quick, &[], None, &dirs);
     let beside = alpheus_common::radios::quick_argv::qr_path(std::env::current_exe()).and_then(|p| p.into_os_string().into_string().ok());
     assert_eq!(builtin_argv(builtin_by_id("wifi.qr"), &c), Ok(Some(vec![beside.expect("a path")])));
 }

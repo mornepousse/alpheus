@@ -12,6 +12,7 @@ use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
 use alpheus_bar::launch::session::LOCK;
 use alpheus_bar::layout::grid::Grid;
+use alpheus_common::exec::argv::{Argv, Override};
 use alpheus_common::radios::quick_argv::refused;
 use alpheus_config::panels::quick_config::QuickConfig;
 use alpheus_sources::network::portal_ask::PortalAsk;
@@ -60,7 +61,7 @@ fn device(s: &mut WifiState) -> &mut WifiDevice {
 }
 
 fn config() -> QuickConfig {
-    QuickConfig { wifi_more: Some(vec!["fake-more".into()]), ..QuickConfig::default() }
+    QuickConfig { wifi_more: Override::Run(Argv::fixed(&["fake-more"])), ..QuickConfig::default() }
 }
 
 /// The detail open on `s`, fitted (the first network chosen).
@@ -158,7 +159,7 @@ fn enter_runs_the_command_of_each_kind_of_network() {
     assert_eq!(w.key(&c, Key::Enter, t), QuickAction::RunAndClose { argv: vec!["fake-more".into()], what: "wifi more".into() });
     let mut w = open(state());
     pick(&mut w, "Labo-Test");
-    assert_eq!(w.key(&QuickConfig { wifi_more: Some(vec![]), ..config() }, Key::Enter, t), QuickAction::Nothing, "no More…");
+    assert_eq!(w.key(&QuickConfig { wifi_more: Override::Off, ..config() }, Key::Enter, t), QuickAction::Nothing, "no More…");
 }
 
 /// An SSID that cannot be one nmcli argument as is (a leading '-', a NUL, not
@@ -229,7 +230,7 @@ fn the_detail_lines_hold_a_note_when_there_is_no_list() {
     let w = open(off);
     assert_eq!(w.lines(&c)[2..], [Line::WifiNote(OFF_NOTE), Line::Separator, Line::WifiMore], "the radio off: the list emptied");
     assert_eq!(w.pick, Pick::More);
-    let none = QuickConfig { wifi_more: Some(vec![]), ..QuickConfig::default() };
+    let none = QuickConfig { wifi_more: Override::Off, ..QuickConfig::default() };
     assert_eq!(open(state()).lines(&none).last(), Some(&Line::Network(3)), "wifi_more = []: no More…, no separator");
     assert_eq!(open(state()).lines(&QuickConfig::default()).last(), Some(&Line::WifiMore), "unset: More… opens the managed window");
 }
@@ -821,7 +822,7 @@ fn log_in_row_only_in_portal_state() {
     assert_eq!(with[with.len() - 3..], [Line::Separator, Line::PortalLogin, Line::WifiMore], "one separator, the row above More…");
     assert_eq!(with.iter().filter(|l| **l == Line::Separator).count(), 2, "the header's and the foot's");
     assert!(!portal_lines(&c, false).contains(&Line::PortalLogin));
-    let none = QuickConfig { wifi_more: Some(vec![]), ..QuickConfig::default() };
+    let none = QuickConfig { wifi_more: Override::Off, ..QuickConfig::default() };
     let only = portal_lines(&none, true);
     assert_eq!(only[only.len() - 2..], [Line::Separator, Line::PortalLogin], "without More… the row still has its separator");
 }
