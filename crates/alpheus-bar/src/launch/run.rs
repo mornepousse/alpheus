@@ -9,11 +9,8 @@ use crate::input::actions::substitute;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
-use alpheus_common::exec::scope::{has_program, spawn_in};
+use alpheus_common::exec::scope::{Spawner, has_program, spawn_in};
 use std::path::PathBuf;
-
-/// The scope words of a `RunContext`, under the path its callers name it by.
-pub use alpheus_common::exec::scope::{SYSTEMD_RUN, Spawner, wrap};
 
 pub struct RunContext<'a> {
     pub exec: &'a dyn Executor,
