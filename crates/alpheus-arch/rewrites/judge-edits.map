@@ -281,3 +281,9 @@ let reader = |(p, _): &&(PathBuf, String)| { relative_path(p).starts_with("alphe
 [crates/alpheus-config/src/launcher/tests.rs]
 include_str!("../../../../../../docs/configuration.md") => include_str!("../../../../docs/configuration.md")
 []
+# The center's facade re-exports are gone: a test body that names a panel type writes its real path.
+# The pairs read the body after a-center-tree.map is undone, which turns `crate::app::center::tabs::` into `crate::app::`.
+[crates/alpheus-center/src/ui/]
+crate::app::PanelField => crate::app::displays::PanelField
+crate::app::PlaceChoice => crate::app::displays::PlaceChoice
+[]

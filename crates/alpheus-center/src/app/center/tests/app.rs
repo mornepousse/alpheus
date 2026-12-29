@@ -85,6 +85,21 @@ fn optimistic_slider_and_request() {
 }
 
 #[test]
+fn a_device_s_slider_moves_that_device_alone() {
+    let mut a = ready_app();
+    a.nudge_slider(SliderId::Node(64), -STEP);
+    assert_eq!(a.slider_value(SliderId::Node(64)), Some(70));
+    assert_eq!(a.slider_value(SliderId::Node(116)), Some(62), "the other output keeps its level");
+}
+
+#[test]
+fn the_keep_awake_switch_flips_at_once() {
+    let mut a = ready_app();
+    a.run_command(Command::ToggleKeepAwake, Instant::now());
+    assert_eq!(a.toggle_loadable(ToggleId::KeepAwake), Loadable::Ready(true));
+}
+
+#[test]
 fn sliders_are_bounded() {
     let mut a = ready_app();
     a.set_slider(SliderId::Volume, 150);

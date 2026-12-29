@@ -201,7 +201,7 @@ fn scrolling_keeps_the_focus_visible() {
 
 // ── Displays tab ─────────────────────────────────────────────────
 
-use crate::app::center::SaveDialog;
+use crate::app::center::tabs::displays::SaveDialog;
 
 fn displays_tab() -> App {
     let mut a = ready_app();
@@ -380,10 +380,10 @@ fn settings_panel() {
     ] {
         assert!(all.contains(expected), "{expected} missing:\n{all}");
     }
-    assert!(hits.find(Target::PanelStep { field: crate::app::center::PanelField::Align, dir: -1 }).is_some());
+    assert!(hits.find(Target::PanelStep { field: crate::app::center::tabs::displays::PanelField::Align, dir: -1 }).is_some());
     // Origin: no more reference or alignment.
     if let Overlay::Panel(p) = &mut a.overlay {
-        p.place = crate::app::center::PlaceChoice::Origin;
+        p.place = crate::app::center::tabs::displays::PlaceChoice::Origin;
     }
     let all = draw(&a, 80, 24).0.join("\n");
     assert!(!all.contains("Reference") && all.contains("origin"), "{all}");

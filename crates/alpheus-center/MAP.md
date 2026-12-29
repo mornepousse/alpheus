@@ -6,7 +6,7 @@ A folder's line with a text stands for its `mod.rs`. Read this page before any s
 
 ```
 src/
-  lib.rs                        The `alpheus` crate: the terminal control center (sub-project 1, see docs/SCOPE.md)
+  lib.rs                        The `alpheus` crate: the terminal control center
   fuzzy.rs                      A small fuzzy search for the command palette and the lists' filter
   app/                          The control center's `App` and everything that changes it: `center/`
     center/                     The control center's state and logic: the `App` that every input changes
@@ -139,7 +139,7 @@ src/
       update.rs                 `Update`, what the worker answers
   state/                        The plain data every part of the control center reads: the tabs, the items, what is open, what was read
     data.rs                     `Data`, what the worker has read
-    labels.rs                   The words of the control center's actions, and the domain each read answers, kept out of `mod.rs`
+    labels.rs                   The words of the control center's actions, and the domain each read answers
     loadable.rs                 `Loadable`, a value the worker may not have read yet
     search.rs                   `Search`, the list filter
     status.rs                   `Status`, the last message, error and warning

@@ -1,12 +1,21 @@
 //! The test fixtures of the control center's app: canned backends, a ready app, display profiles.
 
+use super::tabs::home;
 use super::*;
+use crate::backends::bluetooth::status::BtStatus;
 use crate::backends::displays::Displays;
+use crate::backends::energy::profiles::Profiles;
+use crate::backends::network::status::NetStatus;
+use crate::backends::notifications::dnd_state::DndState;
 use crate::backends::sound::node::AudioNode;
+use crate::backends::sound::status::AudioStatus;
+use crate::backends::sound::volume::Volume;
+use crate::displays::output::Output;
 use crate::displays::step::Step;
 use crate::displays::wire::Snapshot;
 use crate::displays::wire::status::Status;
 use crate::displays::wire::trial_state::TrialState;
+use crate::run::worker::update::Update;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::night::state::NightState;
 use std::sync::Mutex;

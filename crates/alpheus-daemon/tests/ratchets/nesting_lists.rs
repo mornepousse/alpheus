@@ -5,7 +5,6 @@
 pub const DEEP: &[(&str, usize)] = &[
     ("crates/alpheus-center/src/app/center/input/keys.rs::key_save", 5),
     ("crates/alpheus-center/src/app/center/input/keys.rs::key_palette", 5),
-    ("crates/alpheus-center/src/app/center/mod.rs::set_slider", 5),
     ("crates/alpheus-center/src/app/center/tabs/settings/picker.rs::key_app_picker", 5),
     ("crates/alpheus-center/src/run/worker/mod.rs::coalesce", 5),
     ("crates/alpheus-center/src/run/worker/mod.rs::spawn_with", 5),

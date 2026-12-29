@@ -1,8 +1,9 @@
 //! Tests of the mouse (`mouse.rs`): the screen is drawn at 80 by 24, then events are sent onto
 //! the regions that drawing recorded.
 
+use crate::app::center::App;
+use crate::app::center::tabs::displays::PanelField;
 use crate::app::center::testing::*;
-use crate::app::center::{App, PanelField};
 use crate::backends::power::action::PowerAction;
 use crate::backends::sound::node_ref::NodeRef;
 use crate::run::worker::op::Op;
@@ -119,7 +120,7 @@ fn confirmation_with_the_mouse() {
 
 // ── Displays tab ─────────────────────────────────────────────────
 
-use crate::app::center::Keep;
+use crate::app::center::tabs::displays::keep::Keep;
 use crate::run::worker::update::Update;
 use crate::state::item::Item;
 

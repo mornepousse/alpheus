@@ -1,8 +1,9 @@
 //! Tests of the keyboard (`input.rs`): each overlay, the search box and the key-table actions,
 //! driven by key events on an `App` with ready data.
 
+use crate::app::center::App;
+use crate::app::center::tabs::displays::PanelField;
 use crate::app::center::testing::*;
-use crate::app::center::{App, PanelField};
 use crate::backends::power::action::PowerAction;
 use crate::backends::sound::node_ref::NodeRef;
 use crate::run::worker::op::Op;
@@ -232,7 +233,8 @@ fn enter_on_an_output() {
 
 // ── Displays tab ─────────────────────────────────────────────────
 
-use crate::app::center::{Keep, SaveDialog};
+use crate::app::center::tabs::displays::SaveDialog;
+use crate::app::center::tabs::displays::keep::Keep;
 
 fn displays_tab() -> App {
     let mut a = ready_app();
