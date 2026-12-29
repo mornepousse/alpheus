@@ -143,10 +143,7 @@ fn open_folder_with_gdbus_hands_the_call_to_the_glue_and_spawns_nothing() {
     let done = run_on(&mut l, FileAction::OpenFolder, (Spawner::SystemdScope, &fake, None), &["xdg-open", "gdbus"]);
     let Ok(Done::ShowFolder(items)) = done else { panic!("{done:?}") };
     assert_eq!(items.gdbus.get(9).map(String::as_str), Some("['file:///home/user/Documents/report.pdf']"));
-    assert_eq!(
-        items.fallback,
-        Some(v(&["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "xdg-open", "/home/user/Documents"]))
-    );
+    assert_eq!(items.fallback, Some((Spawner::SystemdScope, v(&["xdg-open", "/home/user/Documents"]))));
     assert!(fake.calls().is_empty(), "the box closes first: nothing is spawned here");
 }
 

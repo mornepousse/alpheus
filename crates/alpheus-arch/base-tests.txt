@@ -2540,7 +2540,7 @@ test	alpheus-daemon	src/features/launcher/files/recent/tests.rs	stat_real_says_m
 test	alpheus-daemon	src/features/launcher/files/recent/tests.rs	the_limit_is_kept	0728ca379378bf55
 test	alpheus-daemon	src/features/launcher/files/recent/tests.rs	the_plan_follows_the_environment	1dc42e6f3da94eb0
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	a_failed_fallback_is_not_a_panic	9af3fb65736edc99
-test	alpheus-daemon	src/features/launcher/files/show/tests.rs	a_folder_row_shows_itself_and_falls_back_on_its_parent	cadfc8947e408237
+test	alpheus-daemon	src/features/launcher/files/show/tests.rs	a_folder_row_shows_itself_and_falls_back_on_its_parent	f0f367d0ab109b84
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	a_gdbus_that_does_not_start_opens_the_parent_at_once	d0c96f200521044d
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	a_pending_call_is_given_up_with_its_watch_and_its_child	40632079e3c064ad
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	a_scope_that_cannot_start_retries_the_fallback_bare	9122b85b7f7ef2ba
@@ -2548,10 +2548,9 @@ test	alpheus-daemon	src/features/launcher/files/show/tests.rs	a_scope_that_fails
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	dropping_a_run_kills_its_child	9a48bdb503d2468d
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	exit_0_runs_no_fallback	2ea82b7b4f38bb89
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	exit_1_or_a_signal_runs_the_fallback	4dbb70f65b88c784
-test	alpheus-daemon	src/features/launcher/files/show/tests.rs	show_items_uri_is_reencoded_and_holds_no_quote	a09376c485b1c0ee
+test	alpheus-daemon	src/features/launcher/files/show/tests.rs	show_items_uri_is_reencoded_and_holds_no_quote	4eee017c33f07393
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	the_answer_removes_the_watch_once_and_a_running_call_stays	39d50957ae450aa8
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	the_exact_gdbus_line	5b1fbc4ea2685ba5
-test	alpheus-daemon	src/features/launcher/files/show/tests.rs	the_fallback_is_wrapped_in_a_scope_and_absent_without_open	bdbcffe9d59b4b16
 test	alpheus-daemon	src/features/launcher/files/show/tests.rs	the_uri_is_reencoded_and_holds_no_quote	aa8af2acbd62f6a7
 test	alpheus-daemon	src/features/launcher/files/tests.rs	name_and_parent	af995e17fba96d40
 test	alpheus-daemon	src/features/launcher/files/xbel/tests.rs	a_non_utf8_path_is_dropped	d9559ada92fec0d4
@@ -2889,7 +2888,7 @@ test	alpheus-daemon	src/features/launcher/run/files_tests.rs	copy_goes_on_stdin_
 test	alpheus-daemon	src/features/launcher/run/files_tests.rs	dmenu_and_password_queries_never_reach_disk	3502a28d74ac6b27
 test	alpheus-daemon	src/features/launcher/run/files_tests.rs	files_never_enter_launcher_history	06477ea03ddfde9d
 test	alpheus-daemon	src/features/launcher/run/files_tests.rs	launcher_history_still_holds_ids_only	9fe2ccfbd818a7e0
-test	alpheus-daemon	src/features/launcher/run/files_tests.rs	open_folder_with_gdbus_hands_the_call_to_the_glue_and_spawns_nothing	5ec0864fa556869e
+test	alpheus-daemon	src/features/launcher/run/files_tests.rs	open_folder_with_gdbus_hands_the_call_to_the_glue_and_spawns_nothing	80b6f6f433a31364
 test	alpheus-daemon	src/features/launcher/run/files_tests.rs	open_folder_without_gdbus_opens_the_parent_at_once	7081441240ea3cb3
 test	alpheus-daemon	src/features/launcher/run/files_tests.rs	open_runs_in_a_scope	79303954f8461300
 test	alpheus-daemon	src/features/launcher/run/tests.rs	a_built_ins_choice_is_recorded_under_its_key_and_its_text_never	b84b44815101d922
