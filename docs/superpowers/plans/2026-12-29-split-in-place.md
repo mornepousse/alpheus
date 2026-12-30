@@ -171,4 +171,18 @@ cycle. Order: A1, B1, A2, A3, B2.
 - Workspace tests, headless and private-bus suites on the build machine; one whole-branch review;
   the owner's go to merge.
 - Then the owner's decision point: a few weeks of `git log --name-only` by group, to see whether
-  changes stay within one product, before any separate repository.
+  changes stay within one product, before any separate repository. From the merge commit
+  `<m>`, the number of commits that touch 0, 1, 2, 3 or 4 product folders:
+
+  ```sh
+  git log --format='@%h' --name-only <m>..main | awk -F/ '/^@/{if(c!="")print c, n; c=substr($0,2); delete g; n=0; next} $1=="crates" && NF>2 && !($2 in g){g[$2]=1; n++} END{if(c!="")print c, n}' | awk '{t[$2]++} END{for(k in t) print k" groups: "t[k]" commits"}'
+  ```
+
+  Mostly "1 groups" says the products already live apart; many "2 groups" or more (core aside)
+  says a repository per product would cost a release dance per change.
+
+- Done (2026-12-30): every task, the whole-branch review and its fixes; on the build machine the
+  workspace tests (7325), the daemon's headless suite (384), the lock's (31), the private-bus
+  suites, the guard tests (debug; their memory tests in release), `nix build` of every package and
+  `nix flake check`. Sizes against main: `alpheus-demon` +11 KB, `alpheus` +27 KB (0.95 %), the
+  other binaries unchanged.
