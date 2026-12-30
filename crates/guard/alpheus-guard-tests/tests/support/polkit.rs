@@ -283,17 +283,30 @@ pub fn polkit_binary() -> PathBuf {
     build_sibling("alpheus-polkit")
 }
 
-/// Builds `package`'s binary of the same name in this build's profile and target directory: the
-/// one holding this test binary's `deps/`.
+/// Builds `package`'s binary of the same name in this build's profile, and returns the path cargo
+/// reports for it: where a test binary sits relative to the others changes with cargo's layout.
 pub fn build_sibling(package: &str) -> PathBuf {
     let mut build = Command::new(env!("CARGO"));
-    build.args(["build", "--quiet", "-p", package, "--bin", package]).current_dir(env!("CARGO_MANIFEST_DIR"));
+    build
+        .args(["build", "--quiet", "--message-format=json", "-p", package, "--bin", package])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .stderr(Stdio::inherit());
     if !cfg!(debug_assertions) {
         build.arg("--release");
     }
-    assert!(build.status().expect("cargo").success(), "cargo build -p {package} failed");
-    let test = std::env::current_exe().expect("this test binary");
-    test.parent().and_then(Path::parent).expect("target/<profile>/deps").join(package)
+    let out = build.output().expect("cargo");
+    assert!(out.status.success(), "cargo build -p {package} failed");
+    executable_of(&String::from_utf8_lossy(&out.stdout), package).unwrap_or_else(|| panic!("cargo named no executable for {package}"))
+}
+
+/// The `executable` of `package`'s binary in cargo's JSON messages, one per line.
+fn executable_of(messages: &str, package: &str) -> Option<PathBuf> {
+    const KEY: &str = "\"executable\":\"";
+    let target = format!("\"name\":\"{package}\"");
+    messages.lines().filter(|l| l.contains("\"reason\":\"compiler-artifact\"") && l.contains(&target)).find_map(|l| {
+        let rest = &l[l.find(KEY)? + KEY.len()..];
+        Some(PathBuf::from(&rest[..rest.find('"')?]))
+    })
 }
 
 /// An executable `#!/bin/sh` script `dir/prompt` with `body`: the fake prompt of a test.
