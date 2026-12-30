@@ -7,7 +7,6 @@
 
 use super::{control, launcher, process_env};
 use crate::app::center::App;
-use crate::app::center::run::flow::TURN;
 use crate::app::center::run::front::Front;
 use crate::run::tools::crossterm_screen::CrosstermScreen;
 use crate::run::tools::hand_over;
@@ -20,7 +19,7 @@ use ratatui::crossterm::execute;
 use ratatui::crossterm::terminal::{EnterAlternateScreen, enable_raw_mode};
 use std::error::Error;
 use std::io::{self, BufWriter, Stdout, Write};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// The room of the output buffer: a whole frame goes out in one write.
 const OUTPUT: usize = 64 * 1024;
@@ -87,8 +86,9 @@ where
         Ok(false)
     }
 
-    fn wait(&mut self, app: &mut App) -> io::Result<()> {
-        if event::poll(TURN)? {
+    fn wait(&mut self, app: &mut App, limit: Duration) -> io::Result<bool> {
+        let came = event::poll(limit)?;
+        if came {
             let now = Instant::now();
             match event::read()? {
                 Event::Key(k) => app.on_key(k, now),
@@ -101,7 +101,7 @@ where
         if let Some(c) = &self.control {
             c.serve(app, Instant::now());
         }
-        Ok(())
+        Ok(came)
     }
 }
 

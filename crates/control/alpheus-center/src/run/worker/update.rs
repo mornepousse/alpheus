@@ -63,4 +63,6 @@ pub enum Update {
     /// same slider replaced it): each `Request::Do` thus gets exactly one
     /// response, `Done` or `Superseded`.
     Superseded(Op),
+    /// Sent after each batch: this many requests of the `App` are now fully answered.
+    Answered(usize),
 }

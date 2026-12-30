@@ -122,6 +122,10 @@ pub struct App {
     pending: HashMap<Domain, u32>,
     /// Last read request, by domain (slow re-read of failures).
     last_read: HashMap<Domain, Instant>,
+    /// Requests handed to the worker and not yet answered: counted up by `take_requests`, down by
+    /// the worker's `Update::Answered` after each batch. While some are, the loop waits in short
+    /// slices so an answer is drawn as it comes.
+    unanswered: usize,
 }
 
 impl App {
@@ -163,6 +167,7 @@ impl App {
             foreground: None,
             pending: HashMap::new(),
             last_read: HashMap::new(),
+            unanswered: 0,
         };
         app.refresh_tab(now);
         if tab == Tab::Diagnostics {
@@ -171,9 +176,15 @@ impl App {
         app
     }
 
-    /// Requests to forward to the worker (empties the box).
+    /// Requests to forward to the worker (empties the box); they count as unanswered from here.
     pub fn take_requests(&mut self) -> Vec<Request> {
+        self.unanswered += self.requests.len();
         std::mem::take(&mut self.requests)
+    }
+
+    /// Whether the worker still owes answers to requests taken from the box.
+    pub fn awaits_answers(&self) -> bool {
+        self.unanswered > 0
     }
 
     /// External tool to open (empties the box).

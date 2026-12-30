@@ -187,7 +187,9 @@ of the loop:
    and takes the screen back (`run/tools/hand_over.rs`); the loop then starts its next turn and skips
    steps 4 to 6 for this one;
 4. it waits up to 100 ms for a key or mouse event and gives it to the `App` (`on_key`, `on_mouse`);
-5. it hands the `App` every answer the worker has sent (`on_update`);
+5. it hands the `App` every answer the worker has sent (`on_update`). While the worker still owes
+   answers (it ends each batch with `Answered(n)`), steps 4 and 5 repeat in 10 ms slices and stop
+   at the first answer, so a read is drawn as it comes; at rest the wait is one 100 ms;
 6. it calls `App::on_tick`, which expires the toasts and decides what to read again.
 
 The loop stops when the `App` says so (`should_quit`) or a stop signal arrived. Closing sends what
