@@ -117,6 +117,8 @@ impl App {
             // first moment it can be, and a later reacquisition finds it said.
             let out = self.config_errors.take_bar_notice(view.serving);
             self.map_config_errors(out);
+            let out = self.config_errors.take_font_notice(view.serving);
+            self.map_config_errors(out);
         }
     }
 

@@ -20,6 +20,8 @@ const KEPT_TITLE: &str = "bar.toml: a section is ignored";
 pub struct ConfigErrorsApp {
     /// bar.toml's own warning, until it is said.
     bar_toml: Option<String>,
+    /// The configured font family that is not installed, until it is said.
+    font: Option<String>,
     /// The clicks whose failure was said and has not started since.
     said: Vec<(ModuleId, Button)>,
     /// The missing terminal was said and none has started since.
@@ -28,7 +30,20 @@ pub struct ConfigErrorsApp {
 
 impl ConfigErrorsApp {
     pub fn new(bar_toml_warning: Option<String>) -> Self {
-        Self { bar_toml: bar_toml_warning, said: Vec::new(), said_terminal: false }
+        Self { bar_toml: bar_toml_warning, font: None, said: Vec::new(), said_terminal: false }
+    }
+
+    /// `family`: the configured font that was not found at start, if any.
+    pub fn with_missing_font(self, family: Option<String>) -> Self {
+        Self { font: family, ..self }
+    }
+
+    /// The missing font's notice, once, as `take_bar_notice` gives the file's: its icons come from
+    /// that font, so icon-only modules may draw blank.
+    pub fn take_font_notice(&mut self, serving: bool) -> Out {
+        let Some(family) = self.font.take_if(|_| serving) else { return Out::Nothing };
+        let body = format!("{family}\nInstall it, then Reload the bar (Tools)");
+        Out::say(bubble("Font not found, icons may be blank".into(), body))
     }
 
     /// The bar.toml notice, once: Some the first call with `serving` (the daemon's own server holds

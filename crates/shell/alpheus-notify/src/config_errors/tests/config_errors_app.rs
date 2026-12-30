@@ -57,6 +57,27 @@ fn no_notice_without_an_error() {
     assert!(check(ConfigErrorsApp::new(None).take_bar_notice(true)).is_none());
 }
 
+/// The missing font and a wrong bar.toml are two notices: each is said, once, when served.
+#[test]
+fn a_missing_font_is_said_once_when_served() {
+    let mut c =
+        ConfigErrorsApp::new(Some("bar.toml invalid: duplicate key, line 2".into())).with_missing_font(Some("Some Nerd Font".into()));
+    assert!(check(c.take_font_notice(false)).is_none(), "no server: kept");
+    assert!(check(c.take_bar_notice(true)).is_some());
+    let n = check(c.take_font_notice(true)).expect("first");
+    assert_eq!(
+        (n.app_name.as_str(), n.summary.as_str(), n.body.as_str()),
+        ("alpheus", "Font not found, icons may be blank", "Some Nerd Font\nInstall it, then Reload the bar (Tools)")
+    );
+    assert!(check(c.take_font_notice(true)).is_none(), "said once");
+}
+
+#[test]
+fn no_font_notice_when_the_font_is_there() {
+    assert!(check(ConfigErrorsApp::new(None).take_font_notice(true)).is_none());
+    assert!(check(ConfigErrorsApp::new(None).with_missing_font(None).take_font_notice(true)).is_none());
+}
+
 #[test]
 fn a_click_is_said_once_per_module_and_button() {
     let mut c = ConfigErrorsApp::new(None);

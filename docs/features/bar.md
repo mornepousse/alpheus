@@ -234,6 +234,11 @@ body `the voice feature was removed: delete the [voice] section, line N`. A quot
 value is shown as `"…"`, in the bubble and the log alike. Under another notification server (mako,
 dunst) only the log has it.
 
+A configured font (`[font] family`) that is not installed is said the same way, once at start:
+`Font not found, icons may be blank`, with the family's name, then
+`Install it, then Reload the bar (Tools)`. Another monospace font is used meanwhile. A missing
+fallback font is only logged.
+
 A click whose command could not start (a `[bindings]` command, `actions.resources`, a workspace
 command, `wpctl` for the volume) is said in one bubble, `Could not start the command of this click`,
 with the module, the button and the reason (`resources · right click: not found`), never the

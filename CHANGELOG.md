@@ -21,6 +21,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Fixed
 
+- **A missing Nerd Font is said on screen** (30). With the configured `[font] family` not
+  installed, icon-only modules could draw blank and only the log said why; a bubble now names the
+  font, once, as for a wrong `bar.toml` ([bar](docs/features/bar.md#when-a-file-is-wrong)).
 - **The control center says when it has no terminal** (30). With `foot` (or the configured
   `terminal`) not installed, opening it did nothing on screen, and under systemd the log even read
   `opened`. The program is now looked up first, and a bubble names it, once
