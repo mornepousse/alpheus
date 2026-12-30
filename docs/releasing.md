@@ -8,7 +8,8 @@ uploaded by hand.
 1. Start from an up-to-date `main` whose CI is green.
 2. Bump the version: `version` under `[workspace.package]` in `Cargo.toml` and
    `version` in `flake.nix` (the `paquet` helper). Run `cargo update --workspace` so
-   `Cargo.lock` follows, and nothing else changes in it.
+   `Cargo.lock` follows, and nothing else changes in it. Set the `v=` of the two download
+   blocks of `docs/install.md` (and the file name in their `sha256sum` comment) to the version.
    Set the site to the same version: `VERSION` in `site/docs.js` and the release link in every
    page's footer (`site/check.sh` checks they agree). The site reads the docs at that tag, so push
    the tag right after the merge.
