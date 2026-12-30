@@ -19,9 +19,11 @@ x86_64 Linux (built by CI on Ubuntu 24.04), a `.deb`, an `.rpm`, a tarball and a
 `SHA256SUMS` file.
 
 On Debian or Ubuntu, and on Fedora or another rpm distribution, the package
-manager pulls the libraries the programs link; the tools of optional modules
+manager pulls the libraries the programs link and recommends DejaVu Sans Mono, the
+fallback font; the Nerd Font of the icons is in no distribution's archive, install it
+yourself (see [Runtime requirements](#runtime-requirements)). The tools of optional modules
 (foot, PipeWire's tools, NetworkManager, BlueZ, power-profiles-daemon,
-brightnessctl) are only suggested, so install the ones your modules use (see
+brightnessctl, upower, polkitd) are only suggested, so install the ones your modules use (see
 [Runtime requirements](#runtime-requirements)):
 
 ```sh

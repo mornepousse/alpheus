@@ -9,9 +9,11 @@
 # (installed, never enabled: no maintainer script), the keyring prompter's D-Bus
 # services as examples only (installed, they would take gcr's prompts from every
 # user) and the license and readme in /usr/share/doc/alpheus. They require only the
-# libraries the binaries link (glibc, libgcc_s, libdbus, libxkbcommon, libpam); the
-# tools of optional modules are Suggests, so nothing is installed that a bar
-# without those modules would not use. Run on Ubuntu with dpkg-deb and rpmbuild
+# libraries the binaries link (glibc, libgcc_s, libdbus, libxkbcommon, libpam); they
+# Recommend DejaVu Sans Mono, the fallback font, so a fresh system draws text (the
+# Nerd Font of the icons is in no distribution's archive: docs/install.md says so);
+# the tools of optional modules (upower for the battery, polkitd for the agent)
+# are Suggests, so nothing is installed that a bar without those modules would not use. Run on Ubuntu with dpkg-deb and rpmbuild
 # (package `rpm`).
 set -euo pipefail
 version=${1:?usage: linux-packages.sh VERSION BIN_DIR OUT_DIR}
@@ -63,7 +65,8 @@ Architecture: amd64
 Maintainer: $maintainer
 Installed-Size: $(du -sk --apparent-size --exclude=DEBIAN "$deb" | cut -f1)
 Depends: libc6 (>= $glibc), libgcc-s1, libdbus-1-3, libxkbcommon0, libpam0g
-Suggests: foot, pipewire-bin, wireplumber, network-manager, bluez, power-profiles-daemon, brightnessctl
+Recommends: fonts-dejavu-core
+Suggests: foot, pipewire-bin, wireplumber, network-manager, bluez, power-profiles-daemon, brightnessctl, upower, polkitd
 Section: x11
 Priority: optional
 Homepage: $homepage
@@ -90,6 +93,7 @@ Summary: $summary
 License: MIT
 URL: $homepage
 BuildArch: x86_64
+Recommends: dejavu-sans-mono-fonts
 Suggests: foot
 Suggests: pipewire-utils
 Suggests: wireplumber
@@ -97,6 +101,8 @@ Suggests: NetworkManager
 Suggests: bluez
 Suggests: power-profiles-daemon
 Suggests: brightnessctl
+Suggests: upower
+Suggests: polkit
 %global debug_package %{nil}
 %global __os_install_post %{nil}
 
