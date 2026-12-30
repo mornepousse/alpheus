@@ -8,6 +8,14 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ## Unreleased
 
+### Changed
+
+- **The control center draws what it reads as soon as it comes** (30). It waited out its 100 ms
+  turn before drawing an answer that had already arrived; it now waits in 10 ms slices while a read
+  is under way. On pc-simu the Home tab's network shows 21 ms after the first frame instead of
+  102 ms; the opening CPU is unchanged (2.1 ms) and the Tab walk takes 12.3 ms instead of 11.1 ms;
+  at rest the window wakes as before ([control center](docs/features/control-center.md)).
+
 ### Fixed
 
 - **A polkit card no longer outlives its agent** (30). When `alpheus-polkit` died without

@@ -69,6 +69,13 @@ pub(crate) fn update_domain(u: &Update) -> Option<Domain> {
         Update::Wifi(_) | Update::Portal(_) => Domain::Wifi,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
-        Update::Done(..) | Update::SettingsAnswer(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
+        Update::Done(..)
+        | Update::SettingsAnswer(..)
+        | Update::Superseded(_)
+        | Update::Diag(..)
+        | Update::Poke(_)
+        | Update::Answered(_) => {
+            return None;
+        }
     })
 }

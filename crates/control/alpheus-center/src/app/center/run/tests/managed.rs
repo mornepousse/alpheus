@@ -106,9 +106,9 @@ impl Front for Probe {
         self.0.borrow_mut().push("tools");
         Ok(app.take_external().is_some())
     }
-    fn wait(&mut self, app: &mut App) -> io::Result<()> {
+    fn wait(&mut self, app: &mut App, _: std::time::Duration) -> io::Result<bool> {
         app.should_quit = true;
-        Ok(())
+        Ok(false)
     }
 }
 

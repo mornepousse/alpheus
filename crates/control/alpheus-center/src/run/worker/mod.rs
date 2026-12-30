@@ -143,6 +143,7 @@ pub fn spawn_with(b: Backends, env: Env) -> (Sender<Request>, Receiver<Update>) 
             while let Ok(r) = rx_req.try_recv() {
                 batch.push(r);
             }
+            let asked = batch.len();
             let (reqs, superseded) = coalesce(batch);
             // One response per setting, even a dropped one: the app counts
             // its pending actions and must never stay stuck.
@@ -163,6 +164,9 @@ pub fn spawn_with(b: Backends, env: Env) -> (Sender<Request>, Receiver<Update>) 
                 if !sent {
                     return; // the app has gone away
                 }
+            }
+            if tx_up.send(Update::Answered(asked)).is_err() {
+                return;
             }
         }
     });

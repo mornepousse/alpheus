@@ -24,6 +24,10 @@ use std::time::Instant;
 impl App {
     /// Applies one answer from the worker: stores a read, or finishes an action.
     pub fn on_update(&mut self, u: Update, now: Instant) {
+        if let Update::Answered(n) = u {
+            self.unanswered = self.unanswered.saturating_sub(n);
+            return;
+        }
         if let Some(d) = update_domain(&u)
             && self.is_pending(d)
         {
@@ -83,10 +87,12 @@ impl App {
                 self.op_done(op, r, now);
             }
             Update::Superseded(op) => self.op_answered(&op),
-            // The plain reads `Data::store` keeps: named, so a new variant must be placed. One arm (the
-            // lint refuses the same body twice), its patterns kept by hand in rows of five.
+            // The plain reads `Data::store` keeps, and `Answered`, counted in `on_update`: named, so a
+            // new variant must be placed. One arm (the lint refuses the same body twice), its patterns
+            // kept by hand in rows of five.
             #[rustfmt::skip]
-            Update::Volume(_) | Update::Brightness(_) | Update::Network(_) | Update::Bluetooth(_) | Update::Paired(_)
+            Update::Answered(_)
+            | Update::Volume(_) | Update::Brightness(_) | Update::Network(_) | Update::Bluetooth(_) | Update::Paired(_)
             | Update::Dnd(_) | Update::KeepAwake(_) | Update::Kbd(_) | Update::NightQuick(_) | Update::Profiles(_)
             | Update::Audio(_) | Update::Battery(_) | Update::Shield(_) | Update::NightAuto(_) | Update::Airplane(_)
             | Update::Vpn(_) | Update::Wifi(_) | Update::Portal(_) => {}

@@ -298,12 +298,14 @@ fn the_thread_answers_every_request() {
         Update::KeepAwake(Err(BackendError::NotConfigured("Keep awake is not configured in bar.toml's [quick]".into()))),
         "isolated backends have no keep_awake"
     );
+    assert_eq!(rx.recv_timeout(t).unwrap(), Update::Answered(1), "the batch's end is told");
     tx.send(Request::Do(Op::SetDnd(true))).unwrap();
     // No daemon listens in the test's runtime directory: the change says so.
     assert_eq!(
         rx.recv_timeout(t).unwrap(),
         Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(alpheus_ipc::backends::daemon::NOT_RUNNING.into())))
     );
+    assert_eq!(rx.recv_timeout(t).unwrap(), Update::Answered(1));
 }
 
 #[test]
@@ -325,6 +327,7 @@ fn each_setting_gets_a_response_even_when_coalesced() {
     tx.send(Request::Do(Op::SetBrightness(50))).unwrap();
     let t = Duration::from_secs(2);
     assert!(matches!(rx.recv_timeout(t).unwrap(), Update::Volume(_)));
+    assert_eq!(rx.recv_timeout(t).unwrap(), Update::Answered(1));
     let mut received = Vec::new();
     while received.len() < 3 {
         received.push(rx.recv_timeout(t).expect("one response per setting"));
@@ -332,6 +335,7 @@ fn each_setting_gets_a_response_even_when_coalesced() {
     let last = received.pop().unwrap();
     assert!(matches!(last, Update::Done(Op::SetBrightness(50), _)), "{last:?}");
     assert_eq!(received, vec![Update::Superseded(Op::SetBrightness(30)), Update::Superseded(Op::SetBrightness(40))]);
+    assert_eq!(rx.recv_timeout(t).unwrap(), Update::Answered(3), "the burst counts each request it answered");
 }
 
 #[test]

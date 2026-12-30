@@ -388,10 +388,10 @@ impl Front for Probe {
         self.log.borrow_mut().push("tools".into());
         Ok(self.tool)
     }
-    fn wait(&mut self, app: &mut App) -> io::Result<()> {
+    fn wait(&mut self, app: &mut App, _: Duration) -> io::Result<bool> {
         self.log.borrow_mut().push("wait".into());
         app.should_quit = self.quit_on_wait;
-        Ok(())
+        Ok(false)
     }
 }
 
@@ -417,7 +417,9 @@ fn a_turn_sends_then_draws_then_runs_tools_then_waits() {
     assert_eq!(turn(&mut front, &mut a, &never, &tx, &rx, &fake).unwrap(), Flow::Continue);
     let seen = log.borrow().clone();
     assert!(seen[0].starts_with("draw after ") && seen[0] != "draw after 0 requests", "{seen:?}");
-    assert_eq!(seen[1..], ["tools", "wait"]);
+    assert_eq!(seen[1], "tools");
+    // Nothing answers here: the wait is cut in slices (`tests/flow.rs`), waits only.
+    assert!(seen.len() > 2 && seen[2..].iter().all(|s| s == "wait"), "{seen:?}");
 
     // A tool that ran ends the turn: no wait.
     let (mut front, tx, rx, log) = probe(true, false);

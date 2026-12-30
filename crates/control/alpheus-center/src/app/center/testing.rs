@@ -97,6 +97,7 @@ pub fn ready_app() -> App {
     let mut a = app();
     a.session = full_session();
     a.take_requests();
+    a.unanswered = 0; // read and answered: nothing is owed
     a.data = Data {
         volume: Loadable::Ready(Volume { percent: 62, muted: false }),
         brightness: Loadable::Ready(20),
