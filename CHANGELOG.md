@@ -15,6 +15,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   is under way. On pc-simu the Home tab's network shows 21 ms after the first frame instead of
   102 ms; the opening CPU is unchanged (2.1 ms) and the Tab walk takes 12.3 ms instead of 11.1 ms;
   at rest the window wakes as before ([control center](docs/features/control-center.md)).
+- **Without PipeWire the bar asks for it less often** (30). `pw-dump` was started again every 30 s
+  for as long as the session lasted; the delay now grows to 5 minutes, 12 attempts an hour instead
+  of 120. A PipeWire started late can take up to 5 minutes to show ([bar](docs/features/bar.md)).
 
 ### Fixed
 

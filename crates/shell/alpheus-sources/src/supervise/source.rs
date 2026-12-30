@@ -29,13 +29,24 @@ pub struct SourceGuard<'a, T, F: Fn(Option<T>) -> bool> {
 /// (compositor state, volume, system state…): publishes each state, publishes `None` ("–") on every outage, then waits
 /// the backoff delay. `sleep`, `now` and `log` are injected: tests count delays and log lines in simulated time.
 pub fn supervise<T>(
+    session: impl FnMut(&mut dyn FnMut(T) -> bool) -> io::Result<()>,
+    send: impl Fn(Option<T>) -> bool,
+    sleep: impl FnMut(Duration),
+    now: impl FnMut() -> Instant,
+    log: impl FnMut(&str),
+) {
+    supervise_with(Backoff::new(), session, send, sleep, now, log);
+}
+
+/// [`supervise`] for a source that waits on its own `backoff`.
+pub fn supervise_with<T>(
+    mut backoff: Backoff,
     mut session: impl FnMut(&mut dyn FnMut(T) -> bool) -> io::Result<()>,
     send: impl Fn(Option<T>) -> bool,
     mut sleep: impl FnMut(Duration),
     mut now: impl FnMut() -> Instant,
     mut log: impl FnMut(&str),
 ) {
-    let mut backoff = Backoff::new();
     let mut first = true;
     loop {
         let mut publications = 0u32;
@@ -119,6 +130,16 @@ pub fn spawn_source<T: Send + 'static>(
     session: impl FnMut(&mut dyn FnMut(T) -> bool) -> io::Result<()> + Send + 'static,
     send: impl Fn(Option<T>) -> bool + Send + 'static,
 ) -> io::Result<()> {
+    spawn_source_with(name, Backoff::new(), session, send)
+}
+
+/// [`spawn_source`] for a source that waits on its own `backoff`.
+pub fn spawn_source_with<T: Send + 'static>(
+    name: &'static str,
+    backoff: Backoff,
+    session: impl FnMut(&mut dyn FnMut(T) -> bool) -> io::Result<()> + Send + 'static,
+    send: impl Fn(Option<T>) -> bool + Send + 'static,
+) -> io::Result<()> {
     std::thread::Builder::new()
         .name(name.into())
         // A source thread only reads and publishes a small, bounded state: the default 8 MB stack
@@ -127,7 +148,7 @@ pub fn spawn_source<T: Send + 'static>(
         .stack_size(256 * 1024)
         .spawn(move || {
             let _guard = SourceGuard { name, send: &send, value: PhantomData };
-            supervise(session, &send, std::thread::sleep, Instant::now, |m| log(&prefixed(name, m)));
+            supervise_with(backoff, session, &send, std::thread::sleep, Instant::now, |m| log(&prefixed(name, m)));
         })
         .map(|_| ())
 }

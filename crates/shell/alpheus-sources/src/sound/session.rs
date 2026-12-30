@@ -22,13 +22,23 @@ use crate::sound::pipewire;
 use crate::sound::pipewire::scope::Scope;
 use crate::sound::pipewire::tap::SoundTap;
 use crate::sound::sound_state::SoundState;
-use crate::supervise::source::spawn_source;
+use crate::supervise::backoff::Backoff;
+use crate::supervise::source::spawn_source_with;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::executor::Executor;
 use alpheus_paint::memory::release_memory;
 use std::io;
 use std::sync::Arc;
+use std::time::Duration;
+
+/// The longest wait between two `pw-dump` starts: without PipeWire every attempt fails, and it
+/// may stay absent for the whole session.
+const RETRY_CAP: Duration = Duration::from_secs(5 * 60);
+
+fn backoff() -> Backoff {
+    Backoff::with_cap(RETRY_CAP)
+}
 
 /// The only command the daemon keeps running (tests/guardrails.rs).
 /// `-R`: compact output (pretty-printing is otherwise on by default, even
@@ -57,7 +67,7 @@ pub fn session(exec: &dyn Executor, scope: Scope, tap: &SoundTap, publish: &mut 
 /// of it when the quick panel is closed (the OSD's needs, or the bar's alone), so a change nobody
 /// draws publishes nothing; `tap`: shared with the loop, which opens and closes the panel's scope.
 pub fn start(exec: Arc<dyn Executor>, scope: Scope, tap: Arc<SoundTap>, send: impl Fn(Option<SoundState>) -> bool + Send + 'static) {
-    if let Err(e) = spawn_source("sound", move |p| session(exec.as_ref(), scope, &tap, p), send) {
+    if let Err(e) = spawn_source_with("sound", backoff(), move |p| session(exec.as_ref(), scope, &tap, p), send) {
         log(&format!("sound thread: {word}", word = alpheus_base::log::error_word(&e)));
     }
 }
@@ -65,7 +75,7 @@ pub fn start(exec: Arc<dyn Executor>, scope: Scope, tap: Arc<SoundTap>, send: im
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::supervise::source::supervise;
+    use crate::supervise::source::{supervise, supervise_with};
     use alpheus_common::exec::fake::FakeExecutor;
     use alpheus_ipc::backends::sound::volume::Volume;
     use std::cell::RefCell;
@@ -129,5 +139,21 @@ mod tests {
         );
         assert_eq!(*sends.borrow(), [Some(Some(84)), None, Some(Some(84)), None, Some(Some(84)), None], "\"–\" between two runs");
         assert_eq!(*delays.borrow(), [1, 2], "the initial dump alone is not a success: the delay grows");
+    }
+
+    /// Without PipeWire the retries grow to one every 5 minutes, not one every 30 s.
+    #[test]
+    fn an_absent_pw_dump_backs_off_to_5_minutes_and_stays_there() {
+        let fake = FakeExecutor::new();
+        let delays = RefCell::new(Vec::new());
+        supervise_with(
+            backoff(),
+            |p| session(&fake, Scope::Osd, &SoundTap::default(), p),
+            |_: Option<SoundState>| delays.borrow().len() < 11,
+            |d| delays.borrow_mut().push(d.as_secs()),
+            Instant::now,
+            |_| {},
+        );
+        assert_eq!(*delays.borrow(), [1, 2, 4, 8, 16, 32, 64, 128, 256, 300, 300]);
     }
 }

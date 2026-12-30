@@ -282,7 +282,10 @@ modules and the walk through one event are in [`docs/ARCHITECTURE.md`](../ARCHIT
   sockets. Switching workspace goes through the configurable command, and the only other writes are
   an output configuration ([displays](displays.md)) and the clipboard's own selection for a re-copy
   ([clipboard](clipboard.md)); alpheus never touches output power management.
-- **Sound** comes from one `pw-dump` child, the only command the daemon keeps running.
+- **Sound** comes from one `pw-dump` child, the only command the daemon keeps running. When it
+  exits or is missing, the module shows `–` and it is started again after 1 s, then twice as long
+  each time, up to 5 minutes (30 s for the other sources): with no PipeWire at all, that is 12
+  attempts an hour. A PipeWire that appears late can therefore take up to 5 minutes to show.
 - **Network, battery and Bluetooth** come from D-Bus, read-only, and no service is ever
   D-Bus-activated, with one exception: when the battery is wanted and UPower has no owner — it is
   activated on demand on some systems, NixOS among them — the daemon asks the bus for UPower once per
