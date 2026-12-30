@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/core/alpheus-common", "crates/shell/alpheus-ipc", "crates/control/alpheus-center","crates/core/alpheus-paint", "crates/core/alpheus-surface","crates/guard/alpheus-card","crates/control/alpheus","crates/shell/alpheus-daemon", "crates/shell/alpheus-launch", "crates/guard/alpheus-polkit-prompt", "crates/guard/alpheus-pinentry", "crates/guard/alpheus-polkit", "crates/guard/alpheus-lock", "crates/guard/alpheus-polkit-request", "crates/guard/alpheus-keyring-prompt","crates/guard/alpheus-wifi-qr","crates/shell/alpheus-arch", "crates/core/alpheus-base", "crates/shell/alpheus-config", "crates/shell/alpheus-vocab", "crates/shell/alpheus-compositor", "crates/shell/alpheus-sources", "crates/shell/alpheus-sources-dbus", "crates/shell/alpheus-session-bus", "crates/shell/alpheus-bar", "crates/shell/alpheus-displays", "crates/shell/alpheus-popups", "crates/shell/alpheus-status", "crates/shell/alpheus-timer", "crates/shell/alpheus-notify", "crates/shell/alpheus-shield", "crates/shell/alpheus-quick", "crates/shell/alpheus-captures", "crates/shell/alpheus-notes", "crates/shell/alpheus-settings", "crates/shell/alpheus-launcher-kit", "crates/shell/alpheus-launcher", "crates/guard/alpheus-guard-tests"]
 
 [workspace.package]
-version = "0.4.12"
+version = "0.4.13"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
