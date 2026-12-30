@@ -6,6 +6,8 @@ on:
   pull_request:
   # The release workflow runs this whole file on the tagged commit before it builds.
   workflow_call:
+  # By hand, from the Actions tab: the whole file, the Nix packages included.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -160,7 +162,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2.9.3
       - run: cargo check --workspace --locked
 
+  # The Nix packages rebuild every dependency with fat LTO (about 27 of the run's 37 minutes), and
+  # `distro` already builds and tests each push: they run on a release tag (this file called by
+  # release.yml) and on demand, not on every push.
   nix:
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
