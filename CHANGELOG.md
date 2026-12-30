@@ -6,6 +6,14 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Fixed
+
+- **A polkit card no longer outlives its agent** (30). When `alpheus-polkit` died without
+  running its cleanup, the card it had opened stayed up and kept the keyboard until Escape; the card
+  now gets SIGTERM from the kernel as the agent goes ([polkit](docs/features/polkit.md)).
+
 ## [0.4.12] - 2026-12-29
 
 ### Security

@@ -40,6 +40,23 @@ impl Prompt {
         unsafe {
             command.pre_exec(unblock_signals);
         }
+        // A resident that crashes runs no drop: the card gets SIGTERM rather than keep the
+        // keyboard as an orphan. The signal follows the forking thread, the resident's only one.
+        let resident = std::process::id() as libc::pid_t;
+        // SAFETY: the closure only makes async-signal-safe calls and builds its error without
+        // allocating.
+        unsafe {
+            command.pre_exec(move || {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) != 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                // The resident may have gone between the fork and the prctl.
+                if libc::getppid() != resident {
+                    return Err(io::Error::from_raw_os_error(libc::ESRCH));
+                }
+                Ok(())
+            });
+        }
         let mut child = command.spawn()?;
         let pid = i32::try_from(child.id()).map_err(io::Error::other)?;
         // A request is a few kilobytes, but a pipe can be shrunk below that (pipe-user-pages-soft).
