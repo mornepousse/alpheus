@@ -308,3 +308,23 @@ fn the_control_center_tui_open_cpu() {
     assert!(unexpected.is_empty(), "calls no fake answers (a backend's argv changed?): {unexpected}");
     tui.keys(b"q");
 }
+
+/// From the first frame to the Wi-Fi network the fake nmcli answers (`MON_WIFI_1`) on screen. The
+/// fakes answer in a few milliseconds: past that, the loop sat on its wait with the answer already
+/// in. A loop that draws a read only after its whole `TURN` takes about 100 ms here.
+const SETTLE_MAX: Duration = Duration::from_millis(60);
+
+#[test]
+#[ignore = "release only, runs the real binary in a pty: cargo test --release -p alpheus --test cpu -- --ignored"]
+fn the_home_tab_settles_soon_after_the_first_frame() {
+    require_release(cfg!(debug_assertions));
+    let home = TempDir::new("cpu-settle");
+    let t = Instant::now();
+    let tui = Tui::start(&home.0);
+    tui.wait_for(0, b"Volume");
+    let first = t.elapsed();
+    tui.wait_for(0, b"MON_WIFI_1");
+    let settle = t.elapsed().saturating_sub(first);
+    eprintln!("control center settle: first frame {first:?}, network drawn {settle:?} later");
+    assert!(settle < SETTLE_MAX, "the network came {settle:?} after the first frame (max {SETTLE_MAX:?})");
+}
