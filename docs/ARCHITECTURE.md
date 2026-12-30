@@ -644,7 +644,7 @@ crates below the daemon are not listed again: the [Crates](#crates) table says w
 - **`features/`** has one folder per feature, its glue ("Where each feature is").
 - **`sources/`** starts the compositor's session thread through `spawn_source`
   (`crates/shell/alpheus-sources/src/supervise/source.rs`: a small-stack thread, a backoff of 1 s doubling to
-  30 s, a `None` sent when the source goes down). The sessions and readers are in the L3 crates.
+  30 s, 5 minutes for pw-dump through `spawn_source_with`, a `None` sent when the source goes down). The sessions and readers are in the L3 crates.
 - **`watch/`** is the theme's hot reload: one inotify descriptor on the loop, no thread, no timer
   (`the_theme_and_camera_watches_only_read`). **`appearance/`** follows the portal's light or dark
   preference on the one session connection.
