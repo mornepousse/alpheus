@@ -139,6 +139,43 @@ fn a_prompt_is_not_born_with_the_resident_signals_blocked() {
 }
 
 #[test]
+fn a_prompt_dies_with_the_thread_that_started_it() {
+    // A resident that crashes skips its drops: the card must not outlive it and keep the keyboard.
+    // The parent-death signal follows the thread that forked, so a short-lived thread stands in
+    // for the resident's end without killing the test process.
+    let dir = scratch("orphan");
+    let path = script(&dir, "exec sleep 30");
+    let pid = std::thread::spawn(move || {
+        let p = start(&path, &request()).unwrap();
+        let pid = p.pid;
+        std::mem::forget(p); // no drop: as if the resident had crashed
+        pid
+    })
+    .join()
+    .unwrap();
+    let mut status: c_int = 0;
+    let mut gone = false;
+    for _ in 0..250 {
+        // SAFETY: `status` is a valid out pointer; `pid` is this test's own child.
+        if unsafe { libc::waitpid(pid, &mut status, libc::WNOHANG) } == pid {
+            gone = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    if !gone {
+        // The guard: never leave a sleeper behind.
+        // SAFETY: `pid` is the child this test started and has not reaped.
+        unsafe {
+            libc::kill(pid, libc::SIGKILL);
+            libc::waitpid(pid, &mut status, 0);
+        }
+    }
+    assert!(gone, "the prompt must end when its starter goes");
+    assert_eq!(ExitStatus::from_raw(status).signal(), Some(libc::SIGTERM), "a SIGTERM, so the card can let go");
+}
+
+#[test]
 fn a_missing_binary_is_an_error() {
     let dir = scratch("missing");
     assert!(Prompt::start(&dir.0.join("nope"), &request()).is_err());

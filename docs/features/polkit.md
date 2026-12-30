@@ -54,6 +54,8 @@ One agent per session: polkit refuses a second one, so the desktop's own agent m
   nobody. The pause matters: until polkitd owns its name again the registration fails and the
   resident exits `1` again, and without it systemd's start limit (5 in 10 s) would be reached in
   about half a second and leave the agent down for the session.
+- **If the resident itself dies** (a crash, SIGKILL), the open card gets SIGTERM from the kernel
+  (`PR_SET_PDEATHSIG`) and lets the keyboard go, instead of staying up as an orphan until Escape.
 - **The prompt's exit status**: `0` authenticated, `1` cancelled (or no usable identity), `2` failed
   (a bad request, no Wayland).
 
