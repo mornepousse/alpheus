@@ -5,6 +5,7 @@ use super::*;
 use alpheus_compositor::state::{compositor_state::CompositorState, toplevel::Toplevel};
 use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
+use alpheus_notify::config_errors::{ConfigErrorsApp, Out};
 
 fn top(selector: &str, class: &str, focused: bool) -> Toplevel {
     Toplevel { selector: selector.into(), class: class.into(), title: "t".into(), workspace: "1".into(), focused, pid: None }
@@ -38,6 +39,9 @@ struct Rig {
     center: Center,
     spawner: Spawner,
     now: std::time::Instant,
+    /// The configured terminal, and the `$PATH` it is looked up on (a `foot` in `dir`).
+    terminal: &'static str,
+    path_dirs: Vec<std::path::PathBuf>,
 }
 
 impl Rig {
@@ -45,7 +49,11 @@ impl Rig {
         let exec = FakeExecutor::new();
         exec.watch_ok(if spawner == Spawner::SystemdScope { "systemd-run" } else { "foot" }, None);
         exec.ok("alpheus-wm focus-window id:7", "");
-        Rig { exec, dir: TempPath::dir(name), center: Center::new(), spawner, now: std::time::Instant::now() }
+        let dir = TempPath::dir(name);
+        std::fs::write(dir.join("foot"), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(dir.join("foot"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let path_dirs = vec![dir.to_path_buf()];
+        Rig { exec, dir, center: Center::new(), spawner, now: std::time::Instant::now(), terminal: "foot", path_dirs }
     }
 
     /// A press a while after the last one (the terminal started is old by then).
@@ -56,11 +64,19 @@ impl Rig {
 
     /// A press at once after the last one.
     fn press_now(&mut self, ask: &CenterAsk, compositor: Option<&CompositorState>) -> Reply {
-        let terminal = alpheus_common::exec::argv::Argv::fixed(&["foot", "-e"]);
+        let terminal = alpheus_common::exec::argv::Argv::fixed(&[self.terminal, "-e"]);
         let focus = alpheus_common::exec::argv::Argv::fixed(&["alpheus-wm", "focus-window", "{window}"]);
         let colors = Some(TermColors { background: Rgb(1, 2, 3), foreground: Rgb(4, 5, 6), selection: Rgb(7, 8, 9) });
-        let setup =
-            Setup { exec: &self.exec, dir: &self.dir, spawner: self.spawner, terminal: &terminal, focus: &focus, colors, now: self.now };
+        let setup = Setup {
+            exec: &self.exec,
+            dir: &self.dir,
+            path_dirs: &self.path_dirs,
+            spawner: self.spawner,
+            terminal: &terminal,
+            focus: &focus,
+            colors,
+            now: self.now,
+        };
         self.center.press(&setup, ask, compositor)
     }
 
@@ -99,6 +115,44 @@ fn a_press_with_no_terminal_that_starts_is_an_error() {
     assert_eq!(rig.press(&ask(None), None), Reply::Error("the terminal could not start".into()));
     assert!(rig.center.exit_fd_to_watch().is_none());
     assert_eq!(rig.exec.children().len(), 0);
+}
+
+/// Under a systemd scope a missing terminal would start `systemd-run` and only fail inside it: it
+/// is looked up first, nothing is run, and the press is said once on screen.
+#[test]
+fn a_missing_terminal_runs_nothing_and_is_said_once() {
+    let mut rig = Rig::new("center-missing", Spawner::SystemdScope);
+    rig.path_dirs.clear();
+    let mut errors = ConfigErrorsApp::new(None);
+    assert_eq!(rig.press(&ask(None), None), Reply::Error("the terminal could not start".into()));
+    assert!(rig.exec.calls().is_empty() && rig.exec.children().is_empty(), "{:?}", rig.exec.calls());
+    let Out::Notice(n) = rig.center.notice(&mut errors, true) else { panic!("said") };
+    assert_eq!(n.body, "foot not found");
+    rig.press(&ask(None), None);
+    assert!(matches!(rig.center.notice(&mut errors, true), Out::Nothing), "said once");
+}
+
+/// A terminal given by its path is named by its file alone: the path may name the user.
+#[test]
+fn a_missing_terminal_given_by_path_is_named_without_its_directories() {
+    let mut rig = Rig::new("center-missing-path", Spawner::Detached);
+    rig.terminal = "/nonexistent/someone/bin/foot";
+    rig.press(&ask(None), None);
+    let Out::Notice(n) = rig.center.notice(&mut ConfigErrorsApp::new(None), true) else { panic!("said") };
+    assert_eq!(n.body, "foot not found");
+}
+
+#[test]
+fn a_terminal_that_starts_says_nothing_and_arms_the_notice_again() {
+    let mut rig = Rig::new("center-rearm", Spawner::Detached);
+    let mut errors = ConfigErrorsApp::new(None);
+    let dirs = std::mem::take(&mut rig.path_dirs);
+    rig.press(&ask(None), None);
+    assert!(matches!(rig.center.notice(&mut errors, true), Out::Notice(_)));
+    rig.path_dirs = dirs;
+    assert_eq!(rig.press(&ask(None), None), Reply::Done);
+    assert!(matches!(rig.center.notice(&mut errors, true), Out::Nothing));
+    assert!(matches!(errors.terminal(Err("foot"), true), Out::Notice(_)), "a start forgot it");
 }
 
 #[test]
@@ -292,7 +346,19 @@ fn a_focus_that_does_not_start_is_an_error_reply() {
     let terminal = alpheus_common::exec::argv::Argv::fixed(&["foot", "-e"]);
     let focus = alpheus_common::exec::argv::Argv::fixed(&["alpheus-wm", "focus-window", "{window}"]);
     let now = std::time::Instant::now();
-    let setup = |now| Setup { exec: &exec, dir: &dir, spawner: Spawner::Detached, terminal: &terminal, focus: &focus, colors: None, now };
+    std::fs::write(dir.join("foot"), "#!/bin/sh\n").unwrap();
+    std::fs::set_permissions(dir.join("foot"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let path_dirs = [dir.to_path_buf()];
+    let setup = |now| Setup {
+        exec: &exec,
+        dir: &dir,
+        path_dirs: &path_dirs,
+        spawner: Spawner::Detached,
+        terminal: &terminal,
+        focus: &focus,
+        colors: None,
+        now,
+    };
     let mut center = Center::new();
     center.press(&setup(now), &CenterAsk { tab: None, then: None }, None);
     let window =

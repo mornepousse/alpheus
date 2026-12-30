@@ -79,6 +79,26 @@ fn not_said_without_a_server_and_kept_for_later() {
 }
 
 #[test]
+fn a_missing_terminal_is_said_once_until_one_starts() {
+    let mut c = ConfigErrorsApp::new(None);
+    let n = check(c.terminal(Err("foot"), true)).expect("first");
+    assert_eq!(
+        (n.app_name.as_str(), n.summary.as_str(), n.body.as_str()),
+        ("alpheus", "Control center: no terminal to open it in", "foot not found")
+    );
+    assert!(check(c.terminal(Err("foot"), true)).is_none(), "said once");
+    assert!(check(c.terminal(Ok(()), true)).is_none(), "a start says nothing");
+    assert!(check(c.terminal(Err("foot"), true)).is_some(), "again after a start");
+}
+
+#[test]
+fn a_missing_terminal_waits_for_a_server() {
+    let mut c = ConfigErrorsApp::new(None);
+    assert!(check(c.terminal(Err("foot"), false)).is_none());
+    assert!(check(c.terminal(Err("foot"), true)).is_some());
+}
+
+#[test]
 fn the_wheel_and_the_other_buttons_have_their_words() {
     let mut c = ConfigErrorsApp::new(None);
     let body = |c: &mut ConfigErrorsApp, b| check(c.click_result(ModuleId::Volume, b, Err("timeout"), true)).map(|n| n.body).unwrap();

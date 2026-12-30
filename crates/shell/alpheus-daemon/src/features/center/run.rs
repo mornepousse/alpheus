@@ -11,16 +11,17 @@ use alpheus_bar::launch::run::focus_window;
 use alpheus_base::log::write as log;
 use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::executor::Executor;
-use alpheus_common::exec::scope::{Spawner, wrap};
+use alpheus_common::exec::scope::{Spawner, has_program, wrap};
 use alpheus_common::exec::watched::Watched;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_ipc::center_control::{self, show::Show};
 use alpheus_ipc::config::terminals::window::{TermColors, window_argv};
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
+use alpheus_notify::config_errors::{ConfigErrorsApp, Out};
 use smithay_client_toolkit::reexports::calloop::RegistrationToken;
 use std::os::fd::OwnedFd;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 /// The terminal the daemon started: its handle, its place on the loop, its control token.
@@ -47,6 +48,8 @@ pub(crate) struct Setup<'a> {
     pub exec: &'a dyn Executor,
     pub dir: &'a Path,
     pub spawner: Spawner,
+    /// Where the terminal is looked up (`$PATH`).
+    pub path_dirs: &'a [PathBuf],
     pub terminal: &'a Argv,
     pub focus: &'a Argv,
     pub colors: Option<TermColors>,
@@ -65,11 +68,21 @@ pub(crate) struct Center {
     retired: Vec<Managed>,
     /// The loop watches of terminals dropped from the lists: the glue removes them.
     stale: Vec<RegistrationToken>,
+    /// What this press learnt of the terminal, to be said: started, or the name of the one missing.
+    terminal: Option<Result<(), String>>,
 }
 
 impl Center {
     pub(crate) fn new() -> Center {
-        Center { managed: None, counter: 0, retired: Vec::new(), stale: Vec::new() }
+        Center { managed: None, counter: 0, retired: Vec::new(), stale: Vec::new(), terminal: None }
+    }
+
+    /// The bubble the last press calls for: a terminal that is not found, once (`config_errors`).
+    pub(crate) fn notice(&mut self, errors: &mut ConfigErrorsApp, serving: bool) -> Out {
+        match self.terminal.take() {
+            Some(result) => errors.terminal(result.as_ref().copied().map_err(String::as_str), serving),
+            None => Out::Nothing,
+        }
     }
 
     /// Does what a press of `ask` calls for, given the compositor's windows. Done in every case
@@ -116,6 +129,14 @@ impl Center {
     /// ended) with its control files.
     fn start(&mut self, s: &Setup, ask: &CenterAsk) -> Reply {
         self.forget(s.dir);
+        // Looked up first: `systemd-run` starts and only then fails on a missing program.
+        let program = s.terminal.program();
+        if !has_program(s.path_dirs, program) {
+            log("center: terminal not found");
+            let name = Path::new(program).file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+            self.terminal = Some(Err(name));
+            return Reply::Error("the terminal could not start".into());
+        }
         let token = format!("{}-{}", std::process::id(), self.counter);
         self.counter = self.counter.wrapping_add(1);
         // The window's own command holds the tab asked and this press's token: checked here.
@@ -124,6 +145,7 @@ impl Center {
         match argv.with(|program, args| s.exec.spawn_watched_free(program, args)) {
             Ok(child) => {
                 log("center: opened");
+                self.terminal = Some(Ok(()));
                 self.managed = Some(Managed { child: Some(child), watch: None, token, started: s.now });
                 Reply::Done
             }

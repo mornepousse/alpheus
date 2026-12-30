@@ -4392,6 +4392,11 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
             "needs {program}",
             "a dim Tools row's reason, drawn in the box (the user's own screen), never logged",
         ),
+        (
+            "alpheus-notify/config_errors/config_errors_app.rs",
+            "{program} not found",
+            "a bubble (the user's own screen), never logged: the missing terminal's file name",
+        ),
         ("features/displays/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("alpheus-sources/sound/pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         (

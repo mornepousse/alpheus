@@ -8,6 +8,7 @@ use super::Setup;
 use crate::wayland::App;
 use alpheus_bar::input::actions::{self, ClickAction};
 use alpheus_bar::state::feed::Feed;
+use alpheus_common::exec::path_dirs::path_dirs;
 use alpheus_common::exec::scope::spawner;
 use alpheus_common::paths;
 use alpheus_config::launcher::launcher_config::{LauncherConfig, config_path};
@@ -42,6 +43,7 @@ impl App {
             exec: self.exec.as_ref(),
             dir: &dir,
             spawner: spawner(&paths::runtime_dir()),
+            path_dirs: &path_dirs(|k| std::env::var_os(k)),
             terminal: &config.terminal,
             focus: &config.focus,
             colors,
@@ -52,6 +54,9 @@ impl App {
             _ => None,
         };
         let reply = self.center.press(&setup, ask, compositor);
+        let serving = self.notifications().is_some_and(|n| n.held());
+        let out = self.center.notice(&mut self.config_errors, serving);
+        self.map_config_errors(out);
         // A terminal let go while it ran: its watch goes first, so a late end finds nobody.
         for stale in self.center.take_stale_watches() {
             if let Some(handle) = self.loop_handle.as_ref() {

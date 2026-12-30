@@ -240,6 +240,11 @@ with the module, the button and the reason (`resources · right click: not found
 command. It is said once per module and button: the same click failing again says nothing until it
 has started once.
 
+A control center whose terminal (`terminal` in `launcher.toml`, `foot` by default) is not found is
+said in one bubble, `Control center: no terminal to open it in`, `foot not found`: the program's
+file name, never its directories. It is said once until a terminal has started, and under another
+notification server only the log has it.
+
 The colours and the bar's shape are in `theme.toml` ([Themes](themes.md)), and the launcher's own
 settings in `launcher.toml` ([the launcher](launcher.md)).
 

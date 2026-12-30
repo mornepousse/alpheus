@@ -22,11 +22,13 @@ pub struct ConfigErrorsApp {
     bar_toml: Option<String>,
     /// The clicks whose failure was said and has not started since.
     said: Vec<(ModuleId, Button)>,
+    /// The missing terminal was said and none has started since.
+    said_terminal: bool,
 }
 
 impl ConfigErrorsApp {
     pub fn new(bar_toml_warning: Option<String>) -> Self {
-        Self { bar_toml: bar_toml_warning, said: Vec::new() }
+        Self { bar_toml: bar_toml_warning, said: Vec::new(), said_terminal: false }
     }
 
     /// The bar.toml notice, once: Some the first call with `serving` (the daemon's own server holds
@@ -67,6 +69,20 @@ impl ConfigErrorsApp {
         self.said.push(key);
         let body = format!("{} · {} click: {word}", module.name(), button_word(button));
         Out::say(bubble("Could not start the command of this click".into(), body))
+    }
+
+    /// The control center's terminal: `Err` names a program that is not found (its file name, no
+    /// directory), said once while it stays missing (`serving` as for a click); a start forgets it.
+    pub fn terminal(&mut self, result: Result<(), &str>, serving: bool) -> Out {
+        let Err(program) = result else {
+            self.said_terminal = false;
+            return Out::Nothing;
+        };
+        if !serving || self.said_terminal {
+            return Out::Nothing;
+        }
+        self.said_terminal = true;
+        Out::say(bubble("Control center: no terminal to open it in".into(), format!("{program} not found")))
     }
 }
 

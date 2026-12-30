@@ -21,6 +21,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Fixed
 
+- **The control center says when it has no terminal** (30). With `foot` (or the configured
+  `terminal`) not installed, opening it did nothing on screen, and under systemd the log even read
+  `opened`. The program is now looked up first, and a bubble names it, once
+  ([bar](docs/features/bar.md#when-a-file-is-wrong)).
 - **A polkit card no longer outlives its agent** (30). When `alpheus-polkit` died without
   running its cleanup, the card it had opened stayed up and kept the keyboard until Escape; the card
   now gets SIGTERM from the kernel as the agent goes ([polkit](docs/features/polkit.md)).
