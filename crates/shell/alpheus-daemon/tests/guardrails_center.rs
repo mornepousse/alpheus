@@ -14,7 +14,7 @@ mod code;
 use code::production_code;
 
 /// Every line `src/features/center/` may write.
-const WORDS: [&str; 10] = [
+const WORDS: [&str; 11] = [
     "center: opened",
     "center: focused",
     "center: focus failed",
@@ -23,6 +23,7 @@ const WORDS: [&str; 10] = [
     "center: busy",
     "center: switch not delivered",
     "center: terminal not started",
+    "center: terminal not found",
     "center: not watched",
     "center: starting",
 ];
