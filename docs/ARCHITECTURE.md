@@ -105,7 +105,7 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace of thirty-five crates in seven layers. **A crate names only crates of the
+One Cargo workspace of thirty-eight crates in seven layers. **A crate names only crates of the
 layers below it.** The layer table is `CRATES` in `crates/shell/alpheus-arch/tests/it/edges.rs`;
 `the_graph_only_depends_down` reads `cargo metadata` and fails on an edge that does not go down,
 `every_crate_is_classified` on a crate with no layer. The few edges inside a layer are rows of

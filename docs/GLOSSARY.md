@@ -8,7 +8,7 @@ where each lives.
 
 What a leaf wants of the host: open a popup or an overlay, close one, repaint (`OpenAsk`, `PopupAsk`). It is
 a request, not an action: the host applies it in the refresh pass that ends the same loop pass and
-answers by event (`opened`, or `refused` with the body back). Target; the pilot builds it.
+answers by event (`Answer::Opened`, or `Answer::Refused` with the body back), in `shell/host/`.
 
 ### argv
 
@@ -55,8 +55,9 @@ and absent otherwise, so a feature that waits for a time costs no wake-up at res
 ### Derived state
 
 What the refresh pass computes from facts once per loop pass, so that no feature commands it: the
-keyboard request, the popup repaint, the bubble sync, at most one overlay. Target; today a feature
-still calls `keyboard_acquire` or `popup_paint`.
+keyboard request, the popup repaint, the bubble sync, at most one overlay. In part: the host derives
+the keyboard request (`Step::Keyboard`) and the one overlay, but a feature still calls `popup_paint`
+to draw its open popup again.
 
 ### Detail
 
@@ -104,7 +105,7 @@ D-Bus method that acts, a thread in a file that must have none); they are in
 
 `shell/host/`: the Wayland-free state machine that decides which popups and overlays are shown, with a thin
 applier. It reads the facts, holds only the asks of the pass, and runs the steps Prepare, Close,
-Open, Keyboard, Paint. Target; the pilot builds it.
+Open, Keyboard, Paint (`Step`).
 
 ### Layer surface
 
