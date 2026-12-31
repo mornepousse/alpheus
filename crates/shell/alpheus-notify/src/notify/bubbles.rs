@@ -5,7 +5,7 @@
 //! Never:
 //! - talk to Wayland or a bus, start a thread or run a command;
 //! - read the clock: the time a bubble shows is passed in (`now`, local minutes since 1970);
-//! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
+//! - panic (clippy denies it, see `lib.rs`).
 //!
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("The bubbles move to the focused output only when the stack changes").

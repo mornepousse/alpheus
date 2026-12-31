@@ -7,7 +7,7 @@
 //! - treat an alert or a notice as given while the server does not hold the name: `failed_deliver`
 //!   pass `serving` (the battery's reading too, in the root's `on_bar_message`), and what is held
 //!   back is offered again when the server starts serving;
-//! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
+//! - panic (clippy denies it, see `lib.rs`).
 //!
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("A battery alert is given only while the server serves").

@@ -215,7 +215,7 @@ modules are leaves too and name no module beside them (by review).
 | It receives what it reads as arguments (the time, the executor, plain values) | the compiler: nothing else is reachable |
 | It answers with a small `Out` of its own, by value; a variant names a request and never carries the leaf's state | review |
 | The root maps the `Out` in one mapper of `startup/route/`, with no decision on a leaf's state | review |
-| Every file of a leaf crate starts no thread and has no panicking call | review, and the daemon's `guardrails_*.rs` where they list it |
+| Every file of a leaf crate starts no thread and has no panicking call | clippy for panics (the attribute in each `lib.rs`); threads: review, and the daemon's `guardrails_*.rs` where they list it |
 
 **How one feature asks another.** A leaf cannot name another leaf. Either it returns a variant of
 its `Out` that names the request with a type of `alpheus-vocab`, and the root's mapper hands it to

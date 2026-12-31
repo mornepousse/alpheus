@@ -262,8 +262,8 @@ These are enforced by tests, so a change that breaks one fails the build.
   away at least; every change is saved; a due warning may wait for the notification server, whose
   arrival re-runs the check; the boot time is read at load; with no `poweroff` command a shutdown
   goes before any warning; and the check looks for a locker in one place, which logs nothing.
-- `the_timer_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the five files' production
-  code (the state file is not ours, and the arithmetic is on wall-clock times).
+- clippy denies `unwrap`, `expect` and `panic!` in the production code of the timer's files (the
+  state file is not ours, and the arithmetic is on wall-clock times).
 - `the_tray_spawns_no_thread`: `features/timer/mod.rs`, `crates/shell/alpheus-timer/src/popup/` and `crates/shell/alpheus-timer/src/poweroff/` start no
   thread, process or command. The list it reads is itself checked: an entry that names no file fails
   the test.

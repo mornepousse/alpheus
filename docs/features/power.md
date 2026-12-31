@@ -205,7 +205,7 @@ start), never as its command or its name, which can name the user.
 ## Rules it keeps
 
 - `the_tray_spawns_no_thread`: `features/power/mod.rs` starts no thread, process or command.
-- `the_power_menu_has_no_panicking_path`: neither file's production code panics.
+- clippy denies `unwrap`, `expect` and `panic!` in the menu's production code.
 - `power_countdown_closed_popup_disarms_the_timer`: `power_closed` disarms the timer, `power_tick`
   re-syncs it after every tick, and the menu's countdown is held by the menu's `Power` only, never
   by a field of `App` nor in any other file (`guardrails_power.rs`).

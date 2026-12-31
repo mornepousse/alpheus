@@ -134,9 +134,9 @@ Status: awaiting confirmation at the trial
 The timer's state file is read back at start as if someone else had written it: exact fields,
 digits only, every length within its bounds, a running end at most 25 hours ahead, a round from 1
 to 12. Anything else is dropped with one log line, and the timer starts idle. The code that reads
-it never panics (guardrail `the_timer_has_no_panicking_path`).
+it never panics (clippy denies it, see the crate's `lib.rs`).
 
-Date: 2026-11-15 · Source: tests `parse_saved_refuses_what_is_out_of_bounds` and `loading_reads_a_good_file_drops_a_bad_one_and_ends_silently`; guardrail `the_timer_has_no_panicking_path`
+Date: 2026-11-15 · Source: tests `parse_saved_refuses_what_is_out_of_bounds` and `loading_reads_a_good_file_drops_a_bad_one_and_ends_silently`; clippy's `unwrap_used`, `expect_used` and `panic` lints
 
 Status: awaiting confirmation at the trial
 

@@ -3,7 +3,7 @@
 //!
 //! Never:
 //! - talk to a bus, start a thread or run a command;
-//! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
+//! - panic (clippy denies it, see `lib.rs`).
 //!
 //! See: docs/features/notifications.md.
 

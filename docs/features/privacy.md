@@ -121,8 +121,8 @@ repainted by each change and closed when nothing is left.
 
 ## Rules it keeps
 
-- `the_privacy_module_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in `mod.rs`, `app.rs`
-  or the privacy functions of the sound model.
+- clippy denies `unwrap`, `expect` and `panic!` in the production code of the module and of the
+  sound model.
 - `the_tray_spawns_no_thread` (its list names `features/privacy/mod.rs`, `camera.rs` and `camera_app.rs`): no
   thread, process or command.
 - `the_theme_and_camera_watches_only_read`: `camera.rs`, the files of `watch/` and `inotify.rs` never write,

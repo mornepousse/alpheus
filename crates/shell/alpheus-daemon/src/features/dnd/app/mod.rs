@@ -9,7 +9,7 @@
 //!   `load` (a guardrail, `every_dnd_change_goes_through_dnd_apply`);
 //! - arm the timer except while a timed do-not-disturb is on (`DndApp::sync_end`);
 //! - start a thread or run a command (a guardrail, `the_tray_spawns_no_thread`, covers this file);
-//! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
+//! - panic (clippy denies it, see `lib.rs`).
 //!
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("The user's choice wins over a capture", "A timed do-not-disturb ends on the

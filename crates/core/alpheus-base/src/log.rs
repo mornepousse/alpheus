@@ -10,7 +10,7 @@
 //!
 //! Never:
 //! - use `eprintln!` or `eprint!` in the daemon's production code
-//!   (`eprint_forbidden_outside_tests` fails the build on one);
+//!   (they panic on a closed standard error; clippy denies them in the daemon's crates);
 //! - print a panic's message: `the_panic_hook_is_installed_before_anything_else` pins both the
 //!   hook's forbidden forms and its place, first in `startup::run`;
 //! - carry anything but fixed words and numbers in a line: each feature has its own log guardrail

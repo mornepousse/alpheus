@@ -7,7 +7,7 @@
 //! - take the keyboard (the surface asks for none);
 //! - start a thread or run a command (a guardrail, `the_tray_spawns_no_thread`, covers this file): a
 //!   click goes through `notify_act`, which tells the notification server;
-//! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
+//! - panic (clippy denies it, see `lib.rs`).
 //!
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("The bubbles are an Overlay surface, opened again once per stack",

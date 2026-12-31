@@ -154,7 +154,7 @@ reading. The popup owns no timer: opening it adds no wake-up.
 - `gpu_usage_from_rc6_is_one_minus_the_idle_share` and `a_suspension_drops_the_idle_baseline`: the
   Intel estimate is 100 minus the idle share between two readings, never across a sleep;
   `the_intel_estimate_reads_active`: the popup says so.
-- `the_resources_popup_has_no_panicking_path`: neither file's production code panics.
+- clippy denies `unwrap`, `expect` and `panic!` in the popup's production code.
 - `a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading`: a tick applies the
   reading before it repaints, repaints only while the popup is open, and the timer goes through
   `resources_tick`, never around it.

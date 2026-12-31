@@ -5,8 +5,7 @@
 //! Never:
 //! - keep a value no module reads: the type holds what the bar draws, which is what makes a reply
 //!   cheap to decode and impossible to leak;
-//! - panic on a reply: a service may answer anything, and the readers that use this are on the
-//!   no-panic lists (`the_panel_readers_have_no_panicking_path`).
+//! - panic on a reply: a service may answer anything (clippy denies panics, see `lib.rs`).
 //!
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop"), docs/measurements.md (what a
 //! recorded reply costs to decode).

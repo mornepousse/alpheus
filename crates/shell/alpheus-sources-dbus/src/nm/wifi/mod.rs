@@ -12,7 +12,7 @@
 //!   panel costs nothing (`at_rest_no_wakeups_after_the_wifi_detail`);
 //! - name an SSID in a log line, or pass one to `nmcli` that it would misread
 //!   (docs/decisions.md, "An SSID that nmcli would misread is never passed to it");
-//! - panic on what NetworkManager answers (`the_panel_readers_have_no_panicking_path`);
+//! - panic on what NetworkManager answers (clippy denies it, see `lib.rs`);
 //! - act: the connect, the rescan and the radio go through `nmcli`, from the panel.
 //!
 //! See: docs/features/quick-settings.md ("Wi-Fi"), docs/decisions.md ("A failed Wi-Fi attempt

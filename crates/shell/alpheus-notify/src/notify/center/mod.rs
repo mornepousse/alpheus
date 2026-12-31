@@ -5,7 +5,7 @@
 //! - read the clock: the callers pass `now` (an `Instant`) and `at` (the local time in minutes,
 //!   `clock::local_minutes`);
 //! - write a log line (a guardrail, `the_notification_rules_log_nothing`, reads this file);
-//! - panic (a guardrail, `the_notification_server_has_no_panicking_path`);
+//! - panic (clippy denies it, see `lib.rs`);
 //! - hold more than `history + MAX_LIVE` entries, each field capped.
 //!
 //! See: docs/features/notifications.md, and

@@ -236,10 +236,10 @@ A module popup is three small additions (then fill in the row's `popup` field):
   (`NO_THREAD_NOR_COMMAND` in `crates/shell/alpheus-daemon/tests/support/thread_lists.rs`) includes
   `"alpheus-timer/focus/"` and `"alpheus-timer/popup/"`; a new pure file, in the
   daemon or in a leaf crate, is added to it, and an entry that names no file fails (`unmatched_entries`).
-- `the_timer_is_wired_through_one_path` and `the_timer_has_no_panicking_path`: a module's own rules
-  (the model is assigned in three functions only; no `unwrap`, `expect` or `panic!` in production
-  code). Write the same kind of test for a rule of yours: "this state changes in one place" is the
-  most useful one.
+- `the_timer_is_wired_through_one_path`: a module's own rule (the model is assigned in three
+  functions only). Write the same kind of test for a rule of yours: "this state changes in one
+  place" is the most useful one. No test is needed against panics: clippy denies `unwrap`, `expect`
+  and `panic!` in the daemon's crates (a new crate takes the same attribute in its `lib.rs`).
 - `adding_a_request_variant_must_update_this_exhaustive_match` (the verb, step 8).
 - `every_click_on_a_full_bar_stays_on_the_allowlist`: if a click on your module can start a
   command, give `full_bar()` (in `tests/guardrails.rs`) the message that makes the module draw, so

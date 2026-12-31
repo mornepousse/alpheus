@@ -359,8 +359,8 @@ These are enforced by tests, so a change that breaks one fails the build.
 - `the_tray_spawns_no_thread`: the files on its list start no thread, process or command.
 - `the_daemon_paints_with_roles_never_the_legacy_palette`: the daemon paints with the 16 theme roles
   only.
-- `eprint_forbidden_outside_tests`: the daemon's production code never uses `eprintln!`, which panics
-  on a closed standard error; every line goes through its own log writer.
+- clippy denies `eprintln!` in the daemon's production code, as it panics on a closed standard
+  error; every line goes through its own log writer.
 - `the_panic_hook_is_installed_before_anything_else`: the hook names the thread and the place, never
   the panic's message.
 - The headless suite (`tests/headless_session.rs` and `tests/headless_session/`) runs the real daemon against a disposable Sway

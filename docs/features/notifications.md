@@ -181,11 +181,9 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
 
 ## Rules it keeps
 
-- `the_notification_server_has_no_panicking_path`: `features/notify/mod.rs` (the model), `crates/shell/alpheus-notify/src/notify/text.rs`, the server's consumer
-  (`crates/shell/alpheus-session-bus/src/notify/notifications.rs`), `features/notify/app.rs`, `features/dnd/mod.rs`, `features/dnd/app/mod.rs`, `crates/shell/alpheus-notify/src/notify/bubbles.rs`,
-  `features/notify/bubbles_surface.rs`, `features/notify/panel/`, `features/notify/panel_app.rs`, `state_file.rs`,
-  the files of `crates/shell/alpheus-session-bus/src/codec/` and the signal builders of `crates/shell/alpheus-session-bus/src/wire/messages.rs` hold no `.unwrap()`, `.expect(`
-  or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).
+- clippy denies `unwrap`, `expect` and `panic!` in the production code of the notification server:
+  its model, consumer, bubbles, panel, state file and the codec of
+  `crates/shell/alpheus-session-bus/src/codec/`.
 - `the_notification_rules_log_nothing`: `features/notify/mod.rs` and `crates/shell/alpheus-notify/src/notify/text.rs` write no log line, so a rule never names an app
   or a text.
 - `the_tray_spawns_no_thread`: `features/notify/mod.rs`, `crates/shell/alpheus-notify/src/notify/text.rs`, `app.rs`, `dnd.rs`, `bubbles.rs`,

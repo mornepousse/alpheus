@@ -466,8 +466,8 @@ These are enforced by tests, so a change that breaks one fails the build.
   panel, the sound thread goes back to its own scope and the panel's timer goes.
 - `the_bluetooth_logs_name_no_device`: no log line of the Bluetooth files names a device, and their
   glue formats nothing with `Debug` but an `io::ErrorKind`.
-- `the_panel_readers_have_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production
-  code of the Wi-Fi and VPN readers on the D-Bus thread (`crates/shell/alpheus-sources-dbus/src/nm/wifi/mod.rs`, `crates/shell/alpheus-sources-dbus/src/nm/vpn/mod.rs`).
+- clippy denies `unwrap`, `expect` and `panic!` in the production code of the Wi-Fi and VPN readers
+  on the D-Bus thread (`crates/shell/alpheus-sources-dbus/src/nm/wifi/mod.rs`, `crates/shell/alpheus-sources-dbus/src/nm/vpn/mod.rs`).
 - `the_tray_spawns_no_thread`: the quick panel's model files and `bt_app.rs` are on its
   `NO_THREAD_NOR_COMMAND` list, so they run no command and start no thread.
 - `the_radio_readers_only_read` and `the_radio_readers_have_no_panicking_path`: `kbd_backlight.rs`

@@ -254,48 +254,6 @@ pub fn common_sources(names: &[&str]) -> Vec<(String, String)> {
     names.iter().map(source).collect()
 }
 
-/// The focus timer's production files that hold no panicking call (`the_timer_has_no_panicking_path`):
-/// the pure half in `alpheus-timer`, the glue in the daemon.
-#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const TIMER_NO_PANIC: [&str; 36] = [
-    "alpheus-timer/lib.rs",
-    "alpheus-timer/focus/mod.rs",
-    "alpheus-timer/focus/change.rs",
-    "alpheus-timer/focus/chip.rs",
-    "alpheus-timer/focus/end.rs",
-    "alpheus-timer/focus/lengths.rs",
-    "alpheus-timer/focus/phase.rs",
-    "alpheus-timer/focus/run.rs",
-    "alpheus-timer/focus/saved.rs",
-    "alpheus-timer/focus/text.rs",
-    "alpheus-timer/focus/timer.rs",
-    "features/timer/mod.rs",
-    "features/timer/app/mod.rs",
-    "features/timer/app/controls.rs",
-    "features/timer/app/scheduled.rs",
-    "features/timer/app/state.rs",
-    "alpheus-timer/steps/mod.rs",
-    "alpheus-timer/steps/deadline.rs",
-    "alpheus-timer/steps/dropped.rs",
-    "alpheus-timer/steps/due.rs",
-    "alpheus-timer/steps/effects.rs",
-    "alpheus-timer/steps/hold.rs",
-    "alpheus-timer/steps/lines.rs",
-    "alpheus-timer/steps/load_ctx.rs",
-    "alpheus-timer/steps/loaded.rs",
-    "alpheus-timer/steps/power_off.rs",
-    "alpheus-timer/popup/mod.rs",
-    "alpheus-timer/popup/item.rs",
-    "alpheus-timer/popup/minutes.rs",
-    "alpheus-timer/popup/timer_action.rs",
-    "alpheus-timer/popup/timer_popup.rs",
-    "alpheus-timer/poweroff/mod.rs",
-    "alpheus-timer/poweroff/lockscreen.rs",
-    "alpheus-timer/poweroff/shutdown.rs",
-    "alpheus-timer/poweroff/shutdown_choice.rs",
-    "alpheus-timer/poweroff/shutdown_step.rs",
-];
-
 /// The timer's steps that `the_shutdown_is_wired_through_one_path` reads beside the glue: every file cut from
 /// `steps.rs`.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
@@ -557,72 +515,6 @@ pub const CAPTURES_PICK: [&str; 7] = [
     "alpheus-captures/pick/value.rs",
 ];
 
-/// The notification server's production files that hold no panicking call
-/// (`the_notification_server_has_no_panicking_path`): the model in `alpheus-notify`, the glue in the
-/// daemon, the server and its codec on the session bus.
-#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const NOTIFY_NO_PANIC: [&str; 59] = [
-    "alpheus-notify/lib.rs",
-    "alpheus-notify/config_errors/mod.rs",
-    "alpheus-notify/config_errors/config_errors_app.rs",
-    "alpheus-notify/config_errors/out.rs",
-    "alpheus-notify/failed/mod.rs",
-    "alpheus-notify/failed/notice.rs",
-    "alpheus-notify/failed/out.rs",
-    "alpheus-notify/portal/mod.rs",
-    "alpheus-notify/portal/episode.rs",
-    "alpheus-notify/portal/login.rs",
-    "alpheus-notify/portal/order.rs",
-    "alpheus-notify/notify/mod.rs",
-    "alpheus-notify/notify/activation.rs",
-    "alpheus-notify/notify/close_reason.rs",
-    "alpheus-notify/notify/effect.rs",
-    "alpheus-notify/notify/entry.rs",
-    "alpheus-notify/notify/notice_tabs.rs",
-    "alpheus-notify/notify/shown.rs",
-    "alpheus-notify/notify/timeouts.rs",
-    "alpheus-notify/notify/center/mod.rs",
-    "alpheus-notify/notify/center/closing.rs",
-    "alpheus-notify/notify/center/flood.rs",
-    "alpheus-notify/notify/center/intake.rs",
-    "alpheus-notify/notify/center/queue.rs",
-    "alpheus-notify/notify/center/served.rs",
-    "alpheus-notify/notify/center/settings.rs",
-    "features/notify/mod.rs",
-    "alpheus-notify/notify/text.rs",
-    "alpheus-session-bus/notify/notifications.rs",
-    "alpheus-session-bus/notify/no_centre.rs",
-    "features/notify/app.rs",
-    "alpheus-notify/dnd.rs",
-    "features/dnd/app/mod.rs",
-    "features/dnd/app/end.rs",
-    "alpheus-notify/notify/bubbles.rs",
-    "features/notify/bubbles_surface.rs",
-    "features/notify/closes.rs",
-    "features/notify/bubble_ctx.rs",
-    "features/notify/panel/mod.rs",
-    "features/notify/panel/chosen.rs",
-    "features/notify/panel/item.rs",
-    "features/notify/panel/panel_action.rs",
-    "features/notify/panel_app.rs",
-    "features/notify/service/mod.rs",
-    "features/notify/service/types.rs",
-    "features/notify/service/click.rs",
-    "features/notify/service/changed.rs",
-    "alpheus-status/battery/battery_alerts.rs",
-    "features/battery/app.rs",
-    "alpheus-base/files/state_file.rs",
-    "alpheus-session-bus/codec/reply.rs",
-    "alpheus-session-bus/codec/values.rs",
-    "alpheus-session-bus/codec/inbound.rs",
-    "alpheus-session-bus/codec/label.rs",
-    "alpheus-session-bus/codec/menu/layout.rs",
-    "alpheus-session-bus/codec/menu/menu_node.rs",
-    "alpheus-session-bus/codec/menu/menu_props.rs",
-    "alpheus-session-bus/codec/menu/toggle.rs",
-    "alpheus-session-bus/codec/signal.rs",
-];
-
 /// The Mango and Sway backends in `alpheus-compositor/src`
 /// (`the_mango_and_sway_backends_have_no_panicking_path`): each model's files and each session's.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
@@ -649,16 +541,6 @@ pub const MEDIA_FILES: [&str; 10] = [
     "features/media/app.rs",
 ];
 
-/// The privacy model, which `the_privacy_module_has_no_panicking_path` reads whole.
-#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const PRIVACY_MODEL: [&str; 5] = [
-    "alpheus-status/privacy/indicators.rs",
-    "alpheus-status/privacy/holders.rs",
-    "alpheus-status/privacy/ignoring.rs",
-    "alpheus-status/privacy/render_popup.rs",
-    "alpheus-status/privacy/mod.rs",
-];
-
 /// The camera's model, which the camera's guards read as one text.
 #[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
 pub const CAMERA_MODEL: [&str; 3] =
@@ -673,35 +555,6 @@ pub fn camera_texts(files: &[(PathBuf, String)]) -> Vec<(&'static str, String)> 
         ("features/privacy/camera_app.rs", text("features/privacy/camera_app.rs").to_string()),
     ]
 }
-
-/// The resources popup's files, which `the_resources_popup_has_no_panicking_path` reads: the model and the glue.
-#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const RESOURCES_FILES: [&str; 8] = [
-    "alpheus-popups/resources/mod.rs",
-    "alpheus-popups/resources/figure.rs",
-    "alpheus-popups/resources/layout.rs",
-    "alpheus-popups/resources/popup.rs",
-    "alpheus-popups/resources/resources_action.rs",
-    "alpheus-popups/resources/series.rs",
-    "features/resources/mod.rs",
-    "features/resources/app.rs",
-];
-
-/// The power menu's files, which `the_power_menu_has_no_panicking_path` reads: the model and the glue.
-#[allow(dead_code, reason = "a module shared by test binaries: each uses a part of it")]
-pub const POWER_FILES: [&str; 11] = [
-    "alpheus-popups/power/mod.rs",
-    "alpheus-popups/power/countdown.rs",
-    "alpheus-popups/power/keys.rs",
-    "alpheus-popups/power/menu.rs",
-    "alpheus-popups/power/power_action.rs",
-    "alpheus-popups/power/power_entry.rs",
-    "alpheus-popups/power/power_row.rs",
-    "alpheus-popups/power/refusals.rs",
-    "features/power/mod.rs",
-    "features/power/app.rs",
-    "features/power/power_app.rs",
-];
 
 /// The notifications' files that write no log line, which `the_notification_rules_log_nothing` reads: the model in
 /// `alpheus-notify` and the glue that logs nothing.

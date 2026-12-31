@@ -10,7 +10,7 @@
 //! - write a level or watch the device: the OSD shows what it is asked to show, and a watcher would
 //!   pop the pill up every time an idle daemon dimmed the screen (`the_osd_only_reads`,
 //!   docs/decisions.md, "Brightness is shown on request, read once");
-//! - panic on what sysfs says (`the_osd_has_no_panicking_path`), or start a thread or a command
+//! - panic on what sysfs says (clippy denies it, see `lib.rs`), or start a thread or a command
 //!   (`the_tray_spawns_no_thread` has this file on its list).
 //!
 //! See: docs/features/osd.md ("Brightness"), docs/features/quick-settings.md (the brightness row),

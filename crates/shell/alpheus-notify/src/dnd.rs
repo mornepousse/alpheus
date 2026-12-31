@@ -4,7 +4,7 @@
 //! Never:
 //! - read the clock, a file or a setting: the caller passes `now` and the file's text;
 //! - start anything (a thread, a process, a timer);
-//! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
+//! - panic (clippy denies it, see `lib.rs`).
 //!
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("The do-not-disturb file holds one of three forms", "The user's choice wins

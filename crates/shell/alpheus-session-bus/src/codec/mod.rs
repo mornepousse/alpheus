@@ -9,7 +9,7 @@
 //!
 //! Never:
 //! - trust a peer: every length is bounded while decoding, a body of the wrong type is an error
-//!   rather than a panic (`the_notification_server_has_no_panicking_path` covers this file), and
+//!   rather than a panic (clippy denies panics, see `lib.rs`), and
 //!   an image or sound hint is stepped over, never read (`tests/notify_inbound.rs` proves an 8 MiB
 //!   `image-data` costs the decode less than 4 KiB);
 //! - clean a text here: the cleaners are `notify/mod.rs`'s and `text.rs`'s, called from this file.

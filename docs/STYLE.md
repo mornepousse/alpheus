@@ -330,8 +330,9 @@ own spelling: a test or identifier is cited as written, and is not renamed to ma
 **Closed sets are enums, not traits.** `Change`, `End` and `Phase` are enums, so every place that
 handles them is a `match` the compiler checks is complete.
 
-**No `unwrap`, `expect` or `panic!` outside a documented invariant or a test.** For the timer a
-guardrail (`the_timer_has_no_panicking_path`) fails the build if one appears.
+**No `unwrap`, `expect` or `panic!` outside a documented invariant or a test.** In the daemon and
+the crates it is built from, clippy denies them (and `eprintln!`) through the attribute at the top
+of each `lib.rs`; a documented invariant takes an `#[allow(..., reason = "...")]` on its item.
 
 **No new macro or generic abstraction without a reason written in the commit.**
 

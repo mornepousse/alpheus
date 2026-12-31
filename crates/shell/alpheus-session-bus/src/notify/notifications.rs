@@ -19,7 +19,7 @@
 //!   server and never replaces it");
 //! - read an image or a sound hint: they are stepped over while decoding
 //!   (docs/features/notifications.md);
-//! - panic on a call (`the_notification_server_has_no_panicking_path`), or open a connection of its
+//! - panic on a call (clippy denies it, see `lib.rs`), or open a connection of its
 //!   own.
 //!
 //! See: docs/features/notifications.md ("The server"), docs/measurements.md.

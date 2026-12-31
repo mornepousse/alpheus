@@ -13,7 +13,7 @@
 //! - leave half a file behind: the rename is atomic, so a reader sees the old one or the new one;
 //! - be bypassed: the notepad reaches the disk only through here
 //!   (`notes_files_are_written_only_through_state_file`), and this file never panics
-//!   (`the_notification_server_has_no_panicking_path` has it on its list);
+//!   (clippy denies it, see `lib.rs`);
 //! - `fsync`: the rename is the guarantee, and a daemon that writes a note on every pause in the
 //!   typing must not wait for a disk.
 //!

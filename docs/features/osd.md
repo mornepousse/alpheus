@@ -160,7 +160,7 @@ reads the backlight once and calls `osd_show` with `Pill::Brightness`.
   process or command.
 - `the_osd_only_reads`: those files write no file, create nothing, change no permission and make no
   raw system call.
-- `the_osd_has_no_panicking_path`: none of them panics.
+- clippy denies `unwrap`, `expect` and `panic!` in their production code.
 - `the_osd_logs_are_fixed_words`: every log line of those files is a literal or interpolates only an
   error's word, the output's connector name, a size, a count, a literal reason and `describe`'s
   words; `describe`'s arms are literals and numbers (`bluetooth on`, `dnd off`, `profile changed`,

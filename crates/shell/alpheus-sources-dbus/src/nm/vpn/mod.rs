@@ -7,7 +7,7 @@
 //! - decode a secret: alpheus never handles a VPN secret, and `GetSecrets` is not called
 //!   (docs/decisions.md, "alpheus never handles a VPN secret");
 //! - name a profile in a log line (`the_vpn_logs_name_no_profile`), or panic on its settings
-//!   (`the_panel_readers_have_no_panicking_path`);
+//!   (clippy denies it, see `lib.rs`);
 //! - act: `nmcli connection up|down uuid` does that, from the panel.
 //!
 //! See: docs/features/quick-settings.md ("VPN"), docs/decisions.md ("Space on the VPN row takes

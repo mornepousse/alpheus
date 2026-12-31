@@ -1753,21 +1753,6 @@ fn uses_crate_tells_the_crate_from_a_module_path() {
     assert!(!uses_crate("extern crate dbus_other;", "dbus"), "a different crate sharing the prefix");
 }
 
-/// `eprintln!`/`eprint!` panic if the other end of standard error is closed
-/// (EPIPE): forbidden in the daemon's production code, which must always go
-/// through `alpheus_base::log::write` (`writeln!`, a failed write simply
-/// ignored). Tests are allowed to use them: they only live a fraction of a
-/// second, no risk of EPIPE like in a resident daemon.
-#[test]
-fn eprint_forbidden_outside_tests() {
-    for (p, t) in source_files() {
-        let prod = production_code(&t);
-        for word in ["eprintln!(", "eprint!("] {
-            assert!(!prod.contains(word), "{word} (panics on EPIPE) in {}: use alpheus_base::log::write", p.display());
-        }
-    }
-}
-
 /// Removes `path` (recursively) when dropped, even if the holder's scope
 /// ends through a panic: unlike a plain `remove_dir_all` call at the bottom
 /// of a test function, which an earlier `assert!` failure would skip.
@@ -2288,26 +2273,6 @@ fn every_dnd_change_goes_through_dnd_apply() {
     assert_eq!((sets, calls), (2, 2), "change and set_model set the model, apply and load call them");
 }
 
-/// No panic in the notification server's production code: its model,
-/// consumer, bubbles, panel (and its wiring) and state files, and the signal builders in bus.rs, hold no `.expect(`,
-/// `.unwrap()` nor `panic!(` in their production code (`production_code`: everything but the items
-/// that follow `#[cfg(test)]`).
-#[test]
-fn the_notification_server_has_no_panicking_path() {
-    let panics = |text: &str| [".expect(", ".unwrap()", "panic!("].iter().any(|p| text.contains(p));
-    let files = source_files();
-    let text = |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map_or_else(|| panic!("{name}"), |(_, t)| t.clone());
-    for name in listed("features/notify", &[], files::NOTIFY_NO_PANIC) {
-        let t = text(name);
-        assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
-    }
-    assert!(!common_sources(&["alpheus-ipc/dnd/file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd/file.rs");
-    let bus = text("alpheus-session-bus/wire/messages.rs");
-    let start = bus.find("pub fn notify_reply").expect("the notification builders in bus.rs");
-    let end = bus.find("pub mod testing").expect("the builders end before the test helpers");
-    assert!(!panics(&bus[start..end]), "a panicking call in bus.rs's notification builders");
-}
-
 /// The OSD reads sysfs and shows, nothing else. Its three files
 /// write no file, create nothing, change no permission, make no raw system call (no `libc::`, no
 /// `unsafe`), and, through `NO_THREAD_NOR_COMMAND`, run no command. Production code only.
@@ -2342,22 +2307,6 @@ fn the_osd_only_reads() {
         }
     }
     assert_eq!(checked, 13, "the osd's model, its glue (mod.rs, app, surface) and backlight.rs");
-}
-
-/// No panic in the OSD's production code: with its tests left out, each file has no `.expect(`, `.unwrap()` nor `panic!(`.
-#[test]
-fn the_osd_has_no_panicking_path() {
-    let files = source_files();
-    let names: Vec<String> = files.iter().map(|(p, _)| relative_path(p)).collect();
-    let unmatched = unmatched_entries(OSD_FILES, &names);
-    assert!(unmatched.is_empty(), "OSD_FILES names no existing file: {unmatched:?}");
-    for &name in OSD_FILES {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
 }
 
 /// The first `log(` call in `code` that is not fixed words, if any: its argument must be a string
@@ -2483,20 +2432,6 @@ fn the_osd_log_guardrail_bites() {
     assert!(osd_unfixed_log("log(\"a\"); log(&format!(\"{what} {title}\"));").is_some());
 }
 
-/// Resources popup: no panic in the model's production code, nor in the wiring's (it runs on every
-/// resources tick while the popup is open).
-#[test]
-fn the_resources_popup_has_no_panicking_path() {
-    let files = source_files();
-    for name in listed("features/resources", &[], files::RESOURCES_FILES) {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
-}
-
 /// The panel's model and its state reader read and decide, nothing else: no
 /// file written, nothing created, no raw system call; and, through `NO_THREAD_NOR_COMMAND`, no
 /// command run. Production code only.
@@ -2568,19 +2503,6 @@ fn only_bt_app_and_bt_act_name_btact() {
             "features/quick/bt_app.rs"
         ]
     );
-}
-
-/// No panic in the panel readers (the D-Bus thread's): bounded, cleaned, never unwrapped.
-#[test]
-fn the_panel_readers_have_no_panicking_path() {
-    let files = source_files();
-    for name in ["alpheus-sources-dbus/nm/wifi/mod.rs", "alpheus-sources-dbus/nm/vpn/mod.rs"] {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
 }
 
 /// Whatever closes the panel (Escape, an outside click, a restyle, the output gone,
@@ -2894,19 +2816,6 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
     assert!(BarConfig::from_text("[[power.entry]]\nname = \"N\"\nrun = [\"fake-lock\"]\n").is_ok());
 }
 
-/// No panic in the power menu's production code.
-#[test]
-fn the_power_menu_has_no_panicking_path() {
-    let files = source_files();
-    for name in listed("features/power", &[], files::POWER_FILES) {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
-}
-
 /// The focus timer's wiring: the deadline's callback calls `fired()` before the clock check; the
 /// clock's tick re-checks the wall-clock end (a suspended laptop's deadline is late); the state is
 /// loaded whenever `timer` is in `modules`, not only with `notifications`; the model changes in
@@ -3131,19 +3040,6 @@ fn the_shutdown_scan_is_not_fooled() {
     assert_eq!(bad(&format!("fn a() {{\n    let t = \"[quick]\\npoweroff = [\\\"true\\\"]\";\n{verb}}}\n")), 0);
     assert_eq!(bad(&format!("fn a() {{\n    start(TIMER_POWEROFF_BAR);\n{verb}}}\n")), 0);
     assert_eq!(bad("fn a() {\n    timer_verb(&sway, &[\"--timer\", \"stop\"]);\n}\n"), 0);
-}
-
-/// No panic in the focus timer's production code (it parses a file it did not write, and does arithmetic on wall-clock times).
-#[test]
-fn the_timer_has_no_panicking_path() {
-    let files = source_files();
-    for name in listed("features/timer", &[], files::TIMER_NO_PANIC) {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
 }
 
 /// The kill list shows other programs' names and command lines, which are hostile text: its files
@@ -3448,19 +3344,6 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
     assert_eq!(seen, 1);
 }
 
-/// Bluetooth's D-Bus files run on the D-Bus thread and the bar's loop; neither may panic.
-#[test]
-fn the_bluetooth_d_bus_files_have_no_panicking_path() {
-    let files = source_files();
-    for name in ["alpheus-sources-dbus/bluetooth/bt.rs", "alpheus-sources-dbus/bluetooth/bt_act/mod.rs"] {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
-}
-
 /// Whatever closes the menu (Escape, an entry run, an outside click, a restyle,
 /// the output gone, a replacing popup), its timer goes; a row runs its own command (a fixed row's
 /// `[quick]` command, a user row's `run`) through the executor's `spawn`, and nothing else. No fake Wayland popup can be closed every way
@@ -3537,28 +3420,6 @@ fn the_keyboards_own_repeat_is_told_from_a_press() {
         let (raised, lowered) = (body.find("keyboard_mut().repeat = true"), body.find("keyboard_mut().repeat = false"));
         let event = body.find("key_event(");
         assert!(matches!((raised, event, lowered), (Some(r), Some(e), Some(l)) if r < e && e < l), "{f}: {body}");
-    }
-}
-
-/// No panic in the privacy module's production code, nor in the sound model's
-/// privacy functions. The bodies pulled out of `pipewire/graph.rs` are scanned in both views, so a
-/// panicking call hides from this neither behind a comment that names it nor behind a comment's
-/// brace that would end a body early.
-#[test]
-fn the_privacy_module_has_no_panicking_path() {
-    let files = source_files();
-    let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    let mut texts =
-        vec![production_code(&files::PRIVACY_MODEL.map(|f| raw(f).as_str()).concat()), production_code(raw("features/privacy/app.rs"))];
-    // The graph's privacy functions only: each body in both views, so neither a token in a comment
-    // nor a comment's brace ending a body early can hide a line from the scan.
-    for f in ["fn flag(", "fn graph_node(", "pub fn apply_privacy(", "fn track(", "fn bound(", "fn bound_line(", "fn held("] {
-        texts.extend(both_bodies(raw("alpheus-sources/sound/pipewire/graph.rs"), f));
-    }
-    for (i, text) in texts.iter().enumerate() {
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!text.contains(p), "{p} in privacy code #{i}");
-        }
     }
 }
 
@@ -3683,16 +3544,6 @@ fn camera_sources() -> Vec<(&'static str, String)> {
 /// can satisfy one of those checks, nor move a body's boundaries.
 fn camera_code() -> Vec<(&'static str, String)> {
     files::camera_texts(&source_files()).into_iter().map(|(name, t)| (name, production_code_without_comments(&t))).collect()
-}
-
-/// No panic in the camera watch's production code.
-#[test]
-fn the_camera_watch_has_no_panicking_path() {
-    for (name, production) in camera_sources() {
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
 }
 
 /// Nothing under /dev is ever opened or read; the one `read_to_string` is a process's `comm`.
