@@ -9,7 +9,7 @@
 //!   wiring arms the panel's one timer from `Quick::deadline`;
 //! - format the password, a key or the field with `Debug` (guardrail
 //!   `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`);
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`);
+//! - panic (clippy denies `unwrap`, `expect` and `panic!`, see the crate's `lib.rs`);
 //! - read a clock: the caller passes `now` (no guardrail checks it).
 //!
 //! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network

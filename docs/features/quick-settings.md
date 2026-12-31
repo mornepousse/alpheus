@@ -449,9 +449,8 @@ These are enforced by tests, so a change that breaks one fails the build.
 - `every_quick_command_stays_on_the_allowlist`: every command the panel can build, from every key on
   every row and every press of every cell, is one of the exact shapes; the configured commands run as
   given.
-- `the_quick_panel_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production code
-  of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `bt.rs`,
-  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `confirm.rs`, `bt_app.rs`, `crates/shell/alpheus-quick/src/details/wifi/` and `crates/shell/alpheus-quick/src/details/battery.rs`).
+- clippy denies `unwrap`, `expect` and `panic!` in the production code of the panel's crates (the
+  attribute in each crate root).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
   standard input, followed by a newline, and then the field closes; `features/quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`,
   `crates/shell/alpheus-quick/src/details/wifi/`, `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with

@@ -8,8 +8,7 @@
 //!
 //! Never:
 //! - run a command or arm a timer: the panel and the menu do that, each with its own
-//!   (`the_quick_panel_has_no_panicking_path` covers this file, and
-//!   `every_power_menu_activation_is_a_configured_session` pins what may be run).
+//!   (`every_power_menu_activation_is_a_configured_session` pins what may be run).
 //!
 //! See: docs/features/power.md, docs/features/quick-settings.md ("Reboot and power off"),
 //! docs/configuration.md (`[quick]`'s four commands).
