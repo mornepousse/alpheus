@@ -46,6 +46,22 @@ fn accepted_invocations() {
     assert_eq!(parse_args(&args(&["--clear-notifications"])), Ok(Invocation::ClearNotifications));
     assert_eq!(parse_args(&args(&["--failed-refresh"])), Ok(Invocation::FailedRefresh));
     assert_eq!(parse_args(&args(&["--osd", "brightness"])), Ok(Invocation::Osd(OsdVerb::Brightness)));
+    assert_eq!(
+        parse_args(&args(&["--osd", "show", "--level", "70", "--icon", "B"])),
+        Ok(Invocation::OsdShow(alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow::Level { icon: Some('B'), percent: 70 }))
+    );
+    assert_eq!(
+        parse_args(&args(&["--osd", "show", "--label=WireGuard", "--word=on", "--icon=W"])),
+        Ok(Invocation::OsdShow(alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow::Text {
+            icon: Some('W'),
+            label: "WireGuard".into(),
+            word: "on".into(),
+        }))
+    );
+    assert!(parse_args(&args(&["--osd", "show"])).is_err(), "needs --level or --label");
+    assert!(parse_args(&args(&["--osd", "show", "--level", "101"])).is_err(), "over 100");
+    assert!(parse_args(&args(&["--osd", "show", "--level", "50", "--label", "x"])).is_err(), "level and label clash");
+    assert!(parse_args(&args(&["--level", "50"])).is_err(), "--level only goes with --osd show");
     assert_eq!(parse_args(&args(&["--calc"])), Ok(Invocation::Calc));
     assert_eq!(parse_args(&args(&["--windows"])), Ok(Invocation::Windows));
     assert_eq!(parse_args(&args(&["--notes"])), Ok(Invocation::Notes));

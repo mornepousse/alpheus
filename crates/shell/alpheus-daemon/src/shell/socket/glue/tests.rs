@@ -6,6 +6,7 @@ use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_ipc::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
 use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
 use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_ipc::launcher_ipc::verbs::shield::ShieldVerb;
@@ -27,6 +28,7 @@ fn each_verb_goes_to_its_handler() {
         (Request::DndOn(DndEnd::For(60)), Route::Notifications),
         (Request::ClearNotifications, Route::Notifications),
         (Request::Osd(OsdVerb::Brightness), Route::Osd),
+        (Request::OsdShow(OsdShow::Level { icon: None, percent: 50 }), Route::Osd),
         (Request::Quick(QuickVerb::Top), Route::Quick),
         (Request::Timer(TimerVerb::Popup), Route::Timer),
         (Request::Timer(TimerVerb::Start(60)), Route::Timer),

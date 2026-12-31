@@ -11,6 +11,7 @@ use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_ipc::launcher_ipc::socket::socket_path;
 use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
+use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
 use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_ipc::launcher_ipc::verbs::shield::ShieldVerb;
 use alpheus_ipc::launcher_ipc::verbs::timer::TimerVerb;
@@ -575,6 +576,11 @@ fn each_verb_sends_its_request_and_exits_0_on_done() {
         (&["--tools"], Request::Tools),
         (&["--power"], Request::Power),
         (&["--binds"], Request::Binds),
+        (&["--osd", "show", "--level", "70"], Request::OsdShow(OsdShow::Level { icon: None, percent: 70 })),
+        (
+            &["--osd", "show", "--icon", "x", "--label", "WireGuard", "--word", "on"],
+            Request::OsdShow(OsdShow::Text { icon: Some('x'), label: "WireGuard".into(), word: "on".into() }),
+        ),
     ];
     for (i, (args, want)) in rows.into_iter().enumerate() {
         let (socket, daemon) = answering(&format!("done-{i}"), Reply::Done);

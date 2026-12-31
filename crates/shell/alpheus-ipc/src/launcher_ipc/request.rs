@@ -8,6 +8,7 @@ use super::verbs::dnd::DndVerb;
 use super::verbs::dnd_end::DndEnd;
 use super::verbs::night_set::NightSet;
 use super::verbs::osd::OsdVerb;
+use super::verbs::osd_show::OsdShow;
 use super::verbs::popup::PopupVerb;
 use super::verbs::quick::QuickVerb;
 use super::verbs::settings::SettingsVerb;
@@ -63,6 +64,9 @@ pub enum Request {
     /// The OSD: read the backlight once and show it. Answered Done, also with the
     /// module off or no backlight (nothing shown).
     Osd(OsdVerb),
+    /// The OSD: show a script-supplied gauge or text pill (`--osd show`). Answered Done, also with
+    /// the module off (nothing shown). An older daemon refuses it as an unknown request.
+    OsdShow(OsdShow),
     /// The quick settings panel: toggled, at the volume row with `sound`. Answered
     /// Done, also with the module off (nothing opens).
     Quick(QuickVerb),

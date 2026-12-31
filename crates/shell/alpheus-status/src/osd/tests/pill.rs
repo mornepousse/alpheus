@@ -29,4 +29,6 @@ fn osd_passive_pills_are_described_in_fixed_words() {
 fn layout_and_track_pills_are_described_in_fixed_words() {
     assert_eq!(describe(&Pill::Layout("French (AZERTY)".into())), "layout changed", "never the name");
     assert_eq!(describe(&Pill::Track("Song by Someone".into())), "track changed", "never the title");
+    assert_eq!(describe(&Pill::CustomLevel { icon: Some('B'), percent: 70 }), "custom level");
+    assert_eq!(describe(&Pill::CustomText { icon: Some('W'), label: "Secret VPN".into(), word: "on".into() }), "custom text");
 }

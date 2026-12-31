@@ -36,5 +36,10 @@ pub const MAX_FEATURE_BODY: usize = 8 * 1024;
 /// The most a settings reply carries (the rules and the trusted Wi-Fi names are the long lines).
 pub const MAX_SETTINGS_BODY: usize = 32 * 1024;
 
+/// `--osd show` limits: one UTF-8 icon char (≤ 4 bytes), label (≤ 128 bytes), right word (≤ 32 bytes).
+pub const MAX_OSD_ICON: usize = 4;
+pub const MAX_OSD_LABEL: usize = 128;
+pub const MAX_OSD_WORD: usize = 32;
+
 /// What a verb whose daemon side is not built yet answers; the client shows it as is.
 pub const NOT_YET: &str = "not yet";

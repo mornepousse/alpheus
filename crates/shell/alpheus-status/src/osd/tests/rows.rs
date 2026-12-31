@@ -114,3 +114,19 @@ fn rows_cut_a_long_title_to_the_pill() {
     assert_eq!(text_width(t), 34, "never wider than the pill");
     assert_eq!(row_texts(&rows(&Pill::Track("Song".into()), 32)), [format!(" {PLAY} Song{} ", " ".repeat(26))]);
 }
+
+#[test]
+fn rows_of_custom_level_and_text_pills() {
+    let lvl = rows(&Pill::CustomLevel { icon: Some('B'), percent: 50 }, 32);
+    assert_eq!(row_texts(&lvl), [format!(" B {}{}  50% ", "━".repeat(12), "─".repeat(13))]);
+
+    let on = rows(&Pill::CustomText { icon: Some('W'), label: "WireGuard".into(), word: "on".into() }, 32);
+    assert_eq!(row_texts(&on), [format!(" W WireGuard{}on ", " ".repeat(19))]);
+    assert_eq!(row_styles(&on), [format!(".a.{}.", ".".repeat(30))]);
+
+    let off = rows(&Pill::CustomText { icon: Some('W'), label: "WireGuard".into(), word: "off".into() }, 32);
+    assert_eq!(row_styles(&off), [format!(".m.{}.", ".".repeat(30))], "off dims the glyph");
+
+    let bare = rows(&Pill::CustomText { icon: None, label: "Monitor".into(), word: "HDR".into() }, 24);
+    assert_eq!(row_texts(&bare), [format!(" Monitor{}HDR ", " ".repeat(14))]);
+}

@@ -22,6 +22,7 @@ use crate::launcher_ipc::verbs::dnd::DndVerb;
 use crate::launcher_ipc::verbs::dnd_end::{DND_MAX_SECS, DND_MIN_SECS, DndEnd};
 use crate::launcher_ipc::verbs::night_set::NightSet;
 use crate::launcher_ipc::verbs::osd::OsdVerb;
+use crate::launcher_ipc::verbs::osd_show::OsdShow;
 use crate::launcher_ipc::verbs::popup::PopupVerb;
 use crate::launcher_ipc::verbs::quick::QuickVerb;
 use crate::launcher_ipc::verbs::settings::SettingsVerb;
@@ -73,6 +74,10 @@ fn requests() -> Vec<Request> {
         Request::ClearNotifications,
         Request::FailedRefresh,
         Request::Osd(OsdVerb::Brightness),
+        Request::OsdShow(OsdShow::Level { icon: None, percent: 70 }),
+        Request::OsdShow(OsdShow::Level { icon: Some('B'), percent: 100 }),
+        Request::OsdShow(OsdShow::Text { icon: Some('W'), label: "WireGuard".into(), word: "on".into() }),
+        Request::OsdShow(OsdShow::Text { icon: None, label: "Monitor".into(), word: String::new() }),
         Request::Quick(QuickVerb::Top),
         Request::Quick(QuickVerb::Sound),
         Request::Quick(QuickVerb::Wifi),

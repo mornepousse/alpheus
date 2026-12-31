@@ -41,6 +41,7 @@ use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_ipc::launcher_ipc::verbs::night_set::NightSet;
 use alpheus_ipc::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
 use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
 use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_ipc::launcher_ipc::verbs::settings::SettingsVerb;
@@ -153,6 +154,8 @@ fn requests() -> Vec<(String, Request)> {
     out.extend(DndVerb::ALL.map(|v| (format!("dnd-{}", v.word()), Request::Dnd(v))));
     out.extend(NightSet::ALL.map(|v| (format!("night-light-{}", v.word()), Request::NightLightSet(v))));
     out.extend(OsdVerb::ALL.map(|v| (format!("osd-{}", v.word()), Request::Osd(v))));
+    out.push(("osd-show-level".into(), Request::OsdShow(OsdShow::Level { icon: Some('B'), percent: 70 })));
+    out.push(("osd-show-text".into(), Request::OsdShow(OsdShow::Text { icon: Some('W'), label: "WireGuard".into(), word: "on".into() })));
     out.extend(PopupVerb::ALL.map(|v| (format!("popup-{}", v.word()), Request::Popup(v))));
     out.extend(QuickVerb::ALL.map(|v| (format!("quick-{}", v.word().unwrap_or("top")), Request::Quick(v))));
     out.extend(ShieldVerb::ALL.map(|v| (format!("shield-{}", v.word()), Request::Shield(v))));

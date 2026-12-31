@@ -66,6 +66,7 @@ fn option_of(request: &Request) -> &'static str {
         Request::ClearNotifications => "--clear-notifications",
         Request::FailedRefresh => "--failed-refresh",
         Request::Osd(_) => "--osd",
+        Request::OsdShow(_) => "--osd show",
         Request::Quick(_) => "--quick",
         Request::Popup(_) => "--popup",
         Request::Timer(_) => "--timer",

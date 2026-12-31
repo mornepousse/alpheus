@@ -6,7 +6,8 @@
 use super::dmenu_flags::DmenuFlags;
 use super::error::IpcError;
 use super::limits::{
-    MAGIC, MAX_DMENU_BYTES, MAX_ERROR, MAX_FEATURE_BODY, MAX_HEADER, MAX_LINES, MAX_PROMPT, MAX_SETTINGS_BODY, MAX_SHIELD_BODY,
+    MAGIC, MAX_DMENU_BYTES, MAX_ERROR, MAX_FEATURE_BODY, MAX_HEADER, MAX_LINES, MAX_OSD_ICON, MAX_OSD_LABEL, MAX_OSD_WORD, MAX_PROMPT,
+    MAX_SETTINGS_BODY, MAX_SHIELD_BODY,
 };
 use super::reply::Reply;
 use super::request::Request;
@@ -17,6 +18,7 @@ use super::verbs::dnd::DndVerb;
 use super::verbs::dnd_end::DndEnd;
 use super::verbs::night_set::NightSet;
 use super::verbs::osd::OsdVerb;
+use super::verbs::osd_show::OsdShow;
 use super::verbs::popup::PopupVerb;
 use super::verbs::quick::QuickVerb;
 use super::verbs::settings::SettingsVerb;
@@ -48,6 +50,15 @@ enum Header {
     ClearNotifications,
     FailedRefresh,
     Osd(OsdVerb),
+    OsdShowLevel {
+        percent: u8,
+        icon: usize,
+    },
+    OsdShowText {
+        icon: usize,
+        label: usize,
+        word: usize,
+    },
     Quick(QuickVerb),
     Popup(PopupVerb),
     Timer(TimerVerb),
@@ -143,6 +154,23 @@ impl RequestDecoder {
                 let (key, value) = (key.to_string(), value);
                 Ok(Some(Request::Settings(if check { SettingsVerb::Check { key, value } } else { SettingsVerb::Set { key, value } })))
             }
+            Header::OsdShowLevel { percent, icon } => {
+                let Some(data) = self.fill(bytes, icon)? else { return Ok(None) };
+                let icon = parse_osd_icon(&data)?;
+                Ok(Some(Request::OsdShow(OsdShow::Level { icon, percent })))
+            }
+            Header::OsdShowText { icon, label, word } => {
+                let Some(data) = self.fill(bytes, icon + label + word)? else { return Ok(None) };
+                let (icon_bytes, rest) = data.split_at(icon);
+                let (label_bytes, word_bytes) = rest.split_at(label);
+                let icon = parse_osd_icon(icon_bytes)?;
+                let label = text(label_bytes.to_vec(), "osd label")?;
+                let word = text(word_bytes.to_vec(), "osd word")?;
+                if label.is_empty() || label.chars().any(char::is_control) || word.chars().any(char::is_control) {
+                    return Err(IpcError::Malformed("osd text is empty or contains control characters".into()));
+                }
+                Ok(Some(Request::OsdShow(OsdShow::Text { icon, label, word })))
+            }
             bare => {
                 if !bytes.is_empty() {
                     return Err(IpcError::Malformed("bytes after the request".into()));
@@ -172,6 +200,12 @@ impl RequestDecoder {
         }
         if let Header::OutputsTry { body } | Header::SettingsValue { body, .. } = h {
             self.buf.reserve_exact(body);
+        }
+        if let Header::OsdShowLevel { icon, .. } = h {
+            self.buf.reserve_exact(icon);
+        }
+        if let Header::OsdShowText { icon, label, word } = h {
+            self.buf.reserve_exact(icon + label + word);
         }
         self.header = Some(h.clone());
         Ok(Some((h, &bytes[end + 1..])))
@@ -267,7 +301,11 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::ShieldAllowId(id) => Some(Request::ShieldAllowId(id)),
         Header::PortalLogin => Some(Request::PortalLogin),
         Header::Settings(v) => Some(Request::Settings(v)),
-        Header::Dmenu { .. } | Header::OutputsTry { .. } | Header::SettingsValue { .. } => None,
+        Header::Dmenu { .. }
+        | Header::OutputsTry { .. }
+        | Header::SettingsValue { .. }
+        | Header::OsdShowLevel { .. }
+        | Header::OsdShowText { .. } => None,
     }
 }
 
@@ -347,6 +385,8 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         ["dnd", "on", "until", at] => Ok(Header::DndOn(DndEnd::Until(number(at, "do-not-disturb end")? as u64))),
         ["clear-notifications"] => Ok(Header::ClearNotifications),
         ["failed-refresh"] => Ok(Header::FailedRefresh),
+        ["osd", "show", "level", pct, icon] => parse_osd_show_level(pct, icon),
+        ["osd", "show", "text", icon, label, word] => parse_osd_show_text(icon, label, word),
         ["osd", word] => {
             OsdVerb::parse(word).map(Header::Osd).ok_or_else(|| IpcError::Malformed(format!("unknown osd word {:?}", cut(word))))
         }
@@ -374,6 +414,52 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         }
         ["dmenu", prompt, body, flags @ ..] => parse_dmenu_header(prompt, body, flags),
         rest => parse_feature_header(rest),
+    }
+}
+
+/// `osd show level <percent 0..=100> <icon_len 0..=4>`.
+fn parse_osd_show_level(pct: &str, icon: &str) -> Result<Header, IpcError> {
+    let percent = u8::try_from(number(pct, "osd level")?)
+        .ok()
+        .filter(|&p| p <= 100)
+        .ok_or_else(|| IpcError::Malformed(format!("osd level out of range: {:?}", cut(pct))))?;
+    let icon = number(icon, "osd icon length")?;
+    if icon > MAX_OSD_ICON {
+        return Err(IpcError::TooLarge("osd icon"));
+    }
+    Ok(Header::OsdShowLevel { percent, icon })
+}
+
+/// `osd show text <icon_len 0..=4> <label_len 1..=128> <word_len 0..=32>`.
+fn parse_osd_show_text(icon: &str, label: &str, word: &str) -> Result<Header, IpcError> {
+    let icon = number(icon, "osd icon length")?;
+    if icon > MAX_OSD_ICON {
+        return Err(IpcError::TooLarge("osd icon"));
+    }
+    let label = number(label, "osd label length")?;
+    if label == 0 {
+        return Err(IpcError::Malformed("osd label is empty".into()));
+    }
+    if label > MAX_OSD_LABEL {
+        return Err(IpcError::TooLarge("osd label"));
+    }
+    let word = number(word, "osd word length")?;
+    if word > MAX_OSD_WORD {
+        return Err(IpcError::TooLarge("osd word"));
+    }
+    Ok(Header::OsdShowText { icon, label, word })
+}
+
+/// Decodes 0 bytes as `None`, or exactly one non-control UTF-8 character as `Some(ch)`.
+fn parse_osd_icon(bytes: &[u8]) -> Result<Option<char>, IpcError> {
+    if bytes.is_empty() {
+        return Ok(None);
+    }
+    let s = std::str::from_utf8(bytes).map_err(|_| IpcError::Malformed("osd icon is not UTF-8".into()))?;
+    let mut chars = s.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) if !c.is_control() => Ok(Some(c)),
+        _ => Err(IpcError::Malformed("osd icon must be one character".into())),
     }
 }
 

@@ -321,7 +321,7 @@ fn hand_to_launcher(state: &mut App, q: &QueueHandle<App>, request: Request, con
 fn route(request: &Request) -> Route {
     match request {
         Request::Dnd(_) | Request::DndOn(_) | Request::ClearNotifications => Route::Notifications,
-        Request::Osd(_) => Route::Osd,
+        Request::Osd(_) | Request::OsdShow(_) => Route::Osd,
         Request::Quick(_) => Route::Quick,
         Request::Popup(_) => Route::Popup,
         Request::Timer(_) => Route::Timer,

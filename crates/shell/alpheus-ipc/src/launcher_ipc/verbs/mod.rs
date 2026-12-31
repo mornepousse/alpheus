@@ -8,6 +8,7 @@ pub mod dnd;
 pub mod dnd_end;
 pub mod night_set;
 pub mod osd;
+pub mod osd_show;
 pub mod popup;
 pub mod quick;
 pub mod settings;

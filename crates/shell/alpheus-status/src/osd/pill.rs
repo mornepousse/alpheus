@@ -24,6 +24,10 @@ pub enum Pill {
     Layout(String),
     /// A new track started playing: its title (the bar's media view, already capped).
     Track(String),
+    /// A script-supplied level gauge (`--osd show --level`).
+    CustomLevel { icon: Option<char>, percent: u8 },
+    /// A script-supplied text or state pill (`--osd show --label`).
+    CustomText { icon: Option<char>, label: String, word: String },
 }
 
 /// The pill in a log line: fixed words and numbers, never a device name, a profile, a layout or a
@@ -42,5 +46,7 @@ pub fn describe(pill: &Pill) -> String {
         Pill::Profile(_) => "profile changed".into(),
         Pill::Layout(_) => "layout changed".into(),
         Pill::Track(_) => "track changed".into(),
+        Pill::CustomLevel { .. } => "custom level".into(),
+        Pill::CustomText { .. } => "custom text".into(),
     }
 }

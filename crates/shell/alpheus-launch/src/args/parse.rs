@@ -3,12 +3,14 @@
 use super::end_arg::{EndArg, set_end};
 use super::invocation::{Invocation, choose};
 use super::options::{IGNORED, ignored, set_prompt, set_visible, utf8, verb_arg, verb_option};
+use super::osd_arg::{OsdArgs, bind_osd};
 use super::timer::timer_arg;
 use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_ipc::launcher_ipc::verbs::center::{CenterAsk, center_word_ok};
 use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_ipc::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
 use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
 use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 use std::ffi::OsString;
@@ -28,6 +30,8 @@ struct Parsed {
     end: Option<(&'static str, EndArg)>,
     /// `--preset` / `--tool`, as typed (the first one's flag and its word).
     then: Option<(&'static str, CenterThen)>,
+    /// `--icon` / `--level` / `--label` / `--word` for `--osd show`.
+    osd: OsdArgs,
 }
 
 /// No argument or --toggle → Toggle; --close; --dmenu [--prompt TEXT | --prompt=TEXT | -p TEXT]
@@ -79,6 +83,22 @@ impl Parsed {
                 let value = it.next().ok_or_else(|| "--visible needs a number".to_string())?;
                 self.set_visible(utf8(value)?)
             }
+            "--icon" => {
+                let value = it.next().ok_or_else(|| "--icon needs a character".to_string())?;
+                self.osd.set_icon(utf8(value)?)
+            }
+            "--level" => {
+                let value = it.next().ok_or_else(|| "--level needs a percentage".to_string())?;
+                self.osd.set_level(utf8(value)?)
+            }
+            "--label" => {
+                let value = it.next().ok_or_else(|| "--label needs text".to_string())?;
+                self.osd.set_label(utf8(value)?)
+            }
+            "--word" => {
+                let value = it.next().ok_or_else(|| "--word needs text".to_string())?;
+                self.osd.set_word(utf8(value)?)
+            }
             _ => self.long_option(arg, it),
         }
     }
@@ -127,6 +147,10 @@ impl Parsed {
                 return set_end(&mut self.end, if flag == "--for" { "--for" } else { "--until" }, value);
             }
             ("--visible", Some(value)) => return self.set_visible(value),
+            ("--icon", Some(value)) => return self.osd.set_icon(value),
+            ("--level", Some(value)) => return self.osd.set_level(value),
+            ("--label", Some(value)) => return self.osd.set_label(value),
+            ("--word", Some(value)) => return self.osd.set_word(value),
             _ => {}
         }
         let Some(&name) = IGNORED.iter().find(|&&n| n == name) else {
@@ -142,9 +166,10 @@ impl Parsed {
     /// The pieces must go together: the end with `--dnd on`, the preset or tool with `--center
     /// TAB`, the dmenu options with `--dmenu`.
     fn finish(self) -> Result<Invocation, String> {
-        let Parsed { mode, prompt, flags, dmenu_only, end, then } = self;
+        let Parsed { mode, prompt, flags, dmenu_only, end, then, osd } = self;
         let mode = bind_end(mode, end)?;
         let mode = bind_then(mode, then)?;
+        let mode = bind_osd(mode, osd)?;
         match (mode, dmenu_only) {
             // A masked entry has no list to point into: refused rather than silently answered -1.
             (Some(Invocation::Dmenu { .. }), _) if flags.index && flags.password => Err("--password and --index do not go together".into()),
@@ -167,7 +192,7 @@ fn mode_word(arg: &str, it: &mut Words) -> Result<Option<Invocation>, String> {
         "--dnd" => Invocation::Dnd(verb_arg(it, "--dnd", "on, off or toggle", DndVerb::parse)?, None),
         "--clear-notifications" => Invocation::ClearNotifications,
         "--failed-refresh" => Invocation::FailedRefresh,
-        "--osd" => Invocation::Osd(verb_arg(it, "--osd", "brightness", OsdVerb::parse)?),
+        "--osd" => osd_mode(it)?,
         "--quick" => Invocation::Quick(quick_arg(it)),
         "--popup" => Invocation::Popup(popup_arg(it)?),
         "--center" => Invocation::Center(CenterAsk { tab: center_arg(it), then: None }),
@@ -185,6 +210,18 @@ fn mode_word(arg: &str, it: &mut Words) -> Result<Option<Invocation>, String> {
         "-h" | "--help" => Invocation::Help,
         _ => return Ok(None),
     }))
+}
+
+/// `--osd brightness` or `--osd show` (its options are checked in `bind_osd`).
+fn osd_mode(it: &mut Words) -> Result<Invocation, String> {
+    let Some(arg) = it.next() else {
+        return Err("--osd needs brightness or show".into());
+    };
+    let word = utf8(arg)?;
+    if word == "show" {
+        return Ok(Invocation::OsdShow(OsdShow::Level { icon: None, percent: 0 }));
+    }
+    OsdVerb::parse(word).map(Invocation::Osd).ok_or_else(|| format!("unknown option {word:?} (--osd takes brightness or show)"))
 }
 
 /// `--quick`'s one optional word: taken only when it is one of QuickVerb's.

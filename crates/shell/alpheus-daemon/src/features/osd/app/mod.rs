@@ -15,6 +15,7 @@ use alpheus_base::log::write as log;
 use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, notify::osd_kind::OsdKind};
 use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_ipc::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
 use alpheus_notify::notify::bubble_moves;
 use alpheus_sources::backlight;
 use alpheus_status::osd::display::{Osd, timeout};
@@ -137,27 +138,40 @@ impl OsdApp {
         }
     }
 
-    /// `alpheus-launch --osd brightness`: the backlight read once, then the pill. With the module
-    /// off, `brightness` not in `[osd] kinds` or no backlight, nothing shows (the verb is answered
-    /// Done all the same, exit 0). See docs/decisions.md, "Brightness is shown on request, read once".
+    /// `alpheus-launch --osd brightness` (reads backlight once) and `--osd show` (shows a
+    /// script-supplied pill). With the module off (or `brightness` not in `[osd] kinds`, or no
+    /// backlight), nothing shows (the verb is answered Done all the same, exit 0).
     pub(crate) fn verb(&mut self, request: &Request, config: &BarConfig, now: Instant) -> Out {
-        if !matches!(request, Request::Osd(OsdVerb::Brightness)) {
-            return Out::Nothing;
-        }
-        if !osd_enabled(config) {
-            log("osd: brightness asked, but the osd module is not in modules");
-            return Out::Nothing;
-        }
-        if !osd_shows(config, OsdKind::Brightness) {
-            log("osd: brightness asked, but brightness is not in osd.kinds");
-            return Out::Nothing;
-        }
-        let cfg = &config.osd;
-        if let Some(p) = backlight::level(&cfg.backlight_dir, &cfg.backlight) {
-            self.show(Pill::Brightness(p), now, config)
-        } else {
-            log("osd: no backlight device, nothing shown");
-            Out::Nothing
+        match request {
+            Request::Osd(OsdVerb::Brightness) => {
+                if !osd_enabled(config) {
+                    log("osd: brightness asked, but the osd module is not in modules");
+                    return Out::Nothing;
+                }
+                if !osd_shows(config, OsdKind::Brightness) {
+                    log("osd: brightness asked, but brightness is not in osd.kinds");
+                    return Out::Nothing;
+                }
+                let cfg = &config.osd;
+                if let Some(p) = backlight::level(&cfg.backlight_dir, &cfg.backlight) {
+                    self.show(Pill::Brightness(p), now, config)
+                } else {
+                    log("osd: no backlight device, nothing shown");
+                    Out::Nothing
+                }
+            }
+            Request::OsdShow(show) => {
+                if !osd_enabled(config) {
+                    log("osd: custom pill asked, but the osd module is not in modules");
+                    return Out::Nothing;
+                }
+                let pill = match show {
+                    OsdShow::Level { icon, percent } => Pill::CustomLevel { icon: *icon, percent: *percent },
+                    OsdShow::Text { icon, label, word } => Pill::CustomText { icon: *icon, label: label.clone(), word: word.clone() },
+                };
+                self.show(pill, now, config)
+            }
+            _ => Out::Nothing,
         }
     }
 

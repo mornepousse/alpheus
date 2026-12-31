@@ -3,6 +3,7 @@
 pub mod end_arg;
 pub mod invocation;
 mod options;
+mod osd_arg;
 pub mod parse;
 pub mod timer;
 pub(crate) mod usage;

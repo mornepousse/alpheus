@@ -6,6 +6,7 @@ use super::request::Request;
 use super::verbs::center::CenterAsk;
 use super::verbs::center::then::CenterThen;
 use super::verbs::dnd_end::DndEnd;
+use super::verbs::osd_show::OsdShow;
 use super::verbs::settings::SettingsVerb;
 use super::verbs::timer::TimerVerb;
 use std::fmt::Write as _;
@@ -80,6 +81,7 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
         Request::ClearNotifications => format!("{MAGIC} clear-notifications\n").into_bytes(),
         Request::FailedRefresh => format!("{MAGIC} failed-refresh\n").into_bytes(),
         Request::Osd(v) => format!("{MAGIC} osd {}\n", v.word()).into_bytes(),
+        Request::OsdShow(show) => encode_osd_show(show),
         Request::Quick(v) => match v.word() {
             Some(w) => format!("{MAGIC} quick {w}\n").into_bytes(),
             None => format!("{MAGIC} quick\n").into_bytes(),
@@ -131,6 +133,27 @@ fn encode_feature_request(r: &Request) -> Vec<u8> {
         Request::PortalLogin => format!("{MAGIC} portal login\n").into_bytes(),
         Request::Settings(v) => encode_settings(v),
         _ => Vec::new(),
+    }
+}
+
+/// `osd show level <percent> <icon_len>\n<icon>` or `osd show text <icon_len> <label_len> <word_len>\n<icon><label><word>`.
+fn encode_osd_show(show: &OsdShow) -> Vec<u8> {
+    let mut icon_buf = [0u8; 4];
+    match show {
+        OsdShow::Level { icon, percent } => {
+            let icon_s = icon.map_or("", |c| c.encode_utf8(&mut icon_buf));
+            let mut out = format!("{MAGIC} osd show level {percent} {}\n", icon_s.len()).into_bytes();
+            out.extend_from_slice(icon_s.as_bytes());
+            out
+        }
+        OsdShow::Text { icon, label, word } => {
+            let icon_s = icon.map_or("", |c| c.encode_utf8(&mut icon_buf));
+            let mut out = format!("{MAGIC} osd show text {} {} {}\n", icon_s.len(), label.len(), word.len()).into_bytes();
+            out.extend_from_slice(icon_s.as_bytes());
+            out.extend_from_slice(label.as_bytes());
+            out.extend_from_slice(word.as_bytes());
+            out
+        }
     }
 }
 

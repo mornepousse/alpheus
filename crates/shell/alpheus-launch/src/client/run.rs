@@ -66,6 +66,7 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::ClearNotifications
             | Invocation::FailedRefresh
             | Invocation::Osd(_)
+            | Invocation::OsdShow(_)
             | Invocation::Quick(_)
             | Invocation::Popup(_)
             | Invocation::Center(_)

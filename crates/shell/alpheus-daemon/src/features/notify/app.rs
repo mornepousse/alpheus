@@ -169,6 +169,7 @@ pub(crate) fn verb(request: &Request, config: &BarConfig, now: u64) -> Out {
         | Request::Dmenu { .. }
         | Request::FailedRefresh
         | Request::Osd(_)
+        | Request::OsdShow(_)
         | Request::Quick(_)
         | Request::Popup(_)
         | Request::Timer(_)

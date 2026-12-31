@@ -69,6 +69,22 @@ pub fn rows(pill: &Pill, width: u16) -> Boxed {
         Pill::Profile(p) => text_row(&mut g, PROFILE, Style::ACCENT, "Power profile", p.label()),
         Pill::Layout(name) => text_row(&mut g, KEYBOARD, Style::ACCENT, name, ""),
         Pill::Track(title) => text_row(&mut g, PLAY, Style::ACCENT, title, ""),
+        Pill::CustomLevel { icon, percent } => {
+            level(&mut g, 0, width, icon.unwrap_or(BRIGHTNESS), Volume { percent: *percent, muted: false }, false);
+        }
+        Pill::CustomText { icon, label, word } => {
+            let style = if word.eq_ignore_ascii_case("off") { Style::MUTED } else { Style::ACCENT };
+            if let Some(ch) = *icon {
+                text_row(&mut g, ch, style, label, word);
+            } else {
+                let end = g.width();
+                let w = text_width(word);
+                let gap = if word.is_empty() { 0 } else { w.saturating_add(1) };
+                let room = end.saturating_sub(gap);
+                g.write(0, room, &truncate_title(label, room), Style::NORMAL);
+                g.write(end.saturating_sub(w), end, word, Style::NORMAL);
+            }
+        }
     }
     boxed::padded(&[g])
 }

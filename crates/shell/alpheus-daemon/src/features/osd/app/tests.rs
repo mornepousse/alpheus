@@ -92,6 +92,23 @@ fn the_brightness_verb_answers_nothing_unless_module_and_kind_are_on() {
 }
 
 #[test]
+fn the_osd_show_verb_displays_custom_level_and_text_pills() {
+    use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
+    let now = Instant::now();
+    let lvl = Request::OsdShow(OsdShow::Level { icon: Some('B'), percent: 70 });
+    let txt = Request::OsdShow(OsdShow::Text { icon: Some('W'), label: "WireGuard".into(), word: "on".into() });
+
+    let mut off = config(&[]);
+    off.modules.retain(|m| *m != ModuleId::Osd);
+    assert_eq!(OsdApp::new().verb(&lvl, &off, now), Out::Nothing, "module off");
+
+    let on = config(&[]);
+    let mut osd = OsdApp::new();
+    assert!(matches!(osd.verb(&lvl, &on, now), Out::Row { what, .. } if what == "custom level"));
+    assert!(matches!(osd.verb(&txt, &on, now), Out::Row { what, .. } if what == "custom text"));
+}
+
+#[test]
 fn a_row_goes_where_the_surface_and_the_focus_say() {
     let one = rows(&Pill::Brightness(10), 20);
     let two = rows(&Pill::Brightness(20), 20);

@@ -9,6 +9,7 @@ use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_ipc::launcher_ipc::verbs::osd::OsdVerb;
+use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
 use alpheus_ipc::launcher_ipc::verbs::popup::PopupVerb;
 use alpheus_ipc::launcher_ipc::verbs::quick::QuickVerb;
 use alpheus_ipc::launcher_ipc::verbs::shield::ShieldVerb;
@@ -24,6 +25,7 @@ pub enum Invocation {
     ClearNotifications,
     FailedRefresh,
     Osd(OsdVerb),
+    OsdShow(OsdShow),
     Quick(QuickVerb),
     Popup(PopupVerb),
     Center(CenterAsk),
@@ -58,6 +60,7 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::ClearNotifications => Request::ClearNotifications,
         Invocation::FailedRefresh => Request::FailedRefresh,
         Invocation::Osd(v) => Request::Osd(v),
+        Invocation::OsdShow(show) => Request::OsdShow(show),
         Invocation::Quick(v) => Request::Quick(v),
         Invocation::Popup(v) => Request::Popup(v),
         Invocation::Center(ask) => Request::Center(ask),
