@@ -140,22 +140,22 @@ Conventions in the tables below:
 
 Read once at the daemon's start. Unknown keys and unknown module names make the file invalid.
 
-Sections: [top level](#top-level), [`[font]`](#font), [`[clock]`](#clock), [`[workspaces]`](#workspaces), [`[actions]`](#actions), [`[bindings.<module>]`](#bindingsmodule), [`[resources]`](#resources), [`[battery]`](#battery), [`[tray]`](#tray), [`[media]`](#media), [`[privacy]`](#privacy), [`[failed]`](#failed), [`[notifications]`](#notifications), [`[osd]`](#osd), [`[quick]`](#quick), [`[power]`](#power), [`[timer]`](#timer), [`[keyboard]`](#keyboard), [`[displays]`](#displays), [`[clipboard]`](#clipboard), [`[shield]`](#shield), [`[captures]`](#captures), [`[hooks]`](#hooks), [the example](#example).
+Sections: [top level](#top-level), [`[font]`](#font), [`[clock]`](#clock), [`[workspaces]`](#workspaces), [`[actions]`](#actions), [`[bindings.<module>]`](#bindingsmodule), [`[resources]`](#resources), [`[battery]`](#battery), [`[tray]`](#tray), [`[media]`](#media), [`[privacy]`](#privacy), [`[failed]`](#failed), [`[notifications]`](#notifications), [`[osd]`](#osd), [`[quick]`](#quick), [`[power]`](#power), [`[timer]`](#timer), [`[keyboard]`](#keyboard), [`[displays]`](#displays), [`[clipboard]`](#clipboard), [`[shield]`](#shield), [`[captures]`](#captures), [`[hooks]`](#hooks), [`[[custom]]`](#custom), [the example](#example).
 
 ### Top level
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `modules` | list of module names | every module below but `keyboard`, in this order | no duplicate; an unknown name is an error | The bar's modules, left to right, and which daemon features run at all. |
+| `modules` | list of module names | every module below but `keyboard` and `custom`, in this order | no duplicate; an unknown name is an error | The bar's modules, left to right, and which daemon features run at all. |
 | `height` | integer (logical px) | `22` | 12 to 64 | The bar's height. |
 | `tooltips` | bool | `true` | | A one-line tooltip after ½ s of hovering, on the modules and the tray items. `false`: no tooltip and no hover timer at all. |
 
 The module names, in order: `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`,
 `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`,
-`notifications`, `osd`, `quick`, `displays`, `timer`, `clock`, `power`. `osd`, `quick` and
+`notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`. `osd`, `quick` and
 `displays` draw nothing in the bar (they are features with their own surface or behaviour); a
-module that has nothing to show (`privacy`, `shield`, `failed`, `media` while idle) draws nothing.
-`keyboard` is opt-in: the default list leaves it out, a `modules` list of your own adds it.
+module that has nothing to show (`privacy`, `shield`, `failed`, `custom`, `media` while idle) draws nothing.
+`keyboard` and `custom` are opt-in: the default list leaves them out, a `modules` list of your own adds them.
 On a narrow screen secondary modules disappear; workspaces and the clock remain. A `modules` list of
 your own must name every module you want, including those added since you wrote it (`privacy` after
 `media`, `shield` after `privacy`, `failed` after `shield`, `timer` before `clock`).
@@ -535,6 +535,17 @@ hook; with none set, nothing runs. Each value is a command with a non-blank prog
 The variables each event sets, the modules each needs in `modules`, the rate limit and the other
 rules are in [event hooks](features/hooks.md).
 
+### `[[custom]]`
+
+Push-driven custom slots drawn by the opt-in `custom` module and updated with
+`alpheus-launch --custom <id> …` (never polled by the daemon). **At most 8.**
+
+| Key | Type | Default | Bounds | Meaning |
+|---|---|---|---|---|
+| `id` | string | required | 1 to 24 lowercase ASCII letters, digits, `-` or `_`, unique | The slot's identifier for `--custom <id>`. |
+| `ttl` | integer (seconds) | `0` | 0 to 86400 | Automatic clear after this many seconds; `0` never expires. Overridable per push with `--ttl`. |
+| `left`, `middle`, `right`, `wheel_up`, `wheel_down` | command | `[]` | non-blank program when set | Run as given (never through a shell) when that pointer button or wheel notch lands on this slot; `{output}` is replaced by the bar's connector name. |
+
 ### Example
 
 The default values, with the optional keys commented out (every key is optional; the example is
@@ -675,6 +686,11 @@ auto = true                          # apply the displays.toml profile that matc
 
 [clipboard]
 enabled = false           # true: follow the clipboard and keep a text history in memory (50 x 4 KiB, never a copy with a password-manager hint); read at start
+
+# [[custom]]              # with "custom" in modules (not in the default list); at most 8 push-driven slots
+# id = "weather"          # 1 to 24 lowercase ASCII letters, digits, '-' or '_'; updated via `alpheus-launch --custom weather …`
+# ttl = 1800              # optional expiry in seconds (0 to 86400; 0 never expires)
+# left = ["foot", "-e", "show-weather"]
 
 # [captures]              # screenshots and recordings (see the table above); read at start
 # dir = ""                # empty: $XDG_PICTURES_DIR/screenshots, else ~/Pictures/screenshots

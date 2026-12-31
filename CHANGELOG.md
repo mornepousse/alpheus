@@ -18,6 +18,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   ([bar](docs/features/bar.md), [quick settings](docs/features/quick-settings.md)).
 - **The lock screen shows the keyboard layout** (31). With more than one layout, the active one is
   named under the password field ([lock screen](docs/features/lock.md)).
+- **Push-driven `custom` bar module** (31). External scripts can update or clear up to 8 declared
+  `[[custom]]` slots with `alpheus-launch --custom <id> --icon … --text … --hue … --tooltip … --ttl …`
+  or `--clear`, with per-slot click commands and optional TTL expiry (0 polling, 0 wake-ups at rest,
+  opt-in) ([bar](docs/features/bar.md#the-modules-described-here),
+  [configuration](docs/configuration.md#custom), [CLI](docs/cli.md)).
 - **Calculator percentages and developer conversions** (31). The launcher's calculator now accepts
   trailing percentages on `+` and `-` (`200 + 15%`, `100 + 10% - 10%`), colour conversions
   (`#rgb`, `#rrggbb`, `rgb()`, `hsl()`), Unix permission modes (`chmod 755`, `chmod rwxr-xr-x`,

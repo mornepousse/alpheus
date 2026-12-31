@@ -32,7 +32,7 @@ it:
 ### The modules
 
 The table follows `ModuleId::ALL`'s order, which is the default `modules` list, left to right,
-without the opt-in `keyboard`. A module that is not in `modules` runs
+without the opt-in `keyboard` and `custom`. A module that is not in `modules` runs
 nothing: its source is never started. Its code is still linked in, a one-time cost of the binary
 ([measurements](../measurements.md)).
 
@@ -57,6 +57,7 @@ nothing: its source is never started. Its code is still linked in, a one-time co
 | `osd` | nothing in the bar: a pill at the bottom of the focused output | [the OSD](osd.md) |
 | `quick` | nothing in the bar: the quick settings panel under a module | [quick settings](quick-settings.md) |
 | `displays` | nothing in the bar: it reads the screens and applies the display profiles | [displays](displays.md) |
+| `custom` | push-driven slots (`[[custom]]` + `alpheus-launch --custom <id>`); not in the default list | below |
 | `timer` | the focus timer's chip, a dim `󰔛` at rest | [the focus timer](timer.md) |
 | `clock` | the date and the time | below, and [the calendar](calendar.md) |
 | `power` | `⏻` at the bar's end, and its menu | [the power menu](power.md) |
@@ -99,13 +100,22 @@ nothing: its source is never started. Its code is still linked in, a one-time co
   is what UPower does not give.
 - **The clock.** The date, muted, then the time in bold accent (`[clock] date` and `format`, both
   strftime). A left click opens the month's calendar under it.
+- **Custom slots (`custom`).** Opt-in, push-only slots declared under `[[custom]]` in `bar.toml`
+  (at most 8) and updated by external scripts with `alpheus-launch --custom <id> …` (never polled by
+  the daemon: zero threads and zero wake-ups at rest). Active slots draw in `bar.toml` order,
+  separated by two spaces, with an optional theme hue (`blue`, `cyan`, `green`, `yellow`, `orange`,
+  `purple`, `error`, `muted`), hover tooltip, per-slot click commands (`left`, `middle`, `right`,
+  `wheel_up`, `wheel_down`), and optional `ttl` expiry (one deadline timer armed only while a timed
+  slot is active). An empty or cleared slot draws nothing and takes no separator. Logs stay fixed
+  words (`custom: updated`, `custom: cleared`, `custom: expired`): pushed text, tooltips and unknown
+  ids are never logged.
 
 A module that is waiting for its first reading draws nothing; a source that is down shows its icon
 and then `–`.
 
 ### On a narrow screen
 
-Modules disappear in a fixed order until the bar fits: the resources, the tray, media, the window
+Modules disappear in a fixed order until the bar fits: the resources, custom slots, the tray, media, the window
 title, the keyboard layout, then Bluetooth, the network, the volume, the battery, the quick button, the launcher button, the timer chip, the
 failed-units count, the Shield glyph, the privacy indicators, and last the power button. The
 workspaces, the clock and the notification bell always stay.
