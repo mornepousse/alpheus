@@ -25,6 +25,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   ([bar](docs/features/bar.md), [quick settings](docs/features/quick-settings.md)).
 - **The lock screen shows the keyboard layout** (31). With more than one layout, the active one is
   named under the password field ([lock screen](docs/features/lock.md)).
+- **Named actions and live filter in the notifications panel** (31). Live notifications with named
+  actions now show `›` in the panel and open an inline action picker on `→` (or `Enter` when no
+  `default` action is offered), emitting `ActionInvoked` with the chosen key while bubbles stay
+  minimal. Typing in the panel filters the history live across app, summary and body (`Backspace`
+  and `Ctrl+U` edit, `Esc` clears before closing), with zero resident cost
+  ([notifications](docs/features/notifications.md)).
 - **Push-driven `custom` bar module** (31). External scripts can update or clear up to 8 declared
   `[[custom]]` slots with `alpheus-launch --custom <id> --icon … --text … --hue … --tooltip … --ttl …`
   or `--clear`, with per-slot click commands and optional TTL expiry (0 polling, 0 wake-ups at rest,

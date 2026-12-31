@@ -39,8 +39,9 @@ session bus).
 
 **The panel.** A popup under the bell: the media card when a player is shown, the history newest first
 (two lines an entry, 50 entries by default), `Do not disturb ○/●`, `Clear all` and a muted last row
-that names the keys, `⏎ run · del remove · esc close`. Opening it marks
-everything read.
+that names the keys, `⏎ run · del remove · esc close` (or `⏎ run · → actions · esc close` on a live
+entry that offers named actions, and `⏎ run · esc clear filter` while filtering). Live entries that
+offer named actions carry a `›` marker on their second line. Opening the panel marks everything read.
 
 **Do-not-disturb.** Only critical notifications get a bubble; everything else goes to the history. It can
 be untimed or timed, and it is kept in a file across restarts.
@@ -60,9 +61,14 @@ do-not-disturb. `alpheus-launch --popup notifications` opens it from a key, and 
 Notifications entry (Tools › Utilities) that does the same.
 
 **The panel.** ↑ ↓ (Ctrl+P, Ctrl+N), Home and End move; Enter runs the `default` action of a live entry
-(on an entry that has expired it does nothing); Delete removes an entry; Esc closes. A left press on an
-entry acts like Enter and a right press removes it; the wheel moves the selection. On the media card the
-media popup's keys apply. At open the newest entry is selected, else the card, else `Do not disturb`.
+(or opens its named-action picker when it has named actions and no `default`; on an entry that has
+expired it does nothing); → opens the inline named-action picker for a live entry with named actions
+(↑ ↓ to pick, Enter or Space or a left click to invoke, ← or Esc or clicking `‹ <app>` to go back
+without closing the panel); Delete removes an entry; typing filters the history live by app, summary
+or body (Backspace erases, Ctrl+U or Esc clears the filter, a second Esc closes); Esc closes. A left
+press on an entry acts like Enter and a right press removes it; the wheel moves the selection. On
+the media card the media popup's keys apply. At open the newest entry is selected, else the card,
+else `Do not disturb`.
 
 **From a script or a key.**
 

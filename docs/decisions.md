@@ -3138,3 +3138,15 @@ existing bar clock tick, and no zone label, file path or event title ever reache
 Date: 2026-12-31 · Source: tests `tzif_v2_resolves_transitions_and_posix_dst_footer`, `directory_loader_expands_tilde_reads_nested_ics_and_skips_symlinks_and_non_ics`, `world_clocks_render_below_grid_and_refresh_only_on_change`, `agenda_marks_event_days_shows_selected_day_and_handles_navigation_and_click`, and `agenda_navigation_click_and_clock_tick_repaint_only_when_changed`
 
 Status: awaiting confirmation at the trial
+
+### Named notification actions and live filtering live in the panel only
+
+Bubbles stay minimal with no buttons, and the panel holds both the inline named-action picker (`→`,
+or `Enter` on a live entry with named actions and no `default`) and live case-insensitive substring
+filtering over app, summary and body (typing in the panel; `Esc` clears the filter before closing).
+Both live strictly on `Panel` while it is open and are dropped at close (zero resident memory, zero
+config keys, zero log lines carrying filter text or action labels).
+
+Date: 2026-12-31 · Source: tests `named_actions_open_on_right_or_enter_without_default_and_invoke_the_chosen_key` and `typing_filters_history_and_escape_clears_before_closing`
+
+Status: awaiting confirmation at the trial
