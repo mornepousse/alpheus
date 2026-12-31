@@ -495,9 +495,9 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   a typed text is one argv element, neither the history nor a `{:?}` of the action shows it, and it
   never becomes another mode's query. The log lines are held to fixed words by
   `the_tools_logs_are_fixed_words`.
-- `the_kill_list_has_no_panicking_path_and_logs_fixed_words`: the files of `processes/`, `processes/app/mod.rs`, `processes/app/signaller/` and
-  `crates/shell/alpheus-compositor/src/sessions/peer.rs` never panic (a panic's message would carry a process's name); the pure files and
-  the peer lookup log nothing, the glue fixed words only. `pid_1_alpheus_and_the_session_leader_are_never_offered`,
+- `the_kill_list_logs_fixed_words`: of the files of `processes/`, `processes/app/mod.rs`, `processes/app/signaller/` and
+  `crates/shell/alpheus-compositor/src/sessions/peer.rs`, the pure ones and the peer lookup log nothing, the glue fixed words only.
+  clippy denies `unwrap`, `expect` and `panic!` there (a panic's message would carry a process's name). `pid_1_alpheus_and_the_session_leader_are_never_offered`,
   `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`,
   `an_excluded_pid_is_refused_even_when_asked_for`, `a_reused_pid_is_never_signalled`,
   `a_pid_that_could_reach_a_group_or_init_is_refused` and `only_a_kernel_without_pidfd_falls_back_to_kill`

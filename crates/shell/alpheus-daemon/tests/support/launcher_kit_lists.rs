@@ -27,7 +27,7 @@ pub const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &[
 ];
 
 /// The kill list's pure half, file by file: what `processes/mod.rs` was before it became a list. Each is read
-/// by `the_kill_list_has_no_panicking_path_and_logs_fixed_words`, which never panics and logs nothing there.
+/// by `the_kill_list_logs_fixed_words`, which logs nothing there.
 pub const KILL_LIST_PURE: &[&str] = &[
     "alpheus-launcher-kit/processes/mod.rs",
     "alpheus-launcher-kit/processes/excluded.rs",
@@ -41,6 +41,6 @@ pub const KILL_LIST_PURE: &[&str] = &[
 ];
 
 /// The kill list's glue, file by file: what `features/processes/app/mod.rs` was before the real signaller left it for
-/// `signaller/`. `the_kill_list_has_no_panicking_path_and_logs_fixed_words` reads the three as one text.
+/// `signaller/`. `the_kill_list_logs_fixed_words` reads the three as one text.
 pub const KILL_LIST_GLUE: [&str; 3] =
     ["features/processes/app/mod.rs", "features/processes/app/signaller/mod.rs", "features/processes/app/signaller/pidfd.rs"];

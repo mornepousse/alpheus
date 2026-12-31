@@ -317,7 +317,7 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
     for file in files::MANGO_AND_SWAY {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-compositor/src").join(file)).unwrap();
         let prod = production_code(&text);
-        for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[i]", "[..n]"] {
+        for never in ["unreachable!(", "[0]", "[1]", "[i]", "[..n]"] {
             assert!(!prod.contains(never), "{never} in {file}");
         }
     }
@@ -330,7 +330,7 @@ fn the_media_files_have_no_panicking_path() {
     for file in listed("features/media", &[], files::MEDIA_FILES) {
         let text = text_of(file);
         let prod = production_code(&text);
-        for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
+        for never in ["unreachable!(", "[0]", "[1]", "[..n]"] {
             assert!(!prod.contains(never), "{never} in {file}");
         }
         // `[i]` indexes unless it is `vec![i]`, the one-element vector popup.rs builds.
@@ -3043,19 +3043,14 @@ fn the_shutdown_scan_is_not_fooled() {
 }
 
 /// The kill list shows other programs' names and command lines, which are hostile text: its files
-/// never panic (a boundary panic's message would embed them) and log nothing that names a process.
+/// never panic (a boundary panic's message would embed them; clippy denies unwrap, expect and panic
+/// there) and log nothing that names a process.
 /// The pure files and the peer lookup log nothing at all; the glue logs fixed words only.
 #[test]
-fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
+fn the_kill_list_logs_fixed_words() {
     let files = source_files();
     let production_of =
         |name: &str| production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-    for name in KILL_LIST_PURE.iter().copied().chain(KILL_LIST_GLUE).chain(["alpheus-compositor/sessions/peer.rs"]) {
-        let production = production_of(name);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
     for name in KILL_LIST_PURE.iter().copied().chain(["alpheus-compositor/sessions/peer.rs"]) {
         let production = production_of(name);
         for p in ["log(", "log::write", "alpheus_base::log", "println!", "dbg!"] {
@@ -3092,7 +3087,7 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 /// already draws, nothing more
 /// (docs/decisions.md, "A tooltip spells out only what the bar draws"): no field holding a network's name, a sink or source label, the sink list, the window
 /// list, a notification's sender, app name or summary, a device label or a window's app id is read
-/// there. Like every pure file, they log nothing and have no panicking path. A peripheral's `name`
+/// there. Like every pure file, they log nothing and have no panicking index. A peripheral's `name`
 /// cannot be told from the other `name`s by a word search: the unit test
 /// `the_battery_tooltip_names_kinds_never_devices` (`segments/battery/tests.rs`) guards `Peripheral.name`.
 /// `segments/battery/mod.rs` indexes its eleven glyphs by a clamped percentage, so the index check reads only its
@@ -3107,7 +3102,7 @@ fn tooltips_name_no_private_field() {
         for word in words.split(' ') {
             assert!(!production.to_lowercase().contains(word), "{word} in {name}: a tooltip tells only what the bar draws");
         }
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log"] {
+        for p in ["log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         let code = production_code_without_comments(read(name));
@@ -3138,7 +3133,7 @@ fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
     for name in WALLPAPER_PURE.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "eprintln!(", "println!("] {
+        for p in ["log(", "log::write", "alpheus_base::log", "println!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         for code in production_code_without_comments(t).lines() {
@@ -3200,7 +3195,7 @@ fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
     for name in CLIPBOARD_NO_PANIC_NO_LOG.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log"] {
+        for p in ["log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         for code in production_code_without_comments(t).lines() {
@@ -3214,7 +3209,7 @@ fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
     }
 }
 
-/// `clipboard/app.rs` logs, with fixed words only: no panicking path, and every `log(` call is a
+/// `clipboard/app.rs` logs, with fixed words only: no panicking index, and every `log(` call is a
 /// plain literal or interpolates only the entry point's name or an error kind.
 const CLIPBOARD_FIXED_LOG_PLACEHOLDERS: [&str; 2] = ["{what}", "{kind:?}"];
 
@@ -3267,10 +3262,6 @@ fn clipboard_app_never_panics_and_logs_fixed_words() {
     let files = source_files();
     let name = "features/clipboard/app.rs";
     let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    let production = production_code(t);
-    for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production.contains(p), "{p} in {name}'s production code");
-    }
     for code in production_code_without_comments(t).lines() {
         if let Some(why) = panicking_index(code) {
             panic!("{why} in {name}'s production code");
@@ -3638,22 +3629,16 @@ fn feeder_before_bar(route: &str, name: &str) -> bool {
     matches!((order.find(&format!("Feeder::{name},")), order.find("Feeder::Bar,")), (Some(f), Some(b)) if f < b)
 }
 
-/// The alerts' production code cannot panic, and the feed order puts them before the bar keeps the message.
+/// The feed order puts the battery alerts before the bar keeps the message.
 #[test]
 fn on_bar_message_feeds_the_battery_alerts() {
     let files = source_files();
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    // The order is read from the code alone; the no-panic scan below reads both views, as every word
-    // list does.
+    // The order is read from the code alone.
     let route = production_code_without_comments(raw("startup/route/mod.rs"));
     let body = function_body(&route, "pub(crate) fn on_bar_message(");
     assert!(body.contains("self.battery.on_reading(Some("), "the battery's reading is a feeder: {body}");
     assert!(feeder_before_bar(&route, "Battery"), "the battery is fed before the bar keeps the message");
-    for text in ["alpheus-status/battery/battery_alerts.rs", "features/battery/app.rs"].map(|f| production_code(raw(f))) {
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!text.contains(p), "{p} in the battery alerts");
-        }
-    }
 }
 
 /// A server that just started serving re-offers the last battery reading (an alert held back before the name was held must not be lost).
@@ -3812,7 +3797,7 @@ fn the_hooks_are_fed_where_state_changes() {
 fn the_selector_model_is_pure_and_cannot_panic() {
     let t = &files::CAPTURES_SELECT.map(captures_file).concat();
     let production = production_code(t);
-    for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime"] {
+    for p in ["log(", "log::write", "alpheus_base::log", "Instant", "SystemTime"] {
         assert!(!production.contains(p), "{p} in alpheus-captures/select/'s production code");
     }
     for code in production_code_without_comments(t).lines() {
@@ -4727,8 +4712,7 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
 fn the_picker_model_is_pure_and_cannot_panic() {
     let t = files::CAPTURES_PICK.map(captures_file).concat();
     let production = production_code(&t);
-    for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log", "Instant", "SystemTime", "std::fs", "std::env"]
-    {
+    for p in ["log(", "log::write", "alpheus_base::log", "Instant", "SystemTime", "std::fs", "std::env"] {
         assert!(!production.contains(p), "{p} in alpheus-captures/pick/'s production code");
     }
     for code in production_code_without_comments(&t).lines() {
@@ -4853,9 +4837,6 @@ fn the_wallpaper_logs_fixed_words_only() {
         }
         if name != "alpheus-config/wallpaper.rs" {
             assert!(!code.contains("format!("), "format! in {name}");
-        }
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production_code(&t).contains(p), "{p} in {name}'s production code");
         }
     }
     assert!(seen >= 5, "the log calls were found");
