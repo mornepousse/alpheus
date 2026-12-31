@@ -4932,3 +4932,29 @@ fn a_panic_reading_the_recorders_end_ends_the_recording() {
     let over = body.find("app.capture_recording_notify(Finish::RecordFailed)").expect("not live, glyph off, failed");
     assert!(taken < over, "{body}");
 }
+
+/// The panic and stderr ban is clippy's (`clippy::unwrap_used`, `expect_used`, `panic`,
+/// `print_stderr`), denied at each crate root the daemon is built from: a crate whose root lacks the
+/// attribute, or allows one of the four lints for the whole crate, would slip out of it unseen. The
+/// roots are the daemon's library and binary, every `MOVED` crate, and `alpheus-common` and
+/// `alpheus-ipc`, whose files the guards read too (`common_sources`).
+#[test]
+fn every_crate_of_the_daemon_denies_panics_at_its_root() {
+    const DENY: &str = "#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]";
+    const LINTS: [&str; 4] = ["unwrap_used", "expect_used", "clippy::panic", "print_stderr"];
+    let daemon = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let others = files::MOVED.iter().chain(&["alpheus-common", "alpheus-ipc"]);
+    let roots = [daemon.join("lib.rs"), daemon.join("main.rs")]
+        .into_iter()
+        .chain(others.map(|krate| alpheus_common::workspace::crate_dir(krate).join("src/lib.rs")));
+    let mut missing = Vec::new();
+    for root in roots {
+        let text = std::fs::read_to_string(&root).unwrap_or_default();
+        let denied = text.lines().any(|l| l.trim() == DENY);
+        let allowed = text.lines().any(|l| l.trim_start().starts_with("#![allow(") && LINTS.iter().any(|lint| l.contains(lint)));
+        if !denied || allowed {
+            missing.push(root.display().to_string());
+        }
+    }
+    assert!(missing.is_empty(), "crate roots without the panic ban: {missing:?}");
+}

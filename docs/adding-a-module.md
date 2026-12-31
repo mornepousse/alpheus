@@ -239,7 +239,8 @@ A module popup is three small additions (then fill in the row's `popup` field):
 - `the_timer_is_wired_through_one_path`: a module's own rule (the model is assigned in three
   functions only). Write the same kind of test for a rule of yours: "this state changes in one
   place" is the most useful one. No test is needed against panics: clippy denies `unwrap`, `expect`
-  and `panic!` in the daemon's crates (a new crate takes the same attribute in its `lib.rs`).
+  and `panic!` in the daemon's crates (a new crate takes the same attribute in its `lib.rs`, and
+  joins `MOVED`: `every_crate_of_the_daemon_denies_panics_at_its_root` checks each root of the list).
 - `adding_a_request_variant_must_update_this_exhaustive_match` (the verb, step 8).
 - `every_click_on_a_full_bar_stays_on_the_allowlist`: if a click on your module can start a
   command, give `full_bar()` (in `tests/guardrails.rs`) the message that makes the module draw, so
