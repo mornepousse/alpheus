@@ -247,3 +247,17 @@ fn the_battery_tooltip_names_kinds_never_devices() {
     b.battery = Feed::Down;
     assert_eq!(tooltip(&b).as_deref(), Some("Battery unavailable"));
 }
+
+#[test]
+fn the_battery_tooltip_appends_watts_and_remaining_time_when_known() {
+    let mut b = bar();
+    b.battery = Feed::Ready(PowerState {
+        laptop: Some(Battery { percent: 60, charge: Charge::Discharging }),
+        rate_dw: Some(124),
+        time_left_s: Some(12_000),
+        ..Default::default()
+    });
+    assert_eq!(tooltip(&b).as_deref(), Some("Battery 60 %, discharging, 12.4 W, 3h 20m"));
+    assert_eq!(format_duration(7_200), "2h");
+    assert_eq!(format_duration(2_520), "42m");
+}

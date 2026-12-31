@@ -116,6 +116,8 @@ pub fn read_limitable(bus: &mut dyn Bus) -> io::Result<(PowerState, Option<Limit
     let d = bus.get_all(&up, DISPLAY_DEVICE, DEVICE)?;
     let laptop = (d.bool("IsPresent") == Some(true) && d.int("Type") == Some(BATTERY))
         .then(|| Battery { percent: percent(&d), charge: charge(d.int("State")) });
+    let rate_dw = laptop.and_then(|_| energy_rate_dw(&d));
+    let time_left_s = laptop.and_then(|b| remaining_seconds(&d, b.charge));
     let mut peripherals = Vec::new();
     let mut on_mains = None;
     // (path, enabled, props) of the present batteries UPower can limit.
@@ -151,7 +153,26 @@ pub fn read_limitable(bus: &mut dyn Bus) -> io::Result<(PowerState, Option<Limit
     });
     let limitable =
         limit.is_some().then(|| Limitable { owner: up, batteries: limitable.into_iter().map(|(path, on, _)| (path, on)).collect() });
-    Ok((PowerState { laptop, peripherals, limit, on_mains }, limitable))
+    Ok((PowerState { laptop, peripherals, limit, on_mains, rate_dw, time_left_s }, limitable))
+}
+
+/// Instantaneous power rate in tenths of a watt (`EnergyRate` in W); None when <= 0.05 W or non-finite.
+fn energy_rate_dw(p: &Props) -> Option<u16> {
+    let watts = p.float("EnergyRate")?;
+    if !watts.is_finite() || watts <= 0.05 {
+        return None;
+    }
+    Some((watts * 10.0).round().clamp(1.0, f64::from(u16::MAX)) as u16)
+}
+
+/// Seconds until empty (discharging) or full (charging); None when absent, under 60 s, or in another state.
+fn remaining_seconds(p: &Props, state: Charge) -> Option<u32> {
+    let key = match state {
+        Charge::Discharging => "TimeToEmpty",
+        Charge::Charging => "TimeToFull",
+        _ => return None,
+    };
+    p.int(key).and_then(|s| u32::try_from(s).ok()).filter(|&s| s >= 60)
 }
 
 /// A threshold in `1..=100`; 0 (UPower's default) and anything above are "unknown".
@@ -187,8 +208,38 @@ mod tests {
                     one_shot: false
                 }),
                 on_mains: Some(true),
+                rate_dw: None,
+                time_left_s: None,
             }
         );
+    }
+
+    #[test]
+    fn energy_rate_and_remaining_time_follow_charge_state() {
+        let mut bus = FakeBus::workstation();
+        let set = |bus: &mut FakeBus, k: &str, v: Prop| {
+            bus.props_mut(DISPLAY_DEVICE, DEVICE).0.insert(k.into(), v);
+        };
+        // Discharging: reads EnergyRate and TimeToEmpty (ignores TimeToFull).
+        set(&mut bus, "State", Prop::Int(2));
+        set(&mut bus, "EnergyRate", Prop::Float(12.36));
+        set(&mut bus, "TimeToEmpty", Prop::Int(12_000));
+        set(&mut bus, "TimeToFull", Prop::Int(900));
+        let st = read(&mut bus).unwrap();
+        assert_eq!((st.rate_dw, st.time_left_s), (Some(124), Some(12_000)));
+
+        // Charging: reads TimeToFull (ignores TimeToEmpty).
+        set(&mut bus, "State", Prop::Int(1));
+        let st = read(&mut bus).unwrap();
+        assert_eq!((st.rate_dw, st.time_left_s), (Some(124), Some(900)));
+
+        // Under 60 s or Full: remaining time is hidden; zero rate is hidden.
+        set(&mut bus, "TimeToFull", Prop::Int(45));
+        assert_eq!(read(&mut bus).unwrap().time_left_s, None);
+        set(&mut bus, "State", Prop::Int(4));
+        set(&mut bus, "EnergyRate", Prop::Float(0.02));
+        let st = read(&mut bus).unwrap();
+        assert_eq!((st.rate_dw, st.time_left_s), (None, None));
     }
 
     #[test]

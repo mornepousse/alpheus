@@ -56,9 +56,9 @@ mod center {
         let limit = ChargeLimit { limited: !one_shot, start: Some(75), end: Some(80), health: Some(87), cycles: Some(277), one_shot };
         PowerState {
             laptop: Some(Battery { percent: 64, charge: Charge::PendingCharge }),
-            peripherals: vec![],
             limit: Some(limit),
             on_mains: Some(on_mains),
+            ..PowerState::default()
         }
     }
 

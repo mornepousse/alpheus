@@ -26,7 +26,12 @@ fn limit(limited: bool, end: Option<u8>, one_shot: bool) -> ChargeLimit {
 
 /// A laptop at 64 %, on mains, with `limit`.
 fn laptop(limit: Option<ChargeLimit>) -> PowerState {
-    PowerState { laptop: Some(Battery { percent: 64, charge: Charge::PendingCharge }), peripherals: vec![], limit, on_mains: Some(true) }
+    PowerState {
+        laptop: Some(Battery { percent: 64, charge: Charge::PendingCharge }),
+        limit,
+        on_mains: Some(true),
+        ..PowerState::default()
+    }
 }
 
 fn live<'a>(power: Option<&'a PowerState>, profile: &'a ProfileState, config: &'a QuickConfig) -> Live<'a> {
@@ -289,7 +294,7 @@ fn info(body: BatteryBody) -> BatteryInfo {
 
 #[test]
 fn battery_body_follows_the_reading() {
-    let desktop = PowerState { laptop: None, peripherals: vec![], limit: Some(limit(true, Some(80), false)), on_mains: Some(true) };
+    let desktop = PowerState { laptop: None, limit: Some(limit(true, Some(80), false)), on_mains: Some(true), ..PowerState::default() };
     assert_eq!(battery_body(Some(&desktop), Some(true)), BatteryBody::Off, "no laptop battery");
     assert_eq!(battery_body(Some(&laptop(None)), Some(true)), BatteryBody::Off, "UPower cannot limit");
     assert_eq!(battery_body(None, Some(true)), BatteryBody::Off, "no reading");
@@ -306,4 +311,27 @@ fn battery_body_follows_the_reading() {
     assert!(i.one_shot && i.can_one_shot, "the one-shot can be ended");
     let no_end = laptop(Some(ChargeLimit { end: None, ..limit(true, None, false) }));
     assert_eq!(info(battery_body(Some(&no_end), Some(true))).limit, None, "a start alone is no limit");
+}
+
+#[test]
+fn the_power_line_shows_watts_and_remaining_time_when_known() {
+    let (p, c) = (profile(), QuickConfig::default());
+    let mut d = BatteryDetail::default();
+    d.open();
+
+    let discharging = PowerState {
+        laptop: Some(Battery { percent: 64, charge: Charge::Discharging }),
+        limit: Some(limit(true, Some(80), false)),
+        on_mains: Some(false),
+        rate_dw: Some(124),
+        time_left_s: Some(12_000),
+        ..PowerState::default()
+    };
+    let l = detail_live(&discharging, Some(true), &p, &c);
+    assert!(d.lines(&l).contains(&Line::BatteryPower));
+    assert_eq!(drawn(&d, &l, Line::BatteryPower), "Power|12.4 W · 3h 20m left");
+
+    let charging = PowerState { laptop: Some(Battery { percent: 64, charge: Charge::Charging }), time_left_s: Some(2_520), ..discharging };
+    let l = detail_live(&charging, Some(true), &p, &c);
+    assert_eq!(drawn(&d, &l, Line::BatteryPower), "Power|12.4 W · 42m to full");
 }

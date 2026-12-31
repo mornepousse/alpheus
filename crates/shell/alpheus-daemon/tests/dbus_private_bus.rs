@@ -325,6 +325,8 @@ fn the_recorded_workstation_reads_the_same_over_the_wire() {
                 one_shot: false
             }),
             on_mains: Some(true),
+            rate_dw: None,
+            time_left_s: None,
         })
     );
 }

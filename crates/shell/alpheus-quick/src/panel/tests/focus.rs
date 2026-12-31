@@ -114,9 +114,9 @@ fn battery_world() -> World {
     let limit = ChargeLimit { limited: true, start: Some(75), end: Some(80), health: Some(87), cycles: Some(277), one_shot: false };
     w.battery = Some(PowerState {
         laptop: Some(Battery { percent: 64, charge: Charge::PendingCharge }),
-        peripherals: vec![],
         limit: Some(limit),
         on_mains: Some(true),
+        ..PowerState::default()
     });
     w
 }

@@ -156,6 +156,26 @@ fn kind(k: PeripheralKind) -> &'static str {
     }
 }
 
+/// Formats a power rate in tenths of a watt (`124` → `"12.4 W"`).
+pub fn format_rate(dw: u16) -> String {
+    format!("{}.{} W", dw / 10, dw % 10)
+}
+
+/// Formats an estimated remaining duration in seconds rounded to the nearest minute
+/// (`12_000` → `"3h 20m"`, `7_200` → `"2h"`, `2_520` → `"42m"`).
+pub fn format_duration(secs: u32) -> String {
+    let mins = secs.saturating_add(30) / 60;
+    let h = mins / 60;
+    let m = mins % 60;
+    if h == 0 {
+        format!("{m}m")
+    } else if m == 0 {
+        format!("{h}h")
+    } else {
+        format!("{h}h {m:02}m")
+    }
+}
+
 /// The laptop's charge and state, then each peripheral the bar draws, by kind, under the same
 /// `[battery]` settings.
 pub(crate) fn tooltip(bar: &Bar) -> Option<String> {
@@ -174,7 +194,16 @@ pub(crate) fn tooltip(bar: &Bar) -> Option<String> {
             Charge::PendingCharge => ", plugged in",
             Charge::Unknown => "",
         };
-        parts.push(format!("Battery {} %{charge}", b.percent));
+        let mut line = format!("Battery {} %{charge}", b.percent);
+        if let Some(dw) = state.rate_dw {
+            line.push_str(", ");
+            line.push_str(&format_rate(dw));
+        }
+        if let Some(secs) = state.time_left_s {
+            line.push_str(", ");
+            line.push_str(&format_duration(secs));
+        }
+        parts.push(line);
     }
     for p in &state.peripherals {
         match p.percent {

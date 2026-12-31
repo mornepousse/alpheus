@@ -56,6 +56,8 @@ pub enum Line {
     DndChoice(usize),
     /// The battery detail's "‹ Battery".
     BatteryHeader,
+    /// Its live wattage and estimated remaining time.
+    BatteryPower,
     /// Its health line.
     BatteryHealth,
     /// Its limit thresholds line.

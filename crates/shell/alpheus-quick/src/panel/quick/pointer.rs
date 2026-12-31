@@ -72,7 +72,7 @@ impl Quick {
                 }
                 a
             }
-            (l @ (Line::BatteryHeader | Line::BatteryHealth | Line::BatteryLimit | Line::BatteryButton), _) => {
+            (l @ (Line::BatteryHeader | Line::BatteryPower | Line::BatteryHealth | Line::BatteryLimit | Line::BatteryButton), _) => {
                 let a = self.battery.press(live, l, b);
                 if !self.battery.open {
                     self.back_on(Row::Battery);

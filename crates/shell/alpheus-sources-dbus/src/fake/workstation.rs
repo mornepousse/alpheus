@@ -30,6 +30,8 @@ pub fn workstation_battery() -> PowerState {
         peripherals: vec![Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: None, low: false }],
         limit: Some(ChargeLimit { limited: false, start: Some(75), end: Some(80), health: Some(82), cycles: Some(243), one_shot: false }),
         on_mains: Some(true),
+        rate_dw: None,
+        time_left_s: None,
     }
 }
 

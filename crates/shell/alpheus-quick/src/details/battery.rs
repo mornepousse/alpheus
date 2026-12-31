@@ -11,12 +11,14 @@ use crate::panel::live::Live;
 use crate::panel::quick::Quick;
 use crate::panel::quick_action::QuickAction;
 use alpheus_bar::input::button::Button;
+use alpheus_bar::layout::battery::{format_duration, format_rate};
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::grid::style::Style;
 use alpheus_ipc::wire::battery::BatteryBody;
 use alpheus_ipc::wire::battery::info::BatteryInfo;
 use alpheus_surface::keys::key::Key;
 use alpheus_vocab::power::battery::BATTERY_FULL;
+use alpheus_vocab::power::charge::Charge;
 use alpheus_vocab::power::charge_limit::ChargeLimit;
 use alpheus_vocab::power::power_state::PowerState;
 
@@ -101,6 +103,9 @@ impl BatteryDetail {
     pub fn lines(&self, live: &Live) -> Vec<Line> {
         let l = live.battery.and_then(|p| p.limit);
         let mut v = vec![Line::BatteryHeader, Line::Separator];
+        if live.battery.is_some_and(|p| p.rate_dw.is_some() || p.time_left_s.is_some()) {
+            v.push(Line::BatteryPower);
+        }
         if l.is_some_and(|l| l.health.is_some()) {
             v.push(Line::BatteryHealth);
         }
@@ -140,9 +145,15 @@ impl BatteryDetail {
 
     /// One line as drawn.
     pub fn draw(&self, g: &mut Grid, live: &Live, line: Line) {
-        let Some(l) = live.battery.and_then(|p| p.limit) else { return };
+        let Some(p) = live.battery else { return };
+        let Some(l) = p.limit else { return };
         match line {
             Line::BatteryHeader => text_row(g, None, "‹ Battery", &row_text(&l), Style::MUTED, false),
+            Line::BatteryPower => {
+                if let Some(right) = power_text(p) {
+                    text_row(g, None, "Power", &right, Style::NORMAL, false);
+                }
+            }
             Line::BatteryHealth => {
                 let Some(h) = l.health else { return };
                 let right = match l.cycles {
@@ -166,6 +177,25 @@ impl BatteryDetail {
             }
             _ => {}
         }
+    }
+}
+
+/// The Power line's right column: wattage and/or estimated remaining time (`12.4 W · 3h 20m left`).
+pub(super) fn power_text(p: &PowerState) -> Option<String> {
+    let rate = p.rate_dw.map(format_rate);
+    let time = p.time_left_s.map(|secs| {
+        let suffix = match p.laptop.map(|b| b.charge) {
+            Some(Charge::Charging) => " to full",
+            Some(Charge::Discharging) => " left",
+            _ => "",
+        };
+        format!("{}{suffix}", format_duration(secs))
+    });
+    match (rate, time) {
+        (Some(r), Some(t)) => Some(format!("{r} · {t}")),
+        (Some(r), None) => Some(r),
+        (None, Some(t)) => Some(t),
+        (None, None) => None,
     }
 }
 
