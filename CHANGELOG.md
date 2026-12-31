@@ -18,6 +18,16 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   ([bar](docs/features/bar.md), [quick settings](docs/features/quick-settings.md)).
 - **The lock screen shows the keyboard layout** (31). With more than one layout, the active one is
   named under the password field ([lock screen](docs/features/lock.md)).
+- **Calculator percentages and developer conversions** (31). The launcher's calculator now accepts
+  trailing percentages on `+` and `-` (`200 + 15%`, `100 + 10% - 10%`), colour conversions
+  (`#rgb`, `#rrggbb`, `rgb()`, `hsl()`), Unix permission modes (`chmod 755`, `chmod rwxr-xr-x`,
+  and 10-character `ls -l` strings), and IPv4 CIDR subnets (`192.168.1.0/24`), with zero resident
+  cost ([launcher](docs/features/launcher.md#the-calculator)).
+- **Web search shortcuts under `[search_shortcuts]`** (31). `launcher.toml` now accepts up to 64
+  keyword-to-URL templates for the `?` prefix (`?docs serde`), matched case-insensitively before
+  whitespace and a query, with fallback to `search` or shortcuts-only mode when `search = ""`.
+  Empty by default ([launcher](docs/features/launcher.md#the-prefixes),
+  [configuration](docs/configuration.md)).
 ## [0.4.13] - 2026-12-30
 
 ### Changed

@@ -25,13 +25,28 @@ and `_` in numbers, `pi` and `e`, and `sqrt`, `cbrt`, `abs`, `ln`, `log`, `log2`
 `tan`, `asin`, `acos`, `atan`, `round`, `floor`, `ceil`, `min`, `max`.
 
 Integers are exact (128 bits) and fall back to floating point on overflow; results keep 12
-significant digits. `%` is the truncated remainder, as in C and Rust: `-7 % 3` is `-1`. A result
-computed from hexadecimal, binary or octal input also shows `0x…` and `0b…`.
+significant digits. `%` is the truncated remainder, as in C and Rust: `-7 % 3` is `-1`. Percentages
+also work as `20% of 150` and as trailing adjustments on `+` and `-` (`200 + 15%` is `230`,
+`100 + 10% - 10%` is `99`). A result computed from hexadecimal, binary or octal input also shows
+`0x…` and `0b…`.
 
 Units convert with `<value> <unit> to <unit>` (or `in`): length (`mm cm m km inch ft yd mi`), mass
 (`mg g kg t oz lb`), temperature (`c f k`), data (`b kb mb gb tb pb`, `kib … pib`) and time
 (`ms s min h d`). Inches are typed `inch` (or `inches`): `in` is the keyword, so `12 in to cm` gives
 no row. A word such as `e`, `pi`, `2048`, `7zip` or `1password` never shows the row.
+
+Three developer conversions are built in and also appear in All mode:
+
+- **Colours**: `#rgb` and `#rrggbb` convert to `rgb(r, g, b)` (with `hsl(h, s%, l%)` and `#rrggbb` or
+  `0xrrggbb` alongside); `rgb(r, g, b)` and `hsl(h, s%, l%)` convert to `#rrggbb` (with the other
+  forms alongside).
+- **Unix permissions**: `chmod 755` or `chmod 4755` (3 or 4 octal digits) converts to symbolic form
+  (`rwxr-xr-x`, `rwsr-xr-x`, with octal and binary alongside); `chmod rwxr-xr-x` (or 10 characters
+  pasted from `ls -l`, such as `chmod -rwsr-xr-t`) converts to 4-digit octal (with hex and binary
+  alongside).
+- **IPv4 CIDR subnets**: `192.168.1.0/24` shows the usable host range (`192.168.1.1 - 192.168.1.254`),
+  the host count (`254 hosts`) and the netmask (`255.255.255.0`), including `/31` (2 hosts) and `/32`
+  (1 host).
 
 `Enter` copies the answer (`3.10685596119 mi`), `Ctrl+Enter` copies `5 km to mi = 3.10685596119 mi`,
 through `copy` in `launcher.toml` (`[]` hides the action); the copy is not recorded in the history.
@@ -46,8 +61,12 @@ menus, where they are plain text. A prefix alone shows a hint line, not a row.
 - `? rust ratatui` shows `Search the web: rust ratatui`; Enter opens `search` (default
   `https://duckduckgo.com/?q={query}`, the text percent-encoded as one parameter) through `open`
   (default `["xdg-open"]`, the URL as the last argument), in a systemd scope like an app, so the
-  browser never dies with the bar. `search = ""` or `open = []` turns the prefix off, and a `?` query
-  is then searched as text. It is never recorded in the history.
+  browser never dies with the bar. Configured `[search_shortcuts]` keywords in `launcher.toml` match
+  the first word case-insensitively when followed by whitespace and a query (`?docs serde` shows
+  `Search docs: serde` and opens that shortcut's URL template); a bare keyword with no query falls
+  back to `search`. Setting `search = ""` with `[search_shortcuts]` keeps `?` active for shortcuts
+  alone; `search = ""` with no shortcuts, or `open = []`, turns the prefix off, and a `?` query is
+  then searched as text. It is never recorded in the history.
 - `:heart` searches the symbols: emoji, everyday Unicode symbols and, when a Nerd Font is configured,
   Nerd Font glyphs, in one list. `:coeur` finds the same ❤️: every emoji and every symbol has its name
   and keywords in English and in French, and the needle is folded (case, accents, `œ`, `æ`, `ß` and

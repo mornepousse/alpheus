@@ -720,7 +720,7 @@ off by `[]`.
 | `proc_dir` | absolute path | `"/proc"` | absolute | A testing seam for the kill list (`alpheus-launch --kill`): it decides only which pids are listed (a folder of links to `/proc/<pid>` narrows the list). Start times, ancestors and signals always use the real `/proc`. Leave it alone: the headless tests point it at a folder of their own so that they can never list a real process. |
 | `focus` | command | `["alpheus-wm", "focus-window", "{window}"]` | non-empty, non-blank program that does not contain `{window}`; some element must contain `{window}` | Run to focus a window; `{window}` is `address:0x…` on Hyprland, `id:N` elsewhere. `alpheus-wm` is a script alpheus ships (Sway and Mango run, Hyprland and niri unverified), see [compositors.md](compositors.md#external-commands). |
 | `copy` | command | `["wl-copy"]` | non-blank program when set | The calculator's Enter, the emoji copy, the notepad's Ctrl+C/X, and a file's Copy path and Copy name: the text on its standard input, never its argv; `[]` hides the action. |
-| `search` | string (URL) | `"https://duckduckgo.com/?q={query}"` | `""`, or `<scheme>://…` holding `{query}` | The `?` prefix's URL; `{query}` is percent-encoded; `""` turns `?` off. |
+| `search` | string (URL) | `"https://duckduckgo.com/?q={query}"` | `""`, or `<scheme>://…` holding `{query}` | The `?` prefix's default URL; `{query}` is percent-encoded; `""` turns the default search off (keeping `?` on only if `[search_shortcuts]` is non-empty). |
 | `open` | command | `["xdg-open"]` | non-blank program when set | Opens that URL (appended as the last argument), and a recent file or folder (its path, the last argument); `[]` turns `?` off and hides a file's Open and the folder fallback of Open folder. |
 | `type` | command | `[]` | non-blank program when set | Shift+Enter on a `:` symbol: the box closes, then the program is started with the symbol on its standard input (`["wtype", "-"]`). It works where the compositor offers virtual-keyboard (Mango, Sway), not on GNOME or KWin; there, leave it empty and Shift+Enter copies like Enter. Some Electron apps mishandle wtype's keymap: copy (Enter) remains. If the first characters are lost, give wtype a delay in the argv (`["wtype", "-s", "50", "-"]`): the daemon arms no timer. `[]` types nothing. |
 | `skin_tone` | string | `"none"` | `none`, `light`, `medium-light`, `medium`, `medium-dark` or `dark` | The tone applied at copy or type time to a symbol that takes one (a hand, a person); two-person sequences stay neutral, and the history keeps the neutral symbol. |
@@ -742,6 +742,22 @@ claimed); [the launcher page](features/launcher.md) says what each does.
 No prefix may be a prefix of another (equal included). A `tools` or `files` the file never sets that
 clashes with your `commands` or `windows` (or `files` with `tools`) is turned off with a note in the
 log; one the file sets is refused. With `recent_files = 0` the `files` prefix does nothing.
+
+### `[search_shortcuts]`
+
+Named URL templates matched by the first word of a `?` query (`?docs serde`). Empty by default
+(`{}`). **At most 64 entries.**
+
+| Part | Type | Bounds | Meaning |
+|---|---|---|---|
+| key | string | 1 to 24 lowercase ASCII letters, digits, `-` or `_` | The shortcut word typed after `?` (matched case-insensitively when followed by whitespace and a query). |
+| value | string (URL) | `<scheme>://…` holding `{query}` | The URL opened through `open`; `{query}` is percent-encoded. |
+
+```toml
+[search_shortcuts]
+docs = "https://docs.example.org/?q={query}"
+pkg = "https://pkg.example.org/search?q={query}"
+```
 
 ### `[[file_actions]]`
 
@@ -854,6 +870,9 @@ commands = ">"       # non-empty, no leading space, neither a prefix of the othe
 windows = "w "
 tools = "/"          # jumps into the Tools menu; "" turns it off
 files = "~"          # jumps into the Files mode; "" turns it off
+
+# [search_shortcuts] # at most 64; key 1..24 [a-z0-9_-], URL with <scheme>:// and {query}
+# docs = "https://docs.example.org/?q={query}"
 
 # [[file_actions]]   # at most 9, Alt+1 … Alt+9 in this order; a whole-element {path}, {uri}, {name} or {dir} is required
 # name = "Send to phone"
