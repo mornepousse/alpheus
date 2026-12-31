@@ -4,6 +4,7 @@
 //! `Layer::Overlay` surface, renders deterministic procedural pixel-art scenes using alpheus's
 //! shared theme resolver (`theme.toml` + saved settings + mode file), and exits cleanly on input
 //! or signal.
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
 
 pub mod banner;
 pub mod cli;

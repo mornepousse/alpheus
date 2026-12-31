@@ -1,5 +1,6 @@
 //! Guardrails for `alpheus-saver`: no external commands, no D-Bus, no font stack, no screen power
-//! handling, no `eprintln!`, no `.unwrap()`/`.expect()` in production code.
+//! handling in production code. Panics and stderr prints are clippy's: `lib.rs` and `main.rs` deny
+//! `unwrap_used`, `expect_used`, `panic` and `print_stderr`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -41,7 +42,7 @@ fn saver_production_code_keeps_its_guardrails() {
         assert!(!lower.contains("dpms"), "forbidden screen power word in {}", path.display());
         assert!(!lower.contains("outputpower"), "forbidden screen power word in {}", path.display());
 
-        for forbidden in ["Command::new", "dbus", "cosmic_text", "eprintln!", "eprint!", ".unwrap(", ".expect("] {
+        for forbidden in ["Command::new", "dbus", "cosmic_text"] {
             assert!(!prod.contains(forbidden), "\"{forbidden}\" found in production code of {}", path.display());
         }
     }
