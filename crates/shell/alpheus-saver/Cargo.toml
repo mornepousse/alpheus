@@ -1,0 +1,22 @@
+[package]
+name = "alpheus-saver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "alpheus's pixel-art Wayland screensaver: theme-aware procedural scenes, zero resident cost when inactive"
+
+[[bin]]
+name = "alpheus-saver"
+path = "src/main.rs"
+
+[dependencies]
+alpheus-common.workspace = true
+libc.workspace = true
+smithay-client-toolkit.workspace = true
+
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

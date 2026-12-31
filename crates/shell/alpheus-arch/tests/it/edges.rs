@@ -61,6 +61,7 @@ const CRATES: &[(&str, Layer, Group)] = &[
     ("alpheus-pinentry", Layer::Root, Group::Guard),
     ("alpheus-polkit", Layer::Root, Group::Guard),
     ("alpheus-polkit-prompt", Layer::Root, Group::Guard),
+    ("alpheus-saver", Layer::Root, Group::Shell),
     ("alpheus-wifi-qr", Layer::Root, Group::Guard),
 ];
 
@@ -149,6 +150,7 @@ const CONFINED: &[(&str, &[&str])] = &[
             "alpheus-paint",
             "alpheus-pinentry",
             "alpheus-polkit-prompt",
+            "alpheus-saver",
             "alpheus-surface",
             "alpheus-wifi-qr",
         ],
