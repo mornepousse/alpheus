@@ -24,7 +24,7 @@ gives the key back). Nothing is resident while it is closed: no thread, no timer
   name, see [wallpaper.md](wallpaper.md)), the captures (Screenshot, Area, Area (save), Annotate, Record screen, Record area, Stop recording, Colour
   picker, Text from area (OCR): a tool's row dim when its `[captures]` program is unset or not found, the
   Record rows only while nothing records, Stop only while a recording runs), Schedule power off, Kill a
-  process, Keybindings (on Mango and Sway), Lock, the Power menu, "Reload the bar" (always there), and
+  process, Keybindings (on Mango, Sway, Hyprland and niri), Lock, the Power menu, "Reload the bar" (always there), and
   the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 48 (the Theme row is Appearance and the shutdown row Schedule power off; the ids are unchanged).
 - **Rows that cannot run** stay, dim, and say why instead of their description: Annotate, Text from
   area (OCR), Record screen and Record area (`off · [captures] ocr` when the key is empty, `needs
@@ -185,20 +185,26 @@ chip, the warning a minute before, the state file, `--timer shutdown`) is the ti
 ### Keybindings
 
 Tools › System › Keybindings lists the compositor's key bindings, read from its config files when the
-level opens (shown only on Mango and Sway; on another compositor the entry hides). Enter opens it in
+level opens (shown on Mango, Sway, Hyprland and niri; without a detected compositor the entry hides). Enter opens it in
 the box; Esc, ← on an empty query or Backspace go back to where it was opened, the panel on the tab it
 was on. Nothing of it is kept once it is left. `alpheus-launch --binds` opens the same level alone,
 from a key (see "From a key"); then Esc, or ← on an empty query, closes the box.
 
 - **Sources:** `[tools] binds_files` when set (at most 8 paths, each absolute or starting with `~/`,
   your home folder; a relative one makes `launcher.toml` invalid), else the
-  compositor's own config: Mango's `$XDG_CONFIG_HOME/mango/config.conf` (else
-  `~/.config/mango/config.conf`), following its `source=` lines (relative to the file that names them,
-  or `~/…`); Sway's `$XDG_CONFIG_HOME/sway/config` (else `~/.config/sway/config`), and only when
-  that one cannot be read, the system's `/etc/sway/config`, as Sway itself does. Sway's `include`
-  lines are followed (relative to the file that names them, or `~/…`); a `*` or `?` in the last
-  component reads that folder's matching files in name order (hidden ones only for a pattern
-  starting with `.`), within the same 8 files. A pattern before the last component is not followed.
+  compositor's own config:
+  - Mango: `$XDG_CONFIG_HOME/mango/config.conf` (else `~/.config/mango/config.conf`), following its
+    `source=` lines (relative to the file that names them, or `~/…`).
+  - Sway: `$XDG_CONFIG_HOME/sway/config` (else `~/.config/sway/config`), and only when that one
+    cannot be read, `/etc/sway/config`, as Sway itself does. `include` lines are followed (relative,
+    `~/…`, `$HOME/…`, or `${HOME}/…`); a `*` or `?` in the last component reads matching files in
+    name order (hidden ones only for a pattern starting with `.`), within the same 8 files.
+  - Hyprland: `$XDG_CONFIG_HOME/hypr/hyprland.conf` (else `~/.config/hypr/hyprland.conf`),
+    following `source = …` lines with the same relative, `~/…`, `$HOME` and last-component glob
+    rules.
+  - niri: `$XDG_CONFIG_HOME/niri/config.kdl` (else `~/.config/niri/config.kdl`), falling back to
+    `/etc/niri/config.kdl` when the user's cannot be read, and following top-level
+    `include [optional=true] "…"` lines with the same path and glob rules.
 - **What a line becomes, on Mango:** `bind`, `bindl`, `bindsl` and `bindr` (`MODS,key,function[,args]`) are
   listed; `mousebind`, `axisbind`, `gesturebind` and every other key are skipped silently. `$NAME`
   is replaced when an `env=NAME,value` of the files read defines it, else kept as written.
@@ -207,16 +213,29 @@ from a key (see "From a key"); then Esc, or ← on an empty query, closes the bo
   over; a `bindcode` key shows as `code:N`. `set $name value` defines a variable the lines after it
   expand (an undefined one is kept as written). The bindings inside a `bar { … }`, `input { … }` or
   any other block are skipped; a line ending in `\` goes on with the next.
-- **Groups:** a comment line `# ── Name ──` opens the group `Name`; the binds before any are in
-  `General` on Mango, `Default` on Sway. On Sway, the bindings of a `mode "name" { … }` block are
-  the group `name`, and after its `}` the group before goes on. All lists every group as a section, in the order the groups are first met; **Tab** and
-  **Shift+Tab** move to one group's own tab and back, wrapping.
-- **Descriptions:** the bind's trailing `# comment`, else the comment line right above it (not across
-  a blank line, not a group's header), else the function in words (`spawn,firefox` is
+- **What a line becomes, on Hyprland:** `bind` and its flag variants (`bindl`, `binde`, `bindel`,
+  `bindr`, `bindd`, …) at the top level are listed; mouse binds (`bindm*` and `mouse:*` /
+  `mouse_up`… keys) and `{ … }` blocks (`general { … }`, `binds { … }`) are skipped. `$name = value`
+  defines a variable expanded longest-name first. `bindd*` uses its inline description field first.
+- **What a line becomes, on niri:** entries inside top-level `binds { … }` blocks (`COMBO [props…]
+  { action [args…]; }`, single-line or multi-line) are listed; pointer/scroll binds (`WheelScroll*`,
+  `TouchpadScroll*`, `Mouse*`), slashdash nodes (`/- …`), `/* … */` block comments and all other
+  top-level blocks are skipped. `hotkey-overlay-title="..."` is used as the description first.
+- **Groups:** a comment line `# ── Name ──` (or `// ── Name ──` on niri) opens the group `Name`; the
+  binds before any are in `General` on Mango, `Default` on Sway, Hyprland and niri. On Sway, the
+  bindings of a `mode "name" { … }` block are the group `name`, and after its `}` the group before
+  goes on. On Hyprland, `submap = name` opens the group `name` until `submap = reset`. All lists
+  every group as a section, in the order the groups are first met; **Tab** and **Shift+Tab** move to
+  one group's own tab and back, wrapping.
+- **Descriptions:** on Hyprland `bindd`'s description and on niri `hotkey-overlay-title="..."` win
+  first; else the bind's trailing `#` / `//` comment, else the comment line right above it (not
+  across a blank line, not a group's header), else the function in words (`spawn,firefox` is
   `Run firefox`, `view,2` is `Go to desktop 2`, `killclient` is `Close window`; on Sway `exec foo`
   is `Run foo`, `workspace number 3` is `Go to workspace 3`, `move container to workspace number 3`
   is `Move window to workspace 3`, `kill` is `Close window`, `mode "resize"` is `Enter mode resize`;
-  an unknown function shows as written).
+  on Hyprland `exec foot` is `Run foot`, `killactive` is `Close window`, `movefocus l` is
+  `Focus left`; on niri `spawn foot` is `Run foot`, `close-window` is `Close window`,
+  `focus-workspace 1` is `Go to workspace 1`; an unknown function shows as written).
 - **What you see:** in the command panel's box, the search field, a tab strip (`All`, then one tab
   per group; a click opens one as Tab does), the list on the left and the selected binding's card on
   the right. Each binding takes two lines: its combo in a capsule, then its description (the
@@ -480,7 +499,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 - **Built-ins** (`tools/app/mod.rs`, with `commands.rs`, `context.rs` and `scheduler.rs` beside it): the catalog is built from the configuration and the app's state at open; states and choices are read on the reader's short-lived thread, one at a time, and adopted into the open launcher; Enter first reaches `tools_prepare`, which checks the program while the box is open (a missing one is said in the box), then the box closes and `run_builtin` replays the daemon's verb or `tools_spawn` hands the argv to the launcher's own start function, in its own scope. One `DeadlineTimer`, armed only while a confirmation question is pending.
 - **Diagnostics** (`tools/diag/`): `Scan` is the ten nmap scans, in order; `scan_argv` builds the exact argv from a typed target and ports; `Subnet` is the seam to the network, its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is chosen, and takes the connected route of the default route's interface, so nothing parses the output of `ip`.
 - **Hook points** (`tools/join.rs`): the clipboard, the shield and the diagnostics tab are features of their own, built in parallel with the menu; this file gives, for each, a function that says whether its row shows and one that opens it (the diagnostics tab is a constant).
-- **Keybindings** (`tools/binds/`): `roots` names the first files (`binds_files`, else the dialect's own config); `load` walks them breadth-first, each file's includes queued after it; the dialect's parser (`mango.rs`, `sway.rs`) turns each line into a `Bind`. Mango: `bind`, `bindl`, `bindsl`, `bindr`, `source=`, `env=`; mouse, axis and gesture binds are skipped. Sway: `bindsym`, `bindcode`, `set`, `include` (a `*` or `?` in the last component lists a folder), `mode` blocks as groups, every other block skipped whole (a bar's `bindsym` are mouse buttons); a line ending in a backslash goes on.
+- **Keybindings** (`tools/binds/`): `roots` names the first files (`binds_files`, else the dialect's own config); `load` walks them breadth-first, each file's includes queued after it; the dialect's parser (`mango.rs`, `sway.rs`, `hyprland.rs`, `niri.rs`) turns each line into a `Bind`. Mango: `bind`, `bindl`, `bindsl`, `bindr`, `source=`, `env=`; mouse, axis and gesture binds are skipped. Sway: `bindsym`, `bindcode`, `set`, `include` (a `*` or `?` in the last component lists a folder), `mode` blocks as groups, every other block skipped whole (a bar's `bindsym` are mouse buttons); a line ending in a backslash goes on. Hyprland: `bind*` (`bindd*` description field first, `bindm*` and `mouse:*` skipped), `$var = val`, `source =` (globs supported), `submap` groups, `{ … }` blocks skipped. niri: top-level `binds { … }` (`hotkey-overlay-title` first, pointer/scroll binds and `/-` slashdash skipped), `include`, `/* … */` and `//` comments.
 - **Reader** (`tools/read/`): commands through `sources::capture_*` (1 s, 2,000 lines, 256 KiB, the group killed and reaped), the wallpaper folder by one `read_dir` (2,000 names). States arrive one entry per delivery; a waiting choices job stops a states job after its current entry and gets the unread ones back.
 
 ## Rules it keeps

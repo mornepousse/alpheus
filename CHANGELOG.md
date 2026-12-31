@@ -28,6 +28,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   whitespace and a query, with fallback to `search` or shortcuts-only mode when `search = ""`.
   Empty by default ([launcher](docs/features/launcher.md#the-prefixes),
   [configuration](docs/configuration.md)).
+- **Keybindings cheatsheet for Hyprland and niri** (31). Tools › System › Keybindings and
+  `alpheus-launch --binds` now also read Hyprland (`hypr/hyprland.conf`, `bind*`/`bindd*`, `$var`,
+  `submap`, `source =` with globs) and niri (`niri/config.kdl`, `binds { … }`,
+  `hotkey-overlay-title`, `include`), with zero resident cost
+  ([Tools menu](docs/features/tools-menu.md#keybindings), [compositors](docs/compositors.md)).
+
 ## [0.4.13] - 2026-12-30
 
 ### Changed

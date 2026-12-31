@@ -812,7 +812,7 @@ bound the first ones are kept, with one log line of counts.
 | `panel` | bool | `true` | | `false`: Super+X opens on the category list instead of the command panel, with no letters. |
 | `keys` | table of id to letter | `{}` | each letter one lowercase ASCII letter, `a` to `z` | The letter that runs a built-in from the command panel, for example `{ "quick.wifi" = "w" }`; an unknown id is logged and ignored. |
 | `reload` | command | `[]` | non-blank program | The "Reload the bar" built-in's command, for example `["my-reload"]`; `[]`: the daemon starts itself again in place, reading `bar.toml` anew (`[tools] hide = ["reload"]` hides the row). |
-| `binds_files` | list of paths (~/ allowed) | `[]` | at most 8, none blank, no control character, each absolute or starting with `~/` | The files the Keybindings level reads (each with the files it includes), a leading `~/` being your home folder; `[]`: the compositor's own config (Mango `$XDG_CONFIG_HOME/mango/config.conf`, else `~/.config/mango/config.conf`; Sway `$XDG_CONFIG_HOME/sway/config`, else `~/.config/sway/config`). Read only, when the level opens. |
+| `binds_files` | list of paths (~/ allowed) | `[]` | at most 8, none blank, no control character, each absolute or starting with `~/` | The files the Keybindings level reads (each with the files it includes), a leading `~/` being your home folder; `[]`: the compositor's own config (Mango `mango/config.conf`, Sway `sway/config` else `/etc/sway/config`, Hyprland `hypr/hyprland.conf`, niri `niri/config.kdl` else `/etc/niri/config.kdl`, under `$XDG_CONFIG_HOME` else `~/.config`). Read only, when the level opens. |
 
 `[tools.builtin]`:
 
