@@ -207,7 +207,10 @@ pub fn run(opts: Options, palette: Palette, banner: Banner) -> i32 {
         return EXIT_ERROR;
     }
 
-    // Signal watcher thread: wakes the loop cleanly on SIGTERM / SIGINT / SIGHUP.
+    // Signal watcher thread: wakes the loop cleanly on SIGTERM / SIGINT / SIGHUP. The signals are
+    // blocked before it exists, so it alone takes them, in `sigwait` (`process::shutdown`); it never
+    // runs otherwise and lives only while the saver does. The daemon's guard thread works the same
+    // way: calloop's own signal source would need a feature and signalfd for one wait.
     let stop_flag = Arc::new(AtomicBool::new(false));
     if let Some(sigset) = signals {
         let (tx, rx) = channel::channel::<()>();
