@@ -2,6 +2,8 @@
 //!
 //! The battery charge-limit core lives here too.
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
+
 pub mod battery;
 pub mod bluetooth;
 pub mod machine;
@@ -17,4 +19,5 @@ mod busctl_wire;
 #[cfg(test)]
 pub mod fake;
 #[cfg(all(not(test), feature = "testing"))]
+#[allow(clippy::expect_used, reason = "a test double: a broken scene must fail its test")]
 pub mod fake;

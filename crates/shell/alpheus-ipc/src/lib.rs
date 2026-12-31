@@ -5,6 +5,8 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Crates").
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
+
 pub mod backends;
 pub mod center_control;
 pub mod config;

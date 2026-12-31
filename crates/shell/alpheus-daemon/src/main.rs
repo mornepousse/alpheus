@@ -5,6 +5,8 @@
 //!
 //! See: docs/cli.md (the exit codes), docs/ARCHITECTURE.md ("Entry points").
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
+
 use alpheus_daemon::startup::run::stop::exec_self;
 use alpheus_daemon::startup::run::{Ending, run};
 

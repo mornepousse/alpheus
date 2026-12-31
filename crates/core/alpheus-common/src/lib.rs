@@ -15,6 +15,8 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Crates", "The foundation and the client"), AGENTS.md ("The code").
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
+
 pub mod backends;
 pub mod config;
 pub mod exec;
@@ -25,8 +27,10 @@ pub mod process;
 pub mod secret;
 pub mod settings;
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::unwrap_used, clippy::expect_used, reason = "test helpers: a broken fixture must fail its test")]
 pub mod temp_path;
 pub mod text;
 pub mod theme;
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::expect_used, clippy::panic, reason = "test helpers: a broken lookup must fail its test")]
 pub mod workspace;

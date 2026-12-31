@@ -220,6 +220,7 @@ pub fn session(socket: &Path, keyboard: bool, publish: &mut dyn FnMut(Compositor
 }
 
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::unwrap_used, reason = "a test double: a broken socket must fail its test")]
 pub mod fake {
     //! Fake sway: an i3-ipc socket in a temporary directory. Every message received is recorded
     //! with its connection's number; the answers are scripted (`Script`); the subscribed connection

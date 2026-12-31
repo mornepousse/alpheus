@@ -135,6 +135,7 @@ pub fn session(directory: &Path, publish: &mut dyn FnMut(CompositorState) -> boo
 }
 
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::unwrap_used, reason = "a test double: a broken socket must fail its test")]
 pub mod fake {
     //! Fake Hyprland: both sockets in a temporary directory, state served
     //! from the fixtures, requests received logged.

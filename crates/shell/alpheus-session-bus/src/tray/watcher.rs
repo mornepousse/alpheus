@@ -217,6 +217,7 @@ fn unknown_interface(call: &Message, iface: &str) -> Vec<Message> {
     failure(call, "org.freedesktop.DBus.Error.UnknownInterface", &format!("Unknown interface {iface}"))
 }
 
+#[allow(clippy::expect_used, reason = "the path and interface are constants and every caller passes a literal member name")]
 fn signal(member: &str) -> Message {
     Message::new_signal(WATCHER_PATH, WATCHER_INTERFACE, member).expect("a constant path, interface and member")
 }

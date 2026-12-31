@@ -94,6 +94,7 @@ impl SystemExecutor {
             }
             guard.pids.insert(pid);
         }
+        #[allow(clippy::expect_used, reason = "both streams were set to piped before the spawn, and are taken only here")]
         let (out, err) = (child.stdout.take().expect("piped"), child.stderr.take().expect("piped"));
         // None on a kernel without pidfd_open, or on request (a test): `collect` falls back.
         let pidfd = if use_pidfd { pidfd_open(pid) } else { None };

@@ -8,6 +8,9 @@
 //!
 //! See: CONTRIBUTING.md (fakes), AGENTS.md ("Rules for agents"), docs/ARCHITECTURE.md ("Tests").
 
+// The lint level covers the child modules too.
+#![allow(clippy::unwrap_used, reason = "a test double: a poisoned lock means a test already panicked, and the next one should too")]
+
 pub mod child;
 pub mod env_call;
 

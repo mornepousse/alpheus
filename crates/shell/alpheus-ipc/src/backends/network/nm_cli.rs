@@ -130,19 +130,17 @@ pub fn parse_vpn(out: &str) -> BResult<Vec<VpnProfile>> {
 
 /// Fields separated by ":"; a field's ":" and "\" are escaped with "\".
 pub fn split_terse(line: &str) -> Vec<String> {
-    let mut fields = vec![String::new()];
+    let mut fields = Vec::new();
+    let mut field = String::new();
     let mut chars = line.chars();
     while let Some(c) = chars.next() {
         match c {
-            '\\' => {
-                if let Some(n) = chars.next() {
-                    fields.last_mut().unwrap().push(n);
-                }
-            }
-            ':' => fields.push(String::new()),
-            c => fields.last_mut().unwrap().push(c),
+            '\\' => field.extend(chars.next()),
+            ':' => fields.push(std::mem::take(&mut field)),
+            c => field.push(c),
         }
     }
+    fields.push(field);
     fields
 }
 

@@ -54,6 +54,7 @@ pub fn done(socket: &Path, request: &Request) -> Result<(), String> {
 /// A daemon of one connection on a socket in the test's own directory: it reads one request,
 /// answers `reply` and hands the request back.
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::unwrap_used, reason = "a test double: a broken socket must fail its test")]
 pub fn serve(dir: &Path, reply: Reply) -> (std::path::PathBuf, std::thread::JoinHandle<Request>) {
     use crate::launcher_ipc::decode::RequestDecoder;
     use crate::launcher_ipc::encode::encode_reply;

@@ -6,6 +6,8 @@
 //! Never: a Wayland object, the loop or the daemon's socket; log a note's text or a file's name.
 //! See: docs/features/notes.md
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
+
 pub mod disk;
 pub mod draw;
 pub mod edit;

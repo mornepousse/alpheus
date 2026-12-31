@@ -33,6 +33,7 @@ pub fn message(call: &Call) -> Message {
         destination.starts_with(':') || destination == DBUS || destination == PORTAL_NAME,
         "tray call {method:?} to {destination}: not a unique name, the bus driver nor the portal"
     );
+    #[allow(clippy::panic, reason = "destination and path were checked before they reached a Call: a refusal is a bug (see above)")]
     let m = Message::new_method_call(destination, path, method.interface(), method.name())
         .unwrap_or_else(|e| panic!("tray call {method:?} to {destination} {path}: {e}"));
     let mut m = match call {
@@ -107,6 +108,7 @@ fn notifications_signal(member: &str) -> Option<Message> {
 }
 
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::unwrap_used, reason = "test helpers: a broken message must fail its test")]
 pub mod testing {
     use super::*;
     use crate::wire::call::call_id::CallId;

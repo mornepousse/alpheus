@@ -9,6 +9,8 @@
 //! See: docs/ARCHITECTURE.md (the codemap and the rules), docs/tour.md (one event from end to end),
 //! docs/features/README.md (one page per feature), docs/SCOPE.md (sub-project 2).
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
+
 pub mod appearance;
 mod bar_pointer;
 pub mod features;

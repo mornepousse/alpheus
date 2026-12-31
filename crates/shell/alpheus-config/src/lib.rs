@@ -1,6 +1,8 @@
 //! Every config struct and its parser.
 //!
 //! Nothing here acts on a config, and nothing names a feature, a surface, a bus or a protocol.
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
+
 pub mod bar;
 pub mod commands;
 pub mod launcher;

@@ -16,6 +16,7 @@ mod spans;
 pub(crate) mod styles;
 mod surfaces;
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::expect_used, reason = "test helpers: a broken fixture must fail its test")]
 pub mod testing;
 
 #[cfg(test)]

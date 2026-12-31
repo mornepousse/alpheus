@@ -11,6 +11,7 @@
 //! `alpheus_base` and `alpheus_config`.
 //! See: docs/ARCHITECTURE.md
 #![deny(unreachable_pub)]
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
 
 pub mod media;
 pub mod notify;

@@ -4,6 +4,8 @@
 //! the recent files' rank and preview, the Tools menu's catalog, navigation, readers and key binds,
 //! and the view.
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
+
 pub mod files;
 pub mod matching;
 pub mod prefix;

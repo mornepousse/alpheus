@@ -5,6 +5,7 @@
 pub mod images;
 pub mod state_file;
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::unwrap_used, reason = "test helpers: a broken fixture must fail its test")]
 pub mod testing;
 
 #[cfg(test)]

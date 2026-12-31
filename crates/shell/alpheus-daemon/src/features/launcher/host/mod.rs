@@ -175,9 +175,10 @@ impl App {
             (action, reply) => {
                 // Answered first: alpheus-launch returns at once, whatever the
                 // opening then costs. `decide` never pairs anything but
-                // OpenScript (matched above) with None, so `reply` has no
-                // reachable `None` case.
-                conn.reply(&reply.expect("decide: only OpenScript answers None, matched above"));
+                // OpenScript (matched above) with None.
+                if let Some(reply) = reply {
+                    conn.reply(&reply);
+                }
                 match action {
                     Action::OpenApps => self.launcher_open_apps(qh, requested_at),
                     Action::OpenCalc => self.launcher_open_calc(qh, requested_at),

@@ -81,6 +81,7 @@ impl Props {
 }
 
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::expect_used, reason = "test helpers: a broken fixture must fail its test")]
 pub mod busctl {
     //! The JSON printed by `busctl --system --json=short call …`, as recorded
     //! in tests/fixtures/dbus-*.json.

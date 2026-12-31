@@ -133,6 +133,7 @@ pub fn session(socket: &Path, keyboard: bool, publish: &mut dyn FnMut(Compositor
 }
 
 #[cfg(any(test, feature = "testing"))]
+#[allow(clippy::unwrap_used, reason = "a test double: a broken socket must fail its test")]
 pub mod fake {
     //! Fake Mango: a socket in a temporary directory; each connection's request line recorded, the
     //! first snapshot the test gives written back at once, the connection kept for `push` and

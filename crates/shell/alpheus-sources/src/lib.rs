@@ -19,6 +19,8 @@
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop"), docs/features/bar.md (what each
 //! module shows), docs/features/resources.md (the ring and the graphs).
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::print_stderr))]
+
 pub mod backlight;
 pub mod bluetooth;
 pub mod network;
