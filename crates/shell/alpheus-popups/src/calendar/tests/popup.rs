@@ -125,3 +125,126 @@ fn render_normalises_out_of_range_fields() {
     c.first_day = 200;
     c.render();
 }
+
+#[test]
+fn world_clocks_render_below_grid_and_refresh_only_on_change() {
+    use crate::calendar::dates::days_from_civil;
+    use crate::calendar::ics::Agenda;
+    use crate::calendar::zones::{LoadedZone, TzData};
+    use alpheus_base::sys::clock::LocalTime;
+
+    // 2026-10-05 20:15 UTC.
+    let now_secs = days_from_civil(2026, 10, 5) * 86_400 + 20 * 3_600 + 15 * 60;
+    let zones = vec![
+        LoadedZone::new("UTC".into(), Some(TzData::utc())),
+        LoadedZone::new("Tokyo".into(), Some(TzData::fixed(9 * 3_600))),
+        LoadedZone::new("Unknown".into(), None),
+    ];
+    let mut c = Calendar::with_loaded(&TODAY, now_secs, MONDAY, false, zones, false, Agenda::default());
+    let rows = c.render();
+    assert_eq!(rows.len(), usize::from(c.size().1), "size and render agree");
+    assert_eq!(c.size().0, 24, "widened to fit world clocks");
+    assert_eq!(c.separators(), [7], "one separator rule after the 5-week grid");
+
+    let texts: Vec<String> = rows.iter().map(|g| g.text()).collect();
+    assert!(texts[8].contains("UTC") && texts[8].ends_with("20:15"), "{:?}", texts[8]);
+    assert!(texts[9].contains("Tokyo") && texts[9].ends_with("05:15 +1d"), "{:?}", texts[9]);
+    assert!(texts[10].contains("Unknown") && texts[10].ends_with("--:--"), "{:?}", texts[10]);
+
+    // Same minute: no repaint.
+    assert!(!c.refresh_clock(&TODAY, now_secs + 30));
+    // Next minute: repaints with updated time.
+    let next = LocalTime { minute: 31, ..TODAY };
+    assert!(c.refresh_clock(&next, now_secs + 60));
+    let updated: Vec<String> = c.render().iter().map(|g| g.text()).collect();
+    assert!(updated[8].ends_with("20:16"), "{:?}", updated[8]);
+}
+
+#[test]
+fn agenda_marks_event_days_shows_selected_day_and_handles_navigation_and_click() {
+    use crate::calendar::dates::days_from_civil;
+    use crate::calendar::ics::{Agenda, RawEvent};
+
+    let events = vec![
+        RawEvent {
+            start_day: days_from_civil(2026, 10, 5),
+            span_days: 1,
+            time: Some((9, 30)),
+            summary: "Team standup".into(),
+            rrule: None,
+            exdates: Vec::new(),
+        },
+        RawEvent {
+            start_day: days_from_civil(2026, 10, 12),
+            span_days: 1,
+            time: None,
+            summary: "Release day".into(),
+            rrule: None,
+            exdates: Vec::new(),
+        },
+    ];
+    let mut c = Calendar::with_loaded(&TODAY, 0, MONDAY, false, Vec::new(), true, Agenda::from_events(events));
+    assert_eq!(c.selected(), Some((2026, 10, 5)));
+    let rows = c.render();
+    assert_eq!(rows.len(), usize::from(c.size().1), "size and render agree");
+    assert_eq!(c.size().0, 30, "widened for event titles");
+    assert_eq!(c.separators(), [7]);
+    assert!(rows.iter().any(|g| g.text().contains("Today · Mon 5 Oct")));
+    assert!(rows.iter().any(|g| g.text().contains("09:30 Team standup")));
+    assert_eq!(rows.last().unwrap().text().trim(), "← → month · ↑ ↓ day");
+
+    // Day 12 (Monday of week 3 -> row 4) has an event and is drawn with ACCENT ('a').
+    assert!(rows[4].styles().contains("aa"), "event day styled in accent: {}", rows[4].styles());
+
+    // Clicking on day 12 selects it (grid_left = (30 - 20) / 2 = 5, Monday column = 0 -> cols 5..7).
+    assert!(c.select_at(5, 4));
+    assert_eq!(c.selected(), Some((2026, 10, 12)));
+    let after_click = c.render();
+    assert!(after_click[4].styles().contains("SS"), "selected day uses SELECTED: {}", after_click[4].styles());
+    assert!(after_click.iter().any(|g| g.text().contains("Mon 12 Oct")));
+    assert!(after_click.iter().any(|g| g.text().contains("all   Release day")));
+
+    // Stepping down moves to day 13 (no events).
+    assert!(c.step_day(1));
+    assert_eq!(c.selected(), Some((2026, 10, 13)));
+    assert!(c.render().iter().any(|g| g.text().contains("No events")));
+
+    // Jumping back to today restores 5 October.
+    assert!(c.jump_today());
+    assert_eq!(c.selected(), Some((2026, 10, 5)));
+    assert!(!c.jump_today(), "already on today");
+
+    // Stepping past month boundary advances the shown month.
+    assert!(c.step_day(-5));
+    assert_eq!(c.selected(), Some((2026, 9, 30)));
+    assert_eq!((c.shown.year, c.shown.month), (2026, 9));
+}
+
+#[test]
+fn agenda_overflow_and_combined_world_clocks_keep_size_and_separators_aligned() {
+    use crate::calendar::dates::days_from_civil;
+    use crate::calendar::ics::{Agenda, RawEvent};
+    use crate::calendar::zones::{LoadedZone, TzData};
+
+    let day5 = days_from_civil(2026, 10, 5);
+    let events: Vec<RawEvent> = (0..8u8)
+        .map(|i| RawEvent {
+            start_day: day5,
+            span_days: 1,
+            time: Some((8 + i, 0)),
+            summary: format!("Event {i}"),
+            rrule: None,
+            exdates: Vec::new(),
+        })
+        .collect();
+    let now_secs = day5 * 86_400 + 12 * 3_600;
+    let zones = vec![LoadedZone::new("UTC".into(), Some(TzData::utc()))];
+    let c = Calendar::with_loaded(&TODAY, now_secs, MONDAY, false, zones, true, Agenda::from_events(events));
+    let rows = c.render();
+    assert_eq!(rows.len(), usize::from(c.size().1), "size and render agree with overflow and zones");
+    assert_eq!(c.separators().len(), 2, "one separator before agenda, one before world clocks");
+    assert!(rows.iter().any(|g| g.text().trim() == "+2 more"));
+    assert!(rows.iter().any(|g| g.text().contains("UTC") && g.text().ends_with("12:00")));
+    let boxed = c.render_boxed();
+    assert_eq!(boxed.separators, c.separators());
+}

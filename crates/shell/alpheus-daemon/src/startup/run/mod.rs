@@ -249,9 +249,11 @@ pub(crate) fn clock_source(handle: &LoopHandle<'static, App>, seconds: bool) -> 
             let (h, nanos) = LocalTime::now();
             on_message(state, Msg::Clock(h), || h); // never consulted: Msg::Clock is not "from the compositor"
             // A timed do-not-disturb's end, by the wall clock (suspend).
-            let out =
-                state.dnd.check_clock(crate::features::dnd::sharing_enabled(&state.bar.config), alpheus_common::local_time::unix_secs());
+            let unix_secs = alpheus_common::local_time::unix_secs();
+            let out = state.dnd.check_clock(crate::features::dnd::sharing_enabled(&state.bar.config), unix_secs);
             state.map_dnd(out);
+            let cal_out = state.calendar.tick(&h, unix_secs as i64);
+            state.popup.calendar_out(cal_out);
             state.timer_check_clock(); // the focus timer's end, likewise
             crate::features::auto::night_tick(state); // the night light's colour, caught up after a sleep
             TimeoutAction::ToDuration(clock::next_tick(h.second, nanos, seconds))

@@ -102,3 +102,40 @@ fn unknown_tray_key_is_an_error() {
     assert!(e.contains("colour"), "{e}");
     assert!(BarConfig::from_text("[tray.icons]\nanything = \"x\"").is_ok(), "[tray.icons] takes any key");
 }
+
+#[test]
+fn clock_zones_and_calendars_parse_and_are_checked() {
+    let d = BarConfig::default();
+    assert!(d.clock.zones.is_empty() && d.clock.calendars.is_empty());
+
+    let ok = BarConfig::from_text(
+        "[clock]\nzones = [\"UTC\", \"America/New_York\", \"Tokyo=Asia/Tokyo\", \"Etc/GMT+5\"]\n\
+         calendars = [\"~/.local/share/calendars\", \"/var/tmp/work.ics\"]\n",
+    )
+    .unwrap();
+    assert_eq!(ok.clock.zones, ["UTC", "America/New_York", "Tokyo=Asia/Tokyo", "Etc/GMT+5"]);
+    assert_eq!(ok.clock.calendars, ["~/.local/share/calendars", "/var/tmp/work.ics"]);
+
+    for bad in [
+        "[clock]\nzones = [\"\"]\n",
+        "[clock]\nzones = [\"=UTC\"]\n",
+        "[clock]\nzones = [\"/etc/passwd\"]\n",
+        "[clock]\nzones = [\"../UTC\"]\n",
+        "[clock]\nzones = [\"America/New York\"]\n",
+        "[clock]\nzones = [\"a\\u0007=UTC\"]\n",
+        "[clock]\nzones = [\"UTC\", \"UTC\", \"UTC\", \"UTC\", \"UTC\", \"UTC\", \"UTC\", \"UTC\", \"UTC\"]\n",
+    ] {
+        let e = BarConfig::from_text(bad).expect_err(bad);
+        assert!(e.contains("clock.zones"), "{bad}: {e}");
+    }
+
+    for bad in [
+        "[clock]\ncalendars = [\"\"]\n",
+        "[clock]\ncalendars = [\"relative/path.ics\"]\n",
+        "[clock]\ncalendars = [\"/tmp/a\\u0007.ics\"]\n",
+        "[clock]\ncalendars = [\"/a\", \"/b\", \"/c\", \"/d\", \"/e\", \"/f\", \"/g\", \"/h\", \"/i\"]\n",
+    ] {
+        let e = BarConfig::from_text(bad).expect_err(bad);
+        assert!(e.contains("clock.calendars"), "{bad}: {e}");
+    }
+}

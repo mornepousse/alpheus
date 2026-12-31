@@ -18,6 +18,8 @@
 //! date = "%a %e %b"                                         # "": no date
 //! calendar = true                                           # a left click on the clock opens the month
 //! week_numbers = false                                      # ISO week numbers in the calendar
+//! zones = []                                                # world clocks under the calendar ("UTC", "NYC=America/New_York"; up to 8)
+//! calendars = []                                            # local .ics files or folders read when the calendar opens (~/ allowed; up to 8)
 //! [workspaces]
 //! command = ["alpheus-wm", "workspace", "{workspace}", "{output}"]
 //! [actions]                                                 # clicks on the system modules

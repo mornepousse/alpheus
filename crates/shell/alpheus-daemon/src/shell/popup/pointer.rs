@@ -30,7 +30,7 @@ impl App {
                 }
             }
             PopupBody::Calendar => {
-                let out = self.calendar.pointer(kind);
+                let out = self.calendar.pointer(cell, kind);
                 self.popup.calendar_out(out);
             }
             PopupBody::Media => {

@@ -3,7 +3,10 @@
 //! locale read, no daemon.
 
 mod dates;
+mod ics;
 mod locale;
 mod month;
 mod popup;
+mod rrule;
 mod support;
+mod zones;

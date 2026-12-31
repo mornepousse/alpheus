@@ -28,7 +28,7 @@ const WORDS: &[(&str, &str)] = &[
     ("tooltips = \"yes\"", "invalid type: string \"…\", expected a boolean"),
     ("[font]\nbogus = 1", "unknown field `bogus`, expected one of `family`, `size`, `fallback`"),
     ("[font]\nsize = \"big\"", "invalid type: string \"…\", expected f32"),
-    ("[clock]\nbogus = 1", "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`"),
+    ("[clock]\nbogus = 1", "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`, `zones`, `calendars`"),
     ("[clock]\nformat = 3", "invalid type: integer `3`, expected a string"),
     ("[workspaces]\nbogus = 1", "unknown field `bogus`, expected `command`"),
     ("[workspaces]\ncommand = 3", "a command is a list of strings, such as [program, argument]"),
@@ -96,8 +96,14 @@ const WORDS: &[(&str, &str)] = &[
         "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`",
     ),
     ("[bindings.clock]\nbogus = 1", "unknown field `bogus`, expected one of `left`, `middle`, `right`, `wheel_up`, `wheel_down`"),
-    ("[osd]\nbogus = 1\n[clock]\nbogus = 1", "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`"),
-    ("[clock]\nbogus = 1\n[osd]\nbogus = 1", "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`"),
+    (
+        "[osd]\nbogus = 1\n[clock]\nbogus = 1",
+        "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`, `zones`, `calendars`",
+    ),
+    (
+        "[clock]\nbogus = 1\n[osd]\nbogus = 1",
+        "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`, `zones`, `calendars`",
+    ),
     ("[font]\nsize = \"big\"\nbogus = 1", "unknown field `bogus`, expected one of `family`, `size`, `fallback`"),
     (
         "bogus = 1\n[font]\nsize = \"big\"",

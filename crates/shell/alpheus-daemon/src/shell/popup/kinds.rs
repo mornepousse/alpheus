@@ -17,10 +17,13 @@ impl App {
     pub(crate) fn module_toggle(&mut self, p: ModulePopup, anchor: Anchor, target: &Target) {
         match p {
             ModulePopup::Calendar => {
-                let weeks = self.bar.config.clock.week_numbers;
-                let out = self
-                    .calendar
-                    .toggle(self.popup.calendar_shown(), anchor, || Calendar::new(&LocalTime::now().0, locale_first_day(), weeks));
+                let clock = &self.bar.config.clock;
+                let (weeks, zones, calendars) = (clock.week_numbers, &clock.zones, &clock.calendars);
+                let out = self.calendar.toggle(self.popup.calendar_shown(), anchor, || {
+                    let now = LocalTime::now().0;
+                    let secs = alpheus_common::local_time::unix_secs() as i64;
+                    Calendar::open(&now, secs, locale_first_day(), weeks, zones, calendars)
+                });
                 self.popup.calendar_out(out);
             }
             ModulePopup::Quick => {

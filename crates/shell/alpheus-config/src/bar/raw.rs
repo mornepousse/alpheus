@@ -242,6 +242,8 @@ fn check_bar_basics(b: &Raw) -> Result<(), String> {
     }
     clock::validate(&b.clock.format).map_err(|m| format!("clock.format: {m}"))?;
     clock::validate(&b.clock.date).map_err(|m| format!("clock.date: {m}"))?;
+    crate::modules::clock_config::check_zones(&b.clock.zones)?;
+    crate::modules::clock_config::check_calendars(&b.clock.calendars)?;
     Ok(())
 }
 

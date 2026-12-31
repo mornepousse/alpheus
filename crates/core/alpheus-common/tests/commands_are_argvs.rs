@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 const NOT_COMMANDS: &[(&str, &str)] = &[
     ("alpheus-config/src/modules/privacy_config.rs:ignore", "program names"),
     ("alpheus-config/src/modules/media_config.rs:ignore", "player names"),
+    ("alpheus-config/src/modules/clock_config.rs:zones", "IANA zone names, an optional label"),
+    ("alpheus-config/src/modules/clock_config.rs:calendars", ".ics file or folder paths, read only"),
     ("alpheus-config/src/commands/shield_auto.rs:trusted_wifi", "network names"),
     ("alpheus-config/src/launcher/launcher_config.rs:notes", "note tab names"),
     ("alpheus-config/src/bar/bar_config.rs:notes", "note tab names"),
