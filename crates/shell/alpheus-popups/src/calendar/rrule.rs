@@ -82,7 +82,10 @@ impl RRule {
                 until_day = parse_until_day(val);
             } else if key.eq_ignore_ascii_case("BYDAY") {
                 for tok in val.split(',') {
-                    if let Some(bd) = parse_by_day(tok.trim()) {
+                    // Kept once: a repeated item would only multiply the expansion's work.
+                    if let Some(bd) = parse_by_day(tok.trim())
+                        && !by_day.contains(&bd)
+                    {
                         by_day.push(bd);
                     }
                 }
@@ -91,6 +94,7 @@ impl RRule {
                     if let Ok(d) = tok.trim().parse::<i8>()
                         && d != 0
                         && (-31..=31).contains(&d)
+                        && !by_month_day.contains(&d)
                     {
                         by_month_day.push(d);
                     }
@@ -99,6 +103,7 @@ impl RRule {
                 for tok in val.split(',') {
                     if let Ok(m) = tok.trim().parse::<u8>()
                         && (1..=12).contains(&m)
+                        && !by_month.contains(&m)
                     {
                         by_month.push(m);
                     }

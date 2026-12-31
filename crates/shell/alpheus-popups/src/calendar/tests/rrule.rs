@@ -103,3 +103,18 @@ fn damaged_rrule_never_panics() {
         }
     }
 }
+
+/// A 1 MiB `.ics` line can repeat a `BYDAY` or `BYMONTHDAY` item hundreds of thousands of times;
+/// expanding each copy over every period would freeze the bar, so repeats are kept once.
+#[test]
+fn repeated_by_items_are_kept_once() {
+    let days = format!("FREQ=WEEKLY;BYDAY={}FR", "MO,".repeat(100_000));
+    let rule = RRule::parse(&days).unwrap();
+    assert_eq!(rule.by_day.len(), 2, "MO and FR, each once");
+    let month_days = format!("FREQ=MONTHLY;BYMONTHDAY={}-1", "15,".repeat(100_000));
+    let rule = RRule::parse(&month_days).unwrap();
+    assert_eq!(rule.by_month_day, [15, -1]);
+    let months = format!("FREQ=YEARLY;BYMONTH={}12", "3,".repeat(100_000));
+    let rule = RRule::parse(&months).unwrap();
+    assert_eq!(rule.by_month.len(), 2, "March and December, each once");
+}
