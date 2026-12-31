@@ -105,7 +105,7 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace of thirty-eight crates in seven layers. **A crate names only crates of the
+One Cargo workspace of thirty-nine crates in seven layers. **A crate names only crates of the
 layers below it.** The layer table is `CRATES` in `crates/shell/alpheus-arch/tests/it/edges.rs`;
 `the_graph_only_depends_down` reads `cargo metadata` and fails on an edge that does not go down,
 `every_crate_is_classified` on a crate with no layer. The few edges inside a layer are rows of
@@ -143,6 +143,7 @@ layers below it.** The layer table is `CRATES` in `crates/shell/alpheus-arch/tes
 | L6 programs | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: the loop, Wayland, the socket, startup, and the glue of every feature; it also draws the [wallpaper](features/wallpaper.md) | every layer below; no ratatui |
 | L6 programs | `alpheus` | the control center program over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window | center, common; no Wayland, no fonts |
 | L6 programs | `alpheus-launch` | the small client of the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | common only |
+| L6 programs | `alpheus-saver` | the screensaver, started on demand: procedural pixel-art scenes in the theme's palette on a layer-shell surface per output | common only; no command, no D-Bus, no font stack |
 | L6 programs | `alpheus-lock` | the [lock screen](features/lock.md): `ext-session-lock-v1`, PAM in forked authentication children | common, paint, surface; not the daemon (`the_lock_depends_on_no_daemon`) |
 | L6 programs | `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: one `poll`, no Wayland, no font, no thread | common, polkit-request |
 | L6 programs | `alpheus-polkit-prompt` | the polkit card, one process per request | card, common, polkit-request; no D-Bus |

@@ -37,7 +37,8 @@ The daemon is split into layered crates; a crate names only layers below it (the
   failed, portal, config errors), `crates/shell/alpheus-shield` (shield, auto), `crates/shell/alpheus-settings` (settings, center).
 - **L6, programs.** `crates/shell/alpheus-daemon`: the resident bar (`alpheus-demon`): the loop, Wayland, the
   socket and each feature's glue in `crates/shell/alpheus-daemon/src/features/<name>/`. `crates/control/alpheus`: the
-  control center. `crates/shell/alpheus-launch`: the socket's client. `crates/guard/alpheus-lock`: the lock screen.
+  control center. `crates/shell/alpheus-launch`: the socket's client. `crates/shell/alpheus-saver`: the
+  screensaver, started on demand. `crates/guard/alpheus-lock`: the lock screen.
   `crates/guard/alpheus-polkit`, `crates/guard/alpheus-polkit-prompt`, `crates/guard/alpheus-keyring-prompt`, `crates/guard/alpheus-pinentry`,
   `crates/guard/alpheus-wifi-qr`: the agent and the cards. `crates/guard/alpheus-guard-tests`: their end-to-end and
   guardrail tests (tests only). `crates/shell/alpheus-arch`: the workspace checks (tests only).
