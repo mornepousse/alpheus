@@ -6,6 +6,13 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Added
+
+- **A pill for your scripts** (31). `alpheus-launch --osd show` shows a level (`--level 70`) or a
+  label and a word (`--label WireGuard --word on`) in the on-screen display
+  ([on-screen display](docs/features/osd.md#a-scripts-pill)).
 ## [0.4.13] - 2026-12-30
 
 ### Changed

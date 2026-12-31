@@ -60,6 +60,28 @@ card unless an earlier grace is running; inside the second, a card on screen fol
 switch or a key press, and a card waiting for the new sink's volume shows once it arrives, if that
 is inside the second.
 
+## A script's pill
+
+A script shows a state of its own in the same pill, for example after turning a VPN on:
+
+```sh
+alpheus-launch --osd show --icon '󰖂' --label WireGuard --word on
+alpheus-launch --osd show --icon '󰌵' --level 70
+```
+
+- `--level 0..100`: the icon, a level bar and the percentage. Without `--icon` it wears the sun
+  glyph of the brightness pill.
+- `--label TEXT [--word WORD]`: the icon, the label and the word on the right, both cut to fit. The
+  word `off` (any case) dims the icon. Without `--icon` the row is the label and the word alone.
+- `--icon` is one character; the label is at most 128 bytes and not empty, the word at most 32
+  bytes; no control character in any of them. `alpheus-launch` refuses the rest (exit 2), and the
+  daemon checks the same limits when it reads the request.
+
+It behaves as any other pill: it replaces the one shown and hides after `[osd] timeout_ms`. It
+needs no entry in `[osd] kinds`; without the `osd` module nothing shows and the exit code is still 0.
+The log says `custom level` or `custom text`, never the icon, the label or the word. It adds no
+timer, thread or source: at rest nothing wakes for it. The exit codes are in [cli.md](../cli.md).
+
 ## Using it
 
 There is nothing to click. Change the volume, switch the default sound output, or mute the
@@ -152,7 +174,9 @@ the surface.
 
 **The path of the brightness verb.** `alpheus-launch --osd brightness` sends `Request::Osd` on the
 launcher's socket; the daemon answers it before the launcher's own handling, in `osd_verb`, which
-reads the backlight once and calls `osd_show` with `Pill::Brightness`.
+reads the backlight once and calls `osd_show` with `Pill::Brightness`. `--osd show` takes the same
+route with `Request::OsdShow`, which carries the pill's content and becomes `Pill::CustomLevel` or
+`Pill::CustomText`; nothing is read.
 
 ## Rules it keeps
 
@@ -164,7 +188,8 @@ reads the backlight once and calls `osd_show` with `Pill::Brightness`.
 - `the_osd_logs_are_fixed_words`: every log line of those files is a literal or interpolates only an
   error's word, the output's connector name, a size, a count, a literal reason and `describe`'s
   words; `describe`'s arms are literals and numbers (`bluetooth on`, `dnd off`, `profile changed`,
-  `layout changed`, `track changed`), never a device name, a profile, a layout, a title or a label.
+  `layout changed`, `track changed`, `custom level`, `custom text`), never a device name, a profile,
+  a layout, a title or a label.
 - `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`: the surface is created on
   `Layer::Overlay`.
 - `nothing_resident_while_the_launcher_is_closed`: the hide timer is the only one `crates/shell/alpheus-daemon/src/features/osd/app/surface.rs`
