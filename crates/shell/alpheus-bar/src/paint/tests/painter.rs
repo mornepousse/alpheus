@@ -606,18 +606,19 @@ fn glyph_cache_bounded_on_varied_titles() {
     assert!(highest_shaped > 1000, "the shape memo does serve a purpose ({highest_shaped})");
 }
 
-/// Bites on `self.shapes.clear()` being removed from `set_scale`: a
-/// shape's `cache_key` and physical offsets are only valid for the
-/// metrics they were measured at, so carrying them over to a new scale
-/// would draw the wrong glyph (or misplace it) at the new size.
+/// A shape's `cache_key` and physical offsets are only valid for the
+/// metrics they were measured at: a shape memoized at one scale, drawn
+/// at another, would draw the wrong glyph (or misplace it) at the new size.
+/// Bites on a memo that hands scale 1's shape to scale 2.
 #[test]
-fn shape_memo_cleared_on_scale_change() {
+fn a_scale_change_never_draws_the_old_scales_shape() {
     let mut p = fonts();
     p.advance(1);
-    p.shaped('A', false);
-    assert_eq!(p.shaped_glyphs(), 1);
+    let one = p.shaped('A', false);
     p.advance(2); // scale change
-    assert_eq!(p.shaped_glyphs(), 0, "a scale change must drop every memoized shape");
+    let two = p.shaped('A', false);
+    assert_ne!((one[0].dx, one[0].y), (two[0].dx, two[0].y), "scale 2 drew a shape measured at scale 1");
+    assert_ne!(one[0].cache_key, two[0].cache_key);
 }
 
 #[test]
