@@ -130,3 +130,50 @@ fn directory_loader_expands_tilde_reads_nested_ics_and_skips_symlinks_and_non_ic
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn damaged_ics_never_panics() {
+    let ics = concat!(
+        "BEGIN:VCALENDAR\r\n",
+        "BEGIN:VEVENT\r\n",
+        "DTSTART;TZID=\"Test/Zone\":20261005T090000\r\n",
+        "DURATION:P1DT2H30M\r\n",
+        "RRULE:FREQ=MONTHLY;BYDAY=-1FR;UNTIL=20271231T000000Z\r\n",
+        "EXDATE;VALUE=DATE:20261030,20261127\r\n",
+        "SUMMARY:Sample\\, text\r\n",
+        " folded\r\n",
+        "END:VEVENT\r\n",
+        "BEGIN:VEVENT\r\n",
+        "DTSTART:99991231T235960Z\r\n",
+        "DTEND:00000101T000000Z\r\n",
+        "DURATION:P99999999999999999999W\r\n",
+        "END:VEVENT\r\n",
+        "END:VCALENDAR\r\n",
+    );
+    let parse = |text: &str| {
+        let mut tz = |_: &str| Some(TzData::fixed(3_600));
+        let events = parse_ics_with(text, &plus_two, &mut tz);
+        let count = events.len();
+        let agenda = Agenda::from_events(events);
+        for month in [oct_month(), Month { year: 9999, month: 12 }, Month { year: 0, month: 1 }] {
+            agenda.events_for_month(month);
+        }
+        count
+    };
+    let full = parse(ics);
+    assert_eq!(full, 2);
+    let first_end = ics.find("END:VEVENT").unwrap() + "END:VEVENT".len();
+
+    for end in 0..ics.len() {
+        let count = parse(&ics[..end]);
+        assert!(count <= full);
+        assert!(end >= first_end || count == 0, "an unfinished event was kept at {end}");
+    }
+    for at in 0..ics.len() {
+        for byte in [&[0x00][..], &[0xFF], "é".as_bytes()] {
+            let mut bad = ics.as_bytes().to_vec();
+            bad.splice(at..=at, byte.iter().copied());
+            assert!(parse(&String::from_utf8_lossy(&bad)) <= full);
+        }
+    }
+}

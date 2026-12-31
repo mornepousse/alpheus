@@ -70,3 +70,36 @@ fn malformed_rrule_is_rejected_without_panicking() {
     let clamped = RRule::parse("FREQ=DAILY;INTERVAL=0;COUNT=2").unwrap();
     assert_eq!(oct_2026(&clamped, (2026, 10, 5), &[]), [5, 6]);
 }
+
+#[test]
+fn damaged_rrule_never_panics() {
+    let samples = [
+        "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;WKST=SU;UNTIL=20271231T235959Z",
+        "FREQ=MONTHLY;BYDAY=2MO,-1FR;COUNT=4294967295",
+        "FREQ=YEARLY;INTERVAL=4294967295;BYMONTH=2,12;BYMONTHDAY=-31,31;UNTIL=99991231",
+        "FREQ=DAILY;INTERVAL=10",
+    ];
+    let expand = |text: &str| {
+        let rule = RRule::parse(text);
+        if let Some(rule) = &rule {
+            for start in [day(0, 1, 1), day(2026, 10, 5), day(9999, 12, 31)] {
+                rule.occurrences_in(start, 366, &[], day(2026, 10, 1), day(2026, 10, 31));
+            }
+        }
+        rule
+    };
+    for sample in samples {
+        assert!(expand(sample).is_some());
+        for end in 0..sample.len() {
+            let rule = expand(&sample[..end]);
+            assert!(end >= "FREQ=DAILY".len() || rule.is_none(), "a rule without a frequency was accepted");
+        }
+        for at in 0..sample.len() {
+            for byte in [&[0x00][..], &[0xFF], "é".as_bytes()] {
+                let mut bad = sample.as_bytes().to_vec();
+                bad.splice(at..=at, byte.iter().copied());
+                expand(&String::from_utf8_lossy(&bad));
+            }
+        }
+    }
+}

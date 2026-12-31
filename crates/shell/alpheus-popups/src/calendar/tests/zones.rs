@@ -164,3 +164,55 @@ fn local_to_utc_inverts_offset_across_dst() {
     // 2026-12-15 09:00 EST = 14:00 UTC.
     assert_eq!(tz.local_to_utc(2026, 12, 15, 9, 0, 0), utc_epoch(2026, 12, 15, 14, 0));
 }
+
+/// Parses `bytes` and, when they are accepted, asks the zone for times at the edges of `i64`.
+fn parse_and_query(bytes: &[u8]) -> Option<TzData> {
+    let tz = TzData::parse_tzif(bytes);
+    if let Some(tz) = &tz {
+        for at in [i64::MIN, -1, 0, utc_epoch(2026, 7, 15, 12, 0), i64::MAX] {
+            tz.offset_at(at);
+            LoadedZone::new("x".into(), Some(tz.clone())).resolve(at, (2026, 7, 15));
+        }
+        tz.local_to_utc(9999, 12, 31, 23, 59, 59);
+    }
+    tz
+}
+
+#[test]
+fn damaged_tzif_never_panics() {
+    let types = [(-5 * 3_600, 0), (-4 * 3_600, 1)];
+    let footers = ["EST5EDT,M3.2.0,M11.1.0", "<+08>-8<+09>,J60/-1,365/167"];
+    for footer in footers {
+        let sample = build_tzif_v2(&[(utc_epoch(2020, 3, 8, 7, 0), 1)], &types, Some(footer));
+        let footer_start = sample.len() - footer.len() - 2;
+        assert!(parse_and_query(&sample).is_some());
+
+        for end in 0..sample.len() {
+            let parsed = parse_and_query(&sample[..end]);
+            assert!(end >= footer_start || parsed.is_none(), "a block cut at {end} was accepted");
+        }
+        for at in 0..sample.len() {
+            for byte in [&[0x00][..], &[0xFF], "é".as_bytes()] {
+                let mut bad = sample.clone();
+                bad.splice(at..=at, byte.iter().copied());
+                parse_and_query(&bad);
+            }
+        }
+    }
+}
+
+#[test]
+fn tzif_counts_claiming_huge_sizes_are_rejected() {
+    let sample = build_tzif_v2(&[(0, 0)], &[(3_600, 0)], Some("CET-1"));
+    let second_header = sample.windows(4).rposition(|w| w == b"TZif").unwrap();
+    for header in [0, second_header] {
+        for count in 0..6 {
+            for huge in [u32::MAX, u32::MAX - 1, 1 << 31, 1 << 20] {
+                let mut bad = sample.clone();
+                let at = header + 20 + count * 4;
+                bad[at..at + 4].copy_from_slice(&huge.to_be_bytes());
+                assert_eq!(parse_and_query(&bad), None, "header at {header}, count {count} = {huge}");
+            }
+        }
+    }
+}

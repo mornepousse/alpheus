@@ -355,15 +355,8 @@ fn parse_weekday(s: &str) -> Option<u8> {
 }
 
 fn parse_by_day(s: &str) -> Option<ByDay> {
-    if s.len() < 2 {
-        return None;
-    }
-    let split = s.len() - 2;
-    if !s.is_char_boundary(split) {
-        return None;
-    }
-    let wd = parse_weekday(&s[split..])?;
-    let prefix = &s[..split];
+    let (prefix, day) = s.split_at_checked(s.len().checked_sub(2)?)?;
+    let wd = parse_weekday(day)?;
     let ordinal = if prefix.is_empty() {
         None
     } else {
@@ -379,12 +372,12 @@ fn parse_by_day(s: &str) -> Option<ByDay> {
 /// Extracts the YYYYMMDD date from an `UNTIL` value (`YYYYMMDD` or `YYYYMMDDTHHMMSS[Z]`).
 fn parse_until_day(s: &str) -> Option<i64> {
     let bytes = s.as_bytes();
-    if bytes.len() < 8 || !bytes[..8].iter().all(u8::is_ascii_digit) {
+    if !bytes.get(..8)?.iter().all(u8::is_ascii_digit) {
         return None;
     }
-    let year: i32 = s[0..4].parse().ok()?;
-    let month: u8 = s[4..6].parse().ok()?;
-    let day: u8 = s[6..8].parse().ok()?;
+    let year: i32 = s.get(0..4)?.parse().ok()?;
+    let month: u8 = s.get(4..6)?.parse().ok()?;
+    let day: u8 = s.get(6..8)?.parse().ok()?;
     if !(1..=12).contains(&month) || day < 1 || day > (Month { year, month }).days() {
         return None;
     }

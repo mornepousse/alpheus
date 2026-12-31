@@ -450,24 +450,24 @@ fn parse_ics_time(
 ) -> Option<IcsTime> {
     let value_is_date = find_param(params, "VALUE").is_some_and(|v| v.eq_ignore_ascii_case("DATE"));
     let bytes = val.as_bytes();
-    if bytes.len() < 8 || !bytes[..8].iter().all(u8::is_ascii_digit) {
+    if !bytes.get(..8)?.iter().all(u8::is_ascii_digit) {
         return None;
     }
-    let year: i32 = val[0..4].parse().ok()?;
-    let month: u8 = val[4..6].parse().ok()?;
-    let day: u8 = val[6..8].parse().ok()?;
+    let year: i32 = val.get(0..4)?.parse().ok()?;
+    let month: u8 = val.get(4..6)?.parse().ok()?;
+    let day: u8 = val.get(6..8)?.parse().ok()?;
     if !(1..=12).contains(&month) || day < 1 || day > (Month { year, month }).days() {
         return None;
     }
     if value_is_date || bytes.len() == 8 {
         return Some(IcsTime { day: days_from_civil(year, month, i32::from(day)), time: None });
     }
-    if bytes.len() < 15 || bytes[8] != b'T' || !bytes[9..15].iter().all(u8::is_ascii_digit) {
+    if bytes.get(8) != Some(&b'T') || !bytes.get(9..15)?.iter().all(u8::is_ascii_digit) {
         return None;
     }
-    let hour: u8 = val[9..11].parse().ok()?;
-    let minute: u8 = val[11..13].parse().ok()?;
-    let second: u8 = val[13..15].parse().ok()?;
+    let hour: u8 = val.get(9..11)?.parse().ok()?;
+    let minute: u8 = val.get(11..13)?.parse().ok()?;
+    let second: u8 = val.get(13..15)?.parse().ok()?;
     if hour > 23 || minute > 59 || second > 60 {
         return None;
     }

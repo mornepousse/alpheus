@@ -129,7 +129,7 @@ impl TzData {
             let v1_body = body_len(&h1, false)?;
             let h2_off = 44usize.checked_add(v1_body)?;
             let h2 = parse_header(bytes, h2_off)?;
-            parse_block(bytes, h2_off + 44, &h2, true)
+            parse_block(bytes, h2_off.checked_add(44)?, &h2, true)
         } else if h1.version == 0 {
             parse_block(bytes, 44, &h1, false)
         } else {
@@ -139,10 +139,10 @@ impl TzData {
 
     /// UTC offset in seconds east of UTC at `unix_secs`.
     pub fn offset_at(&self, unix_secs: i64) -> i32 {
-        if self.transitions.is_empty() {
+        let Some(&(first_t, _)) = self.transitions.first() else {
             return self.footer.as_ref().map_or(self.initial_offset, |f| f.offset_at(unix_secs));
-        }
-        if unix_secs < self.transitions[0].0 {
+        };
+        if unix_secs < first_t {
             return self.initial_offset;
         }
         if let Some(&(last_t, _)) = self.transitions.last()
@@ -244,10 +244,10 @@ struct TzHeader {
 
 fn parse_header(bytes: &[u8], off: usize) -> Option<TzHeader> {
     let h = bytes.get(off..off.checked_add(44)?)?;
-    if &h[0..4] != b"TZif" {
+    if !h.starts_with(b"TZif") {
         return None;
     }
-    let version = h[4];
+    let version = *h.get(4)?;
     let isutcnt = read_u32_be(h, 20)? as usize;
     let isstdcnt = read_u32_be(h, 24)? as usize;
     let leapcnt = read_u32_be(h, 28)? as usize;
@@ -291,38 +291,39 @@ fn parse_block(bytes: &[u8], off: usize, h: &TzHeader, wide: bool) -> Option<TzD
         return None;
     }
 
-    let times_slice = &bytes[off..times_end];
-    let idx_slice = &bytes[times_end..idx_end];
-    let types_slice = &bytes[idx_end..types_end];
+    let times_slice = bytes.get(off..times_end)?;
+    let idx_slice = bytes.get(times_end..idx_end)?;
+    let types_slice = bytes.get(idx_end..types_end)?;
 
     let mut offsets = Vec::with_capacity(h.typecnt);
     let mut initial_offset = None;
     for i in 0..h.typecnt {
-        let base = i * 6;
+        let base = i.checked_mul(6)?;
         let utoff = read_i32_be(types_slice, base)?;
-        let is_dst = types_slice[base + 4] != 0;
+        let is_dst = *types_slice.get(base.checked_add(4)?)? != 0;
         if !is_dst && initial_offset.is_none() {
             initial_offset = Some(utoff);
         }
         offsets.push(utoff);
     }
-    let initial_offset = initial_offset.unwrap_or(offsets[0]);
+    let initial_offset = initial_offset.or_else(|| offsets.first().copied())?;
 
     let mut transitions = Vec::with_capacity(h.timecnt);
     for (i, &ti_byte) in idx_slice.iter().enumerate() {
-        let t = if wide { read_i64_be(times_slice, i * 8)? } else { i64::from(read_i32_be(times_slice, i * 4)?) };
+        let at = i.checked_mul(time_sz)?;
+        let t = if wide { read_i64_be(times_slice, at)? } else { i64::from(read_i32_be(times_slice, at)?) };
         let utoff = *offsets.get(usize::from(ti_byte))?;
         transitions.push((t, utoff));
     }
 
-    let footer = if wide { parse_footer(&bytes[total_end..]) } else { None };
+    let footer = if wide { bytes.get(total_end..).and_then(parse_footer) } else { None };
     Some(TzData { transitions, initial_offset, footer })
 }
 
 fn parse_footer(rest: &[u8]) -> Option<PosixTz> {
     let inner = rest.strip_prefix(b"\n")?;
     let line_end = inner.iter().position(|&b| b == b'\n')?;
-    let s = std::str::from_utf8(&inner[..line_end]).ok()?.trim();
+    let s = std::str::from_utf8(inner.get(..line_end)?).ok()?.trim();
     if s.is_empty() {
         return None;
     }
@@ -488,13 +489,13 @@ fn skip_tz_name(s: &str) -> Option<&str> {
         if end == 0 {
             return None;
         }
-        Some(&rest[end + 1..])
+        rest.get(end.checked_add(1)?..)
     } else {
         let n = s.bytes().take_while(|b| b.is_ascii_alphabetic()).count();
         if n == 0 {
             return None;
         }
-        Some(&s[n..])
+        s.get(n..)
     }
 }
 
@@ -538,6 +539,6 @@ fn take_u32(s: &str) -> Option<(u32, &str)> {
     if n == 0 || n > 4 {
         return None;
     }
-    let v: u32 = s[..n].parse().ok()?;
-    Some((v, &s[n..]))
+    let (digits, rest) = s.split_at_checked(n)?;
+    Some((digits.parse().ok()?, rest))
 }
