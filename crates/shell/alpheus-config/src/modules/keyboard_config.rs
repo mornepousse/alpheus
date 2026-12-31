@@ -6,7 +6,7 @@ use serde::Deserialize;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct KeyboardConfig {
-    /// `English (US)` → `us` (`segments::short_layout`); false: the full name.
+    /// `English (US)` → `us` (`alpheus_common::text::short_layout`); false: the full name.
     pub short: bool,
     /// The bind mode after the layout when it is not `default`.
     pub show_mode: bool,

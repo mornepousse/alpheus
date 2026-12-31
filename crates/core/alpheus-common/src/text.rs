@@ -1,6 +1,7 @@
 //! Text from outside (a unit's description, a journal message) made safe for a terminal cell.
 //!
 //! No control character, no escape sequence, no bidirectional override gets through.
+//! Beside them, `short_layout`: how a keyboard layout's name is cut for the bar and the lock screen.
 //!
 //! Never:
 //! - let an escape sequence or a bidirectional override through: a unit's description and a journal
@@ -99,6 +100,17 @@ pub fn clean_line(s: &str, max_chars: usize) -> String {
     cut(out, n, max_chars)
 }
 
+/// A keyboard layout's short name: the two or three ASCII letters in its parentheses
+/// (`English (US)` → `us`), else its first two characters (`French (AZERTY)` → `fr`), lower case.
+/// The bar's keyboard module and the lock screen both show it.
+pub fn short_layout(name: &str) -> String {
+    let inner = name.rsplit_once('(').and_then(|(_, rest)| rest.split_once(')')).map(|(inner, _)| inner);
+    match inner {
+        Some(code) if (2..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphabetic()) => code.to_ascii_lowercase(),
+        _ => name.chars().take(2).flat_map(char::to_lowercase).collect(),
+    }
+}
+
 fn cut(mut text: String, count: usize, max_chars: usize) -> String {
     if count <= max_chars {
         return text;
@@ -141,5 +153,32 @@ mod tests {
         assert_eq!(clean("a\u{2028}b\u{2029}c"), "a b c");
         let flag = "\u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}";
         assert_eq!(clean(flag), flag, "the tag characters of England's flag are kept");
+    }
+
+    #[test]
+    fn short_layout_names() {
+        // (long name, short form, what it shows)
+        let names = [
+            ("English (US)", "us", "the letters in parentheses"),
+            ("English (UK)", "uk", "the letters in parentheses"),
+            ("German (CH)", "ch", "the letters in parentheses"),
+            ("Serbian (SRB)", "srb", "three letters too"),
+            ("French (AZERTY)", "fr", "more than three letters in parentheses: the first two of the name"),
+            ("English (Dvorak)", "en", "more than three letters in parentheses: the first two of the name"),
+            ("German (nodeadkeys)", "ge", "more than three letters in parentheses: the first two of the name"),
+            ("Russian (phonetic)", "ru", "more than three letters in parentheses: the first two of the name"),
+            ("French", "fr", "no parentheses: the first two letters"),
+            ("Russian", "ru", "no parentheses: the first two letters"),
+            ("English (U)", "en", "fewer than two letters in parentheses"),
+            ("English (U.S.)", "en", "only ASCII letters count"),
+            ("English (U1)", "en", "a digit in parentheses: only ASCII letters count"),
+            ("", "", "an empty name"),
+            ("(é)", "(é", "a symbol name"),
+            ("É", "é", "a lone capital"),
+            ("Ελληνικά", "ελ", "characters, never bytes"),
+        ];
+        for (name, short, why) in names {
+            assert_eq!(short_layout(name), short, "{name:?}: {why}");
+        }
     }
 }

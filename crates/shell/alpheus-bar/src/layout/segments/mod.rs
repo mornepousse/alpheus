@@ -42,6 +42,7 @@ use crate::state::capture_view::CaptureView;
 use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use alpheus_base::sys::clock;
+use alpheus_common::text::short_layout;
 use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::keyboard_config::KeyboardConfig};
@@ -340,16 +341,6 @@ pub(crate) fn notifications(view: Option<&NotifyView>) -> Option<Segment> {
         vec![piece(glyph.to_string(), Style::NORMAL), piece(count, Style::ACCENT)]
     };
     Some(module_segment(ModuleId::Notifications, pieces))
-}
-
-/// A layout's short name: the two or three ASCII letters in its parentheses (`English (US)` →
-/// `us`), else its first two characters (`French (AZERTY)` → `fr`), lower case.
-pub fn short_layout(name: &str) -> String {
-    let inner = name.rsplit_once('(').and_then(|(_, rest)| rest.split_once(')')).map(|(inner, _)| inner);
-    match inner {
-        Some(code) if (2..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphabetic()) => code.to_ascii_lowercase(),
-        _ => name.chars().take(2).flat_map(char::to_lowercase).collect(),
-    }
 }
 
 /// The keyboard module: `󰌌 us`, then the bind mode in the accent when it is not `default` and

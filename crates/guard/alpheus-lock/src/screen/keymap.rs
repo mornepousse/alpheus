@@ -1,23 +1,13 @@
 //! XKB keyboard layout names extracted from the compositor's keymap. Pure.
 //!
 //! Parses `name[groupN]="...";` entries from `XKB_KEYMAP_FORMAT_TEXT_V1` text (as delivered by
-//! `smithay_client_toolkit::seat::keyboard::Keymap::as_string`) and shortens them with the same
-//! rule as the bar (`English (US)` → `us`, `French (AZERTY)` → `fr`).
+//! `smithay_client_toolkit::seat::keyboard::Keymap::as_string`) and shortens them with the bar's
+//! rule, `alpheus_common::text::short_layout`.
+
+use alpheus_common::text::short_layout;
 
 /// Maximum number of XKB groups parsed (XKB itself caps at 4; generous ceiling against malformed input).
 const MAX_GROUPS: usize = 16;
-
-/// Short layout label matching the bar's `short_layout`: two or three ASCII letters inside the
-/// last parentheses (`English (US)` → `us`), else the first two characters lowercased
-/// (`French (AZERTY)` → `fr`).
-pub fn short_layout(name: &str) -> String {
-    let trimmed = name.trim();
-    let inner = trimmed.rsplit_once('(').and_then(|(_, rest)| rest.split_once(')')).map(|(inner, _)| inner.trim());
-    match inner {
-        Some(code) if (2..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphabetic()) => code.to_ascii_lowercase(),
-        _ => trimmed.chars().take(2).flat_map(char::to_lowercase).collect(),
-    }
-}
 
 /// Extracts short layout names ordered by 0-based XKB group index from `XKB_KEYMAP_FORMAT_TEXT_V1`.
 ///
@@ -119,18 +109,6 @@ xkb_symbols "pc+us+fr:2+de:3+inet(evdev)" {
         let layouts = parse_xkb_layouts(single);
         assert_eq!(layouts, ["us"]);
         assert_eq!(active_layout(&layouts, 0), None);
-    }
-
-    #[test]
-    fn short_layout_matches_bar_rules() {
-        assert_eq!(short_layout("English (US)"), "us");
-        assert_eq!(short_layout("English (UK)"), "uk");
-        assert_eq!(short_layout("English (Dvorak)"), "en");
-        assert_eq!(short_layout("French (AZERTY)"), "fr");
-        assert_eq!(short_layout("French"), "fr");
-        assert_eq!(short_layout("German (nodeadkeys)"), "ge");
-        assert_eq!(short_layout("Russian (phonetic)"), "ru");
-        assert_eq!(short_layout(""), "");
     }
 
     #[test]

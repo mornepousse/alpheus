@@ -687,29 +687,6 @@ fn the_shield_glyph_shows_only_while_on() {
     assert!(shield(None).is_none(), "unknown: nothing");
 }
 
-#[test]
-fn short_layout_names() {
-    // (long name, short form, what it shows)
-    let names = [
-        ("English (US)", "us", "the letters in parentheses"),
-        ("German (CH)", "ch", "the letters in parentheses"),
-        ("Serbian (SRB)", "srb", "three letters too"),
-        ("French (AZERTY)", "fr", "more than three letters in parentheses: the first two of the name"),
-        ("English (Dvorak)", "en", "more than three letters in parentheses: the first two of the name"),
-        ("Russian", "ru", "no parentheses: the first two letters"),
-        ("English (U)", "en", "fewer than two letters in parentheses"),
-        ("English (U.S.)", "en", "only ASCII letters count"),
-        ("English (U1)", "en", "a digit in parentheses: only ASCII letters count"),
-        ("", "", "an empty name"),
-        ("(é)", "(é", "a symbol name"),
-        ("É", "é", "a lone capital"),
-        ("Ελληνικά", "ελ", "characters, never bytes"),
-    ];
-    for (name, short, why) in names {
-        assert_eq!(short_layout(name), short, "{name:?}: {why}");
-    }
-}
-
 fn kb(layout: Option<&str>, mode: Option<&str>) -> Feed<CompositorState> {
     Feed::Ready(CompositorState { layout: layout.map(String::from), mode: mode.map(String::from), ..Default::default() })
 }

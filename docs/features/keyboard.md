@@ -87,7 +87,7 @@ show_mode = false  # never the bind mode
   sends `GET_INPUTS`: these two messages are the owner's extension of the Sway guardrail
   (`sway_writes_only_its_messages`; "Sway is asked for its inputs once per session, and only with
   the keyboard" in [decisions.md](../decisions.md)).
-- **The segment** is `segments::keyboard`, with `segments::short_layout` for the name; it carries
+- **The segment** is `segments::keyboard`, with `alpheus_common::text::short_layout` for the name (the lock screen uses it too); it carries
   no click zone. Its row in `state/modules/table.rs` has no hue, tab or popup, and `layout/bar.rs` places it in
   `REMOVAL`.
 - **The redraw.** `state::same_drawing` reads the layout and the mode beside the workspaces and
@@ -102,7 +102,7 @@ so it mails `Msg::Compositor`. The bar applies it and redraws; the segment reads
 Under Sway, the switch arrives as one `input` event on the subscribed connection, and the
 compositor thread mails the last state with the new layout, without a read.
 
-The tests: `short_layout_names` and `the_keyboard_segment_shows_the_layout_and_the_mode` (`layout/tests/segments.rs`), `keyboard_defaults`,
+The tests: `short_layout_names` (`crates/core/alpheus-common/src/text.rs`), `the_keyboard_segment_shows_the_layout_and_the_mode` (`layout/tests/segments.rs`), `keyboard_defaults`,
 `keyboard_unknown_key_is_invalid` (`crates/shell/alpheus-config/src/bar/tests/keyboard_config.rs`), `keyboard_is_not_a_default_module` (`crates/shell/alpheus-config/src/bar/tests/module_id.rs`),
 `keyboard_needs_the_keyboard_fields_only` (`state/tests/modules.rs`), `keyboard_wanted_with_the_module`
 (`startup/run/tests.rs`), `the_removal_order_and_the_blocks_of_the_modules_that_leave` (`layout/tests/bar.rs`), and two
