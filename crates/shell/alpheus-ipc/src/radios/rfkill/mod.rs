@@ -11,7 +11,8 @@
 //! - write a switch, open `/dev/rfkill`, watch the switches or run a command (`the_tray_spawns_no_thread`
 //!   has this file on its `NO_THREAD_NOR_COMMAND` list, `the_radio_readers_only_read` lists it);
 //! - count a hard-blocked radio as one airplane mode can switch: a kill switch wins;
-//! - panic on what sysfs says (`the_radio_readers_have_no_panicking_path`).
+//! - panic on what sysfs says (clippy denies `unwrap`, `expect` and `panic!`, see the crate's
+//!   `lib.rs`).
 //!
 //! See: docs/features/quick-settings.md (the airplane mode row), docs/features/control-center.md,
 //! docs/configuration.md (`[quick] airplane`, `rfkill_dir`). Callers: the daemon's quick panel

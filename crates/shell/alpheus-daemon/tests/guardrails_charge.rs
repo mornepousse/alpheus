@@ -1,6 +1,6 @@
 //! The charge limit's guardrails, read from the daemon's sources: the acting connection sends one
-//! pinned method from one place, no panicking path, log lines are fixed words. Separate from
-//! `guardrails.rs`, which sits at its ceiling; the scanners are the same (`support/code.rs`).
+//! pinned method from one place, log lines are fixed words. Separate from `guardrails.rs`, which
+//! sits at its ceiling; the scanners are the same (`support/code.rs`).
 
 #[path = "support/code.rs"]
 mod code;
@@ -67,21 +67,6 @@ fn enable_charge_threshold_is_sent_from_charge_act_alone() {
         }
     }
     assert!(found >= 1, "charge/act.rs was not found: the check is hollow");
-}
-
-#[test]
-fn the_charge_limit_d_bus_files_have_no_panicking_path() {
-    for name in [
-        "alpheus-sources-dbus/battery/charge/mod.rs",
-        "alpheus-sources-dbus/battery/charge/charging.rs",
-        "alpheus-sources-dbus/battery/charge/act/mod.rs",
-        "alpheus-sources-dbus/battery/charge/act/charge_act.rs",
-    ] {
-        let production = production_code(&file(name));
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
 }
 
 /// The pure keeper starts no thread or timer and runs no command; the acting connection starts

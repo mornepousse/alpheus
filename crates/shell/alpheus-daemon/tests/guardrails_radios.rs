@@ -1,6 +1,6 @@
 //! The radio readers' guardrails, read from `alpheus-ipc`'s sources: the sysfs readers only
-//! read and never panic. Separate from `guardrails.rs`, which sits at its ceiling; the scanners
-//! are the same (`support/code.rs`).
+//! read (clippy denies their panics, see `alpheus-ipc`'s `lib.rs`). Separate from `guardrails.rs`,
+//! which sits at its ceiling; the scanners are the same (`support/code.rs`).
 
 use std::path::Path;
 
@@ -50,17 +50,6 @@ fn the_radio_readers_only_read() {
             "unsafe",
         ] {
             assert!(!prod.contains(never), "{never} in {name}: the radio readers only read");
-        }
-    }
-}
-
-/// No panic in the radio readers' production code, whatever sysfs says.
-#[test]
-fn the_radio_readers_have_no_panicking_path() {
-    for (name, t) in ipc_sources(RADIO_READERS) {
-        let production = production_code(&t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
 }

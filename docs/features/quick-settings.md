@@ -469,8 +469,8 @@ These are enforced by tests, so a change that breaks one fails the build.
   on the D-Bus thread (`crates/shell/alpheus-sources-dbus/src/nm/wifi/mod.rs`, `crates/shell/alpheus-sources-dbus/src/nm/vpn/mod.rs`).
 - `the_tray_spawns_no_thread`: the quick panel's model files and `bt_app.rs` are on its
   `NO_THREAD_NOR_COMMAND` list, so they run no command and start no thread.
-- `the_radio_readers_only_read` and `the_radio_readers_have_no_panicking_path`: `kbd_backlight.rs`
-  and `rfkill.rs` write nothing, make no raw system call and have no panicking path; both are on
+- `the_radio_readers_only_read`: `kbd_backlight.rs` and `rfkill.rs` write nothing and make no raw
+  system call (clippy denies their panics); both are on
   `NO_THREAD_NOR_COMMAND` too. The allowlist knows their exact shapes,
   `brightnessctl --class=leds --device=<led> set <level>` and
   `rfkill block|unblock wlan bluetooth wwan` (by type, never an index), walked with airplane mode on

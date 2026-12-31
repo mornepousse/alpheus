@@ -13,7 +13,8 @@
 //!   its `NO_THREAD_NOR_COMMAND` list, `the_radio_readers_only_read` lists it);
 //! - take another LED for the backlight (a capslock or micmute LED), or a device whose maximum is 0
 //!   or above `MAX_LEVEL`;
-//! - panic on what sysfs says (`the_radio_readers_have_no_panicking_path`).
+//! - panic on what sysfs says (clippy denies `unwrap`, `expect` and `panic!`, see the crate's
+//!   `lib.rs`).
 //!
 //! See: docs/features/quick-settings.md (the keyboard backlight row), docs/features/control-center.md,
 //! docs/configuration.md (`[quick] kbd_backlight`, `kbd_backlight_dir`). Callers: the daemon's quick
