@@ -355,11 +355,13 @@ mod tests {
         assert_eq!(p.shaped_glyphs(), 0, "kept: not shaped again");
         p.overhang('\u{21f}', true);
         assert_eq!(p.shaped_glyphs(), 1, "bold is another glyph");
-        // Another scale, and back: each measured once, though the shapes are dropped.
+        // Another scale, and back: each measured once, whatever the shapes keep.
         p.set_scale(2);
+        p.shapes.clear();
         p.overhang('\u{21f}', false);
         assert_eq!(p.shaped_glyphs(), 1, "scale 2 measures for itself");
         p.set_scale(1);
+        p.shapes.clear();
         assert_eq!(p.overhang('\u{21f}', false), first);
         assert_eq!(p.shaped_glyphs(), 0, "scale 1 was kept");
         let mut other = fonts();
