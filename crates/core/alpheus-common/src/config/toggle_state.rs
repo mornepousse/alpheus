@@ -12,7 +12,7 @@
 //!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
 //!   `nothing_resident_while_the_launcher_is_closed`);
 //! - guess "off": a state that cannot be read is unknown, not off;
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`).
+//! - panic (clippy denies `unwrap`, `expect` and `panic!`, see the crate's `lib.rs`).
 //!
 //! See: docs/features/quick-settings.md,
 //! and docs/decisions.md ("A toggle's state that cannot be read shows `·`, never off").
