@@ -26,6 +26,9 @@ pub enum NoteKey {
     Copy,
     Cut,
     Paste,
+    Find,
+    FindNext,
+    FindPrev,
     Escape,
     NewTab,
     CloseTab,
@@ -67,6 +70,8 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u32) -> 
             key::c | key::C => Some(NoteKey::Copy),
             key::x | key::X => Some(NoteKey::Cut),
             key::v | key::V => Some(NoteKey::Paste),
+            key::f | key::F => Some(NoteKey::Find),
+            key::g | key::G => Some(if mods.shift { NoteKey::FindPrev } else { NoteKey::FindNext }),
             key::Left | key::KP_Left => mv(Motion::WordLeft),
             key::Right | key::KP_Right => mv(Motion::WordRight),
             key::Home | key::KP_Home => mv(Motion::DocStart),
@@ -91,6 +96,7 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u32) -> 
         key::End | key::KP_End => mv(Motion::End),
         key::Page_Up | key::KP_Page_Up => mv(Motion::PageUp),
         key::Page_Down | key::KP_Page_Down => mv(Motion::PageDown),
+        key::F3 => Some(if mods.shift { NoteKey::FindPrev } else { NoteKey::FindNext }),
         _ => {
             let mut chars = utf8?.chars();
             match (chars.next(), chars.next()) {

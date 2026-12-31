@@ -502,3 +502,59 @@ fn cancel_confirm_says_whether_a_question_was_dropped() {
     assert!(n.cancel_confirm());
     assert_eq!(n.message(), None);
 }
+
+#[test]
+fn ctrl_f_finds_case_insensitively_wraps_and_works_read_only() {
+    let mut n = Notes::new("Alpha beta\nALPHA gamma\nalpha".to_string(), Some(Refusal::NotOurs));
+    n.pad.set_caret(0, false);
+    assert_eq!(n.key(NoteKey::Find), NotesOutcome::Redraw);
+    assert!(n.find().is_some());
+    for c in "alpha".chars() {
+        assert_eq!(n.key(NoteKey::Char(c)), NotesOutcome::Redraw);
+    }
+    let f = n.find().unwrap();
+    assert_eq!(f.matches.len(), 3);
+    assert_eq!(f.current, Some(0));
+    assert_eq!(n.pad.selected(), Some("Alpha"));
+
+    // Enter / FindNext steps forward and wraps; Up / FindPrev steps back.
+    assert_eq!(n.key(NoteKey::Enter), NotesOutcome::Redraw);
+    assert_eq!(n.pad.selected(), Some("ALPHA"));
+    assert_eq!(n.key(NoteKey::FindNext), NotesOutcome::Redraw);
+    assert_eq!(n.pad.selected(), Some("alpha"));
+    assert_eq!(n.key(NoteKey::FindNext), NotesOutcome::Redraw);
+    assert_eq!(n.pad.selected(), Some("Alpha"), "wraps to first");
+    assert_eq!(n.key(NoteKey::FindPrev), NotesOutcome::Redraw);
+    assert_eq!(n.pad.selected(), Some("alpha"), "wraps to last");
+
+    // Copy works while searching; Escape closes search without closing the pad and keeps selection.
+    assert_eq!(n.key(NoteKey::Copy), NotesOutcome::Copy { text: "alpha".into(), cut: false });
+    assert_eq!(n.key(NoteKey::Escape), NotesOutcome::Redraw);
+    assert!(n.find().is_none());
+    assert_eq!(n.pad.selected(), Some("alpha"));
+
+    // F3 outside the search bar steps to the next occurrence of the current selection.
+    assert_eq!(n.key(NoteKey::FindNext), NotesOutcome::Redraw);
+    assert_eq!(n.pad.selected(), Some("Alpha"));
+
+    // Second Escape closes the pad.
+    assert_eq!(n.key(NoteKey::Escape), NotesOutcome::Close);
+}
+
+#[test]
+fn ctrl_f_prefills_from_single_line_selection_and_handles_unicode_case_folding() {
+    let mut n = Notes::new("Café İstanbul café".to_string(), None);
+    n.pad.select_range(0, "Café".len());
+    assert_eq!(n.key(NoteKey::Find), NotesOutcome::Redraw);
+    assert_eq!(n.find().unwrap().query, "Café");
+    assert_eq!(n.find().unwrap().matches.len(), 2);
+
+    // Clear query and search for a word after Turkish capital I-with-dot (whose lowercase expands in UTF-8).
+    assert_eq!(n.key(NoteKey::WordBackspace), NotesOutcome::Redraw);
+    assert_eq!(n.find().unwrap().query, "");
+    for c in "café".chars() {
+        n.key(NoteKey::Char(c));
+    }
+    assert_eq!(n.find().unwrap().matches.len(), 2);
+    assert_eq!(n.pad.text().get(n.find().unwrap().matches[1].clone()), Some("café"));
+}

@@ -107,8 +107,17 @@ fn title_row(g: &mut Grid, n: &Notes, b: &NotesLayout, tabs: &Tabs) {
 }
 
 /// One wrapped row of text (`shown`, starting at byte `start` of the pad) written from `TEXT_LEFT`
-/// up to `text_end`, the selected scalars in the selected style, the rest in `base`.
-fn write_line(g: &mut Grid, shown: &str, start: usize, text_end: u16, selection: Option<&std::ops::Range<usize>>, base: Style) {
+/// up to `text_end`, the selected scalars in the selected style, other search matches in ACCENT,
+/// and the rest in `base`.
+fn write_line(
+    g: &mut Grid,
+    shown: &str,
+    start: usize,
+    text_end: u16,
+    selection: Option<&std::ops::Range<usize>>,
+    matches: &[std::ops::Range<usize>],
+    base: Style,
+) {
     let mut x = TEXT_LEFT;
     let mut at = start;
     let mut rest = shown;
@@ -122,7 +131,13 @@ fn write_line(g: &mut Grid, shown: &str, start: usize, text_end: u16, selection:
             len += m.len_utf8();
         }
         let cluster = rest.get(..len).unwrap_or("");
-        let style = if selection.is_some_and(|s| s.contains(&at)) { Style::SELECTED } else { base };
+        let style = if selection.is_some_and(|s| s.contains(&at)) {
+            Style::SELECTED
+        } else if matches.iter().any(|r| r.contains(&at)) {
+            Style::ACCENT
+        } else {
+            base
+        };
         x = g.write(x, text_end, cluster, style);
         at += len;
         rest = rest.get(len..).unwrap_or("");
@@ -160,11 +175,12 @@ pub fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
     let text = n.pad.text();
     let ls = lines(text, wrap_width(b));
     let selection = n.pad.selection();
+    let find_matches: &[std::ops::Range<usize>] = n.find().map_or(&[], |f| f.matches.as_slice());
     let text_end = TEXT_LEFT + b.text_columns;
     for r in 0..b.text_rows {
         let Some(line) = ls.get(n.top() + usize::from(r)) else { break };
         let Some(shown) = text.get(line.start..line.end) else { continue };
-        set(b.text_top + r, &|g| write_line(g, shown, line.start, text_end, selection.as_ref(), row_style(text, line.start)));
+        set(b.text_top + r, &|g| write_line(g, shown, line.start, text_end, selection.as_ref(), find_matches, row_style(text, line.start)));
     }
     // The caret: the cell under it, or a blank one at a row's end.
     let (row, col) = locate(text, &ls, n.pad.caret());
@@ -188,11 +204,26 @@ pub fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
     } else {
         HELP
     };
-    set(b.text_top + b.text_rows + 1, &|g| match n.message() {
-        Some(m) => {
+    set(b.text_top + b.text_rows + 1, &|g| {
+        if let Some(f) = n.find() {
+            let (right, right_style) = if f.query.is_empty() {
+                ("type to find · esc done".to_string(), Style::MUTED)
+            } else if f.matches.is_empty() {
+                ("0/0 · esc".to_string(), Style::WARN)
+            } else {
+                (format!("{}/{} · ⏎ next", f.current.unwrap_or(0) + 1, f.matches.len()), Style::MUTED)
+            };
+            let right_w = alpheus_bar::layout::grid::text_width(&right);
+            let right_col = end.saturating_sub(right_w);
+            let x = g.write(TEXT_LEFT, end, "/ ", Style::BOLD_ACCENT);
+            let query_end = right_col.saturating_sub(1).max(x);
+            g.write(x, query_end, &truncate(&f.query, query_end.saturating_sub(x)), Style::NORMAL);
+            if right_col > x {
+                g.write(right_col, end, &right, right_style);
+            }
+        } else if let Some(m) = n.message() {
             g.write(TEXT_LEFT, end, &truncate(m, b.text_columns), Style::WARN);
-        }
-        None => {
+        } else {
             g.write(TEXT_LEFT, end, help, Style::MUTED);
         }
     });

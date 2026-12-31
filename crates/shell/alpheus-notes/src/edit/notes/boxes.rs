@@ -69,6 +69,7 @@ impl Notes {
     /// A left press on visible text row `row`, cell `column`.
     pub fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
         self.cancel_confirm();
+        self.close_find();
         let ls = lines(self.pad.text(), self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
         if let Some(start) = self.box_hit(&ls, self.top + row, column) {

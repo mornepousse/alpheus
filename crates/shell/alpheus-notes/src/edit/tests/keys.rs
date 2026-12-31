@@ -112,3 +112,13 @@ fn bare_tab_is_still_four_spaces() {
     assert_eq!(translate(sym(key::Tab), Some("\t"), NONE, 0), Some(NoteKey::Tab));
     assert_eq!(translate(sym(key::ISO_Left_Tab), None, SHIFT, 0), None);
 }
+
+#[test]
+fn ctrl_f_g_and_f3_are_find_keys() {
+    assert_eq!(translate(Keysym::from_char('f'), None, CTRL, 0), Some(NoteKey::Find));
+    assert_eq!(translate(Keysym::from_char('F'), None, CTRL, 0), Some(NoteKey::Find));
+    assert_eq!(translate(Keysym::from_char('g'), None, CTRL, 0), Some(NoteKey::FindNext));
+    assert_eq!(translate(Keysym::from_char('G'), None, CTRL_SHIFT, 0), Some(NoteKey::FindPrev));
+    assert_eq!(translate(sym(key::F3), None, NONE, 0), Some(NoteKey::FindNext));
+    assert_eq!(translate(sym(key::F3), None, SHIFT, 0), Some(NoteKey::FindPrev));
+}

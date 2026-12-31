@@ -18,10 +18,13 @@ use std::ops::Range;
 
 mod boxes;
 mod clipboard;
+pub mod find;
 mod moves;
 
 #[cfg(test)]
 mod tests;
+
+pub use find::Find;
 
 /// Wrap width and rows before the first `set_area` (the default box: 60 columns, 14 text rows).
 const DEFAULT_WIDTH: u16 = 55;
@@ -40,6 +43,8 @@ pub struct Notes {
     message: Option<String>,
     /// Ctrl+W asked `close this tab?`: the next Ctrl+W answers yes, any other key no.
     confirm_close: bool,
+    /// Active in-pad search bar (`Ctrl+F`).
+    find: Option<Find>,
     width: u16,
     rows: usize,
 }
@@ -64,6 +69,7 @@ impl Notes {
             read_only,
             message: refusal.clone(),
             confirm_close: false,
+            find: None,
             refusal,
             save_failed: false,
             width: DEFAULT_WIDTH,
@@ -184,9 +190,15 @@ impl Notes {
         if !vertical {
             self.goal = None;
         }
+        if self.find.is_some() {
+            return self.key_in_find(k, confirming);
+        }
         match k {
             NoteKey::Escape if confirming => NotesOutcome::Redraw,
             NoteKey::Escape => NotesOutcome::Close,
+            NoteKey::Find => self.open_find(),
+            NoteKey::FindNext => self.step_selection(true),
+            NoteKey::FindPrev => self.step_selection(false),
             NoteKey::NewTab => NotesOutcome::Tabs(TabMove::New),
             NoteKey::ReopenTab => NotesOutcome::Tabs(TabMove::Reopen),
             NoteKey::NextTab => NotesOutcome::Tabs(TabMove::Next),

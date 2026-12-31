@@ -287,3 +287,27 @@ fn the_help_row_names_the_tab_keys_from_two_tabs() {
     t.remove(1);
     assert_eq!(text_of(&render(&n, &b, &t).rows[17]).trim(), HELP, "back to one tab");
 }
+
+#[test]
+fn find_draws_the_search_bar_and_highlights_matches() {
+    let (mut n, b) = notes("milk tea\nmore milk");
+    n.pad.set_caret(0, false);
+    n.key(NoteKey::Find);
+    for c in "milk".chars() {
+        n.key(NoteKey::Char(c));
+    }
+    let r = render(&n, &b, &Tabs::single());
+    let help = text_of(&r.rows[17]);
+    assert!(help.contains("/ milk") && help.contains("1/2"), "{help:?}");
+    // First "milk" is selected (SELECTED), second "milk" on row 3 at col 5 is accented (ACCENT).
+    assert_eq!(r.rows[2].cells()[usize::from(TEXT_LEFT - 1)].style, Style::SELECTED);
+    assert_eq!(r.rows[3].cells()[usize::from(TEXT_LEFT - 1 + 5)].style, Style::ACCENT);
+
+    // Non-matching query shows 0/0 in warn style.
+    n.key(NoteKey::Char('z'));
+    let miss = render(&n, &b, &Tabs::single());
+    let miss_help = text_of(&miss.rows[17]);
+    assert!(miss_help.contains("0/0"), "{miss_help:?}");
+    let zero_at = miss_help.find("0/0").unwrap();
+    assert_eq!(miss.rows[17].cells()[zero_at].style, Style::WARN);
+}

@@ -96,6 +96,14 @@ impl Pad {
         self.caret = self.text.len();
     }
 
+    /// Selects `start..end` (snapped to boundaries), placing the caret at `end`.
+    pub fn select_range(&mut self, start: usize, end: usize) {
+        let a = self.snap(start);
+        let b = self.snap(end);
+        self.anchor = if a == b { None } else { Some(a) };
+        self.caret = b;
+    }
+
     /// Replaces `range` by `with` when both ends are valid boundaries; the caret goes after `with`.
     fn splice(&mut self, range: Range<usize>, with: &str) -> bool {
         if range.start > range.end || !self.text.is_char_boundary(range.start) || !self.text.is_char_boundary(range.end) {
