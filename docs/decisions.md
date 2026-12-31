@@ -3150,3 +3150,15 @@ config keys, zero log lines carrying filter text or action labels).
 Date: 2026-12-31 · Source: tests `named_actions_open_on_right_or_enter_without_default_and_invoke_the_chosen_key` and `typing_filters_history_and_escape_clears_before_closing`
 
 Status: awaiting confirmation at the trial
+
+### Notepad search lives in the help row and never adds a row or logs a query
+
+`Ctrl+F` draws `/ <query>` and the match count (`1/3`, or `0/0` in the warning colour) in the
+notepad's existing help row, highlights the active match with the selection band and other matches
+in the accent colour, works on read-only tabs, and exits on `Esc` before closing the pad. The
+search state lives on `Notes` while open and is dropped on close, so closed pads hold nothing and
+no query text ever reaches the log.
+
+Date: 2026-12-31 · Source: tests `ctrl_f_finds_case_insensitively_wraps_and_works_read_only`, `ctrl_f_prefills_from_single_line_selection_and_handles_unicode_case_folding` and `find_draws_the_search_bar_and_highlights_matches`
+
+Status: awaiting confirmation at the trial

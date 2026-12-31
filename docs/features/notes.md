@@ -104,6 +104,8 @@ whatever the file says.
 | Shift with a move, Ctrl+A | select |
 | Ctrl+C, Ctrl+X | copy or cut the selection, through `copy` of `launcher.toml` |
 | Ctrl+V | paste the Wayland clipboard |
+| Ctrl+F | open the in-pad case-insensitive search bar in the help row (pre-filled from a single-line selection; works read-only too) |
+| Enter, F3, Ctrl+G (Shift+F3, Ctrl+Shift+G) | jump to the next (or previous) search match, wrapping around; F3 and Ctrl+G also step occurrences of a selection after closing the search bar |
 | Ctrl+Enter | tick or untick the line's box; on a line without one, add a box after its indentation |
 | Ctrl+T | a new tab |
 | Ctrl+W | close the tab (asks first when it has text) |
@@ -112,7 +114,7 @@ whatever the file says.
 | Ctrl+Page Down, Ctrl+Page Up | next tab, previous tab |
 | Alt+1 to Alt+9 | go to that tab |
 | a click on a tab's name | go to that tab |
-| Esc | close (cancels the close question first) |
+| Esc | close (exits search or cancels the close question first) |
 
 Ctrl+T, Ctrl+W and Ctrl+Shift+T are read by letter, so they work with Caps Lock on and on any layout
 with Latin letters. Alt+digit is read by the key's position (`KEY_1` to `KEY_9`, the row above the
