@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "support/code.rs"]
 mod code;
-use code::{function_body, log_calls, production_code, production_code_without_comments};
+use code::{function_body, log_calls, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
 use files::listed;
@@ -223,9 +223,6 @@ fn the_selector_logs_fixed_words_only() {
     let code = production_code_without_comments(t);
     assert_eq!(selector_unfixed_log(&code), None);
     assert!(code.matches("log(").count() >= 6, "the log calls were found");
-    for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(t).contains(p), "{p} in features/captures/select_app.rs's production code");
-    }
 }
 
 #[test]
@@ -243,12 +240,8 @@ fn the_selector_log_guardrail_helper_bites() {
 #[test]
 fn the_capture_logs_fixed_words_only() {
     for name in listed("features/captures", &[], files::CAPTURES_FIXED_WORDS) {
-        let t = captures_file(name);
-        let code = production_code_without_comments(&t);
+        let code = production_code_without_comments(&captures_file(name));
         assert_eq!(selector_unfixed_log(&code), None, "{name}");
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production_code(&t).contains(p), "{p} in {name}'s production code");
-        }
     }
     let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(app.matches("log(").count() >= 10, "the log calls were found");
@@ -308,9 +301,6 @@ fn the_picker_logs_fixed_words_only() {
     let code = production_code_without_comments(&t);
     assert_eq!(selector_unfixed_log(&code), None);
     assert!(code.matches("log(").count() >= 5, "the log calls were found");
-    for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(&t).contains(p), "{p} in features/captures/pick_app.rs's production code");
-    }
     // The value's text is the notice's, never a log's: the glue's ending word is fixed.
     let app = production_code_without_comments(&files::CAPTURES_APP.map(captures_file).concat());
     assert!(app.contains("Finish::Picked(_) => log(\"capture: colour copied\")"));

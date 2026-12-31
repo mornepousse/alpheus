@@ -125,7 +125,7 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
     for name in NOTES_PURE {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "alpheus_base::log"] {
+        for p in ["log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
         for code in production_code_without_comments(t).lines() {
@@ -265,8 +265,8 @@ fn the_notes_spawn_only_the_copy_command() {
     assert!(seen >= 8, "the notes files were found: {seen}");
 }
 
-/// The pad's glue never panics on its own either: no unwrap, expect, panic or
-/// panicking index (a boundary panic's message embeds the text, and the panic hook logs it).
+/// The pad's glue never panics on its own either: no panicking index here (a boundary panic's
+/// message embeds the text, and the panic hook logs it), and clippy denies unwrap, expect and panic.
 #[test]
 fn the_notes_glue_has_no_panicking_path() {
     let files = source_files();
@@ -282,10 +282,6 @@ fn the_notes_glue_has_no_panicking_path() {
         ],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
         for code in production_code_without_comments(t).lines() {
             if let Some(why) = panicking_index(code) {
                 panic!("{why} in {name}'s production code");

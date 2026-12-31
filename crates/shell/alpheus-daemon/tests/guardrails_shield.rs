@@ -187,9 +187,7 @@ fn the_shield_files_have_no_panicking_path() {
     for name in listed("features/shield", &[], SHIELD_FILES) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
+        assert!(!production.contains("unreachable!("), "unreachable!( in {name}'s production code");
         for code in production_code_without_comments(t).lines() {
             if let Some(why) = panicking_index(code) {
                 panic!("{why} in {name}'s production code");
