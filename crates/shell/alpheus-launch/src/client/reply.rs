@@ -22,6 +22,7 @@ fn answers_done(request: &Request) -> bool {
             | Request::FailedRefresh
             | Request::Osd(_)
             | Request::OsdShow(_)
+            | Request::Custom(_)
             | Request::Quick(_)
             | Request::Popup(_)
             | Request::Center(_)

@@ -21,6 +21,7 @@ use crate::commands::hooks_config::HooksConfig;
 use crate::commands::shield_config::{ShieldConfig, check_shield};
 use crate::modules::battery_config::BatteryConfig;
 use crate::modules::clock_config::ClockConfig;
+use crate::modules::custom_config::{CustomSlotConfig, check_custom};
 use crate::modules::failed_config::FailedConfig;
 use crate::modules::keyboard_config::KeyboardConfig;
 use crate::modules::media_config::{MediaConfig, check_media};
@@ -122,6 +123,7 @@ raw! {
     captures: CapturesConfig = CapturesConfig::default(),
     auto: AutoConfig = AutoConfig::default(),
     network: NetworkConfig = NetworkConfig::default(),
+    custom: Vec<CustomSlotConfig> = Vec::new(),
     bindings: BTreeMap<ModuleId, ButtonBindings> = BTreeMap::default(),
     tooltips: bool = true,
 }
@@ -164,6 +166,7 @@ impl Raw {
             captures: c.captures.clone(),
             auto: c.auto.clone(),
             network: c.network.clone(),
+            custom: c.custom.clone(),
             bindings: c.bindings.clone(),
             tooltips: c.tooltips,
         }
@@ -185,6 +188,7 @@ pub fn finish(mut b: Raw) -> Result<BarConfig, String> {
     check_shield(&b.shield)?;
     check_captures(&b.captures)?;
     check_timer(&b.timer)?;
+    check_custom(&b.custom)?;
     check_bindings(&b.bindings, &modules)?;
     Ok(BarConfig {
         height: b.height,
@@ -197,6 +201,7 @@ pub fn finish(mut b: Raw) -> Result<BarConfig, String> {
         modules,
         auto: b.auto.checked(&b.shield, &b.quick)?,
         network: b.network,
+        custom: b.custom,
         tray: TrayConfig { icons: tray_icons(b.tray.icons)?, ..b.tray },
         media: b.media,
         privacy: b.privacy,

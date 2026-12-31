@@ -142,6 +142,11 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     },
     // The screens are read and changed through the output protocol (features/displays/app.rs), never drawn.
     row(ModuleId::Displays, "displays", GroupKind::Status),
+    // Push-driven custom slots (`[[custom]]` + `alpheus-launch --custom <id>`).
+    ModuleSpec {
+        segment: Some(|bar, _| segments::custom::custom(&bar.custom, &bar.config.custom, bar.config.tooltips)),
+        ..row(ModuleId::Custom, "custom", GroupKind::Custom)
+    },
     // The focus timer's chip (see timer/mod.rs); its popup is timer/popup/mod.rs.
     ModuleSpec {
         hue: Some(Hue::Yellow),

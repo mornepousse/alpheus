@@ -32,7 +32,7 @@ fn the_power_module_parses_and_ends_the_default_order() {
 #[test]
 fn the_privacy_module_sits_after_media_and_parses() {
     let at = |m| ModuleId::ALL.iter().position(|x| *x == m).unwrap();
-    assert_eq!(ModuleId::ALL.len(), 21);
+    assert_eq!(ModuleId::ALL.len(), 22);
     assert_eq!(at(ModuleId::Privacy), at(ModuleId::Media) + 1, "right after media");
     assert_eq!(ModuleId::Privacy.name(), "privacy");
     assert!(BarConfig::default().modules.contains(&ModuleId::Privacy), "on by default");
@@ -74,11 +74,43 @@ fn the_timer_module_sits_just_before_the_clock() {
 fn keyboard_is_not_a_default_module() {
     assert!(!BarConfig::default().modules.contains(&ModuleId::Keyboard));
     assert!(!BarConfig::from_text("").unwrap().modules.contains(&ModuleId::Keyboard));
-    let others: Vec<ModuleId> = ModuleId::ALL.into_iter().filter(|m| *m != ModuleId::Keyboard).collect();
+    let others: Vec<ModuleId> = ModuleId::ALL.into_iter().filter(|m| !matches!(m, ModuleId::Keyboard | ModuleId::Custom)).collect();
     assert_eq!(BarConfig::default().modules, others, "every other module, in ALL's order");
     assert_eq!(ModuleId::Keyboard.name(), "keyboard");
     let at = |m| ModuleId::ALL.iter().position(|x| *x == m).unwrap();
     assert_eq!(at(ModuleId::Keyboard), at(ModuleId::Window) + 1, "right after the title");
     let c = BarConfig::from_text("modules = [\"keyboard\", \"clock\"]").unwrap();
     assert_eq!(c.modules, vec![ModuleId::Keyboard, ModuleId::Clock]);
+}
+
+#[test]
+fn custom_is_not_a_default_module_and_validates_slots() {
+    assert!(!BarConfig::default().modules.contains(&ModuleId::Custom));
+    assert!(BarConfig::default().custom.is_empty());
+    assert!(!ModuleId::Custom.bindable());
+    let c = BarConfig::from_text(
+        "modules = [\"custom\", \"clock\"]\n[[custom]]\nid = \"weather\"\nttl = 1800\nleft = [\"foot\", \"-e\", \"show\"]\n",
+    )
+    .unwrap();
+    assert_eq!(c.modules, vec![ModuleId::Custom, ModuleId::Clock]);
+    assert_eq!(c.custom.len(), 1);
+    assert_eq!(c.custom[0].id, "weather");
+    assert_eq!(c.custom[0].ttl, 1800);
+    assert!(c.custom[0].has_binding());
+
+    for bad in [
+        "[[custom]]\nid = \"\"\n",
+        "[[custom]]\nid = \"UPPER\"\n",
+        "[[custom]]\nid = \"a\"\n[[custom]]\nid = \"a\"\n",
+        "[[custom]]\nid = \"a\"\nttl = 86401\n",
+    ] {
+        assert!(BarConfig::from_text(bad).is_err(), "{bad}");
+    }
+    let nine: String = (0..9).fold(String::new(), |mut text, i| {
+        text.push_str("[[custom]]\nid = \"s");
+        text.push_str(&i.to_string());
+        text.push_str("\"\n");
+        text
+    });
+    assert!(BarConfig::from_text(&nine).unwrap_err().contains("at most 8"));
 }

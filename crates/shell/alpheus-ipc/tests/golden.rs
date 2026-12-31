@@ -37,6 +37,7 @@ use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
 use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
+use alpheus_ipc::launcher_ipc::verbs::custom::{CustomHue, CustomVerb};
 use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_ipc::launcher_ipc::verbs::night_set::NightSet;
@@ -156,6 +157,18 @@ fn requests() -> Vec<(String, Request)> {
     out.extend(OsdVerb::ALL.map(|v| (format!("osd-{}", v.word()), Request::Osd(v))));
     out.push(("osd-show-level".into(), Request::OsdShow(OsdShow::Level { icon: Some('B'), percent: 70 })));
     out.push(("osd-show-text".into(), Request::OsdShow(OsdShow::Text { icon: Some('W'), label: "WireGuard".into(), word: "on".into() })));
+    out.push((
+        "custom-set".into(),
+        Request::Custom(CustomVerb::Set {
+            id: "weather".into(),
+            icon: Some('W'),
+            text: "18C".into(),
+            hue: Some(CustomHue::Cyan),
+            tooltip: "Clear".into(),
+            ttl: Some(1800),
+        }),
+    ));
+    out.push(("custom-clear".into(), Request::Custom(CustomVerb::Clear { id: "weather".into() })));
     out.extend(PopupVerb::ALL.map(|v| (format!("popup-{}", v.word()), Request::Popup(v))));
     out.extend(QuickVerb::ALL.map(|v| (format!("quick-{}", v.word().unwrap_or("top")), Request::Quick(v))));
     out.extend(ShieldVerb::ALL.map(|v| (format!("shield-{}", v.word()), Request::Shield(v))));

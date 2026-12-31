@@ -4,6 +4,7 @@
 
 pub mod capture;
 pub mod center;
+pub mod custom;
 pub mod dnd;
 pub mod dnd_end;
 pub mod night_set;

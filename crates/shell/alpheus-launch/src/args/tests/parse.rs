@@ -62,6 +62,26 @@ fn accepted_invocations() {
     assert!(parse_args(&args(&["--osd", "show", "--level", "101"])).is_err(), "over 100");
     assert!(parse_args(&args(&["--osd", "show", "--level", "50", "--label", "x"])).is_err(), "level and label clash");
     assert!(parse_args(&args(&["--level", "50"])).is_err(), "--level only goes with --osd show");
+    assert_eq!(
+        parse_args(&args(&["--custom", "weather", "--icon=W", "--text=18C", "--hue=cyan", "--tooltip=Clear", "--ttl=1800"])),
+        Ok(Invocation::Custom(alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb::Set {
+            id: "weather".into(),
+            icon: Some('W'),
+            text: "18C".into(),
+            hue: Some(alpheus_ipc::launcher_ipc::verbs::custom::CustomHue::Cyan),
+            tooltip: "Clear".into(),
+            ttl: Some(1800),
+        }))
+    );
+    assert_eq!(
+        parse_args(&args(&["--custom", "weather", "--clear"])),
+        Ok(Invocation::Custom(alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb::Clear { id: "weather".into() }))
+    );
+    assert!(parse_args(&args(&["--custom", "weather"])).is_err(), "needs --text, --icon or --clear");
+    assert!(parse_args(&args(&["--custom", "weather", "--clear", "--text", "x"])).is_err(), "--clear clashes with --text");
+    assert!(parse_args(&args(&["--custom", "BAD", "--text", "x"])).is_err(), "uppercase id refused");
+    assert!(parse_args(&args(&["--text", "x"])).is_err(), "--text only goes with --custom");
+    assert!(parse_args(&args(&["--icon", "W"])).is_err(), "--icon needs --osd show or --custom");
     assert_eq!(parse_args(&args(&["--calc"])), Ok(Invocation::Calc));
     assert_eq!(parse_args(&args(&["--windows"])), Ok(Invocation::Windows));
     assert_eq!(parse_args(&args(&["--notes"])), Ok(Invocation::Notes));

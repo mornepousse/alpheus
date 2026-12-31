@@ -1,4 +1,4 @@
-//! `--osd show` option collection and validation: `--level`, `--label`, `--word`, `--icon`.
+//! `--osd show` option collection and validation: `--level`, `--label`, `--word`.
 
 use super::invocation::Invocation;
 use alpheus_ipc::launcher_ipc::limits::{MAX_OSD_LABEL, MAX_OSD_WORD};
@@ -7,7 +7,6 @@ use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
 /// Collected `--osd show` options before `bind_osd` checks they go with `--osd show`.
 #[derive(Default)]
 pub(super) struct OsdArgs {
-    icon: Option<char>,
     level: Option<u8>,
     label: Option<String>,
     word: Option<String>,
@@ -16,20 +15,6 @@ pub(super) struct OsdArgs {
 }
 
 impl OsdArgs {
-    pub(super) fn set_icon(&mut self, value: &str) -> Result<(), String> {
-        if self.icon.is_some() {
-            return Err("--icon given twice".into());
-        }
-        let mut chars = value.chars();
-        let ch = match (chars.next(), chars.next()) {
-            (Some(c), None) if !c.is_control() => c,
-            _ => return Err("--icon takes a single printable character".into()),
-        };
-        self.icon = Some(ch);
-        self.first.get_or_insert("--icon");
-        Ok(())
-    }
-
     pub(super) fn set_level(&mut self, value: &str) -> Result<(), String> {
         if self.level.is_some() {
             return Err("--level given twice".into());
@@ -76,8 +61,8 @@ impl OsdArgs {
 }
 
 /// Validates and binds collected `--osd show` options onto `Invocation::OsdShow`.
-pub(super) fn bind_osd(mode: Option<Invocation>, osd: OsdArgs) -> Result<Option<Invocation>, String> {
-    let OsdArgs { icon, level, label, word, first } = osd;
+pub(super) fn bind_osd(mode: Option<Invocation>, osd: OsdArgs, icon: Option<char>) -> Result<Option<Invocation>, String> {
+    let OsdArgs { level, label, word, first } = osd;
     match mode {
         Some(Invocation::OsdShow(_)) => match (level, label, word) {
             (Some(_), Some(_), _) => Err("--level and --label do not go together".into()),

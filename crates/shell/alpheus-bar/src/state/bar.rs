@@ -3,6 +3,7 @@
 //! `apply` is the one place a message changes the state.
 
 use crate::state::capture_view::CaptureView;
+use crate::state::custom::CustomSlot;
 use crate::state::failed::Failed;
 use crate::state::feed::Feed;
 use crate::state::msg::Msg;
@@ -45,6 +46,8 @@ pub struct Bar {
     pub notifications: Option<NotifyView>,
     /// The timer's chip; None until the wiring sends one (and when `[timer] idle = "hidden"` at rest).
     pub timer: Option<TimerChip>,
+    /// The active custom slots, in `bar.toml` order; empty at start (nothing drawn).
+    pub custom: Vec<CustomSlot>,
     /// What the privacy indicators show, set by the daemon when its machine changes; empty without the module.
     pub privacy: CaptureView,
     /// How much of each module takes its hue: the theme's setting, written by the wiring
@@ -146,6 +149,7 @@ impl Bar {
             media: None,
             notifications: None,
             timer: None,
+            custom: Vec::new(),
             module_colors: ModuleColors::None,
             style: BarStyle::Flat,
             shield: None,
@@ -199,6 +203,7 @@ impl Bar {
             Msg::Media(view) => set_if_changed(&mut self.media, view),
             Msg::Notifications(view) => set_if_changed(&mut self.notifications, Some(view)),
             Msg::Timer(chip) => set_if_changed(&mut self.timer, chip),
+            Msg::Custom(slots) => set_if_changed(&mut self.custom, slots),
         }
     }
 }

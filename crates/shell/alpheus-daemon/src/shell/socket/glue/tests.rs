@@ -29,6 +29,7 @@ fn each_verb_goes_to_its_handler() {
         (Request::ClearNotifications, Route::Notifications),
         (Request::Osd(OsdVerb::Brightness), Route::Osd),
         (Request::OsdShow(OsdShow::Level { icon: None, percent: 50 }), Route::Osd),
+        (Request::Custom(alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb::Clear { id: "weather".into() }), Route::Custom),
         (Request::Quick(QuickVerb::Top), Route::Quick),
         (Request::Timer(TimerVerb::Popup), Route::Timer),
         (Request::Timer(TimerVerb::Start(60)), Route::Timer),

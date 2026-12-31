@@ -293,7 +293,7 @@ impl App {
     /// wider volume, a new window title) or dropped them, it goes, as a moved tray icon's does.
     /// Read from the grid just painted; nothing at all while no module is hovered.
     pub(in crate::wayland) fn hover_module_moved(&mut self) {
-        let Some((key @ HoverRef::Module(_), anchor)) = self.hover.target() else { return };
+        let Some((key @ (HoverRef::Module(_) | HoverRef::Custom(_)), anchor)) = self.hover.target() else { return };
         let Some(surface) = self.hover.surface() else { return };
         let moved = match bar_index(&self.surfaces, surface).and_then(|i| self.surfaces[i].last.as_ref()) {
             Some(grid) => crate::features::tray::zone_moved(grid, key, anchor),
@@ -318,6 +318,9 @@ impl App {
             HoverKey::Tray(k) => app.bus.conn().and_then(|t| t.item(k)).and_then(|i| i.tooltip_text()).map(str::to_owned),
             // Taken now, never refreshed while shown.
             HoverKey::Module(m) => alpheus_bar::input::tooltips::module(&app.bar, *m),
+            HoverKey::Custom(id) => {
+                app.bar.custom.iter().find(|s| s.id == *id).filter(|s| !s.tooltip.is_empty()).map(|s| s.tooltip.clone())
+            }
         };
         // Clean and capped before it is kept (the row draws it so, and the body holds no more);
         // nothing left to read shows nothing.

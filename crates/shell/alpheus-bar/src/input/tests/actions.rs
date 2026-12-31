@@ -248,6 +248,24 @@ fn a_tray_icon_runs_no_command() {
     }
 }
 
+#[test]
+fn a_custom_slot_runs_its_own_button_commands() {
+    use crate::input::actions::bound::{Bound, bound};
+    use crate::input::actions::click::target_module;
+    let cfg = BarConfig::from_text(
+        "modules = [\"custom\", \"clock\"]\n[[custom]]\nid = \"weather\"\nleft = [\"show-weather\", \"{output}\"]\nright = [\"refresh-weather\"]\n",
+    )
+    .unwrap();
+    let bar = Bar::new(cfg);
+    let target = Target::CustomSlot("weather".into());
+    assert_eq!(target_module(&target), ModuleId::Custom);
+    assert_eq!(command(&bar, "eDP-1", &target, Button::Left), None, "custom slots go through bound");
+    assert_eq!(bound(&bar, "eDP-1", &target, Button::Left), Some(Bound::Run(Argv::fixed(&["show-weather", "eDP-1"]))));
+    assert_eq!(bound(&bar, "eDP-1", &target, Button::Right), Some(Bound::Run(Argv::fixed(&["refresh-weather"]))));
+    assert_eq!(bound(&bar, "eDP-1", &target, Button::Middle), None);
+    assert_eq!(bound(&bar, "eDP-1", &Target::CustomSlot("other".into()), Button::Left), None);
+}
+
 const BUTTONS: [Button; 5] = [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown];
 
 /// `full()`'s feeds and a bell, under `config`.

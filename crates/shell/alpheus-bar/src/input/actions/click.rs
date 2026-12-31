@@ -34,5 +34,6 @@ pub fn target_module(target: &Target) -> ModuleId {
         Target::Workspace { .. } => ModuleId::Workspaces,
         Target::Module(m) | Target::Passive(m) => *m,
         Target::TrayItem(_) => ModuleId::Tray,
+        Target::CustomSlot(_) => ModuleId::Custom,
     }
 }

@@ -39,6 +39,7 @@ const RELEASE_AFTER: usize = 1 << 20;
 enum Route {
     Notifications,
     Osd,
+    Custom,
     Quick,
     Popup,
     Timer,
@@ -188,6 +189,11 @@ fn answer(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
             state.map_osd(out);
             reply_guarded(conn, &Reply::Done);
         }
+        // Push-driven custom bar slots: answered here before the launcher's guard.
+        Route::Custom => {
+            let Request::Custom(verb) = request else { return };
+            reply_guarded(conn, &state.custom_verb(&verb));
+        }
         // The quick panel's verb: answered here like the OSD's.
         Route::Quick => reply_guarded(conn, &state.quick_verb(&request)),
         // A module's popup from a key: its left click's own path.
@@ -322,6 +328,7 @@ fn route(request: &Request) -> Route {
     match request {
         Request::Dnd(_) | Request::DndOn(_) | Request::ClearNotifications => Route::Notifications,
         Request::Osd(_) | Request::OsdShow(_) => Route::Osd,
+        Request::Custom(_) => Route::Custom,
         Request::Quick(_) => Route::Quick,
         Request::Popup(_) => Route::Popup,
         Request::Timer(_) => Route::Timer,

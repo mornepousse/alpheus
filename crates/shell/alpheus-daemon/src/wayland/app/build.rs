@@ -156,6 +156,7 @@ impl App {
             hooks: o.hooks,
             shield: o.shield,
             osd: crate::features::osd::OsdApp::new(),
+            custom: crate::features::custom::CustomApp::new(),
             quick: crate::features::quick::app::QuickApp::new(),
             units_tap: None,
             power: crate::features::power::PowerApp::new(),

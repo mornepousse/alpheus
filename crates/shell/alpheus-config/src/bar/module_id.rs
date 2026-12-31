@@ -40,6 +40,9 @@ pub enum ModuleId {
     /// The screens: read and changed through the output management protocol, the
     /// matching profile applied on hotplug. No segment in the bar.
     Displays,
+    /// Push-driven custom slots (`[[custom]]` + `alpheus-launch --custom <id>`). Opt-in: not in
+    /// the default `modules` (`ModuleId::defaults`).
+    Custom,
     /// The focus timer: a chip with a countdown, a Pomodoro or a stopwatch, a popup
     /// under it and `alpheus-launch --timer`. One dim glyph at rest unless `[timer] idle = "hidden"`.
     Timer,
@@ -52,7 +55,7 @@ pub enum ModuleId {
 impl ModuleId {
     /// Every module, in declaration order (the default bar, left to right); `modules::table::MODULES` has one row
     /// each in this order, which `modules::tests` pins.
-    pub const ALL: [ModuleId; 21] = [
+    pub const ALL: [ModuleId; 22] = [
         ModuleId::Launcher,
         ModuleId::Workspaces,
         ModuleId::Window,
@@ -71,6 +74,7 @@ impl ModuleId {
         ModuleId::Osd,
         ModuleId::Quick,
         ModuleId::Displays,
+        ModuleId::Custom,
         ModuleId::Timer,
         ModuleId::Clock,
         ModuleId::Power,
@@ -97,6 +101,7 @@ impl ModuleId {
             ModuleId::Osd => "osd",
             ModuleId::Quick => "quick",
             ModuleId::Displays => "displays",
+            ModuleId::Custom => "custom",
             ModuleId::Timer => "timer",
             ModuleId::Clock => "clock",
             ModuleId::Power => "power",
@@ -134,14 +139,14 @@ impl ModuleId {
     }
 
     /// The modules of a `bar.toml` without `modules`: every one in `ALL`'s order but the opt-in
-    /// keyboard, which a user names (it makes the compositor source read the layout).
+    /// modules (`keyboard`, `custom`), which a user names.
     pub fn defaults() -> Vec<ModuleId> {
-        ModuleId::ALL.into_iter().filter(|m| *m != ModuleId::Keyboard).collect()
+        ModuleId::ALL.into_iter().filter(|m| !matches!(m, ModuleId::Keyboard | ModuleId::Custom)).collect()
     }
 
     /// Whether `[bindings.<module>]` may name it: every module that draws a segment, except the
-    /// workspaces and the tray, whose zones are per item, and the quick button, which has the one rule.
+    /// workspaces, the tray and custom, whose zones are per item, and the quick button, which has the one rule.
     pub fn bindable(self) -> bool {
-        !matches!(self, ModuleId::Workspaces | ModuleId::Tray | ModuleId::Osd | ModuleId::Quick | ModuleId::Displays)
+        !matches!(self, ModuleId::Workspaces | ModuleId::Tray | ModuleId::Custom | ModuleId::Osd | ModuleId::Quick | ModuleId::Displays)
     }
 }

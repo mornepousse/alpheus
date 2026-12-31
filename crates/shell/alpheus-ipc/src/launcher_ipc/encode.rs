@@ -5,6 +5,7 @@ use super::reply::Reply;
 use super::request::Request;
 use super::verbs::center::CenterAsk;
 use super::verbs::center::then::CenterThen;
+use super::verbs::custom::CustomVerb;
 use super::verbs::dnd_end::DndEnd;
 use super::verbs::osd_show::OsdShow;
 use super::verbs::settings::SettingsVerb;
@@ -82,6 +83,7 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
         Request::FailedRefresh => format!("{MAGIC} failed-refresh\n").into_bytes(),
         Request::Osd(v) => format!("{MAGIC} osd {}\n", v.word()).into_bytes(),
         Request::OsdShow(show) => encode_osd_show(show),
+        Request::Custom(v) => encode_custom(v),
         Request::Quick(v) => match v.word() {
             Some(w) => format!("{MAGIC} quick {w}\n").into_bytes(),
             None => format!("{MAGIC} quick\n").into_bytes(),
@@ -152,6 +154,25 @@ fn encode_osd_show(show: &OsdShow) -> Vec<u8> {
             out.extend_from_slice(icon_s.as_bytes());
             out.extend_from_slice(label.as_bytes());
             out.extend_from_slice(word.as_bytes());
+            out
+        }
+    }
+}
+
+/// `custom clear <id>\n` or `custom set <id> <hue|-> <ttl|-> <icon_len> <text_len> <tooltip_len>\n<icon><text><tooltip>`.
+fn encode_custom(v: &CustomVerb) -> Vec<u8> {
+    let mut icon_buf = [0u8; 4];
+    match v {
+        CustomVerb::Clear { id } => format!("{MAGIC} custom clear {id}\n").into_bytes(),
+        CustomVerb::Set { id, icon, text, hue, tooltip, ttl } => {
+            let icon_s = icon.map_or("", |c| c.encode_utf8(&mut icon_buf));
+            let hue_w = hue.map_or("-", |h| h.word());
+            let ttl_w = ttl.map_or_else(|| "-".to_string(), |s| s.to_string());
+            let mut out =
+                format!("{MAGIC} custom set {id} {hue_w} {ttl_w} {} {} {}\n", icon_s.len(), text.len(), tooltip.len()).into_bytes();
+            out.extend_from_slice(icon_s.as_bytes());
+            out.extend_from_slice(text.as_bytes());
+            out.extend_from_slice(tooltip.as_bytes());
             out
         }
     }

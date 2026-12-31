@@ -4,6 +4,7 @@ use super::dmenu_flags::DmenuFlags;
 use super::limits::{OUTPUTS_TRY_TIMEOUT, REPLY_TIMEOUT, STATUS_TIMEOUT};
 use super::verbs::capture::CaptureVerb;
 use super::verbs::center::CenterAsk;
+use super::verbs::custom::CustomVerb;
 use super::verbs::dnd::DndVerb;
 use super::verbs::dnd_end::DndEnd;
 use super::verbs::night_set::NightSet;
@@ -67,6 +68,10 @@ pub enum Request {
     /// The OSD: show a script-supplied gauge or text pill (`--osd show`). Answered Done, also with
     /// the module off (nothing shown). An older daemon refuses it as an unknown request.
     OsdShow(OsdShow),
+    /// A push update or clear for a declared custom bar slot (`--custom <id>`). Answered Done when
+    /// applied or when the `custom` module is off; Error when `custom` is on and the id is unknown.
+    /// An older daemon refuses it as an unknown request.
+    Custom(CustomVerb),
     /// The quick settings panel: toggled, at the volume row with `sound`. Answered
     /// Done, also with the module off (nothing opens).
     Quick(QuickVerb),

@@ -25,8 +25,9 @@ use alpheus_config::bar::module_id::ModuleId;
 /// timer chip (its popup is also reachable from a verb), then the failed-units count, then the
 /// Shield glyph, then the privacy indicators, then the power button, the last of all.
 /// Workspaces, the clock and the bell always stay.
-pub(super) const REMOVAL: [ModuleId; 16] = [
+pub(super) const REMOVAL: [ModuleId; 17] = [
     ModuleId::Resources,
+    ModuleId::Custom,
     ModuleId::Tray,
     ModuleId::Media,
     ModuleId::Window,

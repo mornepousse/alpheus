@@ -152,8 +152,8 @@ pub fn action(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Cli
         }
         Target::Module(m) => module_action(bar, *m, b),
         // A `Passive` zone has no click of its own (`bound` has its bindings'); the tray never
-        // runs a command: its gestures are D-Bus calls.
-        Target::Passive(_) | Target::TrayItem(_) => None,
+        // runs a command: its gestures are D-Bus calls. Custom slots use `bound`.
+        Target::Passive(_) | Target::TrayItem(_) | Target::CustomSlot(_) => None,
     }
 }
 

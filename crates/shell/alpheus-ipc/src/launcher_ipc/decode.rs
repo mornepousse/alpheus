@@ -6,14 +6,15 @@
 use super::dmenu_flags::DmenuFlags;
 use super::error::IpcError;
 use super::limits::{
-    MAGIC, MAX_DMENU_BYTES, MAX_ERROR, MAX_FEATURE_BODY, MAX_HEADER, MAX_LINES, MAX_OSD_ICON, MAX_OSD_LABEL, MAX_OSD_WORD, MAX_PROMPT,
-    MAX_SETTINGS_BODY, MAX_SHIELD_BODY,
+    MAGIC, MAX_CUSTOM_ICON, MAX_CUSTOM_TEXT, MAX_CUSTOM_TOOLTIP, MAX_DMENU_BYTES, MAX_ERROR, MAX_FEATURE_BODY, MAX_HEADER, MAX_LINES,
+    MAX_OSD_ICON, MAX_OSD_LABEL, MAX_OSD_WORD, MAX_PROMPT, MAX_SETTINGS_BODY, MAX_SHIELD_BODY,
 };
 use super::reply::Reply;
 use super::request::Request;
 use super::verbs::capture::CaptureVerb;
 use super::verbs::center::then::CenterThen;
 use super::verbs::center::{CenterAsk, center_tab_ok, center_word_ok};
+use super::verbs::custom::{CUSTOM_TTL_MAX, CustomHue, CustomVerb, custom_id_ok};
 use super::verbs::dnd::DndVerb;
 use super::verbs::dnd_end::DndEnd;
 use super::verbs::night_set::NightSet;
@@ -58,6 +59,15 @@ enum Header {
         icon: usize,
         label: usize,
         word: usize,
+    },
+    CustomClear(String),
+    CustomSet {
+        id: String,
+        hue: Option<CustomHue>,
+        ttl: Option<u64>,
+        icon: usize,
+        text: usize,
+        tooltip: usize,
     },
     Quick(QuickVerb),
     Popup(PopupVerb),
@@ -171,6 +181,21 @@ impl RequestDecoder {
                 }
                 Ok(Some(Request::OsdShow(OsdShow::Text { icon, label, word })))
             }
+            Header::CustomSet { id, hue, ttl, icon, text: text_len, tooltip: tip_len } => {
+                let Some(data) = self.fill(bytes, icon + text_len + tip_len)? else { return Ok(None) };
+                let (icon_bytes, rest) = data.split_at(icon);
+                let (text_bytes, tip_bytes) = rest.split_at(text_len);
+                let icon = parse_osd_icon(icon_bytes)?;
+                let slot_text = text(text_bytes.to_vec(), "custom text")?;
+                let tooltip = text(tip_bytes.to_vec(), "custom tooltip")?;
+                if (icon.is_none() && slot_text.is_empty())
+                    || slot_text.chars().any(char::is_control)
+                    || tooltip.chars().any(char::is_control)
+                {
+                    return Err(IpcError::Malformed("custom text is empty or contains control characters".into()));
+                }
+                Ok(Some(Request::Custom(CustomVerb::Set { id, icon, text: slot_text, hue, tooltip, ttl })))
+            }
             bare => {
                 if !bytes.is_empty() {
                     return Err(IpcError::Malformed("bytes after the request".into()));
@@ -283,6 +308,7 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::ClearNotifications => Some(Request::ClearNotifications),
         Header::FailedRefresh => Some(Request::FailedRefresh),
         Header::Osd(v) => Some(Request::Osd(v)),
+        Header::CustomClear(id) => Some(Request::Custom(CustomVerb::Clear { id })),
         Header::Quick(v) => Some(Request::Quick(v)),
         Header::Popup(v) => Some(Request::Popup(v)),
         Header::Timer(v) => Some(Request::Timer(v)),
@@ -305,7 +331,8 @@ fn bare_request(h: Header) -> Option<Request> {
         | Header::OutputsTry { .. }
         | Header::SettingsValue { .. }
         | Header::OsdShowLevel { .. }
-        | Header::OsdShowText { .. } => None,
+        | Header::OsdShowText { .. }
+        | Header::CustomSet { .. } => None,
     }
 }
 
@@ -390,6 +417,13 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         ["osd", word] => {
             OsdVerb::parse(word).map(Header::Osd).ok_or_else(|| IpcError::Malformed(format!("unknown osd word {:?}", cut(word))))
         }
+        ["custom", "clear", id] => {
+            if !custom_id_ok(id) {
+                return Err(IpcError::Malformed(format!("bad custom id {:?}", cut(id))));
+            }
+            Ok(Header::CustomClear((*id).to_string()))
+        }
+        ["custom", "set", id, hue, ttl, icon, text, tooltip] => parse_custom_set(id, hue, ttl, icon, text, tooltip),
         ["center", rest @ ..] => parse_center(rest).map(Header::Center),
         ["quick"] => Ok(Header::Quick(QuickVerb::Top)),
         ["quick", word] => {
@@ -448,6 +482,43 @@ fn parse_osd_show_text(icon: &str, label: &str, word: &str) -> Result<Header, Ip
         return Err(IpcError::TooLarge("osd word"));
     }
     Ok(Header::OsdShowText { icon, label, word })
+}
+
+/// `custom set <id> <hue|-> <ttl|-> <icon_len> <text_len> <tooltip_len>`.
+fn parse_custom_set(id: &str, hue: &str, ttl: &str, icon: &str, text: &str, tooltip: &str) -> Result<Header, IpcError> {
+    if !custom_id_ok(id) {
+        return Err(IpcError::Malformed(format!("bad custom id {:?}", cut(id))));
+    }
+    let hue = if hue == "-" {
+        None
+    } else {
+        Some(CustomHue::parse(hue).ok_or_else(|| IpcError::Malformed(format!("unknown custom hue {:?}", cut(hue))))?)
+    };
+    let ttl = if ttl == "-" {
+        None
+    } else {
+        let secs = number(ttl, "custom ttl")? as u64;
+        if !(1..=CUSTOM_TTL_MAX).contains(&secs) {
+            return Err(IpcError::Malformed(format!("custom ttl out of range: {secs}")));
+        }
+        Some(secs)
+    };
+    let icon = number(icon, "custom icon length")?;
+    if icon > MAX_CUSTOM_ICON {
+        return Err(IpcError::TooLarge("custom icon"));
+    }
+    let text = number(text, "custom text length")?;
+    if text > MAX_CUSTOM_TEXT {
+        return Err(IpcError::TooLarge("custom text"));
+    }
+    let tooltip = number(tooltip, "custom tooltip length")?;
+    if tooltip > MAX_CUSTOM_TOOLTIP {
+        return Err(IpcError::TooLarge("custom tooltip"));
+    }
+    if icon == 0 && text == 0 {
+        return Err(IpcError::Malformed("custom slot needs icon or text".into()));
+    }
+    Ok(Header::CustomSet { id: id.to_string(), hue, ttl, icon, text, tooltip })
 }
 
 /// Decodes 0 bytes as `None`, or exactly one non-control UTF-8 character as `Some(ch)`.

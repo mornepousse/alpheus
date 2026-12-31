@@ -1,5 +1,6 @@
 //! What was typed: the command line read into an `Invocation`, and the usage text.
 
+mod custom_arg;
 pub mod end_arg;
 pub mod invocation;
 mod options;

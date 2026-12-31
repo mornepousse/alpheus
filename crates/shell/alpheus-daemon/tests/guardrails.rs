@@ -1044,6 +1044,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::FailedRefresh => "failed-refresh",
             Request::Osd(_) => "osd",
             Request::OsdShow(_) => "osd-show",
+            Request::Custom(_) => "custom",
             Request::Quick(_) | Request::Popup(_) => "quick",
             Request::Timer(_) => "timer",
             Request::Outputs => "outputs",
@@ -1079,6 +1080,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::FailedRefresh,
         Request::Osd(OsdVerb::Brightness),
         Request::OsdShow(OsdShow::Level { icon: None, percent: 50 }),
+        Request::Custom(alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb::Clear { id: "weather".into() }),
         Request::Quick(QuickVerb::Top),
         Request::Timer(TimerVerb::Popup),
         Request::Outputs,
@@ -1095,7 +1097,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
-        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd osd-show quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center battery night-light shield-devices"
+        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd osd-show custom quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center battery night-light shield-devices"
             .split(' ')
             .collect::<Vec<_>>()
     );
@@ -1176,6 +1178,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // built in `OsdApp::new`: armed only while the pill shows.
         ("features/notify/bubbles_surface.rs", "Timer::", 1),
         ("features/osd/app/mod.rs", "Timer::", 1),
+        // The custom bar slots' TTL expiry, built in `CustomApp::new`: armed only while an active
+        // slot carries a TTL, disarmed once none remains.
+        ("features/custom/mod.rs", "Timer::", 1),
         // The Tools menu's confirmation timer, built in `ToolsApp::new`: armed only while a
         // confirm question is pending, disarmed by `launcher_close` and `launcher_fail`.
         ("features/tools/app/mod.rs", "Timer::", 1),

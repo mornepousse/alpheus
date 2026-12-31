@@ -20,6 +20,7 @@
 //! See: docs/features/bar.md (what each module draws), docs/features/themes.md (the hues and what
 //! `module_colors` does), docs/decisions.md ("A source that is down is not a state").
 
+pub mod custom;
 pub mod glyphs;
 pub mod resources;
 pub mod tray;

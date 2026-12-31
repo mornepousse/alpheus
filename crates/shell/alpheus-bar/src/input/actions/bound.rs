@@ -33,6 +33,17 @@ pub enum Bound {
 /// `{tab}` (the module's control-center tab) and `{output}` (the bar's connector) are replaced in
 /// one pass, each argument staying one argument.
 pub fn bound(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Bound> {
+    if let Target::CustomSlot(id) = target {
+        let slot = bar.config.custom.iter().find(|c| c.id == *id)?;
+        let argv = match b {
+            Button::Left => slot.left.as_ref()?,
+            Button::Middle => slot.middle.as_ref()?,
+            Button::Right => slot.right.as_ref()?,
+            Button::WheelUp => slot.wheel_up.as_ref()?,
+            Button::WheelDown => slot.wheel_down.as_ref()?,
+        };
+        return Some(filled(argv, &[("{output}", output)]).map_or(Bound::Nothing, Bound::Run));
+    }
     let (Target::Module(m) | Target::Passive(m)) = target else { return None };
     let buttons = bar.config.bindings.get(m)?;
     let binding = match b {

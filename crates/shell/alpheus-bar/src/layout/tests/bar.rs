@@ -664,6 +664,7 @@ fn the_removal_order_and_the_blocks_of_the_modules_that_leave() {
         REMOVAL,
         [
             M::Resources,
+            M::Custom,
             M::Tray,
             M::Media,
             M::Window,
@@ -686,6 +687,7 @@ fn the_removal_order_and_the_blocks_of_the_modules_that_leave() {
         (M::Privacy, GroupKind::Privacy, Some(None)),
         (M::Shield, GroupKind::Shield, Some(Some(Hue::Green))),
         (M::Failed, GroupKind::Failed, None),
+        (M::Custom, GroupKind::Custom, Some(None)),
         (M::Timer, GroupKind::Timer, Some(Some(Hue::Yellow))),
     ] {
         assert_eq!(module.spec().group, group, "{module:?}");

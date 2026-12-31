@@ -18,4 +18,6 @@ pub enum Target {
     Passive(ModuleId),
     /// One tray icon: its gestures go to the application, never a command.
     TrayItem(ItemKey),
+    /// One declared `[[custom]]` slot: its clicks run that slot's commands and hover shows its tooltip.
+    CustomSlot(String),
 }

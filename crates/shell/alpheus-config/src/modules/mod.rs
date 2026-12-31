@@ -3,6 +3,7 @@
 pub mod battery_config;
 pub mod battery_visibility;
 pub mod clock_config;
+pub mod custom_config;
 pub mod failed_config;
 pub mod keyboard_config;
 pub mod media_config;

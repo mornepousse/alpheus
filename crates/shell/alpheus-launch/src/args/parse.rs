@@ -1,5 +1,6 @@
 //! The command line into an `Invocation`: the modes and the options around them, checked together.
 
+use super::custom_arg::{CustomArgs, bind_custom, parse_custom_id, parse_icon};
 use super::end_arg::{EndArg, set_end};
 use super::invocation::{Invocation, choose};
 use super::options::{IGNORED, ignored, set_prompt, set_visible, utf8, verb_arg, verb_option};
@@ -8,6 +9,7 @@ use super::timer::timer_arg;
 use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_ipc::launcher_ipc::verbs::center::{CenterAsk, center_word_ok};
+use alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb;
 use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_ipc::launcher_ipc::verbs::osd::OsdVerb;
 use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
@@ -30,8 +32,12 @@ struct Parsed {
     end: Option<(&'static str, EndArg)>,
     /// `--preset` / `--tool`, as typed (the first one's flag and its word).
     then: Option<(&'static str, CenterThen)>,
-    /// `--icon` / `--level` / `--label` / `--word` for `--osd show`.
+    /// `--icon` shared by `--osd show` and `--custom`.
+    icon: Option<char>,
+    /// `--level` / `--label` / `--word` for `--osd show`.
     osd: OsdArgs,
+    /// `--text` / `--hue` / `--tooltip` / `--ttl` / `--clear` for `--custom`.
+    custom: CustomArgs,
 }
 
 /// No argument or --toggle → Toggle; --close; --dmenu [--prompt TEXT | --prompt=TEXT | -p TEXT]
@@ -85,7 +91,7 @@ impl Parsed {
             }
             "--icon" => {
                 let value = it.next().ok_or_else(|| "--icon needs a character".to_string())?;
-                self.osd.set_icon(utf8(value)?)
+                parse_icon(&mut self.icon, utf8(value)?)
             }
             "--level" => {
                 let value = it.next().ok_or_else(|| "--level needs a percentage".to_string())?;
@@ -99,6 +105,23 @@ impl Parsed {
                 let value = it.next().ok_or_else(|| "--word needs text".to_string())?;
                 self.osd.set_word(utf8(value)?)
             }
+            "--text" => {
+                let value = it.next().ok_or_else(|| "--text needs text".to_string())?;
+                self.custom.set_text(utf8(value)?)
+            }
+            "--hue" => {
+                let value = it.next().ok_or_else(|| "--hue needs a colour name".to_string())?;
+                self.custom.set_hue(utf8(value)?)
+            }
+            "--tooltip" => {
+                let value = it.next().ok_or_else(|| "--tooltip needs text".to_string())?;
+                self.custom.set_tooltip(utf8(value)?)
+            }
+            "--ttl" => {
+                let value = it.next().ok_or_else(|| "--ttl needs seconds".to_string())?;
+                self.custom.set_ttl(utf8(value)?)
+            }
+            "--clear" => self.custom.set_clear(),
             _ => self.long_option(arg, it),
         }
     }
@@ -147,10 +170,14 @@ impl Parsed {
                 return set_end(&mut self.end, if flag == "--for" { "--for" } else { "--until" }, value);
             }
             ("--visible", Some(value)) => return self.set_visible(value),
-            ("--icon", Some(value)) => return self.osd.set_icon(value),
+            ("--icon", Some(value)) => return parse_icon(&mut self.icon, value),
             ("--level", Some(value)) => return self.osd.set_level(value),
             ("--label", Some(value)) => return self.osd.set_label(value),
             ("--word", Some(value)) => return self.osd.set_word(value),
+            ("--text", Some(value)) => return self.custom.set_text(value),
+            ("--hue", Some(value)) => return self.custom.set_hue(value),
+            ("--tooltip", Some(value)) => return self.custom.set_tooltip(value),
+            ("--ttl", Some(value)) => return self.custom.set_ttl(value),
             _ => {}
         }
         let Some(&name) = IGNORED.iter().find(|&&n| n == name) else {
@@ -166,10 +193,14 @@ impl Parsed {
     /// The pieces must go together: the end with `--dnd on`, the preset or tool with `--center
     /// TAB`, the dmenu options with `--dmenu`.
     fn finish(self) -> Result<Invocation, String> {
-        let Parsed { mode, prompt, flags, dmenu_only, end, then, osd } = self;
+        let Parsed { mode, prompt, flags, dmenu_only, end, then, icon, osd, custom } = self;
+        if icon.is_some() && !matches!(mode, Some(Invocation::OsdShow(_) | Invocation::Custom(_))) {
+            return Err("--icon only goes with --osd show or --custom".into());
+        }
         let mode = bind_end(mode, end)?;
         let mode = bind_then(mode, then)?;
-        let mode = bind_osd(mode, osd)?;
+        let mode = bind_osd(mode, osd, icon)?;
+        let mode = bind_custom(mode, custom, icon)?;
         match (mode, dmenu_only) {
             // A masked entry has no list to point into: refused rather than silently answered -1.
             (Some(Invocation::Dmenu { .. }), _) if flags.index && flags.password => Err("--password and --index do not go together".into()),
@@ -193,6 +224,10 @@ fn mode_word(arg: &str, it: &mut Words) -> Result<Option<Invocation>, String> {
         "--clear-notifications" => Invocation::ClearNotifications,
         "--failed-refresh" => Invocation::FailedRefresh,
         "--osd" => osd_mode(it)?,
+        "--custom" => {
+            let arg = it.next().ok_or_else(|| "--custom needs a slot id".to_string())?;
+            Invocation::Custom(CustomVerb::Clear { id: parse_custom_id(utf8(arg)?)? })
+        }
         "--quick" => Invocation::Quick(quick_arg(it)),
         "--popup" => Invocation::Popup(popup_arg(it)?),
         "--center" => Invocation::Center(CenterAsk { tab: center_arg(it), then: None }),

@@ -1,5 +1,6 @@
 //! `Msg`, what a source can say to the bar.
 
+use crate::state::custom::CustomSlot;
 use alpheus_base::sys::clock::LocalTime;
 use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_sources::bluetooth::bt_state::BtState;
@@ -72,4 +73,6 @@ pub enum Msg {
     Notifications(NotifyView),
     /// What the timer's chip shows; None: hidden.
     Timer(Option<TimerChip>),
+    /// The active push-driven custom slots, in the order `bar.toml` declares them; empty: hidden.
+    Custom(Vec<CustomSlot>),
 }

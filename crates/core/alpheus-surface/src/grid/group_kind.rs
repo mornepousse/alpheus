@@ -24,4 +24,6 @@ pub enum GroupKind {
     Power,
     /// The focus timer's chip: a block of its own.
     Timer,
+    /// Push-driven custom slots: a block of their own.
+    Custom,
 }

@@ -37,7 +37,7 @@ fn the_binding_table() {
     let sixteen = vec!["x"; BINDING_ARGV_MAX];
     let seventeen = vec!["x"; BINDING_ARGV_MAX + 1];
     // text, then the words its error holds (None: the file is accepted), then the words it must not echo.
-    let unbindable = ["tray", "workspaces", "osd", "quick", "displays"];
+    let unbindable = ["tray", "workspaces", "custom", "osd", "quick", "displays"];
     let keys: Vec<String> = unbindable.iter().map(|m| format!("bindings.{m}")).collect();
     let mut rows: Vec<Row> = vec![
         ("[bindings.volume]\nright = []".into(), Some(vec!["use none to silence a button", "line 2"]), vec![]), // [] points to the verb "none"
@@ -85,7 +85,8 @@ fn the_binding_table() {
         rows.push((on(m, &["x"]), Some(vec![key]), vec![]));
     }
     for m in ModuleId::ALL {
-        let unbindable = matches!(m, ModuleId::Workspaces | ModuleId::Tray | ModuleId::Osd | ModuleId::Quick | ModuleId::Displays);
+        let unbindable =
+            matches!(m, ModuleId::Workspaces | ModuleId::Tray | ModuleId::Custom | ModuleId::Osd | ModuleId::Quick | ModuleId::Displays);
         assert_eq!(m.bindable(), !unbindable, "{m:?}");
         if m.bindable() {
             rows.push((on(m.name(), &["x"]), None, vec![]));

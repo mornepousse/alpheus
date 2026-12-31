@@ -40,11 +40,12 @@ pub(crate) enum HoverChange {
     Cancel,
 }
 
-/// What a tooltip belongs to: a tray icon, or a module of the bar.
+/// What a tooltip belongs to: a tray icon, a bar module, or a custom bar slot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum HoverKey {
     Tray(ItemKey),
     Module(ModuleId),
+    Custom(String),
 }
 
 /// A `HoverKey` borrowed from the grid's zone: comparing it allocates nothing.
@@ -52,6 +53,7 @@ pub(crate) enum HoverKey {
 pub(crate) enum HoverRef<'a> {
     Tray(&'a ItemKey),
     Module(ModuleId),
+    Custom(&'a str),
 }
 
 impl HoverKey {
@@ -59,6 +61,7 @@ impl HoverKey {
         match self {
             HoverKey::Tray(k) => HoverRef::Tray(k),
             HoverKey::Module(m) => HoverRef::Module(*m),
+            HoverKey::Custom(id) => HoverRef::Custom(id),
         }
     }
 }
@@ -68,6 +71,7 @@ impl HoverRef<'_> {
         match self {
             HoverRef::Tray(k) => HoverKey::Tray(k.clone()),
             HoverRef::Module(m) => HoverKey::Module(m),
+            HoverRef::Custom(id) => HoverKey::Custom(id.to_string()),
         }
     }
 }
@@ -144,17 +148,19 @@ pub(crate) fn over(tooltips: bool, grid: &Grid, column: u16) -> Option<(HoverRef
     let key = match &zone.target {
         Target::TrayItem(key) => HoverRef::Tray(key),
         Target::Module(m) | Target::Passive(m) if m.spec().tooltip.is_some() => HoverRef::Module(*m),
+        Target::CustomSlot(id) => HoverRef::Custom(id),
         _ => return None,
     };
     Some((key, zone.start, zone.end))
 }
 
 /// Whether the zone of `key` left `anchor`'s columns in `grid`, or left the grid: a tray icon by
-/// its item, a module by its click or passive zone.
+/// its item, a module by its click or passive zone, or a custom slot by its id.
 pub(crate) fn zone_moved(grid: &Grid, key: HoverRef<'_>, anchor: &Anchor) -> bool {
     let tracked = |t: &Target| match (t, key) {
         (Target::TrayItem(k), HoverRef::Tray(key)) => k == key,
         (Target::Module(m) | Target::Passive(m), HoverRef::Module(key)) => *m == key,
+        (Target::CustomSlot(id), HoverRef::Custom(key)) => id == key,
         _ => false,
     };
     match grid.zones().iter().find(|z| tracked(&z.target)) {
@@ -164,12 +170,12 @@ pub(crate) fn zone_moved(grid: &Grid, key: HoverRef<'_>, anchor: &Anchor) -> boo
 }
 
 /// Whether the shown tooltip's owner is gone: a tray icon that left the tray (`item_exists` false),
-/// or no owner recorded at all (the tooltip closes rather than lingering). A module never leaves
-/// with a tray item: a tray change must not close the clock's tooltip.
+/// or no owner recorded at all (the tooltip closes rather than lingering). A module or custom slot
+/// never leaves with a tray item: a tray change must not close its tooltip.
 pub(crate) fn owner_gone(owner: Option<&HoverKey>, item_exists: impl Fn(&ItemKey) -> bool) -> bool {
     match owner {
         Some(HoverKey::Tray(key)) => !item_exists(key),
-        Some(HoverKey::Module(_)) => false,
+        Some(HoverKey::Module(_) | HoverKey::Custom(_)) => false,
         None => true,
     }
 }

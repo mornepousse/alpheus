@@ -12,7 +12,7 @@ use alpheus_config::bar::bar_config::BarConfig;
 const WORDS: &[(&str, &str)] = &[
     (
         "bogus = 1",
-        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `network`, `bindings`, `tooltips`",
+        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `network`, `custom`, `bindings`, `tooltips`",
     ),
     ("modules = [", "unclosed array, expected `]`"),
     ("font = 3", "invalid type: integer `3`, expected struct FontConfig"),
@@ -21,7 +21,7 @@ const WORDS: &[(&str, &str)] = &[
     ("modules = \"clock\"", "invalid type: string \"…\", expected a sequence"),
     (
         "modules = [\"nonesuch\"]",
-        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `timer`, `clock`, `power`",
+        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`",
     ),
     ("height = \"tall\"", "invalid type: string \"…\", expected u32"),
     ("height = -1", "invalid value: integer `-1`, expected u32"),
@@ -93,7 +93,7 @@ const WORDS: &[(&str, &str)] = &[
     ("[bindings]\nclock = 3", "invalid type: integer `3`, expected struct ButtonBindings"),
     (
         "[bindings.nonesuch]\nleft = \"x\"",
-        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `timer`, `clock`, `power`",
+        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`",
     ),
     ("[bindings.clock]\nbogus = 1", "unknown field `bogus`, expected one of `left`, `middle`, `right`, `wheel_up`, `wheel_down`"),
     ("[osd]\nbogus = 1\n[clock]\nbogus = 1", "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`"),
@@ -101,7 +101,7 @@ const WORDS: &[(&str, &str)] = &[
     ("[font]\nsize = \"big\"\nbogus = 1", "unknown field `bogus`, expected one of `family`, `size`, `fallback`"),
     (
         "bogus = 1\n[font]\nsize = \"big\"",
-        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `network`, `bindings`, `tooltips`",
+        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `network`, `custom`, `bindings`, `tooltips`",
     ),
     ("[font]\nsize = \"big\"\n[clock]\nformat = 3", "invalid type: integer `3`, expected a string"),
     ("zzz = 1\n[font]\nsize = \"big\"", "invalid type: string \"…\", expected f32"),

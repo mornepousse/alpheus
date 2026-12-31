@@ -11,6 +11,7 @@ use crate::commands::hooks_config::HooksConfig;
 use crate::commands::shield_config::ShieldConfig;
 use crate::modules::battery_config::BatteryConfig;
 use crate::modules::clock_config::ClockConfig;
+use crate::modules::custom_config::CustomSlotConfig;
 use crate::modules::failed_config::FailedConfig;
 use crate::modules::keyboard_config::KeyboardConfig;
 use crate::modules::media_config::MediaConfig;
@@ -59,6 +60,8 @@ pub struct BarConfig {
     pub captures: CapturesConfig,
     pub auto: AutoConfig,
     pub network: NetworkConfig,
+    /// `[[custom]]`: push-driven custom slots (at most 8, empty by default).
+    pub custom: Vec<CustomSlotConfig>,
     /// `[bindings.<module>]`: the buttons bound to a command or a verb; empty: today's clicks.
     pub bindings: BTreeMap<ModuleId, ButtonBindings>,
     /// The hover tooltips of the modules and the tray; false: no hover timer at all.
@@ -95,6 +98,7 @@ impl Default for BarConfig {
             captures: CapturesConfig::default(),
             auto: AutoConfig::default(),
             network: NetworkConfig::default(),
+            custom: Vec::new(),
             bindings: BTreeMap::new(),
             tooltips: true,
             notes: Vec::new(),

@@ -39,6 +39,7 @@ fn every_msg() -> Vec<Msg> {
         Msg::Media(None),
         Msg::Notifications(NotifyView { unread: 0, dnd: false, serving: true }),
         Msg::Timer(None),
+        Msg::Custom(Vec::new()),
     ];
     for m in &all {
         match m {
@@ -60,7 +61,8 @@ fn every_msg() -> Vec<Msg> {
             | Msg::Tray(_)
             | Msg::Media(_)
             | Msg::Notifications(_)
-            | Msg::Timer(_) => {}
+            | Msg::Timer(_)
+            | Msg::Custom(_) => {}
         }
     }
     all

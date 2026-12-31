@@ -153,6 +153,8 @@ pub struct App {
     pub(crate) shield: Option<crate::features::shield::app::ShieldApp>,
     /// The OSD's trigger memory, surface and hide timer (osd/surface.rs).
     pub(crate) osd: crate::features::osd::OsdApp,
+    /// Push-driven custom bar slots and their optional TTL deadline timer (features/custom/mod.rs).
+    pub(crate) custom: crate::features::custom::CustomApp,
     /// The quick panel's timer, taps, acting Bluetooth connection and followed Wi-Fi attempt
     /// (`quick/app/mod.rs`).
     pub(crate) quick: crate::features::quick::app::QuickApp,

@@ -581,6 +581,21 @@ fn each_verb_sends_its_request_and_exits_0_on_done() {
             &["--osd", "show", "--icon", "x", "--label", "WireGuard", "--word", "on"],
             Request::OsdShow(OsdShow::Text { icon: Some('x'), label: "WireGuard".into(), word: "on".into() }),
         ),
+        (
+            &["--custom", "weather", "--icon", "W", "--text", "18C", "--hue", "cyan", "--tooltip", "Clear", "--ttl", "1800"],
+            Request::Custom(alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb::Set {
+                id: "weather".into(),
+                icon: Some('W'),
+                text: "18C".into(),
+                hue: Some(alpheus_ipc::launcher_ipc::verbs::custom::CustomHue::Cyan),
+                tooltip: "Clear".into(),
+                ttl: Some(1800),
+            }),
+        ),
+        (
+            &["--custom", "weather", "--clear"],
+            Request::Custom(alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb::Clear { id: "weather".into() }),
+        ),
     ];
     for (i, (args, want)) in rows.into_iter().enumerate() {
         let (socket, daemon) = answering(&format!("done-{i}"), Reply::Done);

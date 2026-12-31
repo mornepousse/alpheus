@@ -259,6 +259,27 @@ fn notifications_message_redraws_only_on_change() {
 }
 
 #[test]
+fn custom_message_redraws_only_on_change() {
+    use crate::state::custom::CustomSlot;
+    use alpheus_ipc::launcher_ipc::verbs::custom::CustomHue;
+    let slot = |text: &str| CustomSlot {
+        id: "weather".into(),
+        icon: Some('W'),
+        text: text.into(),
+        hue: Some(CustomHue::Cyan),
+        tooltip: String::new(),
+    };
+    let mut b = Bar::new(BarConfig::default());
+    assert!(b.custom.is_empty());
+    assert!(!b.apply(Msg::Custom(Vec::new())), "still empty: no redraw");
+    assert!(b.apply(Msg::Custom(vec![slot("18C")])));
+    assert!(!b.apply(Msg::Custom(vec![slot("18C")])), "unchanged: no redraw");
+    assert!(b.apply(Msg::Custom(vec![slot("19C")])));
+    assert!(b.apply(Msg::Custom(Vec::new())), "cleared");
+    assert!(b.custom.is_empty());
+}
+
+#[test]
 fn tray_message_redraws_only_on_change() {
     use alpheus_sources::session::tray::icon::Icon;
     use alpheus_sources::session::tray::item_key::ItemKey;

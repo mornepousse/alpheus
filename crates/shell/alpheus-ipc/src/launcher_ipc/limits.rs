@@ -41,5 +41,10 @@ pub const MAX_OSD_ICON: usize = 4;
 pub const MAX_OSD_LABEL: usize = 128;
 pub const MAX_OSD_WORD: usize = 32;
 
+/// `--custom` limits: one UTF-8 icon char (≤ 4 bytes), bar text (≤ 64 bytes), tooltip (≤ 256 bytes).
+pub const MAX_CUSTOM_ICON: usize = 4;
+pub const MAX_CUSTOM_TEXT: usize = 64;
+pub const MAX_CUSTOM_TOOLTIP: usize = 256;
+
 /// What a verb whose daemon side is not built yet answers; the client shows it as is.
 pub const NOT_YET: &str = "not yet";
