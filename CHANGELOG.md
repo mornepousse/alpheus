@@ -10,6 +10,13 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Calendar world clocks and local `.ics` agenda** (31). `[clock] zones` shows up to 8 IANA world
+  clocks below the calendar grid (pure-Rust TZif reader, optional `"Label=Zone"` custom labels,
+  `+1d`/`-1d` day delta, refreshed on the bar's existing clock tick while open), and `[clock]
+  calendars` reads up to 8 local `.ics` files or folders on open (read-only, no network, bounded,
+  common `RRULE` recurrences and `EXDATE`, accent day markers, click or `↑`/`↓` day selection,
+  `Home`/`t` for today). Empty by default: zero resident cost and unchanged layout when unused
+  ([calendar](docs/features/calendar.md), [configuration](docs/configuration.md#clock)).
 - **A pill for your scripts** (31). `alpheus-launch --osd show` shows a level (`--level 70`) or a
   label and a word (`--label WireGuard --word on`) in the on-screen display
   ([on-screen display](docs/features/osd.md#a-scripts-pill)).

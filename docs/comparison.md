@@ -12,7 +12,7 @@ fraction of their memory. ✅ done · 🚧 planned (delivery) · 💭 to decide 
 | **Bar** | | | | | |
 | Workspaces, active window | ✅ | ✅ | ✅ | ➖ | ✅ |
 | Clock | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Calendar popup | ✅ month grid, locale first day, ISO weeks | ✅ | ➖ | ✅ | ✅ |
+| Calendar popup | ✅ month grid, locale first day, ISO weeks, world clocks, local `.ics` agenda | ✅ | ➖ | ✅ | ✅ |
 | Volume, network, Bluetooth, battery | ✅ | ✅ | ✅ | ✅ | ✅ |
 | CPU, memory, temperature | ✅ and, opt-in through `[resources] show`, network rates, the disk's use and the GPU's temperature; a popup with a 60-sample graph per item (left click), the monitor on the right click | ✅ | ➖ | ✅ | ✅ |
 | System tray (icons and menus) | ✅ Nerd Font glyphs, no images | ✅ | ✅ | ✅ | ✅ |

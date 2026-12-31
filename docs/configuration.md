@@ -176,6 +176,8 @@ your own must name every module you want, including those added since you wrote 
 | `date` | string (strftime) | `"%a %e %b"` | valid; `""` = no date | The date, muted, before the time. |
 | `calendar` | bool | `true` | | A left click on the clock opens the month. |
 | `week_numbers` | bool | `false` | | ISO week numbers in the calendar. |
+| `zones` | list of strings | `[]` | at most 8; safe IANA zone name or `Label=Zone`, no control chars | World clocks shown under the calendar grid (`"UTC"`, `"America/New_York"`, `"NYC=America/New_York"`), read from the system zoneinfo database on open only. |
+| `calendars` | list of strings (`path (~/ allowed)`) | `[]` | at most 8; absolute or `~/`, no control chars | Local `.ics` files or folders read when the calendar opens (read-only, no network, dropped on close). |
 
 See [the calendar](features/calendar.md).
 

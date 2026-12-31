@@ -3125,3 +3125,16 @@ is not refused.
 
 Date: 2026-12-29 · Source: the owner's decision (one rule everywhere, the line rather than the key);
 the tests of `crates/core/alpheus-common/src/exec/argv/`
+
+### Calendar world clocks and local `.ics` agendas are read on open only
+
+`[clock] zones` parses system TZif files in pure Rust without mutating `TZ` or adding a timezone
+crate, and `[clock] calendars` reads local `.ics` files or folders in read-only mode with strict
+size, file-count and depth caps and no network (external tools such as `vdirsyncer` own syncing).
+Both are loaded only when the calendar popup opens and dropped when it closes, so disabled or closed
+calendars cost zero memory, zero threads and zero wake-ups; world clocks refresh while open on the
+existing bar clock tick, and no zone label, file path or event title ever reaches the log.
+
+Date: 2026-12-31 · Source: tests `tzif_v2_resolves_transitions_and_posix_dst_footer`, `directory_loader_expands_tilde_reads_nested_ics_and_skips_symlinks_and_non_ics`, `world_clocks_render_below_grid_and_refresh_only_on_change`, `agenda_marks_event_days_shows_selected_day_and_handles_navigation_and_click`, and `agenda_navigation_click_and_clock_tick_repaint_only_when_changed`
+
+Status: awaiting confirmation at the trial
