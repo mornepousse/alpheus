@@ -243,6 +243,21 @@ mod tests {
     }
 
     #[test]
+    fn a_remaining_time_under_a_minute_is_dropped() {
+        let mut bus = FakeBus::workstation();
+        let mut set = |k: &str, v: Prop| {
+            bus.props_mut(DISPLAY_DEVICE, DEVICE).0.insert(k.into(), v);
+            read(&mut bus).unwrap().time_left_s
+        };
+        for (state, key) in [(2, "TimeToEmpty"), (1, "TimeToFull")] {
+            set("State", Prop::Int(state));
+            for (seconds, shown) in [(0, None), (59, None), (60, Some(60))] {
+                assert_eq!(set(key, Prop::Int(seconds)), shown, "{key} {seconds}");
+            }
+        }
+    }
+
+    #[test]
     fn a_coarse_battery_level_hides_the_percentage_low_and_critical_keep_it_as_a_bare_flag() {
         let mut bus = FakeBus::workstation();
         for (level, expected) in [
