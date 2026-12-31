@@ -19,7 +19,7 @@ fn hash(px: &[u8]) -> u64 {
 fn the_lock_content_paints_the_same_pixels() {
     let (mut painter, warnings) = Painter::new(Roles::default(), &FontConfig::default());
     assert!(warnings.is_empty(), "{warnings:?}");
-    let view = View { time: "12:34", date: "Friday 9 October", field: Some(Show::Dots(5)), caps: true, detail: None };
+    let view = View { time: "12:34", date: "Friday 9 October", field: Some(Show::Dots(5)), caps: true, layout: None, detail: None };
     let wrong = View { field: Some(Show::Message("Wrong password", Tone::Error)), caps: false, ..view };
     let mut all = Vec::new();
     for (scale, v) in [(1, view), (2, wrong)] {

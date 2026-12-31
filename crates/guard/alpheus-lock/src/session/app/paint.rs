@@ -57,7 +57,7 @@ impl App {
     /// whole into one of at most two buffers of the box's size, committed alone.
     pub(super) fn paint_content(&mut self, i: usize) {
         let active = self.active();
-        let App { surfaces, shm, painter, time, date, field, caps, .. } = self;
+        let App { surfaces, shm, painter, time, date, field, caps, layouts, layout_index, .. } = self;
         let Some(s) = surfaces.get_mut(i) else { return };
         let (w, h) = s.size;
         let e = s.scale.max(1);
@@ -82,6 +82,7 @@ impl App {
             date: date.as_str(),
             field: on_field.then(|| field.show()),
             caps: *caps,
+            layout: on_field.then(|| keymap::active_layout(layouts, *layout_index)).flatten(),
             detail: if on_field { field.detail() } else { None },
         };
         painter.content(px, want.0, want.1, e, &view);

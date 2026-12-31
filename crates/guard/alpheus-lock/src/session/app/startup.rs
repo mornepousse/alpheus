@@ -40,6 +40,8 @@ impl App {
             focus: None,
             mods: Mods::default(),
             caps: false,
+            layouts: Vec::new(),
+            layout_index: 0,
             field: Field::new(),
             decoder: Decoder::new(),
             deadline: DeadlineTimer::new(),

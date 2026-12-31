@@ -175,6 +175,14 @@ impl KeyboardHandler for App {
         forget(event);
     }
 
+    fn update_keymap(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, keymap: Keymap<'_>) {
+        let next = keymap::parse_xkb_layouts(&keymap.as_string());
+        if next != self.layouts {
+            self.layouts = next;
+            self.repaint_field();
+        }
+    }
+
     fn update_modifiers(
         &mut self,
         _: &Connection,
@@ -183,11 +191,13 @@ impl KeyboardHandler for App {
         _: u32,
         m: Modifiers,
         _: RawModifiers,
-        _: u32,
+        layout: u32,
     ) {
         self.mods = Mods { ctrl: m.ctrl, shift: m.shift, alt: m.alt, logo: m.logo };
-        if m.caps_lock != self.caps {
-            self.caps = m.caps_lock;
+        let changed = m.caps_lock != self.caps || layout != self.layout_index;
+        self.caps = m.caps_lock;
+        self.layout_index = layout;
+        if changed {
             self.repaint_field();
         }
     }

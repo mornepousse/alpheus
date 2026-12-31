@@ -147,11 +147,31 @@ fn draw_band(text: &mut Fonts, roles: &Roles, px: &mut [u8], size: (u32, u32), s
     let mut scratch = vec![0u8; bw as usize * bh as usize * 4];
     text.paint_boxed(&boxed, roles, &mut scratch, bw, bh, text_row, scale, FrameInk::Border);
     blit_over(px, size.0, size.1, &scratch, bw, bh, centred(size.0, bw), st.field_y);
-    // The refusal's own message takes Caps Lock's row while it shows, cut to the box's width.
+    // The refusal's own message takes the indicator row while it shows, cut to the box's width.
+    // Otherwise Caps Lock (WARN) and, on multi-layout keymaps, the short layout name (MUTED)
+    // share that row so the user sees both before typing.
     if let Some(detail) = view.detail {
         line(text, roles, px, size, st.caps_y, text_row, scale, &truncate(detail, FIELD_CELLS + 2), Style::ERROR);
+    } else if view.caps
+        && let Some(kb) = view.layout
+    {
+        let sep = " · ";
+        let kb_cut = truncate(kb, FIELD_CELLS.saturating_sub(text_width(CAPS_TEXT) + text_width(sep)));
+        let total = text_width(CAPS_TEXT) + text_width(sep) + text_width(&kb_cut);
+        let mut grid = Grid::empty(total);
+        let at_sep = text_width(CAPS_TEXT);
+        let at_kb = at_sep + text_width(sep);
+        grid.write(0, at_sep, CAPS_TEXT, Style::WARN);
+        grid.write(at_sep, at_kb, sep, Style::MUTED);
+        grid.write(at_kb, total, &kb_cut, Style::MUTED);
+        let width = ((f32::from(total) * text.advance(scale)).ceil() as u32).clamp(1, size.0.max(1));
+        let mut scratch = vec![0u8; width as usize * text_row as usize * 4];
+        text.paint(&grid, roles, &mut scratch, width, text_row, scale);
+        blit(px, size.0, size.1, &scratch, width, text_row, centred(size.0, width), st.caps_y);
     } else if view.caps {
         line(text, roles, px, size, st.caps_y, text_row, scale, CAPS_TEXT, Style::WARN);
+    } else if let Some(kb) = view.layout {
+        line(text, roles, px, size, st.caps_y, text_row, scale, &truncate(kb, FIELD_CELLS), Style::MUTED);
     }
 }
 
@@ -207,7 +227,7 @@ mod tests {
     }
 
     fn view(field: Option<Show>, caps: bool) -> View<'static> {
-        View { time: "12:34", date: "Friday 9 October", field, caps, detail: None }
+        View { time: "12:34", date: "Friday 9 October", field, caps, layout: None, detail: None }
     }
 
     fn count(px: &[u8], Rgb(r, g, b): Rgb) -> usize {
@@ -254,7 +274,14 @@ mod tests {
         let detail = "Your account has expired; please contact your system administrator and ask for a new one.";
         for scale in [1, 2] {
             let show = Show::Message(ACCOUNT_REFUSED, Tone::Error);
-            let v = View { time: "23:59", date: "Wednesday 30 September", field: Some(show), caps: true, detail: Some(detail) };
+            let v = View {
+                time: "23:59",
+                date: "Wednesday 30 September",
+                field: Some(show),
+                caps: true,
+                layout: Some("fr"),
+                detail: Some(detail),
+            };
             for v in [v, View { field: Some(Show::Dots(FIELD_CELLS)), detail: None, ..v }] {
                 let (px, (w, h), _) = painted_at(&v, scale);
                 let ink = |x: u32, y: u32| {
@@ -376,6 +403,27 @@ mod tests {
         assert!(count(rows(&on, w, st.caps_y, st.bottom), r.warn) > 20);
         let (off, _, _) = painted(None, true);
         assert_eq!(count(&off, r.warn), 0, "no field, no indicator");
+    }
+
+    #[test]
+    fn layout_shows_in_muted_and_shares_row_with_caps_lock() {
+        let r = Roles::default();
+        let plain = View { layout: None, ..view(Some(Show::Empty), false) };
+        let with_kb = View { layout: Some("fr"), ..plain };
+        let with_both = View { caps: true, ..with_kb };
+
+        let (px_plain, (w, _), st) = painted_at(&plain, 1);
+        let (px_kb, _, _) = painted_at(&with_kb, 1);
+        let (px_both, _, _) = painted_at(&with_both, 1);
+
+        assert_eq!(count(rows(&px_plain, w, st.caps_y, st.bottom), r.fg_dim), 0);
+        assert!(count(rows(&px_kb, w, st.caps_y, st.bottom), r.fg_dim) > 10, "layout alone paints in muted");
+        assert!(count(rows(&px_both, w, st.caps_y, st.bottom), r.warn) > 20, "Caps Lock stays warn when sharing the row");
+        assert!(count(rows(&px_both, w, st.caps_y, st.bottom), r.fg_dim) > 10, "layout stays muted next to Caps Lock");
+
+        let inactive = View { field: None, ..with_both };
+        let (px_inactive, _, _) = painted_at(&inactive, 1);
+        assert_eq!(count(rows(&px_inactive, w, st.caps_y, st.bottom), r.fg_dim), 0, "no field, no layout indicator");
     }
 
     #[test]

@@ -24,6 +24,7 @@ use crate::password::action::Action;
 use crate::password::field::Field;
 use crate::password::secret::wipe_bytes;
 use crate::screen::date::{self, Names};
+use crate::screen::keymap;
 use crate::screen::layout;
 use crate::screen::painter::{Painter, fill_rows};
 use crate::screen::view::View;
@@ -49,7 +50,7 @@ use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewport::WpViewport;
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
 use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
-use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers};
+use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keymap, Keysym, Modifiers, RawModifiers};
 use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
 use smithay_client_toolkit::session_lock::{
     SessionLock, SessionLockHandler, SessionLockState, SessionLockSurface, SessionLockSurfaceConfigure,
@@ -147,6 +148,10 @@ pub struct App {
     focus: Option<wl_surface::WlSurface>,
     mods: Mods,
     caps: bool,
+    /// Short XKB layout names parsed from the current keymap (`us`, `fr`, …).
+    layouts: Vec<String>,
+    /// Active 0-based XKB layout group from `update_modifiers`.
+    layout_index: u32,
     field: Field,
     /// The child in use speaks in pieces: its reply is decoded here (reset with each watch).
     decoder: Decoder,
@@ -413,6 +418,8 @@ impl App {
             self.retired.hold(k);
         }
         self.mods = Mods::default();
+        self.layouts.clear();
+        self.layout_index = 0;
     }
 }
 
