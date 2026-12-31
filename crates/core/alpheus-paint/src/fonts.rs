@@ -46,14 +46,14 @@ pub struct Fonts {
     pub advances: Vec<(i32, f32)>,
     /// The frame already measured for each scale seen, around text or around shapes (like `advances`).
     pub frames: Vec<(i32, bool, Frame)>,
-    /// `shape`'s result, memoized per (char, bold): cosmic-text otherwise
-    /// reshapes the exact same glyph on every cell, column and redraw.
-    /// Bounded like `cache` (`MAX_CACHE`, cleared past it); also cleared on
-    /// a scale change (`set_scale`), since a shape's `cache_key` and
-    /// physical offsets are only valid for the metrics they were measured
-    /// at.
-    /// A tile's glyph, drawn larger (`TILE_GLYPH_ZOOM`), is memoized apart: (char, bold, zoomed).
-    pub shapes: HashMap<(char, bool, bool), Rc<[ShapedGlyph]>>,
+    /// `shape`'s result, memoized per (char, bold, zoomed, scale): cosmic-text
+    /// otherwise reshapes the exact same glyph on every cell, column and redraw.
+    /// The scale is in the key, since a shape's `cache_key` and physical offsets
+    /// are only valid for the metrics they were measured at; outputs at two
+    /// scales drawn in alternation each keep theirs. Bounded like `cache`
+    /// (`MAX_CACHE`, cleared past it), whatever the number of scales.
+    /// A tile's glyph, drawn larger (`TILE_GLYPH_ZOOM`), is memoized apart (`zoomed`).
+    pub shapes: HashMap<(char, bool, bool, i32), Rc<[ShapedGlyph]>>,
     /// `overhang`'s answers per (char, bold, scale). At most `MAX_CACHE`, cleared past it (about
     /// 64 KB full); kept over a scale change, gone with these `Fonts`.
     overhangs: HashMap<(char, bool, i32), u16>,
@@ -160,10 +160,6 @@ impl Fonts {
             return;
         }
         self.scale = e;
-        // A shape's `cache_key` and physical offsets are only valid for the
-        // metrics (font size) they were measured at: a scale change makes
-        // every memoized shape stale.
-        self.shapes.clear();
         let (t, h) = (self.size * e as f32, (self.height * e as u32) as f32);
         self.buffer.set_metrics_and_size(Metrics::new(t, h), None, Some(h));
         self.advance = if let Some((_, advance)) = self.advances.iter().find(|(scale, _)| *scale == e) {
@@ -238,7 +234,8 @@ impl Fonts {
 
     /// `shaped`, at the text's size or, `zoomed`, a tile glyph's (`TILE_GLYPH_ZOOM`).
     pub fn shaped_at(&mut self, ch: char, bold: bool, zoomed: bool) -> Rc<[ShapedGlyph]> {
-        if let Some(s) = self.shapes.get(&(ch, bold, zoomed)) {
+        let key = (ch, bold, zoomed, self.scale);
+        if let Some(s) = self.shapes.get(&key) {
             return Rc::clone(s);
         }
         if self.shapes.len() >= MAX_CACHE {
@@ -246,7 +243,7 @@ impl Fonts {
         }
         let zoom = if zoomed { TILE_GLYPH_ZOOM } else { 1.0 };
         let s: Rc<[ShapedGlyph]> = shape(&mut self.fs, &mut self.buffer, &self.family, ch, bold, zoom).into();
-        self.shapes.insert((ch, bold, zoomed), Rc::clone(&s));
+        self.shapes.insert(key, Rc::clone(&s));
         s
     }
 
@@ -367,6 +364,21 @@ mod tests {
         let mut other = fonts();
         other.overhang('\u{21f}', false);
         assert_eq!(other.shaped_glyphs(), 1, "new fonts hold nothing of the old");
+    }
+
+    /// Two outputs at scales 1 and 2 are drawn in alternation: going back to a scale reuses its
+    /// shapes, and a scale never gets the shape another one measured.
+    #[test]
+    fn shapes_are_kept_per_scale() {
+        let mut p = fonts();
+        let one = p.shaped('a', false);
+        p.set_scale(2);
+        let two = p.shaped('a', false);
+        assert_ne!(one[0].y, two[0].y, "scale 2 shapes for itself");
+        p.set_scale(1);
+        let again = p.shaped('a', false);
+        assert!(Rc::ptr_eq(&one, &again), "scale 1's shape was kept");
+        assert_eq!(p.shaped_glyphs(), 2);
     }
 
     #[test]
