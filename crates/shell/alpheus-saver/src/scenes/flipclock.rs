@@ -1,4 +1,4 @@
-//! `fliqlo` — timeless minimalist giant split-flap flip-clock inspired by Dieter Rams / Fliqlo.
+//! `flipclock` — a minimalist giant split-flap clock.
 //!
 //! Renders bold custom modernist digits on two large rounded dark cards (`HH` and `MM`) divided
 //! by a crisp mechanical split-flap hinge line, with a smooth top-to-bottom flap-fold animation
@@ -39,7 +39,7 @@ const BIG_DIGITS: [[u8; 11]; 10] = [
 const FLIP_MS: u32 = 360;
 
 #[derive(Default)]
-pub struct Fliqlo {
+pub struct Flipclock {
     w: u16,
     h: u16,
     now: Option<LocalTime>,
@@ -49,7 +49,7 @@ pub struct Fliqlo {
     flip_hour_ms: u32,
 }
 
-impl Fliqlo {
+impl Flipclock {
     fn draw_rounded_card(canvas: &mut Canvas, (x, y, w, h): (i32, i32, i32, i32), top_col: u32, bot_col: u32, border: u32) {
         let mid_y = y + h / 2;
         // Main top & bottom flap halves with 2-px cut corners for crisp rounded aesthetic.
@@ -146,9 +146,9 @@ impl Fliqlo {
     }
 }
 
-impl Scene for Fliqlo {
+impl Scene for Flipclock {
     fn kind(&self) -> SceneKind {
-        SceneKind::Fliqlo
+        SceneKind::Flipclock
     }
 
     fn resize(&mut self, w: u16, h: u16, _seed: u64) {

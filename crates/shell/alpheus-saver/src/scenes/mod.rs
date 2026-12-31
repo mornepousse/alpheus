@@ -7,7 +7,7 @@ pub mod boids;
 pub mod bokeh;
 pub mod chladni;
 pub mod clock;
-pub mod fliqlo;
+pub mod flipclock;
 pub mod flow;
 pub mod halftone;
 pub mod hypercube;
@@ -57,7 +57,7 @@ pub const SCENE_IDS: &[(&str, &str)] = &[
     ("turing", "Gray-Scott reaction-diffusion"),
     ("lissajous", "Phosphor CRT oscilloscope"),
     ("pipes", "Shaded geometric pipes"),
-    ("fliqlo", "Minimalist flip-clock"),
+    ("flipclock", "Minimalist flip-clock"),
 ];
 
 /// Enumeration of built-in scenes.
@@ -87,7 +87,7 @@ pub enum SceneKind {
     Turing,
     Lissajous,
     Pipes,
-    Fliqlo,
+    Flipclock,
 }
 
 impl SceneKind {
@@ -116,7 +116,7 @@ impl SceneKind {
         SceneKind::Turing,
         SceneKind::Lissajous,
         SceneKind::Pipes,
-        SceneKind::Fliqlo,
+        SceneKind::Flipclock,
     ];
 
     pub fn from_name(name: &str) -> Option<Self> {
@@ -145,7 +145,7 @@ impl SceneKind {
             "turing" | "coral" | "rd" => Some(Self::Turing),
             "lissajous" | "scope" | "oscilloscope" => Some(Self::Lissajous),
             "pipes" => Some(Self::Pipes),
-            "fliqlo" | "clock" => Some(Self::Fliqlo),
+            "flipclock" | "clock" => Some(Self::Flipclock),
             _ => None,
         }
     }
@@ -176,7 +176,7 @@ impl SceneKind {
             Self::Turing => "turing",
             Self::Lissajous => "lissajous",
             Self::Pipes => "pipes",
-            Self::Fliqlo => "fliqlo",
+            Self::Flipclock => "flipclock",
         }
     }
 
@@ -206,7 +206,7 @@ impl SceneKind {
             Self::Turing => "TURING CORAL",
             Self::Lissajous => "CRT OSCILLOSCOPE",
             Self::Pipes => "GEOMETRIC PIPES",
-            Self::Fliqlo => "FLIP CLOCK",
+            Self::Flipclock => "FLIP CLOCK",
         }
     }
 
@@ -251,7 +251,7 @@ impl SceneKind {
             Self::Turing => Box::new(turing::Turing::default()),
             Self::Lissajous => Box::new(lissajous::Lissajous::default()),
             Self::Pipes => Box::new(pipes::Pipes::default()),
-            Self::Fliqlo => Box::new(fliqlo::Fliqlo::default()),
+            Self::Flipclock => Box::new(flipclock::Flipclock::default()),
         };
         s.resize(w, h, seed);
         s
@@ -329,7 +329,7 @@ mod tests {
             }
             a.draw(&mut ca, &pal);
             b.draw(&mut cb, &pal);
-            if !matches!(kind, SceneKind::Fliqlo | SceneKind::Wordclock) {
+            if !matches!(kind, SceneKind::Flipclock | SceneKind::Wordclock) {
                 assert_eq!(ca.pixels(), cb.pixels(), "scene {} not deterministic", kind.id());
             }
 

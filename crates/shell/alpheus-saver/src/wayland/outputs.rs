@@ -116,7 +116,7 @@ impl OutputSurface {
             self.canvas.dissolve_from(&self.prev_canvas, progress_16);
         }
         if let Some(t) = clock
-            && !matches!(kind, SceneKind::Fliqlo | SceneKind::Wordclock)
+            && !matches!(kind, SceneKind::Flipclock | SceneKind::Wordclock)
         {
             draw_clock(&mut self.canvas, pal, t);
         }
