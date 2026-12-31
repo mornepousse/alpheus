@@ -5,6 +5,7 @@
 pub mod answer;
 mod arith;
 pub mod calc_error;
+mod dev;
 pub mod evaluate;
 #[cfg(test)]
 mod tests;

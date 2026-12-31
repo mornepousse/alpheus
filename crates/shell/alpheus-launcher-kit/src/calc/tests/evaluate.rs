@@ -210,3 +210,101 @@ fn unit_names_match_in_any_case() {
     }
     assert!(units::unit("parsec").is_none());
 }
+
+#[test]
+fn additive_and_subtractive_percentages() {
+    for (q, want) in [
+        ("200 + 15%", "230"),
+        ("200 - 15%", "170"),
+        ("100 + 10% - 10%", "99"),
+        ("50 + 15%", "57.5"),
+        ("(200 + 15%) * 2", "460"),
+        ("max(100 + 10%, 105)", "110"),
+        ("100 + 20% of 50", "110"),
+        ("100 + 7 % 3", "101"),
+        ("7 % -3", "1"),
+    ] {
+        assert_eq!(ok(q), want, "{q}");
+    }
+    assert!(looks_like_math("200 + 15%"));
+    assert!(looks_like_math("200 - 15%"));
+    assert!(evaluate("100%").is_none());
+    assert!(evaluate("200 + 15% * 2").is_none());
+}
+
+#[test]
+fn colour_conversions_hex_rgb_hsl() {
+    let a = evaluate("#7aa2f7").unwrap().unwrap();
+    assert_eq!(a, Answer { text: "rgb(122, 162, 247)".into(), bases: Some(("hsl(221, 89%, 72%)".into(), "0x7aa2f7".into())) });
+    assert_eq!(a.shown(), "= rgb(122, 162, 247) · hsl(221, 89%, 72%) · 0x7aa2f7");
+
+    let short = evaluate("#f0a").unwrap().unwrap();
+    assert_eq!(short, Answer { text: "rgb(255, 0, 170)".into(), bases: Some(("hsl(320, 100%, 50%)".into(), "#ff00aa".into())) });
+
+    let rgb = evaluate("rgb(122, 162, 247)").unwrap().unwrap();
+    assert_eq!(rgb, Answer { text: "#7aa2f7".into(), bases: Some(("hsl(221, 89%, 72%)".into(), "0x7aa2f7".into())) });
+
+    let hsl = evaluate("hsl(120, 100%, 50%)").unwrap().unwrap();
+    assert_eq!(hsl, Answer { text: "#00ff00".into(), bases: Some(("rgb(0, 255, 0)".into(), "0x00ff00".into())) });
+
+    let hsl_deg = evaluate("HSL(240deg, 100, 50)").unwrap().unwrap();
+    assert_eq!(hsl_deg.text, "#0000ff");
+
+    let grey = evaluate("#808080").unwrap().unwrap();
+    assert_eq!(grey, Answer { text: "rgb(128, 128, 128)".into(), bases: Some(("hsl(0, 0%, 50%)".into(), "0x808080".into())) });
+
+    for q in ["#fff", "#7aa2f7", "rgb(1, 2, 3)", "hsl(0, 0%, 0%)"] {
+        assert!(looks_like_math(q), "{q}");
+    }
+    for bad in ["#", "#12", "#1234", "#12345", "#gggggg", "rgb(256, 0, 0)", "rgb(1, 2)", "hsl(361, 0%, 0%)", "hsl(0, 101%, 0%)"] {
+        assert!(evaluate(bad).is_none(), "{bad}");
+    }
+}
+
+#[test]
+fn chmod_octal_and_symbolic_conversions() {
+    let a = evaluate("chmod 755").unwrap().unwrap();
+    assert_eq!(a, Answer { text: "rwxr-xr-x".into(), bases: Some(("0755".into(), "0b111101101".into())) });
+
+    assert_eq!(ok("chmod 0644"), "rw-r--r--");
+    assert_eq!(ok("chmod 4755"), "rwsr-xr-x");
+    assert_eq!(ok("chmod 4644"), "rwSr--r--");
+    assert_eq!(ok("chmod 2750"), "rwxr-s---");
+    assert_eq!(ok("chmod 1777"), "rwxrwxrwt");
+    assert_eq!(ok("chmod 1666"), "rw-rw-rwT");
+
+    let sym = evaluate("chmod rwxr-xr-x").unwrap().unwrap();
+    assert_eq!(sym, Answer { text: "0755".into(), bases: Some(("0x1ed".into(), "0b111101101".into())) });
+    assert_eq!(ok("chmod -rwsr-xr-t"), "5755");
+    assert_eq!(ok("chmod drwxr-x---"), "0750");
+
+    for q in ["chmod 755", "chmod rwxr-xr-x"] {
+        assert!(looks_like_math(q), "{q}");
+    }
+    for bad in ["chmod", "chmod 75", "chmod 888", "chmod 12345", "chmod rwxr-xr-", "chmod xrwxr-xr-x", "chmod755"] {
+        assert!(evaluate(bad).is_none(), "{bad}");
+    }
+}
+
+#[test]
+fn ipv4_cidr_subnet_calculations() {
+    let c24 = evaluate("192.168.1.0/24").unwrap().unwrap();
+    assert_eq!(c24, Answer { text: "192.168.1.1 - 192.168.1.254".into(), bases: Some(("254 hosts".into(), "255.255.255.0".into())) });
+
+    let c8 = evaluate("10.0.0.42/8").unwrap().unwrap();
+    assert_eq!(c8, Answer { text: "10.0.0.1 - 10.255.255.254".into(), bases: Some(("16777214 hosts".into(), "255.0.0.0".into())) });
+
+    let c31 = evaluate("10.0.0.1/31").unwrap().unwrap();
+    assert_eq!(c31, Answer { text: "10.0.0.0 - 10.0.0.1".into(), bases: Some(("2 hosts".into(), "255.255.255.254".into())) });
+
+    let c32 = evaluate("192.168.1.5/32").unwrap().unwrap();
+    assert_eq!(c32, Answer { text: "192.168.1.5".into(), bases: Some(("1 host".into(), "255.255.255.255".into())) });
+
+    let c0 = evaluate("0.0.0.0/0").unwrap().unwrap();
+    assert_eq!(c0, Answer { text: "0.0.0.1 - 255.255.255.254".into(), bases: Some(("4294967294 hosts".into(), "0.0.0.0".into())) });
+
+    assert!(looks_like_math("192.168.1.0/24"));
+    for bad in ["192.168.1.0/33", "999.0.0.1/24", "192.168.1/24", "192.168.1.0/", "192.168.1.0/-1"] {
+        assert!(evaluate(bad).is_none(), "{bad}");
+    }
+}

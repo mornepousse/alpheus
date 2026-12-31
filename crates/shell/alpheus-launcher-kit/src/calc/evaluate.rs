@@ -3,6 +3,7 @@
 use super::answer::Answer;
 use super::arith::{Func, Op, Value, arith, call, fin, func, to_f};
 use super::calc_error::CalcError;
+use super::dev;
 use super::units;
 
 /// Longest input (in characters) taken for an expression.
@@ -40,6 +41,8 @@ enum Node {
     Bin(Op, Box<Node>, Box<Node>),
     /// `a % of b`: `a * b / 100`.
     PercentOf(Box<Node>, Box<Node>),
+    /// `a + b%` or `a - b%`: `a +/- (a * b / 100)`.
+    AddPercent(Op, Box<Node>, Box<Node>),
     Call(Func, Vec<Node>),
 }
 
@@ -180,7 +183,7 @@ impl Parser<'_> {
     }
 
     fn expr(&mut self, depth: usize) -> Result<Node, ParseError> {
-        let mut left = self.term(depth)?;
+        let mut left = self.term(depth, false)?;
         loop {
             let op = match self.peek() {
                 Some(Tok::Plus) => Op::Add,
@@ -188,11 +191,16 @@ impl Parser<'_> {
                 _ => return Ok(left),
             };
             self.pos += 1;
-            left = Node::Bin(op, Box::new(left), Box::new(self.term(depth)?));
+            let right = self.term(depth, true)?;
+            if self.eat(&Tok::Percent) {
+                left = Node::AddPercent(op, Box::new(left), Box::new(right));
+            } else {
+                left = Node::Bin(op, Box::new(left), Box::new(right));
+            }
         }
     }
 
-    fn term(&mut self, depth: usize) -> Result<Node, ParseError> {
+    fn term(&mut self, depth: usize, allow_trailing_percent: bool) -> Result<Node, ParseError> {
         let mut left = self.unary(depth)?;
         loop {
             match self.peek() {
@@ -205,6 +213,13 @@ impl Parser<'_> {
                     left = Node::Bin(Op::Div, Box::new(left), Box::new(self.unary(depth)?));
                 }
                 Some(Tok::Percent) => {
+                    // Leave a trailing `%` on the right of `+` / `-` for `expr` (`200 + 15%`),
+                    // while keeping `20% of 150` and `7 % 3` (including `7 % -3`) as term ops.
+                    let trailing = allow_trailing_percent
+                        && matches!(self.toks.get(self.pos + 1), None | Some(Tok::Plus | Tok::Minus | Tok::RParen | Tok::Comma));
+                    if trailing {
+                        return Ok(left);
+                    }
                     self.pos += 1;
                     if matches!(self.peek(), Some(Tok::Ident(w)) if w == "of") {
                         self.pos += 1;
@@ -301,6 +316,12 @@ fn eval(n: &Node) -> Result<Value, CalcError> {
             let (x, y) = (eval(a)?, eval(b)?);
             arith(Op::Div, arith(Op::Mul, x, y)?, Value::Int(100))
         }
+        Node::AddPercent(op, a, b) => {
+            let base = eval(a)?;
+            let pct = eval(b)?;
+            let delta = arith(Op::Div, arith(Op::Mul, base, pct)?, Value::Int(100))?;
+            arith(*op, base, delta)
+        }
         Node::Call(f, args) => {
             let vals = args.iter().map(eval).collect::<Result<Vec<_>, _>>()?;
             call(*f, &vals)
@@ -313,6 +334,9 @@ pub fn evaluate(input: &str) -> Option<Calc> {
     let input = input.trim();
     if input.is_empty() || input.chars().count() > MAX_INPUT {
         return None;
+    }
+    if let Some(a) = dev::evaluate(input) {
+        return Some(Ok(a));
     }
     let (toks, flags) = lex(input)?;
     // `<expression> <unit> to|in <unit>`: the last three tokens name the conversion.
@@ -357,6 +381,9 @@ fn answer(v: Value, flags: &Flags) -> Calc {
 /// So `e`, `pi`, `2048`, `7zip`, `1password` and `mp3` never do.
 pub fn looks_like_math(input: &str) -> bool {
     let input = input.trim();
+    if dev::evaluate(input).is_some() {
+        return true;
+    }
     if !input.chars().any(|c| c.is_ascii_digit()) {
         return false;
     }
