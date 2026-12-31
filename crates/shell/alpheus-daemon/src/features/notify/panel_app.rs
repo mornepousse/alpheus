@@ -101,7 +101,7 @@ impl App {
                     self.panel_refresh();
                 }
             },
-            PanelAction::Invoke(id, revision, _) => self.notify_activate(id, revision),
+            PanelAction::Invoke(id, revision, key) => self.notify_invoke(id, revision, &key),
             PanelAction::Remove(id) => {
                 self.notify_act(|n| n.center_mut().remove(id));
                 log("panel: entry removed");

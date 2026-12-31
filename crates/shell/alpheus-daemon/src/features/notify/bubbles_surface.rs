@@ -123,6 +123,18 @@ impl App {
         }
     }
 
+    /// Runs `key` on live notification (`id`, `revision`) from the panel: `default` goes through
+    /// `notify_activate` (handling alpheus's own notices and tabs); any other named action emits
+    /// `ActionInvoked(id, key)` through `Center::invoke` and dismisses non-resident entries.
+    pub(crate) fn notify_invoke(&mut self, id: u32, revision: u32, key: &str) {
+        if key == DEFAULT_ACTION {
+            self.notify_activate(id, revision);
+            return;
+        }
+        let now = Instant::now();
+        self.notify_act(|n| n.act(|c| c.invoke(id, revision, key, now)));
+    }
+
     /// A right click on a bubble: dismissed (reason 2), nothing run.
     pub(crate) fn notify_dismiss(&mut self, id: u32) {
         let now = Instant::now();

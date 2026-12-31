@@ -445,3 +445,108 @@ fn hover_selects_what_is_under_the_pointer_and_runs_nothing() {
     }
     assert_eq!(p.selected, 0);
 }
+
+#[test]
+fn named_actions_open_on_right_or_enter_without_default_and_invoke_the_chosen_key() {
+    let t0 = Instant::now();
+    let mut c = Center::new(&NotificationsConfig::default(), false);
+    let call_id =
+        c.notify(incoming("Phone", "Incoming call", &[("accept", "Accept"), ("decline", "Decline")], Urgency::Normal), t0, 14 * 60 + 1);
+    let chat_id = c.notify(
+        incoming("Chat", "Message from Lina", &[("default", "Open"), ("reply", "Reply"), ("read", "Mark read")], Urgency::Normal),
+        t0 + Duration::from_secs(1),
+        14 * 60 + 2,
+    );
+
+    let mut p = Panel::new(&c, None, 40);
+    // Entry 0 (Chat) has both default and named actions: second line shows `›`, Enter still runs default.
+    let b = rows(&c, None, &p, t0, TODAY);
+    let t = texts(&b);
+    assert!(t[1].ends_with('›'), "named actions marker on second line: {:?}", t[1]);
+    assert_eq!(t.last().unwrap().trim(), "⏎ run · → actions · esc close");
+    let chat_rev = c.history().next().unwrap().revision;
+    assert_eq!(key(&mut p, &c, None, Key::Enter), PanelAction::Invoke(chat_id, chat_rev, "default".into()));
+
+    // Right opens the inline action picker on Chat's 3 actions.
+    assert_eq!(key(&mut p, &c, None, Key::Right), PanelAction::Redraw);
+    assert!(p.in_actions());
+    let ab = rows(&c, None, &p, t0, TODAY);
+    let at = texts(&ab);
+    assert!(at[0].contains("‹ Chat"), "{:?}", at[0]);
+    assert_eq!(at[2].trim(), "Message from Lina");
+    assert_eq!(at[3].trim(), "Open");
+    assert_eq!(at[4].trim(), "Reply");
+    assert_eq!(at[5].trim(), "Mark read");
+    assert_eq!(at.last().unwrap().trim(), "⏎ run · ← back · esc back");
+
+    // Hover selects row 5 ("Mark read"), then Down stays clamped, then Up selects "Reply", Enter invokes "reply".
+    assert_eq!(hover(&mut p, &c, None, (4, 5)), PanelAction::Redraw);
+    assert_eq!(key(&mut p, &c, None, Key::Up), PanelAction::Redraw);
+    assert_eq!(key(&mut p, &c, None, Key::Enter), PanelAction::Invoke(chat_id, chat_rev, "reply".into()));
+    assert!(!p.in_actions(), "invoking closes the inline picker");
+
+    // Left or Escape returns from the picker without closing the panel.
+    assert_eq!(key(&mut p, &c, None, Key::Right), PanelAction::Redraw);
+    assert_eq!(key(&mut p, &c, None, Key::Escape), PanelAction::Redraw);
+    assert!(!p.in_actions());
+
+    // Entry 1 (Phone) has named actions with no default: Enter opens the picker directly; clicking action 0 invokes "accept".
+    assert_eq!(key(&mut p, &c, None, Key::Down), PanelAction::Redraw);
+    assert_eq!(key(&mut p, &c, None, Key::Enter), PanelAction::Redraw);
+    assert!(p.in_actions());
+    let call_rev = c.history().nth(1).unwrap().revision;
+    assert_eq!(press(&mut p, &c, None, (4, 3), Button::Left), PanelAction::Invoke(call_id, call_rev, "accept".into()));
+    assert!(!p.in_actions());
+
+    // If the notification expires while its picker is open, scroll_into_view exits cleanly.
+    assert_eq!(key(&mut p, &c, None, Key::Right), PanelAction::Redraw);
+    assert!(p.in_actions());
+    let _ = c.expire(t0 + Duration::from_secs(60));
+    scroll_into_view(&mut p, &c, None);
+    assert!(!p.in_actions(), "expired entry cannot run actions");
+    assert_eq!(key(&mut p, &c, None, Key::Right), PanelAction::Nothing);
+}
+
+#[test]
+fn typing_filters_history_and_escape_clears_before_closing() {
+    let t0 = Instant::now();
+    let mut c = Center::new(&NotificationsConfig::default(), false);
+    let _ = c.notify(Incoming { body: "Deployment finished".into(), ..incoming("CI", "Build #42", &[], Urgency::Normal) }, t0, 14 * 60);
+    let mail = c.notify(incoming("Mailer", "Weekly report ready", &[], Urgency::Normal), t0 + Duration::from_secs(1), 14 * 60 + 1);
+    let _ = c.notify(incoming("Chat", "Message from Lina", &[], Urgency::Normal), t0 + Duration::from_secs(2), 14 * 60 + 2);
+
+    let mut p = Panel::new(&c, None, 40);
+    // Type "report" (matches Mailer's summary).
+    for ch in "report".chars() {
+        assert_eq!(key(&mut p, &c, None, Key::Char(ch)), PanelAction::Redraw);
+    }
+    assert_eq!(p.filter(), "report");
+    let b = rows(&c, None, &p, t0, TODAY);
+    let t = texts(&b);
+    assert!(t[0].contains("/ report") && t[0].ends_with("1/3"), "{:?}", t[0]);
+    assert!(t[1].contains("Mailer"), "{:?}", t[1]);
+    assert_eq!(t.last().unwrap().trim(), "⏎ run · esc clear filter");
+    // Delete targets the filtered Mailer entry, not Chat.
+    assert_eq!(key(&mut p, &c, None, Key::Delete), PanelAction::Remove(mail));
+
+    // Ctrl+U clears the filter; typing a body word ("deploy") matches CI via body.
+    assert_eq!(key(&mut p, &c, None, Key::CtrlU), PanelAction::Redraw);
+    assert_eq!(p.filter(), "");
+    for ch in "DEPLOY".chars() {
+        assert_eq!(key(&mut p, &c, None, Key::Char(ch)), PanelAction::Redraw);
+    }
+    let matched_body = texts(&rows(&c, None, &p, t0, TODAY));
+    assert!(matched_body[0].ends_with("1/3") && matched_body[1].contains("CI"), "{matched_body:?}");
+
+    // Typing an unmatching char shows "No matching notifications".
+    assert_eq!(key(&mut p, &c, None, Key::Char('z')), PanelAction::Redraw);
+    let empty = texts(&rows(&c, None, &p, t0, TODAY));
+    assert!(empty.iter().any(|l| l.trim() == "No matching notifications"), "{empty:?}");
+
+    // Backspace restores the match; Escape clears the filter; second Escape closes the panel.
+    assert_eq!(key(&mut p, &c, None, Key::Backspace), PanelAction::Redraw);
+    assert_eq!(p.filter(), "DEPLOY");
+    assert_eq!(key(&mut p, &c, None, Key::Escape), PanelAction::Redraw);
+    assert_eq!(p.filter(), "");
+    assert_eq!(key(&mut p, &c, None, Key::Escape), PanelAction::Close);
+}
