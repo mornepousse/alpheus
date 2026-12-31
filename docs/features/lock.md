@@ -16,6 +16,11 @@ comparison with hyprlock is in [the audit](../history/superpowers/audits/2026-12
   the date; the output that has the keyboard focus also shows the password field (one `•` per
   typed character, `checking…` while the password is being checked, `Wrong password` for 2 s after a
   failure) and `Caps Lock` while that key is on.
+- With more than one keyboard layout, the same output names the active one under the field, muted,
+  by its short name (`us`, `fr`, as the bar's keyboard module shortens it): alone, or after
+  `Caps Lock`. It follows a layout switch. With one layout nothing is shown. The names are read
+  from the keymap the compositor hands over with the keyboard. After a refused account, the
+  system's message keeps that line for itself while it shows.
 - The password is checked by PAM, service name `alpheus-lock`, for the user who runs it. The right
   password unlocks and the program exits 0. No fingerprint, ever.
 - An output plugged in while locked is covered at once; one that is resized stays covered.
@@ -75,7 +80,7 @@ A font that cannot be loaded leaves the colour alone and says so in the log. A m
   typing or right after an attempt. Idle, the loop does not wake.
 
 Code: `crates/guard/alpheus-lock/src/`, by role: `session/` the Wayland side (`app/` the lock and its
-surfaces), `screen/` the drawing (`painter.rs`, `layout.rs`), `auth/` the authentication (the
+surfaces), `screen/` the drawing (`painter.rs`, `layout.rs`, `keymap.rs` for the layout names), `auth/` the authentication (the
 children in `child/`, `pam.rs`, `wire.rs`), `password/` the field and the locked buffer
 (`secret.rs`), `process/` the hardening and the one instance (`harden.rs`, `instance.rs`).
 

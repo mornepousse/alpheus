@@ -16,6 +16,8 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **The battery's power draw and time left** (31). The battery's tooltip and the quick panel's
   Battery detail show the watts and the time to empty or to full, from what UPower already answered
   ([bar](docs/features/bar.md), [quick settings](docs/features/quick-settings.md)).
+- **The lock screen shows the keyboard layout** (31). With more than one layout, the active one is
+  named under the password field ([lock screen](docs/features/lock.md)).
 ## [0.4.13] - 2026-12-30
 
 ### Changed
