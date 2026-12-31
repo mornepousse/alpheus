@@ -420,8 +420,8 @@ These are enforced by tests, so a change that breaks one fails the build.
   loader at a time.
 - `the_launcher_socket_is_bound_only_in_socket_rs`: the socket is bound in exactly one place, and its
   file name is only ever built by `launcher_ipc::socket_path`.
-- `the_launcher_prefixes_have_no_panicking_path_and_log_nothing`: the prefix parser runs on each
-  keystroke, so it never panics, and the query text it sees is never logged.
+- `the_launcher_prefixes_log_nothing`: the query text the prefix parser sees is never logged. It runs
+  on each keystroke, and clippy denies `unwrap`, `expect` and `panic!` in its crates.
 - `the_launcher_guard_never_logs_a_panic_payload`: the guard logs the place only, since a panic's
   message can quote the query, a menu line or a password.
 - `launcher_fail_takes_the_launcher_then_releases_the_keyboard_then_returns_early`,

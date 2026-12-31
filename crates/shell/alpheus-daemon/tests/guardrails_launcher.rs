@@ -21,7 +21,7 @@ mod code;
 use code::{both_bodies, call_texts, function_body, panicking_index, production_code, production_code_without_comments, without_comments};
 #[path = "support/files.rs"]
 mod files;
-use files::{assert_listed, assert_moved_listed};
+use files::assert_moved_listed;
 #[path = "support/launcher_lists.rs"]
 mod launcher_lists;
 use launcher_lists::PREVIEW_PURE;
@@ -33,41 +33,10 @@ fn file(name: &str) -> String {
     found.unwrap_or_else(|| panic!("{name}")).1
 }
 
-/// The calculator's evaluator runs on each keystroke of the launcher's
-/// query and must never panic, whatever is typed. Production code only.
+/// Launcher 2: the prefix parser runs on each keystroke, and the query text it sees is never
+/// logged. Production code only.
 #[test]
-fn the_calculator_has_no_panicking_path() {
-    let list = [
-        "alpheus-launcher-kit/calc/mod.rs",
-        "alpheus-launcher-kit/calc/answer.rs",
-        "alpheus-launcher-kit/calc/arith.rs",
-        "alpheus-launcher-kit/calc/calc_error.rs",
-        "alpheus-launcher-kit/calc/evaluate.rs",
-        "alpheus-launcher-kit/calc/units.rs",
-        "features/hooks/mod.rs",
-        "features/hooks/app.rs",
-        "features/hooks/bt_change.rs",
-        "features/hooks/capture_kind.rs",
-        "features/hooks/event.rs",
-        "features/hooks/fire.rs",
-        "features/hooks/hook_id.rs",
-        "features/hooks/vars.rs",
-        "features/hooks/verdict.rs",
-    ];
-    assert_moved_listed(&list, "alpheus-launcher-kit/calc", &[]);
-    assert_listed(&list, "features/hooks", &[]);
-    for name in list {
-        let production = production_code(&file(name));
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
-}
-
-/// Launcher 2: the prefix parser runs on each keystroke and must never panic, and the query text
-/// it sees is never logged. Production code only.
-#[test]
-fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
+fn the_launcher_prefixes_log_nothing() {
     let list = [
         "alpheus-launcher/prefix.rs",
         "alpheus-launcher-kit/symbols/mod.rs",
@@ -90,9 +59,6 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
     assert_moved_listed(&list, "alpheus-launcher/matching/symbol_rank.rs", &[]);
     for name in list {
         let production = production_code(&file(name));
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
         for p in ["log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
@@ -205,9 +171,7 @@ fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
     ];
     for name in list.into_iter().chain(PREVIEW_PURE.iter().copied()) {
         let production = production_code(&file(name));
-        for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
+        assert!(!production.contains("unreachable!("), "unreachable!( in {name}'s production code");
         for p in ["log(", "log::write", "alpheus_base::log"] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }

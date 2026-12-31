@@ -136,8 +136,8 @@ and writes the log line. The other events come in their own way: `hooks_dnd` fro
 - `spawn_with_env_only_runs_hooks`: `spawn_with_env` is called from `features/hooks/app.rs` in one place.
 - `hooks_start_after_the_launcher_socket_watch`, `hooks_read_a_message_before_the_privacy_feed` and
   `the_hooks_are_fed_where_state_changes`: where each event is fed from, and in which order.
-- `the_calculator_has_no_panicking_path` (it also covers every file of `features/hooks/`): no
-  `unwrap`, `expect` or `panic!` in their production code.
+- clippy denies `unwrap`, `expect` and `panic!` in the production code of `features/hooks/` (the
+  attribute in the daemon's `lib.rs`).
 - `the_tray_spawns_no_thread`: `features/hooks/mod.rs` and the model's files start no thread, process or command.
 - The reasons are in [decisions.md](../decisions.md): "A hook fires on a change, never for the
   state at start", "A hook's data reaches it through the environment, never the arguments", "Each

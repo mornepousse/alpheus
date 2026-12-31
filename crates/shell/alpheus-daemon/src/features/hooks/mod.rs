@@ -5,7 +5,8 @@
 //! - read a file, or start anything (a thread, a process, a timer);
 //! - hand a hook anything but the variables of `Event::env`: event data is never an argument, and
 //!   a device or profile name is cleaned and cut first (`clean_value`);
-//! - panic: no unwrap, expect or panic macro in its production code (a guardrail checks).
+//! - panic: clippy denies `unwrap`, `expect` and `panic!` in its production code (the crate's
+//!   `lib.rs`).
 //!
 //! See: docs/features/hooks.md and
 //! docs/decisions.md ("A hook fires on a change, never for the state at start", "A hook's data
