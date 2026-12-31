@@ -104,7 +104,8 @@ pub fn clean_line(s: &str, max_chars: usize) -> String {
 /// (`English (US)` → `us`), else its first two characters (`French (AZERTY)` → `fr`), lower case.
 /// The bar's keyboard module and the lock screen both show it.
 pub fn short_layout(name: &str) -> String {
-    let inner = name.rsplit_once('(').and_then(|(_, rest)| rest.split_once(')')).map(|(inner, _)| inner);
+    let name = name.trim();
+    let inner = name.rsplit_once('(').and_then(|(_, rest)| rest.split_once(')')).map(|(inner, _)| inner.trim());
     match inner {
         Some(code) if (2..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphabetic()) => code.to_ascii_lowercase(),
         _ => name.chars().take(2).flat_map(char::to_lowercase).collect(),
@@ -176,6 +177,8 @@ mod tests {
             ("(é)", "(é", "a symbol name"),
             ("É", "é", "a lone capital"),
             ("Ελληνικά", "ελ", "characters, never bytes"),
+            ("  French ", "fr", "surrounding spaces are not part of the name"),
+            ("English ( US )", "us", "nor of the letters in parentheses"),
         ];
         for (name, short, why) in names {
             assert_eq!(short_layout(name), short, "{name:?}: {why}");
