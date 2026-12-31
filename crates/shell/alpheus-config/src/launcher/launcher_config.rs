@@ -12,12 +12,17 @@ use alpheus_common::config::toml_errors::with_line;
 use alpheus_common::exec::argv::{Argv, optional};
 use alpheus_ipc::config::terminals::Terminals;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub const ROWS_MIN: u16 = 3;
 pub const ROWS_MAX: u16 = 30;
 /// Bounds the history file: HISTORY_MAX lines of at most ~680 bytes (history::ID_MAX).
 pub const HISTORY_MAX: usize = 1_000;
+/// Maximum number of `[search_shortcuts]` entries accepted.
+pub const SHORTCUTS_MAX: usize = 64;
+/// Maximum length (in ASCII bytes) of a `[search_shortcuts]` key.
+pub const SHORTCUT_KEY_MAX: usize = 24;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LauncherConfig {
@@ -30,8 +35,11 @@ pub struct LauncherConfig {
     /// its argv; None (`[]`) hides the action.
     pub copy: Option<Argv>,
     /// The `?` prefix's URL template (launcher 2): `{query}` is replaced by the percent-encoded
-    /// text; empty disables the prefix.
+    /// text; empty disables the default search.
     pub search: String,
+    /// Named `?` search shortcuts (`[search_shortcuts]`): `?key query` opens the matching URL
+    /// template instead of `search`. Empty by default.
+    pub search_shortcuts: BTreeMap<String, String>,
     /// Opens the search URL: the URL is appended as the last argument; None (`[]`) disables the prefix.
     pub open: Option<Argv>,
     /// Shift+Enter on a symbol: the symbol goes on its stdin after the box closes (`["wtype", "-"]`);
@@ -72,6 +80,7 @@ impl Default for LauncherConfig {
             terminal_hold: terminals.terminal_hold,
             copy: Some(Argv::fixed(&["wl-copy"])),
             search: "https://duckduckgo.com/?q={query}".into(),
+            search_shortcuts: BTreeMap::new(),
             open: Some(Argv::fixed(&["xdg-open"])),
             type_argv: None,
             skin_tone: SkinTone::None,
@@ -98,6 +107,7 @@ struct Raw {
     #[serde(deserialize_with = "optional")]
     copy: Option<Argv>,
     search: String,
+    search_shortcuts: BTreeMap<String, String>,
     #[serde(deserialize_with = "optional")]
     open: Option<Argv>,
     #[serde(rename = "type", deserialize_with = "optional")]
@@ -124,6 +134,7 @@ impl Default for Raw {
             terminal_hold: d.terminal_hold,
             copy: d.copy,
             search: d.search,
+            search_shortcuts: d.search_shortcuts,
             open: d.open,
             type_argv: d.type_argv,
             skin_tone: d.skin_tone,
@@ -143,9 +154,10 @@ impl Default for Raw {
 }
 
 impl LauncherConfig {
-    /// Whether the `?` prefix is on: a URL template and a program to open it with.
+    /// Whether the `?` prefix is on: at least one URL template (`search` or `[search_shortcuts]`)
+    /// and a program to open it with.
     pub fn search_enabled(&self) -> bool {
-        !self.search.is_empty() && self.open.is_some()
+        (!self.search.is_empty() || !self.search_shortcuts.is_empty()) && self.open.is_some()
     }
 
     /// Absent → (defaults, None); unreadable/invalid → (defaults, Some("launcher.toml …")).
@@ -185,6 +197,7 @@ impl LauncherConfig {
         if !r.search.is_empty() && !has_scheme(&r.search) {
             return Err("search: not a URL (expected it to start with a scheme such as \"https://\", or \"\" to disable `?`)".into());
         }
+        check_search_shortcuts(&r.search_shortcuts)?;
         if r.focus.program().contains("{window}") {
             return Err("focus[0] (the program) must not contain \"{window}\" (it names the compositor binary, not a window)".into());
         }
@@ -203,6 +216,7 @@ impl LauncherConfig {
             terminal_hold: r.terminal_hold,
             copy: r.copy,
             search: r.search,
+            search_shortcuts: r.search_shortcuts,
             open: r.open,
             type_argv: r.type_argv,
             skin_tone: r.skin_tone,
@@ -231,6 +245,29 @@ fn check_limits(r: &Raw) -> Result<(), String> {
     }
     if r.history > HISTORY_MAX {
         return Err(format!("history {} out of range 0 to {HISTORY_MAX}", r.history));
+    }
+    Ok(())
+}
+
+/// `search_shortcuts`: at most `SHORTCUTS_MAX` entries, each key 1..=`SHORTCUT_KEY_MAX` lowercase
+/// ASCII letters/digits/`-`/`_`, each URL a `<scheme>://` holding `{query}`.
+fn check_search_shortcuts(shortcuts: &BTreeMap<String, String>) -> Result<(), String> {
+    if shortcuts.len() > SHORTCUTS_MAX {
+        return Err(format!("search_shortcuts: {} configured, at most {SHORTCUTS_MAX}", shortcuts.len()));
+    }
+    for (key, url) in shortcuts {
+        let valid_key = !key.is_empty()
+            && key.len() <= SHORTCUT_KEY_MAX
+            && key.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_'));
+        if !valid_key {
+            return Err(format!("search_shortcuts key must be 1 to {SHORTCUT_KEY_MAX} lowercase ASCII letters, digits, '-' or '_'"));
+        }
+        if !url.contains("{query}") {
+            return Err(format!("search_shortcuts.{key}: no \"{{query}}\" placeholder"));
+        }
+        if !has_scheme(url) {
+            return Err(format!("search_shortcuts.{key}: not a URL (expected it to start with a scheme such as \"https://\")"));
+        }
     }
     Ok(())
 }

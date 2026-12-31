@@ -124,6 +124,52 @@ fn a_question_mark_shows_one_search_row() {
 }
 
 #[test]
+fn a_search_shortcut_opens_its_url_and_works_without_a_default() {
+    let mut config = LauncherConfig::default();
+    config.search_shortcuts.insert("docs".into(), "https://docs.example.org/?q={query}".into());
+    let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+
+    typed(&mut l, "?docs serde json");
+    assert_eq!(sources(&l), [Source::Search]);
+    assert_eq!(l.key(Key::Enter), activate(Activation::Open { url: "https://docs.example.org/?q=serde%20json".into() }));
+
+    // A bare shortcut word without a query falls back to the default engine.
+    l.key(Key::CtrlU);
+    typed(&mut l, "?docs");
+    assert_eq!(sources(&l), [Source::Search]);
+    assert_eq!(l.key(Key::Enter), activate(Activation::Open { url: "https://duckduckgo.com/?q=docs".into() }));
+
+    // Shortcuts-only (`search = ""`): only a matched shortcut with a query produces a row.
+    let mut only = LauncherConfig { search: String::new(), ..LauncherConfig::default() };
+    only.search_shortcuts.insert("docs".into(), "https://docs.example.org/?q={query}".into());
+    let mut l = Launcher::for_apps(only, windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+    typed(&mut l, "?other query");
+    assert!(l.results.is_empty());
+    assert_eq!(l.key(Key::Enter), Outcome::Nothing);
+    l.key(Key::CtrlU);
+    typed(&mut l, "?docs trait");
+    assert_eq!(sources(&l), [Source::Search]);
+    assert_eq!(l.key(Key::Enter), activate(Activation::Open { url: "https://docs.example.org/?q=trait".into() }));
+}
+
+#[test]
+fn developer_conversions_show_first_in_all_and_copy_their_primary_text() {
+    for (query, want) in [
+        ("#7aa2f7", "rgb(122, 162, 247)"),
+        ("chmod 755", "rwxr-xr-x"),
+        ("192.168.1.0/24", "192.168.1.1 - 192.168.1.254"),
+        ("200 + 15%", "230"),
+    ] {
+        let mut l = launcher();
+        typed(&mut l, query);
+        assert_eq!(l.results.first().map(|h| h.source), Some(Source::Calc), "{query}");
+        assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: want.into(), record: None }), "{query}");
+    }
+}
+
+#[test]
 fn a_bare_prefix_lists_nothing_and_enter_does_nothing() {
     for query in ["?", "? ", ":", "$"] {
         let mut l = launcher();

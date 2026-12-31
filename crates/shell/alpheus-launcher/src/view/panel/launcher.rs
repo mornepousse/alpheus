@@ -13,7 +13,7 @@ use super::{files, pane_lines, render_sheet};
 use crate::files::action_row::row_actions;
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
-use crate::prefix::search_url;
+use crate::prefix::{resolve_search, search_url};
 use crate::state::launcher::Launcher;
 use crate::tools::nav::trail::Trail as ToolTrail;
 use crate::view::box_layout::BoxLayout;
@@ -166,7 +166,14 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
             None => (None, Cow::Borrowed(""), None),
         },
         Source::Calc => (tile(CALC_ICON, source), Cow::Owned(calc_text(l)), Some("calculator".into())),
-        Source::Search => (tile(SEARCH_ICON, source), Cow::Owned(format!("Search the web: {}", typed(l))), Some("web".into())),
+        Source::Search => {
+            let label = match resolve_search(&l.config.search, &l.config.search_shortcuts, typed(l)) {
+                Some((Some(key), _, query)) => format!("Search {key}: {query}"),
+                Some((None, _, query)) => format!("Search the web: {query}"),
+                None => format!("Search the web: {}", typed(l)),
+            };
+            (tile(SEARCH_ICON, source), Cow::Owned(label), Some("web".into()))
+        }
         Source::Symbol(row) => symbol_item(row, (&mut note, &mut name_style), glyphs),
         Source::Shell => (tile(COMMAND_ICON, source), Cow::Owned(format!("Run in a shell: {}", typed(l))), Some("shell".into())),
         // A history row is one line: a pin before a pinned copy, what its first line leaves out at
@@ -241,9 +248,14 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
         Source::Calc => calc_card(l, source, &mut c),
         Source::Search => {
             let text = typed(l);
+            let (title, url) = if let Some((_, template, query)) = resolve_search(&l.config.search, &l.config.search_shortcuts, text) {
+                (query, search_url(template, query))
+            } else {
+                (text, search_url(&l.config.search, text))
+            };
             c.tile = tile(SEARCH_ICON, source);
-            c.title = Cow::Borrowed(text);
-            c.lines.push(muted(search_url(&l.config.search, text).into()));
+            c.title = Cow::Borrowed(title);
+            c.lines.push(muted(url.into()));
             c.actions.push(act("Search", &["⏎"]));
         }
         Source::Symbol(row) => {

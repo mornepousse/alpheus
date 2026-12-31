@@ -13,7 +13,7 @@ use crate::matching::ranker::Ranker;
 use crate::matching::source::Source;
 use crate::matching::tool_groups::{group_by_category, holds_every_word};
 use crate::matching::tool_hit_row::{ToolHitRow, group_choices};
-use crate::prefix::{self, Prefix, search_url};
+use crate::prefix::{self, Prefix, resolve_search, search_url};
 use crate::state::action_list::ActionList;
 use crate::state::activation::Activation;
 use crate::state::clip_edit::ClipEdit;

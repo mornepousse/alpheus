@@ -4,6 +4,7 @@
 
 use crate::tools::catalog::clip::Clip;
 use alpheus_common::exec::argv::substitute;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Prefix {
@@ -48,6 +49,35 @@ pub fn percent_encode(text: &str) -> String {
 /// `template` with each `{query}` replaced, in one pass, by the percent-encoded `text`.
 pub fn search_url(template: &str, text: &str) -> String {
     substitute(template, &[("{query}", &percent_encode(text))])
+}
+
+/// Resolves a `?` search into `(shortcut_name, url_template, query_text)`.
+///
+/// A configured `[search_shortcuts]` key matched case-insensitively before whitespace and a
+/// non-empty query wins over `default`. Returns `None` when `text` is empty or when `default` is
+/// empty and no shortcut matched.
+pub fn resolve_search<'a>(
+    default: &'a str,
+    shortcuts: &'a BTreeMap<String, String>,
+    text: &'a str,
+) -> Option<(Option<&'a str>, &'a str, &'a str)> {
+    let text = text.trim();
+    if text.is_empty() {
+        return None;
+    }
+    if !shortcuts.is_empty()
+        && let Some(idx) = text.find(char::is_whitespace)
+    {
+        let head = &text[..idx];
+        let rest = text[idx..].trim();
+        if !rest.is_empty() {
+            let key = head.to_ascii_lowercase();
+            if let Some((name, template)) = shortcuts.get_key_value(&key) {
+                return Some((Some(name.as_str()), template.as_str(), rest));
+            }
+        }
+    }
+    (!default.is_empty()).then_some((None, default, text))
 }
 
 /// What the empty list says under a bare `"` when the history is not available (`state`, as the
@@ -117,5 +147,28 @@ mod tests {
         assert_eq!(hint(Prefix::Symbol), "type a symbol name");
         assert_eq!(hint(Prefix::Shell), "type a command to run in a shell");
         assert_eq!(hint(Prefix::Clipboard), "the clipboard history is empty");
+    }
+
+    #[test]
+    fn resolve_search_matches_shortcuts_and_falls_back() {
+        let default = "https://search.example.org/?q={query}";
+        let mut shortcuts = BTreeMap::new();
+        shortcuts.insert("docs".into(), "https://docs.example.org/?q={query}".into());
+        shortcuts.insert("pkg".into(), "https://pkg.example.org/s/{query}".into());
+
+        assert_eq!(resolve_search(default, &shortcuts, "docs serde"), Some((Some("docs"), "https://docs.example.org/?q={query}", "serde")));
+        assert_eq!(
+            resolve_search(default, &shortcuts, "DOCS  serde json "),
+            Some((Some("docs"), "https://docs.example.org/?q={query}", "serde json"))
+        );
+        // A bare shortcut name with no query falls back to the default engine.
+        assert_eq!(resolve_search(default, &shortcuts, "docs"), Some((None, default, "docs")));
+        assert_eq!(resolve_search(default, &shortcuts, "other query"), Some((None, default, "other query")));
+        assert_eq!(resolve_search(default, &shortcuts, "   "), None);
+
+        // Shortcuts-only mode (`search = ""`): only matching shortcuts with a query resolve.
+        assert_eq!(resolve_search("", &shortcuts, "pkg rust"), Some((Some("pkg"), "https://pkg.example.org/s/{query}", "rust")));
+        assert_eq!(resolve_search("", &shortcuts, "pkg"), None);
+        assert_eq!(resolve_search("", &shortcuts, "other query"), None);
     }
 }

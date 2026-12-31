@@ -57,14 +57,13 @@ impl Launcher {
         }
     }
 
-    /// The `?` row: the URL for the typed text.
+    /// The `?` row: the URL for the typed text (default search or matching `[search_shortcuts]`).
     fn search(&self) -> Outcome {
-        match self.prefixed() {
-            Some((Prefix::Search, text)) if !text.is_empty() => {
-                Outcome::Activate(Activation::Open { url: search_url(&self.config.search, text) })
-            }
-            _ => Outcome::Nothing,
-        }
+        let Some((Prefix::Search, text)) = self.prefixed() else { return Outcome::Nothing };
+        let Some((_, template, query)) = resolve_search(&self.config.search, &self.config.search_shortcuts, text) else {
+            return Outcome::Nothing;
+        };
+        Outcome::Activate(Activation::Open { url: search_url(template, query) })
     }
 
     /// A symbol row's copy: the symbol, or with `name` the name the row shows (the language that

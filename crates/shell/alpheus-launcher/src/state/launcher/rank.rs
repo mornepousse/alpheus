@@ -67,7 +67,9 @@ impl Launcher {
         };
         self.results = match p {
             Prefix::Clipboard => self.ranker.rank_clips(text, &self.clips),
-            Prefix::Search if !text.is_empty() => vec![Hit { source: Source::Search, score: u32::MAX, frecency: 0 }],
+            Prefix::Search if resolve_search(&self.config.search, &self.config.search_shortcuts, text).is_some() => {
+                vec![Hit { source: Source::Search, score: u32::MAX, frecency: 0 }]
+            }
             Prefix::Symbol => self.ranker.rank_symbols(text, self.config.rows.into(), self.nerd, &self.history.symbol_frecency(self.now)),
             Prefix::Shell if !text.is_empty() => vec![Hit { source: Source::Shell, score: u32::MAX, frecency: 0 }],
             _ => Vec::new(),

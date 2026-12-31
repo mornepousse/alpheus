@@ -885,6 +885,18 @@ fn a_prefix_that_is_off_is_left_out() {
 }
 
 #[test]
+fn a_search_shortcut_names_itself_in_the_row_and_shows_its_url_in_the_card() {
+    let mut config = LauncherConfig::default();
+    config.search_shortcuts.insert("docs".into(), "https://docs.example.org/?q={query}".into());
+    let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+    let (mut l, b) = in_panel(l);
+    type_text(&mut l, "?docs serde");
+    assert!(draws(&l, &b, "Search docs: serde"), "{:#?}", tool_text(&draw_in(&l, &b)));
+    assert!(draws(&l, &b, "https://docs.example.org/?q=serde"), "{:#?}", tool_text(&draw_in(&l, &b)));
+}
+
+#[test]
 fn only_the_all_mode_lists_prefixes() {
     let (mut l, b) = panel_launcher();
     l.key(Key::Tab);

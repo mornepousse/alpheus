@@ -1,5 +1,5 @@
 use crate::launcher::files_config::FilesConfig;
-use crate::launcher::launcher_config::{LauncherConfig, config_path, has_scheme, read_config};
+use crate::launcher::launcher_config::{LauncherConfig, SHORTCUTS_MAX, config_path, has_scheme, read_config};
 use crate::launcher::prefixes::Prefixes;
 use crate::launcher::skin_tone::SkinTone;
 use crate::launcher::source_config::{NAME_MAX, SourceConfig};
@@ -8,6 +8,7 @@ use crate::wallpaper::WallpaperConfig;
 use alpheus_base::files::testing::TempDir;
 use alpheus_common::exec::argv::{Argv, words};
 use alpheus_common::temp_path::TempPath;
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -107,6 +108,7 @@ fn settings_are_read() {
         terminal_hold: Argv::fixed(&["foot", "--hold"]),
         copy: Some(Argv::fixed(&["wl-copy"])),
         search: "https://duckduckgo.com/?q={query}".into(),
+        search_shortcuts: BTreeMap::new(),
         open: Some(Argv::fixed(&["xdg-open"])),
         rows: 6,
         proc_dir: PathBuf::from("/proc"),
@@ -312,6 +314,46 @@ fn search_and_open_defaults_and_validation() {
         let e = LauncherConfig::from_text(text).unwrap_err();
         assert!(e.contains("a command's program is blank"), "{text}: {e}");
     }
+}
+
+#[test]
+fn search_shortcuts_defaults_and_validation() {
+    assert!(LauncherConfig::default().search_shortcuts.is_empty());
+
+    let c = LauncherConfig::from_text(
+        "[search_shortcuts]\ndocs = \"https://docs.example.org/?q={query}\"\npkg_1-a = \"https://pkg.example.org/s/{query}\"\n",
+    )
+    .unwrap();
+    assert_eq!(c.search_shortcuts.len(), 2);
+    assert_eq!(c.search_shortcuts.get("docs").map(String::as_str), Some("https://docs.example.org/?q={query}"));
+    assert!(c.search_enabled());
+
+    // Shortcuts alone still enable `?` when `open` is set; `open = []` disables it.
+    let only = LauncherConfig::from_text("search = \"\"\n[search_shortcuts]\ndocs = \"https://docs.example.org/?q={query}\"\n").unwrap();
+    assert!(only.search_enabled());
+    let closed =
+        LauncherConfig::from_text("search = \"\"\nopen = []\n[search_shortcuts]\ndocs = \"https://docs.example.org/?q={query}\"\n")
+            .unwrap();
+    assert!(!closed.search_enabled());
+
+    for bad_key in ["\"\"", "DOCS", "\"a b\"", "\"a/b\"", &"k".repeat(25)] {
+        let text = format!("[search_shortcuts]\n{bad_key} = \"https://example.org/?q={{query}}\"\n");
+        let e = LauncherConfig::from_text(&text).unwrap_err();
+        assert!(e.contains("search_shortcuts key"), "{bad_key}: {e}");
+    }
+    for (url, needle) in [("", "{query}"), ("https://example.org/", "{query}"), ("example.org/?q={query}", "://"), ("-flag={query}", "://")]
+    {
+        let text = format!("[search_shortcuts]\ndocs = {url:?}\n");
+        let e = LauncherConfig::from_text(&text).unwrap_err();
+        assert!(e.contains("search_shortcuts.docs") && e.contains(needle), "{url}: {e}");
+    }
+
+    let mut too_many = String::from("[search_shortcuts]\n");
+    for i in 0..=SHORTCUTS_MAX {
+        let _ = writeln!(too_many, "k{i} = \"https://example.org/{i}?q={{query}}\"");
+    }
+    let e = LauncherConfig::from_text(&too_many).unwrap_err();
+    assert!(e.contains("at most 64"), "{e}");
 }
 
 #[test]
