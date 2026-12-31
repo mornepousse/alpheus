@@ -93,7 +93,10 @@ nothing: its source is never started. Its code is still linked in, a one-time co
   in `warn` below 20 % and `error` below 10 %, both fixed; the separate `[battery] warn` list sends
   the low-battery notifications (see [notifications](notifications.md)). With `quick`, a left click
   opens the quick panel on its Battery row; without it, the control center's Power tab. A right
-  click opens the Power tab.
+  click opens the Power tab. The tooltip adds the laptop's power rate and time left, from the
+  `EnergyRate`, `TimeToEmpty` and `TimeToFull` that UPower's `GetAll` of its display device already
+  answers: no extra call. A rate of 0.05 W or less and a time under a minute are left out, and so
+  is what UPower does not give.
 - **The clock.** The date, muted, then the time in bold accent (`[clock] date` and `format`, both
   strftime). A left click opens the month's calendar under it.
 
@@ -159,7 +162,7 @@ action, is not named.
 | volume | `Volume 40 %`, or `Volume muted (40 %)` |
 | network | The link's kind (`Wi-Fi`, `Ethernet`, `VPN`), how many VPNs, `limited connectivity` or, behind a captive portal, `login needed` (see [the network's extras](network.md)); `Offline` |
 | Bluetooth | The first device's whole name, its battery, how many more; `Bluetooth on, nothing connected` |
-| battery | `Battery 82 %, discharging`, then each peripheral the bar draws by its kind (`Mouse 40 %`) |
+| battery | `Battery 82 %, discharging, 12.4 W, 3h 20m` (the power rate and the time to empty, or to full while charging), then each peripheral the bar draws by its kind (`Mouse 40 %`) |
 | resources | Each figure of `[resources] show` spelled out (`CPU 12 %`, `Memory 6.1 GiB`, …) |
 | window | The focused window's whole title |
 | `failed` | `3 failed units (system 2, user 1)` |

@@ -62,7 +62,9 @@ A row whose tool, hardware or command is missing is not shown.
   `Charging to 100 %` during the one-shot full charge, or `No limit`. Shown for a present laptop
   battery that UPower can limit (`ChargeThresholdSupported`), whatever `[battery] charge_limit` says;
   hidden on a desktop, with an old UPower or without the `battery` module. Enter, → or a click opens
-  a detail (as every `›` row does): `Health` (`87 %  (277 cycles)`, the cycles only when UPower knows
+  a detail (as every `›` row does): `Power` (the rate and the time left, `12.4 W · 3h 20m left`, or
+  `· 42m to full` while charging; the line shows whichever UPower gives and is hidden with neither;
+  both come from the same `GetAll` as the rest, with no extra call), `Health` (`87 %  (277 cycles)`, the cycles only when UPower knows
   them, the line hidden without a capacity), `Limit` (`75 – 80 %`, or `80 %`) and, only with
   `charge_limit = true`, the limit on and the laptop on mains, the button `Charge to 100 % until
   unplugged`. It turns the limit off at once; the limit comes back by itself at the first reading

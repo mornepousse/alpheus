@@ -13,6 +13,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **A pill for your scripts** (31). `alpheus-launch --osd show` shows a level (`--level 70`) or a
   label and a word (`--label WireGuard --word on`) in the on-screen display
   ([on-screen display](docs/features/osd.md#a-scripts-pill)).
+- **The battery's power draw and time left** (31). The battery's tooltip and the quick panel's
+  Battery detail show the watts and the time to empty or to full, from what UPower already answered
+  ([bar](docs/features/bar.md), [quick settings](docs/features/quick-settings.md)).
 ## [0.4.13] - 2026-12-30
 
 ### Changed
