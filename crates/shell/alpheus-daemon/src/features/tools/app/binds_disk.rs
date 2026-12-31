@@ -19,18 +19,19 @@ pub(crate) struct RealFiles {
     pub(crate) home: Option<PathBuf>,
 }
 
-/// The dialect of `binds/` that reads the session's compositor: Mango and Sway; none for another
-/// (the Keybindings built-in then hides).
+/// The dialect of `binds/` that reads the session's compositor: Mango, Sway, Hyprland and niri;
+/// none when no known compositor was detected (the Keybindings built-in then hides).
 pub(crate) fn binds_dialect(c: Option<&Compositor>) -> Option<Dialect> {
     match c? {
         Compositor::Mango { .. } => Some(Dialect::Mango),
         Compositor::Sway { .. } => Some(Dialect::Sway),
-        Compositor::Hyprland { .. } | Compositor::Niri { .. } => None,
+        Compositor::Hyprland { .. } => Some(Dialect::Hyprland),
+        Compositor::Niri { .. } => Some(Dialect::Niri),
     }
 }
 
-/// Why `--binds` is refused on this compositor: none for Mango and Sway, the documented text for
-/// any other (or none detected).
+/// Why `--binds` is refused on this compositor: none for Mango, Sway, Hyprland and niri, the
+/// documented text when no supported compositor is detected.
 pub(crate) fn binds_refusal(c: Option<&Compositor>) -> Option<&'static str> {
     binds_dialect(c).is_none().then_some("no key bindings source for this compositor")
 }

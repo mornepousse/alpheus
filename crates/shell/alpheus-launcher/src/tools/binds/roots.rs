@@ -13,8 +13,8 @@ pub enum Roots {
 }
 
 /// The files a load starts from: `binds_files` (`~/` expanded from HOME) when any, else the
-/// dialect's config under `$XDG_CONFIG_HOME` (absolute only), else under `~/.config`; for Sway,
-/// `/etc/sway/config` after it, read only when the user's is not.
+/// dialect's config under `$XDG_CONFIG_HOME` (absolute only), else under `~/.config`; for Sway and
+/// niri, `/etc/sway/config` or `/etc/niri/config.kdl` after it, read only when the user's is not.
 pub fn roots(dialect: Dialect, var: impl Fn(&str) -> Option<OsString>, binds_files: &[String]) -> Roots {
     let home = var("HOME").map(PathBuf::from).filter(|h| h.is_absolute());
     if !binds_files.is_empty() {
@@ -28,11 +28,14 @@ pub fn roots(dialect: Dialect, var: impl Fn(&str) -> Option<OsString>, binds_fil
     let file = match dialect {
         Dialect::Mango => "mango/config.conf",
         Dialect::Sway => "sway/config",
+        Dialect::Hyprland => "hypr/hyprland.conf",
+        Dialect::Niri => "niri/config.kdl",
     };
     let mut first: Vec<PathBuf> = config.map(|c| c.join(file)).into_iter().collect();
-    if dialect == Dialect::Sway {
-        // Sway itself falls back to the system's config when the user has none.
-        first.push(PathBuf::from("/etc/sway/config"));
+    match dialect {
+        Dialect::Sway => first.push(PathBuf::from("/etc/sway/config")),
+        Dialect::Niri => first.push(PathBuf::from("/etc/niri/config.kdl")),
+        Dialect::Mango | Dialect::Hyprland => {}
     }
     Roots::FirstOf(first)
 }

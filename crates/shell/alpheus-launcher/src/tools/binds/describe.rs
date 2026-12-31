@@ -2,16 +2,19 @@
 //!
 //! The combo is in title case (`Super+Shift+A`), a function is humanised from a fixed
 //! table when no comment describes it (`spawn,firefox` → `Run firefox`; an unknown function shows
-//! raw; Mango's and Sway's tables), and the group headers of the comments (`# ── Name ──`).
+//! raw; Mango's, Sway's, Hyprland's and niri's tables), and the group headers of the comments
+//! (`# ── Name ──` or `// ── Name ──`).
 
 use crate::tools::binds::dialect::Dialect;
 
-/// The combo of `mods` (joined by `+`) and `key`: modifiers named the usual way (`SUPER`, `Mod4`
-/// → `Super`, `Mod1` → `Alt`, `CTRL`, `Control` → `Ctrl`), `NONE` dropped, others title-cased; a
-/// one-letter key upper-cased, a longer one kept as written (`Tab`, `XF86AudioMute`, `code:38`).
-pub fn combo(_dialect: Dialect, mods: &str, key: &str) -> String {
+/// The combo of `mods` (joined by `+`, or spaces / `_` on Hyprland) and `key`: modifiers named
+/// the usual way (`SUPER`, `Mod4` → `Super`, `Mod1` → `Alt`, `CTRL`, `Control` → `Ctrl`), `NONE`
+/// dropped, others title-cased; a one-letter key upper-cased, a longer one kept as written
+/// (`Tab`, `XF86AudioMute`, `code:38`).
+pub fn combo(dialect: Dialect, mods: &str, key: &str) -> String {
     let mut out = String::new();
-    for m in mods.split('+').map(str::trim).filter(|m| !m.is_empty()) {
+    let split = |c: char| c == '+' || (dialect == Dialect::Hyprland && (c.is_whitespace() || c == '_'));
+    for m in mods.split(split).map(str::trim).filter(|m| !m.is_empty()) {
         let name = match m.to_ascii_lowercase().as_str() {
             "none" => continue,
             "super" | "logo" | "mod4" | "win" => "Super".to_string(),
@@ -46,6 +49,8 @@ pub fn humanise(dialect: Dialect, function: &str, args: &str) -> String {
     let phrase = match dialect {
         Dialect::Mango => mango(function, args),
         Dialect::Sway => sway(function, args),
+        Dialect::Hyprland => hyprland(function, args),
+        Dialect::Niri => niri(function, args),
     };
     phrase.unwrap_or_else(|| if args.is_empty() { function.to_string() } else { format!("{function} {args}") })
 }
@@ -119,6 +124,91 @@ fn sway(function: &str, args: &str) -> Option<String> {
         "reload" if args.is_empty() => "Reload configuration".to_string(),
         "exit" if args.is_empty() => "Quit Sway".to_string(),
         "mode" if !args.is_empty() => format!("Enter mode {}", args.trim_matches('"')),
+        _ => return None,
+    };
+    Some(phrase)
+}
+
+/// Hyprland's table, over the dispatcher and its parameters.
+fn hyprland(function: &str, args: &str) -> Option<String> {
+    let phrase = match function {
+        "exec" | "execr" if !args.is_empty() => format!("Run {args}"),
+        "killactive" => "Close window".to_string(),
+        "forcekillactive" => "Force close window".to_string(),
+        "exit" => "Quit Hyprland".to_string(),
+        "workspace" if !args.is_empty() => format!("Go to workspace {args}"),
+        "movetoworkspace" if !args.is_empty() => format!("Move window to workspace {args}"),
+        "movetoworkspacesilent" if !args.is_empty() => format!("Send window to workspace {args}"),
+        "togglespecialworkspace" if args.is_empty() => "Toggle special workspace".to_string(),
+        "togglespecialworkspace" => format!("Toggle special workspace {args}"),
+        "movefocus" if !args.is_empty() => format!("Focus {}", hyprland_dir(args)),
+        "movewindow" if !args.is_empty() => format!("Move window {}", hyprland_dir(args)),
+        "swapwindow" if !args.is_empty() => format!("Swap window {}", hyprland_dir(args)),
+        "resizeactive" => "Resize window".to_string(),
+        "togglefloating" => "Toggle floating".to_string(),
+        "fullscreen" => "Toggle fullscreen".to_string(),
+        "pin" => "Pin window".to_string(),
+        "togglesplit" => "Toggle split".to_string(),
+        "pseudo" => "Toggle pseudo-tiling".to_string(),
+        "focusmonitor" if !args.is_empty() => format!("Focus monitor {args}"),
+        "submap" if args.eq_ignore_ascii_case("reset") => "Exit submap".to_string(),
+        "submap" if !args.is_empty() => format!("Enter submap {args}"),
+        _ => return None,
+    };
+    Some(phrase)
+}
+
+fn hyprland_dir(d: &str) -> &str {
+    match d {
+        "l" => "left",
+        "r" => "right",
+        "u" => "up",
+        "d" => "down",
+        other => other,
+    }
+}
+
+/// niri's table, over the KDL action node and its arguments.
+fn niri(function: &str, args: &str) -> Option<String> {
+    let phrase = match function {
+        "spawn" | "spawn-sh" if !args.is_empty() => format!("Run {args}"),
+        "close-window" => "Close window".to_string(),
+        "quit" => "Quit niri".to_string(),
+        "power-off-monitors" => "Power off monitors".to_string(),
+        "show-hotkey-overlay" => "Show hotkey overlay".to_string(),
+        "toggle-overview" => "Toggle overview".to_string(),
+        "maximize-column" => "Maximize column".to_string(),
+        "fullscreen-window" => "Toggle fullscreen".to_string(),
+        "toggle-window-floating" => "Toggle floating".to_string(),
+        "switch-focus-between-floating-and-tiling" => "Switch floating and tiling focus".to_string(),
+        "center-column" => "Center column".to_string(),
+        "focus-column-left" => "Focus column left".to_string(),
+        "focus-column-right" => "Focus column right".to_string(),
+        "focus-window-up" => "Focus window up".to_string(),
+        "focus-window-down" => "Focus window down".to_string(),
+        "focus-window-or-workspace-up" => "Focus up".to_string(),
+        "focus-window-or-workspace-down" => "Focus down".to_string(),
+        "move-column-left" => "Move column left".to_string(),
+        "move-column-right" => "Move column right".to_string(),
+        "move-window-up" => "Move window up".to_string(),
+        "move-window-down" => "Move window down".to_string(),
+        "focus-workspace" if !args.is_empty() => format!("Go to workspace {args}"),
+        "focus-workspace-up" => "Go to workspace above".to_string(),
+        "focus-workspace-down" => "Go to workspace below".to_string(),
+        "move-column-to-workspace" if !args.is_empty() => format!("Move column to workspace {args}"),
+        "move-window-to-workspace" if !args.is_empty() => format!("Move window to workspace {args}"),
+        "focus-monitor-left" => "Focus monitor left".to_string(),
+        "focus-monitor-right" => "Focus monitor right".to_string(),
+        "focus-monitor-up" => "Focus monitor up".to_string(),
+        "focus-monitor-down" => "Focus monitor down".to_string(),
+        "screenshot" => "Take a screenshot".to_string(),
+        "screenshot-screen" => "Screenshot screen".to_string(),
+        "screenshot-window" => "Screenshot window".to_string(),
+        "set-column-width" if !args.is_empty() => format!("Set column width {args}"),
+        "set-window-height" if !args.is_empty() => format!("Set window height {args}"),
+        "switch-preset-column-width" => "Cycle column width".to_string(),
+        "consume-or-expel-window-left" => "Consume or expel window left".to_string(),
+        "consume-or-expel-window-right" => "Consume or expel window right".to_string(),
         _ => return None,
     };
     Some(phrase)

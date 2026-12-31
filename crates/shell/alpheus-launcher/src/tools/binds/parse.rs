@@ -28,7 +28,7 @@ impl Parse {
     fn default_group(&self) -> &'static str {
         match self.dialect {
             Dialect::Mango => "General",
-            Dialect::Sway => "Default",
+            Dialect::Sway | Dialect::Hyprland | Dialect::Niri => "Default",
         }
     }
 
@@ -134,9 +134,9 @@ impl Parse {
                     Some(close) => (inner.get(..close).unwrap_or_default(), close + 2),
                     None => ("", 0),
                 },
-                // Sway tries the defined names longest first (`$ws-1`, and `$modx` is `$mod` then
-                // `x`); Mango's names are a run of letters, digits and `_`.
-                None if self.dialect == Dialect::Sway => {
+                // Sway and Hyprland try the defined names longest first (`$ws-1`, `$mainModShift`);
+                // Mango's names are a run of letters, digits and `_`.
+                None if matches!(self.dialect, Dialect::Sway | Dialect::Hyprland) => {
                     if let Some(n) = self.longest_var_at(after) {
                         (n, n.len())
                     } else {

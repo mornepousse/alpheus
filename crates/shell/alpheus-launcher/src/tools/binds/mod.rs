@@ -1,7 +1,7 @@
 //! The keybinding cheatsheet's parser: the compositor's binds, read, grouped and described.
 //!
-//! They are read from its config files. Pure: the files come through the `Files` seam. The dialects are `mango.rs`
-//! and `sway.rs`; descriptions come from `describe.rs`.
+//! They are read from its config files. Pure: the files come through the `Files` seam. The dialects are `mango.rs`,
+//! `sway.rs`, `hyprland.rs` and `niri.rs`; descriptions come from `describe.rs`.
 //!
 //! Never:
 //! - read without a bound: MAX_FILES files, MAX_BYTES in all, MAX_BINDS binds, MAX_GROUPS groups,
@@ -29,7 +29,9 @@ use crate::tools::nav::tool_row::ToolRow;
 use crate::tools::panel::label::Label;
 use crate::tools::panel::panel_row::PanelRow;
 pub mod describe;
+mod hyprland;
 mod mango;
+mod niri;
 mod sway;
 #[cfg(test)]
 mod tests;

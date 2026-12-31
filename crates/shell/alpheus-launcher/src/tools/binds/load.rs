@@ -5,7 +5,7 @@ use crate::tools::binds::files::Files;
 use crate::tools::binds::limits::{MAX_BYTES, MAX_FILES};
 use crate::tools::binds::parse::Parse;
 use crate::tools::binds::roots::Roots;
-use crate::tools::binds::{Binds, mango, sway};
+use crate::tools::binds::{Binds, hyprland, mango, niri, sway};
 use std::collections::VecDeque;
 use std::path::{Component, Path, PathBuf};
 
@@ -59,6 +59,8 @@ impl Walk<'_> {
         let includes = match self.st.dialect {
             Dialect::Mango => mango::parse(&text, here, &mut self.st),
             Dialect::Sway => sway::parse(&text, here, &mut self.st, self.files, &self.taken),
+            Dialect::Hyprland => hyprland::parse(&text, here, &mut self.st, self.files, &self.taken),
+            Dialect::Niri => niri::parse(&text, here, &mut self.st, self.files, &self.taken),
         };
         for p in includes {
             self.take(normal(&p));

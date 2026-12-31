@@ -700,12 +700,11 @@ fn a_glue_load_reads_through_real_files_only_once() {
     let b = load_binds(Some(&mango()), var, &["~/extra.conf".to_string()], &files);
     assert_eq!((b.binds.len(), files.reads.borrow().len()), (1, 1));
 
-    // Another compositor reads nothing.
+    // Without a detected compositor nothing is read (every known one now has a dialect; niri's
+    // default places are covered by the launcher's `roots` tests, without touching `/etc`).
     let files = Counted { real: &real, reads: RefCell::default() };
-    let niri = Compositor::Niri { socket: PathBuf::from("/run/niri.sock") };
-    let b = load_binds(Some(&niri), var, &[], &files);
-    assert!(!b.found && files.reads.borrow().is_empty());
-    assert!(load_binds(None, var, &[], &files).binds.is_empty());
+    let b = load_binds(None, var, &[], &files);
+    assert!(!b.found && b.binds.is_empty() && files.reads.borrow().is_empty());
 }
 
 #[test]
@@ -747,26 +746,26 @@ fn real_files_list_keeps_the_first_names_of_a_big_folder() {
 }
 
 #[test]
-fn the_dialect_is_mango_or_sway() {
+fn the_dialect_maps_each_known_compositor() {
     assert_eq!(binds_dialect(Some(&mango())), Some(Dialect::Mango));
     assert_eq!(binds_dialect(Some(&Compositor::Sway { socket: PathBuf::from("/s") })), Some(Dialect::Sway));
-    assert_eq!(binds_dialect(Some(&Compositor::Hyprland { directory: PathBuf::from("/h") })), None);
-    assert_eq!(binds_dialect(Some(&Compositor::Niri { socket: PathBuf::from("/n") })), None);
+    assert_eq!(binds_dialect(Some(&Compositor::Hyprland { directory: PathBuf::from("/h") })), Some(Dialect::Hyprland));
+    assert_eq!(binds_dialect(Some(&Compositor::Niri { socket: PathBuf::from("/n") })), Some(Dialect::Niri));
     assert_eq!(binds_dialect(None), None);
 }
 
-/// `--binds` on a compositor with no dialect (Hyprland, niri, none detected) is refused with the
-/// documented text; Mango and Sway are not.
+/// `--binds` without a detected compositor is refused with the documented text; Mango, Sway,
+/// Hyprland and niri are accepted.
 #[test]
 fn the_binds_verb_is_refused_without_a_dialect() {
     let refused = Some("no key bindings source for this compositor");
     let hyprland = Compositor::Hyprland { directory: PathBuf::from("/run/hypr/x") };
     let niri = Compositor::Niri { socket: PathBuf::from("/run/niri.sock") };
-    assert_eq!(binds_refusal(Some(&hyprland)), refused);
-    assert_eq!(binds_refusal(Some(&niri)), refused);
     assert_eq!(binds_refusal(None), refused);
     assert_eq!(binds_refusal(Some(&mango())), None);
     assert_eq!(binds_refusal(Some(&Compositor::Sway { socket: PathBuf::from("/run/sway.sock") })), None);
+    assert_eq!(binds_refusal(Some(&hyprland)), None);
+    assert_eq!(binds_refusal(Some(&niri)), None);
 }
 
 #[test]

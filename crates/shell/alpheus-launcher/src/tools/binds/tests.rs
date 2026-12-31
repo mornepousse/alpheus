@@ -782,3 +782,197 @@ fn a_continued_line_cut_inside_a_middle_piece_keeps_a_whole_char() {
     assert_eq!(b.cut.lines, 1);
     assert_eq!(b.binds[1].command, "kill");
 }
+
+/// One file `/c/hyprland.conf` holding `text`, loaded as Hyprland.
+fn hyprland(text: &str) -> Binds {
+    load(Dialect::Hyprland, &first_of("/c/hyprland.conf"), &FakeFiles::with(&[("/c/hyprland.conf", text)]))
+}
+
+/// One file `/c/config.kdl` holding `text`, loaded as niri.
+fn niri(text: &str) -> Binds {
+    load(Dialect::Niri, &first_of("/c/config.kdl"), &FakeFiles::with(&[("/c/config.kdl", text)]))
+}
+
+#[test]
+fn binds_hyprland_parses_vars_flags_bindd_submaps_and_sources() {
+    let main_cfg = r#"
+$mainMod = SUPER
+$term = foot
+
+general {
+    border_size = 2
+}
+
+binds {
+    pass_mouse_when_bound = false
+}
+
+# ── Apps ──
+# Launch terminal
+bind = $mainMod, Return, exec, $term
+bindd = $mainMod SHIFT, Space, Open keybindings, exec, alpheus-launch --binds
+bindel = , XF86AudioRaiseVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ # Volume up
+bind = $mainMod CTRL, Q, killactive
+bindm = $mainMod, mouse:272, movewindow
+bind = $mainMod, mouse_down, workspace, e+1
+
+submap = resize
+binde = , right, resizeactive, 10 0
+submap = reset
+
+bind = $mainMod, 1, workspace, 1
+source = ./conf.d/*.conf
+"#;
+    let extra_cfg = r#"
+# ── Navigation ──
+bind = $mainMod, h, movefocus, l
+bind = $mainMod, l, movefocus, r
+"#;
+    let files = FakeFiles::with(&[("/cfg/hypr/hyprland.conf", main_cfg), ("/cfg/hypr/conf.d/nav.conf", extra_cfg)]);
+    let b = load(Dialect::Hyprland, &first_of("/cfg/hypr/hyprland.conf"), &files);
+    assert!(b.found);
+    assert_eq!(b.files, ["hyprland.conf", "nav.conf"]);
+    assert_eq!(b.not_understood, 0);
+    assert_eq!(b.groups, ["Apps", "resize", "Navigation"]);
+
+    let tuples: Vec<(&str, &str, &str, &str)> =
+        b.binds.iter().map(|x| (x.combo.as_str(), x.description.as_str(), x.command.as_str(), b.groups[x.group].as_str())).collect();
+    assert_eq!(
+        tuples,
+        [
+            ("Super+Return", "Launch terminal", "exec, foot", "Apps"),
+            ("Super+Shift+Space", "Open keybindings", "exec, alpheus-launch --binds", "Apps"),
+            ("XF86AudioRaiseVolume", "Volume up", "exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+", "Apps"),
+            ("Super+Ctrl+Q", "Close window", "killactive", "Apps"),
+            ("right", "Resize window", "resizeactive, 10 0", "resize"),
+            ("Super+1", "Go to workspace 1", "workspace, 1", "Apps"),
+            ("Super+H", "Focus left", "movefocus, l", "Navigation"),
+            ("Super+L", "Focus right", "movefocus, r", "Navigation"),
+        ]
+    );
+}
+
+#[test]
+fn binds_hyprland_roots_and_humanise_and_malformed_lines() {
+    assert_eq!(
+        roots(Dialect::Hyprland, vars(&[("HOME", "/h")]), &[]),
+        Roots::FirstOf(vec![PathBuf::from("/h/.config/hypr/hyprland.conf")])
+    );
+    assert_eq!(
+        roots(Dialect::Hyprland, vars(&[("XDG_CONFIG_HOME", "/x"), ("HOME", "/h")]), &[]),
+        Roots::FirstOf(vec![PathBuf::from("/x/hypr/hyprland.conf")])
+    );
+    assert_eq!(roots(Dialect::Hyprland, vars(&[]), &[]), Roots::FirstOf(Vec::new()));
+
+    let h = Dialect::Hyprland;
+    assert_eq!(describe::combo(h, "SUPER_SHIFT", "a"), "Super+Shift+A");
+    assert_eq!(describe::humanise(h, "exec", "foot"), "Run foot");
+    assert_eq!(describe::humanise(h, "movetoworkspacesilent", "3"), "Send window to workspace 3");
+    assert_eq!(describe::humanise(h, "togglespecialworkspace", ""), "Toggle special workspace");
+    assert_eq!(describe::humanise(h, "submap", "reset"), "Exit submap");
+    assert_eq!(describe::humanise(h, "submap", "resize"), "Enter submap resize");
+    assert_eq!(describe::humanise(h, "customdisp", "arg"), "customdisp arg");
+
+    let b = hyprland("bind = SUPER, Q\nbind = SUPER, , killactive\nunbind = SUPER, Q\n");
+    assert!(b.binds.is_empty());
+    assert_eq!(b.not_understood, 2, "unbind is ignored; incomplete binds are counted");
+}
+
+#[test]
+fn binds_niri_parses_blocks_titles_multiline_slashdash_and_includes() {
+    let main_cfg = r#"
+input {
+    keyboard {
+        xkb {
+            layout "us"
+        }
+    }
+}
+
+include optional=true "extra.kdl"
+
+/* multi-line
+   block comment with binds { Mod+Z { quit; } } */
+
+/- binds {
+    Mod+Z { quit; }
+}
+
+binds {
+    // ── Essentials ──
+    // Open terminal
+    Mod+T hotkey-overlay-title="Open a Terminal: foot" { spawn "foot"; }
+    Mod+W { spawn "browser" "https://example.org"; } // Open docs
+    Mod+Q repeat=false { close-window; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+"; }
+    Mod+1 { focus-workspace 1; }
+    Mod+Shift+1 { move-column-to-workspace 1; }
+
+    // Multi-line action block
+    Mod+Space hotkey-overlay-title="App launcher" {
+        spawn "alpheus-launch" "--toggle"
+    }
+
+    /-Mod+X { close-window; }
+    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+TouchpadScrollUp { focus-column-left; }
+}
+"#;
+    let extra_cfg = r#"
+binds {
+    // ── Navigation ──
+    Mod+Left { focus-column-left; }
+    Mod+Shift+E { quit; }
+}
+"#;
+    let files = FakeFiles::with(&[("/cfg/niri/config.kdl", main_cfg), ("/cfg/niri/extra.kdl", extra_cfg)]);
+    let b = load(Dialect::Niri, &first_of("/cfg/niri/config.kdl"), &files);
+    assert!(b.found);
+    assert_eq!(b.files, ["config.kdl", "extra.kdl"]);
+    assert_eq!(b.not_understood, 0);
+    assert_eq!(b.groups, ["Essentials", "Navigation"]);
+
+    let tuples: Vec<(&str, &str, &str, &str)> =
+        b.binds.iter().map(|x| (x.combo.as_str(), x.description.as_str(), x.command.as_str(), b.groups[x.group].as_str())).collect();
+    assert_eq!(
+        tuples,
+        [
+            ("Mod+T", "Open a Terminal: foot", "spawn foot", "Essentials"),
+            ("Mod+W", "Open docs", "spawn browser https://example.org", "Essentials"),
+            ("Mod+Q", "Close window", "close-window", "Essentials"),
+            (
+                "XF86AudioRaiseVolume",
+                "Run wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+",
+                "spawn-sh wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+",
+                "Essentials",
+            ),
+            ("Mod+1", "Go to workspace 1", "focus-workspace 1", "Essentials"),
+            ("Mod+Shift+1", "Move column to workspace 1", "move-column-to-workspace 1", "Essentials"),
+            ("Mod+Space", "App launcher", "spawn alpheus-launch --toggle", "Essentials"),
+            ("Mod+Left", "Focus column left", "focus-column-left", "Navigation"),
+            ("Mod+Shift+E", "Quit niri", "quit", "Navigation"),
+        ]
+    );
+}
+
+#[test]
+fn binds_niri_roots_and_humanise_and_malformed_lines() {
+    assert_eq!(
+        roots(Dialect::Niri, vars(&[("HOME", "/h")]), &[]),
+        Roots::FirstOf(vec![PathBuf::from("/h/.config/niri/config.kdl"), PathBuf::from("/etc/niri/config.kdl")])
+    );
+    assert_eq!(
+        roots(Dialect::Niri, vars(&[("XDG_CONFIG_HOME", "/x"), ("HOME", "/h")]), &[]),
+        Roots::FirstOf(vec![PathBuf::from("/x/niri/config.kdl"), PathBuf::from("/etc/niri/config.kdl")])
+    );
+    assert_eq!(roots(Dialect::Niri, vars(&[]), &[]), Roots::FirstOf(vec![PathBuf::from("/etc/niri/config.kdl")]));
+
+    let n = Dialect::Niri;
+    assert_eq!(describe::humanise(n, "maximize-column", ""), "Maximize column");
+    assert_eq!(describe::humanise(n, "set-column-width", "+10%"), "Set column width +10%");
+    assert_eq!(describe::humanise(n, "custom-action", "foo"), "custom-action foo");
+
+    let b = niri("binds {\n    Mod+A {}\n    broken_line\n}\n");
+    assert!(b.binds.is_empty());
+    assert_eq!(b.not_understood, 2);
+}

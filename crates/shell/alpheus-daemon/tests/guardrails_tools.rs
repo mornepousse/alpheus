@@ -145,7 +145,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: [&str; 73] = [
+const TOOLS_PURE: [&str; 75] = [
     "features/tools/mod.rs",
     "alpheus-launcher/tools/mod.rs",
     "features/tools/app/binds_disk.rs",
@@ -218,6 +218,8 @@ const TOOLS_PURE: [&str; 73] = [
     "alpheus-launcher/tools/binds/roots.rs",
     "alpheus-launcher/tools/binds/mango.rs",
     "alpheus-launcher/tools/binds/sway.rs",
+    "alpheus-launcher/tools/binds/hyprland.rs",
+    "alpheus-launcher/tools/binds/niri.rs",
     "alpheus-launcher/tools/binds/describe.rs",
 ];
 

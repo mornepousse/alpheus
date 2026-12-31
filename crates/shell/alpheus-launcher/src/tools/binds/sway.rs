@@ -217,7 +217,7 @@ fn bind(text: &str, code: bool, above: Option<String>, st: &mut Parse) {
 /// component, or a variable left unexpanded, is not followed and counted. Once the walk's free
 /// slots are filled by new paths (neither in `taken` nor given already), a glob is counted in
 /// `cut.files` instead of listed.
-fn include(path: &str, here: &Path, files: &dyn Files, st: &mut Parse, out: &mut Vec<PathBuf>, taken: &[PathBuf]) {
+pub(super) fn include(path: &str, here: &Path, files: &dyn Files, st: &mut Parse, out: &mut Vec<PathBuf>, taken: &[PathBuf]) {
     let path = unquote(path);
     let home = match path.strip_prefix("${HOME}").or_else(|| path.strip_prefix("$HOME")) {
         Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("~{rest}"),
