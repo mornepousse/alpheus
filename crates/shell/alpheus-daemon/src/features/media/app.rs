@@ -69,11 +69,30 @@ impl App {
                 self.mpris_do(|m, out| m.control(out, c));
                 self.media_popup_refresh();
             }
+            MediaAction::Seek(offset) => {
+                self.mpris_do(|m, out| m.seek(out, offset));
+                self.media_popup_refresh();
+            }
+            MediaAction::SeekTo(target) => {
+                self.media_seek_to(target);
+                self.media_popup_refresh();
+            }
             MediaAction::Pin(name) => {
                 self.media_pin(&name);
                 self.media_popup_refresh();
             }
         }
+    }
+
+    /// Seeks the active player to an absolute position (`Seek(target - current)`), when `CanSeek`
+    /// is true and the current position is known.
+    pub(crate) fn media_seek_to(&mut self, target_us: u64) {
+        let now = Instant::now();
+        self.mpris_do(|m, out| {
+            if let Some(offset) = m.players().active().and_then(|p| alpheus_status::media::popup::seek_offset_to(p, target_us, now)) {
+                m.seek(out, offset);
+            }
+        });
     }
 
     /// Pins `name` (the media popup's or the panel's card). A pin changes the active player with no

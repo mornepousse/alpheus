@@ -31,12 +31,14 @@ pub enum Method {
     Play,
     Next,
     Previous,
+    /// Relative seek in microseconds (`Seek(i64)`), sent without a reply when `CanSeek` is true.
+    Seek,
     /// The user manager's `Subscribe` (the one systemd call: it makes the Manager send its changes).
     Subscribe,
 }
 
 impl Method {
-    pub const ALL: [Method; 23] = [
+    pub const ALL: [Method; 24] = [
         Method::Get,
         Method::Activate,
         Method::SecondaryActivate,
@@ -59,6 +61,7 @@ impl Method {
         Method::Play,
         Method::Next,
         Method::Previous,
+        Method::Seek,
         Method::Subscribe,
     ];
 
@@ -86,6 +89,7 @@ impl Method {
             Method::Play => "Play",
             Method::Next => "Next",
             Method::Previous => "Previous",
+            Method::Seek => "Seek",
             Method::Subscribe => "Subscribe",
         }
     }
@@ -103,7 +107,7 @@ impl Method {
             | Method::RemoveMatch => DBUS,
             Method::RegisterStatusNotifierHost => WATCHER_INTERFACE,
             Method::ReadOne => SETTINGS_INTERFACE,
-            Method::PlayPause | Method::Pause | Method::Play | Method::Next | Method::Previous => MPRIS_PLAYER_INTERFACE,
+            Method::PlayPause | Method::Pause | Method::Play | Method::Next | Method::Previous | Method::Seek => MPRIS_PLAYER_INTERFACE,
             Method::Subscribe => SYSTEMD_MANAGER,
         }
     }

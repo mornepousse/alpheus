@@ -114,6 +114,11 @@ pub enum Call {
         dest: String,
         member: Control,
     },
+    /// `Seek(offset_us)` on the Player interface, through `Outbox::send` (no reply).
+    PlayerSeek {
+        dest: String,
+        offset_us: i64,
+    },
     /// `Subscribe()` on the user manager (its unique name), answered: a refusal is read.
     SubscribeUnits {
         dest: String,
@@ -148,6 +153,7 @@ impl Call {
             Call::PlayerControl { member: Control::Play, .. } => Method::Play,
             Call::PlayerControl { member: Control::Next, .. } => Method::Next,
             Call::PlayerControl { member: Control::Previous, .. } => Method::Previous,
+            Call::PlayerSeek { .. } => Method::Seek,
             Call::SubscribeUnits { .. } => Method::Subscribe,
         }
     }
@@ -169,7 +175,8 @@ impl Call {
             | Call::PlayerIdentity { dest }
             | Call::PlayerMetadata { dest }
             | Call::PlayerPosition { dest }
-            | Call::PlayerControl { dest, .. } => (dest, MPRIS_PATH),
+            | Call::PlayerControl { dest, .. }
+            | Call::PlayerSeek { dest, .. } => (dest, MPRIS_PATH),
             Call::SubscribeUnits { dest } => (dest, SYSTEMD_PATH),
             Call::RequestName
             | Call::RequestNotifications

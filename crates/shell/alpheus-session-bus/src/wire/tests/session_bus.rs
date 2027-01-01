@@ -51,6 +51,7 @@ fn app(method: Method) -> Call {
         Method::Play => Call::PlayerControl { dest: destination, member: Control::Play },
         Method::Next => Call::PlayerControl { dest: destination, member: Control::Next },
         Method::Previous => Call::PlayerControl { dest: destination, member: Control::Previous },
+        Method::Seek => Call::PlayerSeek { dest: destination, offset_us: 5_000_000 },
         Method::Subscribe => Call::SubscribeUnits { dest: destination },
     }
 }
@@ -164,6 +165,11 @@ fn player_calls_name_the_mpris_object_and_never_start_a_player() {
         assert!(signatures(&m).is_empty(), "{name}: no argument");
         assert!(!m.get_auto_start(), "{name}: never starts a player");
     }
+    let seek = message(&Call::PlayerSeek { dest: dest(), offset_us: -5_000_000 });
+    assert_eq!(head(&seek), (some(":1.42"), some(MPRIS_PATH), some(MPRIS_PLAYER_INTERFACE), some("Seek")));
+    assert_eq!(signatures(&seek), ["x"]);
+    assert_eq!(seek.read1::<i64>().unwrap(), -5_000_000);
+    assert!(!seek.get_auto_start());
     assert!(!get_all.get_auto_start());
 }
 

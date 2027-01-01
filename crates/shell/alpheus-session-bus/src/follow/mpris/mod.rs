@@ -14,8 +14,8 @@
 //! - poll a player: the players are listed at start and followed through `NameOwnerChanged` and
 //!   `PropertiesChanged`, and the position is read only while the popup is open
 //!   (docs/decisions.md, "The media popup computes the position, and reads it only while open");
-//! - send anything but the three controls: no seek, no volume, no raise
-//!   (docs/features/media.md).
+//! - send anything but the playback controls and relative `Seek` (only when `CanSeek` is true):
+//!   no volume, no raise (docs/features/media.md).
 //!
 //! See: docs/features/media.md ("How it is built"), docs/features/notifications.md (the panel's
 //! card).
@@ -134,6 +134,18 @@ impl Mpris {
     pub fn control(&mut self, out: &mut impl Outbox, c: Control) {
         if let Some(p) = self.players.active().filter(|p| p.can(c)) {
             out.send(Call::PlayerControl { dest: p.unique.clone(), member: c });
+        }
+    }
+
+    /// Relative `Seek(offset_us)` to the active player when it advertises `CanSeek` and `offset_us`
+    /// is non-zero, followed by a position resync for players that do not emit `Seeked`.
+    pub fn seek(&mut self, out: &mut impl Outbox, offset_us: i64) {
+        if offset_us == 0 {
+            return;
+        }
+        if let Some(dest) = self.players.active().filter(|p| p.caps.seek).map(|p| p.unique.clone()) {
+            out.send(Call::PlayerSeek { dest, offset_us });
+            self.resync_active(out);
         }
     }
 

@@ -73,6 +73,7 @@ pub fn reply(call: &Call, m: &Message) -> Result<Reply, CallError> {
         | Call::RegisterStatusNotifierHost { .. }
         | Call::Event { .. }
         | Call::PlayerControl { .. }
+        | Call::PlayerSeek { .. }
         | Call::SubscribeUnits { .. } => Ok(Reply::Unit),
         Call::Get { property: Property::Item(p), .. } => item_property(*p, &mut it).map(Reply::Prop),
         Call::Get { property: Property::RegisteredItems, .. } => {

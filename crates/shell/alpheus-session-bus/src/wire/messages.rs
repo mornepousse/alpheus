@@ -55,6 +55,7 @@ pub fn message(call: &Call) -> Message {
         Call::PlayerIdentity { .. } => m.append2(MPRIS_INTERFACE, "Identity"),
         Call::PlayerMetadata { .. } => m.append2(MPRIS_PLAYER_INTERFACE, "Metadata"),
         Call::PlayerPosition { .. } => m.append2(MPRIS_PLAYER_INTERFACE, "Position"),
+        Call::PlayerSeek { offset_us, .. } => m.append1(*offset_us),
         Call::ListNames | Call::PlayerControl { .. } | Call::SubscribeUnits { .. } => m,
     };
     m.set_auto_start(false);

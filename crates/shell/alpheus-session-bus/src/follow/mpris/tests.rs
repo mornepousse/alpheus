@@ -314,6 +314,25 @@ fn control_goes_to_the_active_player_only_when_capable() {
 }
 
 #[test]
+fn seek_requires_can_seek_and_resyncs_position() {
+    let (mut out, mut m) = started();
+    loaded(&mut m, &mut out, TIDEWAVE, ":1.7", with(state("Playing", "Harbor Lights"), "CanSeek", Value::Bool(false)));
+    out.sent.clear();
+    out.calls.clear();
+    m.seek(&mut out, 5_000_000);
+    assert!(out.sent.is_empty() && out.calls.is_empty(), "CanSeek is false: no-op");
+
+    let can_seek = Signal::PlayerProps { sender: ":1.7".into(), changed: vec![("CanSeek".into(), Value::Bool(true))], invalidated: vec![] };
+    assert!(m.signal(&mut out, &can_seek));
+    m.seek(&mut out, 0);
+    assert!(out.sent.is_empty() && out.calls.is_empty(), "zero offset: no-op");
+
+    m.seek(&mut out, -5_000_000);
+    assert_eq!(out.sent, [Call::PlayerSeek { dest: ":1.7".into(), offset_us: -5_000_000 }]);
+    assert_eq!(out.calls.iter().map(|(_, c)| c.clone()).collect::<Vec<_>>(), [Call::PlayerPosition { dest: ":1.7".into() }]);
+}
+
+#[test]
 fn the_view_changes_only_when_what_the_bar_shows_changes() {
     let (mut out, mut m) = started();
     assert_eq!(m.take_view_change(), None, "nothing yet: nothing to repaint");

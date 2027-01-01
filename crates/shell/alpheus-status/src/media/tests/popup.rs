@@ -476,3 +476,38 @@ fn media_hover_selects_the_button() {
     assert_eq!(hover(&mut p, &players, (5, 4), WIDTH), MediaAction::Nothing);
     assert_eq!(p.selected, 6);
 }
+
+#[test]
+fn time_row_seeks_with_arrows_and_click_only_when_can_seek() {
+    use crate::media::popup::{SEEK_STEP_US, seek_offset_to};
+    let t0 = Instant::now();
+    let mut players = one_playing_player(t0);
+    let mut p = MediaPopup::new(&players);
+    // Without CanSeek: Up from Buttons stays on Buttons, clicking the bar does nothing.
+    assert_eq!(p.selected, 3);
+    assert_eq!(key(&mut p, &players, Key::Up), MediaAction::Nothing);
+    assert_eq!(press(&mut p, &players, (15, 2), WIDTH), MediaAction::Nothing);
+    assert_eq!(seek_offset_to(players.active().unwrap(), 60_000_000, t0), None);
+
+    // Advertise CanSeek: Up reaches Line::Time (row 2), arrows emit ±5 s relative seeks.
+    let _ = players.apply(":1.7", &[("CanSeek".into(), Value::Bool(true))], &[]);
+    assert_eq!(key(&mut p, &players, Key::Up), MediaAction::Redraw);
+    assert_eq!((p.selected, p.chosen.clone()), (2, Some(Chosen::Time)));
+    assert_eq!(key(&mut p, &players, Key::Left), MediaAction::Seek(-SEEK_STEP_US));
+    assert_eq!(key(&mut p, &players, Key::Right), MediaAction::Seek(SEEK_STEP_US));
+    // Selected time row paints on the selection band while preserving accent/muted tints.
+    let b = rows(&players, &p, t0, WIDTH);
+    assert_eq!(b.rows[2].cells()[6].style.bg, alpheus_bar::layout::grid::tint::Tint::Selection);
+
+    // Clicking the progress bar (row 2, content cols 5..25 -> Boxed cols 6..26).
+    assert_eq!(press(&mut p, &players, (6, 2), WIDTH), MediaAction::SeekTo(0), "bar start -> 0:00");
+    assert_eq!(press(&mut p, &players, (25, 2), WIDTH), MediaAction::SeekTo(LEN as u64), "bar end -> length");
+    assert_eq!(press(&mut p, &players, (5, 2), WIDTH), MediaAction::Nothing, "space before bar");
+    assert_eq!(press(&mut p, &players, (26, 2), WIDTH), MediaAction::Nothing, "space after bar");
+
+    // seek_offset_to turns target into signed delta from current position (102_000_000 µs at t0).
+    let active = players.active().unwrap();
+    assert_eq!(seek_offset_to(active, 120_000_000, t0), Some(18_000_000));
+    assert_eq!(seek_offset_to(active, 0, t0), Some(-102_000_000));
+    assert_eq!(seek_offset_to(active, 999_000_000, t0), Some(LEN - 102_000_000), "clamped to length");
+}

@@ -4,6 +4,7 @@
 /// would soon point at another row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Chosen {
+    Time,
     Buttons,
     /// A player, by bus name.
     Player(String),

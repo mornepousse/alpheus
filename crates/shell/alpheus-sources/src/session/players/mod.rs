@@ -107,10 +107,10 @@ impl Players {
     }
 
     /// The Player interface's properties (`GetAll`, `PropertiesChanged`): `PlaybackStatus`,
-    /// `Metadata`, `Rate`, `CanPlay`, `CanPause`, `CanGoNext`, `CanGoPrevious`; anything else, or a
-    /// value of another type, is ignored (`Position` included: it comes from `set_position`). A
-    /// status, track or rate change forgets the position. Need::Metadata when `Metadata` is
-    /// invalidated.
+    /// `Metadata`, `Rate`, `CanPlay`, `CanPause`, `CanGoNext`, `CanGoPrevious`, `CanSeek`; anything
+    /// else, or a value of another type, is ignored (`Position` included: it comes from
+    /// `set_position`). A status, track or rate change forgets the position. Need::Metadata when
+    /// `Metadata` is invalidated.
     pub fn apply(&mut self, unique: &str, changed: &[(String, Value)], invalidated: &[String]) -> Applied {
         // Taking the two fields out of `self` at once lets the borrow checker see that the player
         // (borrowed from `list`) and the counter `seq` are different things, so both can change.
@@ -155,6 +155,7 @@ impl Players {
                 ("CanPause", Value::Bool(b)) => p.caps.pause = *b,
                 ("CanGoNext", Value::Bool(b)) => p.caps.next = *b,
                 ("CanGoPrevious", Value::Bool(b)) => p.caps.previous = *b,
+                ("CanSeek", Value::Bool(b)) => p.caps.seek = *b,
                 _ => {}
             }
         }

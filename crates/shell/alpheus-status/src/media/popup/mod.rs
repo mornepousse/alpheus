@@ -19,6 +19,7 @@ use crate::media::title::player_name;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::grid::style::Style;
 use alpheus_bar::layout::grid::text_width;
+use alpheus_bar::layout::grid::tint::Tint;
 use alpheus_bar::layout::segments::glyphs::PAUSE;
 use alpheus_bar::layout::segments::glyphs::PLAY;
 use alpheus_bar::layout::segments::glyphs::SKIP_NEXT;
@@ -53,6 +54,9 @@ const CONTROLS: [Control; 3] = [Control::Previous, Control::PlayPause, Control::
 /// A click up to this many cells either side of a button's glyph counts as a click on the button.
 const REACH: u16 = 2;
 
+/// Relative seek step (5 seconds in µs) for ← / → on the time row when `CanSeek` is true.
+pub const SEEK_STEP_US: i64 = 5_000_000;
+
 /// What is selected: a row of `lines()`, and the button when that row is the buttons'. The keys and
 /// a left press change it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,6 +87,7 @@ impl MediaPopup {
         let lines = lines(players);
         if let Some(chosen) = &self.chosen {
             let line = match chosen {
+                Chosen::Time => Some(Line::Time),
                 Chosen::Buttons => Some(Line::Buttons),
                 // `map` makes a `Line::Player` of the number inside a Some, and leaves a None as it is.
                 Chosen::Player(name) => players.shown().position(|q| q.bus_name == *name).map(Line::Player),
@@ -130,6 +135,7 @@ impl MediaPopup {
     /// `chosen` from `selected` (after a fit, a key, a press).
     fn remember(&mut self, players: &Players, lines: &[Line]) {
         self.chosen = match lines.get(self.selected) {
+            Some(Line::Time) => Some(Chosen::Time),
             Some(Line::Buttons) => Some(Chosen::Buttons),
             // `nth` gives the i-th shown player (None past the last).
             Some(Line::Player(i)) => players.shown().nth(*i).map(|q| Chosen::Player(q.bus_name.clone())),
@@ -198,9 +204,11 @@ pub fn lines(players: &Players) -> Vec<Line> {
     out
 }
 
-/// Whether row `i` can be selected: the buttons when one of them is capable, every player.
+/// Whether row `i` can be selected: the time row when seeking is supported, the buttons when one
+/// of them is capable, and every player.
 fn selectable(lines: &[Line], p: &Player, i: usize) -> bool {
     match lines.get(i) {
+        Some(Line::Time) => p.caps.seek && length(p).is_some(),
         Some(Line::Buttons) => (0..3).any(|b| capable(p, b)),
         Some(Line::Player(_)) => true,
         _ => false,
@@ -235,7 +243,7 @@ pub fn rows(players: &Players, popup: &MediaPopup, now: Instant, width: u16) -> 
                 Line::Artist => {
                     g.write(0, width, &truncate_title(&p.track.artist_line(), width), Style::NORMAL);
                 }
-                Line::Time => time_row(&mut g, p, now, width),
+                Line::Time => time_row(&mut g, p, now, selected == Some(Line::Time), width),
                 Line::Buttons => {
                     let selected_button = if selected == Some(Line::Buttons) { Some(popup.button) } else { None };
                     buttons_row(&mut g, p, selected_button, width);
@@ -260,8 +268,9 @@ pub fn rows(players: &Players, popup: &MediaPopup, now: Instant, width: u16) -> 
 }
 
 /// "1:42 ━━━━━━━━──────────── 4:05": elapsed and length muted, the elapsed part of the bar in the accent.
-/// The bar takes the cells left once both times and the two spaces are written.
-fn time_row(g: &mut Grid, p: &Player, now: Instant, width: u16) {
+/// The bar takes the cells left once both times and the two spaces are written. When selected (a
+/// seekable player), the row sits on the selection band while keeping the bar's accent/muted tints.
+fn time_row(g: &mut Grid, p: &Player, now: Instant, selected: bool, width: u16) {
     let Some(len) = length(p) else { return };
     // An unknown position reads as 0:00 (the popup waits for the read).
     let pos = match position_now(p, now) {
@@ -272,12 +281,49 @@ fn time_row(g: &mut Grid, p: &Player, now: Instant, width: u16) {
     let bar = width.saturating_sub(text_width(&left).saturating_add(text_width(&right)).saturating_add(2));
     // pos ≤ len, so filled ≤ bar; u128: no overflow whatever a player reports.
     let filled = (u128::from(pos) * u128::from(bar) / u128::from(len)) as u16;
-    let mut x = g.write(0, width, &left, Style::MUTED);
-    x = g.write(x, width, " ", Style::NORMAL);
-    x = g.write(x, width, &"━".repeat(usize::from(filled)), Style::ACCENT);
-    x = g.write(x, width, &"─".repeat(usize::from(bar - filled)), Style::MUTED);
-    x = g.write(x, width, " ", Style::NORMAL);
-    g.write(x, width, &right, Style::MUTED);
+    let band = |s: Style| if selected { Style { bg: Tint::Selection, ..s } } else { s };
+    if selected {
+        g.write(0, width, &" ".repeat(usize::from(width)), Style::SELECTED);
+    }
+    let mut x = g.write(0, width, &left, band(Style::MUTED));
+    x = g.write(x, width, " ", band(Style::NORMAL));
+    x = g.write(x, width, &"━".repeat(usize::from(filled)), band(Style::ACCENT));
+    x = g.write(x, width, &"─".repeat(usize::from(bar - filled)), band(Style::MUTED));
+    x = g.write(x, width, " ", band(Style::NORMAL));
+    g.write(x, width, &right, band(Style::MUTED));
+}
+
+/// Target track position in µs for a click at content column `x` on the time row; `None` when
+/// `CanSeek` is false, the length is unknown, or `x` is outside the progress bar cells.
+fn seek_target_at(p: &Player, x: u16, width: u16) -> Option<u64> {
+    if !p.caps.seek {
+        return None;
+    }
+    let len = length(p)?;
+    let pos = p.position.map_or(0, |s| s.us).min(len);
+    let left_w = text_width(&clock(pos));
+    let right_w = text_width(&clock(len));
+    let bar = width.saturating_sub(left_w.saturating_add(right_w).saturating_add(2));
+    let start = left_w.saturating_add(1);
+    let end = start.saturating_add(bar);
+    if bar == 0 || x < start || x >= end {
+        return None;
+    }
+    let offset = x - start;
+    if bar == 1 { Some(len / 2) } else { Some((u128::from(offset) * u128::from(len) / u128::from(bar - 1)) as u64) }
+}
+
+/// Signed µs offset to pass to MPRIS `Seek` to move `p` from its position at `now` to `target_us`.
+/// `None` when `CanSeek` is false or the length or current position is unknown.
+pub fn seek_offset_to(p: &Player, target_us: u64, now: Instant) -> Option<i64> {
+    if !p.caps.seek {
+        return None;
+    }
+    let len = length(p)?;
+    let pos = position_now(p, now)?.min(len);
+    let target = i64::try_from(target_us.min(len)).ok()?;
+    let current = i64::try_from(pos).ok()?;
+    Some(target.saturating_sub(current))
 }
 
 /// ⏮ ⏯ ⏭ centred; an incapable one dim; the selected one (if capable) on a 3-cell selection band.
@@ -336,6 +382,9 @@ pub fn key(popup: &mut MediaPopup, players: &Players, k: Key) -> MediaAction {
     match k {
         Key::Up | Key::CtrlP if ok(popup.selected) => popup.selected = list::step(popup.selected, -1, lines.len(), ok),
         Key::Down | Key::CtrlN if ok(popup.selected) => popup.selected = list::step(popup.selected, 1, lines.len(), ok),
+        Key::Left | Key::Right if lines.get(popup.selected) == Some(&Line::Time) && ok(popup.selected) => {
+            return MediaAction::Seek(if k == Key::Left { -SEEK_STEP_US } else { SEEK_STEP_US });
+        }
         Key::Left | Key::Right if lines.get(popup.selected) == Some(&Line::Buttons) && ok(popup.selected) => {
             let delta = if k == Key::Left { -1 } else { 1 };
             popup.button = list::step(popup.button, delta, CONTROLS.len(), |b| capable(p, b));
@@ -358,6 +407,13 @@ pub fn press(popup: &mut MediaPopup, players: &Players, cell: (u16, u16), width:
     let lines = lines(players);
     let row = usize::from(cell.1);
     match lines.get(row) {
+        Some(Line::Time) if p.caps.seek => {
+            let Some(x) = cell.0.checked_sub(1) else { return MediaAction::Nothing };
+            let Some(target) = seek_target_at(p, x, width) else { return MediaAction::Nothing };
+            popup.selected = row;
+            popup.remember(players, &lines);
+            MediaAction::SeekTo(target)
+        }
         Some(Line::Buttons) => {
             // Column 0 of the cells is the pad, so the content starts at column 1.
             let Some(x) = cell.0.checked_sub(1) else { return MediaAction::Nothing };

@@ -192,7 +192,7 @@ fn apply_reads_the_player_properties_and_asks_for_invalidated_metadata() {
     ]);
     assert_eq!(p.apply(":1.4", &changed, &[]).need, Need::None);
     let x = p.get(":1.4").unwrap();
-    assert_eq!(x.caps, Caps { play: true, pause: true, next: true, previous: false }, "a value of the wrong type is ignored");
+    assert_eq!(x.caps, Caps { play: true, pause: true, next: true, previous: false, seek: false }, "a value of the wrong type is ignored");
     assert_eq!((x.rate, x.position), (1.5, None), "Volume and Position are not read here");
     assert_eq!(p.apply(":1.4", &[], &["Metadata".into()]).need, Need::Metadata(":1.4".into()));
     assert_eq!(p.apply(":1.4", &[], &["Volume".into()]).need, Need::None);

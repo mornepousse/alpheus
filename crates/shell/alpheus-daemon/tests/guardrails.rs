@@ -1601,6 +1601,7 @@ fn tray_d_bus_is_confined_and_allowlisted() {
             "Play",
             "Next",
             "Previous",
+            "Seek",
             "Subscribe",
         ]
     );

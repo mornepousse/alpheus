@@ -96,6 +96,14 @@ impl App {
                     self.mpris_do(|m, out| m.control(out, c));
                     self.panel_refresh();
                 }
+                MediaAction::Seek(offset) => {
+                    self.mpris_do(|m, out| m.seek(out, offset));
+                    self.panel_refresh();
+                }
+                MediaAction::SeekTo(target) => {
+                    self.media_seek_to(target);
+                    self.panel_refresh();
+                }
                 MediaAction::Pin(name) => {
                     self.media_pin(&name);
                     self.panel_refresh();
