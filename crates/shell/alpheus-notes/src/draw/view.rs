@@ -10,8 +10,10 @@ use crate::edit::notes::Notes;
 use crate::edit::refusal::Refusal;
 use crate::tabs::list::Tabs;
 use crate::tabs::name::{READ_ONLY_NAME, name_of};
-use crate::text::lines::{lines, locate};
+use crate::text::lines::locate;
+use crate::text::lists::checklist_counts;
 use crate::text::marks::{Mark, line_around, mark_of};
+use crate::text::spans::{InlineKind, InlineSpan, in_code_fence, inline_spans};
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::grid::hue::Hue;
 use alpheus_bar::layout::grid::style::Style;
@@ -84,40 +86,49 @@ fn title_row(g: &mut Grid, n: &Notes, b: &NotesLayout, tabs: &Tabs) {
     } else {
         Style::MUTED
     };
-    match row::fit(tabs, &current_name(n), tab_room(b)) {
-        Row::Title => {
-            g.write(TEXT_LEFT, end, "Notes", Style::BOLD_ACCENT);
-        }
-        Row::Narrow(text) => {
-            g.write(TEXT_LEFT, end, &text, Style::BOLD_ACCENT);
-        }
+    let title_end = match row::fit(tabs, &current_name(n), tab_room(b)) {
+        Row::Title => g.write(TEXT_LEFT, end, "Notes", Style::BOLD_ACCENT),
+        Row::Narrow(text) => g.write(TEXT_LEFT, end, &text, Style::BOLD_ACCENT),
         Row::Tabs(spans) => {
+            let mut right = TEXT_LEFT;
             for s in &spans {
                 let style = match s.look {
                     Look::Current => Style::BOLD_ACCENT,
                     Look::Other => Style::MUTED,
                     Look::Warn => Style::WARN,
                 };
-                g.write(TEXT_LEFT + s.column, end, &s.text, style);
+                right = g.write(TEXT_LEFT + s.column, end, &s.text, style).max(right);
             }
+            right
+        }
+    };
+    let status = n.status();
+    let status_col = end.saturating_sub(alpheus_bar::layout::grid::text_width(status));
+    let (done, total) = checklist_counts(n.pad.text());
+    if total > 0 {
+        let badge = format!("{done}/{total} ✓");
+        let badge_w = alpheus_bar::layout::grid::text_width(&badge);
+        let badge_col = status_col.saturating_sub(badge_w.saturating_add(2));
+        if badge_col > title_end {
+            let style = if done == total { Style::hue(Hue::Green) } else { Style::MUTED };
+            g.write(badge_col, status_col, &badge, style);
         }
     }
-    let status = n.status();
-    g.write(end.saturating_sub(alpheus_bar::layout::grid::text_width(status)), end, status, status_style);
+    g.write(status_col, end, status, status_style);
+}
+
+/// Per-row styling layers applied in order: selection > search match > inline span > base mark.
+struct RowHighlights<'a> {
+    selection: Option<&'a std::ops::Range<usize>>,
+    matches: &'a [std::ops::Range<usize>],
+    inlines: &'a [InlineSpan],
+    base: Style,
 }
 
 /// One wrapped row of text (`shown`, starting at byte `start` of the pad) written from `TEXT_LEFT`
 /// up to `text_end`, the selected scalars in the selected style, other search matches in ACCENT,
-/// and the rest in `base`.
-fn write_line(
-    g: &mut Grid,
-    shown: &str,
-    start: usize,
-    text_end: u16,
-    selection: Option<&std::ops::Range<usize>>,
-    matches: &[std::ops::Range<usize>],
-    base: Style,
-) {
+/// inline spans in their highlight style, and the rest in `base`.
+fn write_line(g: &mut Grid, shown: &str, start: usize, text_end: u16, hl: &RowHighlights<'_>) {
     let mut x = TEXT_LEFT;
     let mut at = start;
     let mut rest = shown;
@@ -131,16 +142,25 @@ fn write_line(
             len += m.len_utf8();
         }
         let cluster = rest.get(..len).unwrap_or("");
-        let style = if selection.is_some_and(|s| s.contains(&at)) {
+        let style = if hl.selection.is_some_and(|s| s.contains(&at)) {
             Style::SELECTED
-        } else if matches.iter().any(|r| r.contains(&at)) {
+        } else if hl.matches.iter().any(|r| r.contains(&at)) {
             Style::ACCENT
+        } else if let Some(sp) = hl.inlines.iter().find(|s| s.range.contains(&at)) {
+            inline_style(sp.kind)
         } else {
-            base
+            hl.base
         };
         x = g.write(x, text_end, cluster, style);
         at += len;
         rest = rest.get(len..).unwrap_or("");
+    }
+}
+
+fn inline_style(kind: InlineKind) -> Style {
+    match kind {
+        InlineKind::Code => Style::hue(Hue::Cyan),
+        InlineKind::Tag | InlineKind::Url => Style::ACCENT,
     }
 }
 
@@ -173,14 +193,35 @@ pub fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
     set(TITLE_ROW, &|g| title_row(g, n, b, tabs));
     // Text rows.
     let text = n.pad.text();
-    let ls = lines(text, wrap_width(b));
+    let ls = n.visible_lines(wrap_width(b));
     let selection = n.pad.selection();
     let find_matches: &[std::ops::Range<usize>] = n.find().map_or(&[], |f| f.matches.as_slice());
     let text_end = TEXT_LEFT + b.text_columns;
     for r in 0..b.text_rows {
         let Some(line) = ls.get(n.top() + usize::from(r)) else { break };
         let Some(shown) = text.get(line.start..line.end) else { continue };
-        set(b.text_top + r, &|g| write_line(g, shown, line.start, text_end, selection.as_ref(), find_matches, row_style(text, line.start)));
+        let logical = line_around(text, line.start);
+        let fenced = in_code_fence(text, logical.start);
+        let mark = mark_of(text.get(logical.clone()).unwrap_or(""));
+        let base = if fenced { Style::hue(Hue::Cyan) } else { mark_style(mark) };
+        let inlines = if !fenced && matches!(mark, Mark::Plain | Mark::Heading | Mark::SubHeading | Mark::MinorHeading | Mark::Quote) {
+            inline_spans(text.get(logical.clone()).unwrap_or(""), logical.start)
+        } else {
+            Vec::new()
+        };
+        let badge = n.fold_badge_for(line.start).map(|count| format!("▸ +{count}"));
+        let hl = RowHighlights { selection: selection.as_ref(), matches: find_matches, inlines: &inlines, base };
+        set(b.text_top + r, &|g| {
+            write_line(g, shown, line.start, text_end, &hl);
+            if let Some(badge) = &badge {
+                let badge_w = alpheus_bar::layout::grid::text_width(badge);
+                let shown_w = alpheus_bar::layout::grid::text_width(shown);
+                let badge_col = text_end.saturating_sub(badge_w);
+                if badge_col > TEXT_LEFT.saturating_add(shown_w) {
+                    g.write(badge_col, text_end, badge, Style::ACCENT2);
+                }
+            }
+        });
     }
     // The caret: the cell under it, or a blank one at a row's end.
     let (row, col) = locate(text, &ls, n.pad.caret());
@@ -230,16 +271,12 @@ pub fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
     boxed::boxed(&rows, &[2, usize::from(b.text_top + b.text_rows)], None)
 }
 
-/// The style of the rows of the logical line holding byte `at`: its mark's, so every wrapped row of
-/// a line takes it, whether or not the line's first row is on screen.
-fn row_style(text: &str, at: usize) -> Style {
-    mark_style(mark_of(text.get(line_around(text, at)).unwrap_or("")))
-}
-
 fn mark_style(m: Mark) -> Style {
     match m {
         Mark::Plain => Style::NORMAL,
-        Mark::Heading => Style::BOLD,
+        Mark::Heading | Mark::SubHeading => Style::BOLD,
+        Mark::MinorHeading => Style::ACCENT,
+        Mark::Quote | Mark::Rule => Style::MUTED,
         Mark::Comment | Mark::Done => Style::hue(Hue::Green),
         Mark::Alert => Style::ERROR,
     }

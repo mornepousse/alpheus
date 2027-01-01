@@ -7,8 +7,11 @@ pub mod box_at;
 pub mod clean;
 pub mod fit;
 pub mod lines;
+pub mod lists;
 pub mod marks;
+pub mod math;
 pub mod pad;
+pub mod spans;
 
 #[cfg(test)]
 mod tests;

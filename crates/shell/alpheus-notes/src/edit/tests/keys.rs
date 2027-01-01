@@ -33,6 +33,9 @@ fn ctrl_shortcuts_by_latin_keysym() {
     assert_eq!(translate(Keysym::from_char('z'), None, CTRL_SHIFT, 0), Some(NoteKey::Redo));
     assert_eq!(translate(Keysym::from_char('y'), None, CTRL, 0), Some(NoteKey::Redo));
     assert_eq!(translate(Keysym::from_char('k'), None, CTRL_SHIFT, 0), Some(NoteKey::DeleteLine));
+    assert_eq!(translate(Keysym::from_char('s'), None, CTRL_SHIFT, 0), Some(NoteKey::SortChecked));
+    assert_eq!(translate(sym(key::equal), None, CTRL, 0), Some(NoteKey::EvalMath));
+    assert_eq!(translate(sym(key::period), None, CTRL, 0), Some(NoteKey::ToggleFold));
     assert_eq!(translate(Keysym::from_char('k'), None, CTRL, 0), None);
     assert_eq!(translate(Keysym::from_char('q'), None, CTRL, 0), None);
 }

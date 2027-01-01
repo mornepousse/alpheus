@@ -348,24 +348,6 @@ impl App {
                     open.dragging = false;
                 }
             }
-            PointerEventKind::Motion { .. } if on_box => {
-                let dragging = self.notes.open.as_ref().is_some_and(|o| o.dragging);
-                if dragging {
-                    let advance = self.fonts.advance(scale);
-                    let frame = self.fonts.frame(scale);
-                    let outcome = match self.notes.open.as_mut() {
-                        Some(open) => {
-                            let cell = notes_hit_cell(ev.position, scale, advance, height * scale as u32, &frame, &open.layout, open.size);
-                            match cell.and_then(|(column, row)| view::hit(&open.layout, column, row)) {
-                                Some((row, column)) => open.model.drag_to(row, column),
-                                None => NotesOutcome::Nothing,
-                            }
-                        }
-                        None => NotesOutcome::Nothing,
-                    };
-                    self.notes_outcome(outcome);
-                }
-            }
             PointerEventKind::Press { .. } if !on_box => self.notes_close(CloseReason::ClickOutside),
             PointerEventKind::Press { button, .. } => {
                 let advance = self.fonts.advance(scale);
@@ -395,6 +377,24 @@ impl App {
                 }
                 self.notes.sync_timer(self.loop_handle.as_ref());
                 self.notes_outcome(outcome);
+            }
+            PointerEventKind::Motion { .. } if on_box => {
+                let dragging = self.notes.open.as_ref().is_some_and(|o| o.dragging);
+                if dragging {
+                    let advance = self.fonts.advance(scale);
+                    let frame = self.fonts.frame(scale);
+                    let outcome = match self.notes.open.as_mut() {
+                        Some(open) => {
+                            let cell = notes_hit_cell(ev.position, scale, advance, height * scale as u32, &frame, &open.layout, open.size);
+                            match cell.and_then(|(column, row)| view::hit(&open.layout, column, row)) {
+                                Some((row, column)) => open.model.drag_to(row, column),
+                                None => NotesOutcome::Nothing,
+                            }
+                        }
+                        None => NotesOutcome::Nothing,
+                    };
+                    self.notes_outcome(outcome);
+                }
             }
             PointerEventKind::Axis { vertical, .. } if on_box => {
                 if let Some(b) = self.wheel.add(vertical.absolute, vertical.discrete, vertical.value120) {

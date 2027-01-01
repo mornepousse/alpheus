@@ -304,6 +304,7 @@ dependencies = [
  "alpheus-bar",
  "alpheus-base",
  "alpheus-common",
+ "alpheus-launcher-kit",
  "alpheus-surface",
  "xkeysym",
 ]

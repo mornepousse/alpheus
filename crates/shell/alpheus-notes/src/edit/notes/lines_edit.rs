@@ -61,6 +61,7 @@ impl Notes {
         {
             let before = self.snap();
             if self.pad.insert_keeping(line_range.start, TAB) {
+                self.unfold_all();
                 self.undo.record(before, EditKind::Boundary);
                 self.dirty = true;
             } else {
@@ -105,6 +106,7 @@ impl Notes {
         };
         let new_caret = shift(caret);
         let new_anchor = anchor.map(shift);
+        self.unfold_all();
         self.pad.restore(out, new_caret, new_anchor);
         self.undo.record(before, EditKind::Boundary);
         self.dirty = true;
@@ -155,6 +157,7 @@ impl Notes {
         };
         let new_caret = shift(caret);
         let new_anchor = anchor.map(shift);
+        self.unfold_all();
         self.pad.restore(out, new_caret, new_anchor);
         self.undo.record(before, EditKind::Boundary);
         self.dirty = true;
@@ -201,6 +204,7 @@ impl Notes {
             (out, caret.saturating_add(shift), anchor.map(|a| a.saturating_add(shift)))
         };
         let before = self.snap();
+        self.unfold_all();
         self.pad.restore(out, new_caret, new_anchor);
         self.undo.record(before, EditKind::Boundary);
         self.dirty = true;

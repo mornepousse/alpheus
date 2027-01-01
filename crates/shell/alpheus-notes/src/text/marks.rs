@@ -11,13 +11,18 @@ use std::ops::Range;
 pub enum Mark {
     Plain,
     Heading,
+    SubHeading,
+    MinorHeading,
+    Quote,
+    Rule,
     Comment,
     Alert,
     Done,
 }
 
 /// The mark of one logical line: a ticked box is Done; else, after the spaces and an unticked box,
-/// `# ` is Heading, `// ` or `/ ` Comment, `! ` Alert; else Plain.
+/// `# ` / `## ` / `### ` are headings, `> ` is Quote, `---` / `***` is Rule, `// ` or `/ ` Comment,
+/// `! ` Alert; else Plain.
 pub fn mark_of(line: &str) -> Mark {
     let mut rest = line.trim_start_matches(' ');
     if let Some(b) = box_of(line) {
@@ -28,6 +33,14 @@ pub fn mark_of(line: &str) -> Mark {
     }
     if rest.starts_with("# ") {
         Mark::Heading
+    } else if rest.starts_with("## ") {
+        Mark::SubHeading
+    } else if rest.starts_with("### ") {
+        Mark::MinorHeading
+    } else if rest.starts_with("> ") {
+        Mark::Quote
+    } else if is_rule(rest) {
+        Mark::Rule
     } else if rest.starts_with("// ") || rest.starts_with("/ ") {
         Mark::Comment
     } else if rest.starts_with("! ") {
@@ -35,6 +48,12 @@ pub fn mark_of(line: &str) -> Mark {
     } else {
         Mark::Plain
     }
+}
+
+/// Three or more `-` or `*` alone on the line (trailing spaces allowed).
+fn is_rule(rest: &str) -> bool {
+    let trimmed = rest.trim_end_matches(' ');
+    trimmed.len() >= 3 && (trimmed.bytes().all(|b| b == b'-') || trimmed.bytes().all(|b| b == b'*'))
 }
 
 /// The logical line holding byte `at` of `text`, as a byte range (no `\n`); `at` past the end is

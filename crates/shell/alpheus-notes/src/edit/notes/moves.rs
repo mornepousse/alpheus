@@ -6,7 +6,7 @@
 use super::Notes;
 use crate::edit::motion::Motion;
 use crate::edit::notes_outcome::NotesOutcome;
-use crate::text::lines::{lines, locate, offset_at};
+use crate::text::lines::{locate, offset_at};
 
 impl Notes {
     pub(super) fn motion(&mut self, to: Motion, extend: bool) {
@@ -30,7 +30,7 @@ impl Notes {
 
     /// Moves `step` rows keeping the goal column; the first and last rows do not move.
     fn vertical(&mut self, down: bool, step: usize, extend: bool) {
-        let ls = lines(self.pad.text(), self.width);
+        let ls = self.visible_lines(self.width);
         let (row, col) = locate(self.pad.text(), &ls, self.pad.caret());
         let goal = *self.goal.get_or_insert(col);
         let last = ls.len().saturating_sub(1);
@@ -43,7 +43,7 @@ impl Notes {
 
     /// The wheel: scrolls `rows` (positive: down) without moving the caret.
     pub fn scroll(&mut self, rows: i32) -> NotesOutcome {
-        let total = lines(self.pad.text(), self.width).len();
+        let total = self.visible_lines(self.width).len();
         let max = total.saturating_sub(self.rows);
         let top = if rows >= 0 { self.top.saturating_add(rows as usize) } else { self.top.saturating_sub(rows.unsigned_abs() as usize) };
         let top = top.min(max);

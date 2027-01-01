@@ -311,3 +311,28 @@ fn find_draws_the_search_bar_and_highlights_matches() {
     let zero_at = miss_help.find("0/0").unwrap();
     assert_eq!(miss.rows[17].cells()[zero_at].style, Style::WARN);
 }
+
+#[test]
+fn title_shows_checklist_counter_and_inline_spans_and_fold_badge_draw() {
+    let text = "# Section\n[x] done #work\n[ ] see `cmd` https://example.org\n# Next\nbody";
+    let (mut n, b) = notes(text);
+    n.pad.set_caret(text.len(), false);
+    let r = render(&n, &b, &Tabs::single());
+    let title = text_of(&r.rows[0]);
+    assert!(title.contains("1/2 ✓"), "{title:?}");
+
+    // Inline code on row 4 (index 4: row 2 is "# Section", row 3 is "[x] done #work", row 4 is "[ ] see `cmd`...").
+    let row4 = text_of(&r.rows[4]);
+    let code_at = row4.find('`').unwrap();
+    assert_eq!(r.rows[4].cells()[code_at].style, Style::hue(Hue::Cyan));
+    let url_at = row4.find("https").unwrap();
+    assert_eq!(r.rows[4].cells()[url_at].style, Style::ACCENT);
+
+    // Folding "# Section" hides its two body lines and shows the `▸ +2` badge.
+    n.pad.set_caret(0, false);
+    n.key(NoteKey::ToggleFold);
+    let folded = render(&n, &b, &Tabs::single());
+    let heading_row = text_of(&folded.rows[2]);
+    assert!(heading_row.contains("▸ +2"), "{heading_row:?}");
+    assert!(text_of(&folded.rows[3]).contains("# Next"));
+}

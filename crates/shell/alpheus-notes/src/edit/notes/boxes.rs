@@ -7,7 +7,8 @@ use super::Notes;
 use crate::edit::notes_outcome::NotesOutcome;
 use crate::edit::undo::EditKind;
 use crate::text::box_at::{box_of, new_box};
-use crate::text::lines::{lines, offset_at};
+use crate::text::lines::offset_at;
+use crate::text::lists::list_of;
 use crate::text::marks::line_around;
 
 impl Notes {
@@ -24,6 +25,7 @@ impl Notes {
             self.pad.insert_keeping(range.start + indent, &new_box())
         };
         if done {
+            self.unfold_all();
             self.undo.record(before, EditKind::Boundary);
             self.dirty = true;
         } else {
@@ -40,21 +42,32 @@ impl Notes {
             && self.pad.text().get(start..at).is_some_and(|head| head.trim_start_matches(' ').chars().eq(['[', ']']))
     }
 
-    /// Enter: on a boxed line (caret after the box) an empty box ends the list, else the next line
-    /// opens a box with the same indent; anywhere else a plain newline.
+    /// Enter: on a boxed or list line (caret after the marker) an empty marker ends the list, else
+    /// the next line opens a new box/bullet/incremented number with the same indent; anywhere else
+    /// a plain newline.
     pub(super) fn enter(&mut self) -> NotesOutcome {
         let caret = self.pad.caret();
         let line = line_around(self.pad.text(), caret);
-        let boxed = self.pad.text().get(line.clone()).and_then(box_of);
-        let Some(b) = boxed.filter(|b| self.pad.selection().is_none() && caret >= line.start + b.start + 4) else {
-            return self.insert("\n");
-        };
-        let at = line.start + b.start;
-        if line.end == at + 4 && caret == line.end {
-            return self.splice_whole(at..line.end, "");
+        let text_line = self.pad.text().get(line.clone()).unwrap_or("");
+        if self.pad.selection().is_none() {
+            if let Some(b) = box_of(text_line).filter(|b| caret >= line.start + b.start + 4) {
+                let at = line.start + b.start;
+                if line.end == at + 4 && caret == line.end {
+                    return self.splice_whole(at..line.end, "");
+                }
+                let next = format!("\n{}{}", " ".repeat(b.start), new_box());
+                return self.splice_whole(caret..caret, &next);
+            }
+            if let Some(list) = list_of(text_line).filter(|l| caret >= line.start + l.end) {
+                let at = line.start + list.indent;
+                if line.end == line.start + list.end && caret == line.end {
+                    return self.splice_whole(at..line.end, "");
+                }
+                let next = format!("\n{}", list.next_marker());
+                return self.splice_whole(caret..caret, &next);
+            }
         }
-        let next = format!("\n{}{}", " ".repeat(b.start), new_box());
-        self.splice_whole(caret..caret, &next)
+        self.insert("\n")
     }
 
     /// The start of the line whose box cells hold `column` on wrapped row `row` (only a line's first row has them).
@@ -80,7 +93,7 @@ impl Notes {
         self.cancel_confirm();
         self.close_find();
         self.undo.break_group();
-        let ls = lines(self.pad.text(), self.width);
+        let ls = self.visible_lines(self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
         if !extend && let Some(start) = self.box_hit(&ls, self.top + row, column) {
             let out = if self.read_only.is_some() { self.refuse() } else { self.toggle_line(start) };
@@ -93,7 +106,7 @@ impl Notes {
 
     /// Extends the selection while dragging the mouse to visible text `(row, column)`.
     pub fn drag_to(&mut self, row: usize, column: u16) -> NotesOutcome {
-        let ls = lines(self.pad.text(), self.width);
+        let ls = self.visible_lines(self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
         if at == self.pad.caret() {
             return NotesOutcome::Nothing;
@@ -109,7 +122,7 @@ impl Notes {
         self.cancel_confirm();
         self.close_find();
         self.undo.break_group();
-        let ls = lines(self.pad.text(), self.width);
+        let ls = self.visible_lines(self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
         let r = self.pad.word_range_at(at);
         self.pad.select_range(r.start, r.end);
@@ -122,7 +135,7 @@ impl Notes {
         self.cancel_confirm();
         self.close_find();
         self.undo.break_group();
-        let ls = lines(self.pad.text(), self.width);
+        let ls = self.visible_lines(self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, 0);
         let r = line_around(self.pad.text(), at);
         self.pad.select_range(r.start, r.end);

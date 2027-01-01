@@ -12,13 +12,17 @@ use crate::tabs::messages::{CONFIRM_CLOSE, READ_ONLY_CLOSE};
 use crate::tabs::tab_move::TabMove;
 use crate::text::box_at::new_box;
 use crate::text::fit::Fit;
-use crate::text::lines::{lines, locate};
+use crate::text::lines::locate;
+use crate::text::lists;
+use crate::text::math;
 use crate::text::pad::Pad;
+use std::collections::BTreeSet;
 use std::ops::Range;
 
 mod boxes;
 mod clipboard;
 pub mod find;
+pub mod fold;
 mod lines_edit;
 mod moves;
 
@@ -48,6 +52,8 @@ pub struct Notes {
     find: Option<Find>,
     /// Bounded in-memory undo/redo stack for this pad; dropped on close or tab switch.
     undo: UndoStack,
+    /// Collapsed heading logical line indices (view-only, cleared on edits or close).
+    folded: BTreeSet<usize>,
     width: u16,
     rows: usize,
 }
@@ -74,6 +80,7 @@ impl Notes {
             confirm_close: false,
             find: None,
             undo: UndoStack::new(),
+            folded: BTreeSet::new(),
             refusal,
             save_failed: false,
             width: DEFAULT_WIDTH,
@@ -120,6 +127,7 @@ impl Notes {
         }
         let before = self.snap();
         let combined = crate::disk::append::append_text(self.pad.text(), raw)?;
+        self.unfold_all();
         self.pad = Pad::new(combined);
         self.undo.record(before, EditKind::Boundary);
         self.dirty = true;
@@ -138,6 +146,7 @@ impl Notes {
 
     fn undo(&mut self) -> NotesOutcome {
         let Some(prev) = self.undo.undo(self.snap()) else { return NotesOutcome::Nothing };
+        self.unfold_all();
         self.pad.restore(prev.text, prev.caret, prev.anchor);
         self.dirty = true;
         self.follow_caret();
@@ -146,10 +155,35 @@ impl Notes {
 
     fn redo(&mut self) -> NotesOutcome {
         let Some(next) = self.undo.redo(self.snap()) else { return NotesOutcome::Nothing };
+        self.unfold_all();
         self.pad.restore(next.text, next.caret, next.anchor);
         self.dirty = true;
         self.follow_caret();
         NotesOutcome::Redraw
+    }
+
+    /// `Ctrl+Shift+S`: stably moves checked checklist items to the bottom of each checklist block.
+    fn sort_checked(&mut self) -> NotesOutcome {
+        let Some(sorted) = lists::sort_checked(self.pad.text()) else {
+            return NotesOutcome::Nothing;
+        };
+        let before = self.snap();
+        self.unfold_all();
+        let caret = self.pad.caret().min(sorted.len());
+        self.pad.restore(sorted, caret, None);
+        self.undo.record(before, EditKind::Boundary);
+        self.dirty = true;
+        self.follow_caret();
+        NotesOutcome::Redraw
+    }
+
+    /// `Ctrl+=`: evaluates the mathematical expression on the current line (using any local
+    /// variable definitions above it) and writes `= <result>` inline.
+    fn eval_math(&mut self) -> NotesOutcome {
+        let Some((range, replacement)) = math::evaluate_line(self.pad.text(), self.pad.caret()) else {
+            return NotesOutcome::Nothing;
+        };
+        self.splice_whole(range, &replacement)
     }
 
     /// The title row's word: read only beats not saved beats edited beats saved.
@@ -167,7 +201,8 @@ impl Notes {
 
     /// Scrolls so the caret's row is in `[top, top + rows)`.
     fn follow_caret(&mut self) {
-        let ls = lines(self.pad.text(), self.width);
+        self.unfold_containing(self.pad.caret());
+        let ls = self.visible_lines(self.width);
         let (row, _) = locate(self.pad.text(), &ls, self.pad.caret());
 
         self.top = self.top.min(ls.len().saturating_sub(self.rows));
@@ -205,6 +240,7 @@ impl Notes {
     fn splice_whole(&mut self, range: Range<usize>, with: &str) -> NotesOutcome {
         let before = self.snap();
         if self.pad.replace_whole(range, with) {
+            self.unfold_all();
             if self.pad.text() != before.text {
                 self.undo.record(before, EditKind::Boundary);
             }
@@ -226,6 +262,7 @@ impl Notes {
         let had = self.pad.selection().is_some();
         let fit = self.pad.insert(s);
         if self.pad.text() != before_snap.text {
+            self.unfold_all();
             self.undo.record(before_snap, kind);
         }
         self.edited(before, had, Some(fit))
@@ -274,11 +311,14 @@ impl Notes {
                 NotesOutcome::Redraw
             }
             NoteKey::Copy | NoteKey::Cut => self.copy(k == NoteKey::Cut),
+            NoteKey::ToggleFold => self.toggle_fold(),
             NoteKey::Paste if self.read_only.is_some() => self.refuse(),
             NoteKey::Paste => NotesOutcome::Paste,
             _ if self.read_only.is_some() => self.refuse(),
             NoteKey::Undo => self.undo(),
             NoteKey::Redo => self.redo(),
+            NoteKey::SortChecked => self.sort_checked(),
+            NoteKey::EvalMath => self.eval_math(),
             NoteKey::Tick => {
                 let out = self.toggle_line(self.pad.caret());
                 self.follow_caret();
@@ -322,6 +362,7 @@ impl Notes {
         let before = self.snap();
         let kind = if self.pad.selection().is_some() { EditKind::Boundary } else { kind };
         if f(&mut self.pad) {
+            self.unfold_all();
             self.undo.record(before, kind);
             self.dirty = true;
             self.follow_caret();

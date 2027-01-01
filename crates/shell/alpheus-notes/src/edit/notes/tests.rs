@@ -677,3 +677,54 @@ fn mouse_drag_double_click_and_triple_click_select_text() {
     assert!(!drag);
     assert_eq!(boxes.pad.text(), "[x] task");
 }
+
+#[test]
+fn bullets_and_numbered_lists_continue_and_end_on_enter() {
+    let mut n = Notes::new("- milk".to_string(), None);
+    n.key(NoteKey::Enter);
+    assert_eq!(n.pad.text(), "- milk\n- ");
+    // Enter on empty bullet removes the marker and ends the list.
+    n.key(NoteKey::Enter);
+    assert_eq!(n.pad.text(), "- milk\n");
+
+    let mut num = Notes::new("  1. first".to_string(), None);
+    num.key(NoteKey::Enter);
+    assert_eq!(num.pad.text(), "  1. first\n  2. ");
+    num.key(NoteKey::Enter);
+    assert_eq!(num.pad.text(), "  1. first\n  ");
+}
+
+#[test]
+fn sort_checked_and_eval_math_are_undoable() {
+    let mut n = Notes::new("[x] done\n[ ] todo".to_string(), None);
+    assert_eq!(n.key(NoteKey::SortChecked), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "[ ] todo\n[x] done");
+    assert_eq!(n.key(NoteKey::SortChecked), NotesOutcome::Nothing, "already sorted");
+    assert_eq!(n.key(NoteKey::Undo), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "[x] done\n[ ] todo");
+
+    let mut calc = Notes::new("a = 100\na + 20% =".to_string(), None);
+    assert_eq!(calc.key(NoteKey::EvalMath), NotesOutcome::Redraw);
+    assert_eq!(calc.pad.text(), "a = 100\na + 20% = 120");
+    assert_eq!(calc.key(NoteKey::Undo), NotesOutcome::Redraw);
+    assert_eq!(calc.pad.text(), "a = 100\na + 20% =");
+}
+
+#[test]
+fn toggle_fold_hides_section_rows_and_unfolds_on_find_or_edit() {
+    let mut n = Notes::new("# Top\nline 1\nline 2\n# Next\nbody".to_string(), None);
+    n.pad.set_caret(8, false); // inside "line 1" under "# Top"
+    assert_eq!(n.key(NoteKey::ToggleFold), NotesOutcome::Redraw);
+    // "# Top" (row 0), "# Next" (row 1), "body" (row 2): 2 hidden lines under "# Top".
+    assert_eq!(n.visible_lines(55).len(), 3);
+    assert_eq!(n.fold_badge_for(0), Some(2));
+    assert_eq!(n.pad.caret(), 5, "caret moved to heading end");
+
+    // Ctrl+F jumping into a folded line automatically unfolds it.
+    n.key(NoteKey::Find);
+    for c in "line 2".chars() {
+        n.key(NoteKey::Char(c));
+    }
+    assert_eq!(n.visible_lines(55).len(), 5, "find unfolded the section");
+    assert_eq!(n.fold_badge_for(0), None);
+}
