@@ -107,15 +107,22 @@ fn binds_verb_opens_and_toggles() {
     assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar keeps running");
 }
 
-/// `--binds` where no dialect reads the compositor (the fake Hyprland): refused with its text,
-/// nothing opened.
+/// `--binds` on the fake Hyprland: its dialect reads a Hyprland config (`[tools] binds_files`) and
+/// the level opens with its binds, never naming one in the log. (An unknown compositor's refusal
+/// is the unit test `the_binds_verb_is_refused_without_a_dialect`'s.)
 #[test]
 #[ignore = "headless sway (nix develop)"]
-fn binds_verb_is_refused_on_hyprland() {
-    let (sway, _hypr, mut d) = tools_daemon("binds-refused", "");
-    assert_eq!(launcher(&sway, &Request::Binds), Reply::Error("no key bindings source for this compositor".into()));
-    thread::sleep(Duration::from_millis(300));
-    assert_eq!(d.count(SHOWN), 0, "{:?}", d.log());
+fn binds_verb_reads_the_hyprland_dialect() {
+    let (sway, _hypr) = compositor("binds-hyprland", 1);
+    let config = sway.runtime.join("binds-hyprland.conf");
+    std::fs::write(&config, "# Invented Hyprland bindings.\nbind = SUPER, Return, exec, foo-term\nbind = SUPER, Q, killactive,\n").unwrap();
+    let toml = format!("[tools]\nbinds_files = [{:?}]\n", config.display().to_string());
+    let mut d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
+    ready(&d);
+    assert_eq!(launcher(&sway, &Request::Binds), Reply::Done);
+    assert!(d.wait_for(SHOWN, DELAY), "{:?}", d.log());
+    assert!(d.wait_for("tools: binds shown (2 binds, 1 groups)", DELAY), "{:?}", d.log());
+    assert!(d.log().iter().all(|l| !l.contains("foo-term") && !l.contains("SUPER")), "never a bind: {:?}", d.log());
     assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar keeps running");
 }
 
