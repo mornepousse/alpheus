@@ -9,9 +9,12 @@ impl Launcher {
 
     /// `key`, told whether it is an auto-repeat (`ignores_held`: what a held key does not do).
     pub fn key_repeat(&mut self, k: Key, repeat: bool) -> Outcome {
-        // Shift+Enter is Enter on every row but a symbol's (which can type).
-        let k =
-            if k == Key::ShiftEnter && !matches!(self.selected_hit().map(|h| h.source), Some(Source::Symbol(_))) { Key::Enter } else { k };
+        // Shift+Enter is Enter on every row but a symbol's or a snippet's (which can type).
+        let k = if k == Key::ShiftEnter && !matches!(self.selected_hit().map(|h| h.source), Some(Source::Symbol(_) | Source::Snippet(_))) {
+            Key::Enter
+        } else {
+            k
+        };
         if repeat && self.ignores_held(k) {
             self.at = None;
             return Outcome::Nothing;
@@ -128,13 +131,15 @@ impl Launcher {
         }
     }
 
-    /// Shift+Enter, Ctrl+C and Ctrl+Shift+C mean something on a symbol row only (`key_repeat` has
-    /// already read Shift+Enter as Enter anywhere else): Shift+Enter types the symbol when `type` is
-    /// set, the two others copy it.
+    /// Shift+Enter, Ctrl+C and Ctrl+Shift+C mean something on a symbol or snippet row only
+    /// (`key_repeat` has already read Shift+Enter as Enter anywhere else): Shift+Enter types when
+    /// `type` is set, the two others copy.
     fn symbol_key(&self, k: Key) -> Outcome {
         match self.selected_hit().map(|h| h.source) {
             Some(Source::Symbol(row)) if k == Key::ShiftEnter => self.symbol_typed(row),
             Some(Source::Symbol(row)) => self.symbol(row, false),
+            Some(Source::Snippet(i)) if k == Key::ShiftEnter => self.snippet_typed(i),
+            Some(Source::Snippet(i)) => self.snippet(i),
             _ => Outcome::Nothing,
         }
     }

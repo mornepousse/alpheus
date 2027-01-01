@@ -248,11 +248,11 @@ impl Launcher {
     }
 
     /// Whether the query starts with a launcher prefix, built in or configured, turned on or not
-    /// (`?` `/` `~` `:` `$` `"` `=`, and each non-empty configured one): never recorded, so a
+    /// (`?` `/` `~` `:` `$` `"` `=` `;`, and each non-empty configured one): never recorded, so a
     /// prefix switched off later cannot leave typed text behind.
     fn starts_with_prefix(&self) -> bool {
         let p = &self.config.prefixes;
-        self.query.starts_with(['?', '/', '~', ':', '$', '"', '='])
+        self.query.starts_with(['?', '/', '~', ':', '$', '"', '=', ';'])
             || [&p.commands, &p.windows, &p.tools, &p.files].into_iter().any(|f| !f.is_empty() && self.query.starts_with(f.as_str()))
     }
 

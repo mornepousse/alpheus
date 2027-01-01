@@ -6,7 +6,7 @@
 //! See: docs/features/launcher.md ("How it is built").
 
 use super::chips::hit_sheet;
-use super::launcher_cards::{act, app_card, calc_card, clip_card, command_card, muted, proc_card, tool_card, window_card};
+use super::launcher_cards::{act, app_card, calc_card, clip_card, command_card, muted, proc_card, snippet_card, tool_card, window_card};
 use super::launcher_items::{proc_item, symbol_item};
 use super::launcher_text::{CLIPBOARD_PLACEHOLDER, PROCESSES_PLACEHOLDER, empty, hints, prefix_placeholder};
 use super::{files, pane_lines, render_sheet};
@@ -19,7 +19,7 @@ use crate::tools::nav::trail::Trail as ToolTrail;
 use crate::view::box_layout::BoxLayout;
 use crate::view::click::Click;
 use crate::view::glyph_check::{AllDrawn, GlyphCheck};
-use crate::view::icons::{CALC_ICON, COMMAND_ICON, PIN_ICON, SEARCH_ICON};
+use crate::view::icons::{CALC_ICON, COMMAND_ICON, PIN_ICON, SEARCH_ICON, SNIPPET_ICON};
 use crate::view::rows::{calc_text, more_lines, window_title};
 use crate::view::sheet::Sheet;
 use crate::view::sheet::card::Card;
@@ -78,7 +78,7 @@ fn tint(source: Source) -> Tint {
     match source {
         Source::Window(_) => Tint::Accent2,
         Source::Command(_) | Source::Shell => Tint::Warn,
-        Source::Calc | Source::Search | Source::Symbol(_) => Tint::Hue(Hue::Green),
+        Source::Calc | Source::Search | Source::Symbol(_) | Source::Snippet(_) => Tint::Hue(Hue::Green),
         Source::File(_) => Tint::Hue(Hue::Cyan),
         _ => Tint::Accent,
     }
@@ -198,6 +198,20 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
         Source::Proc(i) => proc_item(l, i, (&mut note, &mut name_style)),
         // Drawn by `files::file_item`, above.
         Source::File(_) => (None, Cow::Borrowed(""), None),
+        Source::Snippet(i) => match l.snippets.get(i) {
+            Some(s) => {
+                let preview = alpheus_launcher_kit::snippets::first_line_preview(&alpheus_launcher_kit::snippets::expand_preview(&s.text));
+                let desc = if s.key.is_empty() {
+                    preview
+                } else if preview.is_empty() {
+                    format!(";{}", s.key)
+                } else {
+                    format!(";{} · {preview}", s.key)
+                };
+                (tile(SNIPPET_ICON, source), Cow::Borrowed(&s.name[..]), Some(Cow::Owned(desc)))
+            }
+            None => (None, Cow::Borrowed(""), None),
+        },
         Source::Tool(i) => match l.tool_rows().get(i) {
             Some(r) => {
                 // A tile needs a second line: a root entry (no category) says "tool", as the
@@ -273,6 +287,7 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
         Source::Clip(_) | Source::ClipClear => clip_card(l, source, &mut c)?,
         Source::Tool(i) => tool_card(l, &mut c, i)?,
         Source::Proc(i) => proc_card(l, &mut c, i)?,
+        Source::Snippet(i) => snippet_card(l, source, &mut c, i)?,
         // A menu's line has neither a description nor an action: no card.
         Source::File(i) => return if l.preview().is_some() { files::preview_card(l, i) } else { files::file_card(l, i) },
         Source::Line(_) => return None,

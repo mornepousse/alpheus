@@ -18,6 +18,8 @@ const CALC_BARE_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Copy
 const OPEN_ACTIONS_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["→"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const WEB_HINTS: [Hint; 3] = [(&["⏎"], "Search"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const COPY_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const SNIPPET_TYPE_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Shift", "⏎"], "Type"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const TYPE_HINTS: [Hint; 3] = [(&["Shift", "⏎"], "Type"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const MODE_CLOSE_HINTS: [Hint; 2] = [(&["Tab"], "Mode"), (&["Esc"], "Close")];
 const CHOOSE_HINTS: [Hint; 2] = [(&["⏎"], "Choose"), (&["Esc"], "Cancel")];
 const SWITCH_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Next"), (&["Esc"], "Close")];
@@ -47,6 +49,7 @@ pub(super) fn prefix_placeholder(l: &Launcher) -> String {
         Some("$ shell".to_string()),
         l.clipboard_claimed().then(|| "\" clipboard".to_string()),
         Some(format!("{} commands", p.commands.trim_end())),
+        l.snippets_claimed().then(|| "; snippets".to_string()),
         Some("2+2 maths".to_string()),
     ];
     items.into_iter().flatten().collect::<Vec<_>>().join(ITEM_SEPARATOR)
@@ -94,6 +97,9 @@ pub(super) fn hints(l: &Launcher) -> &'static [Hint] {
                 &COPY_BARE_HINTS
             }
         }
+        (_, Some(Source::Snippet(_))) if copies && l.config.type_argv.is_some() => &SNIPPET_TYPE_HINTS,
+        (_, Some(Source::Snippet(_))) if copies => &COPY_HINTS,
+        (_, Some(Source::Snippet(_))) if l.config.type_argv.is_some() => &TYPE_HINTS,
         (_, Some(Source::Search)) => &WEB_HINTS,
         (_, Some(Source::App(i))) if tabs && has_actions(l, i) => &OPEN_ACTIONS_HINTS,
         (_, Some(_)) if tabs => &OPEN_HINTS,

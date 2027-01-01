@@ -165,7 +165,14 @@ pub(super) fn kind(s: Source) -> u8 {
         Source::Command(_) => 4,
         Source::Line(_) => 5,
         Source::Calc => 6,
-        Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) | Source::File(_) => 7,
+        Source::Search
+        | Source::Symbol(_)
+        | Source::Shell
+        | Source::Clip(_)
+        | Source::ClipClear
+        | Source::Proc(_)
+        | Source::File(_)
+        | Source::Snippet(_) => 7,
     }
 }
 
@@ -179,7 +186,8 @@ pub(super) fn index(s: Source) -> usize {
         | Source::Tool(i)
         | Source::Clip(i)
         | Source::Proc(i)
-        | Source::File(i) => i,
+        | Source::File(i)
+        | Source::Snippet(i) => i,
         Source::Symbol(row) => row.en as usize,
         Source::Calc | Source::Search | Source::Shell | Source::ClipClear => 0,
     }
@@ -207,7 +215,8 @@ pub(super) fn name<'a>(q: &Query<'a>, s: Source) -> &'a str {
         | Source::Clip(_)
         | Source::ClipClear
         | Source::Proc(_)
-        | Source::File(_) => "",
+        | Source::File(_)
+        | Source::Snippet(_) => "",
     }
 }
 
@@ -347,7 +356,8 @@ pub(super) fn finish(hits: Vec<Hit>, q: &Query, pr: &Prepared) -> Vec<Hit> {
             | Source::Clip(_)
             | Source::ClipClear
             | Source::Proc(_)
-            | Source::File(_) => 0,
+            | Source::File(_)
+            | Source::Snippet(_) => 0,
         }
     };
     let cmp = |&ia: &usize, &ib: &usize| -> Ordering {

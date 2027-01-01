@@ -4,6 +4,7 @@ use crate::matching::hit::Hit;
 use crate::matching::ranker::{NAME_BONUS, Ranker, index};
 use crate::matching::source::Source;
 use crate::matching::symbol_rank;
+use alpheus_config::launcher::snippets::Snippet;
 use alpheus_launcher_kit::clipboard::history::clip_row::ClipRow;
 use alpheus_launcher_kit::processes::proc_row::ProcRow;
 use alpheus_launcher_kit::symbols;
@@ -12,7 +13,7 @@ use nucleo_matcher::pattern::{CaseMatching, Normalization, Pattern};
 use std::collections::HashMap;
 
 impl Ranker {
-    /// The `:` prefix: the symbols whose name or keywords match `text` (see `symbols::rank`), or
+    /// The `:` prefix: the symbols whose name or keys match `text` (see `symbols::rank`), or
     /// the recent ones for a needle with no words, at most `limit`; the Nerd glyphs only when `nerd`.
     /// `frecency` is keyed by symbol.
     pub fn rank_symbols(&mut self, text: &str, limit: usize, nerd: bool, frecency: &HashMap<&str, u32>) -> Vec<Hit> {
@@ -54,6 +55,30 @@ impl Ranker {
             let by_name = self.score(&pattern, &r.name).map(|s| s + NAME_BONUS);
             let best = by_name.max(self.score(&pattern, &r.cmdline));
             if let Some(score) = best {
+                hits.push(hit(i, score));
+            }
+        }
+        hits.sort_by(|a, b| b.score.cmp(&a.score).then(index(a.source).cmp(&index(b.source))));
+        hits
+    }
+
+    /// The `;` prefix: `snippets` in file order for a blank `text`, else ranked by exact key,
+    /// fuzzy key (`2 * NAME_BONUS`), name (`NAME_BONUS`) and body text; ties preserve file
+    /// order.
+    pub fn rank_snippets(&mut self, text: &str, snippets: &[Snippet]) -> Vec<Hit> {
+        let trimmed = text.trim();
+        let pattern = Pattern::parse(trimmed, CaseMatching::Smart, Normalization::Smart);
+        let hit = |i, score| Hit { source: Source::Snippet(i), score, frecency: 0 };
+        if pattern.atoms.is_empty() {
+            return (0..snippets.len()).map(|i| hit(i, 0)).collect();
+        }
+        let mut hits = Vec::new();
+        for (i, s) in snippets.iter().enumerate() {
+            let exact_kw = (!s.key.is_empty() && s.key.eq_ignore_ascii_case(trimmed)).then_some(u32::MAX);
+            let by_kw = (!s.key.is_empty()).then(|| self.score(&pattern, &s.key).map(|sc| sc.saturating_add(2 * NAME_BONUS))).flatten();
+            let by_name = self.score(&pattern, &s.name).map(|sc| sc.saturating_add(NAME_BONUS));
+            let by_text = self.score(&pattern, &s.text);
+            if let Some(score) = exact_kw.max(by_kw).max(by_name).max(by_text) {
                 hits.push(hit(i, score));
             }
         }

@@ -17,6 +17,8 @@ impl Launcher {
         if self.password || self.mode == Mode::Tools || self.query.trim().is_empty() {
             return;
         }
+        let needle = split_query(self.mode, &self.query, &self.config, self.clipboard_claimed(), self.snippets_claimed())
+            .map_or(self.query.as_str(), |(_, text)| text);
         let end = self.top.saturating_add(self.list_rows).min(self.results.len());
         for h in self.results.get(self.top..end).unwrap_or(&[]) {
             let name = match h.source {
@@ -28,9 +30,10 @@ impl Launcher {
                 Source::Entry(i) => self.entries.as_ref().and_then(|e| e.items.get(i)).map(|e| e.entry.as_str()),
                 Source::Proc(i) => self.procs.get(i).map(|p| p.name.as_str()),
                 Source::File(i) => self.recent.as_ref().and_then(|r| r.get(i)).map(|f| f.name()),
+                Source::Snippet(i) => self.snippets.get(i).map(|s| s.name.as_str()),
                 _ => None,
             };
-            self.marks.push(name.map(|n| self.ranker.marks(&self.query, n)).unwrap_or_default());
+            self.marks.push(name.map(|n| self.ranker.marks(needle, n)).unwrap_or_default());
         }
     }
 
@@ -60,13 +63,14 @@ impl Launcher {
     /// A prefix lists only its own rows: no catalog ranking, no calculator. Else the catalog.
     fn rank_query(&mut self) {
         // Field by field, not `prefixed()`: the ranker is borrowed mutably below.
-        let Some((p, text)) = split_query(self.mode, &self.query, &self.config, self.clipboard_claimed()) else {
+        let Some((p, text)) = split_query(self.mode, &self.query, &self.config, self.clipboard_claimed(), self.snippets_claimed()) else {
             self.rank_catalog();
             self.rows_around_the_ranking();
             return;
         };
         self.results = match p {
             Prefix::Clipboard => self.ranker.rank_clips(text, &self.clips),
+            Prefix::Snippet => self.ranker.rank_snippets(text, &self.snippets),
             Prefix::Search if resolve_search(&self.config.search, &self.config.search_shortcuts, text).is_some() => {
                 vec![Hit { source: Source::Search, score: u32::MAX, frecency: 0 }]
             }

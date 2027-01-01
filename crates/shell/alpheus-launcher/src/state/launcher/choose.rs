@@ -42,6 +42,7 @@ impl Launcher {
                 Some(Source::Shell) => self.dollar(false),
                 Some(Source::Clip(i)) => self.clips.get(i).map_or(Outcome::Nothing, |c| Outcome::Activate(Activation::Clip { id: c.id })),
                 Some(Source::ClipClear) => self.clear(),
+                Some(Source::Snippet(i)) => self.snippet(i),
                 // A kill-list row exists only in `Mode::Processes`, handled above.
                 // A file row's activations come with the file keys.
                 Some(Source::Proc(_) | Source::File(_)) | None => Outcome::Nothing,
@@ -92,6 +93,26 @@ impl Launcher {
                 Outcome::Activate(Activation::Type { text: self.toned(row, l.symbol), record: symbol_key(l.symbol) })
             }
             _ => self.symbol(row, false),
+        }
+    }
+
+    /// A snippet row's copy: the expanded text on the `copy` program's standard input, never
+    /// recorded in `launcher-history`. No `copy` command copies nothing.
+    pub(super) fn snippet(&self, i: usize) -> Outcome {
+        match self.snippets.get(i) {
+            Some(s) if self.config.copy.is_some() => Outcome::Activate(Activation::Copy { text: expand_now(&s.text), record: None }),
+            _ => Outcome::Nothing,
+        }
+    }
+
+    /// Shift+Enter on a snippet row: typed when `type` is set (even with `copy` empty), else as
+    /// Enter. Never recorded in `launcher-history`.
+    pub(super) fn snippet_typed(&self, i: usize) -> Outcome {
+        match self.snippets.get(i) {
+            Some(s) if self.config.type_argv.is_some() => {
+                Outcome::Activate(Activation::Type { text: expand_now(&s.text), record: String::new() })
+            }
+            _ => self.snippet(i),
         }
     }
 

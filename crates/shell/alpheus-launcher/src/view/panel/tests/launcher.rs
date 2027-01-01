@@ -873,6 +873,10 @@ fn a_prefix_that_is_off_is_left_out() {
     let (mut l, b) = panel_launcher();
     l.clipboard = Some(Clip::Ready);
     assert!(draws(&l, &b, "$ shell · \" clipboard · > commands"));
+    assert!(!draws(&l, &b, "; snippets"), "no snippets loaded");
+    l.set_snippets(vec![alpheus_config::launcher::snippets::Snippet { name: "ISO date".into(), key: "iso".into(), text: "{date}".into() }]);
+    // Every prefix is on here, so the row is full and drops its last hint ("2+2 maths").
+    assert!(draws(&l, &b, "> commands · ; snippets"), "{:#?}", tool_text(&draw_in(&l, &b)));
 
     let mut config = LauncherConfig::default();
     config.prefixes.files = "@".into();
@@ -963,4 +967,22 @@ fn a_dim_tools_card_offers_open_only_with_a_place() {
         let card = card_text(&l, &b);
         assert_eq!(card.iter().any(|r| r.contains("Open")), open, "{query}: {card:#?}");
     }
+}
+
+#[test]
+fn a_snippet_row_draws_its_key_preview_and_card() {
+    use alpheus_common::exec::argv::Argv;
+    use alpheus_config::launcher::snippets::Snippet;
+    let config = LauncherConfig { type_argv: Some(Argv::fixed(&["wtype", "-"])), ..LauncherConfig::default() };
+    let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+    l.set_snippets(vec![Snippet { name: "Greeting".into(), key: "hi".into(), text: "Hello,\nWorld!".into() }]);
+    let (mut l, b) = in_panel(l);
+    type_text(&mut l, ";hi");
+    let text = tool_text(&draw_in(&l, &b)).join("\n");
+    assert!(text.contains("Greeting"), "{text}");
+    assert!(text.contains(";hi · Hello,"), "{text}");
+    assert!(text.contains("World!"), "{text}");
+    assert!(text.contains("Copy"), "{text}");
+    assert!(text.contains("Type"), "{text}");
 }

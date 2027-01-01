@@ -31,6 +31,7 @@ use crate::wayland::App;
 use alpheus_base::log::write as log;
 use alpheus_common::paths;
 use alpheus_config::launcher::launcher_config::read_config;
+use alpheus_config::launcher::snippets::read_snippets;
 use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
@@ -293,6 +294,12 @@ impl App {
         model.set_tools_folder(folder);
         // The `"` prefix only with the history on and bound; else a bare `"` says why.
         model.claim_clipboard(clipboard_state(self), || self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
+        // The `;` prefix only when `snippets.toml` holds at least one valid snippet (read at open,
+        // dropped at close).
+        let snippets = read_snippets(&paths::config_dir(), &mut |m| log(m));
+        if !snippets.is_empty() {
+            model.set_snippets(snippets);
+        }
         self.launcher_open(qh, model, None, requested_at);
         let Some(open) = self.launcher.as_mut() else { return };
         let generation = open.generation;

@@ -9,6 +9,7 @@ pub mod desktop;
 pub mod files;
 pub mod processes;
 pub mod scan;
+pub mod snippets;
 pub mod sources;
 pub mod symbols;
 pub mod usage;

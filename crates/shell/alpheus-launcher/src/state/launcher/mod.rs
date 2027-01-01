@@ -34,6 +34,7 @@ use alpheus_bar::launch::confirm;
 use alpheus_bar::widgets::list;
 use alpheus_compositor::state::toplevel::Toplevel;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
+use alpheus_config::launcher::snippets::Snippet;
 use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_ipc::launcher_ipc::scrub::wipe;
 use alpheus_launcher_kit::calc::evaluate::{Calc, evaluate, looks_like_math};
@@ -44,6 +45,7 @@ use alpheus_launcher_kit::processes::proc_row::ProcRow;
 use alpheus_launcher_kit::processes::sig::Sig;
 use alpheus_launcher_kit::processes::signal_error::SignalError;
 use alpheus_launcher_kit::scan::catalog::Catalog;
+use alpheus_launcher_kit::snippets::expand_now;
 use alpheus_launcher_kit::sources::entries::Entries;
 use alpheus_launcher_kit::symbols;
 use alpheus_launcher_kit::symbols::row::Row;
@@ -92,6 +94,8 @@ enum Identity {
     Proc(i32, u64),
     /// A recent file by its path.
     File(String),
+    /// A user snippet by its position in `snippets.toml` (immutable during one open).
+    Snippet(usize),
 }
 
 pub struct Launcher {
@@ -156,6 +160,9 @@ pub struct Launcher {
     /// The clipboard history as the Mod+Space open found it: `Ready` claims the `"` prefix in All,
     /// `Off` and `NoProtocol` make a bare `"` say why (`prefix::off_hint`); None in any other box.
     pub clipboard: Option<Clip>,
+    /// User snippets read from `snippets.toml` at open: empty when absent or outside the app
+    /// launcher; dropped when the box closes.
+    pub snippets: Vec<Snippet>,
     /// The kill list's rows, in the order shown (`Mode::Processes` only; empty elsewhere).
     pub procs: Vec<ProcRow>,
     /// The kill list's question: the pid whose force kill was asked, until when it may be confirmed.
@@ -262,6 +269,7 @@ impl Launcher {
             calc: None,
             clips: Vec::new(),
             clipboard: None,
+            snippets: Vec::new(),
             procs: Vec::new(),
             proc_ask: None,
             proc_lost: false,
@@ -316,6 +324,7 @@ impl Launcher {
             }
             Source::Tool(i) => Identity::Tool(self.tool_rows().get(i)?.id),
             Source::File(i) => Identity::File(self.recent.as_ref()?.get(i)?.path.clone()),
+            Source::Snippet(i) => Identity::Snippet(i),
             Source::Entry(i) => {
                 let e = self.entries.as_ref()?;
                 let item = e.items.get(i)?;

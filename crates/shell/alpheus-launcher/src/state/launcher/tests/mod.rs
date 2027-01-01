@@ -8,4 +8,5 @@ mod keys;
 mod launcher;
 mod processes;
 mod rank;
+mod snippets;
 mod tools;

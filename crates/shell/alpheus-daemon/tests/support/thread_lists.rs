@@ -222,6 +222,7 @@ pub const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/clipboard/",
     "alpheus-launcher-kit/clipboard/",
     "alpheus-launcher-kit/processes/",
+    "alpheus-launcher-kit/snippets/",
     "alpheus-config/tools/mod.rs",
     "alpheus-config/tools/builtin_commands.rs",
     "alpheus-config/tools/category_config.rs",

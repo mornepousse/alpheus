@@ -9,6 +9,7 @@ pub mod launcher_config;
 pub mod prefixes;
 pub mod saved;
 pub mod skin_tone;
+pub mod snippets;
 pub mod source_config;
 #[cfg(test)]
 mod tests;

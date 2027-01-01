@@ -29,4 +29,6 @@ pub enum Source {
     Proc(usize),
     /// A recent file or folder: an index into the catalog's `files`.
     File(usize),
+    /// A user snippet (`;`): an index into the model's `snippets`.
+    Snippet(usize),
 }

@@ -13,18 +13,22 @@ pub enum Prefix {
     Shell,
     /// `"`: the clipboard history, only while it is available.
     Clipboard,
+    /// `;`: user snippets from `snippets.toml`, only when at least one is loaded.
+    Snippet,
 }
 
 /// The prefix a query starts with, and the rest of it trimmed at both ends. Only the query's very
 /// first character counts (` ?x` is plain text). `?` counts only when `search` is on, `"` only
-/// when `clipboard` is (the history is on and a protocol bound): otherwise the query is plain text.
-pub fn split(query: &str, search: bool, clipboard: bool) -> Option<(Prefix, &str)> {
+/// when `clipboard` is (the history is on and a protocol bound), and `;` only when `snippets` is
+/// (at least one snippet loaded): otherwise the query is plain text.
+pub fn split(query: &str, search: bool, clipboard: bool, snippets: bool) -> Option<(Prefix, &str)> {
     let mut chars = query.chars();
     let prefix = match chars.next()? {
         '?' if search => Prefix::Search,
         ':' => Prefix::Symbol,
         '$' => Prefix::Shell,
         '"' if clipboard => Prefix::Clipboard,
+        ';' if snippets => Prefix::Snippet,
         _ => return None,
     };
     Some((prefix, chars.as_str().trim()))
@@ -97,6 +101,7 @@ pub fn hint(p: Prefix) -> &'static str {
         Prefix::Symbol => "type a symbol name",
         Prefix::Shell => "type a command to run in a shell",
         Prefix::Clipboard => "the clipboard history is empty",
+        Prefix::Snippet => "type a snippet name or key",
     }
 }
 
@@ -106,25 +111,34 @@ mod tests {
 
     #[test]
     fn split_reads_the_first_character() {
-        assert_eq!(split("? rust ratatui", true, false), Some((Prefix::Search, "rust ratatui")));
-        assert_eq!(split("?rust", true, false), Some((Prefix::Search, "rust")));
-        assert_eq!(split(":heart ", true, false), Some((Prefix::Symbol, "heart")));
-        assert_eq!(split("$ ls -la", true, false), Some((Prefix::Shell, "ls -la")));
-        assert_eq!(split("?", true, false), Some((Prefix::Search, "")));
-        assert_eq!(split("? rust", false, false), None);
-        assert_eq!(split("firefox", true, false), None);
-        assert_eq!(split(" ?x", true, false), None);
-        assert_eq!(split("", true, false), None);
-        assert_eq!(split(":x", false, false), Some((Prefix::Symbol, "x")));
+        assert_eq!(split("? rust ratatui", true, false, false), Some((Prefix::Search, "rust ratatui")));
+        assert_eq!(split("?rust", true, false, false), Some((Prefix::Search, "rust")));
+        assert_eq!(split(":heart ", true, false, false), Some((Prefix::Symbol, "heart")));
+        assert_eq!(split("$ ls -la", true, false, false), Some((Prefix::Shell, "ls -la")));
+        assert_eq!(split("?", true, false, false), Some((Prefix::Search, "")));
+        assert_eq!(split("? rust", false, false, false), None);
+        assert_eq!(split("firefox", true, false, false), None);
+        assert_eq!(split(" ?x", true, false, false), None);
+        assert_eq!(split("", true, false, false), None);
+        assert_eq!(split(":x", false, false, false), Some((Prefix::Symbol, "x")));
     }
 
     #[test]
     fn quote_prefix_is_claimed_only_with_the_history() {
-        assert_eq!(split("\"milk", true, true), Some((Prefix::Clipboard, "milk")));
-        assert_eq!(split("\" milk ", true, true), Some((Prefix::Clipboard, "milk")));
-        assert_eq!(split("\"", false, true), Some((Prefix::Clipboard, "")));
-        assert_eq!(split("\"milk", true, false), None, "no history: plain text");
-        assert_eq!(split("x\"milk", true, true), None);
+        assert_eq!(split("\"milk", true, true, false), Some((Prefix::Clipboard, "milk")));
+        assert_eq!(split("\" milk ", true, true, false), Some((Prefix::Clipboard, "milk")));
+        assert_eq!(split("\"", false, true, false), Some((Prefix::Clipboard, "")));
+        assert_eq!(split("\"milk", true, false, false), None, "no history: plain text");
+        assert_eq!(split("x\"milk", true, true, false), None);
+    }
+
+    #[test]
+    fn semicolon_prefix_is_claimed_only_with_snippets() {
+        assert_eq!(split(";iso", true, false, true), Some((Prefix::Snippet, "iso")));
+        assert_eq!(split("; iso ", true, false, true), Some((Prefix::Snippet, "iso")));
+        assert_eq!(split(";", false, false, true), Some((Prefix::Snippet, "")));
+        assert_eq!(split(";iso", true, false, false), None, "no snippets: plain text");
+        assert_eq!(split("x;iso", true, false, true), None);
     }
 
     #[test]
@@ -147,6 +161,7 @@ mod tests {
         assert_eq!(hint(Prefix::Symbol), "type a symbol name");
         assert_eq!(hint(Prefix::Shell), "type a command to run in a shell");
         assert_eq!(hint(Prefix::Clipboard), "the clipboard history is empty");
+        assert_eq!(hint(Prefix::Snippet), "type a snippet name or key");
     }
 
     #[test]

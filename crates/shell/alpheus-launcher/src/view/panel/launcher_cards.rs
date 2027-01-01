@@ -6,7 +6,7 @@ use crate::matching::source::Source;
 use crate::state::launcher::Launcher;
 use crate::tools::nav::row_id::RowId;
 use crate::tools::nav::trail::Trail as ToolTrail;
-use crate::view::icons::{CALC_ICON, COMMAND_ICON};
+use crate::view::icons::{CALC_ICON, COMMAND_ICON, SNIPPET_ICON};
 use crate::view::rows::{calc_text, window_title};
 use crate::view::sheet::card::Card;
 use crate::view::sheet::card_action::CardAction;
@@ -122,5 +122,38 @@ pub(super) fn proc_card<'a>(l: &'a Launcher, c: &mut Card<'a>, i: usize) -> Opti
     c.lines.extend(Some(&p.cmdline).filter(|c| !c.is_empty()).map(|c| muted(Cow::Borrowed(&c[..]))));
     c.actions.push(act("Quit", &["⏎"]));
     c.actions.push(act("Force kill", &["Ctrl", "⏎"]));
+    Some(())
+}
+
+/// The card of a selected `Snippet` source.
+pub(super) fn snippet_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>, i: usize) -> Option<()> {
+    const MAX_PREVIEW_LINES: usize = 4;
+    let s = l.snippets.get(i)?;
+    c.tile = tile(SNIPPET_ICON, source);
+    c.title = Cow::Borrowed(&s.name);
+    if !s.key.is_empty() {
+        c.lines.push(muted(Cow::Owned(format!(";{}", s.key))));
+    }
+    let preview = alpheus_launcher_kit::snippets::expand_preview(&s.text);
+    if preview.contains('\n') {
+        let lines: Vec<&str> = preview.lines().collect();
+        for line in lines.iter().take(MAX_PREVIEW_LINES) {
+            c.lines.push((Cow::Owned(line.replace('\t', "    ")), Style::NORMAL));
+        }
+        if let Some(more) = lines.len().checked_sub(MAX_PREVIEW_LINES).filter(|&n| n > 0) {
+            let word = if more == 1 { "line" } else { "lines" };
+            c.lines.push(muted(Cow::Owned(format!("+{more} {word}"))));
+        }
+    } else if preview == s.text {
+        c.description = Some(&s.text);
+    } else {
+        c.lines.push((Cow::Owned(preview.replace('\t', "    ")), Style::NORMAL));
+    }
+    if l.config.copy.is_some() {
+        c.actions.push(act("Copy", &["⏎"]));
+    }
+    if l.config.type_argv.is_some() {
+        c.actions.push(act("Type", &["Shift", "⏎"]));
+    }
     Some(())
 }

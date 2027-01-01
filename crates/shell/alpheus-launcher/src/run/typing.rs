@@ -51,6 +51,9 @@ pub fn copy_if_untyped(exec: &dyn Executor, typed: bool, copy: Option<&Argv>, te
 /// On the event loop: one small read, write and rename, no fsync (`History::save`;
 /// a crash may lose the last use, never the file).
 pub(crate) fn remember(record: &str, history: HistoryAt) {
+    if record.is_empty() {
+        return;
+    }
     let Some((path, limit, now)) = history else { return };
     let Some(mut h) = History::load_for_update(path, limit, now) else { return log("launcher history not updated") };
     h.record(record, now);

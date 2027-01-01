@@ -20,10 +20,11 @@ impl Launcher {
         self.query_changed()
     }
 
-    /// The query's prefix (`?`, `:`, `$`) and its text: only in All (`--password` is a dmenu, so
-    /// Script: the secret is never parsed). A configured mode prefix is taken before, by `take_prefix`.
+    /// The query's prefix (`?`, `:`, `$`, `"`, `;`) and its text: only in All (`--password` is a
+    /// dmenu, so Script: the secret is never parsed). A configured mode prefix is taken before, by
+    /// `take_prefix`.
     pub fn prefixed(&self) -> Option<(Prefix, &str)> {
-        split_query(self.mode, &self.query, &self.config, self.clipboard_claimed())
+        split_query(self.mode, &self.query, &self.config, self.clipboard_claimed(), self.snippets_claimed())
     }
 
     pub(in crate::state::launcher) fn query_changed(&mut self) -> Outcome {
@@ -39,9 +40,10 @@ pub(in crate::state::launcher) fn split_query<'a>(
     query: &'a str,
     config: &LauncherConfig,
     clipboard: bool,
+    snippets: bool,
 ) -> Option<(Prefix, &'a str)> {
     if mode != Mode::All {
         return None;
     }
-    prefix::split(query, config.search_enabled(), clipboard)
+    prefix::split(query, config.search_enabled(), clipboard, snippets)
 }

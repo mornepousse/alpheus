@@ -49,4 +49,16 @@ impl Launcher {
             self.set_clips(rows());
         }
     }
+
+    /// Whether the `;` prefix is claimed: at least one snippet loaded from `snippets.toml`.
+    pub fn snippets_claimed(&self) -> bool {
+        !self.snippets.is_empty()
+    }
+
+    /// User snippets loaded at a Mod+Space open; refilters keeping the selection by identity.
+    pub fn set_snippets(&mut self, snippets: Vec<Snippet>) {
+        let kept = self.selected_hit().and_then(|h| self.identity(h.source));
+        self.snippets = snippets;
+        self.refilter_keeping(kept);
+    }
 }
