@@ -6,6 +6,18 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Added
+
+- **Quieter bar looks** (01). Two borderless styles: `scrim` (a soft vertical fade of the bar's
+  background) and `veil` (one even translucent layer); both follow `opacity` and mark the active
+  workspace with a thin accent line. `[clock] center = true` centers the clock on any style,
+  `[workspaces] dots = false` drops the window-count dots, `[resources] display = "bars"` draws
+  three 3 px inline gauges (`"auto"` shows the exact figure once a metric crosses its alert), and
+  `[volume] compact` / `[bluetooth] compact` keep the icon alone. All are off by default
+  ([themes](docs/features/themes.md), [bar](docs/features/bar.md)).
+
 ## [0.4.14] - 2027-01-01
 
 ### Added

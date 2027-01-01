@@ -176,6 +176,7 @@ your own must name every module you want, including those added since you wrote 
 | `date` | string (strftime) | `"%a %e %b"` | valid; `""` = no date | The date, muted, before the time. |
 | `calendar` | bool | `true` | | A left click on the clock opens the month. |
 | `week_numbers` | bool | `false` | | ISO week numbers in the calendar. |
+| `center` | bool | `false` | | Centre the clock on the bar on any style when space permits (falls back to module order when narrow). |
 | `zones` | list of strings | `[]` | at most 8; safe IANA zone name or `Label=Zone`, no control chars | World clocks shown under the calendar grid (`"UTC"`, `"America/New_York"`, `"NYC=America/New_York"`), read from the system zoneinfo database on open only. |
 | `calendars` | list of strings (`path (~/ allowed)`) | `[]` | at most 8; absolute or `~/`, no control chars | Local `.ics` files or folders read when the calendar opens (read-only, no network, dropped on close). |
 
@@ -186,6 +187,7 @@ See [the calendar](features/calendar.md).
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `command` | command | `["alpheus-wm", "workspace", "{workspace}", "{output}"]` | non-empty, non-blank program, no NUL | Run to go to a workspace (a click or the wheel); `{workspace}` and `{output}` are replaced. `alpheus-wm` is a script alpheus ships (Sway and Mango run, Hyprland and niri unverified), see [compositors.md](compositors.md#external-commands). |
+| `dots` | bool | `true` | | Show one `·` dot per open window after each workspace name; `false` keeps only the workspace numbers and the `!` urgent mark. |
 
 ### `[actions]`
 
@@ -253,6 +255,7 @@ middle = ["foot", "-e", "calcurse"]
 | `interval` | integer (seconds) | `2` | 1 to 60 | Seconds between two readings of `/proc` (the popup's graph spans 60 × `interval`). |
 | `sensor` | string | `""` | | An hwmon name or a thermal zone type for the temperature; `""`: automatic. |
 | `show` | list | `["cpu", "memory", "temperature"]` | not empty, no repeat; items `cpu`, `memory`, `temperature`, `net`, `disk`, `gpu` | The figures shown, in this order. `net` is the IPv4 default route's interface, or `net_interface` (receive and send rates), `disk` is each `disk_mounts` path's filesystem, else `$HOME`'s (percent used, rounded up like `df`; the bar shows the fullest, the popup one block per path; `statvfs` on the event loop every `disk_interval` seconds; a listed path on a network filesystem is never read and shows `—`), `gpu` is the GPU's usage (amdgpu's busy share, with its VRAM in the popup; Intel's estimate from idle residency, `active` in the popup) or its hwmon temperature, per `gpu_metric`. Nothing is read for an item left out. |
+| `display` | `"text"`, `"bars"` or `"auto"` | `"text"` | | How resources render in the bar: `text` (icon and figure), `bars` (flat 3 px inline horizontal micro-gauges, no text), or `auto` (micro-gauges at rest, plus the figure beside any metric crossing its alert threshold, e.g. `86°`). |
 | `gpu_sensor` | string | `""` | | A GPU hwmon name (`amdgpu`, `nouveau`, `i915`, `xe`, `nvidia`); `""`: automatic. Also selects the card read for usage by its driver (`amdgpu`, `i915`, `xe`); `""`: among the cards driving the panel (`device/boot_vga` is 1), the first `amdgpu`, then `i915`, then `xe` (a DisplayLink `evdi` card or NVIDIA's proprietary driver is never picked); a hybrid laptop's discrete GPU is read only when named here. Reading a GPU's usage or hwmon marks it busy and can keep it from falling asleep: its usage files are never read unless it is awake (`runtime_status` active), and at most once per its autosuspend delay and a second, about every 11 s on Intel and 6 s on amdgpu (the last figures repeat in between; in `both` the temperature is that same card's own hwmon, read likewise, and in `temp` a secondary card named here is read likewise, even one plugged in after start; docs/decisions.md, "A GPU's usage is read without keeping it awake"). NVIDIA's proprietary driver offers neither: `gpu` shows `—` in the popup and nothing on the bar. |
 | `gpu_metric` | string | `"auto"` | `auto`, `usage`, `temp`, `both` | What `gpu` shows: `usage` the card's busy percent (`󰢮 23%`; VRAM in use, dim, in the popup), `temp` its hwmon temperature (`󰢮 54°`), `both` the two (`󰢮 23% 54°`); `auto` reads usage when a card offering it is found at start, else the temperature. Decided at start; only what it names is read. Usage comes from sysfs: amdgpu's busy share, or on Intel (i915, xe) an estimate from idle residency, 100 minus the idle share since the previous reading, shown after a dim `active` in the popup: not engine load (time out of the idle state), and the first figure needs two readings, one autosuspend delay and a second apart. The xe path follows the kernel's driver; it is not checked on hardware. |
 | `net_interface` | string | `""` | at most 15 bytes, no `/`, `:` or space | The interface `net` follows (`wlan0`, `enp3s0`…); `""`: the IPv4 default route's. Named, `/proc/net/route` is never read; absent from `/proc/net/dev`, `net` shows no figure. |
@@ -269,6 +272,18 @@ See [the resources popup](features/resources.md).
 | `coarse` | `"always"`, `"low"` or `"never"` | `"low"` | | Peripherals that report only a coarse level (`"low"`: shown only when low, critical or action). |
 | `warn` | list of integers (percent) | `[20, 10, 5]` | each 1 to 99; sorted descending and de-duplicated | A notification when the discharging laptop battery crosses one; the lowest is critical; `[]` turns it off. Needs `battery` and `notifications` in `modules`; read at start. |
 | `charge_limit` | bool | unset | | UPower's charge limit. Unset: alpheus never changes it. `true`: turned on at start and on every reconnection to UPower (the quick panel then offers a one-shot full charge); `false`: turned off. Needs `battery` in `modules`; read at start. |
+
+### `[volume]`
+
+| Key | Type | Default | Bounds | Meaning |
+|---|---|---|---|---|
+| `compact` | bool | `false` | | Draw only the volume/muted glyph, without the percentage or the word `muted`. |
+
+### `[bluetooth]`
+
+| Key | Type | Default | Bounds | Meaning |
+|---|---|---|---|---|
+| `compact` | bool | `false` | | Draw only the connected glyph (plus the battery percentage below 25 %), without the device name. |
 
 ### `[tray]`
 
@@ -991,8 +1006,8 @@ link is not seen until the bar restarts (the bar logs it once at start).
 | `theme` | string | `"catppuccin"` (`"wallpaper"` when no `theme` key and `colors.toml` exists) | a preset below, or `"wallpaper"` | The colours. |
 | `mode` | `"auto"`, `"dark"` or `"light"` | `"auto"` | | `auto` follows the desktop (the portal's `org.freedesktop.appearance` `color-scheme`, read by the bar, which passes it on to the control center); the others fix it. |
 | `module_colors` | `"none"`, `"icons"`, `"full"` or `"pills"` | `"icons"` | | How much of each module takes its hue (see [`module_colors`](#module_colors)). |
-| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; `"translucent"`, the old name of `"ghost"`, is an unknown value since 0.4.6 | The bar's look, one of 23 (see [`style`](#style)). |
-| `opacity` | float | `0.8` | 0.3 to 1.0, clamped with one log line | `ghost` only (the veil is half of it: 0.4 by default, 0.5 at most; the outline stays opaque); a value out of range still logs its warning under any other style. Set in the file only. |
+| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"scrim"`, `"veil"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; `"translucent"`, the old name of `"ghost"`, is an unknown value since 0.4.6 | The bar's look, one of 25 (see [`style`](#style)). |
+| `opacity` | float | `0.8` | 0.3 to 1.0, clamped with one log line | `ghost`, `scrim` and `veil` (`ghost` and `veil` use half of it, `scrim` fades from `0.72 × opacity` at row 0 to 0 at the bottom); a value out of range still logs its warning under any other style. Set in the file only. |
 | `[colors]` | table of role or hue = `"#rrggbb"` | empty | a role or hue name; a bad name or colour is ignored with a warning | Overrides one role or hue, whatever the theme and mode. |
 
 ```toml

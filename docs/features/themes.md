@@ -54,7 +54,7 @@ so it never warns); under `none` it keeps the accent.
 
 ### Bar styles
 
-The bar has twenty-three styles, in three families (the Appearance tab lists them the same way).
+The bar has twenty-five styles, in three families (the Appearance tab lists them the same way).
 `flat`, the default, is the bar as it always was. `style` in `theme.toml` takes any of the names
 below (they are also in [`docs/configuration.md`](../configuration.md#style)); the old name
 `translucent` has been an unknown style since 0.4.6 (the bar falls back to `flat`). A style is always the same bar underneath (the same groups
@@ -91,6 +91,14 @@ wide so that the text stays readable).*
   workspaces) takes the same two alternating tones as `powerline`, not the accent: with the accent
   the active workspace disappeared (`accent_container` equals `accent` in most presets) and two
   neighbours without a hue merged.
+
+- `scrim`: no border, no dot separators and no solid bar fill; a smooth vertical fade of `bar_bg`
+  from `0.72 × opacity` at row 0 to transparent at the bottom edge, and a 2 px accent underline
+  beneath the active workspace (no full-height `accent_container` block).
+
+- `veil`: no border, no dot separators and no shadow; a uniform translucent veil of `bar_bg` at
+  half of `opacity` across the full width, with the same 2 px active-workspace underline as
+  `scrim`.
 
 **Band**: one rounded band, 6 px down and in from the top and the sides, 4 px of shadow below it
 (`floating`'s placement). Every style of this family is `floating` plus one thing.
@@ -210,7 +218,7 @@ wide so that the text stays readable).*
   input at all, neither a click nor a hover.
 - **`tab`'s inset** is 48 px a side; on an output narrower than 296 px (two insets plus 200 px) it
   is 0. A change of the output's size re-places the bar.
-- **`opacity`** is read by `ghost` alone; under any
+- **`opacity`** is read by `ghost`, `scrim` and `veil`; under any
   other style it is ignored, but an out-of-range value still logs its warning.
 
 The groups are the workspaces, the window title, the status modules (sound, network, Bluetooth,

@@ -72,8 +72,10 @@ nothing: its source is never started. Its code is still linked in, a one-time co
 - **The launcher button.** An icon, the first module of the default list. A left click opens or
   closes the launcher, a right click opens the Tools menu, both inside the daemon, so nothing is
   run; its tooltip reads `Launcher · right: Tools menu`.
-- **Workspaces.** One dot per window in each workspace, an empty workspace dimmed, the active one on
-  `accent_container`, an urgent one in `urgent`. Beyond four windows the dots are summarized with a
+- **Workspaces.** One dot per window in each workspace (`[workspaces] dots = false` hides the window
+  dots while keeping the workspace numbers and the `!` urgent mark), an empty workspace dimmed, the
+  active one on `accent_container` (or a 2 px accent underline under `underline`, `scrim` and `veil`),
+  an urgent one in `urgent`. Beyond four windows the dots are summarized with a
   `+`, and a workspace name longer than 12 cells is cut. A left click goes to that workspace, and the wheel
   moves to the next or the previous one; both go through the `[workspaces] command`, never a write to
   the compositor.
@@ -82,7 +84,8 @@ nothing: its source is never started. Its code is still linked in, a one-time co
   draws nothing at all (no empty `· ·`), and the free space stays where the module sits in the
   configured order. The title is dropped when fewer than 8 cells are left for it.
 - **Volume.** An icon by the level (low below 34 %, medium below 67 %, high above) and the
-  percentage; muted, the off glyph and the word `muted`, both dim. The wheel changes the level by
+  percentage; muted, the off glyph and the word `muted`, both dim. `[volume] compact = true` draws
+  the glyph alone (no percentage and no `muted`). The wheel changes the level by
   5 %, never above 100 %. With the `quick` module a left click opens the quick panel on its Volume
   row; without it, the control center's Sound tab. A right click opens the Sound tab, a middle click
   mutes, with or without `quick`.
@@ -93,7 +96,8 @@ nothing: its source is never started. Its code is still linked in, a one-time co
   left one without `quick`) the control center's Network tab.
 - **Bluetooth.** The connected device, cut to fit, with its battery when the device reports one and
   `+N` when more than one is connected; the plain glyph, dim, with nothing connected, and nothing at
-  all with no adapter or the adapter powered off. A left click opens the quick panel on the Bluetooth
+  all with no adapter or the adapter powered off. `[bluetooth] compact = true` draws only the
+  connected glyph (adding the battery percentage only below 25 %). A left click opens the quick panel on the Bluetooth
   detail, a right click (or the left one without `quick`) the control center's Bluetooth tab.
 - **Battery.** The laptop's battery and the peripherals that report one: an icon and the percentage,
   in `warn` below 20 % and `error` below 10 %, both fixed; the separate `[battery] warn` list sends
@@ -104,7 +108,8 @@ nothing: its source is never started. Its code is still linked in, a one-time co
   answers: no extra call. A rate of 0.05 W or less and a time under a minute are left out, and so
   is what UPower does not give.
 - **The clock.** The date, muted, then the time in bold accent (`[clock] date` and `format`, both
-  strftime). A left click opens the month's calendar under it.
+  strftime). `[clock] center = true` centres the clock on the bar on any style when space permits,
+  trimming the window title before it. A left click opens the month's calendar under it.
 - **Custom slots (`custom`).** Opt-in, push-only slots declared under `[[custom]]` in `bar.toml`
   (at most 8) and updated by external scripts with `alpheus-launch --custom <id> …` (never polled by
   the daemon: zero threads and zero wake-ups at rest). Active slots draw in `bar.toml` order,
