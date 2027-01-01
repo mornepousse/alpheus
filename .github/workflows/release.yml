@@ -176,7 +176,7 @@ jobs:
           name: release-files
           path: files
 
-      - uses: softprops/action-gh-release@v3.0.4
+      - uses: softprops/action-gh-release@v3.1.1
         with:
           name: alpheus ${{ github.ref_name }}
           body_path: files/notes.md

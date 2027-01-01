@@ -37,7 +37,7 @@ jobs:
       - name: Site tests
         run: node --test tests/site/*.test.mjs
       - uses: actions/configure-pages@v6.0.0
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: site
       - id: deployment
