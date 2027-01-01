@@ -106,7 +106,11 @@ whatever the file says.
 
 | Keys | What they do |
 | --- | --- |
-| characters, Enter, Tab | type; Tab is four spaces (Shift+Tab does nothing) |
+| characters, Enter, Tab | type; Tab indents selected lines (or a list line when the caret is on its prefix) by four spaces, else inserts four spaces |
+| Shift+Tab | unindent the current or selected lines by up to four spaces |
+| Alt+↑, Alt+↓ | move the current line (or all selected lines) up or down |
+| Ctrl+Shift+K | delete the current line |
+| Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | undo or redo (up to 64 steps / 512 KiB in memory while open, coalesced by typed word, dropped on close) |
 | Backspace, Delete, Ctrl+Backspace, Ctrl+Delete | erase a character, or a word |
 | arrows, Ctrl+arrows, Home, End, Ctrl+Home, Ctrl+End, Page Up, Page Down | move the caret, by character, word, line or page |
 | Shift with a move, Ctrl+A | select |
@@ -150,9 +154,10 @@ and ends the list); a click on a box ticks it without moving the caret. Pasted t
 A read-only pad draws the marks but refuses every one of these edits, and a box that does not fit
 whole under the 64 KiB cap is refused with `the pad is full (64 KiB)`, never half a box.
 
-A held key repeats moves and edits, never a copy, a cut, a paste or the close: each repeat would
-start another copy program or reopen the clipboard. A click places the caret and the wheel scrolls;
-there is no selection with the mouse.
+A held key repeats moves and edits, never a copy, a cut, a paste, undo/redo or the close: each repeat would
+start another copy program or reopen the clipboard. A click places the caret (Shift+click or dragging
+extends a selection, double-click selects a word, triple-click selects the logical line) and the
+wheel scrolls.
 
 **Known limits.**
 
@@ -162,7 +167,7 @@ there is no selection with the mouse.
   on Ctrl+Tab or Alt+digit in the compositor takes it before the pad (Ctrl+Page Up and Down then work).
 - Only the last closed tab can be reopened: the slot (`notes-closed.txt`) holds one tab and each close
   replaces it.
-- No undo.
+- Undo history is kept only while the tab is open (up to 64 steps / 512 KiB) and cleared on tab switch or close.
 - Copy and cut are capped at 4 KiB (one page, which a pipe holds whatever its size), and a cut whose
   copy program fails after it started loses the text, since the program is only known to have
   started.

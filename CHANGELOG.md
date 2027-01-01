@@ -10,6 +10,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Quick notepad editor upgrades (Undo/Redo, line moves, smart indent, mouse selection)** (01).
+  Added bounded in-memory undo/redo (`Ctrl+Z`, `Ctrl+Shift+Z` / `Ctrl+Y`, 64 steps / 512 KiB max,
+  dropped on close), line reordering (`Alt+↑`/`Alt+↓`), smart multi-line and list indentation
+  (`Tab`/`Shift+Tab`), line deletion (`Ctrl+Shift+K`), and mouse selection (drag, `Shift+click`,
+  double-click word, triple-click line), with zero resident cost when closed
+  ([notes](docs/features/notes.md)).
 - **Quick notepad capture (`alpheus-launch --notes-append TEXT|-`)** (01). Appends cleaned UTF-8
   text (inline or from standard input with `-`, up to 4 KiB) to the active notepad tab without
   opening the pad — or updates, saves synchronously and redraws the open pad — keeping the 64 KiB

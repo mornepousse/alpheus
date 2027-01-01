@@ -3229,3 +3229,15 @@ appended text is ever logged.
 Date: 2027-01-01 · Source: tests `append_text_joins_cleanly_and_enforces_cap`, `append_to_active_targets_current_tab_and_refuses_read_only_files`, `notes_append_round_trips_and_enforces_bounds` and `notes_append_sends_inline_or_stdin_text`
 
 Status: awaiting confirmation at the trial
+
+### Notes undo history is bounded in memory and dropped on close
+
+The quick notepad keeps an in-memory undo/redo stack (`Ctrl+Z`, `Ctrl+Shift+Z` / `Ctrl+Y`) capped
+at 64 steps and 512 KiB with typing/deleting coalescing, plus line-level editing (`Alt+↑`/`Alt+↓`,
+smart `Tab`/`Shift+Tab`, `Ctrl+Shift+K`) and mouse selection (drag, Shift+click, double/triple-click).
+Everything lives on `OpenNotes`/`Notes` and is dropped on tab switch or close so the pad still holds
+zero resident memory when closed.
+
+Date: 2027-01-01 · Source: tests `coalesces_typing_breaks_on_boundary_and_redoes`, `undo_and_redo_coalesce_typing_and_revert_edits`, `indent_unindent_move_lines_and_delete_line` and `mouse_drag_double_click_and_triple_click_select_text`
+
+Status: awaiting confirmation at the trial
