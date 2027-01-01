@@ -15,6 +15,8 @@ const FILES: [&str; MAX_TABS] =
 pub const CLOSED: &str = "notes-closed.txt";
 /// The file number of the tab last open, one digit.
 pub const CURRENT: &str = "notes-tab";
+/// The file numbers of pinned tabs, space-separated digits.
+pub const PINS: &str = "notes-pins";
 
 /// The file of tab `number` (1 to 9); never a fallback, which would write a tab into tab 1.
 pub fn file_of(number: u8) -> Option<&'static str> {

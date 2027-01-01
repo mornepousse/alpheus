@@ -4,7 +4,7 @@
 //! See: docs/features/notes.md
 
 use crate::edit::refusal::Refusal;
-use crate::tabs::files::{CLOSED, CURRENT, MAX_TABS, file_of};
+use crate::tabs::files::{CLOSED, CURRENT, MAX_TABS, PINS, file_of};
 use crate::tabs::name::START_BYTES;
 use crate::text::clean::clean;
 use crate::text::pad::CAP;
@@ -154,6 +154,44 @@ pub fn write_current(state_dir: &Path, number: u8) -> io::Result<()> {
         return Err(io::Error::from(io::ErrorKind::InvalidInput));
     }
     write_private(state_dir, CURRENT, &[b'0' + number, b'\n'])
+}
+
+/// Reads the pinned tab numbers (`1..=9`) from `PINS`; invalid or absent returns empty.
+pub fn read_pins(state_dir: &Path) -> Vec<u8> {
+    let PrivateRead::Bytes(bytes) = read_private(state_dir, PINS, 64) else { return Vec::new() };
+    let mut pins: Vec<u8> = bytes.iter().filter(|b| (b'1'..=b'9').contains(b)).map(|b| b - b'0').collect();
+    pins.sort_unstable();
+    pins.dedup();
+    pins
+}
+
+/// Persists `numbers` (`1..=9`) to `PINS`; removes the file when empty.
+pub fn write_pins(state_dir: &Path, numbers: &[u8]) -> io::Result<()> {
+    let mut valid: Vec<u8> = numbers.iter().copied().filter(|n| (1..=9).contains(n)).collect();
+    valid.sort_unstable();
+    valid.dedup();
+    if valid.is_empty() {
+        return remove_private(state_dir, PINS);
+    }
+    let mut bytes = Vec::with_capacity(valid.len() * 2);
+    for (i, n) in valid.iter().enumerate() {
+        if i > 0 {
+            bytes.push(b' ');
+        }
+        bytes.push(b'0' + n);
+    }
+    bytes.push(b'\n');
+    write_private(state_dir, PINS, &bytes)
+}
+
+/// Reads up to `CAP` bytes of `file` cleaned for on-demand global search and sidebar metadata;
+/// `None` when the file is not ours or unreadable, empty when absent.
+pub fn load_search_text(state_dir: &Path, file: &str) -> Option<String> {
+    match read_private(state_dir, file, CAP as u64) {
+        PrivateRead::Absent => Some(String::new()),
+        PrivateRead::Bytes(bytes) | PrivateRead::TooLarge(bytes) => Some(shown(&bytes)),
+        PrivateRead::NotOurs | PrivateRead::Failed => None,
+    }
 }
 
 /// When the pad is due for a save: `SAVE_AFTER` after the first unsaved edit, only while open.

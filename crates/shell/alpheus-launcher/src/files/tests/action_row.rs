@@ -66,4 +66,12 @@ fn a_key_runs_what_the_list_says() {
     let mut l = launcher("");
     l.config.open = None;
     assert_eq!(key_action(Key::Enter, f, &l), None, "Open is hidden without an opener");
+
+    // Clipboard history rows offer Copy (Enter) and Send to Notes (Ctrl+K only: Ctrl+Enter pins).
+    let clip = Source::Clip(0);
+    let clip_rows = row_actions(&l, clip);
+    assert_eq!(clip_rows.iter().map(|r| r.action).collect::<Vec<_>>(), vec![RowAction::ClipCopy, RowAction::ClipToNotes]);
+    assert_eq!(key_action(Key::Enter, clip, &l), Some(RowAction::ClipCopy));
+    assert_eq!(key_action(Key::CtrlEnter, clip, &l), None, "Ctrl+Enter stays the pin");
+    assert_eq!(key_action(Key::CtrlC, clip, &l), None);
 }

@@ -12,6 +12,7 @@ pub mod marks;
 pub mod math;
 pub mod pad;
 pub mod spans;
+pub mod summary;
 
 #[cfg(test)]
 mod tests;

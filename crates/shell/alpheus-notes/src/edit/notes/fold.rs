@@ -141,6 +141,13 @@ impl Notes {
         }
     }
 
+    /// Whether the caret is currently on or inside a foldable heading section.
+    pub(super) fn can_fold_at_caret(&self) -> bool {
+        let text = self.pad.text();
+        let cur = logical_line_index(text, self.pad.caret());
+        target_heading(text, cur).is_some()
+    }
+
     /// `Ctrl+.`: collapses or expands the heading section holding the caret. Works read-only too.
     pub(super) fn toggle_fold(&mut self) -> NotesOutcome {
         let text = self.pad.text();

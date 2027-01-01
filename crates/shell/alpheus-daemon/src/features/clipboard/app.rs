@@ -89,6 +89,11 @@ impl ClipboardApp {
         self.history.rows()
     }
 
+    /// The text of history entry `id`, when still present (never logged).
+    pub(crate) fn text_of(&self, id: u64) -> Option<String> {
+        self.history.text_of(id).map(str::to_owned)
+    }
+
     /// Enter on a history entry: it goes to the front and becomes the clipboard again, from the
     /// daemon's own source (its marker keeps the copy from being read back).
     pub(crate) fn copy(&mut self, qh: &QueueHandle<App>, id: u64) -> Result<(), String> {

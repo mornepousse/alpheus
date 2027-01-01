@@ -428,3 +428,49 @@ fn a_switch_to_a_refused_tab_shows_its_read_only_look() {
     assert!(tab.read_only);
     assert_eq!(tab.name, READ_ONLY_NAME);
 }
+
+#[test]
+fn pins_persist_and_remap_on_close_and_sidebar_hydrates() {
+    let t = TempPath::dir("sw-pins-sidebar");
+    let dir =
+        state(&t, &[(FIRST, "# One\nFirst note"), ("notes-2.txt", "# Two\n[ ] Buy coffee #home"), ("notes-3.txt", "# Three\n#dev/rust")]);
+    let mut o = open(&dir);
+    mv(&mut o, TabMove::Jump(3), &dir);
+    assert_eq!(mv(&mut o, TabMove::Pin, &dir), Moved::Stayed);
+    assert!(o.tabs.current_pinned());
+    assert_eq!(o.tabs.pinned_numbers(), vec![3]);
+
+    // Reopening restores pinned state on tab 3.
+    let mut reopened = open(&dir);
+    assert_eq!(reopened.tabs.pinned_numbers(), vec![3]);
+
+    // Closing tab 2 renumbers tab 3 -> 2 and keeps it pinned on disk.
+    mv(&mut reopened, TabMove::Jump(2), &dir);
+    assert_eq!(mv(&mut reopened, TabMove::Close, &dir), Moved::Entered);
+    assert_eq!(reopened.tabs.pinned_numbers(), vec![2]);
+    let after = open(&dir);
+    assert_eq!(after.tabs.pinned_numbers(), vec![2]);
+
+    // Hydrating sidebar populates tags/search bodies and TabMove::Select preserves sidebar.open.
+    let mut o = after;
+    o.model.sidebar.open = true;
+    crate::disk::switch::hydrate_sidebar(&dir, &mut o.tabs, o.model.pad.text());
+    assert!(o.tabs.list().iter().any(|tab| tab.tags.iter().any(|tag| tag == "dev/rust")));
+    assert_eq!(mv(&mut o, TabMove::Select(1), &dir), Moved::Entered);
+    assert!(o.model.sidebar.open, "sidebar stays open across sidebar selection");
+}
+
+#[test]
+fn follow_link_jumps_to_existing_or_creates_new_note() {
+    let t = TempPath::dir("sw-wikilink");
+    let dir = state(&t, &[(FIRST, "# Home\nSee [[Ideas]] or [[Fresh Topic]]"), ("notes-2.txt", "# Ideas\nHello")]);
+    let mut o = open(&dir);
+    assert_eq!(crate::disk::switch::follow_link(&mut o.model, &mut o.seen, &mut o.tabs, "ideas", &dir), Moved::Entered);
+    assert_eq!(o.tabs.current_number(), 2);
+    assert_eq!(o.model.pad.text(), "# Ideas\nHello");
+
+    assert_eq!(crate::disk::switch::follow_link(&mut o.model, &mut o.seen, &mut o.tabs, "Fresh Topic", &dir), Moved::Entered);
+    assert_eq!(o.tabs.current_number(), 3);
+    assert_eq!(o.model.pad.text(), "# Fresh Topic\n\n");
+    assert!(o.model.dirty);
+}

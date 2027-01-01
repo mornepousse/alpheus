@@ -41,6 +41,28 @@ pub(super) fn clip_to_selection(app: &mut App, id: u64) {
     }
 }
 
+/// A history row's `Send to Notes`: appends the entry's text to the active notepad tab without
+/// ever logging it; closes the launcher on success or shows the refusal in the box.
+pub(super) fn clip_to_notes(app: &mut App, id: u64) {
+    let text = app.clipboard_guarded("read", |app| app.clipboard.as_ref().and_then(|c| c.text_of(id))).flatten();
+    let reply = match text {
+        Some(text) => {
+            app.notes_guarded("append", |app| app.notes_append(&text)).unwrap_or_else(|| Reply::Error("notes append failed".into()))
+        }
+        None => Reply::Error(crate::features::clipboard::app::NOT_AVAILABLE.into()),
+    };
+    match reply {
+        Reply::Done => app.launcher_close(CloseReason::Activated),
+        Reply::Error(m) => {
+            if let Some(open) = app.launcher.as_mut() {
+                open.model.show_message(m);
+            }
+            app.launcher_redraw();
+        }
+        _ => {}
+    }
+}
+
 /// The dmenu client's answer: sent, then a typed password wiped from the daemon's copy.
 pub(super) fn reply_to_client(pending: Option<Pending>, reply: &mut Reply, password: bool) {
     if let Some(p) = pending {

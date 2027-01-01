@@ -37,10 +37,14 @@ pub fn open_tabs(dir: &Path, kept: Option<&Kept>) -> Opened {
         tabs.select(at);
     }
     let current = tabs.current();
+    tabs.set_pins(&store::read_pins(dir));
     for index in (0..tabs.list().len()).filter(|i| *i != current) {
         let start = tabs.list().get(index).and_then(|t| file_of(t.number)).and_then(|f| store::first_bytes(dir, f));
         match start {
-            Some(start) => tabs.refresh(index, name_of(&start), false),
+            Some(start) => {
+                tabs.refresh(index, name_of(&start), false);
+                tabs.refresh_meta(index, &start);
+            }
             None => tabs.refresh(index, READ_ONLY_NAME.to_string(), true),
         }
     }
@@ -52,12 +56,35 @@ pub fn open_tabs(dir: &Path, kept: Option<&Kept>) -> Opened {
     Opened { model, seen, tabs, tab_read }
 }
 
-/// The current tab's name and read-only state, as its model says now.
+/// The current tab's name, summary metadata and read-only state, as its model says now.
 fn refresh_current(tabs: &mut Tabs, model: &Notes) {
     let read_only = model.read_only.is_some();
     let text = model.pad.text();
     let name = if read_only && text.is_empty() { READ_ONLY_NAME.to_string() } else { name_of(text) };
-    tabs.refresh(tabs.current(), name, read_only);
+    let idx = tabs.current();
+    tabs.refresh(idx, name, read_only);
+    if !read_only || !text.is_empty() {
+        tabs.refresh_meta(idx, text);
+    }
+}
+
+/// Hydrates full note bodies and exact `#tags`/task counts on demand when the sidebar opens.
+pub fn hydrate_sidebar(dir: &Path, tabs: &mut Tabs, current_text: &str) {
+    let current = tabs.current();
+    tabs.hydrate(current, current_text);
+    for index in 0..tabs.list().len() {
+        if index == current {
+            continue;
+        }
+        let needs = tabs.list().get(index).is_some_and(|t| t.search_body.is_none() && !t.read_only);
+        if !needs {
+            continue;
+        }
+        let file = tabs.list().get(index).and_then(|t| file_of(t.number));
+        if let Some(body) = file.and_then(|f| store::load_search_text(dir, f)) {
+            tabs.hydrate(index, &body);
+        }
+    }
 }
 
 /// Saves the tab showing before it is left; false (the tab stays) when the save failed.
@@ -80,10 +107,12 @@ fn leave(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, dir: &Path)
 
 /// Shows the tab at `index`, read from its file as it is now (absent: empty).
 fn enter(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, index: usize, dir: &Path) {
+    let sidebar = std::mem::take(&mut model.sidebar);
     tabs.select(index);
     let file = tabs.current_file();
     *seen = Fingerprint::of(dir, file);
     *model = opening_model(None, tabs.current_number(), *seen, file, || store::load(dir, file));
+    model.sidebar = sidebar;
     refresh_current(tabs, model);
 }
 
@@ -95,12 +124,27 @@ fn switch_to(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, index: 
     Moved::Entered
 }
 
+fn save_pins(dir: &Path, tabs: &Tabs) {
+    if let Err(e) = store::write_pins(dir, &tabs.pinned_numbers()) {
+        log(&format!("notes: pins not saved ({:?})", e.kind()));
+    }
+}
+
+fn pin_tab(model: &mut Notes, tabs: &mut Tabs, dir: &Path) -> Moved {
+    let pinned = tabs.toggle_pin_current();
+    save_pins(dir, tabs);
+    model.show_message(if pinned { "pinned".to_string() } else { "unpinned".to_string() });
+    Moved::Stayed
+}
+
 /// Does what a tab key asked.
 pub fn tab_move(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, m: TabMove, dir: &Path) -> Moved {
     let target = match m {
         TabMove::Next => Some(tabs.next()),
         TabMove::Prev => Some(tabs.prev()),
         TabMove::Jump(n) => tabs.jump(n),
+        TabMove::Select(index) => (index < tabs.list().len()).then_some(index),
+        TabMove::Pin => return pin_tab(model, tabs, dir),
         TabMove::New => return new_tab(model, seen, tabs, dir, false),
         TabMove::Reopen => return new_tab(model, seen, tabs, dir, true),
         TabMove::Close => return close_tab(model, seen, tabs, dir),
@@ -166,9 +210,14 @@ fn close_tab(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, dir: &P
         return Moved::Stayed;
     }
     if single {
+        if tabs.current_pinned() {
+            tabs.set_pins(&[]);
+            save_pins(dir, tabs);
+        }
         enter(model, seen, tabs, 0, dir);
         return Moved::Entered;
     }
+    let had_pins = !tabs.pinned_numbers().is_empty();
     let plan = tabs.close_plan(index);
     tabs.remove(index);
     let (done, failed) = store::renumber(dir, &plan);
@@ -182,8 +231,37 @@ fn close_tab(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, dir: &P
     if !tabs.list().iter().any(|t| t.number == 1) {
         tabs.insert(1);
     }
+    if had_pins {
+        save_pins(dir, tabs);
+    }
     let shown = index.min(tabs.list().len().saturating_sub(1));
     enter(model, seen, tabs, shown, dir);
+    Moved::Entered
+}
+
+/// Follows a `[[Note Title]]` wiki link: switches to an existing matching tab, or opens a new tab
+/// seeded with `# <target>\n\n` when fewer than nine tabs exist.
+pub fn follow_link(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, target: &str, dir: &Path) -> Moved {
+    let clean_target = crate::text::clean::clean(target);
+    let title = clean_target.trim();
+    if title.is_empty() {
+        return Moved::Stayed;
+    }
+    if let Some(index) = tabs.find_by_title(title) {
+        return if index == tabs.current() {
+            model.cancel_confirm();
+            Moved::Stayed
+        } else {
+            switch_to(model, seen, tabs, index, dir)
+        };
+    }
+    if new_tab(model, seen, tabs, dir, false) != Moved::Entered {
+        return Moved::Stayed;
+    }
+    let header = format!("# {title}\n\n");
+    let _ = model.pad.insert(&header);
+    model.dirty = true;
+    refresh_current(tabs, model);
     Moved::Entered
 }
 

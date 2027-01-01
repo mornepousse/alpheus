@@ -39,8 +39,14 @@ fn laid_out(tabs: &Tabs, current_name: &str, others: Option<u16>) -> (Vec<Span>,
         column += grid::text_width(&digit);
         spans.push(Span { tab: i, column: column - grid::text_width(&digit), text: digit, look: digit_look });
         let name = match (current, others) {
-            (true, _) => grid::truncate::truncate(current_name, NAME_CELLS),
-            (false, Some(w)) => grid::truncate::truncate(&tab.name, w),
+            (true, _) => {
+                let shown = if tab.pinned { format!("★{current_name}") } else { current_name.to_string() };
+                grid::truncate::truncate(&shown, NAME_CELLS)
+            }
+            (false, Some(w)) => {
+                let shown = if tab.pinned { format!("★{}", tab.name) } else { tab.name.clone() };
+                grid::truncate::truncate(&shown, w)
+            }
             (false, None) => continue,
         };
         let look = if tab.read_only { Look::Warn } else { digit_look };

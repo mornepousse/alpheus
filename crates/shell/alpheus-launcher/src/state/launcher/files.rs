@@ -53,7 +53,7 @@ impl Launcher {
             return Some(o);
         }
         let source = self.selected_hit()?.source;
-        if !matches!(source, Source::File(_) | Source::Symbol(_)) {
+        if !matches!(source, Source::File(_) | Source::Symbol(_) | Source::Clip(_)) {
             return None;
         }
         if k == Key::CtrlK {
@@ -125,6 +125,12 @@ impl Launcher {
             (Source::Symbol(row), RowAction::SymbolCopy) => self.symbol(row, false),
             (Source::Symbol(row), RowAction::SymbolCopyName) => self.symbol(row, true),
             (Source::Symbol(row), RowAction::SymbolType) if self.config.type_argv.is_some() => self.symbol_typed(row),
+            (Source::Clip(i), RowAction::ClipCopy) => {
+                self.clips.get(i).map_or(Outcome::Nothing, |c| Outcome::Activate(Activation::Clip { id: c.id }))
+            }
+            (Source::Clip(i), RowAction::ClipToNotes) => {
+                self.clips.get(i).map_or(Outcome::Nothing, |c| Outcome::Activate(Activation::ClipToNotes { id: c.id }))
+            }
             _ => Outcome::Nothing,
         }
     }

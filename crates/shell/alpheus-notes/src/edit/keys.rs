@@ -35,6 +35,11 @@ pub enum NoteKey {
     SortChecked,
     EvalMath,
     ToggleFold,
+    FollowLink,
+    ToggleSidebar,
+    GlobalSearch,
+    PinTab,
+    ActionMenu,
     Find,
     FindNext,
     FindPrev,
@@ -77,7 +82,10 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u32) -> 
         return match raw {
             // Shift alone tells new from reopen: Caps Lock gives the capital keysym without it.
             key::t | key::T => Some(if mods.shift { NoteKey::ReopenTab } else { NoteKey::NewTab }),
+            key::n | key::N if !mods.shift => Some(NoteKey::NewTab),
             key::w | key::W => Some(NoteKey::CloseTab),
+            key::p | key::P if mods.shift => Some(NoteKey::PinTab),
+            key::backslash => Some(NoteKey::ToggleSidebar),
             key::Tab | key::ISO_Left_Tab | key::Page_Down | key::KP_Page_Down | key::Page_Up | key::KP_Page_Up => {
                 let back = matches!(raw, key::ISO_Left_Tab | key::Page_Up | key::KP_Page_Up) || (raw == key::Tab && mods.shift);
                 Some(if back { NoteKey::PrevTab } else { NoteKey::NextTab })
@@ -88,11 +96,12 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u32) -> 
             key::v | key::V => Some(NoteKey::Paste),
             key::z | key::Z => Some(if mods.shift { NoteKey::Redo } else { NoteKey::Undo }),
             key::y | key::Y => Some(NoteKey::Redo),
-            key::k | key::K if mods.shift => Some(NoteKey::DeleteLine),
+            key::k | key::K => Some(if mods.shift { NoteKey::DeleteLine } else { NoteKey::ActionMenu }),
             key::s | key::S if mods.shift => Some(NoteKey::SortChecked),
             key::equal | key::KP_Equal => Some(NoteKey::EvalMath),
             key::period | key::KP_Decimal => Some(NoteKey::ToggleFold),
-            key::f | key::F => Some(NoteKey::Find),
+            key::o | key::O if !mods.shift => Some(NoteKey::FollowLink),
+            key::f | key::F => Some(if mods.shift { NoteKey::GlobalSearch } else { NoteKey::Find }),
             key::g | key::G => Some(if mods.shift { NoteKey::FindPrev } else { NoteKey::FindNext }),
             key::Left | key::KP_Left => mv(Motion::WordLeft),
             key::Right | key::KP_Right => mv(Motion::WordRight),

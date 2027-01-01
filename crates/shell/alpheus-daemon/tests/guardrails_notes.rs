@@ -58,7 +58,7 @@ fn relative_path(p: &Path) -> String {
 
 /// Quick notes: the pad's pure files (the crate `alpheus-notes`, keep.rs and switch aside, and the daemon's `mod.rs`) run on each key and must never panic, slice a string by range
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-const NOTES_PURE: [&str; 42] = [
+const NOTES_PURE: [&str; 48] = [
     "alpheus-notes/lib.rs",
     "alpheus-notes/text/mod.rs",
     "alpheus-notes/text/pad.rs",
@@ -68,6 +68,7 @@ const NOTES_PURE: [&str; 42] = [
     "alpheus-notes/text/lists.rs",
     "alpheus-notes/text/math.rs",
     "alpheus-notes/text/spans.rs",
+    "alpheus-notes/text/summary.rs",
     "alpheus-notes/edit/mod.rs",
     "alpheus-notes/edit/keys.rs",
     "alpheus-notes/edit/motion.rs",
@@ -77,11 +78,16 @@ const NOTES_PURE: [&str; 42] = [
     "alpheus-notes/edit/notes/find.rs",
     "alpheus-notes/edit/notes/fold.rs",
     "alpheus-notes/edit/notes/lines_edit.rs",
+    "alpheus-notes/edit/notes/modes.rs",
     "alpheus-notes/edit/notes/moves.rs",
     "alpheus-notes/edit/notes_outcome.rs",
+    "alpheus-notes/edit/palette.rs",
     "alpheus-notes/edit/refusal.rs",
+    "alpheus-notes/edit/sidebar.rs",
     "alpheus-notes/edit/undo.rs",
     "alpheus-notes/draw/mod.rs",
+    "alpheus-notes/draw/palette.rs",
+    "alpheus-notes/draw/sidebar.rs",
     "alpheus-notes/draw/view.rs",
     "alpheus-notes/disk/mod.rs",
     "alpheus-notes/disk/append.rs",

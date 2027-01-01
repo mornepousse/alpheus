@@ -306,6 +306,8 @@ impl App {
             // A history row's Enter: the entry becomes the clipboard again (the daemon's own
             // source), never run as a launch. A failure shows in the box, which stays open.
             Outcome::Activate(Activation::Clip { id }) => outcome::clip_to_selection(self, id),
+            // A history row's Send to Notes (`Ctrl+K`): appends to the active tab.
+            Outcome::Activate(Activation::ClipToNotes { id }) => outcome::clip_to_notes(self, id),
             Outcome::Activate(a) => return activate(self, a),
         }
         Out::Nothing

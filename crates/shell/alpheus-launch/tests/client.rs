@@ -814,6 +814,10 @@ fn notes_append_sends_inline_or_stdin_text() {
     assert_eq!(launch(&["--notes-append", "-"], &socket, b"from stdin\n"), (EXIT_OK, String::new(), String::new()));
     assert_eq!(daemon.join().unwrap(), Request::NotesAppend("from stdin".into()));
 
+    let (socket, daemon) = answering("notes-append-tag", Reply::Done);
+    assert_eq!(launch(&["--notes-append", "ship it", "--tag", "dev/rust"], &socket, b""), (EXIT_OK, String::new(), String::new()));
+    assert_eq!(daemon.join().unwrap(), Request::NotesAppend("ship it #dev/rust".into()));
+
     // Empty stdin fails on the client before touching the socket.
     let (code, out, err) = launch(&["--notes-append", "-"], &PathBuf::from("/nonexistent"), b"\n");
     assert_eq!((code, out.as_str()), (EXIT_ERROR, ""));

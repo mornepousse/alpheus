@@ -39,6 +39,8 @@ struct Parsed {
     osd: OsdArgs,
     /// `--text` / `--hue` / `--tooltip` / `--ttl` / `--clear` for `--custom`.
     custom: CustomArgs,
+    /// `--tag TAG` for `--notes-append`.
+    note_tag: Option<String>,
 }
 
 /// No argument or --toggle → Toggle; --close; --dmenu [--prompt TEXT | --prompt=TEXT | -p TEXT]
@@ -123,6 +125,10 @@ impl Parsed {
                 self.custom.set_ttl(utf8(value)?)
             }
             "--clear" => self.custom.set_clear(),
+            "--tag" => {
+                let value = it.next().ok_or_else(|| "--tag needs a tag name".to_string())?;
+                self.set_note_tag(utf8(value)?)
+            }
             _ => self.long_option(arg, it),
         }
     }
@@ -158,6 +164,14 @@ impl Parsed {
         Ok(())
     }
 
+    fn set_note_tag(&mut self, value: &str) -> Result<(), String> {
+        if self.note_tag.is_some() {
+            return Err("--tag given twice".into());
+        }
+        self.note_tag = Some(parse_note_tag(value)?);
+        Ok(())
+    }
+
     /// An argument no mode or flag above names: `--name=value` of ours, a fuzzel option to ignore,
     /// or an unknown option.
     fn long_option(&mut self, arg: &str, it: &mut Words) -> Result<(), String> {
@@ -179,7 +193,10 @@ impl Parsed {
             ("--hue", Some(value)) => return self.custom.set_hue(value),
             ("--tooltip", Some(value)) => return self.custom.set_tooltip(value),
             ("--ttl", Some(value)) => return self.custom.set_ttl(value),
-            ("--notes-append", Some(value)) => return choose(&mut self.mode, Invocation::NotesAppend(notes_append_value(value)?)),
+            ("--tag", Some(value)) => return self.set_note_tag(value),
+            ("--notes-append", Some(value)) => {
+                return choose(&mut self.mode, Invocation::NotesAppend { text: notes_append_value(value)?, tag: None });
+            }
             _ => {}
         }
         let Some(&name) = IGNORED.iter().find(|&&n| n == name) else {
@@ -195,7 +212,7 @@ impl Parsed {
     /// The pieces must go together: the end with `--dnd on`, the preset or tool with `--center
     /// TAB`, the dmenu options with `--dmenu`.
     fn finish(self) -> Result<Invocation, String> {
-        let Parsed { mode, prompt, flags, dmenu_only, end, then, icon, osd, custom } = self;
+        let Parsed { mode, prompt, flags, dmenu_only, end, then, icon, osd, custom, note_tag } = self;
         if icon.is_some() && !matches!(mode, Some(Invocation::OsdShow(_) | Invocation::Custom(_))) {
             return Err("--icon only goes with --osd show or --custom".into());
         }
@@ -203,6 +220,7 @@ impl Parsed {
         let mode = bind_then(mode, then)?;
         let mode = bind_osd(mode, osd, icon)?;
         let mode = bind_custom(mode, custom, icon)?;
+        let mode = bind_note_tag(mode, note_tag)?;
         match (mode, dmenu_only) {
             // A masked entry has no list to point into: refused rather than silently answered -1.
             (Some(Invocation::Dmenu { .. }), _) if flags.index && flags.password => Err("--password and --index do not go together".into()),
@@ -239,7 +257,7 @@ fn mode_word(arg: &str, it: &mut Words) -> Result<Option<Invocation>, String> {
         "--notes" => Invocation::Notes,
         "--notes-append" => {
             let value = it.next().ok_or_else(|| "--notes-append needs text or -".to_string())?;
-            Invocation::NotesAppend(notes_append_value(utf8(value)?)?)
+            Invocation::NotesAppend { text: notes_append_value(utf8(value)?)?, tag: None }
         }
         "--clipboard" => Invocation::Clipboard,
         "--clipboard-clear" => Invocation::ClipboardClear,
@@ -265,6 +283,50 @@ fn notes_append_value(value: &str) -> Result<Option<String>, String> {
         return Err(format!("--notes-append text is longer than {MAX_NOTES_APPEND} bytes"));
     }
     Ok(Some(value.to_string()))
+}
+
+/// Validates `--tag` for `--notes-append`: optional leading `#`, starts with a letter, rest
+/// alphanumeric / `-` / `_` / `/`, no trailing `/` or `//`, up to 48 bytes.
+fn parse_note_tag(raw: &str) -> Result<String, String> {
+    let tag = raw.strip_prefix('#').unwrap_or(raw);
+    if tag.is_empty() || tag.len() > 48 {
+        return Err("--tag takes 1 to 48 characters".into());
+    }
+    let mut chars = tag.chars();
+    let Some(first) = chars.next() else {
+        return Err("--tag is empty".into());
+    };
+    if !first.is_alphabetic() {
+        return Err("--tag must start with a letter".into());
+    }
+    let mut prev_slash = false;
+    for c in chars {
+        let ok = c.is_alphanumeric() || matches!(c, '-' | '_' | '/');
+        if !ok || (c == '/' && prev_slash) {
+            return Err("--tag takes letters, digits, -, _ and /".into());
+        }
+        prev_slash = c == '/';
+    }
+    if prev_slash {
+        return Err("--tag cannot end with /".into());
+    }
+    Ok(tag.to_string())
+}
+
+/// Binds `--tag` to `--notes-append` and enforces `MAX_NOTES_APPEND` on the combined inline text.
+fn bind_note_tag(mode: Option<Invocation>, tag: Option<String>) -> Result<Option<Invocation>, String> {
+    match (mode, tag) {
+        (mode, None) => Ok(mode),
+        (Some(Invocation::NotesAppend { text, .. }), Some(tag)) => {
+            if let Some(ref s) = text
+                && s.len() + 2 + tag.len() > MAX_NOTES_APPEND
+            {
+                return Err(format!("--notes-append text with --tag is longer than {MAX_NOTES_APPEND} bytes"));
+            }
+            Ok(Some(Invocation::NotesAppend { text, tag: Some(tag) }))
+        }
+        (_, Some(_)) => Err("--tag only goes with --notes-append".into()),
+    }
 }
 
 /// `--osd brightness` or `--osd show` (its options are checked in `bind_osd`).

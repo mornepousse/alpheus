@@ -19,10 +19,12 @@ use alpheus_launcher_kit::scan::ScanEnv;
 use alpheus_notes::disk::fingerprint::Fingerprint;
 use alpheus_notes::disk::moved::Moved;
 use alpheus_notes::disk::switch::{self, Opened};
+use alpheus_notes::draw::sidebar::SidebarHit;
 use alpheus_notes::draw::view::{self, NotesLayout};
 use alpheus_notes::edit::notes::Notes;
 use alpheus_notes::edit::notes_outcome::NotesOutcome;
 use alpheus_notes::tabs::list::Tabs;
+use alpheus_notes::tabs::name::{READ_ONLY_NAME, name_of};
 use alpheus_notes::tabs::tab_move::TabMove;
 use alpheus_paint::border::frame::Frame;
 use alpheus_paint::border::frame_ink::FrameInk;
@@ -100,6 +102,8 @@ pub(super) struct OpenNotes {
     dragging: bool,
     /// Last left click in text coordinates `(when, (row, col), count 1..=3)` for double/triple-click.
     last_click: Option<(Instant, (usize, u16), u8)>,
+    /// True while the privacy module reports an active screen share (redacts sidebar previews).
+    sharing: bool,
 }
 
 /// The box's logical size: the layout's cells without its ring of one blank cell, plus the pixel
@@ -109,17 +113,25 @@ pub(super) fn notes_layout_size(layout: &NotesLayout, advance_phys: f32, row_hei
 }
 
 /// The layout refitted inside a size the compositor imposed (logical px), as the launcher's
-/// `layout_within`: the cells the pixel frame leaves, `view::layout`'s ring added back.
+/// `layout_within`: the cells the pixel frame leaves, `view::layout`'s ring added back. The tests'
+/// entry; the daemon calls `notes_layout_within_for` with the sidebar's state.
+#[cfg(test)]
 pub(super) fn notes_layout_within(size: (u32, u32), advance: f32, row_height: u32, scale: i32, frame: &Frame) -> NotesLayout {
+    notes_layout_within_for(size, advance, row_height, scale, frame, false)
+}
+
+fn notes_layout_within_for(size: (u32, u32), advance: f32, row_height: u32, scale: i32, frame: &Frame, sidebar_open: bool) -> NotesLayout {
     let e = scale.max(1) as u32;
     let (extra_w, extra_h) = frame.extra();
     let columns = alpheus_paint::overlay::cells::columns((size.0 * e).saturating_sub(extra_w), advance);
     let rows = ((size.1 * e).saturating_sub(extra_h)).checked_div(row_height).map_or(0, |r| r.min(u32::from(u16::MAX)) as u16);
-    view::layout(columns.saturating_add(4), rows.saturating_add(2))
+    view::layout_with_sidebar(columns.saturating_add(4), rows.saturating_add(2), sidebar_open)
 }
 
 /// The layout for a scale change: inside the compositor's imposed size if there is one, else fitted
-/// to the whole output; with the logical size to show it at.
+/// to the whole output; with the logical size to show it at. The tests' entry; the daemon calls
+/// `notes_resized_layout_for` with the sidebar's state.
+#[cfg(test)]
 fn notes_resized_layout(
     imposed: Option<(u32, u32)>,
     output_size: (u32, u32),
@@ -128,11 +140,23 @@ fn notes_resized_layout(
     scale: i32,
     frame: &Frame,
 ) -> (NotesLayout, (u32, u32)) {
+    notes_resized_layout_for(imposed, output_size, advance, row_height, scale, frame, false)
+}
+
+fn notes_resized_layout_for(
+    imposed: Option<(u32, u32)>,
+    output_size: (u32, u32),
+    advance: f32,
+    row_height: u32,
+    scale: i32,
+    frame: &Frame,
+    sidebar_open: bool,
+) -> (NotesLayout, (u32, u32)) {
     if let Some(size) = imposed {
-        (notes_layout_within(size, advance, row_height, scale, frame), size)
+        (notes_layout_within_for(size, advance, row_height, scale, frame, sidebar_open), size)
     } else {
         let (columns, rows) = output_cells(output_size.0, output_size.1, advance, row_height, scale);
-        let layout = view::layout(columns, rows);
+        let layout = view::layout_with_sidebar(columns, rows, sidebar_open);
         (layout, notes_layout_size(&layout, advance, row_height, scale, frame))
     }
 }
@@ -181,14 +205,29 @@ impl OpenNotes {
     /// Applies a tab key: the old tab's pending paste and save clock go with it.
     pub(super) fn tab_move(&mut self, m: TabMove, dir: &Path) {
         if switch::tab_move(&mut self.model, &mut self.seen, &mut self.tabs, m, dir) == Moved::Entered {
-            self.stop_paste();
-            self.dragging = false;
-            self.last_click = None;
-            self.fit_model();
+            self.after_entered();
         }
         if !self.model.dirty {
             self.dirty_since = None;
         }
+    }
+
+    /// Follows a `[[Note Title]]` wiki link: switches to an existing note or seeds a new tab.
+    pub(super) fn follow_link(&mut self, target: &str, dir: &Path) {
+        if switch::follow_link(&mut self.model, &mut self.seen, &mut self.tabs, target, dir) == Moved::Entered {
+            self.after_entered();
+            self.stamp_dirty();
+        }
+        if !self.model.dirty {
+            self.dirty_since = None;
+        }
+    }
+
+    fn after_entered(&mut self) {
+        self.stop_paste();
+        self.dragging = false;
+        self.last_click = None;
+        self.fit_model();
     }
 
     /// Drops a paste still being read: its pipe leaves the loop and closes.
@@ -202,6 +241,28 @@ impl OpenNotes {
     pub(super) fn stamp_dirty(&mut self) {
         if self.model.dirty && self.dirty_since.is_none() {
             self.dirty_since = Some(Instant::now());
+        }
+    }
+
+    /// Hydrates search bodies and metadata when the sidebar opens; releases them when it closes.
+    pub(super) fn sync_sidebar(&mut self, open: bool, dir: &Path) {
+        if open {
+            switch::hydrate_sidebar(dir, &mut self.tabs, self.model.pad.text());
+        } else {
+            self.tabs.clear_search_bodies();
+        }
+        self.last = None;
+    }
+
+    /// Keeps the current tab's live title and sidebar metadata in sync while typing.
+    fn sync_current_meta(&mut self) {
+        let read_only = self.model.read_only.is_some();
+        let text = self.model.pad.text();
+        let name = if read_only && text.is_empty() { READ_ONLY_NAME.to_string() } else { name_of(text) };
+        let idx = self.tabs.current();
+        self.tabs.refresh(idx, name, read_only);
+        if !read_only || !text.is_empty() {
+            self.tabs.refresh_meta(idx, text);
         }
     }
 
@@ -270,6 +331,7 @@ impl App {
             waiting: false,
             dragging: false,
             last_click: None,
+            sharing: self.bar.privacy.shown().screen.active(),
         };
         open.fit_model();
         self.notes.unsaved = None;
@@ -319,6 +381,10 @@ impl App {
 
     /// Re-renders after a model change. Never resizes.
     pub(super) fn notes_redraw(&mut self) {
+        let sharing = self.bar.privacy.shown().screen.active();
+        if let Some(open) = self.notes.open.as_mut() {
+            open.sharing = sharing;
+        }
         self.notes.draw(&mut self.fonts, &self.roles, self.bar.config.height);
     }
 
@@ -353,20 +419,56 @@ impl App {
                 let advance = self.fonts.advance(scale);
                 let frame = self.fonts.frame(scale);
                 let shift = self.popup.keyboard().mods().shift;
+                let ctrl = self.popup.keyboard().mods().ctrl;
                 let now = Instant::now();
                 let outcome = match (self.notes.open.as_mut(), button::button(*button)) {
                     (Some(open), Some(Button::Left)) => {
                         let cell = notes_hit_cell(ev.position, scale, advance, height * scale as u32, &frame, &open.layout, open.size);
-                        // The title row holds the tabs: a click on one jumps to it.
-                        if let Some((column, view::TITLE_ROW)) = cell {
-                            open.dragging = false;
-                            open.last_click = None;
-                            view::tab_hit(&open.model, &open.layout, &open.tabs, column)
-                                .and_then(|index| u8::try_from(index + 1).ok())
-                                .map_or(NotesOutcome::Nothing, |n| NotesOutcome::Tabs(TabMove::Jump(n)))
-                        } else {
-                            let hit = cell.and_then(|(column, row)| view::hit(&open.layout, column, row));
-                            text_click(open, hit, shift, now)
+                        match cell {
+                            // The title row holds the tabs in compact mode (and sidebar search in notebook mode).
+                            Some((column, view::TITLE_ROW)) => {
+                                open.dragging = false;
+                                open.last_click = None;
+                                if let Some(index) = view::tab_hit(&open.model, &open.layout, &open.tabs, column) {
+                                    u8::try_from(index + 1).ok().map_or(NotesOutcome::Nothing, |n| NotesOutcome::Tabs(TabMove::Jump(n)))
+                                } else if matches!(
+                                    view::sidebar_hit(&open.model, &open.layout, &open.tabs, column, view::TITLE_ROW),
+                                    Some(SidebarHit::Search)
+                                ) {
+                                    open.model.palette = None;
+                                    open.model.sidebar.focused = true;
+                                    NotesOutcome::Redraw
+                                } else {
+                                    NotesOutcome::Nothing
+                                }
+                            }
+                            Some((column, row)) if open.layout.sidebar_columns > 0 && column < open.layout.text_left.saturating_sub(1) => {
+                                open.dragging = false;
+                                open.last_click = None;
+                                match view::sidebar_hit(&open.model, &open.layout, &open.tabs, column, row) {
+                                    Some(SidebarHit::Search) => {
+                                        open.model.palette = None;
+                                        open.model.sidebar.focused = true;
+                                        NotesOutcome::Redraw
+                                    }
+                                    Some(SidebarHit::Filter(filter)) => {
+                                        open.model.palette = None;
+                                        open.model.sidebar.filter = filter;
+                                        open.model.sidebar.selected = 0;
+                                        NotesOutcome::Redraw
+                                    }
+                                    Some(SidebarHit::Note(idx)) => {
+                                        open.model.palette = None;
+                                        open.model.sidebar.focused = false;
+                                        NotesOutcome::Tabs(TabMove::Select(idx))
+                                    }
+                                    None => NotesOutcome::Nothing,
+                                }
+                            }
+                            _ => {
+                                let hit = cell.and_then(|(column, row)| view::hit(&open.layout, column, row));
+                                text_click(open, hit, shift, ctrl, now)
+                            }
                         }
                     }
                     _ => NotesOutcome::Nothing,
@@ -436,12 +538,20 @@ impl App {
 
 /// A left press on the text at `hit` (a `view::hit` cell, None off the text): a second press on
 /// the same spot within `MULTI_CLICK` selects the word, a third the line, then it starts over; a
-/// single press (or Shift, which extends) places the cursor and may start a drag.
-fn text_click(open: &mut OpenNotes, hit: Option<(usize, u16)>, shift: bool, now: Instant) -> NotesOutcome {
+/// single press (or Shift, which extends) places the cursor and may start a drag. The text takes
+/// the focus back from the sidebar and the palette, and Ctrl on a `[[link]]` follows it.
+fn text_click(open: &mut OpenNotes, hit: Option<(usize, u16)>, shift: bool, ctrl: bool, now: Instant) -> NotesOutcome {
     let Some((row, column)) = hit else {
         open.dragging = false;
         return NotesOutcome::Nothing;
     };
+    open.model.sidebar.focused = false;
+    open.model.palette = None;
+    if ctrl && let Some(target) = open.model.wiki_link_at_cell(row, column) {
+        open.dragging = false;
+        open.last_click = None;
+        return NotesOutcome::FollowLink(target);
+    }
     let count = match open.last_click {
         Some((t, (r, c), n)) if !shift && now.saturating_duration_since(t) <= MULTI_CLICK && r == row && c.abs_diff(column) <= 1 => {
             if n >= 3 { 1 } else { n + 1 }
@@ -536,7 +646,10 @@ impl NotesApp {
         }
         let e = open.scale.max(1);
         let row_height = height * e as u32;
-        let rows = view::render(&open.model, &open.layout, &open.tabs);
+        if open.layout.sidebar_columns > 0 {
+            open.sync_current_meta();
+        }
+        let rows = view::render_with_privacy(&open.model, &open.layout, &open.tabs, open.sharing);
         if open.last.as_ref() == Some(&rows) {
             open.waiting = false;
             return;
@@ -573,12 +686,20 @@ impl NotesApp {
         }
     }
 
-    /// After a scale change: the layout recomputed, the box resized if its logical size moved.
-    fn resize(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
+    /// After a scale change or sidebar toggle: the layout recomputed, the box resized if needed.
+    pub(super) fn resize(&mut self, fonts: &mut Fonts, roles: &Roles, height: u32) {
         let Some(open) = self.open.as_mut() else { return };
         let e = open.scale.max(1);
         let frame = fonts.frame(e);
-        let (layout, wanted) = notes_resized_layout(open.imposed_size, open.output_size, fonts.advance(e), height * e as u32, e, &frame);
+        let (layout, wanted) = notes_resized_layout_for(
+            open.imposed_size,
+            open.output_size,
+            fonts.advance(e),
+            height * e as u32,
+            e,
+            &frame,
+            open.model.sidebar.open,
+        );
         open.layout = layout;
         open.fit_model();
         match plan_redraw(open.size, wanted, open.configured) {
@@ -608,7 +729,7 @@ impl NotesApp {
                 // The compositor chose another size: obeyed, the layout refitted inside.
                 let e = open.scale.max(1);
                 let frame = fonts.frame(e);
-                open.layout = notes_layout_within(imposed, fonts.advance(e), height * e as u32, e, &frame);
+                open.layout = notes_layout_within_for(imposed, fonts.advance(e), height * e as u32, e, &frame, open.model.sidebar.open);
                 open.fit_model();
                 open.size = imposed;
                 open.imposed_size = Some(imposed);

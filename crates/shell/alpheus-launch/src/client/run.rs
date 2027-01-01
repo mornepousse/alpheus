@@ -40,8 +40,16 @@ fn read_lines(stdin: &mut dyn Read, numbered: bool) -> Result<(Vec<String>, Vec<
     Ok((lines, positions))
 }
 
+/// Appends ` #<tag>` when `--tag` was provided.
+fn apply_note_tag(text: String, tag: Option<&str>) -> String {
+    match tag {
+        Some(tag) => format!("{text} #{tag}"),
+        None => text,
+    }
+}
+
 /// Reads `--notes-append -` from standard input (at most `MAX_NOTES_APPEND` bytes, valid UTF-8).
-fn read_notes_append(stdin: &mut dyn Read) -> Result<String, String> {
+fn read_notes_append(stdin: &mut dyn Read, tag: Option<&str>) -> Result<String, String> {
     let mut bytes = Vec::new();
     (&mut *stdin).take(MAX_NOTES_APPEND as u64 + 1).read_to_end(&mut bytes).map_err(|e| format!("cannot read standard input: {e}"))?;
     if bytes.len() > MAX_NOTES_APPEND {
@@ -52,7 +60,11 @@ fn read_notes_append(stdin: &mut dyn Read) -> Result<String, String> {
     if trimmed.is_empty() {
         return Err("nothing on standard input to append".into());
     }
-    Ok(trimmed.to_string())
+    let combined = apply_note_tag(trimmed.to_string(), tag);
+    if combined.len() > MAX_NOTES_APPEND {
+        return Err(format!("standard input with --tag is larger than {MAX_NOTES_APPEND} bytes"));
+    }
+    Ok(combined)
 }
 
 /// One line on stderr; the exit code for a plain failure.
@@ -104,8 +116,8 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             Ok(request) => request,
             Err(m) => return fail(stderr, &m),
         },
-        Ok(Invocation::NotesAppend(Some(text))) => Request::NotesAppend(text),
-        Ok(Invocation::NotesAppend(None)) => match read_notes_append(stdin) {
+        Ok(Invocation::NotesAppend { text: Some(text), tag }) => Request::NotesAppend(apply_note_tag(text, tag.as_deref())),
+        Ok(Invocation::NotesAppend { text: None, tag }) => match read_notes_append(stdin, tag.as_deref()) {
             Ok(text) => Request::NotesAppend(text),
             Err(m) => return fail(stderr, &m),
         },

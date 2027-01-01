@@ -32,6 +32,13 @@ pub fn keeps(
         && !prefixed
         && !query.starts_with(' ')
         && valid(query)
-        && !matches!(activation, Activation::Shell { .. } | Activation::Choose { .. } | Activation::Clip { .. } | Activation::Tool(_))
+        && !matches!(
+            activation,
+            Activation::Shell { .. }
+                | Activation::Choose { .. }
+                | Activation::Clip { .. }
+                | Activation::ClipToNotes { .. }
+                | Activation::Tool(_)
+        )
         && source != Some(Source::Calc)
 }

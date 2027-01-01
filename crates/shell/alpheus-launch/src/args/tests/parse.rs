@@ -314,10 +314,24 @@ fn the_removed_voice_options_are_unknown() {
 #[test]
 fn notes_append_parses_text_inline_and_stdin_and_enforces_bounds() {
     use alpheus_ipc::launcher_ipc::limits::MAX_NOTES_APPEND;
-    assert_eq!(parse_args(&args(&["--notes-append", "buy milk"])), Ok(Invocation::NotesAppend(Some("buy milk".into()))));
-    assert_eq!(parse_args(&args(&["--notes-append=buy milk"])), Ok(Invocation::NotesAppend(Some("buy milk".into()))));
-    assert_eq!(parse_args(&args(&["--notes-append", "-"])), Ok(Invocation::NotesAppend(None)));
-    assert_eq!(parse_args(&args(&["--notes-append=-"])), Ok(Invocation::NotesAppend(None)));
+    assert_eq!(
+        parse_args(&args(&["--notes-append", "buy milk"])),
+        Ok(Invocation::NotesAppend { text: Some("buy milk".into()), tag: None })
+    );
+    assert_eq!(parse_args(&args(&["--notes-append=buy milk"])), Ok(Invocation::NotesAppend { text: Some("buy milk".into()), tag: None }));
+    assert_eq!(parse_args(&args(&["--notes-append", "-"])), Ok(Invocation::NotesAppend { text: None, tag: None }));
+    assert_eq!(parse_args(&args(&["--notes-append=-"])), Ok(Invocation::NotesAppend { text: None, tag: None }));
+    assert_eq!(
+        parse_args(&args(&["--notes-append", "buy milk", "--tag", "#home/shop"])),
+        Ok(Invocation::NotesAppend { text: Some("buy milk".into()), tag: Some("home/shop".into()) })
+    );
+    assert_eq!(
+        parse_args(&args(&["--tag=work", "--notes-append", "-"])),
+        Ok(Invocation::NotesAppend { text: None, tag: Some("work".into()) })
+    );
+    assert!(parse_args(&args(&["--tag", "work"])).is_err(), "--tag needs --notes-append");
+    assert!(parse_args(&args(&["--notes-append", "hi", "--tag", "123"])).is_err(), "tag starts with letter");
+    assert!(parse_args(&args(&["--notes-append", "hi", "--tag", "a/"])).is_err(), "no trailing slash");
     assert!(parse_args(&args(&["--notes-append"])).is_err());
     assert!(parse_args(&args(&["--notes-append", ""])).is_err());
     let huge = "x".repeat(MAX_NOTES_APPEND + 1);

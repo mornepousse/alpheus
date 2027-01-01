@@ -17,14 +17,25 @@ pub struct ActionRow<'a> {
     pub keys: &'static [&'static str],
 }
 
-/// The actions of `source` in the order the card lists them: empty but on a file or symbol row. Both
-/// ways of opening need `open`, the copies need `copy`; each `[[file_actions]]` entry follows with its Alt+digit.
+/// The actions of `source` in the order the card lists them: empty but on a file, symbol or
+/// clipboard row. Both ways of opening need `open`, the copies need `copy`; each `[[file_actions]]`
+/// entry follows with its Alt+digit.
 pub fn row_actions(l: &Launcher, source: Source) -> Vec<ActionRow<'_>> {
     match source {
         Source::File(i) => file_actions(l, l.recent.as_ref().and_then(|r| r.get(i)).is_some_and(|f| f.kind == FileKind::File)),
         Source::Symbol(_) => symbol_actions(l),
+        Source::Clip(_) => clip_actions(),
         _ => Vec::new(),
     }
+}
+
+/// A clipboard history row's actions: restore to clipboard, or append to the active notepad tab.
+/// `Send to Notes` has no key of its own: `Ctrl+Enter` on a clipboard row pins it.
+fn clip_actions() -> Vec<ActionRow<'static>> {
+    vec![
+        ActionRow { action: RowAction::ClipCopy, label: Cow::Borrowed("Copy"), keys: &["⏎"] },
+        ActionRow { action: RowAction::ClipToNotes, label: Cow::Borrowed("Send to Notes"), keys: &[] },
+    ]
 }
 
 /// A symbol's actions: the copies need `copy`, typing needs `type`.
@@ -66,10 +77,13 @@ fn file_actions(l: &Launcher, preview: bool) -> Vec<ActionRow<'_>> {
 /// The action `k` runs directly on `source`, when the list holds it.
 pub fn key_action(k: Key, source: Source, l: &Launcher) -> Option<RowAction> {
     let symbol = matches!(source, Source::Symbol(_));
+    let clip = matches!(source, Source::Clip(_));
     let want = match k {
         Key::Enter | Key::CtrlC if symbol => RowAction::SymbolCopy,
         Key::CtrlEnter if symbol => RowAction::SymbolCopyName,
         Key::ShiftEnter if symbol => RowAction::SymbolType,
+        Key::Enter if clip => RowAction::ClipCopy,
+        _ if clip => return None,
         Key::Enter => RowAction::Open,
         Key::CtrlEnter => RowAction::OpenFolder,
         Key::CtrlC => RowAction::CopyPath,

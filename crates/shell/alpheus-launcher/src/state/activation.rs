@@ -52,6 +52,11 @@ pub enum Activation {
     Clip {
         id: u64,
     },
+    /// A clipboard history row's `Send to Notes` (`Ctrl+K`): appends the history
+    /// entry (by id, never its text) to the active notepad tab. Handled by the daemon.
+    ClipToNotes {
+        id: u64,
+    },
     /// A Tools menu row: what the glue runs after the box closed.
     Tool(ToolAction),
     /// A recent file's row (`index` into `Launcher::recent`): never recorded in the history.

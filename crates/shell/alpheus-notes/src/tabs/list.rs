@@ -143,4 +143,78 @@ impl Tabs {
             tab.number = to;
         }
     }
+
+    /// Marks every tab whose file number is in `numbers` as pinned.
+    pub fn set_pins(&mut self, numbers: &[u8]) {
+        for tab in &mut self.list {
+            tab.pinned = numbers.contains(&tab.number);
+        }
+    }
+
+    /// Sorted file numbers of every pinned tab.
+    pub fn pinned_numbers(&self) -> Vec<u8> {
+        let mut out: Vec<u8> = self.list.iter().filter(|t| t.pinned).map(|t| t.number).collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// Whether the currently showing tab is pinned.
+    pub fn current_pinned(&self) -> bool {
+        self.list.get(self.current).is_some_and(|t| t.pinned)
+    }
+
+    /// Toggles pinned state on the currently showing tab; returns its new pinned state.
+    pub fn toggle_pin_current(&mut self) -> bool {
+        if let Some(tab) = self.list.get_mut(self.current) {
+            tab.pinned = !tab.pinned;
+            tab.pinned
+        } else {
+            false
+        }
+    }
+
+    /// Updates summary metadata (and search body if already hydrated) for tab `index`.
+    pub fn refresh_meta(&mut self, index: usize, text: &str) {
+        if let Some(tab) = self.list.get_mut(index) {
+            tab.apply_meta(text);
+            if tab.search_body.is_some() {
+                tab.search_body = Some(text.to_lowercase());
+            }
+        }
+    }
+
+    /// Stores the full text for global search on tab `index` and refreshes its metadata.
+    pub fn hydrate(&mut self, index: usize, text: &str) {
+        if let Some(tab) = self.list.get_mut(index) {
+            tab.apply_meta(text);
+            tab.search_body = Some(text.to_lowercase());
+        }
+    }
+
+    /// Drops on-demand search bodies when the sidebar closes.
+    pub fn clear_search_bodies(&mut self) {
+        for tab in &mut self.list {
+            tab.search_body = None;
+        }
+    }
+
+    /// Finds a tab matching `target` by title (case-insensitive exact match on tab name or
+    /// `name_of(target)`, then unique prefix match).
+    pub fn find_by_title(&self, target: &str) -> Option<usize> {
+        let want = target.trim().to_lowercase();
+        if want.is_empty() {
+            return None;
+        }
+        let short = crate::tabs::name::name_of(target).to_lowercase();
+        if let Some(i) = self.list.iter().position(|t| {
+            let n = t.name.to_lowercase();
+            n == want || n == short
+        }) {
+            return Some(i);
+        }
+        let mut prefix_matches = self.list.iter().enumerate().filter(|(_, t)| t.name.to_lowercase().starts_with(&want));
+        let first = prefix_matches.next().map(|(i, _)| i)?;
+        prefix_matches.next().is_none().then_some(first)
+    }
 }

@@ -40,8 +40,12 @@ pub enum Invocation {
     Windows,
     Timer(TimerVerb),
     Notes,
-    /// `--notes-append TEXT` (`Some`) or `--notes-append -` (`None`, read from stdin).
-    NotesAppend(Option<String>),
+    /// `--notes-append TEXT` (`Some`) or `--notes-append -` (`None`, read from stdin), with an
+    /// optional `#tag` (`--tag TAG`) appended to the line.
+    NotesAppend {
+        text: Option<String>,
+        tag: Option<String>,
+    },
     Clipboard,
     ClipboardClear,
     Tools,
@@ -79,7 +83,10 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::Windows => Request::Windows,
         Invocation::Timer(v) => Request::Timer(v),
         Invocation::Notes => Request::Notes,
-        Invocation::NotesAppend(Some(text)) => Request::NotesAppend(text),
+        Invocation::NotesAppend { text: Some(text), tag } => Request::NotesAppend(match tag {
+            Some(tag) => format!("{text} #{tag}"),
+            None => text,
+        }),
         Invocation::Clipboard => Request::Clipboard,
         Invocation::ClipboardClear => Request::ClipboardClear,
         Invocation::Tools => Request::Tools,
@@ -89,7 +96,9 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::Shield(v) => Request::Shield(v),
         Invocation::Capture(v) => Request::Capture(v),
         Invocation::Wallpaper(v) => Request::Wallpaper(v),
-        Invocation::Help | Invocation::Dmenu { .. } | Invocation::NotesAppend(None) => return Err("not a plain request".into()),
+        Invocation::Help | Invocation::Dmenu { .. } | Invocation::NotesAppend { text: None, .. } => {
+            return Err("not a plain request".into());
+        }
     })
 }
 

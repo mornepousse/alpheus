@@ -4,7 +4,9 @@
 //! See: docs/features/notes.md
 
 pub mod look;
+pub mod palette;
 pub mod row;
+pub mod sidebar;
 pub mod span;
 pub mod view;
 

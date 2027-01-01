@@ -1,7 +1,8 @@
 //! The notes file's tests: reads, refusals and atomic writes.
 
 use crate::disk::store::{
-    Loaded, SAVE_AFTER, first_bytes, list, load, read_current, renumber, reopen, save, save_deadline, set_aside, write_current,
+    Loaded, SAVE_AFTER, first_bytes, list, load, read_current, read_pins, renumber, reopen, save, save_deadline, set_aside, write_current,
+    write_pins,
 };
 use crate::edit::keys::NoteKey;
 use crate::edit::notes::Notes;
@@ -286,4 +287,16 @@ fn the_current_tab_reads_back() {
     std::os::unix::fs::symlink(t.join("elsewhere"), dir.join(CURRENT)).unwrap();
     assert_eq!(read_current(&dir), None, "a link");
     assert!(write_current(&dir, 10).is_err());
+}
+
+#[test]
+fn pins_round_trip_and_empty_removes_file() {
+    let t = TempPath::dir("notes-pins");
+    let dir = t.join("alpheus");
+    assert!(read_pins(&dir).is_empty());
+    write_pins(&dir, &[3, 1, 3, 12]).unwrap();
+    assert_eq!(read_pins(&dir), vec![1, 3]);
+    write_pins(&dir, &[]).unwrap();
+    assert!(read_pins(&dir).is_empty());
+    assert!(!dir.join(crate::tabs::files::PINS).exists());
 }

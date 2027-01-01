@@ -15,4 +15,7 @@ pub enum RowAction {
     SymbolCopy,
     SymbolCopyName,
     SymbolType,
+    /// A clipboard history row's own: restored to clipboard (Enter) or sent to Notes (Ctrl+Enter / Ctrl+K).
+    ClipCopy,
+    ClipToNotes,
 }

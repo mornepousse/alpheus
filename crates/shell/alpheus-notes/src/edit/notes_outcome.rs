@@ -20,4 +20,11 @@ pub enum NotesOutcome {
     Paste,
     /// A tab key: the glue moves, opens or closes a tab.
     Tabs(TabMove),
+    /// Toggle or focus the collapsible notebook sidebar; the glue hydrates search data and resizes.
+    Sidebar {
+        open: bool,
+        focus_search: bool,
+    },
+    /// Follow a `[[Note Title]]` wiki link: jump to the matching note or create it.
+    FollowLink(String),
 }

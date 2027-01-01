@@ -4209,6 +4209,11 @@ fn log_word_leak(code: &str) -> Option<String> {
 fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
     const NOT_LOGGED: &[(&str, &str, &str)] = &[
         (
+            "alpheus-notes/disk/switch.rs",
+            "# {title}",
+            "the heading a followed [[link]] writes into its new note: the pad's text, never a log",
+        ),
+        (
             "alpheus-compositor/models/hypr/mod.rs",
             "unreadable {what} response: {e}",
             "an io::Error of the source thread: logged as `error_word`",

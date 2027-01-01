@@ -728,3 +728,76 @@ fn toggle_fold_hides_section_rows_and_unfolds_on_find_or_edit() {
     assert_eq!(n.visible_lines(55).len(), 5, "find unfolded the section");
     assert_eq!(n.fold_badge_for(0), None);
 }
+
+#[test]
+fn palette_filters_and_runs_remove_checked_and_copy_whole() {
+    let mut n = Notes::new("[ ] keep\n[x] done\n    child".to_string(), None);
+    assert_eq!(n.key(NoteKey::ActionMenu), NotesOutcome::Redraw);
+    assert!(n.palette.is_some());
+    for c in "remove".chars() {
+        assert_eq!(n.key(NoteKey::Char(c)), NotesOutcome::Redraw);
+    }
+    assert_eq!(n.key(NoteKey::Enter), NotesOutcome::Redraw);
+    assert!(n.palette.is_none());
+    assert_eq!(n.pad.text(), "[ ] keep");
+    assert_eq!(n.key(NoteKey::Undo), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "[ ] keep\n[x] done\n    child");
+
+    assert_eq!(n.key(NoteKey::ActionMenu), NotesOutcome::Redraw);
+    for c in "copy".chars() {
+        n.key(NoteKey::Char(c));
+    }
+    assert_eq!(n.key(NoteKey::Enter), NotesOutcome::Copy { text: "[ ] keep\n[x] done\n    child".to_string(), cut: false });
+}
+
+#[test]
+fn sidebar_toggle_global_search_filter_and_select() {
+    let mut tabs = crate::tabs::list::Tabs::listed(&[1, 2, 3], Some(1));
+    tabs.refresh(0, "groceries".to_string(), false);
+    tabs.hydrate(0, "# Groceries\n[ ] Milk #home");
+    tabs.refresh(1, "rust".to_string(), false);
+    tabs.hydrate(1, "# Rust\nAsync tips #dev/rust");
+    tabs.set_pins(&[2]);
+    tabs.refresh(2, "ops".to_string(), false);
+    tabs.hydrate(2, "# Ops\nDeploy #dev");
+
+    let mut n = Notes::new("# Groceries\n[ ] Milk #home".to_string(), None);
+    assert_eq!(n.key_with_tabs(NoteKey::ToggleSidebar, tabs.list(), false), NotesOutcome::Sidebar { open: true, focus_search: false });
+    assert!(n.sidebar.open && !n.sidebar.focused);
+
+    assert_eq!(n.key_with_tabs(NoteKey::GlobalSearch, tabs.list(), false), NotesOutcome::Sidebar { open: true, focus_search: true });
+    assert!(n.sidebar.focused);
+    for c in "#dev async".chars() {
+        assert_eq!(n.key_with_tabs(NoteKey::Char(c), tabs.list(), false), NotesOutcome::Redraw);
+    }
+    // Only tab index 1 ("rust") matches `#dev async`.
+    assert_eq!(n.key_with_tabs(NoteKey::Enter, tabs.list(), false), NotesOutcome::Tabs(TabMove::Select(1)));
+    assert!(!n.sidebar.focused, "Enter returns focus to editor");
+
+    // Esc clears query, then filter, then unfocuses.
+    n.key_with_tabs(NoteKey::GlobalSearch, tabs.list(), false);
+    assert!(!n.sidebar.query.is_empty());
+    n.key_with_tabs(NoteKey::Escape, tabs.list(), false);
+    assert!(n.sidebar.query.is_empty() && n.sidebar.focused);
+    n.key_with_tabs(NoteKey::Tab, tabs.list(), false);
+    assert_eq!(n.sidebar.filter, crate::edit::sidebar::SmartFilter::Pinned);
+    n.key_with_tabs(NoteKey::Escape, tabs.list(), false);
+    assert_eq!(n.sidebar.filter, crate::edit::sidebar::SmartFilter::All);
+    n.key_with_tabs(NoteKey::Escape, tabs.list(), false);
+    assert!(!n.sidebar.focused);
+}
+
+#[test]
+fn ctrl_o_and_palette_follow_wiki_links() {
+    let mut n = Notes::new("See [[Project Alpha]] soon".to_string(), None);
+    n.pad.set_caret(0, false);
+    assert_eq!(n.key(NoteKey::FollowLink), NotesOutcome::FollowLink("Project Alpha".to_string()));
+    assert_eq!(n.wiki_link_at_cell(0, 6).as_deref(), Some("Project Alpha"));
+
+    // ActionMenu also offers "Open linked note" when on a wiki-link line.
+    assert_eq!(n.key(NoteKey::ActionMenu), NotesOutcome::Redraw);
+    for c in "linked".chars() {
+        n.key(NoteKey::Char(c));
+    }
+    assert_eq!(n.key(NoteKey::Enter), NotesOutcome::FollowLink("Project Alpha".to_string()));
+}

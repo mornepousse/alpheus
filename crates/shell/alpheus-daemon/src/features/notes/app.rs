@@ -71,7 +71,7 @@ impl NotesApp {
         if repeat && repeat_ignored(key) {
             return NotesOutcome::Nothing;
         }
-        let outcome = open.model.key(key);
+        let outcome = open.model.key_with_tabs(key, open.tabs.list(), open.tabs.current_pinned());
         open.stamp_dirty();
         outcome
     }
@@ -173,6 +173,11 @@ pub(super) fn repeat_ignored(key: NoteKey) -> bool {
             | NoteKey::SortChecked
             | NoteKey::EvalMath
             | NoteKey::ToggleFold
+            | NoteKey::FollowLink
+            | NoteKey::ToggleSidebar
+            | NoteKey::GlobalSearch
+            | NoteKey::PinTab
+            | NoteKey::ActionMenu
             | NoteKey::Find
             | NoteKey::Escape
             | NoteKey::Tick
@@ -225,7 +230,7 @@ impl App {
 
     /// Appends `raw` to the active tab: if the pad is open, updates it in place, saves immediately
     /// and redraws; if closed (with no unsaved recovery buffer), appends directly on disk.
-    fn notes_append(&mut self, raw: &str) -> Reply {
+    pub(crate) fn notes_append(&mut self, raw: &str) -> Reply {
         if let Some(open) = self.notes.open.as_mut() {
             if let Err(err) = open.model.append(raw) {
                 log("notes: append refused");
@@ -365,6 +370,19 @@ impl App {
                 self.notes.sync_timer(self.loop_handle.as_ref());
                 self.notes_redraw();
             }
+            NotesOutcome::Sidebar { open: want_open, .. } => {
+                if let Some(open) = self.notes.open.as_mut() {
+                    open.sync_sidebar(want_open, &paths::state_dir());
+                }
+                self.notes.resize(&mut self.fonts, &self.roles, self.bar.config.height);
+            }
+            NotesOutcome::FollowLink(target) => {
+                if let Some(open) = self.notes.open.as_mut() {
+                    open.follow_link(&target, &paths::state_dir());
+                }
+                self.notes.sync_timer(self.loop_handle.as_ref());
+                self.notes_redraw();
+            }
             NotesOutcome::Nothing => {}
         }
     }
@@ -434,6 +452,11 @@ mod tests {
             NoteKey::SortChecked,
             NoteKey::EvalMath,
             NoteKey::ToggleFold,
+            NoteKey::FollowLink,
+            NoteKey::ToggleSidebar,
+            NoteKey::GlobalSearch,
+            NoteKey::PinTab,
+            NoteKey::ActionMenu,
             NoteKey::Escape,
             NoteKey::Tick,
         ] {

@@ -218,8 +218,8 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
         // recorded, and a failure names the program only (the URL holds what the user typed).
         Activation::Open { url } => start_open(l, ctx, &url)?,
         Activation::File { index, action } => return perform_file(l, index, action, ctx),
-        // A history row never runs here: the app copies it from its own history first.
-        Activation::Clip { .. } => return Err("not a launcher action".to_string()),
+        // A history row never runs here: the app copies or appends it from its own history first.
+        Activation::Clip { .. } | Activation::ClipToNotes { .. } => return Err("not a launcher action".to_string()),
         Activation::Tool(action) => return perform_tool(l, action, ctx),
         Activation::Window(i) => {
             let selector = &l.windows.get(i).ok_or_else(gone)?.selector;

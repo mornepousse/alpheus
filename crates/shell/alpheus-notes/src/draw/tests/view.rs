@@ -1,10 +1,15 @@
 //! The pad view's tests: rows, caret, selection and help row.
 
-use crate::draw::view::{HELP, HELP_READ_ONLY, HELP_TABS, NotesLayout, TEXT_LEFT, hit, layout, render, tab_hit, tab_room, wrap_width};
+use crate::draw::sidebar::SidebarHit;
+use crate::draw::view::{
+    HELP, HELP_READ_ONLY, HELP_TABS, NotesLayout, TEXT_LEFT, TITLE_ROW, hit, layout, layout_with_sidebar, render, render_with_privacy,
+    sidebar_hit, tab_hit, tab_room, wrap_width,
+};
 use crate::edit::keys::NoteKey;
 use crate::edit::motion::Motion;
 use crate::edit::notes::Notes;
 use crate::edit::refusal::Refusal;
+use crate::edit::sidebar::SmartFilter;
 use crate::tabs::list::Tabs;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::grid::hue::Hue;
@@ -335,4 +340,77 @@ fn title_shows_checklist_counter_and_inline_spans_and_fold_badge_draw() {
     let heading_row = text_of(&folded.rows[2]);
     assert!(heading_row.contains("▸ +2"), "{heading_row:?}");
     assert!(text_of(&folded.rows[3]).contains("# Next"));
+}
+
+#[test]
+fn notebook_sidebar_layout_render_hit_and_palette() {
+    // Narrow screen (< 72 cols) auto-collapses to compact layout.
+    let narrow = layout_with_sidebar(64, 30, true);
+    assert_eq!(narrow.sidebar_columns, 0);
+    assert_eq!(narrow.text_left, TEXT_LEFT);
+
+    // Wide screen renders 2-pane notebook layout with 28-cell sidebar.
+    let wide = layout_with_sidebar(120, 40, true);
+    assert_eq!(wide.columns, 96);
+    assert_eq!(wide.sidebar_columns, 28);
+    assert_eq!(wide.text_left, 32);
+    assert!(hit(&wide, 5, wide.text_top).is_none(), "sidebar cells are not editor text hits");
+    assert_eq!(hit(&wide, wide.text_left, wide.text_top), Some((0, 0)));
+
+    let mut tabs = Tabs::listed(&[1, 2], Some(1));
+    tabs.refresh(0, "groceries".to_string(), false);
+    tabs.hydrate(0, "# Groceries\n[ ] Milk #home");
+    tabs.refresh(1, "rust".to_string(), false);
+    tabs.hydrate(1, "# Rust\nAsync notes #dev");
+    tabs.set_pins(&[2]);
+
+    let mut n = Notes::new("# Groceries\n[ ] Milk #home".to_string(), None);
+    n.sidebar.open = true;
+    n.set_area(wrap_width(&wide), usize::from(wide.text_rows));
+    let r = render(&n, &wide, &tabs);
+    let title = text_of(&r.rows[0]);
+    assert!(title.contains("search or #tag") && title.contains("│") && title.contains("Groceries"), "{title:?}");
+    // Row 2 (ring row 3 = text_top) holds smart filter pills: All ★ ☑ #dev/#home.
+    let pills_row = text_of(&r.rows[2]);
+    assert!(pills_row.contains("All") && pills_row.contains("★") && pills_row.contains("☑"), "{pills_row:?}");
+    // First card (pinned tab 1 = "rust") appears on row 4 (ring row 5 = text_top + 2).
+    let first_card = text_of(&r.rows[4]);
+    assert!(first_card.contains("★rust"), "{first_card:?}");
+    // Clicking the search bar, filter pill, and first card hit the expected targets.
+    assert_eq!(sidebar_hit(&n, &wide, &tabs, TEXT_LEFT, TITLE_ROW), Some(SidebarHit::Search));
+    assert_eq!(sidebar_hit(&n, &wide, &tabs, TEXT_LEFT, wide.text_top), Some(SidebarHit::Filter(SmartFilter::All)));
+    assert_eq!(sidebar_hit(&n, &wide, &tabs, TEXT_LEFT, wide.text_top + 2), Some(SidebarHit::Note(1)));
+    assert_eq!(tab_hit(&n, &wide, &tabs, TEXT_LEFT), None, "no compact tab hits in 2-pane mode");
+
+    // Opening Ctrl+K renders the contextual actions palette in the editor pane.
+    n.key_with_tabs(NoteKey::ActionMenu, tabs.list(), tabs.current_pinned());
+    let pal = render(&n, &wide, &tabs);
+    assert!(text_of(&pal.rows[2]).contains("type an action"), "{:?}", text_of(&pal.rows[2]));
+    assert!(text_of(&pal.rows[4]).contains("Pin note"), "{:?}", text_of(&pal.rows[4]));
+}
+
+#[test]
+fn render_with_privacy_shows_sharing_badge_redacts_sidebar_and_styles_wiki_links() {
+    let wide = layout_with_sidebar(120, 40, true);
+    let mut tabs = Tabs::listed(&[1, 2], Some(1));
+    tabs.refresh(0, "Home".to_string(), false);
+    tabs.hydrate(0, "# Home\nSee [[Secret]]");
+    tabs.refresh(1, "Secret".to_string(), false);
+    tabs.hydrate(1, "# Secret\nTop secret body");
+
+    let mut n = Notes::new("# Home\nSee [[Secret]]".to_string(), None);
+    n.sidebar.open = true;
+    n.set_area(wrap_width(&wide), usize::from(wide.text_rows));
+    let r = render_with_privacy(&n, &wide, &tabs, true);
+    let title = text_of(&r.rows[0]);
+    assert!(title.contains("● sharing"), "{title:?}");
+    // Non-current note card preview (row 7 = second card's subtitle) is redacted, never showing "Top secret".
+    let all_rows: String = r.rows.iter().map(text_of).collect::<Vec<_>>().join("\n");
+    assert!(all_rows.contains("hidden while sharing"), "{all_rows}");
+    assert!(!all_rows.contains("Top secret"), "{all_rows}");
+    // Inline `[[Secret]]` on row 3 is drawn in Style::ACCENT2.
+    let row3 = text_of(&r.rows[3]);
+    let link_byte = row3.find("[[Secret]]").unwrap();
+    let link_col = row3[..link_byte].chars().count();
+    assert_eq!(r.rows[3].cells()[link_col].style, Style::ACCENT2);
 }

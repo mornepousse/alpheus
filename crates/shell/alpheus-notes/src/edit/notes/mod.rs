@@ -6,9 +6,12 @@
 use crate::edit::keys::NoteKey;
 use crate::edit::motion::Motion;
 use crate::edit::notes_outcome::NotesOutcome;
+use crate::edit::palette::ActionMenuState;
 use crate::edit::refusal::Refusal;
+use crate::edit::sidebar::SidebarState;
 use crate::edit::undo::{EditKind, Snapshot, UndoStack};
 use crate::tabs::messages::{CONFIRM_CLOSE, READ_ONLY_CLOSE};
+use crate::tabs::tab::Tab;
 use crate::tabs::tab_move::TabMove;
 use crate::text::box_at::new_box;
 use crate::text::fit::Fit;
@@ -24,6 +27,7 @@ mod clipboard;
 pub mod find;
 pub mod fold;
 mod lines_edit;
+mod modes;
 mod moves;
 
 #[cfg(test)]
@@ -54,6 +58,10 @@ pub struct Notes {
     undo: UndoStack,
     /// Collapsed heading logical line indices (view-only, cleared on edits or close).
     folded: BTreeSet<usize>,
+    /// Collapsible notebook sidebar view state (dropped on close).
+    pub sidebar: SidebarState,
+    /// Contextual actions palette (`Ctrl+K`) overlay state.
+    pub palette: Option<ActionMenuState>,
     width: u16,
     rows: usize,
 }
@@ -81,6 +89,8 @@ impl Notes {
             find: None,
             undo: UndoStack::new(),
             folded: BTreeSet::new(),
+            sidebar: SidebarState::default(),
+            palette: None,
             refusal,
             save_failed: false,
             width: DEFAULT_WIDTH,
@@ -269,26 +279,51 @@ impl Notes {
     }
 
     pub fn key(&mut self, k: NoteKey) -> NotesOutcome {
+        self.key_with_tabs(k, &[], false)
+    }
+
+    /// Processes one key with read-only access to the tab slice for sidebar search/filtering and
+    /// contextual palette items.
+    pub fn key_with_tabs(&mut self, k: NoteKey, tabs: &[Tab], current_pinned: bool) -> NotesOutcome {
         let had_message = self.message.take().is_some();
         let confirming = std::mem::take(&mut self.confirm_close);
-        let out = self.apply(k, confirming);
+        let out = self.apply(k, confirming, tabs, current_pinned);
         match (out, had_message) {
             (NotesOutcome::Nothing, true) => NotesOutcome::Redraw,
             (out, _) => out,
         }
     }
 
-    fn apply(&mut self, k: NoteKey, confirming: bool) -> NotesOutcome {
+    fn apply(&mut self, k: NoteKey, confirming: bool, tabs: &[Tab], current_pinned: bool) -> NotesOutcome {
         let vertical = matches!(k, NoteKey::Move { to: Motion::Up | Motion::Down | Motion::PageUp | Motion::PageDown, .. });
         if !vertical {
             self.goal = None;
         }
+        if self.palette.is_some() {
+            return self.key_in_palette(k, current_pinned);
+        }
+        if self.sidebar.open && self.sidebar.focused {
+            return self.key_in_sidebar(k, tabs);
+        }
         if self.find.is_some() {
-            return self.key_in_find(k, confirming);
+            match k {
+                NoteKey::ActionMenu => return self.toggle_palette(),
+                NoteKey::ToggleSidebar => {
+                    self.find = None;
+                    return self.toggle_sidebar();
+                }
+                NoteKey::GlobalSearch => return self.open_global_search(),
+                NoteKey::PinTab => return NotesOutcome::Tabs(TabMove::Pin),
+                _ => return self.key_in_find(k, confirming),
+            }
         }
         match k {
             NoteKey::Escape if confirming => NotesOutcome::Redraw,
             NoteKey::Escape => NotesOutcome::Close,
+            NoteKey::ActionMenu => self.toggle_palette(),
+            NoteKey::ToggleSidebar => self.toggle_sidebar(),
+            NoteKey::GlobalSearch => self.open_global_search(),
+            NoteKey::PinTab => NotesOutcome::Tabs(TabMove::Pin),
             NoteKey::Find => self.open_find(),
             NoteKey::FindNext => self.step_selection(true),
             NoteKey::FindPrev => self.step_selection(false),
@@ -312,6 +347,7 @@ impl Notes {
             }
             NoteKey::Copy | NoteKey::Cut => self.copy(k == NoteKey::Cut),
             NoteKey::ToggleFold => self.toggle_fold(),
+            NoteKey::FollowLink => self.follow_link(),
             NoteKey::Paste if self.read_only.is_some() => self.refuse(),
             NoteKey::Paste => NotesOutcome::Paste,
             _ if self.read_only.is_some() => self.refuse(),

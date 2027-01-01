@@ -7,7 +7,9 @@ pub mod keys;
 pub mod motion;
 pub mod notes;
 pub mod notes_outcome;
+pub mod palette;
 pub mod refusal;
+pub mod sidebar;
 pub mod undo;
 
 #[cfg(test)]

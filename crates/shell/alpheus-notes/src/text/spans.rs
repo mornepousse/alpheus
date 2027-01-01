@@ -11,6 +11,7 @@ pub enum InlineKind {
     Code,
     Tag,
     Url,
+    WikiLink,
 }
 
 /// One non-overlapping inline span in pad byte coordinates.
@@ -77,6 +78,14 @@ pub fn inline_spans(line: &str, base: usize) -> Vec<InlineSpan> {
                 continue;
             }
         }
+        // Wiki link: double-bracketed note title (non-empty, single line, up to 120 bytes).
+        if ch == '['
+            && let Some(link_len) = scan_wiki_link(rest)
+        {
+            out.push(InlineSpan { range: (base + i)..(base + i + link_len), kind: InlineKind::WikiLink });
+            i += link_len;
+            continue;
+        }
         // Inline #tag (supports nested #dev/rust; never `# heading` or `#123`).
         if ch == '#'
             && starts_token(line, i)
@@ -89,6 +98,40 @@ pub fn inline_spans(line: &str, base: usize) -> Vec<InlineSpan> {
         i += ch.len_utf8();
     }
     out
+}
+
+/// Scans a double-bracketed wiki link at the start of `rest`, returning its total byte length.
+fn scan_wiki_link(rest: &str) -> Option<usize> {
+    let mut chars = rest.chars();
+    if chars.next() != Some('[') || chars.next() != Some('[') {
+        return None;
+    }
+    let inner = rest.get(2..)?;
+    let close = inner.find(is_wiki_stop)?;
+    if close == 0 || close > 120 {
+        return None;
+    }
+    let after = inner.get(close..)?;
+    let mut tail = after.chars();
+    if tail.next() != Some(']') || tail.next() != Some(']') {
+        return None;
+    }
+    let title = inner.get(..close)?.trim();
+    (!title.is_empty()).then_some(2 + close + 2)
+}
+
+fn is_wiki_stop(c: char) -> bool {
+    matches!(c, ']' | '[' | '\n')
+}
+
+/// Returns the wiki-link title under `col_byte` on `line`, or the lone wiki link on `line` when
+/// the caret is elsewhere on that line.
+pub fn wiki_link_at(line: &str, col_byte: usize) -> Option<&str> {
+    let links: Vec<Range<usize>> = inline_spans(line, 0).into_iter().filter(|s| s.kind == InlineKind::WikiLink).map(|s| s.range).collect();
+    let chosen =
+        links.iter().find(|r| col_byte >= r.start && col_byte <= r.end).or_else(|| if links.len() == 1 { links.first() } else { None })?;
+    let inner = line.get(chosen.start + 2..chosen.end.saturating_sub(2))?.trim();
+    (!inner.is_empty()).then_some(inner)
 }
 
 /// Whether byte `i` starts a token (start of line, or preceded by space/opening punctuation).
@@ -170,5 +213,19 @@ mod tests {
         assert!(in_code_fence(text, 14));
         assert!(in_code_fence(text, 25));
         assert!(!in_code_fence(text, 29));
+    }
+
+    #[test]
+    fn wiki_link_spans_and_lookup() {
+        let line = "see [[Ideas]] and [[Sprint Plan]]";
+        let spans = inline_spans(line, 0);
+        let links: Vec<&str> =
+            spans.iter().filter(|s| s.kind == InlineKind::WikiLink).map(|s| line.get(s.range.clone()).unwrap()).collect();
+        assert_eq!(links, vec!["[[Ideas]]", "[[Sprint Plan]]"]);
+        assert_eq!(wiki_link_at(line, 6), Some("Ideas"));
+        assert_eq!(wiki_link_at(line, 22), Some("Sprint Plan"));
+        assert_eq!(wiki_link_at(line, 0), None, "ambiguous line outside both links");
+        assert_eq!(wiki_link_at("jump to [[Solo Note]] please", 0), Some("Solo Note"), "lone link on line");
+        assert_eq!(wiki_link_at("empty [[]] ignored", 8), None);
     }
 }
