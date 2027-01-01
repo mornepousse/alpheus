@@ -10,6 +10,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Quick notepad capture (`alpheus-launch --notes-append TEXT|-`)** (01). Appends cleaned UTF-8
+  text (inline or from standard input with `-`, up to 4 KiB) to the active notepad tab without
+  opening the pad — or updates, saves synchronously and redraws the open pad — keeping the 64 KiB
+  cap, read-only protection, atomic private writes and zero resident cost
+  ([notes](docs/features/notes.md), [CLI](docs/cli.md)).
 - **Launcher text snippets (`snippets.toml`, `;` prefix)** (01). `$XDG_CONFIG_HOME/alpheus/snippets.toml`
   (`[[snippet]]` entries with `name`, optional `key`, and `text`) adds a `;` prefix to the app
   launcher when at least one snippet is configured: exact key matches rank first, `{date}`,

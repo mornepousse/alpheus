@@ -3216,3 +3216,16 @@ and neither snippets nor `;` queries ever enter `launcher-history`, `launcher-qu
 Date: 2027-01-01 · Source: tests `parses_valid_snippets_and_normalizes_newlines`, `expands_all_placeholders_in_one_pass`, `semicolon_prefix_is_claimed_only_when_snippets_are_loaded` and `semicolon_queries_are_never_kept_in_query_history`
 
 Status: awaiting confirmation at the trial
+
+### `--notes-append` appends directly to the active tab and saves synchronously
+
+`alpheus-launch --notes-append TEXT|-` appends cleaned UTF-8 text (up to 4 KiB per call, `-`
+reading standard input) as a new line of the active notepad tab without opening the pad — or, when
+the pad is already open, updates the live pad and saves synchronously before replying `Done` so a
+full pad, read-only file, unsaved recovery buffer or disk error always reaches the caller as exit 2.
+All writes stay on `alpheus-notes::disk::store` (atomic `0600`, `O_NOFOLLOW`, 64 KiB cap) and no
+appended text is ever logged.
+
+Date: 2027-01-01 · Source: tests `append_text_joins_cleanly_and_enforces_cap`, `append_to_active_targets_current_tab_and_refuses_read_only_files`, `notes_append_round_trips_and_enforces_bounds` and `notes_append_sends_inline_or_stdin_text`
+
+Status: awaiting confirmation at the trial

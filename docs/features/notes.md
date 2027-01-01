@@ -48,6 +48,14 @@ close saves. A `--notes` less than 250 ms after the one that opened the pad is i
 (`notes: toggle debounced`), because some compositors fire a key bind twice. The pad and the launcher
 share the box: opening one closes the other, and a waiting `--dmenu` is cancelled.
 
+**Quick capture without opening.** `alpheus-launch --notes-append "buy milk"` (or
+`alpheus-launch --notes-append -` to read UTF-8 from standard input, up to 4 KiB) appends cleaned
+text on a new line of the active tab without opening the pad — or updates the live pad in place,
+saves immediately and redraws when the pad is already open. It obeys every pad invariant: the 64 KiB
+cap is enforced (never truncated), read-only tabs and an unsaved recovery buffer are refused rather
+than overwritten, writes go through the atomic private writer (`0600` in `0700`, `O_NOFOLLOW`), and
+nothing of the appended text is ever logged.
+
 **Tabs.** From two tabs on, the title row reads `1 courses  2 todo  3 new`: the tab's number, then the
 start of its first non-blank line (a leading mark or box, `# `, `// `, `[ ] `, is skipped; cut to 12
 cells with `…`; `new` when empty), the current tab in bold accent, the others muted, a tab whose file
