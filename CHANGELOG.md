@@ -10,6 +10,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Toggle bar visibility (`--bar toggle|show|hide`)** (01). `alpheus-launch --bar toggle|show|hide`
+  hides or restores the bar on every output on demand: hiding destroys the bar layer surfaces
+  (releasing their exclusive zones, closing bar-anchored popups, cancelling any hover tooltip timer
+  and shrinking the SHM pool back to its floor) while keeping the daemon, launcher, notification
+  bubbles, OSD and quick notepad running, with zero resident cost ([bar](docs/features/bar.md),
+  [CLI](docs/cli.md)).
 - **Calendar world clocks and local `.ics` agenda** (31). `[clock] zones` shows up to 8 IANA world
   clocks below the calendar grid (pure-Rust TZif reader, optional `"Label=Zone"` custom labels,
   `+1d`/`-1d` day delta, refreshed on the bar's existing clock tick while open), and `[clock]

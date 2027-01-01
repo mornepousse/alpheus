@@ -3162,3 +3162,16 @@ no query text ever reaches the log.
 Date: 2026-12-31 · Source: tests `ctrl_f_finds_case_insensitively_wraps_and_works_read_only`, `ctrl_f_prefills_from_single_line_selection_and_handles_unicode_case_folding` and `find_draws_the_search_bar_and_highlights_matches`
 
 Status: awaiting confirmation at the trial
+
+### Hiding the bar destroys its layer surfaces instead of keeping empty ones
+
+`alpheus-launch --bar hide` (or `toggle` when shown) removes every bar `LayerSurface` instead of
+leaving zero-height or transparent surfaces attached to outputs. Destroying the surfaces guarantees
+the compositor reclaims every exclusive zone, dismisses any bar-anchored popup, disarms any hover
+tooltip timer, shrinks the SHM pool back to its floor, and skips bar repaints while hidden; hot-plug
+and compositor `closed` restores stay suppressed until `--bar show|toggle` places fresh surfaces on
+every connected output.
+
+Date: 2027-01-01 · Source: tests `bar_visibility_verb_transitions_and_is_idempotent`, `the_bar_verb_round_trips` and `alpheus_launch_parses_bar_visibility`
+
+Status: awaiting confirmation at the trial

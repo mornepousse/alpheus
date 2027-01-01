@@ -10,8 +10,13 @@ are described here.
 In the default `flat` style, the bar is a line of monospace characters on the theme's bar colour,
 modules separated by a dim dot (`  ·  `), the active workspace on the theme's accent (see
 [Themes](themes.md) and [Bar styles](themes.md#bar-styles)). There is one bar per screen, and screens
-plugged and unplugged are tracked live. The bar, and the popups, panels and overlays that hang from
-it:
+plugged and unplugged are tracked live. `alpheus-launch --bar toggle|show|hide` hides or shows the
+bar on every output on demand: hiding destroys the bar layer surfaces (releasing their exclusive
+zones, closing any bar-anchored popup, cancelling any pending hover tooltip and shrinking the SHM
+pool back to its floor) while leaving overlays such as the launcher, notification bubbles, OSD and
+quick notepad working, and showing places fresh bar surfaces back on every connected output with
+up-to-date state (`bar: hidden`, `bar: shown`). The bar, and the popups, panels and overlays that
+hang from it:
 
 ![The alpheus bar, sample data, real font, default theme (catppuccin, dark) (zoomed ×2, split in two halves)](../images/bar.png)
 
