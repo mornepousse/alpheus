@@ -3175,3 +3175,16 @@ every connected output.
 Date: 2027-01-01 · Source: tests `bar_visibility_verb_transitions_and_is_idempotent`, `the_bar_verb_round_trips` and `alpheus_launch_parses_bar_visibility`
 
 Status: awaiting confirmation at the trial
+
+### The `value` hint draws one clamped progress row in the bubble only
+
+When a notification carries an integer `value` hint (such as `notify-send -h int:value:65`), the
+decoder clamps it to `0..=100` (ignoring non-integer types without failing `Notify`) and the bubble
+renders one extra progress-bar row (`━`/`─` + right-aligned percentage) in the accent colour (or
+urgent when critical). Replacing by id or `x-canonical-private-synchronous` tag updates the bar in
+place, while untagged notifications with different percentages do not merge into one another; the
+history panel stays two rows per entry and no hint value is ever logged.
+
+Date: 2027-01-01 · Source: tests `value_hint_is_read_as_an_integer_and_clamped_to_percent`, `a_value_hint_draws_a_progress_bar_row` and `value_updates_replace_by_tag_and_do_not_merge_different_percentages`
+
+Status: awaiting confirmation at the trial

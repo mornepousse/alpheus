@@ -28,7 +28,9 @@ from the bar's icon table, then the category (`email.*`, `im.*`, `network.*`, `d
 `transfer.complete`), then the first letter, then a generic one.
 
 **The bubbles.** One `Overlay` layer surface, top centre under the bar, on the focused output. A bubble
-shows the glyph, the app name and the time, the summary in bold, and up to three body lines. At most
+shows the glyph, the app name and the time, the summary in bold, up to three body lines, and — when
+the sender passes the standard integer `value` hint (for instance `notify-send -h int:value:65`,
+clamped to 0–100) — a single-row progress bar with the percentage on the right. At most
 `max_visible` bubbles show at once (critical ones first, then the others, newest first); the rest wait.
 A bubble stays for its timeout and then goes to the history; a critical one stays until clicked.
 

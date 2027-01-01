@@ -10,6 +10,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Progress bar hint (`value`) in notification bubbles** (01). Notifications carrying an integer
+  `value` hint (e.g. `notify-send -h int:value:65`, clamped to `0..=100`) now render a single-row
+  progress bar and percentage in the bubble, updated in place by `replaces_id` or synchronous tag,
+  with zero cost when absent ([notifications](docs/features/notifications.md)).
 - **Toggle bar visibility (`--bar toggle|show|hide`)** (01). `alpheus-launch --bar toggle|show|hide`
   hides or restores the bar on every output on demand: hiding destroys the bar layer surfaces
   (releasing their exclusive zones, closing bar-anchored popups, cancelling any hover tooltip timer
