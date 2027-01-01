@@ -7,6 +7,7 @@ use super::options::{IGNORED, ignored, set_prompt, set_visible, utf8, verb_arg, 
 use super::osd_arg::{OsdArgs, bind_osd};
 use super::timer::timer_arg;
 use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_ipc::launcher_ipc::limits::MAX_NOTES_APPEND;
 use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
 use alpheus_ipc::launcher_ipc::verbs::center::{CenterAsk, center_word_ok};
 use alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb;
@@ -178,6 +179,7 @@ impl Parsed {
             ("--hue", Some(value)) => return self.custom.set_hue(value),
             ("--tooltip", Some(value)) => return self.custom.set_tooltip(value),
             ("--ttl", Some(value)) => return self.custom.set_ttl(value),
+            ("--notes-append", Some(value)) => return choose(&mut self.mode, Invocation::NotesAppend(notes_append_value(value)?)),
             _ => {}
         }
         let Some(&name) = IGNORED.iter().find(|&&n| n == name) else {
@@ -235,6 +237,10 @@ fn mode_word(arg: &str, it: &mut Words) -> Result<Option<Invocation>, String> {
         "--calc" => Invocation::Calc,
         "--windows" => Invocation::Windows,
         "--notes" => Invocation::Notes,
+        "--notes-append" => {
+            let value = it.next().ok_or_else(|| "--notes-append needs text or -".to_string())?;
+            Invocation::NotesAppend(notes_append_value(utf8(value)?)?)
+        }
         "--clipboard" => Invocation::Clipboard,
         "--clipboard-clear" => Invocation::ClipboardClear,
         "--tools" => Invocation::Tools,
@@ -245,6 +251,20 @@ fn mode_word(arg: &str, it: &mut Words) -> Result<Option<Invocation>, String> {
         "-h" | "--help" => Invocation::Help,
         _ => return Ok(None),
     }))
+}
+
+/// `--notes-append` value: `-` means standard input, else non-empty UTF-8 up to `MAX_NOTES_APPEND`.
+fn notes_append_value(value: &str) -> Result<Option<String>, String> {
+    if value == "-" {
+        return Ok(None);
+    }
+    if value.is_empty() {
+        return Err("--notes-append text is empty".into());
+    }
+    if value.len() > MAX_NOTES_APPEND {
+        return Err(format!("--notes-append text is longer than {MAX_NOTES_APPEND} bytes"));
+    }
+    Ok(Some(value.to_string()))
 }
 
 /// `--osd brightness` or `--osd show` (its options are checked in `bind_osd`).

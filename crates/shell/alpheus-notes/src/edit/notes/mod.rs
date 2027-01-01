@@ -108,6 +108,23 @@ impl Notes {
         self.message = Some(m);
     }
 
+    /// Appends cleaned `raw` at the end of the pad, moving the caret there (`--notes-append`).
+    /// Refused when the pad is read only, empty after cleaning, or past `CAP`.
+    pub fn append(&mut self, raw: &str) -> Result<(), crate::disk::append::AppendError> {
+        if let Some(msg) = &self.refusal {
+            return Err(crate::disk::append::AppendError::ReadOnly(msg.clone()));
+        }
+        let combined = crate::disk::append::append_text(self.pad.text(), raw)?;
+        self.pad = Pad::new(combined);
+        self.dirty = true;
+        self.confirm_close = false;
+        self.find = None;
+        self.message = None;
+        self.goal = None;
+        self.follow_caret();
+        Ok(())
+    }
+
     /// The title row's word: read only beats not saved beats edited beats saved.
     pub fn status(&self) -> &'static str {
         if self.read_only.is_some() {

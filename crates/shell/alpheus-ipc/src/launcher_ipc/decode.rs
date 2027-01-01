@@ -7,7 +7,7 @@ use super::dmenu_flags::DmenuFlags;
 use super::error::IpcError;
 use super::limits::{
     MAGIC, MAX_CUSTOM_ICON, MAX_CUSTOM_TEXT, MAX_CUSTOM_TOOLTIP, MAX_DMENU_BYTES, MAX_ERROR, MAX_FEATURE_BODY, MAX_HEADER, MAX_LINES,
-    MAX_OSD_ICON, MAX_OSD_LABEL, MAX_OSD_WORD, MAX_PROMPT, MAX_SETTINGS_BODY, MAX_SHIELD_BODY,
+    MAX_NOTES_APPEND, MAX_OSD_ICON, MAX_OSD_LABEL, MAX_OSD_WORD, MAX_PROMPT, MAX_SETTINGS_BODY, MAX_SHIELD_BODY,
 };
 use super::reply::Reply;
 use super::request::Request;
@@ -36,6 +36,9 @@ enum Header {
     Calc,
     Windows,
     Notes,
+    NotesAppend {
+        body: usize,
+    },
     Clipboard,
     ClipboardClear,
     Tools,
@@ -157,6 +160,10 @@ impl RequestDecoder {
                 Some(data) => Ok(Some(Request::OutputsTry(text(data, "outputs body")?))),
                 None => Ok(None),
             },
+            Header::NotesAppend { body } => match self.fill(bytes, body)? {
+                Some(data) => Ok(Some(Request::NotesAppend(text(data, "notes append")?))),
+                None => Ok(None),
+            },
             Header::SettingsValue { check, key, body } => {
                 let Some(data) = self.fill(bytes, body)? else { return Ok(None) };
                 let value = text(data, "settings value")?;
@@ -225,7 +232,7 @@ impl RequestDecoder {
             // Bounded by the header check; the pages are only touched as the body arrives.
             self.buf.reserve_exact(prompt.unwrap_or(0) + body);
         }
-        if let Header::OutputsTry { body } | Header::SettingsValue { body, .. } = h {
+        if let Header::OutputsTry { body } | Header::SettingsValue { body, .. } | Header::NotesAppend { body } = h {
             self.buf.reserve_exact(body);
         }
         if let Header::OsdShowLevel { icon, .. } = h {
@@ -332,6 +339,7 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::Settings(v) => Some(Request::Settings(v)),
         Header::Dmenu { .. }
         | Header::OutputsTry { .. }
+        | Header::NotesAppend { .. }
         | Header::SettingsValue { .. }
         | Header::OsdShowLevel { .. }
         | Header::OsdShowText { .. }
@@ -399,6 +407,16 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         ["calc"] => Ok(Header::Calc),
         ["windows"] => Ok(Header::Windows),
         ["notes"] => Ok(Header::Notes),
+        ["notes-append", len] => {
+            let body = number(len, "notes append length")?;
+            if body == 0 {
+                return Err(IpcError::Malformed("notes append text is empty".into()));
+            }
+            if body > MAX_NOTES_APPEND {
+                return Err(IpcError::TooLarge("notes append"));
+            }
+            Ok(Header::NotesAppend { body })
+        }
         ["clipboard"] => Ok(Header::Clipboard),
         ["clipboard-clear"] => Ok(Header::ClipboardClear),
         ["tools"] => Ok(Header::Tools),

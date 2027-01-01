@@ -1031,6 +1031,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::Calc => "calc",
             Request::Windows => "windows",
             Request::Notes => "notes",
+            Request::NotesAppend(_) => "notes-append",
             Request::Clipboard => "clipboard",
             Request::ClipboardClear => "clipboard-clear",
             Request::Tools => "tools",
@@ -1068,6 +1069,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::Calc,
         Request::Windows,
         Request::Notes,
+        Request::NotesAppend("buy milk".into()),
         Request::Clipboard,
         Request::ClipboardClear,
         Request::Tools,
@@ -1099,7 +1101,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
-        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd osd-show custom bar quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center battery night-light shield-devices"
+        "toggle close calc windows notes notes-append clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd osd-show custom bar quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center battery night-light shield-devices"
             .split(' ')
             .collect::<Vec<_>>()
     );

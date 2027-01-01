@@ -176,6 +176,7 @@ pub(crate) fn verb(request: &Request, config: &BarConfig, now: u64) -> Out {
         | Request::Popup(_)
         | Request::Timer(_)
         | Request::Notes
+        | Request::NotesAppend(_)
         | Request::Clipboard
         | Request::ClipboardClear
         | Request::Tools

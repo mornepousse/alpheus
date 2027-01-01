@@ -167,13 +167,13 @@ fn refused_invocations() {
         (&["--quick", "--close"], "only one of"),
         (
             &["--calc", "--toggle"],
-            "--quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help",
+            "--quick, --popup, --center, --calc, --windows, --timer, --notes, --notes-append, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help",
         ),
         (&["--windows", "--toggle"], "--windows"),
         (&["--notes", "--toggle"], "--notes"),
         (
             &["--clipboard", "--toggle"],
-            "--notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help",
+            "--notes, --notes-append, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help",
         ),
         (&["--tools", "--power"], "only one of"),
         (&["--binds", "--tools"], "only one of"),
@@ -309,4 +309,18 @@ fn the_removed_voice_options_are_unknown() {
         assert_eq!(said.replace(old[0], "--no-such-option"), any, "{old:?}");
     }
     assert!(!USAGE.contains("--read") && !USAGE.contains("--dictate"));
+}
+
+#[test]
+fn notes_append_parses_text_inline_and_stdin_and_enforces_bounds() {
+    use alpheus_ipc::launcher_ipc::limits::MAX_NOTES_APPEND;
+    assert_eq!(parse_args(&args(&["--notes-append", "buy milk"])), Ok(Invocation::NotesAppend(Some("buy milk".into()))));
+    assert_eq!(parse_args(&args(&["--notes-append=buy milk"])), Ok(Invocation::NotesAppend(Some("buy milk".into()))));
+    assert_eq!(parse_args(&args(&["--notes-append", "-"])), Ok(Invocation::NotesAppend(None)));
+    assert_eq!(parse_args(&args(&["--notes-append=-"])), Ok(Invocation::NotesAppend(None)));
+    assert!(parse_args(&args(&["--notes-append"])).is_err());
+    assert!(parse_args(&args(&["--notes-append", ""])).is_err());
+    let huge = "x".repeat(MAX_NOTES_APPEND + 1);
+    assert!(parse_args(&args(&["--notes-append", &huge])).is_err());
+    assert!(parse_args(&args(&["--notes-append", "hi", "--notes"])).is_err());
 }

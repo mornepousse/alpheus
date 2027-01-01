@@ -22,7 +22,10 @@ use alpheus_ipc::launcher_ipc::verbs::wallpaper::WallpaperVerb;
 pub enum Invocation {
     Toggle,
     Close,
-    Dmenu { prompt: Option<String>, flags: DmenuFlags },
+    Dmenu {
+        prompt: Option<String>,
+        flags: DmenuFlags,
+    },
     Dnd(DndVerb, Option<EndArg>),
     ClearNotifications,
     FailedRefresh,
@@ -37,6 +40,8 @@ pub enum Invocation {
     Windows,
     Timer(TimerVerb),
     Notes,
+    /// `--notes-append TEXT` (`Some`) or `--notes-append -` (`None`, read from stdin).
+    NotesAppend(Option<String>),
     Clipboard,
     ClipboardClear,
     Tools,
@@ -74,6 +79,7 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::Windows => Request::Windows,
         Invocation::Timer(v) => Request::Timer(v),
         Invocation::Notes => Request::Notes,
+        Invocation::NotesAppend(Some(text)) => Request::NotesAppend(text),
         Invocation::Clipboard => Request::Clipboard,
         Invocation::ClipboardClear => Request::ClipboardClear,
         Invocation::Tools => Request::Tools,
@@ -83,14 +89,14 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::Shield(v) => Request::Shield(v),
         Invocation::Capture(v) => Request::Capture(v),
         Invocation::Wallpaper(v) => Request::Wallpaper(v),
-        Invocation::Help | Invocation::Dmenu { .. } => return Err("not a plain request".into()),
+        Invocation::Help | Invocation::Dmenu { .. } | Invocation::NotesAppend(None) => return Err("not a plain request".into()),
     })
 }
 
 pub(super) fn choose(slot: &mut Option<Invocation>, i: Invocation) -> Result<(), String> {
     if slot.is_some() {
         return Err(
-            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --custom, --bar, --quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
+            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --custom, --bar, --quick, --popup, --center, --calc, --windows, --timer, --notes, --notes-append, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
                 .into(),
         );
     }

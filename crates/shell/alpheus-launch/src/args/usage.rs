@@ -6,7 +6,7 @@ pub(crate) const USAGE: &str = "\
 Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [--password] [--visible N]
                       | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness|show [--icon GLYPH] [--level N | --label TEXT [--word WORD]] | --custom ID (--text TEXT | --icon GLYPH | --clear) [--hue NAME] [--tooltip TEXT] [--ttl SECS] | --bar toggle|show|hide | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery] | --popup <module> | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
                       | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
-                      | --timer shutdown DURATION | --timer shutdown-cancel | --notes
+                      | --timer shutdown DURATION | --timer shutdown-cancel | --notes | --notes-append TEXT|-
                       | --clipboard | --clipboard-clear | --tools | --binds | --kill | --power | --shield on|off|toggle|status|allow | --capture full|area|area-save|pick|annotate|ocr|record|record-area|stop
                       | --wallpaper next | --help]
 
@@ -48,6 +48,7 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
                           start a Pomodoro or a stopwatch, pause, resume, toggle or stop the timer,
                           skip to a Pomodoro's next phase, open or close its popup
   --notes                 open or close the quick notepad (its text is kept in $XDG_STATE_HOME/alpheus/notes.txt)
+  --notes-append TEXT|-   append TEXT (or standard input when -) to the active notepad tab without opening it
   --clipboard             open or close the clipboard history (with [clipboard] enabled in bar.toml)
   --clipboard-clear       empty the clipboard history (pinned entries stay)
   --tools                 open the Tools menu, or close it

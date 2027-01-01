@@ -17,6 +17,7 @@ use alpheus_common::exec::scope::has_program;
 use alpheus_common::paths;
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_notes::disk::append::AppendError;
 use alpheus_notes::disk::store;
 use alpheus_notes::disk::switch;
 use alpheus_notes::edit::keys::{self, NoteKey};
@@ -115,6 +116,15 @@ impl Default for NotesApp {
     }
 }
 
+/// What `--notes-append` answers on a refusal: the leaf's message, with the I/O error's word added
+/// here (the leaf names no log, `guardrails_notes.rs`).
+fn append_refusal(err: &AppendError) -> String {
+    match err {
+        AppendError::Io(kind) => format!("notes not saved ({})", alpheus_base::log::kind_word(*kind)),
+        other => other.message(),
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum NotesAction {
     Open,
@@ -192,14 +202,62 @@ fn notes_save_fire(app: &mut App, _now: Instant) {
 }
 
 impl App {
-    /// `alpheus-launch --notes` (`shell/socket/glue/mod.rs`, `watch_connection`): toggles the pad.
-    /// Done; a request that is not the pad's is answered Done too (`route` never sends one).
+    /// `alpheus-launch --notes` and `--notes-append` (`shell/socket/glue/mod.rs`,
+    /// `watch_connection`): toggles the pad or appends to the active tab.
     pub(crate) fn notes_verb(&mut self, qh: &QueueHandle<App>, request: &Request) -> Reply {
-        if matches!(request, Request::Notes) {
-            let requested_at = Instant::now();
-            self.notes_guarded("verb", |app| app.notes_toggle(qh, requested_at));
+        match request {
+            Request::Notes => {
+                let requested_at = Instant::now();
+                self.notes_guarded("verb", |app| app.notes_toggle(qh, requested_at));
+                Reply::Done
+            }
+            Request::NotesAppend(text) => {
+                self.notes_guarded("append", |app| app.notes_append(text)).unwrap_or_else(|| Reply::Error("notes append failed".into()))
+            }
+            _ => Reply::Done,
         }
-        Reply::Done
+    }
+
+    /// Appends `raw` to the active tab: if the pad is open, updates it in place, saves immediately
+    /// and redraws; if closed (with no unsaved recovery buffer), appends directly on disk.
+    fn notes_append(&mut self, raw: &str) -> Reply {
+        if let Some(open) = self.notes.open.as_mut() {
+            if let Err(err) = open.model.append(raw) {
+                log("notes: append refused");
+                return Reply::Error(err.message());
+            }
+            let file = open.tabs.current_file();
+            let result = store::save(&paths::state_dir(), file, open.model.pad.text());
+            if let Err(e) = &result {
+                log(&format!("notes: not saved ({:?})", e.kind()));
+            }
+            after_save(&mut open.model, &result);
+            open.dirty_since = None;
+            if result.is_ok() {
+                open.seen = Fingerprint::of(&paths::state_dir(), file);
+                log("notes: appended");
+            }
+            self.notes.sync_timer(self.loop_handle.as_ref());
+            self.notes_redraw();
+            return match result {
+                Ok(()) => Reply::Done,
+                Err(e) => Reply::Error(append_refusal(&AppendError::Io(e.kind()))),
+            };
+        }
+        if self.notes.unsaved.is_some() {
+            log("notes: append refused (unsaved)");
+            return Reply::Error("notes has unsaved edits; open --notes first".into());
+        }
+        match alpheus_notes::disk::append::append_to_active(&paths::state_dir(), raw) {
+            Ok(()) => {
+                log("notes: appended");
+                Reply::Done
+            }
+            Err(err) => {
+                log("notes: append refused");
+                Reply::Error(append_refusal(&err))
+            }
+        }
     }
 
     /// The verb: open, close, or nothing within the debounce.

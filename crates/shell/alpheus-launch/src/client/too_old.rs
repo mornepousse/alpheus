@@ -54,6 +54,7 @@ fn option_of(request: &Request) -> &'static str {
         Request::Calc => "--calc",
         Request::Windows => "--windows",
         Request::Notes => "--notes",
+        Request::NotesAppend(_) => "--notes-append",
         Request::Clipboard => "--clipboard",
         Request::ClipboardClear => "--clipboard-clear",
         Request::Tools => "--tools",

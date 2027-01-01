@@ -31,6 +31,7 @@ fn answers_done(request: &Request) -> bool {
             | Request::Windows
             | Request::Timer(_)
             | Request::Notes
+            | Request::NotesAppend(_)
             | Request::Clipboard
             | Request::ClipboardClear
             | Request::Tools

@@ -46,5 +46,8 @@ pub const MAX_CUSTOM_ICON: usize = 4;
 pub const MAX_CUSTOM_TEXT: usize = 64;
 pub const MAX_CUSTOM_TOOLTIP: usize = 256;
 
+/// `--notes-append` body cap in bytes (one paste/capture chunk).
+pub const MAX_NOTES_APPEND: usize = 4096;
+
 /// What a verb whose daemon side is not built yet answers; the client shows it as is.
 pub const NOT_YET: &str = "not yet";

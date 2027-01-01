@@ -28,7 +28,7 @@ impl Refusal {
     }
 
     /// The help row's message for a refused file.
-    pub(super) fn message(self, file: &str) -> String {
+    pub(crate) fn message(self, file: &str) -> String {
         format!("read only: {file} {}", self.word())
     }
 }

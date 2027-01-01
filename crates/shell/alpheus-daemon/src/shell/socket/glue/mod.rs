@@ -339,7 +339,7 @@ fn route(request: &Request) -> Route {
         Request::Quick(_) => Route::Quick,
         Request::Popup(_) => Route::Popup,
         Request::Timer(_) => Route::Timer,
-        Request::Notes => Route::Notes,
+        Request::Notes | Request::NotesAppend(_) => Route::Notes,
         Request::Center(_) => Route::Center,
         Request::Power => Route::Power,
         Request::ClipboardClear => Route::Clipboard,

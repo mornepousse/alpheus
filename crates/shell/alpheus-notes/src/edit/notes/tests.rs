@@ -558,3 +558,20 @@ fn ctrl_f_prefills_from_single_line_selection_and_handles_unicode_case_folding()
     assert_eq!(n.find().unwrap().matches.len(), 2);
     assert_eq!(n.pad.text().get(n.find().unwrap().matches[1].clone()), Some("café"));
 }
+
+#[test]
+fn notes_append_updates_open_pad_and_refuses_read_only() {
+    let mut n = Notes::new("first".to_string(), None);
+    assert_eq!(n.key(NoteKey::Find), NotesOutcome::Redraw);
+    assert!(n.find().is_some());
+    n.append("second\n").expect("append");
+    assert_eq!(n.pad.text(), "first\nsecond");
+    assert!(n.dirty);
+    assert!(n.find().is_none(), "active find bar cleared on external append");
+    assert_eq!(n.pad.caret(), n.pad.text().len());
+
+    let mut ro = Notes::new("locked".to_string(), Some(Refusal::NotOurs));
+    let err = ro.append("more").unwrap_err();
+    assert!(matches!(err, crate::disk::append::AppendError::ReadOnly(_)), "{err:?}");
+    assert_eq!(ro.pad.text(), "locked");
+}

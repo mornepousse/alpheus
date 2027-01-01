@@ -7,8 +7,8 @@ use crate::launcher_ipc::dmenu_flags::DmenuFlags;
 use crate::launcher_ipc::encode::{encode_reply, encode_request};
 use crate::launcher_ipc::error::IpcError;
 use crate::launcher_ipc::limits::{
-    MAGIC, MAX_DMENU_BYTES, MAX_ERROR, MAX_FEATURE_BODY, MAX_HEADER, MAX_LINES, MAX_PROMPT, MAX_SETTINGS_BODY, MAX_SHIELD_BODY,
-    REPLY_TIMEOUT, STATUS_TIMEOUT,
+    MAGIC, MAX_DMENU_BYTES, MAX_ERROR, MAX_FEATURE_BODY, MAX_HEADER, MAX_LINES, MAX_NOTES_APPEND, MAX_PROMPT, MAX_SETTINGS_BODY,
+    MAX_SHIELD_BODY, REPLY_TIMEOUT, STATUS_TIMEOUT,
 };
 use crate::launcher_ipc::lines::{numbered_lines, split_lines};
 use crate::launcher_ipc::reply::Reply;
@@ -111,6 +111,7 @@ fn requests() -> Vec<Request> {
         Request::Calc,
         Request::Windows,
         Request::Notes,
+        Request::NotesAppend("buy milk".into()),
         Request::Clipboard,
         Request::ClipboardClear,
         Request::Tools,
@@ -735,6 +736,22 @@ fn the_bar_verb_round_trips() {
         "an unknown word is named"
     );
     assert!(matches!(decode(b"alpheus-launcher/1 bar hide now\n"), Err(IpcError::Malformed(_))));
+}
+
+#[test]
+fn notes_append_round_trips_and_enforces_bounds() {
+    let r = Request::NotesAppend("buy milk\nnext".into());
+    let wire = encode_request(&r);
+    assert_eq!(wire, b"alpheus-launcher/1 notes-append 13\nbuy milk\nnext");
+    assert_eq!(decode(&wire), Ok(Some(r.clone())));
+    assert_eq!(r.reply_timeout(), Some(REPLY_TIMEOUT));
+
+    assert!(matches!(decode(b"alpheus-launcher/1 notes-append 0\n"), Err(IpcError::Malformed(_))));
+    assert!(matches!(
+        decode(format!("alpheus-launcher/1 notes-append {}\n", MAX_NOTES_APPEND + 1).as_bytes()),
+        Err(IpcError::TooLarge("notes append"))
+    ));
+    assert!(matches!(decode(b"alpheus-launcher/1 notes-append 2\n\xff\xfe"), Err(IpcError::Malformed(_))));
 }
 
 #[test]

@@ -7,7 +7,7 @@ use crate::args::parse::parse_args;
 use crate::args::usage::USAGE;
 use crate::{EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE};
 use alpheus_common::local_time::wall_clock;
-use alpheus_ipc::launcher_ipc::limits::{MAX_DMENU_BYTES, MAX_LINES};
+use alpheus_ipc::launcher_ipc::limits::{MAX_DMENU_BYTES, MAX_LINES, MAX_NOTES_APPEND};
 use alpheus_ipc::launcher_ipc::lines::numbered_lines;
 use alpheus_ipc::launcher_ipc::request::Request;
 use std::ffi::OsString;
@@ -38,6 +38,21 @@ fn read_lines(stdin: &mut dyn Read, numbered: bool) -> Result<(Vec<String>, Vec<
         return Err(too_large());
     }
     Ok((lines, positions))
+}
+
+/// Reads `--notes-append -` from standard input (at most `MAX_NOTES_APPEND` bytes, valid UTF-8).
+fn read_notes_append(stdin: &mut dyn Read) -> Result<String, String> {
+    let mut bytes = Vec::new();
+    (&mut *stdin).take(MAX_NOTES_APPEND as u64 + 1).read_to_end(&mut bytes).map_err(|e| format!("cannot read standard input: {e}"))?;
+    if bytes.len() > MAX_NOTES_APPEND {
+        return Err(format!("standard input is larger than {MAX_NOTES_APPEND} bytes"));
+    }
+    let text = String::from_utf8(bytes).map_err(|_| "standard input is not valid UTF-8".to_string())?;
+    let trimmed = text.trim_end_matches(['\r', '\n']);
+    if trimmed.is_empty() {
+        return Err("nothing on standard input to append".into());
+    }
+    Ok(trimmed.to_string())
 }
 
 /// One line on stderr; the exit code for a plain failure.
@@ -87,6 +102,11 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::Wallpaper(_)),
         ) => match request_of(i, wall_clock::unix_secs() as i64) {
             Ok(request) => request,
+            Err(m) => return fail(stderr, &m),
+        },
+        Ok(Invocation::NotesAppend(Some(text))) => Request::NotesAppend(text),
+        Ok(Invocation::NotesAppend(None)) => match read_notes_append(stdin) {
+            Ok(text) => Request::NotesAppend(text),
             Err(m) => return fail(stderr, &m),
         },
         // --password: stdin is still read (a writer is never cut off), then ignored — fuzzel

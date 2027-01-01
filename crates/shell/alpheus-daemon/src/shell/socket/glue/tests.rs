@@ -36,6 +36,7 @@ fn each_verb_goes_to_its_handler() {
         (Request::Timer(TimerVerb::Popup), Route::Timer),
         (Request::Timer(TimerVerb::Start(60)), Route::Timer),
         (Request::Notes, Route::Notes),
+        (Request::NotesAppend("buy milk".into()), Route::Notes),
         (Request::ClipboardClear, Route::Clipboard),
         (Request::Shield(ShieldVerb::Status), Route::Shield),
         (Request::Shield(ShieldVerb::Allow), Route::Shield),

@@ -27,6 +27,7 @@ fn an_unknown_request_exits_3_naming_the_option() {
     for (request, option) in [
         (Request::Calc, "--calc"),
         (Request::Notes, "--notes"),
+        (Request::NotesAppend("buy milk".into()), "--notes-append"),
         (Request::Quick(QuickVerb::Top), "--quick"),
         (Request::Timer(TimerVerb::Stop), "--timer"),
         (Request::Timer(TimerVerb::Shutdown(60)), "--timer"),

@@ -115,6 +115,7 @@ fn requests() -> Vec<(String, Request)> {
         ("calc", Request::Calc),
         ("windows", Request::Windows),
         ("notes", Request::Notes),
+        ("notes-append", Request::NotesAppend("buy milk".into())),
         ("clipboard", Request::Clipboard),
         ("clipboard-clear", Request::ClipboardClear),
         ("tools", Request::Tools),

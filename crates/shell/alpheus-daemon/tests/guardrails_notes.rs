@@ -56,7 +56,7 @@ fn relative_path(p: &Path) -> String {
 
 /// Quick notes: the pad's pure files (the crate `alpheus-notes`, keep.rs and switch aside, and the daemon's `mod.rs`) run on each key and must never panic, slice a string by range
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-const NOTES_PURE: [&str; 35] = [
+const NOTES_PURE: [&str; 36] = [
     "alpheus-notes/lib.rs",
     "alpheus-notes/text/mod.rs",
     "alpheus-notes/text/pad.rs",
@@ -76,6 +76,7 @@ const NOTES_PURE: [&str; 35] = [
     "alpheus-notes/draw/mod.rs",
     "alpheus-notes/draw/view.rs",
     "alpheus-notes/disk/mod.rs",
+    "alpheus-notes/disk/append.rs",
     "alpheus-notes/disk/store.rs",
     "alpheus-notes/disk/fingerprint.rs",
     "alpheus-notes/disk/moved.rs",

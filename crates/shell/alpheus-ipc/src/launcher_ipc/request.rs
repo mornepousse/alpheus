@@ -30,6 +30,10 @@ pub enum Request {
     /// Toggles the quick notepad: answered Done (the pad is no module: it is
     /// always available). An older daemon refuses it as an unknown request.
     Notes,
+    /// Appends text to the active notepad tab without opening the pad (`--notes-append`): answered
+    /// Done, or Error when empty, full, read-only or unsaved. An older daemon refuses it as an
+    /// unknown request.
+    NotesAppend(String),
     /// Opens the clipboard history in the launcher. An older daemon refuses it as
     /// an unknown request.
     Clipboard,

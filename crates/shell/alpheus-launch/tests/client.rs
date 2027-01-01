@@ -803,3 +803,19 @@ fn bar_verbs_send_their_request() {
         assert_eq!(daemon.join().unwrap(), Request::Bar(v));
     }
 }
+
+#[test]
+fn notes_append_sends_inline_or_stdin_text() {
+    let (socket, daemon) = answering("notes-append-inline", Reply::Done);
+    assert_eq!(launch(&["--notes-append", "buy milk"], &socket, b""), (EXIT_OK, String::new(), String::new()));
+    assert_eq!(daemon.join().unwrap(), Request::NotesAppend("buy milk".into()));
+
+    let (socket, daemon) = answering("notes-append-stdin", Reply::Done);
+    assert_eq!(launch(&["--notes-append", "-"], &socket, b"from stdin\n"), (EXIT_OK, String::new(), String::new()));
+    assert_eq!(daemon.join().unwrap(), Request::NotesAppend("from stdin".into()));
+
+    // Empty stdin fails on the client before touching the socket.
+    let (code, out, err) = launch(&["--notes-append", "-"], &PathBuf::from("/nonexistent"), b"\n");
+    assert_eq!((code, out.as_str()), (EXIT_ERROR, ""));
+    assert!(err.contains("nothing on standard input"), "{err}");
+}

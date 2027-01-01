@@ -71,6 +71,11 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
         Request::Calc => format!("{MAGIC} calc\n").into_bytes(),
         Request::Windows => format!("{MAGIC} windows\n").into_bytes(),
         Request::Notes => format!("{MAGIC} notes\n").into_bytes(),
+        Request::NotesAppend(body) => {
+            let mut out = format!("{MAGIC} notes-append {}\n", body.len()).into_bytes();
+            out.extend_from_slice(body.as_bytes());
+            out
+        }
         Request::Clipboard => format!("{MAGIC} clipboard\n").into_bytes(),
         Request::ClipboardClear => format!("{MAGIC} clipboard-clear\n").into_bytes(),
         Request::Tools => format!("{MAGIC} tools\n").into_bytes(),
