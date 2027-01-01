@@ -3188,3 +3188,17 @@ history panel stays two rows per entry and no hint value is ever logged.
 Date: 2027-01-01 · Source: tests `value_hint_is_read_as_an_integer_and_clamped_to_percent`, `a_value_hint_draws_a_progress_bar_row` and `value_updates_replace_by_tag_and_do_not_merge_different_percentages`
 
 Status: awaiting confirmation at the trial
+
+### Media seek uses relative MPRIS `Seek` gated on `CanSeek` and resyncs `Position`
+
+Both keyboard seeking (`←`/`→` for ±5 s on the progress row) and clicking the progress bar in the
+media popup and the notifications panel's media card send MPRIS `Seek(i64)` (computed as `target -
+position_now` for bar clicks), gated on the player's `CanSeek` property, followed by one
+`Get Position` resync so players that do not broadcast `Seeked` still update immediately. Relative
+`Seek` avoids relying on `mpris:trackid` object paths that browser players sometimes omit or
+malform, adds one allowlisted method (`Seek`), and costs zero memory, zero timers and zero calls
+when unused.
+
+Date: 2027-01-01 · Source: tests `time_row_seeks_with_arrows_and_click_only_when_can_seek` and `seek_requires_can_seek_and_resyncs_position`
+
+Status: awaiting confirmation at the trial

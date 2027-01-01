@@ -10,6 +10,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Interactive media seek (`CanSeek`)** (01). In the media popup and the notifications panel's
+  media card, players reporting `CanSeek = true` now allow seeking by ±5 seconds (`←`/`→` with the
+  progress row selected) or clicking directly on the progress bar (`MPRIS Seek` + immediate
+  position resync), with zero resident cost ([media](docs/features/media.md)).
 - **Progress bar hint (`value`) in notification bubbles** (01). Notifications carrying an integer
   `value` hint (e.g. `notify-send -h int:value:65`, clamped to `0..=100`) now render a single-row
   progress bar and percentage in the bubble, updated in place by `replaces_id` or synchronous tag,

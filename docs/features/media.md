@@ -42,19 +42,22 @@ on the active one. A player is named by its `Identity`, else by the first label 
 
 **In the popup.**
 
-- ↑ ↓ (and Ctrl+P, Ctrl+N) move over the rows that can be selected: the buttons, and the players.
-  They stop at the ends and do not wrap round.
-- ← → choose a button, on the buttons row; a button the player cannot use is skipped.
+- ↑ ↓ (and Ctrl+P, Ctrl+N) move over the rows that can be selected: the progress bar (when the
+  player reports `CanSeek` and a known length), the buttons, and the players. They stop at the ends
+  and do not wrap round.
+- ← → choose a button on the buttons row (skipping incapable ones), or seek backward / forward by
+  5 seconds on the progress bar (`MPRIS Seek`).
 - Enter acts on the selected row: a button runs, a player becomes the active one.
-- A left press on a button or a player does what Enter does; hovering one selects it and runs
-  nothing ([the key grammar](../keys.md)).
+- A left press on the progress bar seeks directly to the clicked position when `CanSeek` is true; a
+  left press on a button or a player does what Enter does; hovering any selectable row selects it
+  and runs nothing ([the key grammar](../keys.md)).
 - Esc closes it. So do a click outside, a restyle that moves the bar, and the last player going
   away (`player gone`). While it is open, the next active player is shown if the active one goes.
 
 The popup is opened with a grab (`Input::Grab`); [the bar page](bar.md) notes what that means for the bar's
 keyboard on Hyprland.
 
-The module never writes a player's volume, never seeks and never raises or launches a player.
+The module never writes a player's volume and never raises or launches a player.
 
 With `[auto] headset_pause`, a Bluetooth headset that leaves pauses the players and its return resumes them: see [Automatic behaviours](auto.md#smart-audio).
 
