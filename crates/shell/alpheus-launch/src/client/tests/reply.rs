@@ -8,6 +8,7 @@ use crate::client::reply::reply_to_exit;
 use crate::{EXIT_CANCELLED, EXIT_ERROR, EXIT_OK, EXIT_UNREACHABLE};
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
 use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
 use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
@@ -140,6 +141,21 @@ fn alpheus_launch_parses_wallpaper_next() {
     assert!(String::from_utf8_lossy(&err).contains("wallpaper is off"));
     assert_eq!(reply_to_exit(&request, Reply::Done, &[], &mut Vec::new(), &mut Vec::new()), EXIT_OK);
     assert!(USAGE.contains("--wallpaper next"));
+}
+
+#[test]
+fn alpheus_launch_parses_bar_visibility() {
+    for v in BarVerb::ALL {
+        assert_eq!(parse_args(&args(&["--bar", v.word()])), Ok(Invocation::Bar(v)));
+        assert_eq!(request_of(Invocation::Bar(v), 0), Ok(Request::Bar(v)));
+    }
+    let request = Request::Bar(BarVerb::Toggle);
+    let mut err = Vec::new();
+    let old = "malformed request: unknown request \"bar\"";
+    assert_eq!(reply_to_exit(&request, Reply::Error(old.into()), &[], &mut Vec::new(), &mut err), EXIT_UNREACHABLE);
+    assert!(String::from_utf8_lossy(&err).contains("--bar"), "{}", String::from_utf8_lossy(&err));
+    assert_eq!(reply_to_exit(&request, Reply::Done, &[], &mut Vec::new(), &mut Vec::new()), EXIT_OK);
+    assert!(USAGE.contains("--bar toggle|show|hide"));
 }
 
 #[test]

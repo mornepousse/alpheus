@@ -25,7 +25,9 @@ impl OutputHandler for App {
         self.launcher_guarded("output added", |app| app.launcher_output_added(qh, output.clone()));
         self.notes_guarded("output added", |app| app.notes_output_added(qh, output.clone()));
         self.wallpaper_output_added(qh, &output);
-        self.place(qh, output);
+        if !self.bar_hidden {
+            self.place(qh, output);
+        }
     }
 
     fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, output: wl_output::WlOutput) {

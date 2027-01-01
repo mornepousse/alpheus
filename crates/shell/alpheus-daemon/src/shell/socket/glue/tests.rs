@@ -1,6 +1,7 @@
 use super::*;
 use crate::shell::socket::limits::MAX_CONNECTIONS;
 use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
+use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
 use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
 use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
@@ -30,6 +31,7 @@ fn each_verb_goes_to_its_handler() {
         (Request::Osd(OsdVerb::Brightness), Route::Osd),
         (Request::OsdShow(OsdShow::Level { icon: None, percent: 50 }), Route::Osd),
         (Request::Custom(alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb::Clear { id: "weather".into() }), Route::Custom),
+        (Request::Bar(BarVerb::Toggle), Route::Bar),
         (Request::Quick(QuickVerb::Top), Route::Quick),
         (Request::Timer(TimerVerb::Popup), Route::Timer),
         (Request::Timer(TimerVerb::Start(60)), Route::Timer),

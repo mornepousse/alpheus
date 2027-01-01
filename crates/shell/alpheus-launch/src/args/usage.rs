@@ -4,7 +4,7 @@
 
 pub(crate) const USAGE: &str = "\
 Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [--password] [--visible N]
-                      | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness|show [--icon GLYPH] [--level N | --label TEXT [--word WORD]] | --custom ID (--text TEXT | --icon GLYPH | --clear) [--hue NAME] [--tooltip TEXT] [--ttl SECS] | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery] | --popup <module> | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
+                      | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness|show [--icon GLYPH] [--level N | --label TEXT [--word WORD]] | --custom ID (--text TEXT | --icon GLYPH | --clear) [--hue NAME] [--tooltip TEXT] [--ttl SECS] | --bar toggle|show|hide | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery] | --popup <module> | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
                       | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
                       | --timer shutdown DURATION | --timer shutdown-cancel | --notes
                       | --clipboard | --clipboard-clear | --tools | --binds | --kill | --power | --shield on|off|toggle|status|allow | --capture full|area|area-save|pick|annotate|ocr|record|record-area|stop
@@ -31,6 +31,7 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
   --osd brightness        show the laptop's backlight level (read once; never changed)
   --osd show              show a scriptable pill: --level 0..100 or --label TEXT [--word WORD], with optional --icon GLYPH
   --custom ID             update or clear a declared [[custom]] bar slot: --text TEXT / --icon GLYPH [--hue NAME] [--tooltip TEXT] [--ttl SECS], or --clear
+  --bar toggle|show|hide  hide or show the bar on every output (releases its exclusive zone while hidden)
   --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery]
                           open or close the bar's quick settings (at the volume with sound, on the Wi-Fi
                           with wifi, on Bluetooth with bluetooth, on the VPNs with vpn)

@@ -3,6 +3,7 @@
 use super::invocation::Invocation;
 use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_ipc::launcher_ipc::limits::MAX_PROMPT;
+use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
 use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
 use alpheus_ipc::launcher_ipc::verbs::shield::ShieldVerb;
 use alpheus_ipc::launcher_ipc::verbs::wallpaper::WallpaperVerb;
@@ -37,9 +38,10 @@ pub(super) fn ignored(name: &'static str, value: &str, dmenu_only: &mut Option<&
     Ok(())
 }
 
-/// The options that take one word of a closed list: `--shield`, `--capture` and `--wallpaper`.
+/// The options that take one word of a closed list: `--bar`, `--shield`, `--capture` and `--wallpaper`.
 pub(super) fn verb_option<'a>(flag: &str, it: &mut std::iter::Peekable<impl Iterator<Item = &'a OsString>>) -> Result<Invocation, String> {
     Ok(match flag {
+        "--bar" => Invocation::Bar(verb_arg(it, "--bar", "toggle, show or hide", BarVerb::parse)?),
         "--shield" => Invocation::Shield(verb_arg(it, "--shield", "on, off, toggle, status or allow", ShieldVerb::parse)?),
         "--capture" => Invocation::Capture(verb_arg(it, "--capture", CAPTURE_WORDS, CaptureVerb::parse)?),
         _ => Invocation::Wallpaper(verb_arg(it, "--wallpaper", "next", WallpaperVerb::parse)?),

@@ -68,6 +68,7 @@ fn option_of(request: &Request) -> &'static str {
         Request::Osd(_) => "--osd",
         Request::OsdShow(_) => "--osd show",
         Request::Custom(_) => "--custom",
+        Request::Bar(_) => "--bar",
         Request::Quick(_) => "--quick",
         Request::Popup(_) => "--popup",
         Request::Timer(_) => "--timer",

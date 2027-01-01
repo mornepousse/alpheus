@@ -150,9 +150,11 @@ impl LayerShellHandler for App {
         // batch (a bug, a protocol violation) could mark the same output
         // more than once before `restore_pending` ever runs.
         let output = self.remove(i);
-        let already_pending = self.pending_restore.contains(&output);
-        if !already_pending && should_restore_once(&output, &self.awaiting_configure, self.outputs.outputs()) {
-            self.pending_restore.push(output);
+        if !self.bar_hidden {
+            let already_pending = self.pending_restore.contains(&output);
+            if !already_pending && should_restore_once(&output, &self.awaiting_configure, self.outputs.outputs()) {
+                self.pending_restore.push(output);
+            }
         }
     }
 

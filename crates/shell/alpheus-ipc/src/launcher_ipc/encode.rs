@@ -33,6 +33,7 @@ fn encode_center(ask: &CenterAsk) -> Vec<u8> {
 /// ```text
 /// alpheus-launcher/1 toggle|close|calc|windows|notes|tools|binds|kill|power\n
 /// alpheus-launcher/1 clipboard|clipboard-clear\n
+/// alpheus-launcher/1 bar <BarVerb>\n
 /// alpheus-launcher/1 dnd <DndVerb>\n
 /// alpheus-launcher/1 dnd on for <secs>\n | alpheus-launcher/1 dnd on until <unix time>\n
 /// alpheus-launcher/1 clear-notifications|failed-refresh\n
@@ -84,6 +85,7 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
         Request::Osd(v) => format!("{MAGIC} osd {}\n", v.word()).into_bytes(),
         Request::OsdShow(show) => encode_osd_show(show),
         Request::Custom(v) => encode_custom(v),
+        Request::Bar(v) => format!("{MAGIC} bar {}\n", v.word()).into_bytes(),
         Request::Quick(v) => match v.word() {
             Some(w) => format!("{MAGIC} quick {w}\n").into_bytes(),
             None => format!("{MAGIC} quick\n").into_bytes(),

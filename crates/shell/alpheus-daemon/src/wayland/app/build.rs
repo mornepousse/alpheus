@@ -109,6 +109,7 @@ impl App {
             layers: o.layers,
             pool: o.pool,
             surfaces: Vec::new(),
+            bar_hidden: false,
             pointer: None,
             wheel: Wheel::default(),
             battery: crate::features::battery::BatteryApp::new(&bar.config),

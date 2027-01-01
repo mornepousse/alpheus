@@ -34,6 +34,7 @@ use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_ipc::launcher_ipc::encode::{encode_reply, encode_request};
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
 use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
 use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_ipc::launcher_ipc::verbs::center::then::CenterThen;
@@ -151,6 +152,7 @@ fn requests() -> Vec<(String, Request)> {
     .into_iter()
     .map(|(n, r)| (n.to_string(), r))
     .collect();
+    out.extend(BarVerb::ALL.map(|v| (format!("bar-{}", v.word()), Request::Bar(v))));
     out.extend(CaptureVerb::ALL.map(|v| (format!("capture-{}", v.word()), Request::Capture(v))));
     out.extend(DndVerb::ALL.map(|v| (format!("dnd-{}", v.word()), Request::Dnd(v))));
     out.extend(NightSet::ALL.map(|v| (format!("night-light-{}", v.word()), Request::NightLightSet(v))));

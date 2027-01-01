@@ -15,6 +15,7 @@ use crate::launcher_ipc::reply::Reply;
 use crate::launcher_ipc::request::Request;
 use crate::launcher_ipc::scrub::{wipe, zero};
 use crate::launcher_ipc::socket::socket_path;
+use crate::launcher_ipc::verbs::bar::BarVerb;
 use crate::launcher_ipc::verbs::capture::CaptureVerb;
 use crate::launcher_ipc::verbs::center::then::CenterThen;
 use crate::launcher_ipc::verbs::center::{CenterAsk, center_tab_ok, center_word_ok};
@@ -131,6 +132,9 @@ fn requests() -> Vec<Request> {
         Request::Capture(CaptureVerb::AreaSave),
         Request::Capture(CaptureVerb::RecordArea),
         Request::Wallpaper(WallpaperVerb::Next),
+        Request::Bar(BarVerb::Toggle),
+        Request::Bar(BarVerb::Show),
+        Request::Bar(BarVerb::Hide),
     ]
 }
 
@@ -712,6 +716,25 @@ fn the_wallpaper_verb_round_trips() {
     );
     assert!(matches!(decode(b"alpheus-launcher/1 wallpaper next now\n"), Err(IpcError::Malformed(_))));
     assert_eq!(r.reply_timeout(), Some(REPLY_TIMEOUT));
+}
+
+#[test]
+fn the_bar_verb_round_trips() {
+    for v in BarVerb::ALL {
+        let r = Request::Bar(v);
+        assert_eq!(encode_request(&r), format!("alpheus-launcher/1 bar {}\n", v.word()).into_bytes());
+        assert_eq!(BarVerb::parse(v.word()), Some(v));
+        assert_eq!(decode(&encode_request(&r)), Ok(Some(r.clone())));
+        assert_eq!(r.reply_timeout(), Some(REPLY_TIMEOUT));
+    }
+    assert_eq!(BarVerb::parse("Toggle"), None, "the words are exact");
+    assert!(matches!(decode(b"alpheus-launcher/1 bar\n"), Err(IpcError::Malformed(_))), "a bare bar is not a request");
+    assert_eq!(
+        decode(b"alpheus-launcher/1 bar sideways\n"),
+        Err(IpcError::Malformed("unknown bar word \"sideways\"".into())),
+        "an unknown word is named"
+    );
+    assert!(matches!(decode(b"alpheus-launcher/1 bar hide now\n"), Err(IpcError::Malformed(_))));
 }
 
 #[test]

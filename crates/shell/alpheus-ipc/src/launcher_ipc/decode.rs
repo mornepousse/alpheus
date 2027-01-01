@@ -11,6 +11,7 @@ use super::limits::{
 };
 use super::reply::Reply;
 use super::request::Request;
+use super::verbs::bar::BarVerb;
 use super::verbs::capture::CaptureVerb;
 use super::verbs::center::then::CenterThen;
 use super::verbs::center::{CenterAsk, center_tab_ok, center_word_ok};
@@ -61,6 +62,7 @@ enum Header {
         word: usize,
     },
     CustomClear(String),
+    Bar(BarVerb),
     CustomSet {
         id: String,
         hue: Option<CustomHue>,
@@ -309,6 +311,7 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::FailedRefresh => Some(Request::FailedRefresh),
         Header::Osd(v) => Some(Request::Osd(v)),
         Header::CustomClear(id) => Some(Request::Custom(CustomVerb::Clear { id })),
+        Header::Bar(v) => Some(Request::Bar(v)),
         Header::Quick(v) => Some(Request::Quick(v)),
         Header::Popup(v) => Some(Request::Popup(v)),
         Header::Timer(v) => Some(Request::Timer(v)),
@@ -366,6 +369,7 @@ fn parse_center(words: &[&str]) -> Result<CenterAsk, IpcError> {
 /// unknown word named (cut short).
 fn parse_word_header(kind: &str, word: &str) -> Result<Header, IpcError> {
     let header = match kind {
+        "bar" => BarVerb::parse(word).map(Header::Bar),
         "shield" if word == "devices" => Some(Header::ShieldDevices),
         "shield" => ShieldVerb::parse(word).map(Header::Shield),
         "battery" => match word {
@@ -435,7 +439,7 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         ["timer", word] => {
             TimerVerb::parse_word(word).map(Header::Timer).ok_or_else(|| IpcError::Malformed(format!("unknown timer word {:?}", cut(word))))
         }
-        [kind @ ("shield" | "capture" | "wallpaper"), word] => parse_word_header(kind, word),
+        [kind @ ("bar" | "shield" | "capture" | "wallpaper"), word] => parse_word_header(kind, word),
         ["outputs"] => Ok(Header::Outputs),
         ["outputs-keep"] => Ok(Header::OutputsKeep),
         ["outputs-revert"] => Ok(Header::OutputsRevert),

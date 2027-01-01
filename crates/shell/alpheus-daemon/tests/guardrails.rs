@@ -1020,8 +1020,8 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 #[test]
 fn adding_a_request_variant_must_update_this_exhaustive_match() {
     use alpheus_ipc::launcher_ipc::verbs::{
-        capture::CaptureVerb, center::CenterAsk, dnd::DndVerb, dnd_end::DndEnd, osd::OsdVerb, osd_show::OsdShow, quick::QuickVerb,
-        shield::ShieldVerb, timer::TimerVerb, wallpaper::WallpaperVerb,
+        bar::BarVerb, capture::CaptureVerb, center::CenterAsk, dnd::DndVerb, dnd_end::DndEnd, osd::OsdVerb, osd_show::OsdShow,
+        quick::QuickVerb, shield::ShieldVerb, timer::TimerVerb, wallpaper::WallpaperVerb,
     };
     use alpheus_ipc::launcher_ipc::{dmenu_flags::DmenuFlags, request::Request};
     fn verb(r: &Request) -> &'static str {
@@ -1045,6 +1045,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::Osd(_) => "osd",
             Request::OsdShow(_) => "osd-show",
             Request::Custom(_) => "custom",
+            Request::Bar(_) => "bar",
             Request::Quick(_) | Request::Popup(_) => "quick",
             Request::Timer(_) => "timer",
             Request::Outputs => "outputs",
@@ -1081,6 +1082,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::Osd(OsdVerb::Brightness),
         Request::OsdShow(OsdShow::Level { icon: None, percent: 50 }),
         Request::Custom(alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb::Clear { id: "weather".into() }),
+        Request::Bar(BarVerb::Toggle),
         Request::Quick(QuickVerb::Top),
         Request::Timer(TimerVerb::Popup),
         Request::Outputs,
@@ -1097,7 +1099,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
-        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd osd-show custom quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center battery night-light shield-devices"
+        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd osd-show custom bar quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center battery night-light shield-devices"
             .split(' ')
             .collect::<Vec<_>>()
     );

@@ -1,9 +1,23 @@
-//! Which outputs the bar is restored on after the compositor closed its surface.
+//! Which outputs the bar is restored on after the compositor closed its surface, and how `--bar`
+//! toggles the bar surfaces' visibility.
 //!
 //! These are pure decisions over the outputs still known, generic so they are tested without a
 //! Wayland connection.
 //!
 //! See: docs/ARCHITECTURE.md.
+
+use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
+
+/// What a `--bar` verb changes: `Some(true)` to hide every bar surface, `Some(false)` to show
+/// them again, `None` when the bar is already in that state.
+pub(in crate::wayland) fn bar_visibility_change(hidden: bool, verb: BarVerb) -> Option<bool> {
+    let next = match verb {
+        BarVerb::Toggle => !hidden,
+        BarVerb::Show => false,
+        BarVerb::Hide => true,
+    };
+    (next != hidden).then_some(next)
+}
 
 /// Should the bar be restored on `output` after the compositor closed its
 /// surface (`LayerShellHandler::closed`)? Yes if this output is still among

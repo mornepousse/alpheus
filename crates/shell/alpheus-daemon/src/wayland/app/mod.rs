@@ -46,6 +46,9 @@ pub struct App {
     pub(crate) layers: LayerShell,
     pool: SlotPool,
     pub(crate) surfaces: Vec<Surface>,
+    /// True while hidden by `alpheus-launch --bar hide|toggle`: no bar surfaces live, no exclusive
+    /// zone is held, and new outputs wait until `--bar show|toggle`.
+    pub(crate) bar_hidden: bool,
     pub(crate) pointer: Option<ThemedPointer>,
     pub(crate) wheel: Wheel,
     pub bar: Bar,
@@ -223,6 +226,9 @@ impl App {
     /// inside `closed` itself.
     pub fn restore_pending(&mut self, qh: &QueueHandle<Self>) {
         let marked = std::mem::take(&mut self.pending_restore);
+        if self.bar_hidden {
+            return;
+        }
         for output in pending_restores(&marked, self.outputs.outputs()) {
             self.awaiting_configure.push(output.clone());
             self.place(qh, output);

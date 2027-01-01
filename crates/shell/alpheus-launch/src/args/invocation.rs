@@ -4,6 +4,7 @@ use super::end_arg::EndArg;
 use alpheus_common::local_time::wall_clock;
 use alpheus_ipc::launcher_ipc::dmenu_flags::DmenuFlags;
 use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
 use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
 use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_ipc::launcher_ipc::verbs::custom::CustomVerb;
@@ -28,6 +29,7 @@ pub enum Invocation {
     Osd(OsdVerb),
     OsdShow(OsdShow),
     Custom(CustomVerb),
+    Bar(BarVerb),
     Quick(QuickVerb),
     Popup(PopupVerb),
     Center(CenterAsk),
@@ -64,6 +66,7 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::Osd(v) => Request::Osd(v),
         Invocation::OsdShow(show) => Request::OsdShow(show),
         Invocation::Custom(v) => Request::Custom(v),
+        Invocation::Bar(v) => Request::Bar(v),
         Invocation::Quick(v) => Request::Quick(v),
         Invocation::Popup(v) => Request::Popup(v),
         Invocation::Center(ask) => Request::Center(ask),
@@ -87,7 +90,7 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
 pub(super) fn choose(slot: &mut Option<Invocation>, i: Invocation) -> Result<(), String> {
     if slot.is_some() {
         return Err(
-            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --custom, --quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
+            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --custom, --bar, --quick, --popup, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
                 .into(),
         );
     }

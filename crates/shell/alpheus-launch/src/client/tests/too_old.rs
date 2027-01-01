@@ -4,6 +4,7 @@ use crate::client::reply::reply_to_exit;
 use crate::{EXIT_ERROR, EXIT_UNREACHABLE};
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
+use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
 use alpheus_ipc::launcher_ipc::verbs::capture::CaptureVerb;
 use alpheus_ipc::launcher_ipc::verbs::center::CenterAsk;
 use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
@@ -32,6 +33,7 @@ fn an_unknown_request_exits_3_naming_the_option() {
         (Request::Kill, "--kill"),
         (Request::Capture(CaptureVerb::Full), "--capture"),
         (Request::Wallpaper(WallpaperVerb::Next), "--wallpaper"),
+        (Request::Bar(BarVerb::Toggle), "--bar"),
         (Request::Center(CenterAsk::default()), "--center"),
         (Request::Shield(ShieldVerb::On), "--shield"),
     ] {

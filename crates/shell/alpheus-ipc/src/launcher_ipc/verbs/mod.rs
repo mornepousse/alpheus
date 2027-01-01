@@ -1,7 +1,8 @@
 //! The launcher protocol's verbs, one enum per feature, each with its words and its parsing.
 //!
-//! The features are do-not-disturb, OSD, capture, shield, quick, popup, wallpaper and timer.
+//! The features are the bar, do-not-disturb, OSD, capture, shield, quick, popup, wallpaper and timer.
 
+pub mod bar;
 pub mod capture;
 pub mod center;
 pub mod custom;

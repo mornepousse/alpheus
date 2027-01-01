@@ -2,6 +2,7 @@
 
 use super::dmenu_flags::DmenuFlags;
 use super::limits::{OUTPUTS_TRY_TIMEOUT, REPLY_TIMEOUT, STATUS_TIMEOUT};
+use super::verbs::bar::BarVerb;
 use super::verbs::capture::CaptureVerb;
 use super::verbs::center::CenterAsk;
 use super::verbs::custom::CustomVerb;
@@ -72,6 +73,9 @@ pub enum Request {
     /// applied or when the `custom` module is off; Error when `custom` is on and the id is unknown.
     /// An older daemon refuses it as an unknown request.
     Custom(CustomVerb),
+    /// The bar's visibility (`--bar toggle|show|hide`): answered Done. An older daemon refuses it
+    /// as an unknown request.
+    Bar(BarVerb),
     /// The quick settings panel: toggled, at the volume row with `sound`. Answered
     /// Done, also with the module off (nothing opens).
     Quick(QuickVerb),

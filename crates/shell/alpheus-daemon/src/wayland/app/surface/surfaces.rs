@@ -6,6 +6,7 @@
 
 use super::damage::{Damage, damage};
 use super::placing::{self, still_placing};
+use super::restore::bar_visibility_change;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::placement::band_inset;
 use alpheus_bar::paint;
@@ -16,6 +17,8 @@ use alpheus_bar::paint::rect::Rect;
 use alpheus_bar::state::bar::Bar;
 use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
+use alpheus_ipc::launcher_ipc::reply::Reply;
+use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
 use smithay_client_toolkit::compositor::{CompositorState, Region};
 use smithay_client_toolkit::reexports::client::protocol::wl_output;
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
@@ -176,6 +179,36 @@ impl App {
         }
         s.layer.commit();
         s.last = Some(grid);
+    }
+
+    /// `alpheus-launch --bar toggle|show|hide`: destroys every bar surface when hiding (releasing
+    /// their exclusive zones, open popups, hover tooltip timer and oversized SHM pool), or places
+    /// them again on every known output when showing. Idempotent when already in that state.
+    pub(crate) fn bar_verb(&mut self, qh: &QueueHandle<Self>, verb: BarVerb) -> Reply {
+        let Some(hide) = bar_visibility_change(self.bar_hidden, verb) else {
+            return Reply::Done;
+        };
+        if hide {
+            self.bar_hidden = true;
+            self.pending_restore.clear();
+            self.awaiting_configure.clear();
+            let c = self.hover.cancel();
+            self.hover_apply(c);
+            while !self.surfaces.is_empty() {
+                self.remove(self.surfaces.len() - 1);
+            }
+            log("bar: hidden");
+        } else {
+            self.bar_hidden = false;
+            let outputs: Vec<wl_output::WlOutput> = self.outputs.outputs().collect();
+            for output in outputs {
+                if !self.surfaces.iter().any(|s| s.output == output) {
+                    self.place(qh, output);
+                }
+            }
+            log("bar: shown");
+        }
+        Reply::Done
     }
 }
 

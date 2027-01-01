@@ -1,5 +1,5 @@
 use crate::wayland::app::surface::placing::still_placing;
-use crate::wayland::app::surface::restore::{pending_restores, should_restore, should_restore_once};
+use crate::wayland::app::surface::restore::{bar_visibility_change, pending_restores, should_restore, should_restore_once};
 use crate::wayland::app::surface::surfaces::{bar_background, drawable, first_failure, log_text, send_opaque};
 use crate::wayland::input::seat::tracks_seat;
 use alpheus_bar::input::button::Button;
@@ -386,4 +386,15 @@ fn a_bar_paints_with_its_style_its_module_colours_and_the_theme_opacity() {
     let bg = bar_background(&bar, "HDMI-A-1", &settings, &grid);
     assert_eq!((bg.style, bg.opacity, bg.module_colors), (BarStyle::Underline, 0.55, ModuleColors::Pills), "the bar's, not the file's");
     assert_eq!(bg.groups, grid.groups());
+}
+
+#[test]
+fn bar_visibility_verb_transitions_and_is_idempotent() {
+    use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
+    assert_eq!(bar_visibility_change(false, BarVerb::Toggle), Some(true));
+    assert_eq!(bar_visibility_change(true, BarVerb::Toggle), Some(false));
+    assert_eq!(bar_visibility_change(false, BarVerb::Hide), Some(true));
+    assert_eq!(bar_visibility_change(true, BarVerb::Hide), None, "already hidden");
+    assert_eq!(bar_visibility_change(true, BarVerb::Show), Some(false));
+    assert_eq!(bar_visibility_change(false, BarVerb::Show), None, "already shown");
 }

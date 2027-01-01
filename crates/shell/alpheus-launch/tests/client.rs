@@ -9,6 +9,7 @@ use alpheus_ipc::launcher_ipc::limits::{MAX_DMENU_BYTES, MAX_LINES};
 use alpheus_ipc::launcher_ipc::reply::Reply;
 use alpheus_ipc::launcher_ipc::request::Request;
 use alpheus_ipc::launcher_ipc::socket::socket_path;
+use alpheus_ipc::launcher_ipc::verbs::bar::BarVerb;
 use alpheus_ipc::launcher_ipc::verbs::dnd::DndVerb;
 use alpheus_ipc::launcher_ipc::verbs::dnd_end::DndEnd;
 use alpheus_ipc::launcher_ipc::verbs::osd_show::OsdShow;
@@ -792,4 +793,13 @@ fn shield_verbs_send_their_request_and_map_the_answers() {
     assert!(err.contains("shield is not configured"), "{err}");
     stop.store(true, Ordering::SeqCst);
     daemon.join().unwrap();
+}
+
+#[test]
+fn bar_verbs_send_their_request() {
+    for v in BarVerb::ALL {
+        let (socket, daemon) = answering(&format!("bar-{}", v.word()), Reply::Done);
+        assert_eq!(launch(&["--bar", v.word()], &socket, b""), (EXIT_OK, String::new(), String::new()), "{v:?}");
+        assert_eq!(daemon.join().unwrap(), Request::Bar(v));
+    }
 }
