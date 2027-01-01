@@ -168,6 +168,8 @@ pub(super) fn repeat_ignored(key: NoteKey) -> bool {
         NoteKey::Copy
             | NoteKey::Cut
             | NoteKey::Paste
+            | NoteKey::Undo
+            | NoteKey::Redo
             | NoteKey::Find
             | NoteKey::Escape
             | NoteKey::Tick
@@ -419,7 +421,8 @@ mod tests {
 
     #[test]
     fn repeats_never_copy_paste_or_close() {
-        for k in [NoteKey::Copy, NoteKey::Cut, NoteKey::Paste, NoteKey::Find, NoteKey::Escape, NoteKey::Tick] {
+        for k in [NoteKey::Copy, NoteKey::Cut, NoteKey::Paste, NoteKey::Undo, NoteKey::Redo, NoteKey::Find, NoteKey::Escape, NoteKey::Tick]
+        {
             assert!(repeat_ignored(k), "{k:?}");
         }
         for k in [NoteKey::Char('a'), NoteKey::Backspace, NoteKey::Enter, NoteKey::SelectAll, NoteKey::FindNext, NoteKey::FindPrev] {

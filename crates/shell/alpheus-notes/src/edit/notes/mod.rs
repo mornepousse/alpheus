@@ -7,10 +7,10 @@ use crate::edit::keys::NoteKey;
 use crate::edit::motion::Motion;
 use crate::edit::notes_outcome::NotesOutcome;
 use crate::edit::refusal::Refusal;
+use crate::edit::undo::{EditKind, Snapshot, UndoStack};
 use crate::tabs::messages::{CONFIRM_CLOSE, READ_ONLY_CLOSE};
 use crate::tabs::tab_move::TabMove;
 use crate::text::box_at::new_box;
-use crate::text::clean::TAB;
 use crate::text::fit::Fit;
 use crate::text::lines::{lines, locate};
 use crate::text::pad::Pad;
@@ -19,6 +19,7 @@ use std::ops::Range;
 mod boxes;
 mod clipboard;
 pub mod find;
+mod lines_edit;
 mod moves;
 
 #[cfg(test)]
@@ -45,6 +46,8 @@ pub struct Notes {
     confirm_close: bool,
     /// Active in-pad search bar (`Ctrl+F`).
     find: Option<Find>,
+    /// Bounded in-memory undo/redo stack for this pad; dropped on close or tab switch.
+    undo: UndoStack,
     width: u16,
     rows: usize,
 }
@@ -70,6 +73,7 @@ impl Notes {
             message: refusal.clone(),
             confirm_close: false,
             find: None,
+            undo: UndoStack::new(),
             refusal,
             save_failed: false,
             width: DEFAULT_WIDTH,
@@ -114,8 +118,10 @@ impl Notes {
         if let Some(msg) = &self.refusal {
             return Err(crate::disk::append::AppendError::ReadOnly(msg.clone()));
         }
+        let before = self.snap();
         let combined = crate::disk::append::append_text(self.pad.text(), raw)?;
         self.pad = Pad::new(combined);
+        self.undo.record(before, EditKind::Boundary);
         self.dirty = true;
         self.confirm_close = false;
         self.find = None;
@@ -123,6 +129,27 @@ impl Notes {
         self.goal = None;
         self.follow_caret();
         Ok(())
+    }
+
+    pub(super) fn snap(&self) -> Snapshot {
+        let (text, caret, anchor) = self.pad.snapshot();
+        Snapshot { text, caret, anchor }
+    }
+
+    fn undo(&mut self) -> NotesOutcome {
+        let Some(prev) = self.undo.undo(self.snap()) else { return NotesOutcome::Nothing };
+        self.pad.restore(prev.text, prev.caret, prev.anchor);
+        self.dirty = true;
+        self.follow_caret();
+        NotesOutcome::Redraw
+    }
+
+    fn redo(&mut self) -> NotesOutcome {
+        let Some(next) = self.undo.redo(self.snap()) else { return NotesOutcome::Nothing };
+        self.pad.restore(next.text, next.caret, next.anchor);
+        self.dirty = true;
+        self.follow_caret();
+        NotesOutcome::Redraw
     }
 
     /// The title row's word: read only beats not saved beats edited beats saved.
@@ -176,7 +203,11 @@ impl Notes {
 
     /// A whole-or-nothing replacement as an edit: refused, the full-pad message says so.
     fn splice_whole(&mut self, range: Range<usize>, with: &str) -> NotesOutcome {
+        let before = self.snap();
         if self.pad.replace_whole(range, with) {
+            if self.pad.text() != before.text {
+                self.undo.record(before, EditKind::Boundary);
+            }
             self.dirty = true;
         } else {
             self.show_full();
@@ -186,9 +217,17 @@ impl Notes {
     }
 
     fn insert(&mut self, s: &str) -> NotesOutcome {
+        self.insert_with_kind(s, EditKind::Boundary)
+    }
+
+    pub(super) fn insert_with_kind(&mut self, s: &str, kind: EditKind) -> NotesOutcome {
+        let before_snap = self.snap();
         let before = self.pad.text().len();
         let had = self.pad.selection().is_some();
         let fit = self.pad.insert(s);
+        if self.pad.text() != before_snap.text {
+            self.undo.record(before_snap, kind);
+        }
         self.edited(before, had, Some(fit))
     }
 
@@ -223,11 +262,13 @@ impl Notes {
             NoteKey::Jump(n) => NotesOutcome::Tabs(TabMove::Jump(n)),
             NoteKey::CloseTab => self.close_tab(confirming),
             NoteKey::Move { to, extend } => {
+                self.undo.break_group();
                 self.motion(to, extend);
                 self.follow_caret();
                 NotesOutcome::Redraw
             }
             NoteKey::SelectAll => {
+                self.undo.break_group();
                 self.pad.select_all();
                 self.follow_caret();
                 NotesOutcome::Redraw
@@ -236,6 +277,8 @@ impl Notes {
             NoteKey::Paste if self.read_only.is_some() => self.refuse(),
             NoteKey::Paste => NotesOutcome::Paste,
             _ if self.read_only.is_some() => self.refuse(),
+            NoteKey::Undo => self.undo(),
+            NoteKey::Redo => self.redo(),
             NoteKey::Tick => {
                 let out = self.toggle_line(self.pad.caret());
                 self.follow_caret();
@@ -244,13 +287,20 @@ impl Notes {
             NoteKey::Char(' ') if self.brackets_before_caret() => {
                 self.splice_whole(self.pad.caret().saturating_sub(2)..self.pad.caret(), &new_box())
             }
-            NoteKey::Char(c) => self.insert(c.encode_utf8(&mut [0; 4])),
+            NoteKey::Char(c) => {
+                let kind = if c == ' ' || self.pad.selection().is_some() { EditKind::Boundary } else { EditKind::Typing };
+                self.insert_with_kind(c.encode_utf8(&mut [0; 4]), kind)
+            }
             NoteKey::Enter => self.enter(),
-            NoteKey::Tab => self.insert(TAB),
-            NoteKey::Backspace => self.delete_with(Pad::backspace),
-            NoteKey::Delete => self.delete_with(Pad::delete),
-            NoteKey::WordBackspace => self.delete_with(Pad::delete_word_back),
-            NoteKey::WordDelete => self.delete_with(Pad::delete_word_forward),
+            NoteKey::Tab => self.indent_or_tab(),
+            NoteKey::Unindent => self.unindent(),
+            NoteKey::MoveLineUp => self.move_lines(true),
+            NoteKey::MoveLineDown => self.move_lines(false),
+            NoteKey::DeleteLine => self.delete_line(),
+            NoteKey::Backspace => self.delete_with(Pad::backspace, EditKind::Deleting),
+            NoteKey::Delete => self.delete_with(Pad::delete, EditKind::Deleting),
+            NoteKey::WordBackspace => self.delete_with(Pad::delete_word_back, EditKind::Boundary),
+            NoteKey::WordDelete => self.delete_with(Pad::delete_word_forward, EditKind::Boundary),
         }
     }
 
@@ -268,8 +318,11 @@ impl Notes {
         }
     }
 
-    fn delete_with(&mut self, f: fn(&mut Pad) -> bool) -> NotesOutcome {
+    fn delete_with(&mut self, f: fn(&mut Pad) -> bool, kind: EditKind) -> NotesOutcome {
+        let before = self.snap();
+        let kind = if self.pad.selection().is_some() { EditKind::Boundary } else { kind };
         if f(&mut self.pad) {
+            self.undo.record(before, kind);
             self.dirty = true;
             self.follow_caret();
             NotesOutcome::Redraw

@@ -5,6 +5,7 @@
 
 use super::Notes;
 use crate::edit::notes_outcome::NotesOutcome;
+use crate::edit::undo::EditKind;
 use alpheus_common::exec::executor::MAX_INPUT;
 
 impl Notes {
@@ -31,10 +32,14 @@ impl Notes {
     pub fn after_copy(&mut self, cut: bool, result: Result<(), String>) -> NotesOutcome {
         match result {
             Ok(()) => {
-                if cut && self.read_only.is_none() && self.pad.take_selection().is_some() {
-                    self.dirty = true;
-                    self.follow_caret();
-                    return NotesOutcome::Redraw;
+                if cut && self.read_only.is_none() {
+                    let before = self.snap();
+                    if self.pad.take_selection().is_some() {
+                        self.undo.record(before, EditKind::Boundary);
+                        self.dirty = true;
+                        self.follow_caret();
+                        return NotesOutcome::Redraw;
+                    }
                 }
                 NotesOutcome::Nothing
             }

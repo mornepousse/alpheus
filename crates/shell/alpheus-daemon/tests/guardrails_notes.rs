@@ -23,14 +23,16 @@ fn file(name: &str) -> String {
 fn a_notes_click_starts_the_save_clock() {
     let prod = production_code_without_comments(&file("features/notes/surface.rs"));
     let body = function_body(&prod, "pub(crate) fn notes_pointer(");
-    let click = body.find("open.model.click(").expect("a left press clicks the model");
+    let click = body.find("text_click(").expect("a left press clicks the text (`text_click`, then the model)");
     let after = &body[click..];
     let stamp = after.find("stamp_dirty()").expect("a click stamps the save clock");
     let sync = after.find("notes.sync_timer(").expect("a click syncs the save timer");
     assert!(stamp < sync, "the clock is stamped before the timer is synced");
-    // A press on the title row is a tab's click, asked before the text's.
-    let tab = body.find("view::tab_hit(").expect("a left press on the title row asks the tab row");
-    assert!(tab < body.find("view::hit(").expect("a left press asks the text cells"), "the tab row is asked before the text");
+    // A press on the title row is a tab's click, asked before the text's (in the press: a drag's
+    // motion asks the text cells too, earlier in the function).
+    let press = &body[body.find("PointerEventKind::Press").expect("the pointer handles a press")..];
+    let tab = press.find("view::tab_hit(").expect("a left press on the title row asks the tab row");
+    assert!(tab < press.find("view::hit(").expect("a left press asks the text cells"), "the tab row is asked before the text");
 }
 
 /// Every `.rs` file under `src/` (and of `alpheus-base`, named `alpheus-base/<path>`), `tests.rs` included: for the scans of raw
@@ -56,7 +58,7 @@ fn relative_path(p: &Path) -> String {
 
 /// Quick notes: the pad's pure files (the crate `alpheus-notes`, keep.rs and switch aside, and the daemon's `mod.rs`) run on each key and must never panic, slice a string by range
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-const NOTES_PURE: [&str; 36] = [
+const NOTES_PURE: [&str; 38] = [
     "alpheus-notes/lib.rs",
     "alpheus-notes/text/mod.rs",
     "alpheus-notes/text/pad.rs",
@@ -70,9 +72,11 @@ const NOTES_PURE: [&str; 36] = [
     "alpheus-notes/edit/notes/boxes.rs",
     "alpheus-notes/edit/notes/clipboard.rs",
     "alpheus-notes/edit/notes/find.rs",
+    "alpheus-notes/edit/notes/lines_edit.rs",
     "alpheus-notes/edit/notes/moves.rs",
     "alpheus-notes/edit/notes_outcome.rs",
     "alpheus-notes/edit/refusal.rs",
+    "alpheus-notes/edit/undo.rs",
     "alpheus-notes/draw/mod.rs",
     "alpheus-notes/draw/view.rs",
     "alpheus-notes/disk/mod.rs",

@@ -5,6 +5,7 @@
 
 use super::Notes;
 use crate::edit::notes_outcome::NotesOutcome;
+use crate::edit::undo::EditKind;
 use crate::text::box_at::{box_of, new_box};
 use crate::text::lines::{lines, offset_at};
 use crate::text::marks::line_around;
@@ -13,6 +14,7 @@ impl Notes {
     /// Flips the box of the line holding `at` (`X` unticks), or opens one after the indent; the
     /// caret and the selection keep their place in the text.
     pub(super) fn toggle_line(&mut self, at: usize) -> NotesOutcome {
+        let before = self.snap();
         let range = line_around(self.pad.text(), at);
         let line = self.pad.text().get(range.clone()).unwrap_or("");
         let done = if let Some(b) = box_of(line) {
@@ -22,6 +24,7 @@ impl Notes {
             self.pad.insert_keeping(range.start + indent, &new_box())
         };
         if done {
+            self.undo.record(before, EditKind::Boundary);
             self.dirty = true;
         } else {
             self.show_full();
@@ -68,14 +71,61 @@ impl Notes {
 
     /// A left press on visible text row `row`, cell `column`.
     pub fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
+        self.click_at(row, column, false).0
+    }
+
+    /// Left press with optional Shift selection extension; returns `(outcome, starts_drag)` where
+    /// `starts_drag` is false when the click toggled a checkbox.
+    pub fn click_at(&mut self, row: usize, column: u16, extend: bool) -> (NotesOutcome, bool) {
         self.cancel_confirm();
         self.close_find();
+        self.undo.break_group();
         let ls = lines(self.pad.text(), self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
-        if let Some(start) = self.box_hit(&ls, self.top + row, column) {
-            return if self.read_only.is_some() { self.refuse() } else { self.toggle_line(start) };
+        if !extend && let Some(start) = self.box_hit(&ls, self.top + row, column) {
+            let out = if self.read_only.is_some() { self.refuse() } else { self.toggle_line(start) };
+            return (out, false);
         }
-        self.pad.set_caret(at, false);
+        self.pad.set_caret(at, extend);
+        self.goal = None;
+        (NotesOutcome::Redraw, true)
+    }
+
+    /// Extends the selection while dragging the mouse to visible text `(row, column)`.
+    pub fn drag_to(&mut self, row: usize, column: u16) -> NotesOutcome {
+        let ls = lines(self.pad.text(), self.width);
+        let at = offset_at(self.pad.text(), &ls, self.top + row, column);
+        if at == self.pad.caret() {
+            return NotesOutcome::Nothing;
+        }
+        self.pad.set_caret(at, true);
+        self.goal = None;
+        self.follow_caret();
+        NotesOutcome::Redraw
+    }
+
+    /// Double-click: selects the word (or space/punctuation run) under visible `(row, column)`.
+    pub fn select_word_at(&mut self, row: usize, column: u16) -> NotesOutcome {
+        self.cancel_confirm();
+        self.close_find();
+        self.undo.break_group();
+        let ls = lines(self.pad.text(), self.width);
+        let at = offset_at(self.pad.text(), &ls, self.top + row, column);
+        let r = self.pad.word_range_at(at);
+        self.pad.select_range(r.start, r.end);
+        self.goal = None;
+        NotesOutcome::Redraw
+    }
+
+    /// Triple-click: selects the entire logical line holding visible `row`.
+    pub fn select_line_at(&mut self, row: usize) -> NotesOutcome {
+        self.cancel_confirm();
+        self.close_find();
+        self.undo.break_group();
+        let ls = lines(self.pad.text(), self.width);
+        let at = offset_at(self.pad.text(), &ls, self.top + row, 0);
+        let r = line_around(self.pad.text(), at);
+        self.pad.select_range(r.start, r.end);
         self.goal = None;
         NotesOutcome::Redraw
     }

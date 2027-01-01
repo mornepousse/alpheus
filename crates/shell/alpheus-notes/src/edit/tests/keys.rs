@@ -28,7 +28,13 @@ fn ctrl_shortcuts_by_latin_keysym() {
     assert_eq!(translate(Keysym::from_char('C'), None, CTRL_SHIFT, 0), Some(NoteKey::Copy));
     assert_eq!(translate(Keysym::from_char('x'), None, CTRL, 0), Some(NoteKey::Cut));
     assert_eq!(translate(Keysym::from_char('v'), None, CTRL, 0), Some(NoteKey::Paste));
-    assert_eq!(translate(Keysym::from_char('z'), Some("\u{1a}"), CTRL, 0), None);
+    assert_eq!(translate(Keysym::from_char('z'), Some("\u{1a}"), CTRL, 0), Some(NoteKey::Undo));
+    assert_eq!(translate(Keysym::from_char('Z'), None, CTRL, 0), Some(NoteKey::Undo), "Caps Lock");
+    assert_eq!(translate(Keysym::from_char('z'), None, CTRL_SHIFT, 0), Some(NoteKey::Redo));
+    assert_eq!(translate(Keysym::from_char('y'), None, CTRL, 0), Some(NoteKey::Redo));
+    assert_eq!(translate(Keysym::from_char('k'), None, CTRL_SHIFT, 0), Some(NoteKey::DeleteLine));
+    assert_eq!(translate(Keysym::from_char('k'), None, CTRL, 0), None);
+    assert_eq!(translate(Keysym::from_char('q'), None, CTRL, 0), None);
 }
 
 #[test]
@@ -108,9 +114,13 @@ fn altgr_still_types() {
 }
 
 #[test]
-fn bare_tab_is_still_four_spaces() {
+fn bare_tab_and_shift_tab_and_alt_arrows() {
     assert_eq!(translate(sym(key::Tab), Some("\t"), NONE, 0), Some(NoteKey::Tab));
-    assert_eq!(translate(sym(key::ISO_Left_Tab), None, SHIFT, 0), None);
+    assert_eq!(translate(sym(key::ISO_Left_Tab), None, SHIFT, 0), Some(NoteKey::Unindent));
+    assert_eq!(translate(sym(key::Tab), None, SHIFT, 0), Some(NoteKey::Unindent));
+    assert_eq!(translate(sym(key::Up), None, ALT, 0), Some(NoteKey::MoveLineUp));
+    assert_eq!(translate(sym(key::Down), None, ALT, 0), Some(NoteKey::MoveLineDown));
+    assert_eq!(translate(sym(key::Left), None, ALT, 0), None);
 }
 
 #[test]

@@ -13,11 +13,15 @@ pub enum NoteKey {
     Char(char),
     Enter,
     Tab,
+    Unindent,
     Tick,
     Backspace,
     Delete,
     WordBackspace,
     WordDelete,
+    DeleteLine,
+    MoveLineUp,
+    MoveLineDown,
     Move {
         to: Motion,
         extend: bool,
@@ -26,6 +30,8 @@ pub enum NoteKey {
     Copy,
     Cut,
     Paste,
+    Undo,
+    Redo,
     Find,
     FindNext,
     FindPrev,
@@ -51,6 +57,13 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u32) -> 
     if let Some(n) = alt_digit(raw_code, mods) {
         return Some(NoteKey::Jump(n));
     }
+    if mods.alt && !mods.ctrl && !mods.logo {
+        return match sym.raw() {
+            key::Up | key::KP_Up => Some(NoteKey::MoveLineUp),
+            key::Down | key::KP_Down => Some(NoteKey::MoveLineDown),
+            _ => None,
+        };
+    }
     if mods.alt || mods.logo {
         return None;
     }
@@ -70,6 +83,9 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u32) -> 
             key::c | key::C => Some(NoteKey::Copy),
             key::x | key::X => Some(NoteKey::Cut),
             key::v | key::V => Some(NoteKey::Paste),
+            key::z | key::Z => Some(if mods.shift { NoteKey::Redo } else { NoteKey::Undo }),
+            key::y | key::Y => Some(NoteKey::Redo),
+            key::k | key::K if mods.shift => Some(NoteKey::DeleteLine),
             key::f | key::F => Some(NoteKey::Find),
             key::g | key::G => Some(if mods.shift { NoteKey::FindPrev } else { NoteKey::FindNext }),
             key::Left | key::KP_Left => mv(Motion::WordLeft),
@@ -84,7 +100,8 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u32) -> 
     }
     match raw {
         key::Return | key::KP_Enter => Some(NoteKey::Enter),
-        key::Tab if !mods.shift => Some(NoteKey::Tab),
+        key::ISO_Left_Tab => Some(NoteKey::Unindent),
+        key::Tab => Some(if mods.shift { NoteKey::Unindent } else { NoteKey::Tab }),
         key::BackSpace => Some(NoteKey::Backspace),
         key::Delete | key::KP_Delete => Some(NoteKey::Delete),
         key::Escape => Some(NoteKey::Escape),

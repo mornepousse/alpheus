@@ -8,6 +8,7 @@ pub mod motion;
 pub mod notes;
 pub mod notes_outcome;
 pub mod refusal;
+pub mod undo;
 
 #[cfg(test)]
 mod tests;

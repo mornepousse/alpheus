@@ -43,12 +43,14 @@ use smithay_client_toolkit::shell::wlr_layer::{KeyboardInteractivity, Layer, Lay
 use smithay_client_toolkit::shm::Shm;
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 const NAMESPACE: &str = "alpheus-notes";
 const SCRIM_NAMESPACE: &str = "alpheus-notes-scrim";
 /// Rows the wheel scrolls per notch.
 const WHEEL_ROWS: i32 = 3;
+/// Maximum interval between consecutive clicks for double-click (word) and triple-click (line).
+const MULTI_CLICK: Duration = Duration::from_millis(400);
 
 /// Everything one open pad holds; dropped whole on close.
 pub(super) struct OpenNotes {
@@ -94,6 +96,10 @@ pub(super) struct OpenNotes {
     last: Option<Boxed>,
     /// A draw found both buffers held: drawn again after the release (`NotesApp::after_dispatch`).
     waiting: bool,
+    /// Left button held inside the text area to drag-select.
+    dragging: bool,
+    /// Last left click in text coordinates `(when, (row, col), count 1..=3)` for double/triple-click.
+    last_click: Option<(Instant, (usize, u16), u8)>,
 }
 
 /// The box's logical size: the layout's cells without its ring of one blank cell, plus the pixel
@@ -176,6 +182,8 @@ impl OpenNotes {
     pub(super) fn tab_move(&mut self, m: TabMove, dir: &Path) {
         if switch::tab_move(&mut self.model, &mut self.seen, &mut self.tabs, m, dir) == Moved::Entered {
             self.stop_paste();
+            self.dragging = false;
+            self.last_click = None;
             self.fit_model();
         }
         if !self.model.dirty {
@@ -260,6 +268,8 @@ impl App {
             shown_logged: false,
             last: None,
             waiting: false,
+            dragging: false,
+            last_click: None,
         };
         open.fit_model();
         self.notes.unsaved = None;
@@ -327,23 +337,54 @@ impl App {
                     let _ = p.set_cursor(conn, CursorIcon::Default);
                 }
             }
-            PointerEventKind::Leave { .. } => self.wheel.stop(),
+            PointerEventKind::Leave { .. } => {
+                self.wheel.stop();
+                if let Some(open) = self.notes.open.as_mut() {
+                    open.dragging = false;
+                }
+            }
+            PointerEventKind::Release { button, .. } if button::button(*button) == Some(Button::Left) => {
+                if let Some(open) = self.notes.open.as_mut() {
+                    open.dragging = false;
+                }
+            }
+            PointerEventKind::Motion { .. } if on_box => {
+                let dragging = self.notes.open.as_ref().is_some_and(|o| o.dragging);
+                if dragging {
+                    let advance = self.fonts.advance(scale);
+                    let frame = self.fonts.frame(scale);
+                    let outcome = match self.notes.open.as_mut() {
+                        Some(open) => {
+                            let cell = notes_hit_cell(ev.position, scale, advance, height * scale as u32, &frame, &open.layout, open.size);
+                            match cell.and_then(|(column, row)| view::hit(&open.layout, column, row)) {
+                                Some((row, column)) => open.model.drag_to(row, column),
+                                None => NotesOutcome::Nothing,
+                            }
+                        }
+                        None => NotesOutcome::Nothing,
+                    };
+                    self.notes_outcome(outcome);
+                }
+            }
             PointerEventKind::Press { .. } if !on_box => self.notes_close(CloseReason::ClickOutside),
             PointerEventKind::Press { button, .. } => {
                 let advance = self.fonts.advance(scale);
                 let frame = self.fonts.frame(scale);
+                let shift = self.popup.keyboard().mods().shift;
+                let now = Instant::now();
                 let outcome = match (self.notes.open.as_mut(), button::button(*button)) {
                     (Some(open), Some(Button::Left)) => {
                         let cell = notes_hit_cell(ev.position, scale, advance, height * scale as u32, &frame, &open.layout, open.size);
-                        match cell {
-                            // The title row holds the tabs: a click on one jumps to it.
-                            Some((column, view::TITLE_ROW)) => view::tab_hit(&open.model, &open.layout, &open.tabs, column)
+                        // The title row holds the tabs: a click on one jumps to it.
+                        if let Some((column, view::TITLE_ROW)) = cell {
+                            open.dragging = false;
+                            open.last_click = None;
+                            view::tab_hit(&open.model, &open.layout, &open.tabs, column)
                                 .and_then(|index| u8::try_from(index + 1).ok())
-                                .map_or(NotesOutcome::Nothing, |n| NotesOutcome::Tabs(TabMove::Jump(n))),
-                            _ => match cell.and_then(|(column, row)| view::hit(&open.layout, column, row)) {
-                                Some((row, column)) => open.model.click(row, column),
-                                None => NotesOutcome::Nothing,
-                            },
+                                .map_or(NotesOutcome::Nothing, |n| NotesOutcome::Tabs(TabMove::Jump(n)))
+                        } else {
+                            let hit = cell.and_then(|(column, row)| view::hit(&open.layout, column, row));
+                            text_click(open, hit, shift, now)
                         }
                     }
                     _ => NotesOutcome::Nothing,
@@ -389,6 +430,38 @@ impl App {
             self.notes_close(CloseReason::OutputGone);
         } else {
             open.scrims.retain(|s| s.output != *output);
+        }
+    }
+}
+
+/// A left press on the text at `hit` (a `view::hit` cell, None off the text): a second press on
+/// the same spot within `MULTI_CLICK` selects the word, a third the line, then it starts over; a
+/// single press (or Shift, which extends) places the cursor and may start a drag.
+fn text_click(open: &mut OpenNotes, hit: Option<(usize, u16)>, shift: bool, now: Instant) -> NotesOutcome {
+    let Some((row, column)) = hit else {
+        open.dragging = false;
+        return NotesOutcome::Nothing;
+    };
+    let count = match open.last_click {
+        Some((t, (r, c), n)) if !shift && now.saturating_duration_since(t) <= MULTI_CLICK && r == row && c.abs_diff(column) <= 1 => {
+            if n >= 3 { 1 } else { n + 1 }
+        }
+        _ => 1,
+    };
+    open.last_click = Some((now, (row, column), count));
+    match count {
+        2 => {
+            open.dragging = false;
+            open.model.select_word_at(row, column)
+        }
+        3 => {
+            open.dragging = false;
+            open.model.select_line_at(row)
+        }
+        _ => {
+            let (out, drag) = open.model.click_at(row, column, shift);
+            open.dragging = drag;
+            out
         }
     }
 }

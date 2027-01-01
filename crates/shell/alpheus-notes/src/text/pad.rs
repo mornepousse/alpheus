@@ -104,6 +104,66 @@ impl Pad {
         self.caret = b;
     }
 
+    /// The pad's full state for undo/redo snapshots.
+    pub fn snapshot(&self) -> (String, usize, Option<usize>) {
+        (self.text.clone(), self.caret, self.anchor)
+    }
+
+    /// Replaces the pad's text, caret and selection anchor (snapped to valid scalar boundaries).
+    pub fn restore(&mut self, text: String, caret: usize, anchor: Option<usize>) {
+        self.text = text;
+        self.caret = self.snap(caret);
+        self.anchor = anchor.map(|a| self.snap(a)).filter(|&a| a != self.caret);
+    }
+
+    /// Byte range of the word (or space/punctuation run) under `at`, for double-click selection.
+    pub fn word_range_at(&self, at: usize) -> Range<usize> {
+        let mut at = self.snap(at);
+        if self.text.is_empty() {
+            return 0..0;
+        }
+        if at == self.text.len() || self.char_at(at) == Some('\n') {
+            let prev = self.left_of(at);
+            if prev < at && self.char_at(prev) != Some('\n') {
+                at = prev;
+            } else {
+                return at..at;
+            }
+        }
+        let Some(ch) = self.char_at(at) else { return at..at };
+        let class = |c: char| -> u8 {
+            if c == '\n' {
+                0
+            } else if is_word(c) {
+                1
+            } else if c == ' ' {
+                2
+            } else {
+                3
+            }
+        };
+        let want = class(ch);
+        if want == 0 {
+            return at..at;
+        }
+        let mut start = at;
+        while start > 0 {
+            let p = self.left_of(start);
+            if !self.char_at(p).is_some_and(|c| class(c) == want) {
+                break;
+            }
+            start = p;
+        }
+        let mut end = self.right_of(at);
+        while end < self.text.len() {
+            if !self.char_at(end).is_some_and(|c| class(c) == want) {
+                break;
+            }
+            end = self.right_of(end);
+        }
+        start..end
+    }
+
     /// Replaces `range` by `with` when both ends are valid boundaries; the caret goes after `with`.
     fn splice(&mut self, range: Range<usize>, with: &str) -> bool {
         if range.start > range.end || !self.text.is_char_boundary(range.start) || !self.text.is_char_boundary(range.end) {

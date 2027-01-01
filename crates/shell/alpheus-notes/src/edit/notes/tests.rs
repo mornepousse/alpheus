@@ -575,3 +575,105 @@ fn notes_append_updates_open_pad_and_refuses_read_only() {
     assert!(matches!(err, crate::disk::append::AppendError::ReadOnly(_)), "{err:?}");
     assert_eq!(ro.pad.text(), "locked");
 }
+
+#[test]
+fn undo_and_redo_coalesce_typing_and_revert_edits() {
+    let mut n = Notes::new(String::new(), None);
+    for c in "hello".chars() {
+        n.key(NoteKey::Char(c));
+    }
+    n.key(NoteKey::Char(' '));
+    for c in "world".chars() {
+        n.key(NoteKey::Char(c));
+    }
+    assert_eq!(n.pad.text(), "hello world");
+
+    // Undo reverts "world", then " ", then "hello".
+    assert_eq!(n.key(NoteKey::Undo), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "hello ");
+    assert_eq!(n.key(NoteKey::Undo), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "hello");
+    assert_eq!(n.key(NoteKey::Undo), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "");
+    assert_eq!(n.key(NoteKey::Undo), NotesOutcome::Nothing);
+
+    // Redo steps back forward.
+    assert_eq!(n.key(NoteKey::Redo), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "hello");
+    assert_eq!(n.key(NoteKey::Redo), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "hello ");
+    // A new edit drops remaining redo.
+    n.key(NoteKey::Char('!'));
+    assert_eq!(n.key(NoteKey::Redo), NotesOutcome::Nothing);
+    assert_eq!(n.pad.text(), "hello !");
+
+    // Tick and line move are each undoable.
+    n.key(NoteKey::Tick);
+    assert_eq!(n.pad.text(), "[ ] hello !");
+    n.key(NoteKey::Undo);
+    assert_eq!(n.pad.text(), "hello !");
+}
+
+#[test]
+fn indent_unindent_move_lines_and_delete_line() {
+    let mut n = Notes::new("one\ntwo\nthree".to_string(), None);
+    // Select across "ne\nt" (bytes 1..5) and Tab → indents both lines, preserving selection.
+    n.pad.select_range(1, 5);
+    assert_eq!(n.key(NoteKey::Tab), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "    one\n    two\nthree");
+    assert_eq!(n.pad.selected(), Some("ne\n    t"));
+
+    // Shift+Tab unindents both lines back.
+    assert_eq!(n.key(NoteKey::Unindent), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "one\ntwo\nthree");
+    assert_eq!(n.key(NoteKey::Unindent), NotesOutcome::Nothing, "no leading spaces");
+
+    // Move "two" up with Alt+Up.
+    n.pad.set_caret(5, false);
+    assert_eq!(n.key(NoteKey::MoveLineUp), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "two\none\nthree");
+    assert_eq!(n.pad.caret(), 1, "caret stays inside moved line");
+    assert_eq!(n.key(NoteKey::MoveLineUp), NotesOutcome::Nothing, "already at top");
+
+    // Move "two" back down with Alt+Down.
+    assert_eq!(n.key(NoteKey::MoveLineDown), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "one\ntwo\nthree");
+
+    // Ctrl+Shift+K deletes the middle line and is undoable.
+    assert_eq!(n.key(NoteKey::DeleteLine), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "one\nthree");
+    assert_eq!(n.key(NoteKey::Undo), NotesOutcome::Redraw);
+    assert_eq!(n.pad.text(), "one\ntwo\nthree");
+
+    // Smart Tab inside a checklist prefix indents the whole line.
+    let mut list = Notes::new("[ ] buy milk".to_string(), None);
+    list.pad.set_caret(4, false);
+    assert_eq!(list.key(NoteKey::Tab), NotesOutcome::Redraw);
+    assert_eq!(list.pad.text(), "    [ ] buy milk");
+}
+
+#[test]
+fn mouse_drag_double_click_and_triple_click_select_text() {
+    let mut n = Notes::new("hello world\nsecond line".to_string(), None);
+    // Single click places caret and allows drag.
+    let (out, drag) = n.click_at(0, 0, false);
+    assert_eq!(out, NotesOutcome::Redraw);
+    assert!(drag);
+    assert_eq!(n.drag_to(0, 5), NotesOutcome::Redraw);
+    assert_eq!(n.pad.selected(), Some("hello"));
+
+    // Double-click selects word under cursor.
+    assert_eq!(n.select_word_at(0, 8), NotesOutcome::Redraw);
+    assert_eq!(n.pad.selected(), Some("world"));
+
+    // Triple-click selects logical line.
+    assert_eq!(n.select_line_at(1), NotesOutcome::Redraw);
+    assert_eq!(n.pad.selected(), Some("second line"));
+
+    // Clicking a checkbox ticks it and does not start a drag.
+    let mut boxes = Notes::new("[ ] task".to_string(), None);
+    let (out, drag) = boxes.click_at(0, 1, false);
+    assert_eq!(out, NotesOutcome::Redraw);
+    assert!(!drag);
+    assert_eq!(boxes.pad.text(), "[x] task");
+}
