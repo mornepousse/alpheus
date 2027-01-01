@@ -120,7 +120,7 @@ alpheus-launch [--toggle | --close
                | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery]
                | --popup <module>
                | --center [TAB] [--preset SLUG | --tool NAME]
-               | --calc | --windows | --notes | --notes-append TEXT|-
+               | --calc | --windows | --notes | --notes-append TEXT|- [--tag TAG]
                | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
                | --timer shutdown DURATION | --timer shutdown-cancel
                | --shield on|off|toggle|status|allow
@@ -155,7 +155,7 @@ for the answer: no Wayland, no fonts. Exactly one verb is allowed; with none,
 | `--calc` | open the launcher in calculator mode: closed, it opens; open, in whatever mode (apps box or script menu), it closes, as `--toggle` does; a `--calc` less than 250 ms after the one that opened it is ignored |
 | `--windows` | open the window switcher with the previous window selected; a second `--windows` while it is open steps to the next window; it replaces any other open launcher and cancels a waiting `--dmenu` (a password prompt included); only a `--windows` within 250 ms of the switcher's own open is ignored |
 | `--notes` | open or close the quick notepad ([notes](features/notes.md)); a `--notes` less than 250 ms after the one that opened it is ignored |
-| `--notes-append TEXT\|-` | append `TEXT` (or UTF-8 standard input when `-`, up to 4 KiB) to the active notepad tab without opening it ([notes](features/notes.md)) |
+| `--notes-append TEXT\|- [--tag TAG]` | append `TEXT` (or UTF-8 standard input when `-`, up to 4 KiB; optional `--tag TAG` appends `#TAG`) to the active notepad tab without opening it ([notes](features/notes.md)) |
 | `--timer start <duration>\|pomodoro\|stopwatch\|pause\|resume\|toggle\|stop\|skip\|popup` | drive the focus timer: a duration is `90s`, `25m`, `1h30m` or a bare number of minutes, 1 second to 24 hours; `pause`... `skip` act on whatever runs (nothing to act on is no error); `popup` opens or closes the popup under the chip, the keyboard taken without a grab (a second within 250 ms of its own open is ignored); exit 2 without the `timer` module |
 | `--timer shutdown <duration>\|shutdown-cancel` | schedule a power off that long from now (the same forms, 1 second to 24 hours), alongside any timer and replacing the shutdown pending, or cancel it: a minute before the end a critical notice says so, and a click on it cancels; at the end `[quick] poweroff` runs. An end noticed late (a laptop that woke up, a restarted bar) still warns first and powers off a minute later at the earliest ([the focus timer](features/timer.md#the-scheduled-shutdown)). Exit 2 without the `timer` module or, for `shutdown`, with `[quick] poweroff` empty; nothing to cancel is not an error |
 | `--shield on\|off\|toggle\|status\|allow` | drive [Shield mode](features/shield.md); exit 2 when `[shield]` is not set, the state cannot be read, a command is already running, or `allow` is asked with the mode off or nothing to run |

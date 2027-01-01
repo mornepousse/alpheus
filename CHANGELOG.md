@@ -10,6 +10,21 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Quick notepad wiki links, screen-sharing privacy, clipboard-to-notes & `--notes-append --tag`** (01).
+  Added plain-text `[[Note Title]]` wiki links (`Ctrl+O`, `Ctrl+click`, or `Ctrl+K` → *Open linked
+  note*, jumping to a matching tab or creating a new `# Title` tab), automatic `● sharing` indicator
+  and sidebar preview redaction while the `privacy` module reports screen sharing, *Send to Notes*
+  (`Ctrl+K` / `Ctrl+Enter`) on launcher clipboard history rows, and `--tag TAG` on
+  `alpheus-launch --notes-append` (client-side `#TAG`, no wire change), with zero resident cost
+  ([notes](docs/features/notes.md), [CLI](docs/cli.md)).
+- **Quick notepad notebook sidebar, global `#tag` search, pinning & `Ctrl+K` actions palette** (01).
+  Added a collapsible 2-pane notebook sidebar (`Ctrl+\`, adaptive `96×20` layout auto-collapsing on
+  narrow screens) with smart filters (`All`, `★` pinned, `☑` open tasks, and hierarchical `#tag`
+  pills), global full-text and `#tag` search across all notes (`Ctrl+Shift+F`, hydrated on demand
+  and freed on close), persistent note pinning (`Ctrl+Shift+P` via `notes-pins`, remapped on tab
+  renumbering), a contextual `Ctrl+K` actions palette (including removing checked items and copying
+  the whole note), and `Ctrl+N` as an alias for new note, with zero resident cost when closed
+  ([notes](docs/features/notes.md)).
 - **Quick notepad smart checklists, Markdown highlights, collapsible headings & Math Notes** (01).
   Added checklist progress counter (`done/total ✓`) in the title row, stable sorting of checked
   items to the bottom (`Ctrl+Shift+S`, keeping indented sub-items attached), auto-continued `- `,

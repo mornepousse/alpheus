@@ -49,9 +49,12 @@ close saves. A `--notes` less than 250 ms after the one that opened the pad is i
 share the box: opening one closes the other, and a waiting `--dmenu` is cancelled.
 
 **Quick capture without opening.** `alpheus-launch --notes-append "buy milk"` (or
-`alpheus-launch --notes-append -` to read UTF-8 from standard input, up to 4 KiB) appends cleaned
+`alpheus-launch --notes-append -` to read UTF-8 from standard input, up to 4 KiB; optional
+`--tag TAG` appends `#TAG`) appends cleaned
 text on a new line of the active tab without opening the pad — or updates the live pad in place,
-saves immediately and redraws when the pad is already open. It obeys every pad invariant: the 64 KiB
+saves immediately and redraws when the pad is already open. In the launcher's clipboard history
+(`"` or `--clipboard`), `Ctrl+K` → *Send to Notes* (`Ctrl+Enter` still pins) appends the chosen entry through
+the same path without ever logging its text. It obeys every pad invariant: the 64 KiB
 cap is enforced (never truncated), read-only tabs and an unsaved recovery buffer are refused rather
 than overwritten, writes go through the atomic private writer (`0600` in `0700`, `O_NOFOLLOW`), and
 nothing of the appended text is ever logged.
@@ -122,7 +125,12 @@ whatever the file says.
 | Ctrl+Shift+S | stably sort checked boxes (`[x] `) to the bottom of each checklist block (keeping indented sub-items attached) |
 | Ctrl+= | evaluate the math expression on the current line (using any `name = expr` variables above it) and insert `= <result>` |
 | Ctrl+. | collapse or expand the `# ` / `## ` / `### ` heading section holding the caret (view-only, file untouched) |
-| Ctrl+T | a new tab |
+| Ctrl+O, Ctrl+click on `[[Title]]` | jump to the linked note by title, or create a new tab seeded with `# Title` when fewer than nine tabs exist |
+| Ctrl+K | open the contextual actions palette (filterable list: pin/unpin, sidebar, search all, sort/remove checked, evaluate math, fold, open linked note, copy whole note, new/close/reopen) |
+| Ctrl+\ | toggle the collapsible 2-pane notebook sidebar (28-cell list with smart filters `All`, `★`, `☑`, `#tag`, auto-collapsed below 72 columns) |
+| Ctrl+Shift+F | open the sidebar and focus global search across all notes (matches titles, body text, and hierarchical `#tag` queries; `Tab` cycles smart filters, `Enter` opens the selected note) |
+| Ctrl+Shift+P | pin or unpin the active note (stored in `notes-pins`, shown first in the sidebar and marked `★`) |
+| Ctrl+T, Ctrl+N | a new tab |
 | Ctrl+W | close the tab (asks first when it has text) |
 | Ctrl+Shift+T | bring back the tab closed last |
 | Ctrl+Tab, Ctrl+Shift+Tab | next tab, previous tab (they wrap) |
@@ -154,8 +162,10 @@ are drawn over it.
 | an unticked box, `[ ] ` | plain |
 
 Inline highlights on plain, heading and quote lines: `` `code` `` in cyan, `#tag` (including nested
-`#a/b`) and `http://`/`https://` URLs in the accent colour. Selection, search highlights and the
-caret always draw over marks and inline highlights.
+`#a/b`) and `http://`/`https://` URLs in the accent colour, and `[[Note Title]]` wiki links in the
+secondary accent colour. While the `privacy` module reports an active screen share, the title row
+shows `● sharing` in warning colour and non-current sidebar previews are redacted. Selection, search
+highlights and the caret always draw over marks and inline highlights.
 
 When a note holds checklist boxes, the title row shows `done/total ✓` beside the status word (in
 green once every box is ticked). Pressing `Enter` on `- `, `* ` or `1. ` lines continues the list
@@ -180,8 +190,8 @@ wheel scrolls.
 
 **Known limits.**
 
-- Nine tabs at most; no reordering, no renaming by hand (a tab is named by its first line), no
-  pinning, no colours beyond the line marks.
+- Nine tabs at most; no manual reordering or renaming by hand (a tab is named by its first line;
+  `Ctrl+Shift+P` pins notes to the top of the sidebar), no colours beyond the line and inline marks.
 - Alt+digit is the key's position, so a layout that moves the digit row moves the shortcut; a user bind
   on Ctrl+Tab or Alt+digit in the compositor takes it before the pad (Ctrl+Page Up and Down then work).
 - Only the last closed tab can be reopened: the slot (`notes-closed.txt`) holds one tab and each close

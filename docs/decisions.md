@@ -3254,3 +3254,30 @@ zero threads and zero dependencies.
 Date: 2027-01-01 · Source: tests `sort_checked_moves_done_to_bottom_and_keeps_children`, `evaluates_with_local_variables_from_lines_above`, `highlights_code_tags_and_urls_without_false_positives` and `toggle_fold_hides_section_rows_and_unfolds_on_find_or_edit`
 
 Status: awaiting confirmation at the trial
+
+### Notes sidebar, pins and contextual palette stay zero-resident and within the nine-tab store
+
+The collapsible 2-pane notebook sidebar (`Ctrl+\`, adaptive `96×20` layout falling back to compact
+`60×14` below 72 columns), global cross-note search (`Ctrl+Shift+F` with smart filters `All`, `★`,
+`☑` and hierarchical `#tag` pills), persistent pinning (`Ctrl+Shift+P`, stored in `notes-pins` and
+remapped when tabs renumber) and the `Ctrl+K` contextual actions palette (including removing checked
+items and copying the whole note) stay on the nine-tab `state_file` store, hydrate note bodies only
+while the sidebar is open, and release everything when the pad closes so idle cost stays zero.
+
+Date: 2027-01-01 · Source: tests `pins_persist_and_remap_on_close_and_sidebar_hydrates`, `sidebar_toggle_global_search_filter_and_select`, `palette_filters_and_runs_remove_checked_and_copy_whole` and `notebook_sidebar_layout_render_hit_and_palette`
+
+Status: awaiting confirmation at the trial
+
+### Notes wiki links, screen-sharing redaction, clipboard Send-to-Notes and `--tag` stay zero-resident
+
+Internal `[[Note Title]]` links (`Ctrl+O`, `Ctrl+click`, or `Ctrl+K`) resolve case-insensitively
+against open tabs or seed a new tab with `# Title` without adding external commands or markup;
+active screen sharing from `privacy` adds a `● sharing` warning badge and redacts non-current
+sidebar previews; the launcher's clipboard history (`Ctrl+K` → *Send to Notes*; `Ctrl+Enter` stays the pin)
+bridges to `notes_append` in the daemon by entry id (never exposing raw clipboard text to
+`Activation` or logs, keeping leaves decoupled); and `alpheus-launch --notes-append --tag TAG`
+formats `#TAG` on the client without changing the IPC wire protocol.
+
+Date: 2027-01-01 · Source: tests `wiki_link_spans_and_lookup`, `follow_link_jumps_to_existing_or_creates_new_note`, `render_with_privacy_shows_sharing_badge_redacts_sidebar_and_styles_wiki_links`, `a_key_runs_what_the_list_says` and `notes_append_sends_inline_or_stdin_text`
+
+Status: awaiting confirmation at the trial
