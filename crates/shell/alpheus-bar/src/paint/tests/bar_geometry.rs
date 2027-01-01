@@ -108,15 +108,17 @@ fn islands_claim_their_blocks_without_the_corners() {
     assert_eq!(out, [Rect { x: 80, y: 10, width: 16, height: 2 }]);
 }
 
-/// Ghost is a veil over the wallpaper: no opaque pixel, whatever it holds.
+/// Translucent surfaces (`ghost`, `scrim`, `veil`) are blended over the wallpaper: no opaque pixel.
 #[test]
 fn ghost_claims_no_opaque_region() {
     let groups = [Group { kind: GroupKind::Clock, start: 10, end: 20, hue: None }];
     let mut out = vec![Rect { x: 1, y: 1, width: 1, height: 1 }];
-    for scale in [1, 2] {
-        let geometry = BarGeometry { width: 1280, height: 22, advance: 8.0 * scale as f32, scale, split: u16::MAX, centred: false };
-        opaque_rects(BarStyle::Ghost, &groups, &geometry, &mut out);
-        assert_eq!(out, [], "scale {scale}");
+    for style in [BarStyle::Ghost, BarStyle::Scrim, BarStyle::Veil] {
+        for scale in [1, 2] {
+            let geometry = BarGeometry { width: 1280, height: 22, advance: 8.0 * scale as f32, scale, split: u16::MAX, centred: false };
+            opaque_rects(style, &groups, &geometry, &mut out);
+            assert_eq!(out, [], "{style:?} scale {scale}");
+        }
     }
 }
 

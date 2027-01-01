@@ -25,7 +25,11 @@ fn resources_cpu_memory_temperature() {
 }
 
 fn items(r: &Resources, show: &[ResourceItem], mc: ModuleColors) -> Option<(String, String)> {
-    super::super::segments::resources::resources(r, show, mc).map(|s| draw(&s))
+    let cfg = alpheus_config::modules::resources::ResourcesConfig {
+        show: show.to_vec(),
+        ..alpheus_config::modules::resources::ResourcesConfig::default()
+    };
+    super::super::segments::resources::resources(r, &cfg, mc).map(|s| draw(&s))
 }
 
 #[test]
@@ -132,4 +136,33 @@ fn net_icons_are_tinted_under_icons_and_the_figures_plain() {
     let (t, st) = items(&resources_with(s), &[ResourceItem::Net], ICONS).unwrap();
     assert_eq!(t, "\u{f01da} 1.2M \u{f0552} 80K");
     assert_eq!(st, "c......c....");
+}
+
+#[test]
+fn bars_and_auto_modes_emit_inline_gauges_and_spike_figures() {
+    use crate::layout::bar::lay_out;
+    use crate::layout::grid::style::Style;
+    use alpheus_config::modules::resources::{ResourcesConfig, display::ResourceDisplay};
+
+    let calm = Sample { cpu: Some(25), memory: Some(80), memory_total: Some(160), temperature: Some(55), ..Sample::default() };
+    let cfg_bars = ResourcesConfig { display: ResourceDisplay::Bars, ..ResourcesConfig::default() };
+    let seg = super::super::segments::resources::resources(&resources_with(calm), &cfg_bars, ModuleColors::None).unwrap();
+    assert_eq!(seg.width(), 8, "three 2-cell gauges + two 1-cell spaces");
+    let g = lay_out(std::slice::from_ref(&seg), 12, None);
+    assert_eq!(g.gauges().len(), 3);
+    assert_eq!((g.gauges()[0].percent, g.gauges()[1].percent), (25, 50));
+    assert_eq!(g.gauges()[0].style, Style::MUTED, "calm under module_colors = none");
+    assert!(g.text().trim().is_empty(), "bars mode writes no text");
+
+    let cfg_auto = ResourcesConfig { display: ResourceDisplay::Auto, ..ResourcesConfig::default() };
+    let calm_auto = super::super::segments::resources::resources(&resources_with(calm), &cfg_auto, ModuleColors::None).unwrap();
+    assert_eq!(calm_auto.width(), 8, "auto at rest shows no spike figures");
+
+    let hot = Sample { cpu: Some(92), memory: Some(80), memory_total: Some(160), temperature: Some(86), ..Sample::default() };
+    let spike = super::super::segments::resources::resources(&resources_with(hot), &cfg_auto, ModuleColors::None).unwrap();
+    let g = lay_out(std::slice::from_ref(&spike), 24, None);
+    assert_eq!(g.gauges().len(), 3);
+    assert_eq!(g.gauges()[0].style, Style::WARN, "CPU >= 85% warns");
+    assert_eq!(g.gauges()[2].style, Style::ERROR, "temp >= 85 errs");
+    assert!(g.text().contains("92%") && g.text().contains("86°"), "auto prints spike figures: {:?}", g.text());
 }

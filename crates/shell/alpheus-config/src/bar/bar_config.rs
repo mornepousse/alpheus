@@ -10,6 +10,7 @@ use crate::commands::captures_config::CapturesConfig;
 use crate::commands::hooks_config::HooksConfig;
 use crate::commands::shield_config::ShieldConfig;
 use crate::modules::battery_config::BatteryConfig;
+use crate::modules::bluetooth_config::BluetoothConfig;
 use crate::modules::clock_config::ClockConfig;
 use crate::modules::custom_config::CustomSlotConfig;
 use crate::modules::failed_config::FailedConfig;
@@ -19,6 +20,7 @@ use crate::modules::network_config::NetworkConfig;
 use crate::modules::privacy_config::PrivacyConfig;
 use crate::modules::resources::ResourcesConfig;
 use crate::modules::tray_config::TrayConfig;
+use crate::modules::volume_config::VolumeConfig;
 use crate::modules::workspaces_config::WorkspacesConfig;
 use crate::notify::notifications_config::NotificationsConfig;
 use crate::notify::osd_config::OsdConfig;
@@ -43,6 +45,8 @@ pub struct BarConfig {
     pub actions: ActionsConfig,
     pub resources: ResourcesConfig,
     pub battery: BatteryConfig,
+    pub volume: VolumeConfig,
+    pub bluetooth: BluetoothConfig,
     pub tray: TrayConfig,
     pub media: MediaConfig,
     pub privacy: PrivacyConfig,
@@ -81,6 +85,8 @@ impl Default for BarConfig {
             actions: ActionsConfig::default(),
             resources: ResourcesConfig::default(),
             battery: BatteryConfig::default(),
+            volume: VolumeConfig::default(),
+            bluetooth: BluetoothConfig::default(),
             tray: TrayConfig::default(),
             media: MediaConfig::default(),
             privacy: PrivacyConfig::default(),

@@ -20,8 +20,10 @@ use alpheus_paint::masks::corner_mask::CornerMask;
 use alpheus_paint::masks::mask_cache::MaskCache;
 use alpheus_paint::pixels::premultiplied;
 
-/// The share of `opacity` a ghost veil keeps: the default 0.8 gives 0.4, the mockup's look.
+/// The share of `opacity` a ghost or veil fill keeps: the default 0.8 gives 0.4, the mockup's look.
 const GHOST_VEIL: f32 = 0.5;
+/// The share of `opacity` a `scrim` holds at its top pixel (row 0), fading linearly to 0 at the bottom.
+const SCRIM_TOP: f32 = 0.72;
 /// Logical px of gradient's outline and stripe's line.
 const THICK: u32 = 2;
 /// The fade's tint alpha at the band's ends, and the share of the width it takes to reach 0.
@@ -31,10 +33,35 @@ const FADE_REACH: f32 = 0.35;
 const HIGHLIGHT: u8 = 33;
 const RAISED_SHADOW_ALPHA: f32 = 0.5;
 
-/// The alpha of a ghost's veil: `GHOST_VEIL × opacity`, a value that is not a number counting as 1.
+/// The alpha of a ghost or veil fill: `GHOST_VEIL × opacity`, a value that is not a number counting as 1.
 pub(crate) fn veil_alpha(opacity: f32) -> u8 {
     let o = if opacity.is_nan() { 1.0 } else { opacity.clamp(0.0, 1.0) };
     (255.0 * GHOST_VEIL * o).round() as u8
+}
+
+/// The top-row alpha of a `scrim` fade: `SCRIM_TOP × opacity`, fading linearly to 0 at the bottom.
+pub(crate) fn scrim_alpha(opacity: f32) -> u8 {
+    let o = if opacity.is_nan() { 1.0 } else { opacity.clamp(0.0, 1.0) };
+    (255.0 * SCRIM_TOP * o).round() as u8
+}
+
+/// Full-width (`Shape::Full`) background pass: opaque `bar_bg`, borderless `veil`, or top-down `scrim`.
+pub(crate) fn fill_full(c: &mut Canvas<'_>) {
+    let (width, band, roles, bg) = (c.width(), c.band(), c.roles(), c.bg());
+    let px = c.px();
+    let base = roles.bar_bg;
+    match bg.style.parts().surface {
+        Surface::Scrim => {
+            let top = f32::from(scrim_alpha(bg.opacity));
+            let last = band.saturating_sub(1).max(1) as f32;
+            for y in 0..band {
+                let a = (top * (1.0 - y as f32 / last)).round().clamp(0.0, 255.0) as u8;
+                fill_px(px, width, band, (0, width), (y, y + 1), premultiplied(base, a));
+            }
+        }
+        Surface::Veil => fill_px(px, width, band, (0, width), (0, band), premultiplied(base, veil_alpha(bg.opacity))),
+        _ => fill_px(px, width, band, (0, width), (0, band), opaque(base)),
+    }
 }
 
 /// The alpha of the shadow's first row: none under ghost, deeper under raised.

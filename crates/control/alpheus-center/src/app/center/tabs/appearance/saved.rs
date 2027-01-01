@@ -25,7 +25,6 @@ use alpheus_common::settings::keys::page::Page;
 use alpheus_common::settings::keys::{self, Key};
 use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::load_settings_over;
-use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_ipc::wire::settings::origin::Origin;
 use alpheus_ipc::wire::settings::quote;
 use std::time::Instant;
@@ -72,9 +71,9 @@ impl App {
         self.settings.row(path).is_some_and(|r| matches!(r.origin, Origin::Saved | Origin::Stale))
     }
 
-    /// Whether the opacity row is drawn: only the `ghost` style reads it.
+    /// Whether the opacity row is drawn: translucent styles (`ghost`, `scrim`, `veil`) read it.
     pub fn appearance_shows_opacity(&self) -> bool {
-        self.appearance.style == BarStyle::Ghost
+        self.appearance.style.uses_opacity()
     }
 
     /// Moves the focus one row down or up, past a row that is not shown.

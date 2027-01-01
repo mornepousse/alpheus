@@ -186,14 +186,22 @@ pub(crate) fn timer(chip: Option<&TimerChip>, mc: ModuleColors) -> Option<Segmen
     Some(segment)
 }
 
-pub(crate) fn volume(feed: &Feed<SoundState>, mc: ModuleColors) -> Option<Segment> {
+pub(crate) fn volume(
+    feed: &Feed<SoundState>,
+    cfg: &alpheus_config::modules::volume_config::VolumeConfig,
+    mc: ModuleColors,
+) -> Option<Segment> {
     let v = match feed {
         Feed::Waiting | Feed::Ready(SoundState { sink: None, .. }) => return None,
         Feed::Down => return Some(down(ModuleId::Volume, VOLUME_HIGH)),
         Feed::Ready(SoundState { sink: Some(v), .. }) => *v,
     };
     let pieces = if v.muted {
-        vec![piece(format!("{VOLUME_OFF} "), Style::MUTED), piece("muted".to_string(), Style::MUTED)]
+        if cfg.compact {
+            vec![piece(VOLUME_OFF.to_string(), Style::MUTED)]
+        } else {
+            vec![piece(format!("{VOLUME_OFF} "), Style::MUTED), piece("muted".to_string(), Style::MUTED)]
+        }
     } else {
         let icon = if v.percent < 34 {
             VOLUME_LOW
@@ -202,10 +210,14 @@ pub(crate) fn volume(feed: &Feed<SoundState>, mc: ModuleColors) -> Option<Segmen
         } else {
             VOLUME_HIGH
         };
-        vec![
-            piece(format!("{icon} "), icon_style(mc, Hue::Blue, Style::NORMAL)),
-            piece(format!("{}%", v.percent), text_style(mc, Hue::Blue, Style::NORMAL)),
-        ]
+        if cfg.compact {
+            vec![piece(icon.to_string(), icon_style(mc, Hue::Blue, Style::NORMAL))]
+        } else {
+            vec![
+                piece(format!("{icon} "), icon_style(mc, Hue::Blue, Style::NORMAL)),
+                piece(format!("{}%", v.percent), text_style(mc, Hue::Blue, Style::NORMAL)),
+            ]
+        }
     };
     Some(module_segment(ModuleId::Volume, pieces))
 }
@@ -239,30 +251,44 @@ pub(crate) fn network(feed: &Feed<NetState>, mc: ModuleColors) -> Option<Segment
     Some(module_segment(ModuleId::Network, pieces))
 }
 
-pub(crate) fn bluetooth(feed: &Feed<BtState>, mc: ModuleColors) -> Option<Segment> {
+pub(crate) fn bluetooth(
+    feed: &Feed<BtState>,
+    cfg: &alpheus_config::modules::bluetooth_config::BluetoothConfig,
+    mc: ModuleColors,
+) -> Option<Segment> {
     let pieces = match feed {
         Feed::Waiting | Feed::Ready(BtState::Absent | BtState::Off) => return None,
         Feed::Down => return Some(down(ModuleId::Bluetooth, BLUETOOTH)),
         Feed::Ready(BtState::On { devices }) => match devices.first() {
             None => vec![piece(BLUETOOTH.to_string(), Style::MUTED)],
             Some(d) => {
-                let name = trim_name(&d.name);
                 let icon = icon_style(mc, Hue::Purple, Style::ACCENT);
-                let mut v = if name.is_empty() {
-                    vec![piece(BLUETOOTH_CONNECTED.to_string(), icon)]
+                if cfg.compact {
+                    let mut v = vec![piece(BLUETOOTH_CONNECTED.to_string(), icon)];
+                    if let Some(b) = d.battery
+                        && b < 25
+                    {
+                        v.push(piece(format!(" {b}%"), battery::charge_style(b, Style::WARN)));
+                    }
+                    v
                 } else {
-                    vec![
-                        piece(format!("{BLUETOOTH_CONNECTED} "), icon),
-                        piece(truncate(name, DEVICE_MAX), text_style(mc, Hue::Purple, Style::NORMAL)),
-                    ]
-                };
-                if let Some(b) = d.battery {
-                    v.push(piece(format!(" {b}%"), battery::charge_style(b, Style::MUTED)));
+                    let name = trim_name(&d.name);
+                    let mut v = if name.is_empty() {
+                        vec![piece(BLUETOOTH_CONNECTED.to_string(), icon)]
+                    } else {
+                        vec![
+                            piece(format!("{BLUETOOTH_CONNECTED} "), icon),
+                            piece(truncate(name, DEVICE_MAX), text_style(mc, Hue::Purple, Style::NORMAL)),
+                        ]
+                    };
+                    if let Some(b) = d.battery {
+                        v.push(piece(format!(" {b}%"), battery::charge_style(b, Style::MUTED)));
+                    }
+                    if devices.len() > 1 {
+                        v.push(piece(format!(" +{}", devices.len() - 1), Style::MUTED));
+                    }
+                    v
                 }
-                if devices.len() > 1 {
-                    v.push(piece(format!(" +{}", devices.len() - 1), Style::MUTED));
-                }
-                v
             }
         },
     };

@@ -5,7 +5,6 @@ use crate::layout::grid::group::Group;
 use crate::paint::rect::Rect;
 use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_common::theme::settings::style::shape::Shape;
-use alpheus_common::theme::settings::style::surface::Surface;
 use alpheus_paint::pixels::cell_edge;
 
 /// A bar surface's geometry: what turns its cells into logical px.
@@ -46,8 +45,8 @@ impl BarGeometry {
 pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
     out.clear();
     let parts = style.parts();
-    // `ghost` is a translucent veil: the compositor blends it, so no pixel of it is opaque.
-    if parts.surface == Surface::Ghost {
+    // Translucent surfaces (`ghost`, `scrim`, `veil`) are blended by the compositor: no pixel is opaque.
+    if parts.surface.uses_opacity() {
         return;
     }
     match parts.shape {

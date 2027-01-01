@@ -258,3 +258,39 @@ fn no_glyph_pixel_is_erased_by_the_band_surfaces() {
         }
     }
 }
+
+/// `scrim` fades vertically from `scrim_alpha(opacity)` at row 0 to 0 at the bottom, with no
+/// border and no shadow; `veil` is a uniform translucent fill across the whole bar.
+#[test]
+fn scrim_and_veil_paint_borderless_translucent_full_width_bars() {
+    use crate::layout::grid::gauge::Gauge;
+    use crate::layout::grid::style::Style;
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let scrim = bar(&mut p, BarStyle::Scrim, 0.8, &roles, scale);
+        assert_eq!(scrim.h, DEFAULT_HEIGHT * scrim.e, "no shadow rows");
+        let top_a = scrim.at(scrim.w / 2, 0)[3];
+        let mid_a = scrim.at(scrim.w / 2, scrim.h / 2)[3];
+        let bot_a = scrim.at(scrim.w / 2, scrim.h - 1)[3];
+        assert!(top_a > mid_a && mid_a > bot_a && bot_a == 0, "scale {scale}: top={top_a} mid={mid_a} bot={bot_a}");
+        assert_eq!(scrim.at(0, 0), scrim.at(scrim.w / 2, 0), "full width, no left border or corner mask");
+
+        let veil = bar(&mut p, BarStyle::Veil, 0.8, &roles, scale);
+        assert_eq!(veil.h, DEFAULT_HEIGHT * veil.e);
+        assert_eq!(veil.at(0, 0), premultiplied_rgba(roles.bar_bg, 102), "veil top-left");
+        assert_eq!(veil.at(veil.w / 2, veil.h - 1), premultiplied_rgba(roles.bar_bg, 102), "veil bottom, no outline");
+
+        // `Decoration::Clean` paints a 2px accent underline under `Style::ACTIVE` instead of a full-height fill.
+        let mut grid = Grid::empty(COLUMNS);
+        grid.write(1, 4, " 1 ", Style::ACTIVE);
+        grid.gauge(Gauge { start: 10, end: 12, percent: 50, style: Style::ERROR });
+        let bg = background(BarStyle::Scrim, 0.8, ModuleColors::None, &[]);
+        let painted = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
+        let ws_x = u32::midpoint(painted.edge(1), painted.edge(4));
+        assert_eq!(painted.at(ws_x, painted.h - 1), opaque(roles.accent), "active workspace underline at bottom");
+        assert_ne!(painted.at(ws_x, 0), opaque(roles.accent_container), "no full-height accent_container block");
+        let g_x = painted.edge(10) + 1;
+        assert_ne!(painted.at(g_x, painted.h / 2), scrim.at(g_x, painted.h / 2), "inline gauge painted at vertical centre");
+    }
+}

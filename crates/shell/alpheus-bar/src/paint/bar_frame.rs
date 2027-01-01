@@ -18,6 +18,7 @@ use super::painter::BarPaint;
 use super::spans::Spans;
 use crate::layout::grid::Grid;
 use crate::layout::grid::cell::{CONT, Cell};
+use crate::layout::grid::gauge::Gauge;
 use crate::layout::grid::group::Group;
 use crate::layout::placement::band_inset;
 use alpheus_common::theme::roles::Roles;
@@ -50,9 +51,10 @@ struct Key {
 pub struct BarFrame {
     pixels: Vec<u8>,
     key: Option<Key>,
-    /// The kept pixels' grid: its cells, its blocks and their layout.
+    /// The kept pixels' grid: its cells, its blocks, its gauges and their layout.
     cells: Vec<Cell>,
     groups: Vec<Group>,
+    gauges: Vec<Gauge>,
     split: u16,
     centred: bool,
     nudge: i16,
@@ -117,6 +119,7 @@ impl BarFrame {
     fn same_layout(&self, grid: &Grid, style: BarStyle) -> bool {
         self.cells.len() == grid.cells().len()
             && self.nudge == grid.nudge()
+            && self.gauges == grid.gauges()
             && (style == BarStyle::Flat || (self.groups == grid.groups() && self.split == grid.split() && self.centred == grid.centred()))
     }
 
@@ -125,6 +128,8 @@ impl BarFrame {
         self.cells.extend_from_slice(grid.cells());
         self.groups.clear();
         self.groups.extend_from_slice(grid.groups());
+        self.gauges.clear();
+        self.gauges.extend_from_slice(grid.gauges());
         (self.split, self.centred, self.nudge) = (grid.split(), grid.centred(), grid.nudge());
     }
 

@@ -12,7 +12,7 @@ fn shape_of_each_style() {
         let want = match style {
             B::Underline => Shape::Line,
             B::Powerline | B::PowerlineRound => Shape::Arrow,
-            B::Flat => Shape::Flat,
+            s if s.family() == Family::Plain => Shape::Flat,
             s if s.family() == Family::Band => Shape::Float,
             _ => Shape::Round,
         };

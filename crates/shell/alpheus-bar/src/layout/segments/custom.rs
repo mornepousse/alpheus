@@ -44,7 +44,7 @@ pub(crate) fn custom(slots: &[CustomSlot], configs: &[CustomSlotConfig], tooltip
         if !pieces.is_empty() {
             pieces.push(piece("  ", Style::NORMAL));
         }
-        pieces.push(Piece { text, style: slot_style(slot.hue), target });
+        pieces.push(Piece { text, style: slot_style(slot.hue), target, gauge: None });
     }
     if pieces.is_empty() {
         return None;

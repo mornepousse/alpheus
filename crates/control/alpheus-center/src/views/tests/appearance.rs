@@ -286,7 +286,7 @@ fn the_style_rows_list_every_style_once_by_family() {
         };
         let base = hits.find(Target::AppearanceStyle(BarStyle::Flat)).unwrap().x - CHIPS_X;
         let (plain, band, split) = (ys(Family::Plain), ys(Family::Band), ys(Family::Split));
-        assert_eq!(plain.len() + band.len() + split.len(), 23);
+        assert_eq!(plain.len() + band.len() + split.len(), 25);
         assert_eq!(*plain.iter().min().unwrap(), colors_y + 1, "right under Module colours");
         assert!(plain.iter().max() < band.iter().min() && band.iter().max() < split.iter().min(), "by family, in order at {w}");
         // Each family has its name on the first of its lines, once.
@@ -651,7 +651,8 @@ fn the_preview_of_each_family_matches_its_snapshot() {
 fn the_preview_draws_pills_where_the_daemon_does() {
     let p = preset("tokyo-night").unwrap().dark;
     let with = ["islands", "powerline", "floating", "capsules", "wells", "brackets", "chips"];
-    let without = ["ghost", "gradient", "stripe", "halo", "fade", "raised", "rails", "dots", "dividers", "underline", "flat"];
+    let without =
+        ["ghost", "scrim", "veil", "gradient", "stripe", "halo", "fade", "raised", "rails", "dots", "dividers", "underline", "flat"];
     for (style, drawn) in with.iter().map(|s| (s, true)).chain(without.iter().map(|s| (s, false))) {
         let b = buffer(&styled(&format!("prev-pills-{style}"), style, "pills"));
         let blue = cell(&b, 4, "8").1 == rgb(p.hues.blue);

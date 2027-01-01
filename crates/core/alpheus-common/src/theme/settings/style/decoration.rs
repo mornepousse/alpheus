@@ -5,6 +5,8 @@
 pub enum Decoration {
     Separators,
     Underline,
+    /// No dot separators and no solid active-workspace block; a fine accent underline marks the active workspace.
+    Clean,
     Arrows,
     RoundCaps,
     Blocks,

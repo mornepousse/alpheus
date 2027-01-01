@@ -327,7 +327,7 @@ fn applying_a_style_reshapes_the_rail_at_once() {
     assert_eq!(a.theme.shape, Shape::Flat);
     a.tab = Tab::Appearance;
     to_row(&mut a, 3);
-    for _ in 0..18 {
+    for _ in 0..20 {
         a.on_key_action(Action::Right); // Flat to Islands
     }
     a.appearance_apply(Instant::now());

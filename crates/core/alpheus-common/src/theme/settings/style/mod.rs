@@ -21,6 +21,8 @@ pub enum BarStyle {
     Underline,
     Powerline,
     PowerlineRound,
+    Scrim,
+    Veil,
     Floating,
     Ghost,
     Gradient,
@@ -44,11 +46,13 @@ pub enum BarStyle {
 
 impl BarStyle {
     /// Every style, in the Theme tab's order.
-    pub const ALL: [BarStyle; 23] = [
+    pub const ALL: [BarStyle; 25] = [
         BarStyle::Flat,
         BarStyle::Underline,
         BarStyle::Powerline,
         BarStyle::PowerlineRound,
+        BarStyle::Scrim,
+        BarStyle::Veil,
         BarStyle::Floating,
         BarStyle::Ghost,
         BarStyle::Gradient,
@@ -77,6 +81,8 @@ impl BarStyle {
             BarStyle::Underline => "underline",
             BarStyle::Powerline => "powerline",
             BarStyle::PowerlineRound => "powerline-round",
+            BarStyle::Scrim => "scrim",
+            BarStyle::Veil => "veil",
             BarStyle::Floating => "floating",
             BarStyle::Ghost => "ghost",
             BarStyle::Gradient => "gradient",
@@ -123,6 +129,8 @@ impl BarStyle {
             BarStyle::Underline => (H::Full, S::Solid, D::Underline),
             BarStyle::Powerline => (H::Full, S::Solid, D::Arrows),
             BarStyle::PowerlineRound => (H::Full, S::Solid, D::RoundCaps),
+            BarStyle::Scrim => (H::Full, S::Scrim, D::Clean),
+            BarStyle::Veil => (H::Full, S::Veil, D::Clean),
             BarStyle::Floating => (H::Band, S::Solid, D::None),
             BarStyle::Ghost => (H::Band, S::Ghost, D::None),
             BarStyle::Gradient => (H::Band, S::Gradient, D::None),
@@ -144,5 +152,10 @@ impl BarStyle {
             BarStyle::Notch => (H::Notch, S::Solid, D::None),
         };
         StyleParts { shape, surface, decoration }
+    }
+
+    /// Whether this style reads `theme.toml`'s `opacity` key and paints a translucent surface.
+    pub fn uses_opacity(self) -> bool {
+        self.parts().surface.uses_opacity()
     }
 }

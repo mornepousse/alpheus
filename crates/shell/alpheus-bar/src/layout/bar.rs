@@ -4,6 +4,7 @@
 //! the notch's tab.
 
 use crate::layout::grid::Grid;
+use crate::layout::grid::gauge::Gauge;
 use crate::layout::grid::group::Group;
 use crate::layout::grid::group_kind::GroupKind;
 use crate::layout::grid::hue::Hue;
@@ -61,12 +62,19 @@ impl Bar {
             segs.retain(|s| s.module != removed);
         }
         let gap_at = self.window_gap(&segs);
-        // `notch`: the clock leaves the order for the centre, unless it does not fit there.
-        if self.style.parts().shape == Shape::Notch
+        // `notch` or `[clock] center = true`: the clock leaves the order for the centre, unless it
+        // does not fit there.
+        let notch = self.style.parts().shape == Shape::Notch;
+        if (notch || self.config.clock.center)
             && let Some(i) = segs.iter().position(|s| s.module == ModuleId::Clock)
         {
             let clock = segs.remove(i);
-            if let Some(g) = lay_out_notch(&segs, &clock, columns, self.window_gap(&segs)) {
+            let centred = if notch {
+                lay_out_notch(&segs, &clock, columns, self.window_gap(&segs))
+            } else {
+                lay_out_centred(&segs, &clock, columns, self.window_gap(&segs), self.style)
+            };
+            if let Some(g) = centred {
                 return g;
             }
             segs.insert(i, clock);
@@ -96,10 +104,12 @@ pub(crate) fn lay_out(segs: &[Segment], columns: u16, gap_at: Option<usize>) -> 
     lay_out_styled(segs, columns, gap_at, BarStyle::Flat)
 }
 
-/// Records a block unless clipping left nothing but blanks in it: a lone pad would be a lone border.
+/// Records a block unless clipping left nothing (neither text nor gauge) in it: a lone pad would be a lone border.
 fn record_block(g: &mut Grid, block: Group) {
     let end = usize::from(block.end.min(g.width()));
-    if g.cells().get(usize::from(block.start)..end).is_some_and(|c| c.iter().any(|c| c.ch != ' ')) {
+    let has_text = g.cells().get(usize::from(block.start)..end).is_some_and(|c| c.iter().any(|c| c.ch != ' '));
+    let has_gauge = g.gauges().iter().any(|m| m.start < block.end && m.end > block.start);
+    if has_text || has_gauge {
         g.group(block);
     }
 }
@@ -113,19 +123,44 @@ pub(crate) fn lay_out_styled(segs: &[Segment], columns: u16, gap_at: Option<usiz
 /// fit: the tab would be wider than the bar, or a block on either side would come within
 /// `NOTCH_GAP` cells of it. The title gives way first: it is cut short before the tab.
 pub(crate) fn lay_out_notch(segs: &[Segment], clock: &Segment, columns: u16, gap_at: Option<usize>) -> Option<Grid> {
-    let tab = clock.width().checked_add(2 * NOTCH_PAD).filter(|t| *t <= columns)?;
+    lay_out_centred_with(segs, clock, columns, gap_at, BarStyle::Notch, NOTCH_PAD)
+}
+
+/// `[clock] center = true` on any non-notch style: lays out the other segments as usual, trims an
+/// elastic title before the clock, and places `clock` dead centre if `NOTCH_GAP` cells stay free on
+/// both sides.
+pub(crate) fn lay_out_centred(segs: &[Segment], clock: &Segment, columns: u16, gap_at: Option<usize>, style: BarStyle) -> Option<Grid> {
+    let pad = if spacing(style) == Spacing::Blocks { PAD } else { 0 };
+    lay_out_centred_with(segs, clock, columns, gap_at, style, pad)
+}
+
+fn lay_out_centred_with(
+    segs: &[Segment],
+    clock: &Segment,
+    columns: u16,
+    gap_at: Option<usize>,
+    style: BarStyle,
+    clock_pad: u16,
+) -> Option<Grid> {
+    let tab = clock.width().checked_add(2 * clock_pad).filter(|t| *t <= columns)?;
     let (start, end) = ((columns - tab) / 2, (columns - tab) / 2 + tab);
-    // The title's block ends with a pad after its text: the text stops `NOTCH_GAP` + that pad short.
-    let cap = start.saturating_sub(NOTCH_GAP + PAD);
-    let mut g = lay_out_capped(segs, columns, gap_at, BarStyle::Notch, cap);
+    let side_pad = if spacing(style) == Spacing::Blocks { PAD } else { 0 };
+    let cap = start.saturating_sub(NOTCH_GAP + side_pad);
+    let mut g = lay_out_capped(segs, columns, gap_at, style, cap);
     let split = g.split();
-    if g.groups()
-        .iter()
-        .any(|b| if b.start < split { b.end.saturating_add(NOTCH_GAP) > start } else { b.start < end.saturating_add(NOTCH_GAP) })
-    {
+    let collides = if g.groups().is_empty() {
+        let lo = start.saturating_sub(NOTCH_GAP);
+        let hi = end.saturating_add(NOTCH_GAP).min(columns);
+        g.cells()[usize::from(lo)..usize::from(hi)].iter().any(|c| c.ch != ' ') || g.gauges().iter().any(|m| m.start < hi && m.end > lo)
+    } else {
+        g.groups()
+            .iter()
+            .any(|b| if b.start < split { b.end.saturating_add(NOTCH_GAP) > start } else { b.start < end.saturating_add(NOTCH_GAP) })
+    };
+    if collides {
         return None;
     }
-    let mut x = start + NOTCH_PAD;
+    let mut x = start + clock_pad;
     let text_start = x;
     for p in &clock.pieces {
         let from = x;
@@ -137,8 +172,10 @@ pub(crate) fn lay_out_notch(segs: &[Segment], clock: &Segment, columns: u16, gap
     if let Some(t) = &clock.target {
         g.zone(text_start, x, t.clone());
     }
-    let hue = if clock.withhold_hue { None } else { clock.module.spec().hue };
-    g.group(Group { kind: clock.module.spec().group, start, end, hue });
+    if style != BarStyle::Flat {
+        let hue = if clock.withhold_hue { None } else { clock.module.spec().hue };
+        g.group(Group { kind: clock.module.spec().group, start, end, hue });
+    }
     g.set_centred();
     Some(g)
 }
@@ -190,6 +227,9 @@ fn lay_out_capped(segs: &[Segment], columns: u16, gap_at: Option<usize>, style: 
             let text = if s.elastic { truncate(&p.text, limit.min(cap).saturating_sub(x)) } else { p.text.clone() };
             let start = x;
             x = g.write(x, limit, &text, p.style);
+            if let Some((percent, gstyle)) = p.gauge {
+                g.gauge(Gauge { start, end: x, percent, style: gstyle });
+            }
             if let Some(t) = &p.target {
                 g.zone(start, x, t.clone());
             }

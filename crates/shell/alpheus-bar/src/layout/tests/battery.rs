@@ -23,7 +23,7 @@ fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
 }
 
 fn bluetooth(f: &Feed<BtState>) -> Option<Segment> {
-    crate::layout::segments::bluetooth(f, ModuleColors::None)
+    crate::layout::segments::bluetooth(f, &alpheus_config::modules::bluetooth_config::BluetoothConfig::default(), ModuleColors::None)
 }
 
 fn on(devices: &[(&str, Option<u8>)]) -> Feed<BtState> {

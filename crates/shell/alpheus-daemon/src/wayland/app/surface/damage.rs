@@ -50,6 +50,7 @@ pub(in crate::wayland) fn damage(
     let Some(before) = before else { return Damage::Full };
     let same_shape = before.width() == after.width()
         && before.groups() == after.groups()
+        && before.gauges() == after.gauges()
         && before.split() == after.split()
         && before.centred() == after.centred()
         && before.nudge() == after.nudge();

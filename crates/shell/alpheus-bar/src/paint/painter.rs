@@ -40,7 +40,6 @@ use alpheus_common::theme::roles::Roles;
 use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_common::theme::settings::style::decoration::Decoration;
 use alpheus_paint::fonts::Fonts;
-use alpheus_paint::pixels::fill;
 use alpheus_surface::paint::color::color;
 use alpheus_surface::paint::fill::Fill;
 use alpheus_surface::paint::pieces::{Pieces, underlined};
@@ -142,7 +141,7 @@ fn band_background(c: &mut Canvas<'_>, grid: &Grid, look: &Look) -> (u32, u32) {
             floating::background(c, grid.cells());
             rows = blocks::island_y(band, scale);
         }
-        None => fill(c.px(), width, 0, width, band, roles.bar_bg),
+        None => surfaces::fill_full(c),
     }
     rows
 }
@@ -240,9 +239,14 @@ impl BarPaint for Fonts {
         if look.underline() {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.
             background::underline_lines(&mut canvas, background::active_runs(grid.cells()));
+        } else if look.clean() {
+            background::active_underline(&mut canvas, background::active_runs(grid.cells()));
+        }
+        if !grid.gauges().is_empty() {
+            background::draw_gauges(&mut canvas, grid.gauges());
         }
         let (on, n) = glyph_blocks(grid, roles, bg, skipped);
-        let underlined = parts.decoration == Decoration::Underline;
+        let underlined = matches!(parts.decoration, Decoration::Underline | Decoration::Clean);
         self.glyphs(grid, roles, roles.bar_bg, canvas.px(), width, band, 0, &on[..n], underlined);
         if inset > 0 {
             halo::place(&mut self.masks, &mut canvas, full_w, full_h, inset);

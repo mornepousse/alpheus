@@ -20,7 +20,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
         ..row(ModuleId::Launcher, "launcher", GroupKind::Launcher)
     },
     ModuleSpec {
-        segment: Some(|bar, output| workspaces(&bar.compositor, output)),
+        segment: Some(|bar, output| workspaces(&bar.compositor, &bar.config.workspaces, output)),
         ..row(ModuleId::Workspaces, "workspaces", GroupKind::Workspaces)
     },
     ModuleSpec {
@@ -71,7 +71,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Blue),
         tab: Some("sound"),
-        segment: Some(|bar, _| segments::volume(&bar.sound, bar.module_colors)),
+        segment: Some(|bar, _| segments::volume(&bar.sound, &bar.config.volume, bar.module_colors)),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         needs: Needs::SOUND,
@@ -91,7 +91,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Purple),
         tab: Some("bluetooth"),
-        segment: Some(|bar, _| segments::bluetooth(&bar.bluetooth, bar.module_colors)),
+        segment: Some(|bar, _| segments::bluetooth(&bar.bluetooth, &bar.config.bluetooth, bar.module_colors)),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         needs: Needs::BLUETOOTH,
@@ -110,7 +110,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     },
     ModuleSpec {
         hue: Some(Hue::Orange),
-        segment: Some(|bar, _| segments::resources::resources(&bar.resources, &bar.config.resources.show, bar.module_colors)),
+        segment: Some(|bar, _| segments::resources::resources(&bar.resources, &bar.config.resources, bar.module_colors)),
         popup: Some(ModulePopup::Resources),
         needs: Needs::RESOURCES,
         tooltip: Some(tooltips::resources),

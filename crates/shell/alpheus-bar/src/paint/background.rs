@@ -16,6 +16,7 @@
 //! See: docs/features/themes.md ("Bar styles"), docs/measurements.md (the per-style figures and
 //! the 48 switches).
 
+use crate::layout::grid::gauge::Gauge;
 use crate::layout::grid::group::Group;
 use crate::layout::grid::style::Style;
 use crate::paint::canvas::Canvas;
@@ -112,4 +113,75 @@ pub fn active_runs(cells: &[crate::layout::grid::cell::Cell]) -> impl Iterator<I
         }
         Some((start as u16, col as u16))
     })
+}
+
+/// Subtle 2 logical px accent underline beneath the active workspace (`Decoration::Clean`: `scrim`
+/// and `veil`), with no bottom rule across the rest of the bar and no glow.
+pub(crate) fn active_underline(canvas: &mut Canvas<'_>, active: impl Iterator<Item = (u16, u16)>) {
+    let (width, height, scale, advance, roles) = (canvas.width(), canvas.band(), canvas.scale(), canvas.advance(), canvas.roles());
+    let px = canvas.px();
+    let s = scale.max(1) as u32;
+    let thick = s.saturating_mul(2).min(height);
+    let y = (height.saturating_sub(thick), height);
+    let inset = (advance * 0.45).round() as u32;
+    let accent = premultiplied(roles.accent, 255);
+    for (start, end) in active {
+        let mut x0 = cell_edge(start, advance).min(width);
+        let mut x1 = cell_edge(end, advance).min(width);
+        if end.saturating_sub(start) >= 2 && x1.saturating_sub(x0) > inset.saturating_mul(2).saturating_add(s) {
+            x0 += inset;
+            x1 -= inset;
+        }
+        fill_rect(px, width, height, (x0, x1), y, accent);
+    }
+}
+
+/// Inline 3 logical px horizontal micro-bars (`[resources] display = "bars" | "auto"`), centred
+/// vertically on the bar so they add zero vertical height even on an 18 px bar.
+pub(crate) fn draw_gauges(canvas: &mut Canvas<'_>, gauges: &[Gauge]) {
+    let (width, height, scale, advance, roles) = (canvas.width(), canvas.band(), canvas.scale(), canvas.advance(), canvas.roles());
+    let px = canvas.px();
+    let s = scale.max(1) as u32;
+    let h = s.saturating_mul(3).min(height).max(1);
+    let y0 = (height.saturating_sub(h)) / 2;
+    let y1 = y0.saturating_add(h);
+    let track = premultiplied(roles.fg_dim, 68);
+    for g in gauges {
+        let x0 = cell_edge(g.start, advance).min(width);
+        let x1 = cell_edge(g.end, advance).min(width);
+        let span = x1.saturating_sub(x0);
+        if span == 0 {
+            continue;
+        }
+        let filled = if g.percent == 0 {
+            0
+        } else {
+            ((u64::from(span) * u64::from(g.percent.min(100)) + 50) / 100).max(u64::from(s.saturating_mul(2)).min(u64::from(span))) as u32
+        };
+        let fill_rgb = alpheus_surface::paint::color::color(roles, roles.bar_bg, g.style.fg);
+        let fill_px = premultiplied(fill_rgb, 230);
+        blend_rect(px, width, height, (x0, x1), (y0, y1), track);
+        if filled > 0 {
+            blend_rect(px, width, height, (x0, x0.saturating_add(filled).min(x1)), (y0, y1), fill_px);
+        }
+    }
+}
+
+/// Alpha-composites a premultiplied colour `src` over the pixels in `[x.0, x.1) × [y.0, y.1)`,
+/// preserving translucent bar backgrounds (`scrim`, `veil`, `ghost`).
+fn blend_rect(px: &mut [u8], width: u32, height: u32, x: (u32, u32), y: (u32, u32), src: [u8; 4]) {
+    let x1 = x.1.min(width);
+    let y1 = y.1.min(height);
+    let inv = 255u32.saturating_sub(u32::from(src[3]));
+    for row in y.0.min(y1)..y1 {
+        let base = row as usize * width as usize;
+        for col in x.0.min(x1)..x1 {
+            let o = (base + col as usize) * 4;
+            if let Some(d) = px.get_mut(o..o + 4) {
+                for i in 0..4 {
+                    d[i] = (u32::from(src[i]) + (u32::from(d[i]) * inv + 127) / 255).min(255) as u8;
+                }
+            }
+        }
+    }
 }

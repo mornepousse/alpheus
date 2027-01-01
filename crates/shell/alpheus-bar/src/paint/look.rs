@@ -20,6 +20,8 @@ pub(super) struct Look {
     /// `floating::edges` (and the split shapes with it).
     floating: bool,
     underline: bool,
+    /// `scrim` / `veil`: no solid active-workspace block, only a subtle accent underline beneath it.
+    clean: bool,
 }
 
 impl Look {
@@ -48,6 +50,11 @@ impl Look {
         self.underline
     }
 
+    /// The clean decoration (`scrim`, `veil`).
+    pub(super) fn clean(&self) -> bool {
+        self.clean
+    }
+
     pub(super) fn of(bg: &Background) -> Look {
         let parts = bg.style.parts();
         let split = matches!(parts.shape, StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch);
@@ -57,6 +64,7 @@ impl Look {
             split,
             floating: parts.shape == StyleShape::Band || split,
             underline: parts.decoration == Decoration::Underline,
+            clean: parts.decoration == Decoration::Clean,
         }
     }
 
@@ -65,7 +73,7 @@ impl Look {
     pub(super) fn clip<'a>(&self, bg: &'a Background<'a>) -> Clip<'a> {
         if self.outside.is_some() || self.arrows {
             Clip::Blocks(bg)
-        } else if self.underline {
+        } else if self.underline || self.clean {
             Clip::Underline
         } else if self.floating && decorations::draws_blocks(bg) {
             Clip::Blocks(bg)

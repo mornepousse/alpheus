@@ -1,6 +1,7 @@
 //! `Grid`, the cells of one row, written only through `Grid::write`, with its zones and its blocks.
 
 use crate::grid::cell::{CONT, Cell};
+use crate::grid::gauge::Gauge;
 use crate::grid::group::Group;
 use crate::grid::style::Style;
 use crate::grid::zone::Zone;
@@ -14,11 +15,14 @@ pub struct Grid<T> {
     /// The bar's blocks, left to right; empty under `flat` (nothing paints them) and on every
     /// other surface.
     groups: Vec<Group>,
+    /// Inline horizontal micro-bars painted over spans of blank cells; empty unless a module
+    /// emits gauges (e.g. `[resources] display = "bars" | "auto"`).
+    gauges: Vec<Gauge>,
     /// First column of the bar's right-hand side: where the free space ends (the grid's width
     /// when there is none).
     split: u16,
-    /// `notch`: the clock's block was laid out centred on the bar, out of the order (`Grid::group`
-    /// of kind `Clock` is then the notch's tab, between the two sides).
+    /// `notch` or `[clock] center = true`: the clock's block was laid out centred on the bar,
+    /// out of the order (`Grid::group` of kind `Clock` is then between the two sides).
     centred: bool,
     /// Eighths of a row (`list::EIGHTHS`) this row, in a `Boxed`, is drawn below its slot.
     nudge: i16,
@@ -30,6 +34,7 @@ impl<T> Grid<T> {
             cells: vec![Cell { ch: ' ', style: Style::NORMAL }; columns as usize],
             zones: Vec::new(),
             groups: Vec::new(),
+            gauges: Vec::new(),
             split: columns,
             centred: false,
             nudge: 0,
@@ -57,7 +62,15 @@ impl<T> Grid<T> {
     /// zones are not kept.
     pub fn without_edges(&self) -> Grid<T> {
         let inner = self.cells.get(1..self.cells.len().saturating_sub(1)).unwrap_or(&[]);
-        Grid { cells: inner.to_vec(), zones: Vec::new(), groups: Vec::new(), split: inner.len() as u16, centred: false, nudge: self.nudge }
+        Grid {
+            cells: inner.to_vec(),
+            zones: Vec::new(),
+            groups: Vec::new(),
+            gauges: Vec::new(),
+            split: inner.len() as u16,
+            centred: false,
+            nudge: self.nudge,
+        }
     }
 
     pub fn zones(&self) -> &[Zone<T>] {
@@ -133,6 +146,18 @@ impl<T> Grid<T> {
 
     pub fn groups(&self) -> &[Group] {
         &self.groups
+    }
+
+    /// Records an inline micro-bar, cut to the grid; empty spans are dropped.
+    pub fn gauge(&mut self, g: Gauge) {
+        let end = g.end.min(self.width());
+        if g.start < end {
+            self.gauges.push(Gauge { end, percent: g.percent.min(100), ..g });
+        }
+    }
+
+    pub fn gauges(&self) -> &[Gauge] {
+        &self.gauges
     }
 
     pub fn split(&self) -> u16 {

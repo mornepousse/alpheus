@@ -20,6 +20,7 @@ use crate::commands::captures_config::{CapturesConfig, check_captures};
 use crate::commands::hooks_config::HooksConfig;
 use crate::commands::shield_config::{ShieldConfig, check_shield};
 use crate::modules::battery_config::BatteryConfig;
+use crate::modules::bluetooth_config::BluetoothConfig;
 use crate::modules::clock_config::ClockConfig;
 use crate::modules::custom_config::{CustomSlotConfig, check_custom};
 use crate::modules::failed_config::FailedConfig;
@@ -29,6 +30,7 @@ use crate::modules::network_config::NetworkConfig;
 use crate::modules::privacy_config::PrivacyConfig;
 use crate::modules::resources::{ResourcesConfig, check_resources};
 use crate::modules::tray_config::{TrayConfig, tray_icons};
+use crate::modules::volume_config::VolumeConfig;
 use crate::modules::workspaces_config::WorkspacesConfig;
 use crate::notify::notifications_config::{NotificationsConfig, check_notifications};
 use crate::notify::osd_config::{OsdConfig, check_osd};
@@ -106,6 +108,8 @@ raw! {
     actions: ActionsConfig = ActionsConfig::default(),
     resources: ResourcesConfig = ResourcesConfig::default(),
     battery: BatteryConfig = BatteryConfig::default(),
+    volume: VolumeConfig = VolumeConfig::default(),
+    bluetooth: BluetoothConfig = BluetoothConfig::default(),
     tray: TrayConfig = TrayConfig::default(),
     media: MediaConfig = MediaConfig::default(),
     privacy: PrivacyConfig = PrivacyConfig::default(),
@@ -149,6 +153,8 @@ impl Raw {
             actions: c.actions.clone(),
             resources: c.resources.clone(),
             battery: c.battery.clone(),
+            volume: c.volume,
+            bluetooth: c.bluetooth,
             tray: c.tray.clone(),
             media: c.media.clone(),
             privacy: c.privacy.clone(),
@@ -198,6 +204,8 @@ pub fn finish(mut b: Raw) -> Result<BarConfig, String> {
         actions: b.actions,
         resources: b.resources,
         battery: b.battery.checked(&modules)?,
+        volume: b.volume,
+        bluetooth: b.bluetooth,
         modules,
         auto: b.auto.checked(&b.shield, &b.quick)?,
         network: b.network,

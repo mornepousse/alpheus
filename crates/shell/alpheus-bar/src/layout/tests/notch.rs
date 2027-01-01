@@ -140,3 +140,19 @@ fn a_click_on_the_centred_clock_opens_the_calendar() {
     assert_ne!(old.start, zone.start, "the zone moved with the clock");
     assert_eq!(n.zones().iter().filter(|z| z.target == clock).count(), 1, "one calendar zone");
 }
+
+/// `[clock] center = true` centres the clock on non-notch styles too (`scrim`, `veil`, `flat`,
+/// `float-islands`), trims the title before it, and falls back when too narrow.
+#[test]
+fn clock_center_works_on_scrim_veil_flat_and_split_styles() {
+    for style in [BarStyle::Scrim, BarStyle::Veil, BarStyle::Flat, BarStyle::FloatIslands] {
+        let mut b = bar(style);
+        b.config.clock.center = true;
+        let g = b.grid("HDMI-A-1", 120);
+        assert!(g.centred(), "{style:?}: centred at 120 columns");
+        let zone = g.zones().iter().find(|z| z.target == Target::Module(ModuleId::Clock)).expect("clock zone");
+        assert!((i32::from(zone.start) + i32::from(zone.end) - 120).abs() <= 2, "{style:?}: {zone:?} centred");
+        let narrow = b.grid("HDMI-A-1", 50);
+        assert!(!narrow.centred(), "{style:?}: falls back when too narrow");
+    }
+}

@@ -39,9 +39,11 @@ fn a_reload_restyles_on_a_new_style_opacity_or_module_colours() {
     assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", style islands"));
     let c = shape_change(&flat, &shaped(BarStyle::Flat, 0.8, ModuleColors::Pills));
     assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", module colours pills"));
-    let ghost = shaped(BarStyle::Ghost, 0.8, ModuleColors::Icons);
-    let c = shape_change(&ghost, &shaped(BarStyle::Ghost, 0.5, ModuleColors::Icons));
-    assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", opacity 0.5"));
+    for style in [BarStyle::Ghost, BarStyle::Scrim, BarStyle::Veil] {
+        let before = shaped(style, 0.8, ModuleColors::Icons);
+        let c = shape_change(&before, &shaped(style, 0.5, ModuleColors::Icons));
+        assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", opacity 0.5"), "{style:?}");
+    }
     let c = shape_change(&flat, &shaped(BarStyle::Flat, 0.5, ModuleColors::Icons));
     assert_eq!((c.repaint, c.note.as_str()), (false, ""), "outside ghost the opacity changes no pixel");
     let c = shape_change(&flat, &shaped(BarStyle::Ghost, 0.5, ModuleColors::Full));

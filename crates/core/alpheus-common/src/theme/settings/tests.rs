@@ -174,7 +174,7 @@ fn module_colors_is_carried_through_load_settings_and_resolve_dir() {
 fn every_style_is_read_and_flat_is_the_default() {
     assert_eq!((BarStyle::default(), parse_settings("").0.style), (BarStyle::Flat, BarStyle::Flat));
     let names: Vec<&str> = BarStyle::ALL.iter().map(|s| s.name()).collect();
-    assert_eq!(names.len(), 23);
+    assert_eq!(names.len(), 25);
     for style in BarStyle::ALL {
         let (s, w) = parse_settings(&format!("style = \"{}\"\n", style.name()));
         assert_eq!((s.style, w), (style, NONE), "{style:?}");
@@ -539,7 +539,7 @@ fn mode_and_module_colours_names_round_trip_and_parse() {
     assert_eq!(ModuleColors::from_name(""), None);
 }
 
-// ---- the 23 styles and their parts ----
+// ---- the 25 styles and their parts ----
 
 #[test]
 fn every_name_round_trips() {
@@ -549,7 +549,7 @@ fn every_name_round_trips() {
     }
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 23);
+    assert_eq!(names.len(), 25);
 }
 
 #[test]
@@ -570,27 +570,32 @@ fn parts_of_the_old_styles() {
     assert_eq!(p(BarStyle::Underline), (H::Full, S::Solid, D::Underline));
     assert_eq!(p(BarStyle::Powerline), (H::Full, S::Solid, D::Arrows));
     assert_eq!(p(BarStyle::PowerlineRound), (H::Full, S::Solid, D::RoundCaps));
+    assert_eq!(p(BarStyle::Scrim), (H::Full, S::Scrim, D::Clean));
+    assert_eq!(p(BarStyle::Veil), (H::Full, S::Veil, D::Clean));
     assert_eq!(p(BarStyle::Islands), (H::Islands, S::Solid, D::Blocks));
     assert_eq!(p(BarStyle::Floating), (H::Band, S::Solid, D::None));
     assert_eq!(p(BarStyle::Ghost), (H::Band, S::Ghost, D::None));
     assert_eq!(p(BarStyle::Dividers), (H::Band, S::Solid, D::Dividers));
     assert_eq!(p(BarStyle::FloatIslands), (H::TwoBands, S::Solid, D::None));
     assert_eq!(p(BarStyle::Notch), (H::Notch, S::Solid, D::None));
+    assert!(BarStyle::Ghost.uses_opacity() && BarStyle::Scrim.uses_opacity() && BarStyle::Veil.uses_opacity());
+    assert!(!BarStyle::Flat.uses_opacity() && !BarStyle::Floating.uses_opacity() && !BarStyle::Underline.uses_opacity());
 }
 
 #[test]
 fn families_in_tab_order() {
     let fams: Vec<Family> = BarStyle::ALL.iter().map(|s| s.family()).collect();
-    let mut want = vec![Family::Plain; 4];
+    let mut want = vec![Family::Plain; 6];
     want.extend([Family::Band; 14]);
     want.extend([Family::Split; 5]);
     assert_eq!(fams, want);
 }
 
 #[test]
-fn an_unknown_style_lists_the_23_names() {
+fn an_unknown_style_lists_the_25_names() {
     let (_, w) = parse_settings("style = \"pills\"\n");
-    // 23 quoted names, the offending value and "flat".
-    assert_eq!(w[0].matches('"').count(), 2 * 23 + 4, "{w:?}");
+    // 25 quoted names, the offending value and "flat".
+    assert_eq!(w[0].matches('"').count(), 2 * 25 + 4, "{w:?}");
     assert!(w[0].contains("\"float-islands\""));
+    assert!(w[0].contains("\"scrim\"") && w[0].contains("\"veil\""));
 }

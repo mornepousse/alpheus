@@ -1,8 +1,10 @@
 //! `[resources]`, `[media]`, `[privacy]` and `[failed]`.
 
+pub mod display;
 pub mod gpu_metric;
 pub mod resource_item;
 
+use crate::modules::resources::display::ResourceDisplay;
 use crate::modules::resources::gpu_metric::GpuMetric;
 use crate::modules::resources::resource_item::ResourceItem;
 use serde::Deserialize;
@@ -27,6 +29,9 @@ pub struct ResourcesConfig {
     pub sensor: String,
     /// The figures shown, in this order (never empty, no repeat).
     pub show: Vec<ResourceItem>,
+    /// How the items appear in the bar: `text` (default), `bars` (3 px micro-gauges) or `auto`
+    /// (micro-gauges at rest, figure beside any item in alert).
+    pub display: ResourceDisplay,
     /// GPU hwmon `name` (amdgpu, nouveau, i915, xe, nvidia), and the driver of the card read for
     /// usage (amdgpu, i915, xe); empty = automatic (for usage, the `boot_vga` card only).
     pub gpu_sensor: String,
@@ -48,6 +53,7 @@ impl Default for ResourcesConfig {
             interval: 2,
             sensor: String::new(),
             show: vec![ResourceItem::Cpu, ResourceItem::Memory, ResourceItem::Temperature],
+            display: ResourceDisplay::default(),
             gpu_sensor: String::new(),
             gpu_metric: GpuMetric::Auto,
             net_interface: String::new(),

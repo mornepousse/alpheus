@@ -25,6 +25,30 @@ fn tray_and_clock_keys_parse_with_defaults() {
 }
 
 #[test]
+fn minimal_bar_options_parse_with_backward_compatible_defaults() {
+    use crate::modules::resources::display::ResourceDisplay;
+    let d = BarConfig::default();
+    assert!(!d.clock.center);
+    assert!(d.workspaces.dots);
+    assert_eq!(d.resources.display, ResourceDisplay::Text);
+    assert!(!d.volume.compact);
+    assert!(!d.bluetooth.compact);
+
+    let text = "[clock]\ncenter = true\n[workspaces]\ndots = false\n[resources]\ndisplay = \"auto\"\n\
+                [volume]\ncompact = true\n[bluetooth]\ncompact = true\n";
+    let c = BarConfig::from_text(text).unwrap();
+    assert!(c.clock.center);
+    assert!(!c.workspaces.dots);
+    assert_eq!(c.resources.display, ResourceDisplay::Auto);
+    assert!(c.volume.compact);
+    assert!(c.bluetooth.compact);
+
+    let bars = BarConfig::from_text("[resources]\ndisplay = \"bars\"\n").unwrap();
+    assert_eq!(bars.resources.display, ResourceDisplay::Bars);
+    assert!(BarConfig::from_text("[resources]\ndisplay = \"sparkline\"\n").is_err());
+}
+
+#[test]
 fn tray_icons_keys_are_lowercased() {
     let c = BarConfig::from_text("[tray.icons]\nDiscord = \"\u{f066f}\"\n\"KeePassXC\" = \"\u{f030b}\"\n").unwrap();
     let keys: Vec<&str> = c.tray.icons.keys().map(String::as_str).collect();

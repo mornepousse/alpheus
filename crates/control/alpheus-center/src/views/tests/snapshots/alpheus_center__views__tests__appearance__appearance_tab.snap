@@ -16,10 +16,10 @@ expression: "draw(&a, 80, 24).0.join(\"\\n\")"
      Nord          dark only     └────────────┘                                 
      Dracula       dark only                                                    
      Ember                                                                      
-     Glacier                                                                    
  Mode             Auto   Dark   Light                                           
  Module colours   None   Icons   Full   Pills                                   
- Style  Plain     Flat   Underline   Powerline   Powerline round                
+ Style  Plain     Flat   Underline   Powerline   Powerline round   Scrim        
+                  Veil                                                          
         Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   
                   Capsules   Rails   Wells   Chips   Dots   Brackets            
                   Dividers                                                      

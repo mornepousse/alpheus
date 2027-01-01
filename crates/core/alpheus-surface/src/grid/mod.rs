@@ -19,6 +19,7 @@
 
 pub mod cell;
 pub mod cells;
+pub mod gauge;
 pub mod group;
 pub mod group_kind;
 pub mod hue;

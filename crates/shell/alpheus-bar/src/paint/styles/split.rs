@@ -59,8 +59,8 @@ pub(crate) fn bands(shape: Shape, groups: &[Group], split: u16, centred: bool) -
         return [Some(Band { start: None, end: None, round: [false, false, true, true], lift: false }), None, None];
     }
     let wings = shape == Shape::Wings;
-    let tab = groups.iter().find(|g| shape == Shape::Notch && centred && g.kind == GroupKind::Clock);
-    let side = || groups.iter().filter(|g| tab.is_none_or(|t| g.start != t.start));
+    let center = groups.iter().find(|g| centred && g.kind == GroupKind::Clock);
+    let side = || groups.iter().filter(|g| center.is_none_or(|t| g.start != t.start));
     let first = side().next();
     let left = side().take_while(|g| g.start < split).last();
     let right = side().find(|g| g.start >= split);
@@ -71,7 +71,12 @@ pub(crate) fn bands(shape: Shape, groups: &[Group], split: u16, centred: bool) -
             round: if wings { [false, false, false, true] } else { [true; 4] },
             lift: false,
         }),
-        tab.map(|t| Band { start: Some(t.start), end: Some(t.end), round: [false, false, true, true], lift: true }),
+        center.map(|t| Band {
+            start: Some(t.start),
+            end: Some(t.end),
+            round: if shape == Shape::Notch { [false, false, true, true] } else { [true; 4] },
+            lift: shape == Shape::Notch,
+        }),
         right.zip(side().next_back()).map(|(r, l)| Band {
             start: Some(r.start),
             end: if wings { None } else { Some(l.end) },

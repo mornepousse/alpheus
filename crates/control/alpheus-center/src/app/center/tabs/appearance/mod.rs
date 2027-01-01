@@ -46,7 +46,7 @@ use std::path::PathBuf;
 
 /// The bar styles, in display order. theme.toml's value for a style is
 /// `BarStyle::name()`: no second table to keep in step.
-pub const STYLES: [BarStyle; 23] = BarStyle::ALL;
+pub const STYLES: [BarStyle; 25] = BarStyle::ALL;
 
 /// The tab's state: the theme list and its cursor, the settings chosen (previewed) and the ones in
 /// effect (what `theme.toml` says), and the preview's roles. Empty until the tab is first shown.
@@ -131,6 +131,8 @@ pub fn style_label(s: BarStyle) -> &'static str {
         BarStyle::Underline => "Underline",
         BarStyle::Powerline => "Powerline",
         BarStyle::PowerlineRound => "Powerline round",
+        BarStyle::Scrim => "Scrim",
+        BarStyle::Veil => "Veil",
         BarStyle::Floating => "Floating",
         BarStyle::Ghost => "Ghost",
         BarStyle::Gradient => "Gradient",

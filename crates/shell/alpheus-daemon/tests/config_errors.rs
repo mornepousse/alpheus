@@ -12,7 +12,7 @@ use alpheus_config::bar::bar_config::BarConfig;
 const WORDS: &[(&str, &str)] = &[
     (
         "bogus = 1",
-        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `network`, `custom`, `bindings`, `tooltips`",
+        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `volume`, `bluetooth`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `network`, `custom`, `bindings`, `tooltips`",
     ),
     ("modules = [", "unclosed array, expected `]`"),
     ("font = 3", "invalid type: integer `3`, expected struct FontConfig"),
@@ -28,20 +28,23 @@ const WORDS: &[(&str, &str)] = &[
     ("tooltips = \"yes\"", "invalid type: string \"…\", expected a boolean"),
     ("[font]\nbogus = 1", "unknown field `bogus`, expected one of `family`, `size`, `fallback`"),
     ("[font]\nsize = \"big\"", "invalid type: string \"…\", expected f32"),
-    ("[clock]\nbogus = 1", "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`, `zones`, `calendars`"),
+    (
+        "[clock]\nbogus = 1",
+        "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`, `center`, `zones`, `calendars`",
+    ),
     ("[clock]\nformat = 3", "invalid type: integer `3`, expected a string"),
-    ("[workspaces]\nbogus = 1", "unknown field `bogus`, expected `command`"),
+    ("[workspaces]\nbogus = 1", "unknown field `bogus`, expected `command` or `dots`"),
     ("[workspaces]\ncommand = 3", "a command is a list of strings, such as [program, argument]"),
     ("[actions]\nbogus = 1", "unknown field `bogus`, expected `open_tab` or `resources`"),
     ("[actions]\nopen_tab = 3", "a command is a list of strings, such as [program, argument]"),
     (
         "[resources]\nbogus = 1",
-        "unknown field `bogus`, expected one of `interval`, `sensor`, `show`, `gpu_sensor`, `gpu_metric`, `net_interface`, `disk_mounts`, `disk_interval`",
+        "unknown field `bogus`, expected one of `interval`, `sensor`, `show`, `display`, `gpu_sensor`, `gpu_metric`, `net_interface`, `disk_mounts`, `disk_interval`",
     ),
     ("[resources]\ninterval = \"fast\"", "invalid type: string \"…\", expected u64"),
     (
         "[resources]\ngraph = 20",
-        "unknown field `graph`, expected one of `interval`, `sensor`, `show`, `gpu_sensor`, `gpu_metric`, `net_interface`, `disk_mounts`, `disk_interval`",
+        "unknown field `graph`, expected one of `interval`, `sensor`, `show`, `display`, `gpu_sensor`, `gpu_metric`, `net_interface`, `disk_mounts`, `disk_interval`",
     ),
     ("[battery]\nbogus = 1", "unknown field `bogus`, expected one of `peripherals`, `coarse`, `warn`, `charge_limit`"),
     ("[battery]\nperipherals = 3", "wanted string or table"),
@@ -98,16 +101,16 @@ const WORDS: &[(&str, &str)] = &[
     ("[bindings.clock]\nbogus = 1", "unknown field `bogus`, expected one of `left`, `middle`, `right`, `wheel_up`, `wheel_down`"),
     (
         "[osd]\nbogus = 1\n[clock]\nbogus = 1",
-        "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`, `zones`, `calendars`",
+        "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`, `center`, `zones`, `calendars`",
     ),
     (
         "[clock]\nbogus = 1\n[osd]\nbogus = 1",
-        "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`, `zones`, `calendars`",
+        "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`, `center`, `zones`, `calendars`",
     ),
     ("[font]\nsize = \"big\"\nbogus = 1", "unknown field `bogus`, expected one of `family`, `size`, `fallback`"),
     (
         "bogus = 1\n[font]\nsize = \"big\"",
-        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `network`, `custom`, `bindings`, `tooltips`",
+        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `volume`, `bluetooth`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `network`, `custom`, `bindings`, `tooltips`",
     ),
     ("[font]\nsize = \"big\"\n[clock]\nformat = 3", "invalid type: integer `3`, expected a string"),
     ("zzz = 1\n[font]\nsize = \"big\"", "invalid type: string \"…\", expected f32"),

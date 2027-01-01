@@ -43,19 +43,19 @@ use alpheus_vocab::timer::timer_chip::TimerChip;
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the
 // tests of the modules' own shapes stay as they were; the hue tests call `super::…` with a setting.
 fn volume(f: &Feed<SoundState>) -> Option<Segment> {
-    super::super::segments::volume(f, ModuleColors::None)
+    super::super::segments::volume(f, &alpheus_config::modules::volume_config::VolumeConfig::default(), ModuleColors::None)
 }
 fn network(f: &Feed<NetState>) -> Option<Segment> {
     super::super::segments::network(f, ModuleColors::None)
 }
 fn bluetooth(f: &Feed<BtState>) -> Option<Segment> {
-    super::super::segments::bluetooth(f, ModuleColors::None)
+    super::super::segments::bluetooth(f, &alpheus_config::modules::bluetooth_config::BluetoothConfig::default(), ModuleColors::None)
 }
 fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
     battery::chip(f, c, ModuleColors::None)
 }
 pub(super) fn resources(r: &Resources) -> Option<Segment> {
-    resources::resources(r, &ResourcesConfig::default().show, ModuleColors::None)
+    resources::resources(r, &ResourcesConfig::default(), ModuleColors::None)
 }
 
 pub(super) const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
@@ -100,9 +100,58 @@ fn volume_icon_and_percent() {
         "muted: crossed out, dimmed, no figure"
     );
     let f = sound(62, false);
-    assert_eq!(draw(&super::super::segments::volume(&f, ModuleColors::None).unwrap()).1, ".....");
-    assert_eq!(draw(&super::super::segments::volume(&f, ICONS).unwrap()).1, "BB...", "icon style under icons");
-    assert_eq!(draw(&super::super::segments::volume(&f, FULL).unwrap()).1, "BBBBB", "icon and text style under full");
+    let vc = alpheus_config::modules::volume_config::VolumeConfig::default();
+    assert_eq!(draw(&super::super::segments::volume(&f, &vc, ModuleColors::None).unwrap()).1, ".....");
+    assert_eq!(draw(&super::super::segments::volume(&f, &vc, ICONS).unwrap()).1, "BB...", "icon style under icons");
+    assert_eq!(draw(&super::super::segments::volume(&f, &vc, FULL).unwrap()).1, "BBBBB", "icon and text style under full");
+    let compact = alpheus_config::modules::volume_config::VolumeConfig { compact: true };
+    assert_eq!(draw(&super::super::segments::volume(&f, &compact, ModuleColors::None).unwrap()), ("\u{f0580}".into(), ".".into()));
+    assert_eq!(
+        draw(&super::super::segments::volume(&sound(62, true), &compact, ModuleColors::None).unwrap()),
+        ("\u{f0581}".into(), "m".into())
+    );
+}
+
+#[test]
+fn compact_bluetooth_and_dotless_workspaces() {
+    let compact_bt = alpheus_config::modules::bluetooth_config::BluetoothConfig { compact: true };
+    let hi = on(&[("CasqueBT", Some(80))]);
+    assert_eq!(
+        draw(&super::super::segments::bluetooth(&hi, &compact_bt, ModuleColors::None).unwrap()),
+        ("\u{f00b1}".into(), "a".into()),
+        "compact bluetooth omits device name and high battery"
+    );
+    let lo = on(&[("CasqueBT", Some(15))]);
+    let (text, styles) = draw(&super::super::segments::bluetooth(&lo, &compact_bt, ModuleColors::None).unwrap());
+    assert_eq!(text, "\u{f00b1} 15%", "compact bluetooth surfaces low battery");
+    assert_eq!(styles, "awwww", "low battery keeps warn tint");
+
+    let ws_cfg = alpheus_config::modules::workspaces_config::WorkspacesConfig { dots: false, ..Default::default() };
+    let state = Feed::Ready(CompositorState {
+        workspaces: vec![
+            alpheus_compositor::state::workspace::Workspace {
+                name: "1".into(),
+                reference: "1".into(),
+                output: "HDMI-A-1".into(),
+                windows: 3,
+                focused: true,
+                visible: true,
+                urgent: false,
+            },
+            alpheus_compositor::state::workspace::Workspace {
+                name: "2".into(),
+                reference: "2".into(),
+                output: "HDMI-A-1".into(),
+                windows: 2,
+                focused: false,
+                visible: false,
+                urgent: true,
+            },
+        ],
+        ..Default::default()
+    });
+    let seg = workspaces::workspaces(&state, &ws_cfg, "HDMI-A-1").unwrap();
+    assert_eq!(draw(&seg).0, " 1  2!", "dotless workspaces keep numbers and urgent mark");
 }
 
 #[test]
@@ -475,17 +524,23 @@ fn discharging(percent: u8) -> Feed<PowerState> {
 #[test]
 fn none_tints_nothing_and_icons_tints_only_the_icons() {
     let v = sound(84, false);
-    assert_eq!(draw(&super::super::segments::volume(&v, ModuleColors::None).unwrap()).1, ".....");
-    assert_eq!(draw(&super::super::segments::volume(&v, ICONS).unwrap()).1, "BB...", "blue icon (and its space), the number as before");
-    assert_eq!(draw(&super::super::segments::volume(&v, FULL).unwrap()).1, "BBBBB", "the number takes the blue too");
+    let vc = alpheus_config::modules::volume_config::VolumeConfig::default();
+    let bc = alpheus_config::modules::bluetooth_config::BluetoothConfig::default();
+    assert_eq!(draw(&super::super::segments::volume(&v, &vc, ModuleColors::None).unwrap()).1, ".....");
+    assert_eq!(
+        draw(&super::super::segments::volume(&v, &vc, ICONS).unwrap()).1,
+        "BB...",
+        "blue icon (and its space), the number as before"
+    );
+    assert_eq!(draw(&super::super::segments::volume(&v, &vc, FULL).unwrap()).1, "BBBBB", "the number takes the blue too");
     let n = online(Link::Wifi, 1, false);
     assert_eq!(draw(&super::super::segments::network(&n, ModuleColors::None).unwrap()).1, ".aa");
     assert_eq!(draw(&super::super::segments::network(&n, ICONS).unwrap()).1, "caa", "cyan icon, the VPN keeps its accent");
     assert_eq!(draw(&super::super::segments::network(&n, FULL).unwrap()).1, "caa", "no text beside the icons");
     let b = on(&[("CasqueBT", Some(72))]);
-    assert_eq!(draw(&super::super::segments::bluetooth(&b, ModuleColors::None).unwrap()).1, "aa........mmmm");
-    assert_eq!(draw(&super::super::segments::bluetooth(&b, ICONS).unwrap()).1, "pp........mmmm", "purple icon in the accent's place");
-    assert_eq!(draw(&super::super::segments::bluetooth(&b, FULL).unwrap()).1, "ppppppppppmmmm", "and the name; the battery stays dim");
+    assert_eq!(draw(&super::super::segments::bluetooth(&b, &bc, ModuleColors::None).unwrap()).1, "aa........mmmm");
+    assert_eq!(draw(&super::super::segments::bluetooth(&b, &bc, ICONS).unwrap()).1, "pp........mmmm", "purple icon in the accent's place");
+    assert_eq!(draw(&super::super::segments::bluetooth(&b, &bc, FULL).unwrap()).1, "ppppppppppmmmm", "and the name; the battery stays dim");
 }
 
 #[test]
@@ -497,9 +552,10 @@ fn battery_and_resources_take_their_hues() {
     assert_eq!(draw(&battery::chip(&f, d, FULL).unwrap()).1, "ggggg", "green icon and number");
     let s = Sample { cpu: Some(50), memory: Some(61), temperature: Some(67), ..Sample::default() };
     let r = resources_with(s);
-    let none = draw(&resources::resources(&r, &ResourcesConfig::default().show, ModuleColors::None).unwrap());
-    let (text, icons) = draw(&resources::resources(&r, &ResourcesConfig::default().show, ICONS).unwrap());
-    let (_, full) = draw(&resources::resources(&r, &ResourcesConfig::default().show, FULL).unwrap());
+    let rc = ResourcesConfig::default();
+    let none = draw(&resources::resources(&r, &rc, ModuleColors::None).unwrap());
+    let (text, icons) = draw(&resources::resources(&r, &rc, ICONS).unwrap());
+    let (_, full) = draw(&resources::resources(&r, &rc, FULL).unwrap());
     assert_eq!(text, none.0, "the text never changes");
     assert_eq!(none.1, "......................", "none: no hue at all");
     assert_eq!(icons, "oo...yyyy.....rrrr....", "the three icons (their leading spaces too)");
@@ -524,8 +580,11 @@ fn states_win_over_the_hues() {
         };
         assert_eq!(draw(&battery::chip(&charging, d, mc).unwrap()).1, want, "charging: accent under None, green otherwise ({mc:?})");
         let hot = Sample { cpu: Some(50), memory: None, temperature: Some(85), ..Sample::default() };
+        let rc = ResourcesConfig::default();
+        let vc = alpheus_config::modules::volume_config::VolumeConfig::default();
+        let bc = alpheus_config::modules::bluetooth_config::BluetoothConfig::default();
         assert_eq!(
-            draw(&resources::resources(&resources_with(hot), &ResourcesConfig::default().show, mc).unwrap()).1[5..],
+            draw(&resources::resources(&resources_with(hot), &rc, mc).unwrap()).1[5..],
             *"eeeeeeee",
             "hot temperature stays error under {mc:?}"
         );
@@ -534,14 +593,14 @@ fn states_win_over_the_hues() {
             "eee",
             "limited connectivity stays error under {mc:?}"
         );
-        assert_eq!(draw(&super::super::segments::volume(&sound(84, true), mc).unwrap()).1, "mmmmmmm", "muted stays dim under {mc:?}");
+        assert_eq!(draw(&super::super::segments::volume(&sound(84, true), &vc, mc).unwrap()).1, "mmmmmmm", "muted stays dim under {mc:?}");
         assert_eq!(
             draw(&super::super::segments::network(&Feed::Ready(NetState::Offline), mc).unwrap()).1,
             "m",
             "offline stays dim under {mc:?}"
         );
         assert_eq!(
-            draw(&super::super::segments::bluetooth(&Feed::Down, mc).unwrap()).1,
+            draw(&super::super::segments::bluetooth(&Feed::Down, &bc, mc).unwrap()).1,
             "mmm",
             "a source that is down stays dim under {mc:?}"
         );
@@ -569,7 +628,12 @@ fn the_grid_of_pills_is_the_grid_of_full() {
         assert_eq!(snapshot(&pills), snapshot(&full), "{w} columns");
     }
     let v = sound(84, false);
-    assert_eq!(draw(&super::super::segments::volume(&v, ModuleColors::Pills).unwrap()).1, "BBBBB", "the number in blue, as under full");
+    let vc = alpheus_config::modules::volume_config::VolumeConfig::default();
+    assert_eq!(
+        draw(&super::super::segments::volume(&v, &vc, ModuleColors::Pills).unwrap()).1,
+        "BBBBB",
+        "the number in blue, as under full"
+    );
 }
 
 #[test]

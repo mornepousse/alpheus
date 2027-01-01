@@ -58,14 +58,16 @@ fn opacity_row_shows_under_ghost_only() {
     to_row(&mut a, 3);
     a.on_key_action(Action::Down);
     assert_eq!(a.appearance.focus, Focus::Style, "no row below the style: the opacity is not there");
-    let (mut a, _dir) = open("opacity-ghost", &[("theme.toml", "style = \"ghost\"\nopacity = 0.6\n")]);
-    assert!(a.appearance_shows_opacity());
-    assert!(screen(&a).contains("Opacity") && screen(&a).contains("0.60"), "{}", screen(&a));
-    to_row(&mut a, 3);
-    a.on_key_action(Action::Down);
-    assert_eq!(a.appearance.focus, Focus::Opacity);
-    a.on_key_action(Action::Up);
-    assert_eq!(a.appearance.focus, Focus::Style);
+    for style in ["ghost", "scrim", "veil"] {
+        let (mut a, _dir) = open(&format!("opacity-{style}"), &[("theme.toml", &format!("style = \"{style}\"\nopacity = 0.6\n"))]);
+        assert!(a.appearance_shows_opacity(), "{style}");
+        assert!(screen(&a).contains("Opacity") && screen(&a).contains("0.60"), "{style}: {}", screen(&a));
+        to_row(&mut a, 3);
+        a.on_key_action(Action::Down);
+        assert_eq!(a.appearance.focus, Focus::Opacity, "{style}");
+        a.on_key_action(Action::Up);
+        assert_eq!(a.appearance.focus, Focus::Style, "{style}");
+    }
 }
 
 #[test]

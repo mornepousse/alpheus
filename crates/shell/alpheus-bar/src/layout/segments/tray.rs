@@ -24,7 +24,7 @@ fn tray_piece(i: &TrayIcon, passive: Passive) -> Option<Piece> {
         (Status::Passive, Passive::Dim) => Style::MUTED,
         _ => style,
     };
-    Some(Piece { text, style, target: Some(Target::TrayItem(i.key.clone())) })
+    Some(Piece { text, style, target: Some(Target::TrayItem(i.key.clone())), gauge: None })
 }
 
 /// None when nothing is drawn (no icon, or all passive and hidden). One

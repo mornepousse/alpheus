@@ -8,7 +8,6 @@ use alpheus_common::theme::saved::ThemeSaved;
 use alpheus_common::theme::settings::mode_setting::{ModeSetting, effective_mode};
 use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_common::theme::settings::resolved::{Resolved, resolve_detailed, resolve_dir};
-use alpheus_common::theme::settings::style::surface::Surface;
 use alpheus_common::theme::settings::theme_settings::ThemeSettings;
 use alpheus_common::theme::settings::{THEME_FILE, load_settings_over};
 use std::fmt::Write as _;
@@ -64,8 +63,8 @@ pub(crate) fn shape_change(old: &ThemeSettings, new: &ThemeSettings) -> ShapeCha
         note.push_str(", style ");
         note.push_str(new.style.name());
     }
-    // Only `ghost` reads the opacity: under any other style a new value changes no pixel.
-    if new.style.parts().surface == Surface::Ghost && (old.opacity - new.opacity).abs() > f32::EPSILON {
+    // Translucent styles (`ghost`, `scrim`, `veil`) read the opacity; others ignore it.
+    if new.style.uses_opacity() && (old.opacity - new.opacity).abs() > f32::EPSILON {
         let _ = write!(note, ", opacity {}", new.opacity);
     }
     // Compared at a fixed height: only the shape of the placement matters here.

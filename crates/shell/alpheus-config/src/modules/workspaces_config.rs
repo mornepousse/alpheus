@@ -11,10 +11,12 @@ pub struct WorkspacesConfig {
     /// to the running compositor's own client (docs/compositors.md, "External commands"). This command is the one write to the compositor the daemon makes:
     /// everything else it does with the compositor is a read (CONTRIBUTING.md, "The rules").
     pub command: Argv,
+    /// Show one `·` dot per open window after each workspace name (default true).
+    pub dots: bool,
 }
 
 impl Default for WorkspacesConfig {
     fn default() -> Self {
-        WorkspacesConfig { command: Argv::fixed(&["alpheus-wm", "workspace", "{workspace}", "{output}"]) }
+        WorkspacesConfig { command: Argv::fixed(&["alpheus-wm", "workspace", "{workspace}", "{output}"]), dots: true }
     }
 }

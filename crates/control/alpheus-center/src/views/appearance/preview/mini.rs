@@ -131,18 +131,22 @@ pub(in crate::views) fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &R
         row,
         shape,
         decoration: parts.decoration,
-        rounded: !matches!(parts.decoration, Decoration::Separators | Decoration::Underline | Decoration::Arrows | Decoration::RoundCaps),
+        rounded: !matches!(
+            parts.decoration,
+            Decoration::Separators | Decoration::Underline | Decoration::Clean | Decoration::Arrows | Decoration::RoundCaps
+        ),
         // Pills fills and picks the text under the block styles only; under underline it is `full`,
         // which `blocks` already gives its runs.
         pills: (colors == ModuleColors::Pills && pills_apply(style)) || round,
-        // Underline: the active workspace has no fill, its text is accent.
-        underline: parts.decoration == Decoration::Underline,
+        // Underline / clean: the active workspace has no fill, its text is accent.
+        underline: matches!(parts.decoration, Decoration::Underline | Decoration::Clean),
         round,
         powerline,
     };
     let (left_end, start) = mini.draw(buf, &left, &right, &clock, &fills);
     // Underline: a rule on the frame's bottom row, in accent under the active workspace and, with
     // module colours icons, full or pills, in each hued block's hue under that block.
+    // Clean (`scrim` / `veil`): only the accent rule under the active workspace.
     if mini.underline {
         let rule = |buf: &mut Buffer, x: u16, w: u16, c: Rgb| {
             put(buf, clip, x, r.bottom() - 1, &"━".repeat(usize::from(w)), on(Style::default().fg(color(c)), Some(p.bar_bg)));
@@ -150,7 +154,7 @@ pub(in crate::views) fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &R
         if let Some((x, w)) = active_span(&left, area.x) {
             rule(buf, x, w, p.accent);
         }
-        if colors != ModuleColors::None && start > left_end {
+        if parts.decoration == Decoration::Underline && colors != ModuleColors::None && start > left_end {
             let mut x = start;
             for b in &right {
                 if let Some(hue) = b.hue {
