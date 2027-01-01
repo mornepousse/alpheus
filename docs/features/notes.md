@@ -119,6 +119,9 @@ whatever the file says.
 | Ctrl+F | open the in-pad case-insensitive search bar in the help row (pre-filled from a single-line selection; works read-only too) |
 | Enter, F3, Ctrl+G (Shift+F3, Ctrl+Shift+G) | jump to the next (or previous) search match, wrapping around; F3 and Ctrl+G also step occurrences of a selection after closing the search bar |
 | Ctrl+Enter | tick or untick the line's box; on a line without one, add a box after its indentation |
+| Ctrl+Shift+S | stably sort checked boxes (`[x] `) to the bottom of each checklist block (keeping indented sub-items attached) |
+| Ctrl+= | evaluate the math expression on the current line (using any `name = expr` variables above it) and insert `= <result>` |
+| Ctrl+. | collapse or expand the `# ` / `## ` / `### ` heading section holding the caret (view-only, file untouched) |
 | Ctrl+T | a new tab |
 | Ctrl+W | close the tab (asks first when it has text) |
 | Ctrl+Shift+T | bring back the tab closed last |
@@ -141,11 +144,27 @@ are drawn over it.
 
 | Line starts with | Style |
 | --- | --- |
-| `# ` | bold |
+| `# ` or `## ` | bold |
+| `### ` | accent colour |
+| `> ` or `---` / `***` | muted |
+| ```` ``` ```` (fenced code block) | cyan |
 | `/ ` or `// ` | green |
 | `! ` | error colour |
 | a ticked box, `[x] ` or `[X] ` | green (it wins over a mark after it) |
 | an unticked box, `[ ] ` | plain |
+
+Inline highlights on plain, heading and quote lines: `` `code` `` in cyan, `#tag` (including nested
+`#a/b`) and `http://`/`https://` URLs in the accent colour. Selection, search highlights and the
+caret always draw over marks and inline highlights.
+
+When a note holds checklist boxes, the title row shows `done/total ✓` beside the status word (in
+green once every box is ticked). Pressing `Enter` on `- `, `* ` or `1. ` lines continues the list
+with the same indentation (incrementing numbered items) and ends it on an empty marker, just like
+checkboxes. Pressing `Ctrl+.` collapses a `# ` / `## ` / `### ` section in the view (showing a
+`▸ +N` badge on the right without touching the file); editing or jumping into a folded section with
+`Ctrl+F` automatically unfolds it. Pressing `Ctrl+=` evaluates the math expression on the current
+line through `alpheus-launcher-kit::calc` (substituting up to 32 `name = expr` definitions from
+lines above) and writes or updates `= <result>` in place.
 
 Box keys: typing `[]` and a space at the start of a line (spaces may precede it) makes an unticked
 box; Ctrl+Enter ticks, unticks or adds one; Enter on a boxed line starts the next line with the same

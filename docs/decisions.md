@@ -3241,3 +3241,16 @@ zero resident memory when closed.
 Date: 2027-01-01 · Source: tests `coalesces_typing_breaks_on_boundary_and_redoes`, `undo_and_redo_coalesce_typing_and_revert_edits`, `indent_unindent_move_lines_and_delete_line` and `mouse_drag_double_click_and_triple_click_select_text`
 
 Status: awaiting confirmation at the trial
+
+### Notes checklists, inline Markdown, folding and Math Notes stay 100 % plain text
+
+Checklist sorting (`Ctrl+Shift+S`), checklist progress counts (`done/total ✓`), bullet/numbered list
+continuation (`- `, `* `, `1. `), Markdown marks and inline highlights (`` `code` ``, `#tag`, URLs),
+collapsible headings (`Ctrl+.`, rendered as a right-aligned `▸ +N` badge with zero column shift) and
+inline Math Notes (`Ctrl+=`, reusing `alpheus-launcher-kit::calc` with up to 32 local variables from
+lines above) never add proprietary markup to the note file on disk and add zero resident memory,
+zero threads and zero dependencies.
+
+Date: 2027-01-01 · Source: tests `sort_checked_moves_done_to_bottom_and_keeps_children`, `evaluates_with_local_variables_from_lines_above`, `highlights_code_tags_and_urls_without_false_positives` and `toggle_fold_hides_section_rows_and_unfolds_on_find_or_edit`
+
+Status: awaiting confirmation at the trial

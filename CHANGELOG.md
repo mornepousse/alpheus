@@ -10,6 +10,13 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Quick notepad smart checklists, Markdown highlights, collapsible headings & Math Notes** (01).
+  Added checklist progress counter (`done/total ✓`) in the title row, stable sorting of checked
+  items to the bottom (`Ctrl+Shift+S`, keeping indented sub-items attached), auto-continued `- `,
+  `* ` and `1. ` lists, Markdown marks (`## `, `### `, `> `, `---`, fenced code) and inline
+  highlights (`` `code` ``, `#tag`, URLs), view-only collapsible heading sections (`Ctrl+.` with
+  `▸ +N` badge), and inline Math Notes (`Ctrl+=` with local variables via `alpheus-launcher-kit::calc`),
+  all in plain text with zero resident cost ([notes](docs/features/notes.md)).
 - **Quick notepad editor upgrades (Undo/Redo, line moves, smart indent, mouse selection)** (01).
   Added bounded in-memory undo/redo (`Ctrl+Z`, `Ctrl+Shift+Z` / `Ctrl+Y`, 64 steps / 512 KiB max,
   dropped on close), line reordering (`Alt+↑`/`Alt+↓`), smart multi-line and list indentation
