@@ -73,7 +73,7 @@ Options:
   --list                Print available scenes and exit
   -h, --help            Show this help text";
 
-/// Parses command-line arguments (excluding argv[0]).
+/// Parses command-line arguments (excluding `argv[0]`).
 pub fn parse<I>(args: I) -> Result<Action, &'static str>
 where
     I: IntoIterator<Item = OsString>,

@@ -189,9 +189,9 @@ impl Scene for Bokeh {
                 let mut sb = bg[2] * 1.9;
                 let mut sw = 1.9_f32;
 
-                for (&(ox, _, inv_r2, rgb), &ody2) in orbs_px[..orb_count].iter().zip(&dy2[..orb_count]) {
+                for (&(ox, _, inv_r2, rgb), &orb_dy2) in orbs_px[..orb_count].iter().zip(&dy2[..orb_count]) {
                     let dx = xf - ox;
-                    let d2 = (dx * dx + ody2) * inv_r2;
+                    let d2 = (dx * dx + orb_dy2) * inv_r2;
                     if d2 < 2.2 {
                         // Soft bokeh disc with subtle luminous ring rim.
                         let disc = (1.0 - (d2 * 0.45).clamp(0.0, 1.0)).powi(2);

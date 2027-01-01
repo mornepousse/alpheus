@@ -26,6 +26,9 @@ seeked = "seeked"
 ratatui = "ratatui"
 # Maintainer's surname (LICENSE, README).
 pugin = "pugin"
+# India Standard Time, the abbreviation of the POSIX TZ string `IST-5:30` the
+# calendar's time zone tests parse.
+ist = "ist"
 # French test data in the displays and launcher tests (serial numbers, an
 # "Apparence" settings page, "projets" directories, "commandes", "complet").
 serie = "serie"

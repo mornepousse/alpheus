@@ -159,8 +159,8 @@ impl Calendar {
         }
         let (y, m, d) = self.selected.unwrap_or(self.today);
         let next_days = days_from_civil(y, m, i32::from(d)).saturating_add(i64::from(delta));
-        let (ny, nm, nd) = civil_from_days(next_days);
-        let picked = (ny, nm, nd);
+        let (ny, nm, next_day) = civil_from_days(next_days);
+        let picked = (ny, nm, next_day);
         if self.selected == Some(picked) {
             return false;
         }

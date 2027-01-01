@@ -33,7 +33,7 @@ use render::palette::Palette;
 pub const EXIT_OK: i32 = 0;
 pub const EXIT_USAGE: i32 = 2;
 
-/// Entry point for `alpheus-saver` given CLI arguments (without argv[0]).
+/// Entry point for `alpheus-saver` given CLI arguments (without `argv[0]`).
 pub fn run<I>(args: I) -> i32
 where
     I: IntoIterator<Item = OsString>,
