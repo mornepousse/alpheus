@@ -3202,3 +3202,17 @@ when unused.
 Date: 2027-01-01 · Source: tests `time_row_seeks_with_arrows_and_click_only_when_can_seek` and `seek_requires_can_seek_and_resyncs_position`
 
 Status: awaiting confirmation at the trial
+
+### Snippets live in a separate `snippets.toml` read on open under the `;` prefix
+
+User text snippets are stored in `$XDG_CONFIG_HOME/alpheus/snippets.toml` (`[[snippet]]` with
+`name`, optional `key` and `text`) rather than inside `launcher.toml`, and are read once per
+app-launcher open (64 KiB / 256 entries cap) and dropped when the box closes so they cost zero
+resident memory and need no file watcher. The `;` prefix is claimed only when at least one valid
+snippet is loaded; `{date}`, `{time}`, `{datetime}` and `{uuid}` expand in a single pass on
+activation (`Enter`/`Ctrl+C` copy on stdin, `Shift+Enter` types via `type` after closing the box),
+and neither snippets nor `;` queries ever enter `launcher-history`, `launcher-queries` or the log.
+
+Date: 2027-01-01 · Source: tests `parses_valid_snippets_and_normalizes_newlines`, `expands_all_placeholders_in_one_pass`, `semicolon_prefix_is_claimed_only_when_snippets_are_loaded` and `semicolon_queries_are_never_kept_in_query_history`
+
+Status: awaiting confirmation at the trial

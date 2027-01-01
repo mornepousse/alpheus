@@ -102,8 +102,20 @@ menus, where they are plain text. A prefix alone shows a hint line, not a row.
   `[clipboard] enabled = true`, otherwise plain text.
 - `$ sleep 5 && notify-send hi` shows `Run in a shell: …`; Enter runs `sh -c -- <text>` detached in a
   scope, `Ctrl+Enter` in `terminal_hold`. The text is never recorded or logged.
+- `;` lists user text snippets from `$XDG_CONFIG_HOME/alpheus/snippets.toml` (only when at least one
+  valid `[[snippet]]` entry is loaded; absent or empty, `;` stays plain text and costs nothing).
+  The file is read once when the app launcher opens (bounded to 64 KiB and 256 entries, dropped
+  when the box closes: zero resident memory, no watch). Each `[[snippet]]` has `name`, optional
+  `key` (no spaces) and `text` (up to 4 KiB, multiline allowed). Typing after `;` ranks exact
+  key matches first, then key, name and body text; a bare `;` lists snippets in file order.
+  `Enter` and `Ctrl+C` copy the expanded text on `copy`'s standard input; `Shift+Enter` types it
+  through `type` when configured (closing the box first, as for symbols), otherwise copies it.
+  Placeholders `{date}` (`YYYY-MM-DD`), `{time}` (`HH:MM`), `{datetime}` (`YYYY-MM-DD HH:MM`) and
+  `{uuid}` (random v4) are expanded in a single pass at activation time (preview shows live date and
+  time and keeps `{uuid}` literal so redraws stay deterministic). Neither snippets nor `;` queries
+  are recorded in `launcher-history`, `launcher-queries` or the log.
 
-Of the four, `:` and `$` are always claimed: a query that starts with one never ranks apps (set
+Of the five, `:` and `$` are always claimed: a query that starts with one never ranks apps (set
 `[prefixes]` to something else if you search names that start with them; a configured mode prefix is
 taken first). The attribution of the symbol names and the Nerd Fonts licence are in `NOTICE`.
 
@@ -204,7 +216,7 @@ Never kept: a query closed with `Esc`; an empty one, one that starts with a spac
 without a trace) or over 256 bytes; one that starts with a launcher prefix. The prefix rule: the
 configured prefixes (`prefixes.commands`, `windows`, `tools`, `files`, each if not empty, on or off) are
 compared whole, so `@x` is kept when `windows = "@@"`; the built-in ones (`?`, `/`, `~`, `:`, `$`, `"`,
-`=`) by their first character, so a prefix switched off later leaves no typed text behind. Also never:
+`=`, `;`) by their first character, so a prefix switched off later leaves no typed text behind. Also never:
 a query whose action ran typed text in a shell, answered a script menu, copied a clipboard row, ran a
 Tools row or the calculator; anything in dmenu, `--password` or a script menu. A history file that
 exists but cannot be read is left alone, never replaced by one row. Separate from `launcher-history`,

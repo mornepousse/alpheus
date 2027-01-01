@@ -10,6 +10,13 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Launcher text snippets (`snippets.toml`, `;` prefix)** (01). `$XDG_CONFIG_HOME/alpheus/snippets.toml`
+  (`[[snippet]]` entries with `name`, optional `key`, and `text`) adds a `;` prefix to the app
+  launcher when at least one snippet is configured: exact key matches rank first, `{date}`,
+  `{time}`, `{datetime}` and `{uuid}` expand in a single pass on activation, `Enter`/`Ctrl+C` copy
+  on stdin and `Shift+Enter` types via `type` after closing the box. Read on open and dropped on
+  close (zero resident cost when absent or closed, never logged or recorded in history)
+  ([launcher](docs/features/launcher.md)).
 - **Interactive media seek (`CanSeek`)** (01). In the media popup and the notifications panel's
   media card, players reporting `CanSeek = true` now allow seeking by ±5 seconds (`←`/`→` with the
   progress row selected) or clicking directly on the progress bar (`MPRIS Seek` + immediate
