@@ -99,5 +99,6 @@ pub fn incoming(n: u32) -> Incoming {
         transient: false,
         resident: false,
         tag: Some(FAILED_TAG.into()),
+        value: None,
     }
 }

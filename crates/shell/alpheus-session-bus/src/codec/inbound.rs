@@ -34,6 +34,7 @@ struct Hints {
     transient: bool,
     resident: bool,
     tag: Option<String>,
+    value: Option<u8>,
 }
 
 /// `m` decoded, when it is a method call on NOTIFICATIONS_PATH for NOTIFICATIONS_INTERFACE:
@@ -102,6 +103,7 @@ fn notify_call(it: &mut Iter<'_>) -> Option<Incoming> {
         transient: h.transient,
         resident: h.resident,
         tag: h.tag,
+        value: h.value,
     })
 }
 
@@ -129,16 +131,20 @@ fn actions(it: &mut Iter<'_>) -> Option<Vec<Action>> {
     Some(out)
 }
 
-/// Notify's `a{sv}` at `it`: at most MAX_ENTRIES entries; only the six hints read here are entered.
+/// Notify's `a{sv}` at `it`: at most MAX_ENTRIES entries; only the seven hints read here are entered.
 /// Every other one (`image-data`, `image_data`, `icon_data`, `image-path`, sound, `sender-pid`,
 /// `x`, `y`…) is stepped over, its variant never recursed into: an image is never read.
 fn hints(it: &mut Iter<'_>) -> Option<Hints> {
-    let mut h = Hints { urgency: Urgency::Normal, category: None, desktop_entry: None, transient: false, resident: false, tag: None };
+    let mut h =
+        Hints { urgency: Urgency::Normal, category: None, desktop_entry: None, transient: false, resident: false, tag: None, value: None };
     let mut entries = it.recurse(ArgType::Array)?;
     for _ in 0..MAX_ENTRIES {
         let Some(mut entry) = entries.recurse(ArgType::DictEntry) else { break };
         let key = entry.read::<&str>().ok()?;
-        let read = matches!(key, "urgency" | "transient" | "resident" | "category" | "desktop-entry" | "x-canonical-private-synchronous");
+        let read = matches!(
+            key,
+            "urgency" | "transient" | "resident" | "category" | "desktop-entry" | "x-canonical-private-synchronous" | "value"
+        );
         if read && let Some(mut v) = entry.recurse(ArgType::Variant) {
             match key {
                 "urgency" => h.urgency = integer(&mut v).map_or(h.urgency, Urgency::from_level),
@@ -147,6 +153,7 @@ fn hints(it: &mut Iter<'_>) -> Option<Hints> {
                 "category" => h.category = v.get::<&str>().and_then(clamp::hint_text),
                 "desktop-entry" => h.desktop_entry = v.get::<&str>().and_then(clamp::hint_text),
                 "x-canonical-private-synchronous" => h.tag = v.get::<&str>().and_then(clamp::hint_text),
+                "value" => h.value = integer(&mut v).map(|n| n.clamp(0, 100) as u8).or(h.value),
                 _ => {}
             }
         }

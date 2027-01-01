@@ -31,6 +31,7 @@ fn incoming(summary: &str, urgency: Urgency) -> Incoming {
         transient: false,
         resident: false,
         tag: None,
+        value: None,
     }
 }
 
@@ -172,4 +173,27 @@ fn four_shown_six_waiting_and_a_dismissal_shows_the_next() {
     assert_eq!(c.close(ids[9], CloseReason::Dismissed, now), [Effect::Closed(ids[9], CloseReason::Dismissed)]);
     assert_eq!(shown(&c), [ids[8], ids[7], ids[6], ids[5]], "the next waiting one shows");
     assert_eq!(activation(find(&c, ids[9]), 1), BubbleClick::Stale, "the dismissed one: a late click does nothing");
+}
+
+#[test]
+fn a_value_hint_draws_a_progress_bar_row() {
+    let mut e = entry(1, "Builder", "Compiling", "");
+    e.value = Some(50);
+    let b = &stack(&[shown(&e)], 25, NOW)[0];
+    assert_eq!(b.boxed.cells(), (27, 3), "header, summary, and the progress row");
+    let t = texts(&b.boxed);
+    // width 25 -> 20 cells of bar (10 filled, 10 empty), 1 space, " 50%" (4 cells).
+    assert_eq!(t[2], format!(" {}{}  50%", "━".repeat(10), "─".repeat(10)));
+    assert_eq!(&b.boxed.rows[2].styles()[1..11], "a".repeat(10), "filled in accent");
+    assert_eq!(&b.boxed.rows[2].styles()[11..21], "m".repeat(10), "track muted");
+    assert_eq!(&b.boxed.rows[2].styles()[22..26], "mmmm", "percentage muted");
+
+    e.value = Some(0);
+    let zero = &stack(&[shown(&e)], 25, NOW)[0];
+    assert_eq!(texts(&zero.boxed)[2], format!(" {}   0%", "─".repeat(20)));
+
+    e.value = Some(150);
+    let crit = &stack(&[Shown { entry: &e, critical: true }], 25, NOW)[0];
+    assert_eq!(texts(&crit.boxed)[2], format!(" {} 100%", "━".repeat(20)), "clamped to 100%");
+    assert_eq!(&crit.boxed.rows[2].styles()[1..21], "u".repeat(20), "critical bar in urgent");
 }

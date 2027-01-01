@@ -68,7 +68,7 @@ pub fn body_lines(body: &str, width: u16) -> Vec<String> {
 /// One bubble's rows, `width` cells of content, its time as seen at `now` (`clock`).
 fn bubble(shown: &Shown, width: u16, now: u32) -> BubbleBox {
     let e = shown.entry;
-    let mut rows = Vec::with_capacity(2 + BODY_LINES);
+    let mut rows = Vec::with_capacity(2 + BODY_LINES + usize::from(e.value.is_some()));
     let mut header = Grid::empty(width);
     let glyph = if shown.critical { Style::URGENT } else { Style::ACCENT };
     let x = header.write(0, width, &e.glyph.to_string(), glyph);
@@ -90,7 +90,25 @@ fn bubble(shown: &Shown, width: u16, now: u32) -> BubbleBox {
         g.write(0, width, &line, Style::NORMAL);
         rows.push(g);
     }
+    if let Some(value) = e.value {
+        rows.push(value_row(value.min(100), width, shown.critical));
+    }
     BubbleBox { id: e.id, revision: e.revision, boxed: boxed::padded(&rows), critical: shown.critical }
+}
+
+/// "━━━━━━━━────────────  65%" across `width` cells: filled in accent (urgent when critical),
+/// remaining track and right-aligned percentage muted.
+fn value_row(pct: u8, width: u16, critical: bool) -> Grid {
+    let mut g = Grid::empty(width);
+    let pct_text = format!("{pct:>3}%");
+    let pct_w = text_width(&pct_text);
+    let bar = width.saturating_sub(pct_w.saturating_add(1));
+    let filled = (u32::from(pct) * u32::from(bar) / 100) as u16;
+    let on = if critical { Style::URGENT } else { Style::ACCENT };
+    let x = g.write(0, bar, &"━".repeat(usize::from(filled)), on);
+    g.write(x, bar, &"─".repeat(usize::from(bar.saturating_sub(filled))), Style::MUTED);
+    g.write(width.saturating_sub(pct_w), width, &pct_text, Style::MUTED);
+    g
 }
 
 /// The stack as drawn, top to bottom, in the order given (`Center::bubbles`), the times as seen at

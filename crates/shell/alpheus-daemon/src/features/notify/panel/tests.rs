@@ -59,6 +59,7 @@ fn incoming(app: &str, summary: &str, actions: &[(&str, &str)], urgency: Urgency
         transient: false,
         resident: false,
         tag: None,
+        value: None,
     }
 }
 

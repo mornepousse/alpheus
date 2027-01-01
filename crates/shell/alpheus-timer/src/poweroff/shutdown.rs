@@ -125,6 +125,7 @@ pub fn warning() -> Incoming {
         transient: false,
         resident: false,
         tag: Some("shutdown".into()),
+        value: None,
     }
 }
 
@@ -147,5 +148,6 @@ pub fn failure() -> Incoming {
         resident: false,
         // Its own tag: the next warning (`shutdown`) never replaces it.
         tag: Some("shutdown-failed".into()),
+        value: None,
     }
 }

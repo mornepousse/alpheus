@@ -126,6 +126,7 @@ impl Center {
             live: bubble,
             read: false,
             resident: n.resident,
+            value: n.value,
         };
         self.slots.push_front(Slot { entry, tag: n.tag, arrived: now, life, expiry: None, shown: false, kept, own, named });
         if critical && bubble {
@@ -171,6 +172,7 @@ impl Center {
                     && s.entry.summary == n.summary
                     && s.entry.body == n.body
                     && s.entry.urgency == n.urgency
+                    && s.entry.value == n.value
                     && now.saturating_duration_since(s.arrived) < MERGE_WINDOW
             })
             && (self.slots[i].entry.live || muted || !self.would_show(identity, critical, now))

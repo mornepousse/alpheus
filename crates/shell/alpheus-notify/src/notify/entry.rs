@@ -25,4 +25,6 @@ pub struct Entry {
     pub live: bool,
     pub read: bool,
     pub resident: bool,
+    /// Standard `value` hint (0..=100), drawn as a progress bar in the bubble.
+    pub value: Option<u8>,
 }

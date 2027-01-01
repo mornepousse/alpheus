@@ -80,6 +80,23 @@ fn the_same_tag_from_the_same_app_replaces_it() {
     assert_eq!(c.history().count(), 2);
 }
 
+#[test]
+fn value_updates_replace_by_tag_and_do_not_merge_different_percentages() {
+    let (mut c, t0) = (center(), Instant::now());
+    let ms = Duration::from_millis;
+    let tagged = |v: u8| Incoming { tag: Some("dl".into()), value: Some(v), ..note("dl", "Archive") };
+    let id = c.notify(tagged(20), t0, 0);
+    assert_eq!(c.entry(id).and_then(|e| e.value), Some(20));
+    assert_eq!(c.notify(tagged(80), t0 + ms(200), 0), id, "same tag replaces in place");
+    assert_eq!(c.entry(id).and_then(|e| e.value), Some(80));
+    assert_eq!(c.entry(id).map(|e| e.revision), Some(2));
+
+    let first = c.notify(Incoming { value: Some(30), ..note("tool", "Working") }, t0, 0);
+    let second = c.notify(Incoming { value: Some(60), ..note("tool", "Working") }, t0 + ms(200), 0);
+    assert_ne!(second, first, "different value does not merge away a progress step");
+    assert_eq!(c.notify(Incoming { value: Some(60), ..note("tool", "Working") }, t0 + ms(400), 0), second, "same value still merges");
+}
+
 // ---- spam ----
 
 #[test]

@@ -31,6 +31,7 @@ pub fn incoming(kind: &NoticeKind, config: &ShieldConfig) -> Incoming {
         transient: false,
         resident: false,
         tag: None,
+        value: None,
     }
 }
 

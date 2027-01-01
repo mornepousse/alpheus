@@ -21,6 +21,7 @@ pub(super) fn entry(id: u32, app: &str, summary: &str, body: &str) -> Entry {
         live: true,
         read: false,
         resident: false,
+        value: None,
     }
 }
 

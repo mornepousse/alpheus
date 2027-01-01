@@ -928,6 +928,7 @@ fn notify_decodes_what_notify_send_sends() {
             transient: false,
             resident: false,
             tag: Some("volume".into()),
+            value: None,
         }
     );
     assert_eq!(notified(&notify_msg("", 7, "s", "", &[], &[], Some(-1))).replaces_id, 7, "the portal's empty app name, a replaces_id");
@@ -951,6 +952,18 @@ fn urgency_is_read_as_y_u_or_i_and_clamped() {
     assert_eq!(urgency(H::I(-4)), Urgency::Low, "clamped to 0");
     assert_eq!(urgency(H::S("critical")), Urgency::Normal, "a string: ignored");
     assert_eq!(notified(&notify_msg("a", 0, "s", "", &[], &[], None)).urgency, Urgency::Normal, "absent: normal");
+}
+
+#[test]
+fn value_hint_is_read_as_an_integer_and_clamped_to_percent() {
+    let val = |h: H| notified(&notify_msg("a", 0, "s", "", &[], &[("value", h)], None)).value;
+    assert_eq!(val(H::I(65)), Some(65));
+    assert_eq!(val(H::Y(100)), Some(100));
+    assert_eq!(val(H::U(0)), Some(0));
+    assert_eq!(val(H::I(-5)), Some(0), "clamped at 0");
+    assert_eq!(val(H::I(150)), Some(100), "clamped at 100");
+    assert_eq!(val(H::S("65")), None, "wrong type: ignored");
+    assert_eq!(notified(&notify_msg("a", 0, "s", "", &[], &[], None)).value, None, "absent");
 }
 
 #[test]

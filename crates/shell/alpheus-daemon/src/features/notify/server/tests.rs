@@ -29,6 +29,7 @@ fn note(summary: &str) -> Incoming {
         transient: false,
         resident: false,
         tag: None,
+        value: None,
     }
 }
 

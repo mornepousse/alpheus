@@ -56,5 +56,6 @@ pub fn incoming(end: End, l: &Lengths) -> Option<Incoming> {
         transient: false,
         resident: false,
         tag: Some("timer".into()),
+        value: None,
     })
 }

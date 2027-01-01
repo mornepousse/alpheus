@@ -24,4 +24,6 @@ pub struct Incoming {
     pub resident: bool,
     /// `x-canonical-private-synchronous`.
     pub tag: Option<String>,
+    /// Standard `value` hint (0..=100), drawn as a progress bar in the bubble.
+    pub value: Option<u8>,
 }

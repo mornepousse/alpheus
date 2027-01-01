@@ -28,5 +28,6 @@ pub fn bubble(wifi: bool) -> Incoming {
         transient: false,
         resident: false,
         tag: Some("portal".into()),
+        value: None,
     }
 }

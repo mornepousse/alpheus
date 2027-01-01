@@ -86,6 +86,7 @@ pub fn alert_notification(a: Alert) -> Incoming {
         transient: false,
         resident: false,
         tag: Some(BATTERY_TAG.into()),
+        value: None,
     }
 }
 

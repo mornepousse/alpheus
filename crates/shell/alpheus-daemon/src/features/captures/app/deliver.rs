@@ -134,6 +134,7 @@ impl App {
             transient: false,
             resident: false,
             tag: None,
+            value: None,
         };
         self.bus.post(incoming, Posting::PLAIN);
     }

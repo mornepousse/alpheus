@@ -26,6 +26,7 @@ pub(super) fn note(app: &str, summary: &str) -> Incoming {
         transient: false,
         resident: false,
         tag: None,
+        value: None,
     }
 }
 
@@ -47,6 +48,7 @@ pub(super) fn hidden(summary: &str) -> Incoming {
         transient: false,
         resident: false,
         tag: None,
+        value: None,
     }
 }
 

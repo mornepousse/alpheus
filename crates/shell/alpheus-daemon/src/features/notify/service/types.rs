@@ -59,5 +59,6 @@ pub(crate) fn plain_notice(summary: impl Into<String>, body: impl Into<String>) 
         transient: false,
         resident: false,
         tag: None,
+        value: None,
     }
 }

@@ -126,5 +126,6 @@ fn bubble(summary: String, body: String) -> Incoming {
         transient: false,
         resident: false,
         tag: None,
+        value: None,
     }
 }

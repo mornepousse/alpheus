@@ -460,6 +460,7 @@ mod tests {
             transient: false,
             resident: false,
             tag: None,
+            value: None,
         };
         n.act(|c| {
             c.notify(note, Instant::now(), alpheus_session_bus::notify::notifications::minute_now());
