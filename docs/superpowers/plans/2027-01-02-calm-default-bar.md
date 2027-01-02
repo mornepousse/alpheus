@@ -7,8 +7,8 @@ style `calm`, two new modules (`vpn`, `peripherals`) that take the coming-and-go
 `network` and `battery`, a default order in zones, and fixed value widths.
 
 **Architecture:** all on the existing cell grid. Core gains one style and one default; the config
-gains two module ids, a new default order and the insertion of the new ids into hand-written
-lists; `alpheus-bar` splits two segments, pads values, and spaces the calm style by zone.
+gains two module ids and a new default order; `alpheus-bar` splits two segments (a list without the
+new ids keeps them drawn by their parents), pads values, and spaces the calm style by zone.
 
 **Tech Stack:** Rust workspace (`alpheus-common`, `alpheus-config`, `alpheus-bar`,
 `alpheus-center`, `alpheus-daemon` tests).
@@ -31,9 +31,10 @@ lists; `alpheus-bar` splits two segments, pads values, and spaces the calm style
   unchanged: whoever names it keeps today's look. The style list grows to 26.
 - **`[clock] center` defaults to `true`.**
 - **`module_colors` defaults to `"none"`.**
-- **Hand-written lists:** at load, a list naming `network` but not `vpn` gets `vpn` right after
-  `network`; a list naming `battery` but not `peripherals` gets `peripherals` right after
-  `battery`. Nothing is lost on upgrade; `[battery] peripherals = "never"` still hides them.
+- **Hand-written and saved lists (owner's decision):** nothing is inserted. Without `vpn` in the
+  list, `network` draws the VPN badge as before; without `peripherals`, `battery` draws the
+  peripherals. Nothing is lost on upgrade, and an unticked module stays unticked;
+  `[battery] peripherals = "never"` still hides them.
 - **Network states:** `NetState::Absent` (no network manager at all) still hides the module;
   `Offline` keeps its icon (already so). No change.
 - **Counts above 99** (notifications) grow past the two reserved cells: rare, not worth a `99+`.
@@ -72,19 +73,17 @@ lists; `alpheus-bar` splits two segments, pads values, and spaces the calm style
 
 **Files:**
 - Modify: `crates/shell/alpheus-config/src/bar/module_id.rs` (`Vpn`, `Peripherals`, `ALL`, `name`, `defaults`, `bindable`)
-- Modify: `crates/shell/alpheus-config/src/bar/bar_config.rs` (insertion after parsing `modules`)
 - Modify: `crates/shell/alpheus-config/src/modules/clock_config.rs` (`center: true`)
 - Test: `crates/shell/alpheus-config/src/bar/tests/` (the module-id and bar-config tests), `crates/shell/alpheus-daemon/tests/config_errors.rs`
 
 **Interfaces:**
 - Produces: `ModuleId::Vpn` (`"vpn"`, placed in `ALL` right after `Network`), `ModuleId::Peripherals` (`"peripherals"`, right after `Battery`), both bindable. `ModuleId::defaults()` returns exactly:
   `Launcher, Workspaces, Window, Clock, Tray, Media, Timer, Privacy, Failed, Peripherals, Bluetooth, Vpn, Shield, Resources, Network, Volume, Battery, Notifications, Osd, Quick, Displays, Power`.
-- Produces: `fn with_split_modules(modules: Vec<ModuleId>) -> Vec<ModuleId>` in `bar_config.rs` (pure), applied to a hand-written list at load.
+- A hand-written list is not rewritten: the fallback lives in the `network` and `battery` rows (Task 3).
 
 - [ ] **Step 1: Write the failing tests:**
   - `the_default_order_is_left_then_moving_zone_then_fixed_block`: `assert_eq!(ModuleId::defaults(), vec![/* the list above */]);`
-  - `an_old_list_gains_vpn_and_peripherals_after_their_parents`: `assert_eq!(with_split_modules(vec![Window, Network, Battery, Clock]), vec![Window, Network, Vpn, Battery, Peripherals, Clock]);`
-  - `a_list_naming_them_is_left_alone`: `assert_eq!(with_split_modules(vec![Vpn, Network, Peripherals]), vec![Vpn, Network, Peripherals]);` and `with_split_modules(vec![Clock]) == vec![Clock]`.
+  - in `alpheus-bar` (Task 3): `a_network_without_a_vpn_module_draws_the_badge` and `a_list_without_the_split_modules_keeps_their_drawing_in_the_parent`.
   - `the_clock_is_centred_by_default`: `assert!(ClockConfig::default().center);`
   - in `config_errors.rs`, the unknown-module line now lists `` `vpn` `` after `` `network` `` and `` `peripherals` `` after `` `battery` ``.
 - [ ] **Step 2:** `nix develop -c cargo test -q -j 8 -p alpheus-config` → fail.

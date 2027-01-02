@@ -146,13 +146,15 @@ Sections: [top level](#top-level), [`[font]`](#font), [`[clock]`](#clock), [`[wo
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `modules` | list of module names | every module below but `keyboard` and `custom`, in this order | no duplicate; an unknown name is an error | The bar's modules, left to right, and which daemon features run at all. |
+| `modules` | list of module names | `launcher`, `workspaces`, `window`, `clock`, `tray`, `media`, `timer`, `privacy`, `failed`, `peripherals`, `bluetooth`, `vpn`, `shield`, `resources`, `network`, `volume`, `battery`, `notifications`, `osd`, `quick`, `displays`, `power` | no duplicate; an unknown name is an error | The bar's modules, left to right, and which daemon features run at all. |
 | `height` | integer (logical px) | `22` | 12 to 64 | The bar's height. |
 | `tooltips` | bool | `true` | | A one-line tooltip after ½ s of hovering, on the modules and the tray items. `false`: no tooltip and no hover timer at all. |
 
-The module names, in order: `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`,
-`shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`,
-`notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`. `osd`, `quick` and
+The module names: `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`,
+`shield`, `failed`, `volume`, `network`, `vpn`, `bluetooth`, `battery`, `peripherals`, `resources`,
+`tray`, `notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`. `vpn` is
+the VPN count and `peripherals` the batteries of a mouse, headset or controller: without them in
+the list, `network` draws the VPN badge and `battery` the peripherals. `osd`, `quick` and
 `displays` draw nothing in the bar (they are features with their own surface or behaviour); a
 module that has nothing to show (`privacy`, `shield`, `failed`, `custom`, `media` while idle) draws nothing.
 `keyboard` and `custom` are opt-in: the default list leaves them out, a `modules` list of your own adds them.
@@ -176,7 +178,7 @@ your own must name every module you want, including those added since you wrote 
 | `date` | string (strftime) | `"%a %e %b"` | valid; `""` = no date | The date, muted, before the time. |
 | `calendar` | bool | `true` | | A left click on the clock opens the month. |
 | `week_numbers` | bool | `false` | | ISO week numbers in the calendar. |
-| `center` | bool | `false` | | Centre the clock on the bar on any style when space permits (falls back to module order when narrow). |
+| `center` | bool | `true` | | Centre the clock on the bar on any style when space permits (falls back to module order when narrow). |
 | `zones` | list of strings | `[]` | at most 8; safe IANA zone name or `Label=Zone`, no control chars | World clocks shown under the calendar grid (`"UTC"`, `"America/New_York"`, `"NYC=America/New_York"`), read from the system zoneinfo database on open only. |
 | `calendars` | list of strings (`path (~/ allowed)`) | `[]` | at most 8; absolute or `~/`, no control chars | Local `.ics` files or folders read when the calendar opens (read-only, no network, dropped on close). |
 
@@ -268,7 +270,7 @@ See [the resources popup](features/resources.md).
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `peripherals` | `"always"`, `"low"` or `"never"` | `"always"` | | Peripherals that report a real percentage. |
+| `peripherals` | `"always"`, `"low"` or `"never"` | `"always"` | | Peripherals that report a real percentage, drawn by the `peripherals` module (by `battery` without it). |
 | `coarse` | `"always"`, `"low"` or `"never"` | `"low"` | | Peripherals that report only a coarse level (`"low"`: shown only when low, critical or action). |
 | `warn` | list of integers (percent) | `[20, 10, 5]` | each 1 to 99; sorted descending and de-duplicated | A notification when the discharging laptop battery crosses one; the lowest is critical; `[]` turns it off. Needs `battery` and `notifications` in `modules`; read at start. |
 | `charge_limit` | bool | unset | | UPower's charge limit. Unset: alpheus never changes it. `true`: turned on at start and on every reconnection to UPower (the quick panel then offers a one-shot full charge); `false`: turned off. Needs `battery` in `modules`; read at start. |
@@ -570,8 +572,9 @@ valid as written):
 
 ```toml
 # bar.toml — default values
-modules = ["launcher", "workspaces", "window", "media", "privacy", "shield", "failed", "volume", "network",
-           "bluetooth", "battery", "resources", "tray", "notifications", "osd", "quick", "displays", "timer", "clock", "power"]
+modules = ["launcher", "workspaces", "window", "clock", "tray", "media", "timer", "privacy", "failed",
+           "peripherals", "bluetooth", "vpn", "shield", "resources", "network", "volume", "battery",
+           "notifications", "osd", "quick", "displays", "power"]
 height = 22
 tooltips = true      # a one-line tooltip after ½ s of hovering, modules and tray; false: no hover timer at all
 
@@ -1005,8 +1008,8 @@ link is not seen until the bar restarts (the bar logs it once at start).
 |---|---|---|---|---|
 | `theme` | string | `"catppuccin"` (`"wallpaper"` when no `theme` key and `colors.toml` exists) | a preset below, or `"wallpaper"` | The colours. |
 | `mode` | `"auto"`, `"dark"` or `"light"` | `"auto"` | | `auto` follows the desktop (the portal's `org.freedesktop.appearance` `color-scheme`, read by the bar, which passes it on to the control center); the others fix it. |
-| `module_colors` | `"none"`, `"icons"`, `"full"` or `"pills"` | `"icons"` | | How much of each module takes its hue (see [`module_colors`](#module_colors)). |
-| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"scrim"`, `"veil"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; `"translucent"`, the old name of `"ghost"`, is an unknown value since 0.4.6 | The bar's look, one of 25 (see [`style`](#style)). |
+| `module_colors` | `"none"`, `"icons"`, `"full"` or `"pills"` | `"none"` | | How much of each module takes its hue (see [`module_colors`](#module_colors)). |
+| `style` | `"calm"`, `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"scrim"`, `"veil"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"calm"` | an unknown value warns once and gives `calm`; `"translucent"`, the old name of `"ghost"`, is an unknown value since 0.4.6 | The bar's look, one of 26 (see [`style`](#style)). |
 | `opacity` | float | `0.8` | 0.3 to 1.0, clamped with one log line | `ghost`, `scrim` and `veil` (`ghost` and `veil` use half of it, `scrim` fades from `0.72 × opacity` at row 0 to 0 at the bottom); a value out of range still logs its warning under any other style. Set in the file only. |
 | `[colors]` | table of role or hue = `"#rrggbb"` | empty | a role or hue name; a bad name or colour is ignored with a warning | Overrides one role or hue, whatever the theme and mode. |
 
@@ -1014,8 +1017,8 @@ link is not seen until the bar restarts (the bar logs it once at start).
 # ~/.config/alpheus/theme.toml — every key optional
 theme = "catppuccin"   # a preset below, or "wallpaper"
 mode  = "auto"         # "auto" (follow the desktop), "dark", "light"
-module_colors = "icons" # "none", "icons" (default), "full", "pills": see the `module_colors` section
-style   = "flat"        # one of 23 names, "underline", "powerline", "floating", "ghost", "notch"...: see the `style` section
+module_colors = "none"  # "none" (default), "icons", "full", "pills": see the `module_colors` section
+style   = "calm"        # one of 26 names, "flat", "powerline", "floating", "ghost", "notch"...: see the `style` section
 opacity = 0.8           # ghost only
 
 [colors]               # override any role, whatever the theme and mode
@@ -1069,18 +1072,19 @@ A theme also carries seven hues, `red`, `orange`, `yellow`, `green`, `cyan`, `bl
 
 | `module_colors` | Look |
 |---|---|
-| `none` | no hue: icons and text keep the module's own style (states such as low battery still show) |
-| `icons` (default) | each module's icon takes its hue |
+| `none` (default) | no hue: icons and text keep the module's own style (states such as low battery still show) |
+| `icons` | each module's icon takes its hue |
 | `full` | the icon and the module's text |
 | `pills` | each block filled with its hue (block styles, see below) |
 
 ### `style`
 
-The 23 values, by family; the look of each, its sizes and its clicks are in
+The 26 values, by family; the look of each, its sizes and its clicks are in
 [Bar styles](features/themes.md#bar-styles).
 
 | `style` | Look |
 |---|---|
+| `calm` (default) | one line on the bar colour, no separator: two blank cells inside a zone, three between zones, the active workspace underlined |
 | `flat` | one line on the bar colour, modules separated by a dim dot |
 | `underline` | flat, no separators; each group underlined in its hue with a faint glow, the active workspace in the accent |
 | `powerline` | full-height blocks in two alternating tones, joined by arrows pointing to the centre |

@@ -8,7 +8,7 @@ center, what DankMaterialShell or Noctalia bring, **without their weight**. Aime
 modest hardware with modern features, and light first: it keeps nothing resident that it
 does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.
 
-![The alpheus bar, sample data, real font, default theme (catppuccin, dark) (zoomed ×2, split in two halves)](docs/images/bar.png)
+![The alpheus bar in its default `calm` style, sample data, real font, catppuccin dark (zoomed ×2)](docs/images/style-calm.png)
 
 ![The quick settings panel: volume and output, brightness, microphone, do-not-disturb, power profile, keep-awake, night light, session buttons (fictional data, real font, default theme (catppuccin, dark), zoomed ×2)](docs/images/quick.png)
 
@@ -85,7 +85,7 @@ cards below.
   do-not-disturb, power profile, session buttons.
 - [**The control center**](docs/features/control-center.md): nine tabs from Sound to Settings, in a terminal (the daemon's managed window); [Settings](docs/features/settings.md) changes the everyday settings without touching your files.
 - [**Displays**](docs/features/displays.md): screen layouts and profiles, with a "keep these settings?" trial.
-- [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, 23 bar styles.
+- [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, 26 bar styles.
 - [**Shield mode**](docs/features/shield.md): a public-network security mode, shown and switched by alpheus.
 - [**The wallpaper**](docs/features/wallpaper.md): drawn by the daemon on every output (off unless `[wallpaper] dir` is set), picked by name, no setter to run.
 - [**Automatic behaviours**](docs/features/auto.md): each off until its own `[auto]` key is set: power saving
@@ -181,10 +181,11 @@ Recipes by use case are on the [wiki](https://github.com/mornepousse/alpheus/wik
 
 ### Bar styles
 
-The bar has 23 styles, from the plain line of `flat` (the default) to floating bands and bars cut in
+The bar has 26 styles, from the quiet line of `calm` (the default) to floating bands and bars cut in
 pieces: a selection below, all of them in [`docs/features/themes.md`](docs/features/themes.md#bar-styles).
 A style nobody picks costs nothing, and none wakes the bar at rest.
 
+![calm](docs/images/style-calm.png)
 ![flat](docs/images/style-flat.png)
 ![floating](docs/images/style-floating.png)
 ![powerline](docs/images/style-powerline.png)
@@ -192,7 +193,7 @@ A style nobody picks costs nothing, and none wakes the bar at rest.
 ![float-islands](docs/images/style-float-islands.png)
 ![notch](docs/images/style-notch.png)
 
-*`flat`, `floating`, `powerline`, `capsules`, `float-islands` and `notch` on catppuccin (dark), over a
+*`calm`, `flat`, `floating`, `powerline`, `capsules`, `float-islands` and `notch` on catppuccin (dark), over a
 fictional wallpaper (sample data, real font).*
 
 ## Keys

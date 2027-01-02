@@ -124,9 +124,9 @@ everyone).
 - Someone with their own `modules` list keeps their order; they gain the fixed widths under any
   style, and the tighter spacing through the default style.
 - The peripheral batteries and the VPN indicator are new modules of the moving zone in the default
-  list; a hand-written list that names `battery` and `network` but not them loses the peripherals
-  and the VPN badge from the bar until it adds them (to note in the CHANGELOG and the config
-  errors' help, or to map for them: the builder says which).
+  list. Nothing is inserted into a `modules` list, hand-written or saved (owner's decision): without
+  `vpn`, `network` draws the VPN badge as before; without `peripherals`, `battery` draws the
+  peripherals as before. Only a list that names them gets the split.
 - Whether today's `flat` is redefined as the calm look or the calm look is a new default style name
   is left to the builder (below), with the owner's final word.
 

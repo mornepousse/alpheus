@@ -7,9 +7,25 @@ are described here.
 
 ## What it does
 
-In the default `flat` style, the bar is a line of monospace characters on the theme's bar colour,
-modules separated by a dim dot (`  ·  `), the active workspace on the theme's accent (see
-[Themes](themes.md) and [Bar styles](themes.md#bar-styles)). There is one bar per screen, and screens
+In the default `calm` style, the bar is a line of monospace characters on the theme's bar colour,
+with no separator and no block, the active workspace underlined (see [Themes](themes.md) and
+[Bar styles](themes.md#bar-styles)). Its spacing tells three parts apart:
+
+- **the left:** the launcher, the workspaces and the window title, which takes the free space;
+- **the moving zone:** what comes and goes (the tray, media, the timer, privacy, custom slots,
+  failed units, peripheral batteries, Bluetooth, the VPN count, Shield);
+- **the fixed block,** at the right edge: resources, network, volume, the laptop's battery,
+  notifications, quick settings and power.
+
+Two blank cells separate the modules of one part, three the parts. The clock is centred, and goes
+back to its place in the order when the screen is too narrow for that. A module that appears in the
+moving zone shortens the title and moves nothing to its right.
+
+The values of the fixed block keep one width, under **every** style: percentages and temperature on
+three digits, memory on four characters, the notification count on two cells (blank at 0), and the
+network keeps the two cells of its `!` mark. A count above 99 reads `99+` and takes one cell more.
+
+There is one bar per screen, and screens
 plugged and unplugged are tracked live. `alpheus-launch --bar toggle|show|hide` hides or shows the
 bar on every output on demand: hiding destroys the bar layer surfaces (releasing their exclusive
 zones, closing any bar-anchored popup, cancelling any pending hover tooltip and shrinking the SHM
@@ -18,7 +34,7 @@ quick notepad working, and showing places fresh bar surfaces back on every conne
 up-to-date state (`bar: hidden`, `bar: shown`). The bar, and the popups, panels and overlays that
 hang from it:
 
-![The alpheus bar, sample data, real font, default theme (catppuccin, dark) (zoomed ×2, split in two halves)](../images/bar.png)
+![The alpheus bar in its default `calm` style, sample data, real font, catppuccin dark (zoomed ×2)](../images/style-calm.png)
 
 ![The tray with fictional apps, one icon's menu and the calendar (sample data, real font, default theme (catppuccin, dark), zoomed ×2; the two popups composed in one image)](../images/bar-tray.png)
 
@@ -36,8 +52,10 @@ hang from it:
 
 ### The modules
 
-The table follows `ModuleId::ALL`'s order, which is the default `modules` list, left to right,
-without the opt-in `keyboard` and `custom`. A module that is not in `modules` runs
+The default `modules` list, left to right: `launcher`, `workspaces`, `window`, `clock`, `tray`,
+`media`, `timer`, `privacy`, `failed`, `peripherals`, `bluetooth`, `vpn`, `shield`, `resources`,
+`network`, `volume`, `battery`, `notifications`, `osd`, `quick`, `displays`, `power` (`keyboard`
+and `custom` are opt-in). A list of your own keeps your order. A module that is not in `modules` runs
 nothing: its source is never started. Its code is still linked in, a one-time cost of the binary
 ([measurements](../measurements.md)).
 
@@ -52,9 +70,11 @@ nothing: its source is never started. Its code is still linked in, a one-time co
 | `shield` | `󰒘`, green, only while Shield mode is on | [Shield mode](shield.md) |
 | `failed` | `󰀦 N` when systemd has failed units, nothing at 0 | [failed units](failed.md) |
 | `volume` | an icon and the percentage | below |
-| `network` | the link icon and the VPN count | below |
+| `network` | the link icon (and the VPN count when `vpn` is not listed) | below |
+| `vpn` | the VPN count, only while a VPN is up | below |
 | `bluetooth` | the connected device and its battery | below |
-| `battery` | the laptop's battery and its peripherals' | below |
+| `battery` | the laptop's battery (and its peripherals' when `peripherals` is not listed) | below |
+| `peripherals` | the batteries of a mouse, headset, controller and the like | below |
 | `quick` | `[quick] glyph` (`U+F062E`, Nerd Font "tune", by default), the quick panel's own button; `""` draws none | [quick settings](quick-settings.md) |
 | `resources` | CPU, memory and temperature, each an icon and a figure | [the resources popup](resources.md) |
 | `tray` | one glyph per application that registers a status icon | [the system tray](tray.md) |
@@ -84,22 +104,29 @@ nothing: its source is never started. Its code is still linked in, a one-time co
   draws nothing at all (no empty `· ·`), and the free space stays where the module sits in the
   configured order. The title is dropped when fewer than 8 cells are left for it.
 - **Volume.** An icon by the level (low below 34 %, medium below 67 %, high above) and the
-  percentage; muted, the off glyph and the word `muted`, both dim. `[volume] compact = true` draws
-  the glyph alone (no percentage and no `muted`). The wheel changes the level by
+  percentage; muted, the crossed speaker and `—` in the percentage's four cells, both dim, so that
+  muting moves nothing. `[volume] compact = true` draws the glyph alone (no percentage and no
+  `—`). The wheel changes the level by
   5 %, never above 100 %. With the `quick` module a left click opens the quick panel on its Volume
   row; without it, the control center's Sound tab. A right click opens the Sound tab, a middle click
   mutes, with or without `quick`.
 - **Network.** The link icon (one Wi-Fi glyph, the wired one, or a VPN-only link's), a dim glyph when
-  the link is offline, and `!` in the error colour when connectivity is limited. A VPN that is up
-  adds its glyph, with the count from two VPNs on. A left click opens the quick panel on the Wi-Fi
+  the link is offline, and `!` in the error colour when connectivity is limited. Without `vpn` in
+  `modules`, a VPN that is up adds its glyph here, with the count from two VPNs on. A left click opens the quick panel on the Wi-Fi
   detail at once (its list reads `…` until NetworkManager's state arrives), a right click (or the
   left one without `quick`) the control center's Network tab.
+- **VPN (`vpn`).** The VPN glyph in the accent, with the count from two VPNs on; nothing with no VPN
+  up. Listed, it takes the badge out of `network`. With `quick`, a left click opens the quick panel
+  on the Wi-Fi detail, as the network module does.
 - **Bluetooth.** The connected device, cut to fit, with its battery when the device reports one and
   `+N` when more than one is connected; the plain glyph, dim, with nothing connected, and nothing at
   all with no adapter or the adapter powered off. `[bluetooth] compact = true` draws only the
   connected glyph (adding the battery percentage only below 25 %). A left click opens the quick panel on the Bluetooth
   detail, a right click (or the left one without `quick`) the control center's Bluetooth tab.
-- **Battery.** The laptop's battery and the peripherals that report one: an icon and the percentage,
+- **Battery and peripherals.** An icon and the percentage for the laptop's battery (`battery`) and
+  for each peripheral that reports one (`peripherals`, under the `[battery] peripherals` and
+  `coarse` rules). A list without `peripherals` draws them in `battery`, as before; `peripherals`
+  alone starts the same source. A percentage is
   in `warn` below 20 % and `error` below 10 %, both fixed; the separate `[battery] warn` list sends
   the low-battery notifications (see [notifications](notifications.md)). With `quick`, a left click
   opens the quick panel on its Battery row; without it, the control center's Power tab. A right
@@ -108,8 +135,8 @@ nothing: its source is never started. Its code is still linked in, a one-time co
   answers: no extra call. A rate of 0.05 W or less and a time under a minute are left out, and so
   is what UPower does not give.
 - **The clock.** The date, muted, then the time in bold accent (`[clock] date` and `format`, both
-  strftime). `[clock] center = true` centres the clock on the bar on any style when space permits,
-  trimming the window title before it. A left click opens the month's calendar under it.
+  strftime). By default (`[clock] center = true`) the clock is centred on the bar on any style when
+  space permits, trimming the window title before it. A left click opens the month's calendar under it.
 - **Custom slots (`custom`).** Opt-in, push-only slots declared under `[[custom]]` in `bar.toml`
   (at most 8) and updated by external scripts with `alpheus-launch --custom <id> …` (never polled by
   the daemon: zero threads and zero wake-ups at rest). Active slots draw in `bar.toml` order,
@@ -125,8 +152,9 @@ and then `–`.
 
 ### On a narrow screen
 
-Modules disappear in a fixed order until the bar fits: the resources, custom slots, the tray, media, the window
-title, the keyboard layout, then Bluetooth, the network, the volume, the battery, the quick button, the launcher button, the timer chip, the
+Modules disappear in a fixed order until the bar fits: the resources, custom slots, the tray, the
+peripheral batteries, media, the window
+title, the keyboard layout, then Bluetooth, the VPN count, the network, the volume, the battery, the quick button, the launcher button, the timer chip, the
 failed-units count, the Shield glyph, the privacy indicators, and last the power button. The
 workspaces, the clock and the notification bell always stay.
 
@@ -141,8 +169,9 @@ its tab, the right click is its tab, and your own `[bindings]` win over all of i
 | volume | the panel on the Volume row (with `quick`); else the Sound tab | Sound tab | **mute**, with or without `quick` |
 | network | the panel on the Wi-Fi detail (with `quick`); else the Network tab | Network tab | nothing |
 | Bluetooth | the panel on the Bluetooth detail (with `quick`); else the Bluetooth tab | Bluetooth tab | nothing |
+| vpn | the panel on the Wi-Fi detail (with `quick`); else nothing | nothing | nothing |
 | Shield | the panel on the Shield detail (with `quick`); else the Network tab | Network tab | nothing |
-| battery | the panel on the Battery row (with `quick`); else the Power tab | Power tab | nothing |
+| battery, peripherals | the panel on the Battery row (with `quick`); else the Power tab | Power tab | nothing |
 | failed | Diagnostics tab | Diagnostics tab | nothing |
 | resources | its popup | `[actions] resources` (btop) | nothing |
 | media, privacy, timer, clock, bell, power | their popup | nothing | play/pause, the microphone's mute, the timer's pause, do-not-disturb |
@@ -180,7 +209,8 @@ action, is not named.
 |---|---|
 | clock | The full date: `Friday 27 November 2026` |
 | volume | `Volume 40 %`, or `Volume muted (40 %)` |
-| network | The link's kind (`Wi-Fi`, `Ethernet`, `VPN`), how many VPNs, `limited connectivity` or, behind a captive portal, `login needed` (see [the network's extras](network.md)); `Offline` |
+| network | The link's kind (`Wi-Fi`, `Ethernet`, `VPN`), how many VPNs (without the `vpn` module), `limited connectivity` or, behind a captive portal, `login needed` (see [the network's extras](network.md)); `Offline` |
+| vpn | `1 VPN`, `2 VPNs` |
 | Bluetooth | The first device's whole name, its battery, how many more; `Bluetooth on, nothing connected` |
 | battery | `Battery 82 %, discharging, 12.4 W, 3h 20m` (the power rate and the time to empty, or to full while charging), then each peripheral the bar draws by its kind (`Mouse 40 %`) |
 | resources | Each figure of `[resources] show` spelled out (`CPU 12 %`, `Memory 6.1 GiB`, …) |

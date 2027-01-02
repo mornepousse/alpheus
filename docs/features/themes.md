@@ -1,6 +1,6 @@
 # Themes and bar styles
 
-The colours everything alpheus draws takes, and the twenty-three styles the bar can have. This page says what
+The colours everything alpheus draws takes, and the twenty-six styles the bar can have. This page says what
 it does, how to use it, how to configure it, how it is built, which rules the tests enforce on it,
 and what it costs. It describes the code as it is today.
 
@@ -54,18 +54,24 @@ so it never warns); under `none` it keeps the accent.
 
 ### Bar styles
 
-The bar has twenty-five styles, in three families (the Appearance tab lists them the same way).
-`flat`, the default, is the bar as it always was. `style` in `theme.toml` takes any of the names
+The bar has twenty-six styles, in three families (the Appearance tab lists them the same way).
+`calm` is the default; `flat` is the bar as it was before it. `style` in `theme.toml` takes any of the names
 below (they are also in [`docs/configuration.md`](../configuration.md#style)); the old name
-`translucent` has been an unknown style since 0.4.6 (the bar falls back to `flat`). A style is always the same bar underneath (the same groups
-and text); what changes is where its pixels sit, how the band is filled and what is drawn between
+`translucent` has been an unknown style since 0.4.6 (the bar falls back to `calm`). A style is always the same bar underneath (the same modules
+and text, `calm` and `flat` recording no block); what changes is where its pixels sit, how the band is filled and what is drawn between
 or around the groups. Nothing in a style is a literal colour: everything comes from the theme's
 roles and hues.
 
-*Every render below: catppuccin (dark), over a fictional wallpaper (sample data, real font, 2048 px
+*Every render below: catppuccin (dark), over a fictional wallpaper (sample data, real font, 3072 px
 wide so that the text stays readable).*
 
-**Plain**: a full-width bar on the screen's top edge, like `flat`.
+**Plain**: a full-width bar on the screen's top edge, like `calm`.
+
+![calm](../images/style-calm.png)
+
+- `calm`: one line on `bar_bg`, no separator and no block. The spacing tells the zones apart (the
+  left, the moving zone, the fixed block at the right edge; see [the bar](bar.md)): two blank cells
+  inside a zone, three between zones. A 2 px accent underline marks the active workspace.
 
 ![flat](../images/style-flat.png)
 
@@ -92,9 +98,13 @@ wide so that the text stays readable).*
   the active workspace disappeared (`accent_container` equals `accent` in most presets) and two
   neighbours without a hue merged.
 
+![scrim](../images/style-scrim.png)
+
 - `scrim`: no border, no dot separators and no solid bar fill; a smooth vertical fade of `bar_bg`
   from `0.72 × opacity` at row 0 to transparent at the bottom edge, and a 2 px accent underline
   beneath the active workspace (no full-height `accent_container` block).
+
+![veil](../images/style-veil.png)
 
 - `veil`: no border, no dot separators and no shadow; a uniform translucent veil of `bar_bg` at
   half of `opacity` across the full width, with the same 2 px active-workspace underline as
@@ -198,15 +208,15 @@ wide so that the text stays readable).*
 
 - `notch`: the clock in a tab hanging from the top edge at the centre of the screen (two blank
   cells inside each end); the left half and the rest of the right half in two floating bands. The
-  tab is drawn from 69 columns with the default modules; below that the clock falls back to its
-  place in the order, and the existing drop order applies. Without the clock module, `notch` is
+  tab is drawn while the bar is wide enough to keep it clear of the bands on both sides; on a
+  narrower one the clock falls back to its place in the order, and the existing drop order applies. Without the clock module, `notch` is
   two floating bands. The title is cut short before it reaches the tab.
 
 #### Placement and clicks
 
 - **Floating family** (the Band family, `float-islands` and `notch`'s side bands): the surface is
   6 px from the top and the sides, and windows start right under the band (the exclusive zone is
-  the bar's own height; the compositor adds the margin). **`wings`, `tab`, `flat` and the rest of
+  the bar's own height; the compositor adds the margin). **`wings`, `tab`, `calm`, `flat` and the rest of
   Plain and `islands`** sit on the top edge and reserve the bar's height. `notch`'s surface starts
   at the top edge so the tab can reach it; it reserves 6 px plus the bar's height.
 - **A shadow is never reserved**: it falls over the windows, as `floating`'s always did, and takes
@@ -241,7 +251,7 @@ the hue. Under the others (`powerline-round`, already filled with hues, included
 
 **Changing the colours or the shape.** Edit `theme.toml`, or use the Appearance tab of the control center,
 which edits the same keys and has a `Module colours` row (None, Icons, Full, Pills) and a `Style`
-row of three lines, Plain, Band and Split, each with a preview (the 23 names; `translucent` is no longer a name). The preview is drawn in terminal cells, so it is an approximation, not the
+row of three lines, Plain, Band and Split, each with a preview (the 26 names; `translucent` is no longer a name). The preview is drawn in terminal cells, so it is an approximation, not the
 real pixels.
 
 **A change applies at once.** The bar picks up a new `theme.toml`, `colors.toml` or
@@ -294,7 +304,7 @@ with one warning and the rest applies.
 # ~/.config/alpheus/theme.toml
 theme = "nord"
 mode = "dark"
-style = "islands"      # one of the 23 names of "Bar styles" above
+style = "islands"      # one of the 26 names of "Bar styles" above
 module_colors = "pills"
 ```
 
@@ -360,7 +370,7 @@ In the daemon:
 - `BarStyle` (`alpheus-common/src/theme/settings/style/mod.rs`) maps a name to three internal parts, a shape
   (where the bands are), a surface (how the band is filled) and a decoration (what is drawn on or
   between the groups). Consumers match on a part, never on a name. The parts are not `theme.toml`
-  keys: only the 23 names are.
+  keys: only the 26 names are.
 - `paint/styles/blocks.rs`: the `islands` pass (each group a rounded `pill_bg` block with a 1 px border,
   inset 2 px from the bar's top and bottom), the `pills` fill and its text colour (`pills`'
   table), and the premultiplied pixel helpers the other passes share.

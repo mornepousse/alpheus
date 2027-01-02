@@ -3292,3 +3292,25 @@ entry holding a line break, a trailing one included, has no *Type*, and `Shift+E
 Date: 2027-01-02 · Source: the owner; tests `the_clipboard_lines_ask_the_daemon_by_id`, `a_row_tells_any_line_break_apart` and `typing_waits_for_the_box_to_close_and_records_nothing`
 
 Status: decided
+
+### The default bar is calm: three zones, and a fixed block that never moves
+
+The default style is `calm` (a new style; `flat` is unchanged), with neutral module colours and a
+centred clock. Its spacing groups by zone, not by `GroupKind`: two blank cells between two modules of
+the left, the moving zone or the fixed block, three between zones, no separator and no block. Modules
+that come and go sit left of the fixed block, so the elastic title takes their room and nothing to
+their right moves; the values of the fixed block have one width under every style. The VPN count and
+the peripheral batteries left `network` and `battery` for modules of the moving zone, `vpn` and
+`peripherals`.
+
+Two choices are the owner's. A muted volume reads the crossed speaker and `—` padded to the
+percentage's width, not `muted`, which was a cell wider and moved the icon. Nothing is inserted into
+a `modules` list, hand-written or saved: without `vpn` the network draws the VPN badge as before,
+without `peripherals` the battery draws the peripherals, so an unticked module stays unticked and
+nothing is lost.
+
+Date: 2027-01-02 · Source: tests `calm_spaces_by_zone`, `the_fixed_block_never_moves`,
+`a_network_without_a_vpn_module_draws_the_badge` and
+`a_list_without_the_split_modules_keeps_their_drawing_in_the_parent`
+
+Status: awaiting confirmation at the trial

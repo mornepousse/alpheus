@@ -15,7 +15,8 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   workspace with a thin accent line. `[clock] center = true` centers the clock on any style,
   `[workspaces] dots = false` drops the window-count dots, `[resources] display = "bars"` draws
   three 3 px inline gauges (`"auto"` shows the exact figure once a metric crosses its alert), and
-  `[volume] compact` / `[bluetooth] compact` keep the icon alone. All are off by default
+  `[volume] compact` / `[bluetooth] compact` keep the icon alone. All are off by default but
+  `[clock] center`, on since the calm default below
   ([themes](docs/features/themes.md), [bar](docs/features/bar.md)).
 - **`Ctrl+K` on apps, windows and clipboard rows** (02). The launcher's action list now opens on an
   app (Open, its `.desktop` actions, Open in terminal, Copy command), a window (Focus, Copy class,
@@ -27,6 +28,22 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **`--dmenu --columns`** (02). A script's `title<TAB>description` lines draw on two rows with a
   detail card; the whole line is still printed ([launcher](docs/features/launcher.md),
   [CLI](docs/cli.md)).
+
+### Changed
+
+- **A calm default bar** (02). The default style is the new `calm`: no separator and no block, two
+  blank cells inside a zone and three between zones, a thin line under the active workspace.
+  `module_colors` defaults to `"none"` and `[clock] center` to `true`. The default `modules` order
+  puts the title on the left, what comes and goes (tray, media, timer, privacy, failed units,
+  peripheral batteries, Bluetooth, VPN, Shield) before a fixed block at the right edge (resources,
+  network, volume, battery, notifications, quick settings, power). The fixed block's values keep one
+  width under every style, and a muted volume reads `—` instead of `muted`, so no icon slides. The
+  VPN count and the peripheral batteries are their own modules, `vpn` and `peripherals`. A
+  `modules` list of your own, hand-written or saved from the control center, is left as it is:
+  without `vpn`, `network` still draws the VPN badge, and without `peripherals`, `battery` still
+  draws the peripherals. To keep the former look, set `style = "flat"` and
+  `module_colors = "icons"` in `theme.toml` and `[clock] center = false` in `bar.toml`
+  ([bar](docs/features/bar.md), [themes](docs/features/themes.md)).
 
 ## [0.4.14] - 2027-01-01
 

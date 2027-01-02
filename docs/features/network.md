@@ -7,6 +7,10 @@ it with its camera; it is not resident: it runs when asked, draws one card and e
 what they do, how to use them, how they are built, which rules the tests enforce on them and what they
 cost. It describes the code as it is today.
 
+The module itself is described with [the bar](bar.md). A VPN that is up is counted by the `vpn`
+module of the default list, in the moving zone, so that the network's width never changes; a
+`modules` list without `vpn` keeps the badge on the network module.
+
 ## The captive portal
 
 ### What it does
