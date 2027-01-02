@@ -3,7 +3,7 @@
 
 use crate::run::done::Done;
 use crate::run::launch::Launch;
-use crate::run::perform::{hand_to_copy, start_open};
+use crate::run::perform::{hand_to_copy, show_in_folder, start_open};
 use crate::state::clip_act::ClipAct;
 use crate::state::launcher::Launcher;
 use alpheus_bar::launch::run::failure;
@@ -11,12 +11,13 @@ use alpheus_common::exec::error::ExecError;
 use alpheus_common::exec::scope::has_program;
 use alpheus_ipc::launcher_ipc::scrub::wipe;
 use alpheus_launcher_kit::files::mounts::Mounts;
+use alpheus_launcher_kit::files::recent::through_remote;
 use std::path::Path;
 
 /// What opening a folder reads of the machine: `$HOME` for `~/`, and the mount table.
 pub struct ClipPlace<'a> {
     pub home: Option<&'a Path>,
-    /// None when the table could not be read: nothing is then held as remote.
+    /// None when the table could not be read: no folder is then opened.
     pub mounts: Option<&'a Mounts>,
 }
 
@@ -66,16 +67,14 @@ pub fn perform_clip(l: &Launcher, ctx: &Launch, act: ClipAct, text: &str, place:
             let url = url_of(text).ok_or_else(|| "not a web address".to_string())?;
             start_open(l, ctx, url).map(|()| Done::Close)
         }
-        ClipAct::OpenFolder => {
-            let folder = folder_of(text, place)?;
-            start_open(l, ctx, &folder).map(|()| Done::Close)
-        }
+        ClipAct::OpenFolder => open_folder(l, ctx, text, place),
     }
 }
 
-/// The folder to open for the path `text`: itself, or the one holding it. A remote mount is never
-/// asked: a `stat` there can hang, and this runs on the event loop.
-fn folder_of(text: &str, place: &ClipPlace) -> Result<String, String> {
+/// A folder is opened; a file is shown in its folder, as a file row's Open folder does. A path on
+/// or through a remote mount is never looked at: a `stat` there can hang, and this runs on the
+/// event loop. Without the mount table nothing is known to be local.
+fn open_folder(l: &Launcher, ctx: &Launch, text: &str, place: &ClipPlace) -> Result<Done, String> {
     let gone = || "no such file or folder".to_string();
     let path = path_of(text).ok_or_else(gone)?;
     let path = match path.strip_prefix("~/") {
@@ -83,10 +82,13 @@ fn folder_of(text: &str, place: &ClipPlace) -> Result<String, String> {
         None => path.into(),
     };
     let shown = path.to_str().ok_or_else(gone)?;
-    if place.mounts.is_some_and(|m| m.is_remote(shown)) {
+    let mounts = place.mounts.ok_or_else(|| "not opened: the mounts are unknown".to_string())?;
+    if through_remote(shown, mounts) {
         return Err("not opened: on a network mount".to_string());
     }
-    let meta = std::fs::metadata(&path).map_err(|_| gone())?;
-    let folder = if meta.is_dir() { Some(path.as_path()) } else { path.parent() };
-    folder.and_then(Path::to_str).map(str::to_string).ok_or_else(gone)
+    if std::fs::metadata(&path).map_err(|_| gone())?.is_dir() {
+        return start_open(l, ctx, shown).map(|()| Done::Close);
+    }
+    let parent = path.parent().and_then(Path::to_str).ok_or_else(gone)?;
+    show_in_folder(l, ctx, shown, parent)
 }

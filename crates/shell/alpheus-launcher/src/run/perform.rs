@@ -64,6 +64,18 @@ pub(super) fn start_open(l: &Launcher, ctx: &Launch, target: &str) -> Result<(),
     start(ctx, open.program(), open.with_arg(target))
 }
 
+/// Open folder for the file `path` held by `parent`: the file manager is asked to show it
+/// (`Done::ShowFolder`); without `gdbus` the parent is opened at once.
+pub(super) fn show_in_folder(l: &Launcher, ctx: &Launch, path: &str, parent: &str) -> Result<Done, String> {
+    if has_program(ctx.run().path_dirs, "gdbus") {
+        return Ok(Done::ShowFolder(show_items(path, parent, &l.config, ctx.run().spawner)));
+    }
+    if l.config.open.is_none() {
+        return Err(failure("gdbus", ExecError::NotFound));
+    }
+    start_open(l, ctx, parent).map(|()| Done::Close)
+}
+
 /// A file row's action. Never recorded: a path is not an id the history may hold. Open folder asks
 /// the file manager (`Done::ShowFolder`); without `gdbus` it opens the parent at once.
 fn perform_file(l: &mut Launcher, index: usize, action: FileAction, ctx: &Launch) -> Result<Done, String> {
@@ -71,11 +83,7 @@ fn perform_file(l: &mut Launcher, index: usize, action: FileAction, ctx: &Launch
     let file = l.recent.as_ref().and_then(|r| r.get(index)).ok_or_else(gone)?.clone();
     match action {
         FileAction::Open => start_open(l, ctx, &file.path)?,
-        FileAction::OpenFolder if has_program(ctx.run().path_dirs, "gdbus") => {
-            return Ok(Done::ShowFolder(show_items(&file, &l.config, ctx.run().spawner)));
-        }
-        FileAction::OpenFolder if l.config.open.is_none() => return Err(failure("gdbus", ExecError::NotFound)),
-        FileAction::OpenFolder => start_open(l, ctx, file.parent())?,
+        FileAction::OpenFolder => return show_in_folder(l, ctx, &file.path, file.parent()),
         FileAction::CopyPath => copy(l, ctx, &file.path, None)?,
         FileAction::CopyName => copy(l, ctx, file.name(), None)?,
         FileAction::User(n) => {

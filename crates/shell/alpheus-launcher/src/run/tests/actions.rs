@@ -94,7 +94,7 @@ fn a_flattened_entry_goes_to_the_copy_program_on_its_input() {
 }
 
 #[test]
-fn an_address_is_opened_as_one_argument_and_anything_else_is_refused() {
+fn an_address_is_opened_as_written_and_anything_else_is_refused() {
     let dir = stubs("url");
     let exec = started(&[&format!("{SCOPE} opener https://example.org/?q=a&b;rm")]);
     assert_eq!(clip(&dir, &exec, ClipAct::OpenUrl, " https://example.org/?q=a&b;rm\n", None), Ok(Done::Close));
@@ -124,6 +124,48 @@ fn open_folder_opens_a_folder_or_the_one_holding_a_file() {
     // A remote mount is never asked: a stat there can hang the bar.
     assert_eq!(clip(&dir, &exec, ClipAct::OpenFolder, "/net/share", None), Err("not opened: on a network mount".into()));
     assert!(exec.calls().is_empty());
+}
+
+#[test]
+fn open_folder_refuses_a_path_that_leads_into_a_remote_mount() {
+    let dir = stubs("remote");
+    let home = dir.join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    std::os::unix::fs::symlink("/net/share", home.join("nas")).unwrap();
+    let exec = FakeExecutor::new();
+    let refused = Err("not opened: on a network mount".to_string());
+    for text in ["~/nas/report.pdf", "/home/../net/share"] {
+        assert_eq!(clip(&dir, &exec, ClipAct::OpenFolder, text, Some(&home)), refused, "{text}");
+    }
+    assert!(exec.calls().is_empty());
+}
+
+#[test]
+fn open_folder_without_a_mount_table_opens_nothing() {
+    let dir = stubs("no-table");
+    let exec = FakeExecutor::new();
+    let path_dirs = vec![dir.to_path_buf()];
+    let ctx = Launch::new(RunContext { exec: &exec, spawner: Spawner::SystemdScope, path_dirs: &path_dirs }, None);
+    let place = ClipPlace { home: None, mounts: None };
+    let text = dir.display().to_string();
+    let done = perform_clip(&launcher(), &ctx, ClipAct::OpenFolder, &text, &place);
+    assert_eq!(done, Err("not opened: the mounts are unknown".to_string()));
+    assert!(exec.calls().is_empty());
+}
+
+#[test]
+fn open_folder_asks_the_file_manager_to_show_a_file_as_a_file_row_does() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = stubs("show");
+    std::fs::write(dir.join("gdbus"), "#!/bin/sh\n").unwrap();
+    std::fs::set_permissions(dir.join("gdbus"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::write(dir.join("a.txt"), "x").unwrap();
+    let exec = FakeExecutor::new();
+    let file = dir.join("a.txt").display().to_string();
+    let Ok(Done::ShowFolder(items)) = clip(&dir, &exec, ClipAct::OpenFolder, &file, None) else { panic!("not shown") };
+    assert!(items.gdbus.iter().any(|a| a.contains("a.txt")), "the file is selected: {:?}", items.gdbus);
+    assert!(items.fallback.is_some());
+    assert!(exec.calls().is_empty(), "the daemon starts it once the box is gone");
 }
 
 #[test]

@@ -10,8 +10,13 @@ fn config() -> LauncherConfig {
     LauncherConfig::from_text("open = [\"xdg-open\"]").unwrap()
 }
 
+fn shown(path: &str, folder: bool, config: &LauncherConfig, spawner: Spawner) -> ShowItems {
+    let f = file(path, folder);
+    show_items(&f.path, f.parent(), config, spawner)
+}
+
 fn items(path: &str, spawner: Spawner) -> ShowItems {
-    show_items(&file(path, false), &config(), spawner)
+    shown(path, false, &config(), spawner)
 }
 
 #[test]
@@ -38,12 +43,12 @@ fn the_fallback_carries_its_scope_unwrapped_and_is_absent_without_open() {
     let i = items("/home/user/Documents/report.pdf", Spawner::SystemdScope);
     assert_eq!(i.fallback, Some((Spawner::SystemdScope, alpheus_common::exec::argv::Argv::fixed(&["xdg-open", "/home/user/Documents"]))));
     let none = LauncherConfig::from_text("open = []").unwrap();
-    assert_eq!(show_items(&file("/home/user/a.txt", false), &none, Spawner::Detached).fallback, None);
+    assert_eq!(shown("/home/user/a.txt", false, &none, Spawner::Detached).fallback, None);
 }
 
 #[test]
 fn a_folder_row_shows_itself_and_falls_back_on_its_parent() {
-    let i = show_items(&file("/home/user/Projects", true), &config(), Spawner::Detached);
+    let i = shown("/home/user/Projects", true, &config(), Spawner::Detached);
     assert_eq!(i.gdbus.get(9).map(String::as_str), Some("['file:///home/user/Projects']"));
     assert_eq!(i.fallback, Some((Spawner::Detached, alpheus_common::exec::argv::Argv::fixed(&["xdg-open", "/home/user"]))));
 }

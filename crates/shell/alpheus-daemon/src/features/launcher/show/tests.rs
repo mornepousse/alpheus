@@ -25,7 +25,8 @@ fn fake() -> FakeExecutor {
 }
 
 fn items(path: &str, spawner: Spawner) -> ShowItems {
-    show_items(&file(path, false), &config(), spawner)
+    let file = file(path, false);
+    show_items(&file.path, file.parent(), &config(), spawner)
 }
 
 #[test]

@@ -3,7 +3,6 @@
 use alpheus_common::exec::argv::Argv;
 use alpheus_common::exec::scope::Spawner;
 use alpheus_config::launcher::launcher_config::LauncherConfig;
-use alpheus_launcher_kit::files::recent_file::RecentFile;
 use std::fmt::Write;
 
 /// What Open folder runs: the `gdbus` call, and the `open` of the parent for when it fails.
@@ -30,9 +29,10 @@ pub fn path_uri(path: &str) -> String {
     uri
 }
 
-/// The call that shows `file` selected in its folder (a folder row shows itself, in its parent) and
-/// the fallback: `open` then the parent, to start in `spawner`'s scope as every launch is; none without an `open`.
-pub fn show_items(file: &RecentFile, config: &LauncherConfig, spawner: Spawner) -> ShowItems {
+/// The call that shows `path` selected in its folder `parent` (a folder shows itself, in its parent)
+/// and the fallback: `open` then the parent, to start in `spawner`'s scope as every launch is; none
+/// without an `open`.
+pub fn show_items(path: &str, parent: &str, config: &LauncherConfig, spawner: Spawner) -> ShowItems {
     let gdbus = [
         "gdbus",
         "call",
@@ -46,8 +46,8 @@ pub fn show_items(file: &RecentFile, config: &LauncherConfig, spawner: Spawner) 
     ]
     .iter()
     .map(|s| (*s).to_string())
-    .chain([format!("['{}']", path_uri(&file.path)), String::new(), "--timeout".into(), "2".into()])
+    .chain([format!("['{}']", path_uri(path)), String::new(), "--timeout".into(), "2".into()])
     .collect();
-    let fallback = config.open.as_ref().and_then(|open| Some((spawner, open.with_arg(file.parent()).ok()?)));
+    let fallback = config.open.as_ref().and_then(|open| Some((spawner, open.with_arg(parent).ok()?)));
     ShowItems { gdbus, fallback }
 }

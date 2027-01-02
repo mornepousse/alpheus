@@ -167,8 +167,8 @@ terminal (not for an app that already runs in one) and Copy command (the raw `Ex
 codes included). A window's is Focus (`Enter`), Copy class and, when it has one, Copy title. Closing
 a window is not offered: the launcher never writes to the compositor beyond focus. A clipboard
 entry's list is Copy (`Enter`), Type (`Shift+Enter`, with `type` set), Copy as one line (an entry of
-several lines), Open URL or Open folder (a one-line address or path; a file opens its folder, and a
-path on a network mount is refused) and Send to Notes. Pinning and forgetting keep their own keys
+several lines), Open URL or Open folder (a one-line address or path; a file is shown in its folder as a file row's is, and a
+path on or through a network mount, or with the mount table unreadable, is refused) and Send to Notes. Pinning and forgetting keep their own keys
 and are not in the list. An empty `open` or `copy` hides what needs it.
 
 A file row's actions:

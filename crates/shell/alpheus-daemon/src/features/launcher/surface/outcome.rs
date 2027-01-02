@@ -85,7 +85,11 @@ pub(super) fn clip_run(app: &mut App, id: u64, act: ClipAct) {
             type_after_close(app, (&argv, &text, &record));
             wipe(&mut text);
         }
-        Ok(_) => app.launcher_close(CloseReason::Activated),
+        Ok(Done::ShowFolder(items)) => show_after_close(app, items),
+        // Named one by one: a new `Done` a clipboard action may answer must be handled here.
+        Ok(Done::Close | Done::Reply(_) | Done::Timer { .. } | Done::Builtin(_) | Done::BuiltinChoice(..)) => {
+            app.launcher_close(CloseReason::Activated);
+        }
         Err(m) => {
             if let Some(open) = app.launcher.as_mut() {
                 open.model.show_message(m);
