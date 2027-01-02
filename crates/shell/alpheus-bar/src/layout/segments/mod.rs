@@ -215,7 +215,7 @@ pub(crate) fn volume(
         } else {
             vec![
                 piece(format!("{icon} "), icon_style(mc, Hue::Blue, Style::NORMAL)),
-                piece(format!("{}%", v.percent), text_style(mc, Hue::Blue, Style::NORMAL)),
+                piece(format!("{:>3}%", v.percent), text_style(mc, Hue::Blue, Style::NORMAL)),
             ]
         }
     };
@@ -226,29 +226,36 @@ pub(crate) fn network(feed: &Feed<NetState>, mc: ModuleColors) -> Option<Segment
     let pieces = match feed {
         Feed::Waiting | Feed::Ready(NetState::Absent) => return None,
         Feed::Down => return Some(down(ModuleId::Network, NETWORK_DOWN)),
-        Feed::Ready(NetState::Offline) => vec![piece(OFFLINE.to_string(), Style::MUTED)],
-        // Icons only, never a network's name: the primary link's, then the VPN count.
-        Feed::Ready(NetState::Online { link, vpns, reach, .. }) => {
+        Feed::Ready(NetState::Offline) => vec![piece(format!("{OFFLINE}  "), Style::MUTED)],
+        // The primary link's icon only, never a network's name; the VPNs are `vpn`'s. The cells of
+        // the portal's ` !` are kept blank, so the mark moves nothing.
+        Feed::Ready(NetState::Online { link, reach, .. }) => {
             let icon = match link {
                 Link::Wifi => WIFI,
                 Link::Ethernet => ETHERNET,
                 Link::Vpn => VPN,
                 Link::Other => NETWORK_OTHER,
             };
-            let mut v = if *reach != Reach::Full {
+            if *reach != Reach::Full {
                 vec![piece(format!("{icon} !"), Style::ERROR)]
             } else {
-                vec![piece(icon.to_string(), icon_style(mc, Hue::Cyan, Style::NORMAL))]
-            };
-            match *vpns {
-                0 => {}
-                1 => v.push(piece(format!(" {VPN}"), Style::ACCENT)),
-                n => v.push(piece(format!(" {VPN} {n}"), Style::ACCENT)),
+                vec![piece(format!("{icon}  "), icon_style(mc, Hue::Cyan, Style::NORMAL))]
             }
-            v
         }
     };
     Some(module_segment(ModuleId::Network, pieces))
+}
+
+/// The VPN indicator: `󰖂`, or `󰖂 N` with several up, in the accent whatever `module_colors` says.
+/// None without a VPN: it belongs to the zone that comes and goes.
+pub(crate) fn vpn(feed: &Feed<NetState>) -> Option<Segment> {
+    let Feed::Ready(NetState::Online { vpns, .. }) = feed else { return None };
+    let text = match *vpns {
+        0 => return None,
+        1 => VPN.to_string(),
+        n => format!("{VPN} {n}"),
+    };
+    Some(module_segment(ModuleId::Vpn, vec![piece(text, Style::ACCENT)]))
 }
 
 pub(crate) fn bluetooth(
@@ -348,22 +355,22 @@ pub(crate) fn media(view: Option<&MediaView>, mc: ModuleColors) -> Option<Segmen
     Some(segment)
 }
 
-/// The bell: `󰂚`, then ` N` in the accent with N unread; the
-/// crossed `󰂛` under do-not-disturb; all dimmed under do-not-disturb or while another server holds
+/// The bell: `󰂚`, then N in the accent with N unread, right-aligned in two cells kept blank at 0;
+/// the crossed `󰂛` under do-not-disturb; all dimmed under do-not-disturb or while another server holds
 /// the name. Never a hue, whatever `module_colors` says. None before the server has said anything.
 /// The whole segment is one click zone.
 pub(crate) fn notifications(view: Option<&NotifyView>) -> Option<Segment> {
     let v = view?;
     let glyph = if v.dnd { BELL_OFF } else { BELL };
     let count = match v.unread {
-        0 => String::new(),
+        0 => "   ".to_string(),
         n if n > UNREAD_MAX => format!(" {UNREAD_MAX}+"),
-        n => format!(" {n}"),
+        n => format!(" {n:>2}"),
     };
     let pieces = if v.dnd || !v.serving {
         vec![piece(format!("{glyph}{count}"), Style::MUTED)]
-    } else if count.is_empty() {
-        vec![piece(glyph.to_string(), Style::NORMAL)]
+    } else if v.unread == 0 {
+        vec![piece(format!("{glyph}{count}"), Style::NORMAL)]
     } else {
         vec![piece(glyph.to_string(), Style::NORMAL), piece(count, Style::ACCENT)]
     };

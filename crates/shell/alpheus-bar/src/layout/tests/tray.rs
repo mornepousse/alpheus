@@ -149,8 +149,8 @@ fn narrow_output_drops_the_tray_in_order() {
     // under 152); the widths below are chosen clear of that truncation band.
     const WIDE: u16 = 160;
     const NO_RESOURCES: u16 = 135;
-    const NO_TRAY: u16 = 118;
-    const NO_TITLE: u16 = 90;
+    const NO_TRAY: u16 = 127;
+    const NO_TITLE: u16 = 105;
     let (window, tray, battery, resources) = (ModuleId::Window, ModuleId::Tray, ModuleId::Battery, ModuleId::Resources);
     let b = full_bar_with_a_tray();
     let marks = [(window, "Web page"), (tray, "\u{f04d3}"), (battery, "\u{f008b}"), (resources, "\u{f061a}")];

@@ -462,6 +462,8 @@ fn the_section_asked_for_is_selected_at_open() {
     assert_eq!(focus_of(&Target::Module(ModuleId::Network)), Focus::Wifi, "the network module opens the Wi-Fi detail");
     assert_eq!(panel_opened_on(&World::full(), Focus::Wifi).selected, Row::Wifi, "the detail opens at once (tests/focus.rs)");
     assert_eq!(focus_of(&Target::Module(ModuleId::Bluetooth)), Focus::Bluetooth, "the Bluetooth module opens the Bluetooth detail");
+    assert_eq!(focus_of(&Target::Module(ModuleId::Vpn)), Focus::Wifi, "the VPN indicator opens the network's detail");
+    assert_eq!(focus_of(&Target::Module(ModuleId::Peripherals)), Focus::Battery, "the devices' batteries open the battery's");
     let w = World::full();
     assert_eq!(panel_opened_on(&w, Focus::Sound).selected, Row::Volume);
     assert_eq!(panel_opened_on(&w, Focus::Top).selected, Row::Volume, "the volume is the first row");

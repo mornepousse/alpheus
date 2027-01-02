@@ -202,7 +202,7 @@ fn waiting_feeds_have_no_tooltip() {
 }
 
 #[test]
-fn fourteen_modules_have_a_tooltip() {
+fn sixteen_modules_have_a_tooltip() {
     let with: Vec<ModuleId> = MODULES.iter().filter(|s| s.tooltip.is_some()).map(|s| s.id).collect();
     assert_eq!(
         with,
@@ -215,8 +215,10 @@ fn fourteen_modules_have_a_tooltip() {
             ModuleId::Failed,
             ModuleId::Volume,
             ModuleId::Network,
+            ModuleId::Vpn,
             ModuleId::Bluetooth,
             ModuleId::Battery,
+            ModuleId::Peripherals,
             ModuleId::Resources,
             ModuleId::Notifications,
             ModuleId::Timer,

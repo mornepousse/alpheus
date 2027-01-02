@@ -2,6 +2,7 @@ use super::super::modules::needs::NeedsOf as _;
 use super::super::modules::row::ModuleRow as _;
 use super::super::modules::table::MODULES;
 use crate::layout::grid::group_kind::GroupKind;
+use crate::layout::grid::hue::Hue;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_config::bar::needs::Needs;
 use alpheus_vocab::popup::module_popup::ModulePopup;
@@ -52,11 +53,27 @@ fn names_are_unique_and_lowercase() {
 #[test]
 fn segments_and_popups_belong_to_the_right_modules() {
     let no_segment: Vec<ModuleId> = MODULES.iter().filter(|m| m.segment.is_none()).map(|m| m.id).collect();
-    assert_eq!(no_segment, [ModuleId::Vpn, ModuleId::Peripherals, ModuleId::Osd, ModuleId::Displays]);
+    assert_eq!(no_segment, [ModuleId::Osd, ModuleId::Displays]);
     let gated: Vec<ModuleId> = MODULES.iter().filter(|m| m.popup_needs_quick).map(|m| m.id).collect();
-    assert_eq!(gated, [ModuleId::Shield, ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Battery]);
+    let [shield, volume, network, vpn] = [ModuleId::Shield, ModuleId::Volume, ModuleId::Network, ModuleId::Vpn];
+    let [bluetooth, battery, peripherals] = [ModuleId::Bluetooth, ModuleId::Battery, ModuleId::Peripherals];
+    assert_eq!(gated, [shield, volume, network, vpn, bluetooth, battery, peripherals]);
     assert!(MODULES.iter().filter(|m| m.popup_needs_quick).all(|m| m.popup == Some(ModulePopup::Quick)));
     assert_eq!(ModuleId::Notifications.spec().group, GroupKind::Status, "the bell joins the status block");
+}
+
+/// The two modules split from network and battery read what their parent reads and open the quick
+/// panel: they work without the parent in the list.
+#[test]
+fn the_split_modules_read_their_parent_s_source() {
+    for (id, needs, tab, hue) in
+        [(ModuleId::Vpn, Needs::NETWORK, None, None), (ModuleId::Peripherals, Needs::BATTERY, Some("power"), Some(Hue::Green))]
+    {
+        let spec = id.spec();
+        assert_eq!(Needs::of(&[id]), needs, "{id:?}");
+        assert_eq!((spec.popup, spec.tab, spec.hue, spec.group), (Some(ModulePopup::Quick), tab, hue, GroupKind::Status), "{id:?}");
+        assert!(spec.tooltip.is_some() && spec.segment.is_some(), "{id:?}");
+    }
 }
 
 /// The failed-units module reads the Units domain, opens the Diag tab, draws its own block and

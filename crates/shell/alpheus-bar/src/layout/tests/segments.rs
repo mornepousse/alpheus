@@ -47,11 +47,17 @@ fn volume(f: &Feed<SoundState>) -> Option<Segment> {
 fn network(f: &Feed<NetState>) -> Option<Segment> {
     super::super::segments::network(f, ModuleColors::None)
 }
+fn vpn(f: &Feed<NetState>) -> Option<Segment> {
+    super::super::segments::vpn(f)
+}
+fn peripherals(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
+    battery::peripherals(f, c, ModuleColors::None)
+}
 fn bluetooth(f: &Feed<BtState>) -> Option<Segment> {
     super::super::segments::bluetooth(f, &alpheus_config::modules::bluetooth_config::BluetoothConfig::default(), ModuleColors::None)
 }
-fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
-    battery::chip(f, c, ModuleColors::None)
+fn battery(f: &Feed<PowerState>, _: &BatteryConfig) -> Option<Segment> {
+    battery::chip(f, ModuleColors::None)
 }
 pub(super) fn resources(r: &Resources) -> Option<Segment> {
     resources::resources(r, &ResourcesConfig::default(), ModuleColors::None)
@@ -89,9 +95,9 @@ fn on(devices: &[(&str, Option<u8>)]) -> Feed<BtState> {
 
 #[test]
 fn volume_icon_and_percent() {
-    // Icon and number only (the stair gauge said the same thing twice); no padding.
-    assert_eq!(draw(&volume(&sound(62, false)).unwrap()), ("\u{f0580} 62%".into(), ".....".into()));
-    assert_eq!(draw(&volume(&sound(0, false)).unwrap()), ("\u{f057f} 0%".into(), "....".into()));
+    // Icon and number only (the stair gauge said the same thing twice); the number's width reserved.
+    assert_eq!(draw(&volume(&sound(62, false)).unwrap()), ("\u{f0580}  62%".into(), "......".into()));
+    assert_eq!(draw(&volume(&sound(0, false)).unwrap()), ("\u{f057f}   0%".into(), "......".into()));
     assert_eq!(draw(&volume(&sound(150, false)).unwrap()), ("\u{f057e} 150%".into(), "......".into()));
     assert_eq!(
         draw(&volume(&sound(62, true)).unwrap()),
@@ -100,9 +106,9 @@ fn volume_icon_and_percent() {
     );
     let f = sound(62, false);
     let vc = alpheus_config::modules::volume_config::VolumeConfig::default();
-    assert_eq!(draw(&super::super::segments::volume(&f, &vc, ModuleColors::None).unwrap()).1, ".....");
-    assert_eq!(draw(&super::super::segments::volume(&f, &vc, ICONS).unwrap()).1, "BB...", "icon style under icons");
-    assert_eq!(draw(&super::super::segments::volume(&f, &vc, FULL).unwrap()).1, "BBBBB", "icon and text style under full");
+    assert_eq!(draw(&super::super::segments::volume(&f, &vc, ModuleColors::None).unwrap()).1, "......");
+    assert_eq!(draw(&super::super::segments::volume(&f, &vc, ICONS).unwrap()).1, "BB....", "icon style under icons");
+    assert_eq!(draw(&super::super::segments::volume(&f, &vc, FULL).unwrap()).1, "BBBBBB", "icon and text style under full");
     let compact = alpheus_config::modules::volume_config::VolumeConfig { compact: true };
     assert_eq!(draw(&super::super::segments::volume(&f, &compact, ModuleColors::None).unwrap()), ("\u{f0580}".into(), ".".into()));
     assert_eq!(
@@ -171,14 +177,13 @@ fn volume_hidden_while_waiting_or_without_sink_dash_when_down() {
 }
 
 #[test]
-fn network_icons_only_and_vpn_count() {
-    assert_eq!(draw(&network(&online(Link::Ethernet, 2, false)).unwrap()), ("\u{f0200} \u{f0582} 2".into(), ".aaaa".into()));
-    assert_eq!(draw(&network(&online(Link::Wifi, 1, false)).unwrap()), ("\u{f05a9} \u{f0582}".into(), ".aa".into()), "one VPN: no count");
+fn network_draws_the_link_only() {
     assert_eq!(
-        draw(&network(&online(Link::Wifi, 0, false)).unwrap()),
-        ("\u{f05a9}".into(), ".".into()),
-        "no name: the network module draws icons only"
+        draw(&network(&online(Link::Wifi, 2, false)).unwrap()),
+        ("\u{f05a9}".into(), "...".into()),
+        "no name and no VPN: the link's icon, then the portal mark's cells left blank"
     );
+    assert_eq!(draw(&network(&online(Link::Ethernet, 1, false)).unwrap()).0, "\u{f0200}");
     assert_eq!(draw(&network(&online(Link::Vpn, 0, false)).unwrap()).0, "\u{f0582}");
     assert_eq!(draw(&network(&online(Link::Other, 0, false)).unwrap()).0, "\u{f059f}");
     assert_eq!(
@@ -188,7 +193,7 @@ fn network_icons_only_and_vpn_count() {
     );
     let portal = Feed::Ready(NetState::Online { link: Link::Wifi, vpns: 0, reach: Reach::Portal { uri: None }, connectivity: 2 });
     assert_eq!(draw(&network(&portal).unwrap()), ("\u{f05a9} !".into(), "eee".into()), "a portal keeps the same glyph and tint");
-    assert_eq!(draw(&network(&Feed::Ready(NetState::Offline)).unwrap()), ("\u{f0c9b}".into(), "m".into()));
+    assert_eq!(draw(&network(&Feed::Ready(NetState::Offline)).unwrap()), ("\u{f0c9b}".into(), "mmm".into()));
     assert!(network(&Feed::Ready(NetState::Absent)).is_none());
     assert!(network(&Feed::Waiting).is_none());
     assert_eq!(
@@ -196,6 +201,39 @@ fn network_icons_only_and_vpn_count() {
         ("\u{f0317} –".into(), "mmm".into()),
         "down: a neutral icon (not Wi-Fi-specific — the link isn't known while down)"
     );
+}
+
+#[test]
+fn the_vpn_indicator_counts_and_signals() {
+    let one = vpn(&online(Link::Wifi, 1, false)).unwrap();
+    assert_eq!((one.module, draw(&one)), (ModuleId::Vpn, ("\u{f0582}".into(), "a".into())), "one VPN: no count");
+    assert_eq!(draw(&vpn(&online(Link::Ethernet, 2, false)).unwrap()), ("\u{f0582} 2".into(), "aaa".into()));
+    for none in [online(Link::Wifi, 0, false), Feed::Ready(NetState::Offline), Feed::Ready(NetState::Absent), Feed::Waiting, Feed::Down] {
+        assert!(vpn(&none).is_none(), "{none:?}");
+    }
+}
+
+/// A value of the fixed block that gains a digit, or a state of the link, slides no icon.
+#[test]
+fn fixed_block_values_keep_their_width() {
+    let same = |segments: Vec<Option<Segment>>, what: &str| {
+        let widths: Vec<u16> = segments.into_iter().map(|s| s.expect("drawn").width()).collect();
+        assert!(widths.windows(2).all(|w| w[0] == w[1]), "{what}: {widths:?}");
+    };
+    same([8, 64, 100].map(|p| volume(&sound(p, false))).into(), "volume");
+    same([9, 100].map(|p| battery(&discharging(p), &BatteryConfig::default())).into(), "battery");
+    let s = |cpu, temperature, memory| {
+        let sample = Sample { cpu: Some(cpu), temperature: Some(temperature), memory: Some(memory), ..Sample::default() };
+        resources(&resources_with(sample))
+    };
+    same(vec![s(8, 67, 61), s(100, 100, 99)], "cpu, temperature and memory");
+    // From 10 GiB installed the used figure can reach five cells: they are kept from the start.
+    let big = |memory| resources(&resources_with(Sample { memory: Some(memory), memory_total: Some(160), ..Sample::default() }));
+    same(vec![big(5), big(99), big(100), big(159)], "memory of a 16 GiB machine");
+    same([0, 3, 12, 99].map(|n| notifications(Some(&bell(n, false, true)))).into(), "the bell");
+    let portal = Feed::Ready(NetState::Online { link: Link::Wifi, vpns: 0, reach: Reach::Portal { uri: None }, connectivity: 2 });
+    let states = [online(Link::Wifi, 0, false), portal, Feed::Ready(NetState::Offline), Feed::Down];
+    same(states.iter().map(network).collect(), "network");
 }
 
 #[test]
@@ -240,13 +278,13 @@ fn the_tints_change_at_their_thresholds() {
                 });
                 draw(&battery(&laptop, &BatteryConfig::default()).unwrap())
             }),
-            &[(&[19], None, "wwwww"), (&[20], None, ".....")],
+            &[(&[19], None, "wwwwww"), (&[20], None, "......")],
         ),
         (
             "peripherals: the first (19 %) warns, the second (20 %) is drawn plain",
             Box::new(move |l| {
                 let s = Feed::Ready(PowerState { laptop: None, peripherals: l.iter().map(|&p| mouse(p)).collect(), ..Default::default() });
-                draw(&battery(&s, &BatteryConfig::default()).unwrap())
+                draw(&peripherals(&s, &BatteryConfig::default()).unwrap())
             }),
             &[(&[19, 20], None, "wwwww......")],
         ),
@@ -257,8 +295,8 @@ fn the_tints_change_at_their_thresholds() {
                 draw(&resources(&resources_with(s)).unwrap())
             }),
             &[
-                (&[84], Some("\u{f061a} 50%   \u{f050f} 84\u{b0}"), "............."),
-                (&[85], Some("\u{f061a} 50%   \u{f050f} 85\u{b0}"), ".....eeeeeeee"),
+                (&[84], Some("\u{f061a}  50% \u{f050f}  84\u{b0}"), "............."),
+                (&[85], Some("\u{f061a}  50% \u{f050f}  85\u{b0}"), "......eeeeeee"),
             ],
         ),
     ];
@@ -436,9 +474,9 @@ fn bell(unread: u16, dnd: bool, serving: bool) -> NotifyView {
 #[test]
 fn the_bell_counts_the_unread_in_the_accent() {
     let s = notifications(Some(&bell(0, false, true))).unwrap();
-    assert_eq!(draw(&s), ("\u{f009a}".into(), ".".into()));
+    assert_eq!(draw(&s), ("\u{f009a}".into(), "....".into()), "nothing unread: the count's cells stay blank");
     assert_eq!((s.module, &s.target), (ModuleId::Notifications, &Some(Target::Module(ModuleId::Notifications))), "one click zone");
-    assert_eq!(draw(&notifications(Some(&bell(3, false, true))).unwrap()), ("\u{f009a} 3".into(), ".aa".into()));
+    assert_eq!(draw(&notifications(Some(&bell(3, false, true))).unwrap()), ("\u{f009a}  3".into(), ".aaa".into()));
     assert_eq!(draw(&notifications(Some(&bell(42, false, true))).unwrap()).0, "\u{f009a} 42");
     assert_eq!(draw(&notifications(Some(&bell(99, false, true))).unwrap()).0, "\u{f009a} 99");
     assert_eq!(draw(&notifications(Some(&bell(150, false, true))).unwrap()).0, "\u{f009a} 99+", "never wider than 99+");
@@ -447,18 +485,25 @@ fn the_bell_counts_the_unread_in_the_accent() {
 #[test]
 fn do_not_disturb_crosses_the_bell_and_not_serving_dims_it() {
     let d = |v: NotifyView| draw(&notifications(Some(&v)).unwrap());
-    assert_eq!(d(bell(0, true, true)), ("\u{f009b}".into(), "m".into()));
-    assert_eq!(d(bell(2, true, true)), ("\u{f009b} 2".into(), "mmm".into()), "the count stays, dimmed");
-    assert_eq!(d(bell(0, false, false)), ("\u{f009a}".into(), "m".into()), "another server holds the name: a dim bell");
-    assert_eq!(d(bell(5, false, false)), ("\u{f009a} 5".into(), "mmm".into()), "with the history it already has");
-    assert_eq!(d(bell(1, true, false)), ("\u{f009b} 1".into(), "mmm".into()));
+    assert_eq!(d(bell(0, true, true)), ("\u{f009b}".into(), "mmmm".into()));
+    assert_eq!(d(bell(2, true, true)), ("\u{f009b}  2".into(), "mmmm".into()), "the count stays, dimmed");
+    assert_eq!(d(bell(0, false, false)), ("\u{f009a}".into(), "mmmm".into()), "another server holds the name: a dim bell");
+    assert_eq!(d(bell(5, false, false)), ("\u{f009a}  5".into(), "mmmm".into()), "with the history it already has");
+    assert_eq!(d(bell(1, true, false)), ("\u{f009b}  1".into(), "mmmm".into()));
     assert!(notifications(None).is_none(), "nothing heard yet: no segment");
 }
 
 fn three_modules_bar() -> Bar {
     let mut b = Bar::new(crate::test_config::classic_config());
-    b.config.modules =
-        vec![ModuleId::Workspaces, ModuleId::Window, ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Clock];
+    b.config.modules = vec![
+        ModuleId::Workspaces,
+        ModuleId::Window,
+        ModuleId::Volume,
+        ModuleId::Network,
+        ModuleId::Vpn,
+        ModuleId::Bluetooth,
+        ModuleId::Clock,
+    ];
     b.apply(Msg::Compositor(Some(example())));
     b.apply(Msg::Clock(SUN));
     b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 84, muted: false }), ..SoundState::default() })));
@@ -471,10 +516,13 @@ fn three_modules_bar() -> Bar {
 fn each_module_segment_is_one_click_zone() {
     let g = three_modules_bar().grid("HDMI-A-1", 100);
     let t = g.text();
-    assert!(t.contains("  ·  \u{f057e} 84%  ·  \u{f0200} \u{f0582} 2  ·  \u{f00b1} CasqueBT 72%  ·  Sun 4 Oct 14:05 "), "{t}");
-    for (icon, module, width) in
-        [(VOLUME_HIGH, ModuleId::Volume, 5u16), (ETHERNET, ModuleId::Network, 5), (BLUETOOTH_CONNECTED, ModuleId::Bluetooth, 14)]
-    {
+    assert!(t.contains("  ·  \u{f057e}  84%  ·  \u{f0200}    ·  \u{f0582} 2  ·  \u{f00b1} CasqueBT 72%  ·  Sun 4 Oct 14:05 "), "{t}");
+    for (icon, module, width) in [
+        (VOLUME_HIGH, ModuleId::Volume, 6u16),
+        (ETHERNET, ModuleId::Network, 3),
+        (VPN, ModuleId::Vpn, 3),
+        (BLUETOOTH_CONNECTED, ModuleId::Bluetooth, 14),
+    ] {
         let start = g.cells().iter().position(|c| c.ch == icon).unwrap() as u16;
         assert_eq!(g.target_at(start), Some(&Target::Module(module)), "first cell of {module:?}");
         assert_eq!(g.target_at(start + width - 1), Some(&Target::Module(module)), "last cell of {module:?}");
@@ -525,17 +573,17 @@ fn none_tints_nothing_and_icons_tints_only_the_icons() {
     let v = sound(84, false);
     let vc = alpheus_config::modules::volume_config::VolumeConfig::default();
     let bc = alpheus_config::modules::bluetooth_config::BluetoothConfig::default();
-    assert_eq!(draw(&super::super::segments::volume(&v, &vc, ModuleColors::None).unwrap()).1, ".....");
+    assert_eq!(draw(&super::super::segments::volume(&v, &vc, ModuleColors::None).unwrap()).1, "......");
     assert_eq!(
         draw(&super::super::segments::volume(&v, &vc, ICONS).unwrap()).1,
-        "BB...",
+        "BB....",
         "blue icon (and its space), the number as before"
     );
-    assert_eq!(draw(&super::super::segments::volume(&v, &vc, FULL).unwrap()).1, "BBBBB", "the number takes the blue too");
+    assert_eq!(draw(&super::super::segments::volume(&v, &vc, FULL).unwrap()).1, "BBBBBB", "the number takes the blue too");
     let n = online(Link::Wifi, 1, false);
-    assert_eq!(draw(&super::super::segments::network(&n, ModuleColors::None).unwrap()).1, ".aa");
-    assert_eq!(draw(&super::super::segments::network(&n, ICONS).unwrap()).1, "caa", "cyan icon, the VPN keeps its accent");
-    assert_eq!(draw(&super::super::segments::network(&n, FULL).unwrap()).1, "caa", "no text beside the icons");
+    assert_eq!(draw(&super::super::segments::network(&n, ModuleColors::None).unwrap()).1, "...");
+    assert_eq!(draw(&super::super::segments::network(&n, ICONS).unwrap()).1, "ccc", "cyan icon");
+    assert_eq!(draw(&super::super::segments::network(&n, FULL).unwrap()).1, "ccc", "no text beside the icon");
     let b = on(&[("CasqueBT", Some(72))]);
     assert_eq!(draw(&super::super::segments::bluetooth(&b, &bc, ModuleColors::None).unwrap()).1, "aa........mmmm");
     assert_eq!(draw(&super::super::segments::bluetooth(&b, &bc, ICONS).unwrap()).1, "pp........mmmm", "purple icon in the accent's place");
@@ -544,11 +592,10 @@ fn none_tints_nothing_and_icons_tints_only_the_icons() {
 
 #[test]
 fn battery_and_resources_take_their_hues() {
-    let d = &BatteryConfig::default();
     let f = discharging(55);
-    assert_eq!(draw(&battery::chip(&f, d, ModuleColors::None).unwrap()).1, ".....");
-    assert_eq!(draw(&battery::chip(&f, d, ICONS).unwrap()).1, "gg...", "green icon");
-    assert_eq!(draw(&battery::chip(&f, d, FULL).unwrap()).1, "ggggg", "green icon and number");
+    assert_eq!(draw(&battery::chip(&f, ModuleColors::None).unwrap()).1, "......");
+    assert_eq!(draw(&battery::chip(&f, ICONS).unwrap()).1, "gg....", "green icon");
+    assert_eq!(draw(&battery::chip(&f, FULL).unwrap()).1, "gggggg", "green icon and number");
     let s = Sample { cpu: Some(50), memory: Some(61), temperature: Some(67), ..Sample::default() };
     let r = resources_with(s);
     let rc = ResourcesConfig::default();
@@ -556,35 +603,34 @@ fn battery_and_resources_take_their_hues() {
     let (text, icons) = draw(&resources::resources(&r, &rc, ICONS).unwrap());
     let (_, full) = draw(&resources::resources(&r, &rc, FULL).unwrap());
     assert_eq!(text, none.0, "the text never changes");
-    assert_eq!(none.1, "......................", "none: no hue at all");
-    assert_eq!(icons, "oo...yyyy.....rrrr....", "the three icons (their leading spaces too)");
-    assert_eq!(full, "oooooyyyyyyyyyrrrrrrrr", "icons and texts, each in its hue");
+    assert_eq!(none.1, "....................", "none: no hue at all");
+    assert_eq!(icons, "oo....yy.....rr.....", "the three icons (their leading spaces too)");
+    assert_eq!(full, "ooooooyyyyyyyrrrrrrr", "icons and texts, each in its hue");
 }
 
 #[test]
 fn states_win_over_the_hues() {
-    let d = &BatteryConfig::default();
     for mc in [ICONS, FULL, ModuleColors::Pills] {
-        assert_eq!(draw(&battery::chip(&discharging(15), d, mc).unwrap()).1, "wwwww", "low battery stays warn under {mc:?}");
-        assert_eq!(draw(&battery::chip(&discharging(9), d, mc).unwrap()).1, "eeee", "critical stays error under {mc:?}");
+        assert_eq!(draw(&battery::chip(&discharging(15), mc).unwrap()).1, "wwwwww", "low battery stays warn under {mc:?}");
+        assert_eq!(draw(&battery::chip(&discharging(9), mc).unwrap()).1, "eeeeee", "critical stays error under {mc:?}");
         let charging = Feed::Ready(PowerState {
             laptop: Some(Battery { percent: 93, charge: Charge::Charging }),
             peripherals: vec![],
             ..Default::default()
         });
         let want = match mc {
-            ModuleColors::None => "aaaaa",
-            ModuleColors::Icons => "gg...",
-            ModuleColors::Full | ModuleColors::Pills => "ggggg",
+            ModuleColors::None => "aaaaaa",
+            ModuleColors::Icons => "gg....",
+            ModuleColors::Full | ModuleColors::Pills => "gggggg",
         };
-        assert_eq!(draw(&battery::chip(&charging, d, mc).unwrap()).1, want, "charging: accent under None, green otherwise ({mc:?})");
+        assert_eq!(draw(&battery::chip(&charging, mc).unwrap()).1, want, "charging: accent under None, green otherwise ({mc:?})");
         let hot = Sample { cpu: Some(50), memory: None, temperature: Some(85), ..Sample::default() };
         let rc = ResourcesConfig::default();
         let vc = alpheus_config::modules::volume_config::VolumeConfig::default();
         let bc = alpheus_config::modules::bluetooth_config::BluetoothConfig::default();
         assert_eq!(
-            draw(&resources::resources(&resources_with(hot), &rc, mc).unwrap()).1[5..],
-            *"eeeeeeee",
+            draw(&resources::resources(&resources_with(hot), &rc, mc).unwrap()).1[6..],
+            *"eeeeeee",
             "hot temperature stays error under {mc:?}"
         );
         assert_eq!(
@@ -595,7 +641,7 @@ fn states_win_over_the_hues() {
         assert_eq!(draw(&super::super::segments::volume(&sound(84, true), &vc, mc).unwrap()).1, "mmmmmmm", "muted stays dim under {mc:?}");
         assert_eq!(
             draw(&super::super::segments::network(&Feed::Ready(NetState::Offline), mc).unwrap()).1,
-            "m",
+            "mmm",
             "offline stays dim under {mc:?}"
         );
         assert_eq!(
@@ -630,7 +676,7 @@ fn the_grid_of_pills_is_the_grid_of_full() {
     let vc = alpheus_config::modules::volume_config::VolumeConfig::default();
     assert_eq!(
         draw(&super::super::segments::volume(&v, &vc, ModuleColors::Pills).unwrap()).1,
-        "BBBBB",
+        "BBBBBB",
         "the number in blue, as under full"
     );
 }
@@ -671,18 +717,18 @@ fn narrow_screens_drop_modules_in_order() {
     // (title/Bluetooth, Bluetooth/network, volume/battery or
     // battery/launcher) turns one of these red (see the "prove it bites"
     // mutations).
-    assert_eq!(shown(105), [launcher, volume, network, bluetooth, battery], "then the title");
-    assert_eq!(shown(90), [launcher, volume, network, battery], "then Bluetooth");
-    assert_eq!(shown(75), [launcher, volume, battery], "then network");
-    assert_eq!(shown(65), [launcher, battery], "then volume");
-    assert_eq!(shown(55), [launcher], "then battery");
-    assert_eq!(shown(50), [launcher], "the button still fits whole");
-    assert_eq!(shown(49), Vec::<ModuleId>::new(), "the launcher button last but for ⏻");
-    for w in [160u16, 125, 105, 90, 75, 65, 55, 50, 49] {
+    assert_eq!(shown(115), [launcher, volume, network, bluetooth, battery], "then the title");
+    assert_eq!(shown(100), [launcher, volume, network, battery], "then Bluetooth");
+    assert_eq!(shown(84), [launcher, volume, battery], "then network");
+    assert_eq!(shown(74), [launcher, battery], "then volume");
+    assert_eq!(shown(63), [launcher], "then battery");
+    assert_eq!(shown(58), [launcher], "the button still fits whole");
+    assert_eq!(shown(57), Vec::<ModuleId>::new(), "the launcher button last but for ⏻");
+    for w in [160u16, 125, 115, 100, 84, 74, 63, 58, 57] {
         let g = b.grid("HDMI-A-1", w);
         assert_eq!(g.width(), w);
         let t = g.text();
-        assert!(w < 50 || t.starts_with(" \u{f0349}  ·  "), "launcher button whole and first at {w}: {t}");
+        assert!(w < 58 || t.starts_with(" \u{f0349}  ·  "), "launcher button whole and first at {w}: {t}");
         assert!(t.ends_with(" 14:05  ·  \u{23fb} ") && t.contains(" 4!····+ "), "workspaces, clock and ⏻ whole at {w}: {t}");
     }
     insta::assert_snapshot!("full_160", snapshot(&b.grid("HDMI-A-1", 160)));

@@ -88,7 +88,15 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
         tooltip: Some(tooltips::network),
         ..row(ModuleId::Network, "network", GroupKind::Status)
     },
-    row(ModuleId::Vpn, "vpn", GroupKind::Status),
+    // Apart from `network`, which is in the block that never moves: drawn only while a VPN is up.
+    ModuleSpec {
+        segment: Some(|bar, _| segments::vpn(&bar.network)),
+        popup: Some(ModulePopup::Quick),
+        popup_needs_quick: true,
+        needs: Needs::NETWORK,
+        tooltip: Some(tooltips::network),
+        ..row(ModuleId::Vpn, "vpn", GroupKind::Status)
+    },
     ModuleSpec {
         hue: Some(Hue::Purple),
         tab: Some("bluetooth"),
@@ -102,14 +110,23 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Green),
         tab: Some("power"),
-        segment: Some(|bar, _| battery::chip(&bar.battery, &bar.config.battery, bar.module_colors)),
+        segment: Some(|bar, _| battery::chip(&bar.battery, bar.module_colors)),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         needs: Needs::BATTERY,
         tooltip: Some(battery::tooltip),
         ..row(ModuleId::Battery, "battery", GroupKind::Status)
     },
-    row(ModuleId::Peripherals, "peripherals", GroupKind::Status),
+    ModuleSpec {
+        hue: Some(Hue::Green),
+        tab: Some("power"),
+        segment: Some(|bar, _| battery::peripherals(&bar.battery, &bar.config.battery, bar.module_colors)),
+        popup: Some(ModulePopup::Quick),
+        popup_needs_quick: true,
+        needs: Needs::BATTERY,
+        tooltip: Some(battery::tooltip),
+        ..row(ModuleId::Peripherals, "peripherals", GroupKind::Status)
+    },
     ModuleSpec {
         hue: Some(Hue::Orange),
         segment: Some(|bar, _| segments::resources::resources(&bar.resources, &bar.config.resources, bar.module_colors)),

@@ -202,6 +202,7 @@ fn every_user_binding_runs_as_written() {
     let tabs = [
         (ModuleId::Failed, "diagnostics"), (ModuleId::Volume, "sound"), (ModuleId::Network, "network"),
         (ModuleId::Bluetooth, "bluetooth"), (ModuleId::Shield, "network"), (ModuleId::Battery, "power"),
+        (ModuleId::Peripherals, "power"),
     ];
     let tab = |m: ModuleId| tabs.iter().find(|(t, _)| *t == m).map(|(_, name)| *name);
     let mut toml = String::new();

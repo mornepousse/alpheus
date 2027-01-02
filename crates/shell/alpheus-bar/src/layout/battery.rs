@@ -1,8 +1,9 @@
-//! The battery's chip and its tooltip: the laptop's charge, then the peripherals.
+//! The battery's chip, the peripherals' and their tooltip: the laptop's charge, and apart from it
+//! the devices'.
 //!
 //! The peripherals are those under `[battery]`.
 //!
-//! Never: tell in the tooltip more than the chip draws (a peripheral's kind, never its name); log; panic.
+//! Never: tell in the tooltip more than the chips draw (a peripheral's kind, never its name); log; panic.
 //! See: docs/features/bar.md, docs/decisions.md ("A tooltip spells out only what the bar draws")
 
 use crate::input::tooltips::{JOIN, unavailable};
@@ -98,24 +99,33 @@ fn shown(visibility: BatteryVisibility, low: bool) -> bool {
     }
 }
 
-pub(crate) fn chip(feed: &Feed<PowerState>, config: &BatteryConfig, mc: ModuleColors) -> Option<Segment> {
+/// The laptop's own battery, in the block that never moves; none without one.
+pub(crate) fn chip(feed: &Feed<PowerState>, mc: ModuleColors) -> Option<Segment> {
     let state = match feed {
         Feed::Waiting => return None,
         Feed::Down => return Some(down(ModuleId::Battery, BATTERY_FULL)),
         Feed::Ready(s) => s,
     };
+    let b = state.laptop?;
+    // A charging battery never alarms: the accent when no module takes a hue, green when they do,
+    // at any level (2026-10-07). Warn and error apply only while discharging.
+    let state = match b.charge {
+        Charge::Charging if mc == ModuleColors::None => Some(Style::ACCENT),
+        Charge::Charging => None,
+        _ => charge_state(b.percent),
+    };
+    let pieces = vec![
+        piece(format!("{} ", battery_icon(b)), state.unwrap_or_else(|| icon_style(mc, Hue::Green, Style::NORMAL))),
+        piece(format!("{:>3}%", b.percent), state.unwrap_or_else(|| text_style(mc, Hue::Green, Style::NORMAL))),
+    ];
+    Some(module_segment(ModuleId::Battery, pieces))
+}
+
+/// The devices' batteries, by kind; none when none is shown. They come and go, so they are apart
+/// from the laptop's.
+pub(crate) fn peripherals(feed: &Feed<PowerState>, config: &BatteryConfig, mc: ModuleColors) -> Option<Segment> {
+    let Feed::Ready(state) = feed else { return None };
     let mut pieces = Vec::new();
-    if let Some(b) = state.laptop {
-        // A charging battery never alarms: the accent when no module takes a hue, green when they do,
-        // at any level (2026-10-07). Warn and error apply only while discharging.
-        let state = match b.charge {
-            Charge::Charging if mc == ModuleColors::None => Some(Style::ACCENT),
-            Charge::Charging => None,
-            _ => charge_state(b.percent),
-        };
-        pieces.push(piece(format!("{} ", battery_icon(b)), state.unwrap_or_else(|| icon_style(mc, Hue::Green, Style::NORMAL))));
-        pieces.push(piece(format!("{}%", b.percent), state.unwrap_or_else(|| text_style(mc, Hue::Green, Style::NORMAL))));
-    }
     // Every peripheral with a real percentage follows `[battery] peripherals`
     // (default "always", warn when low, error when critical); one with only a coarse `BatteryLevel`
     // (2026-10-05) follows `[battery] coarse` (default "low": hidden
@@ -142,7 +152,7 @@ pub(crate) fn chip(feed: &Feed<PowerState>, config: &BatteryConfig, mc: ModuleCo
     if pieces.is_empty() {
         return None;
     }
-    Some(module_segment(ModuleId::Battery, pieces))
+    Some(module_segment(ModuleId::Peripherals, pieces))
 }
 
 /// What a peripheral is, never what it is called.

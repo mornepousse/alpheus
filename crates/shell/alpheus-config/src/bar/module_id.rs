@@ -119,7 +119,16 @@ impl ModuleId {
 
     /// Whether a left click opens a control center tab (`modules::table::MODULES`' `tab`).
     pub const fn has_tab(self) -> bool {
-        matches!(self, ModuleId::Shield | ModuleId::Failed | ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth | ModuleId::Battery)
+        matches!(
+            self,
+            ModuleId::Shield
+                | ModuleId::Failed
+                | ModuleId::Volume
+                | ModuleId::Network
+                | ModuleId::Bluetooth
+                | ModuleId::Battery
+                | ModuleId::Peripherals
+        )
     }
 
     /// Whether a left press toggles a popup (`modules::table::MODULES`' `popup`).
@@ -131,8 +140,10 @@ impl ModuleId {
                 | ModuleId::Shield
                 | ModuleId::Volume
                 | ModuleId::Network
+                | ModuleId::Vpn
                 | ModuleId::Bluetooth
                 | ModuleId::Battery
+                | ModuleId::Peripherals
                 | ModuleId::Resources
                 | ModuleId::Notifications
                 | ModuleId::Quick
@@ -144,7 +155,16 @@ impl ModuleId {
 
     /// Whether its popup only opens with the quick module in `modules` (`popup_needs_quick`).
     pub const fn popup_needs_quick(self) -> bool {
-        matches!(self, ModuleId::Shield | ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth | ModuleId::Battery)
+        matches!(
+            self,
+            ModuleId::Shield
+                | ModuleId::Volume
+                | ModuleId::Network
+                | ModuleId::Vpn
+                | ModuleId::Bluetooth
+                | ModuleId::Battery
+                | ModuleId::Peripherals
+        )
     }
 
     /// The modules of a `bar.toml` without `modules`, left to right: every one but the opt-in
