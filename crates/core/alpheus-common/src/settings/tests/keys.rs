@@ -19,6 +19,11 @@ fn slider(path: &str) -> (f64, f64, f64, Option<f64>) {
 }
 
 #[test]
+fn the_style_chooser_offers_the_default_style() {
+    assert_eq!(BAR_STYLES.first(), Some(&crate::theme::settings::style::BarStyle::default().name()));
+}
+
+#[test]
 fn every_path_is_unique_and_dotted() {
     let mut seen = HashSet::new();
     for k in KEYS {

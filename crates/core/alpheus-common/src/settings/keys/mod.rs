@@ -52,7 +52,7 @@ pub const OSD_KINDS: &[&str] = &["volume", "mic", "brightness", "bluetooth", "dn
 
 pub const SKIN_TONES: &[&str] = &["none", "light", "medium-light", "medium", "medium-dark", "dark"];
 
-pub const BAR_STYLES: &[&str] = &["flat", "underline", "powerline", "powerline-round", "floating", "ghost", "gradient"];
+pub const BAR_STYLES: &[&str] = &["calm", "flat", "underline", "powerline", "powerline-round", "floating", "ghost", "gradient"];
 
 /// In the spec's order: the order of a page's rows and of the settings file.
 pub const KEYS: &[Key] = {
