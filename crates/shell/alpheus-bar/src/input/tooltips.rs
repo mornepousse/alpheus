@@ -54,7 +54,24 @@ pub(crate) fn volume(bar: &Bar) -> Option<String> {
     }
 }
 
-/// The primary link's kind, the other VPNs' count and a limited connectivity: what the icons say.
+fn vpn_count(vpns: usize) -> Option<String> {
+    match vpns {
+        0 => None,
+        1 => Some("1 VPN".to_string()),
+        n => Some(format!("{n} VPNs")),
+    }
+}
+
+/// The count the `vpn` module draws.
+pub(crate) fn vpn(bar: &Bar) -> Option<String> {
+    match &bar.network {
+        Feed::Ready(NetState::Online { vpns, .. }) => vpn_count(*vpns),
+        _ => None,
+    }
+}
+
+/// The primary link's kind, the other VPNs' count when no `vpn` module draws it, and a limited
+/// connectivity: what the icons say.
 pub(crate) fn network(bar: &Bar) -> Option<String> {
     match &bar.network {
         Feed::Waiting | Feed::Ready(NetState::Absent) => None,
@@ -70,10 +87,8 @@ pub(crate) fn network(bar: &Bar) -> Option<String> {
                 }
                 .to_string(),
             ];
-            match *vpns {
-                0 => {}
-                1 => parts.push("1 VPN".to_string()),
-                n => parts.push(format!("{n} VPNs")),
+            if !bar.config.modules.contains(&ModuleId::Vpn) {
+                parts.extend(vpn_count(*vpns));
             }
             match reach {
                 Reach::Full => {}

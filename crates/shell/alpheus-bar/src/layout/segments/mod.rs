@@ -87,6 +87,11 @@ pub(crate) fn down(module: ModuleId, icon: char) -> Segment {
     module_segment(module, vec![piece(format!("{icon} –"), Style::MUTED)])
 }
 
+/// `down` for a module of the block that never moves: as wide as its icon and percentage.
+pub(crate) fn down_figure(module: ModuleId, icon: char) -> Segment {
+    module_segment(module, vec![piece(format!("{icon}    –"), Style::MUTED)])
+}
+
 /// Zero-width characters a hostile or placeholder name could pad itself
 /// with: not `char::is_whitespace` nor `char::is_control`, so `trim_name`
 /// would otherwise leave them in place at the edges.
@@ -193,14 +198,16 @@ pub(crate) fn volume(
 ) -> Option<Segment> {
     let v = match feed {
         Feed::Waiting | Feed::Ready(SoundState { sink: None, .. }) => return None,
-        Feed::Down => return Some(down(ModuleId::Volume, VOLUME_HIGH)),
+        Feed::Down if cfg.compact => return Some(down(ModuleId::Volume, VOLUME_HIGH)),
+        Feed::Down => return Some(down_figure(ModuleId::Volume, VOLUME_HIGH)),
         Feed::Ready(SoundState { sink: Some(v), .. }) => *v,
     };
     let pieces = if v.muted {
         if cfg.compact {
             vec![piece(VOLUME_OFF.to_string(), Style::MUTED)]
         } else {
-            vec![piece(format!("{VOLUME_OFF} "), Style::MUTED), piece("muted".to_string(), Style::MUTED)]
+            // A dash in the percentage's four cells: muting moves nothing.
+            vec![piece(format!("{VOLUME_OFF} "), Style::MUTED), piece("   —".to_string(), Style::MUTED)]
         }
     } else {
         let icon = if v.percent < 34 {
@@ -222,40 +229,49 @@ pub(crate) fn volume(
     Some(module_segment(ModuleId::Volume, pieces))
 }
 
-pub(crate) fn network(feed: &Feed<NetState>, mc: ModuleColors) -> Option<Segment> {
+/// The network's segment; `badge` when no `vpn` module is listed, and the VPNs are drawn here.
+pub(crate) fn network(feed: &Feed<NetState>, badge: bool, mc: ModuleColors) -> Option<Segment> {
     let pieces = match feed {
         Feed::Waiting | Feed::Ready(NetState::Absent) => return None,
         Feed::Down => return Some(down(ModuleId::Network, NETWORK_DOWN)),
         Feed::Ready(NetState::Offline) => vec![piece(format!("{OFFLINE}  "), Style::MUTED)],
-        // The primary link's icon only, never a network's name; the VPNs are `vpn`'s. The cells of
-        // the portal's ` !` are kept blank, so the mark moves nothing.
-        Feed::Ready(NetState::Online { link, reach, .. }) => {
+        // The primary link's icon, never a network's name, then the badge when it is drawn here.
+        // Without one the cells of the portal's ` !` are kept blank, so the mark moves nothing.
+        Feed::Ready(NetState::Online { link, vpns, reach, .. }) => {
             let icon = match link {
                 Link::Wifi => WIFI,
                 Link::Ethernet => ETHERNET,
                 Link::Vpn => VPN,
                 Link::Other => NETWORK_OTHER,
             };
-            if *reach != Reach::Full {
-                vec![piece(format!("{icon} !"), Style::ERROR)]
-            } else {
-                vec![piece(format!("{icon}  "), icon_style(mc, Hue::Cyan, Style::NORMAL))]
-            }
+            let badge = vpn_badge(*vpns).filter(|_| badge);
+            let (text, style) = match (*reach != Reach::Full, &badge) {
+                (true, _) => (format!("{icon} !"), Style::ERROR),
+                (false, Some(_)) => (icon.to_string(), icon_style(mc, Hue::Cyan, Style::NORMAL)),
+                (false, None) => (format!("{icon}  "), icon_style(mc, Hue::Cyan, Style::NORMAL)),
+            };
+            let mut pieces = vec![piece(text, style)];
+            pieces.extend(badge.map(|b| piece(format!(" {b}"), Style::ACCENT)));
+            pieces
         }
     };
     Some(module_segment(ModuleId::Network, pieces))
+}
+
+/// `󰖂`, or `󰖂 N` with several VPNs up; none without one.
+fn vpn_badge(vpns: usize) -> Option<String> {
+    match vpns {
+        0 => None,
+        1 => Some(VPN.to_string()),
+        n => Some(format!("{VPN} {n}")),
+    }
 }
 
 /// The VPN indicator: `󰖂`, or `󰖂 N` with several up, in the accent whatever `module_colors` says.
 /// None without a VPN: it belongs to the zone that comes and goes.
 pub(crate) fn vpn(feed: &Feed<NetState>) -> Option<Segment> {
     let Feed::Ready(NetState::Online { vpns, .. }) = feed else { return None };
-    let text = match *vpns {
-        0 => return None,
-        1 => VPN.to_string(),
-        n => format!("{VPN} {n}"),
-    };
-    Some(module_segment(ModuleId::Vpn, vec![piece(text, Style::ACCENT)]))
+    Some(module_segment(ModuleId::Vpn, vec![piece(vpn_badge(*vpns)?, Style::ACCENT)]))
 }
 
 pub(crate) fn bluetooth(

@@ -7,6 +7,7 @@ use crate::state::bar::Bar;
 use crate::state::feed::Feed;
 use alpheus_common::theme::settings::module_colors::ModuleColors;
 use alpheus_config::bar::bar_config::BarConfig;
+use alpheus_config::bar::module_id::ModuleId;
 use alpheus_config::modules::{battery_config::BatteryConfig, battery_visibility::BatteryVisibility};
 use alpheus_sources::bluetooth::bt_device::BtDevice;
 use alpheus_sources::bluetooth::bt_state::BtState;
@@ -18,9 +19,9 @@ use alpheus_vocab::power::peripheral_kind::PeripheralKind;
 use alpheus_vocab::power::power_state::PowerState;
 
 // The chip under `module_colors = "none"` (no module takes its hue), shadowing the real one.
-/// `[battery]` is the peripherals': the laptop's chip reads none of it.
-fn battery(f: &Feed<PowerState>, _: &BatteryConfig) -> Option<Segment> {
-    chip(f, ModuleColors::None)
+/// The laptop's chip beside a `peripherals` module: it reads nothing of `[battery]`.
+fn battery(f: &Feed<PowerState>) -> Option<Segment> {
+    chip(f, None, ModuleColors::None)
 }
 
 /// The devices' batteries, likewise.
@@ -68,19 +69,18 @@ fn battery_icon_follows_level_and_charge() {
 fn battery_colours_charging_normal_low() {
     let laptop =
         |percent, charge| Feed::Ready(PowerState { laptop: Some(Battery { percent, charge }), peripherals: vec![], ..Default::default() });
-    let d = &BatteryConfig::default();
-    assert_eq!(draw(&battery(&laptop(93, Charge::Charging), d).unwrap()), ("\u{f008b}  93%".into(), "aaaaaa".into()));
-    assert_eq!(draw(&battery(&laptop(55, Charge::Discharging), d).unwrap()), ("\u{f007f}  55%".into(), "......".into()));
-    assert_eq!(draw(&battery(&laptop(15, Charge::Discharging), d).unwrap()), ("\u{f007b}  15%".into(), "wwwwww".into()));
-    assert_eq!(draw(&battery(&laptop(15, Charge::Charging), d).unwrap()).1, "aaaaaa", "charging wins over low");
-    assert_eq!(draw(&battery(&laptop(100, Charge::Full), d).unwrap()), ("\u{f0079} 100%".into(), "......".into()));
+    assert_eq!(draw(&battery(&laptop(93, Charge::Charging)).unwrap()), ("\u{f008b}  93%".into(), "aaaaaa".into()));
+    assert_eq!(draw(&battery(&laptop(55, Charge::Discharging)).unwrap()), ("\u{f007f}  55%".into(), "......".into()));
+    assert_eq!(draw(&battery(&laptop(15, Charge::Discharging)).unwrap()), ("\u{f007b}  15%".into(), "wwwwww".into()));
+    assert_eq!(draw(&battery(&laptop(15, Charge::Charging)).unwrap()).1, "aaaaaa", "charging wins over low");
+    assert_eq!(draw(&battery(&laptop(100, Charge::Full)).unwrap()), ("\u{f0079} 100%".into(), "......".into()));
 }
 
 #[test]
 fn a_charging_battery_is_green_under_icons_and_full() {
     let laptop =
         |percent, charge| Feed::Ready(PowerState { laptop: Some(Battery { percent, charge }), peripherals: vec![], ..Default::default() });
-    let at = |mc, percent, charge| draw(&chip(&laptop(percent, charge), mc).unwrap()).1;
+    let at = |mc, percent, charge| draw(&chip(&laptop(percent, charge), None, mc).unwrap()).1;
     assert_eq!(at(ModuleColors::None, 93, Charge::Charging), "aaaaaa", "None: the accent, as before");
     assert_eq!(at(ModuleColors::Icons, 93, Charge::Charging), "gg....", "Icons: the green icon, the text normal");
     assert_eq!(at(ModuleColors::Full, 93, Charge::Charging), "gggggg", "Full: green icon and text");
@@ -124,13 +124,26 @@ fn the_battery_chip_is_the_laptop_only() {
     let s = |laptop, peripherals| Feed::Ready(PowerState { laptop, peripherals, ..Default::default() });
     let laptop = Some(Battery { percent: 93, charge: Charge::Charging });
     let d = &BatteryConfig::default();
-    assert_eq!(draw(&battery(&s(laptop, vec![mouse.clone()]), d).unwrap()).0, "\u{f008b}  93%");
-    assert!(battery(&s(None, vec![mouse.clone()]), d).is_none(), "a desktop: nothing in the fixed block");
+    assert_eq!(draw(&battery(&s(laptop, vec![mouse.clone()])).unwrap()).0, "\u{f008b}  93%");
+    assert!(battery(&s(None, vec![mouse.clone()])).is_none(), "a desktop: nothing in the fixed block");
     assert_eq!(draw(&devices(&s(None, vec![mouse]), d).unwrap()), ("\u{f037d} 15%".into(), "wwwww".into()));
     assert!(devices(&s(laptop, vec![]), d).is_none(), "no device: hidden");
-    assert!(battery(&Feed::Waiting, d).is_none() && devices(&Feed::Waiting, d).is_none());
-    assert_eq!(draw(&battery(&Feed::Down, d).unwrap()), ("\u{f0079} –".into(), "mmm".into()));
+    assert!(battery(&Feed::Waiting).is_none() && devices(&Feed::Waiting, d).is_none());
+    assert_eq!(draw(&battery(&Feed::Down).unwrap()), ("\u{f0079}    –".into(), "mmmmmm".into()), "down: the chip's width");
     assert!(devices(&Feed::Down, d).is_none(), "the source down is said once, by the battery");
+}
+
+/// With no `peripherals` module in the list, the battery's chip holds the devices too, as one
+/// segment; a desktop with devices only still shows them there.
+#[test]
+fn a_battery_without_a_peripherals_module_draws_the_devices() {
+    let mouse = Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(15), low: false };
+    let s = |laptop| Feed::Ready(PowerState { laptop, peripherals: vec![mouse.clone()], ..Default::default() });
+    let d = &BatteryConfig::default();
+    let chip = |f: &Feed<PowerState>| chip(f, Some(d), ModuleColors::None).map(|s| (s.module, draw(&s).0));
+    let laptop = Some(Battery { percent: 93, charge: Charge::Discharging });
+    assert_eq!(chip(&s(laptop)), Some((ModuleId::Battery, "\u{f0082}  93% \u{f037d} 15%".into())));
+    assert_eq!(chip(&s(None)), Some((ModuleId::Battery, "\u{f037d} 15%".into())));
 }
 
 /// `[battery] peripherals` on a real-percentage peripheral: "always" (default) shows it whatever the
@@ -145,6 +158,7 @@ fn peripherals_follow_their_settings() {
     let icon = "\u{f037d}";
     // (visibility, percentage, expected text: None when hidden)
     let percent = [
+        (Always, 100, Some("\u{f037d} 100%")),
         (Always, 80, Some("\u{f037d} 80%")),
         (Always, 15, Some("\u{f037d} 15%")),
         (Low, 80, None),
@@ -179,9 +193,9 @@ fn battery_low_is_warn_and_critical_is_error() {
     let laptop =
         |percent, charge| Feed::Ready(PowerState { laptop: Some(Battery { percent, charge }), peripherals: vec![], ..Default::default() });
     let d = &BatteryConfig::default();
-    assert_eq!(draw(&battery(&laptop(10, Charge::Discharging), d).unwrap()).1, "wwwwww", "10 %: still only low");
-    assert_eq!(draw(&battery(&laptop(9, Charge::Discharging), d).unwrap()).1, "eeeeee", "9 %: critical");
-    assert_eq!(draw(&battery(&laptop(9, Charge::Charging), d).unwrap()).1, "aaaaaa", "charging wins over critical");
+    assert_eq!(draw(&battery(&laptop(10, Charge::Discharging)).unwrap()).1, "wwwwww", "10 %: still only low");
+    assert_eq!(draw(&battery(&laptop(9, Charge::Discharging)).unwrap()).1, "eeeeee", "9 %: critical");
+    assert_eq!(draw(&battery(&laptop(9, Charge::Charging)).unwrap()).1, "aaaaaa", "charging wins over critical");
     let mouse = |percent| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(percent), low: false };
     let s = Feed::Ready(PowerState { laptop: None, peripherals: vec![mouse(9), mouse(10)], ..Default::default() });
     assert_eq!(draw(&devices(&s, d).unwrap()).1, "eeeewwwwww", "each peripheral on its own");

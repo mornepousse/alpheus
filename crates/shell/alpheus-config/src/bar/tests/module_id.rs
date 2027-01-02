@@ -1,6 +1,6 @@
 //! The modules' names, their default order and their places.
 
-use crate::bar::bar_config::{BarConfig, with_split_modules};
+use crate::bar::bar_config::BarConfig;
 use crate::bar::module_id::ModuleId;
 use crate::modules::clock_config::ClockConfig;
 
@@ -36,19 +36,13 @@ fn the_default_order_is_left_then_moving_zone_then_fixed_block() {
     );
 }
 
+/// A list from before `vpn` and `peripherals` is taken as written: `network` and `battery` draw
+/// for the module that is not named, so nothing is inserted.
 #[test]
-fn an_old_list_gains_vpn_and_peripherals_after_their_parents() {
-    use ModuleId::{Battery, Clock, Network, Peripherals, Vpn, Window};
-    assert_eq!(with_split_modules(vec![Window, Network, Battery, Clock]), vec![Window, Network, Vpn, Battery, Peripherals, Clock]);
+fn a_hand_written_list_is_taken_as_written() {
+    use ModuleId::{Battery, Network};
     let read = BarConfig::from_text("modules = [\"battery\", \"network\"]").unwrap();
-    assert_eq!(read.modules, vec![Battery, Peripherals, Network, Vpn], "applied to a hand-written list at load");
-}
-
-#[test]
-fn a_list_naming_them_is_left_alone() {
-    use ModuleId::{Clock, Network, Peripherals, Vpn};
-    assert_eq!(with_split_modules(vec![Vpn, Network, Peripherals]), vec![Vpn, Network, Peripherals]);
-    assert_eq!(with_split_modules(vec![Clock]), vec![Clock]);
+    assert_eq!(read.modules, vec![Battery, Network]);
     assert!(BarConfig::from_text("modules = [\"network\", \"network\"]").unwrap_err().contains("duplicate module \"network\""));
 }
 
@@ -77,8 +71,7 @@ fn launcher_module_first_by_default_and_removable() {
     assert!(!c.modules.contains(&ModuleId::Launcher), "removable");
     for m in ModuleId::ALL {
         let parsed = BarConfig::from_text(&format!("modules = [\"{}\"]", m.name())).unwrap();
-        // `network` and `battery` bring their split module after them (`with_split_modules`).
-        assert_eq!(parsed.modules.first(), Some(&m), "name() is the bar.toml name of {m:?}");
+        assert_eq!(parsed.modules, vec![m], "name() is the bar.toml name of {m:?}");
     }
 }
 

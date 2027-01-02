@@ -94,8 +94,7 @@ fn names_are_the_bar_toml_spelling() {
     for spec in &MODULES {
         let cfg = alpheus_config::bar::bar_config::BarConfig::from_text(&format!("modules = [\"{}\"]", spec.name))
             .unwrap_or_else(|e| panic!("{}: {e}", spec.name));
-        // `network` and `battery` bring their split module after them (`with_split_modules`).
-        assert_eq!(cfg.modules.first(), Some(&spec.id), "{}", spec.name);
+        assert_eq!(cfg.modules, vec![spec.id], "{}", spec.name);
     }
 }
 

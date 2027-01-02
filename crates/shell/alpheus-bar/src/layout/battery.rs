@@ -9,9 +9,9 @@
 use crate::input::tooltips::{JOIN, unavailable};
 use crate::layout::grid::hue::Hue;
 use crate::layout::grid::style::Style;
-use crate::layout::piece::piece;
+use crate::layout::piece::{Piece, piece};
 use crate::layout::segment::Segment;
-use crate::layout::segments::{down, glyphs::KEYBOARD, icon_style, module_segment, text_style};
+use crate::layout::segments::{down_figure, glyphs::KEYBOARD, icon_style, module_segment, text_style};
 use crate::state::bar::Bar;
 use crate::state::feed::Feed;
 use alpheus_common::theme::settings::module_colors::ModuleColors;
@@ -99,14 +99,25 @@ fn shown(visibility: BatteryVisibility, low: bool) -> bool {
     }
 }
 
-/// The laptop's own battery, in the block that never moves; none without one.
-pub(crate) fn chip(feed: &Feed<PowerState>, mc: ModuleColors) -> Option<Segment> {
+/// The battery's chip, in the block that never moves: the laptop's own, then the devices when
+/// `devices` is given (no `peripherals` module is listed). None with neither.
+pub(crate) fn chip(feed: &Feed<PowerState>, devices: Option<&BatteryConfig>, mc: ModuleColors) -> Option<Segment> {
     let state = match feed {
         Feed::Waiting => return None,
-        Feed::Down => return Some(down(ModuleId::Battery, BATTERY_FULL)),
+        Feed::Down => return Some(down_figure(ModuleId::Battery, BATTERY_FULL)),
         Feed::Ready(s) => s,
     };
-    let b = state.laptop?;
+    let mut pieces = Vec::new();
+    if let Some(b) = state.laptop {
+        pieces.extend(laptop(b, mc));
+    }
+    if let Some(config) = devices {
+        push_devices(&mut pieces, state, config, mc);
+    }
+    (!pieces.is_empty()).then(|| module_segment(ModuleId::Battery, pieces))
+}
+
+fn laptop(b: Battery, mc: ModuleColors) -> [Piece; 2] {
     // A charging battery never alarms: the accent when no module takes a hue, green when they do,
     // at any level (2026-10-07). Warn and error apply only while discharging.
     let state = match b.charge {
@@ -114,11 +125,10 @@ pub(crate) fn chip(feed: &Feed<PowerState>, mc: ModuleColors) -> Option<Segment>
         Charge::Charging => None,
         _ => charge_state(b.percent),
     };
-    let pieces = vec![
+    [
         piece(format!("{} ", battery_icon(b)), state.unwrap_or_else(|| icon_style(mc, Hue::Green, Style::NORMAL))),
         piece(format!("{:>3}%", b.percent), state.unwrap_or_else(|| text_style(mc, Hue::Green, Style::NORMAL))),
-    ];
-    Some(module_segment(ModuleId::Battery, pieces))
+    ]
 }
 
 /// The devices' batteries, by kind; none when none is shown. They come and go, so they are apart
@@ -126,6 +136,11 @@ pub(crate) fn chip(feed: &Feed<PowerState>, mc: ModuleColors) -> Option<Segment>
 pub(crate) fn peripherals(feed: &Feed<PowerState>, config: &BatteryConfig, mc: ModuleColors) -> Option<Segment> {
     let Feed::Ready(state) = feed else { return None };
     let mut pieces = Vec::new();
+    push_devices(&mut pieces, state, config, mc);
+    (!pieces.is_empty()).then(|| module_segment(ModuleId::Peripherals, pieces))
+}
+
+fn push_devices(pieces: &mut Vec<Piece>, state: &PowerState, config: &BatteryConfig, mc: ModuleColors) {
     // Every peripheral with a real percentage follows `[battery] peripherals`
     // (default "always", warn when low, error when critical); one with only a coarse `BatteryLevel`
     // (2026-10-05) follows `[battery] coarse` (default "low": hidden
@@ -149,10 +164,6 @@ pub(crate) fn peripherals(feed: &Feed<PowerState>, config: &BatteryConfig, mc: M
             Some(_) | None => {}
         }
     }
-    if pieces.is_empty() {
-        return None;
-    }
-    Some(module_segment(ModuleId::Peripherals, pieces))
 }
 
 /// What a peripheral is, never what it is called.

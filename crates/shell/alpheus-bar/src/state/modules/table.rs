@@ -81,7 +81,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Cyan),
         tab: Some("network"),
-        segment: Some(|bar, _| segments::network(&bar.network, bar.module_colors)),
+        segment: Some(|bar, _| segments::network(&bar.network, !bar.config.modules.contains(&ModuleId::Vpn), bar.module_colors)),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         needs: Needs::NETWORK,
@@ -94,7 +94,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         needs: Needs::NETWORK,
-        tooltip: Some(tooltips::network),
+        tooltip: Some(tooltips::vpn),
         ..row(ModuleId::Vpn, "vpn", GroupKind::Status)
     },
     ModuleSpec {
@@ -110,7 +110,10 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Green),
         tab: Some("power"),
-        segment: Some(|bar, _| battery::chip(&bar.battery, bar.module_colors)),
+        segment: Some(|bar, _| {
+            let devices = (!bar.config.modules.contains(&ModuleId::Peripherals)).then_some(&bar.config.battery);
+            battery::chip(&bar.battery, devices, bar.module_colors)
+        }),
         popup: Some(ModulePopup::Quick),
         popup_needs_quick: true,
         needs: Needs::BATTERY,

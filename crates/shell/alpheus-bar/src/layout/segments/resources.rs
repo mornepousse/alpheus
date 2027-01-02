@@ -106,24 +106,28 @@ pub(crate) fn resources(r: &Resources, cfg: &ResourcesConfig, mc: ModuleColors) 
                     figure(&mut pieces, gap, HARDDISK, Hue::Blue, format!("{d:>3}%"), mc);
                 }
             }
-            // Usage when read, the degrees when read, both one after the other (`gpu_metric`).
-            ResourceItem::Gpu => match (s.gpu_busy, s.gpu) {
-                (Some(b), t) => {
-                    figure(&mut pieces, gap, GPU, Hue::Purple, format!("{:>3}%", b.percent), mc);
-                    if let Some(t) = t {
-                        let style = if t >= HOT { Style::ERROR } else { text_style(mc, Hue::Purple, Style::NORMAL) };
-                        pieces.push(piece(format!(" {t:>3}°"), style));
-                    }
-                }
-                (None, Some(t)) => temperature_figure(&mut pieces, gap, GPU, t, Hue::Purple, mc),
-                (None, None) => {}
-            },
+            ResourceItem::Gpu => gpu_figures(&mut pieces, gap, s, mc),
         }
     }
     if pieces.is_empty() {
         return None;
     }
     Some(module_segment(ModuleId::Resources, pieces))
+}
+
+/// Usage when read, the degrees when read, both one after the other (`gpu_metric`).
+fn gpu_figures(pieces: &mut Vec<Piece>, gap: &str, s: Sample, mc: ModuleColors) {
+    match (s.gpu_busy, s.gpu) {
+        (Some(b), t) => {
+            figure(pieces, gap, GPU, Hue::Purple, format!("{:>3}%", b.percent), mc);
+            if let Some(t) = t {
+                let style = if t >= HOT { Style::ERROR } else { text_style(mc, Hue::Purple, Style::NORMAL) };
+                pieces.push(piece(format!(" {t:>3}°"), style));
+            }
+        }
+        (None, Some(t)) => temperature_figure(pieces, gap, GPU, t, Hue::Purple, mc),
+        (None, None) => {}
+    }
 }
 
 /// One metric reduced to a micro-bar fill (0..=100), its tint and an optional spike figure.

@@ -45,9 +45,20 @@ fn the_volume_tooltip_says_percent_or_muted() {
     assert_eq!(volume(&b), None, "no output: the bar draws nothing");
 }
 
+/// With a `vpn` module listed, the VPN count is its tooltip's, not the network's.
+#[test]
+fn the_vpn_count_is_said_by_the_module_that_draws_it() {
+    let mut b = bar();
+    b.network = Feed::Ready(NetState::Online { link: Link::Ethernet, vpns: 2, reach: Reach::Full, connectivity: 0 });
+    assert_eq!((network(&b).as_deref(), vpn(&b).as_deref()), (Some("Ethernet"), Some("2 VPNs")));
+    b.network = Feed::Ready(NetState::Online { link: Link::Ethernet, vpns: 0, reach: Reach::Full, connectivity: 0 });
+    assert_eq!(vpn(&b), None, "no VPN: the bar draws nothing");
+}
+
 #[test]
 fn the_network_tooltip_says_link_vpns_and_limits() {
     let mut b = bar();
+    b.config.modules.retain(|m| *m != ModuleId::Vpn);
     let online = |link, vpns, limited| {
         let (reach, connectivity) = if limited { (Reach::Limited, 3) } else { (Reach::Full, 0) };
         Feed::Ready(NetState::Online { link, vpns, reach, connectivity })
