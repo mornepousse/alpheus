@@ -89,7 +89,7 @@ pub(crate) fn down(module: ModuleId, icon: char) -> Segment {
 
 /// `down` for a module of the block that never moves: as wide as its icon and percentage.
 pub(crate) fn down_figure(module: ModuleId, icon: char) -> Segment {
-    module_segment(module, vec![piece(format!("{icon}    –"), Style::MUTED)])
+    module_segment(module, vec![piece(format!("{icon} –   "), Style::MUTED)])
 }
 
 /// Zero-width characters a hostile or placeholder name could pad itself
@@ -207,7 +207,7 @@ pub(crate) fn volume(
             vec![piece(VOLUME_OFF.to_string(), Style::MUTED)]
         } else {
             // A dash in the percentage's four cells: muting moves nothing.
-            vec![piece(format!("{VOLUME_OFF} "), Style::MUTED), piece("   —".to_string(), Style::MUTED)]
+            vec![piece(format!("{VOLUME_OFF} "), Style::MUTED), piece("—   ".to_string(), Style::MUTED)]
         }
     } else {
         let icon = if v.percent < 34 {
@@ -222,7 +222,7 @@ pub(crate) fn volume(
         } else {
             vec![
                 piece(format!("{icon} "), icon_style(mc, Hue::Blue, Style::NORMAL)),
-                piece(format!("{:>3}%", v.percent), text_style(mc, Hue::Blue, Style::NORMAL)),
+                piece(format!("{:<4}", format!("{}%", v.percent)), text_style(mc, Hue::Blue, Style::NORMAL)),
             ]
         }
     };
@@ -371,7 +371,7 @@ pub(crate) fn media(view: Option<&MediaView>, mc: ModuleColors) -> Option<Segmen
     Some(segment)
 }
 
-/// The bell: `󰂚`, then N in the accent with N unread, right-aligned in two cells kept blank at 0;
+/// The bell: `󰂚`, then N in the accent with N unread, in two cells kept blank after it and at 0;
 /// the crossed `󰂛` under do-not-disturb; all dimmed under do-not-disturb or while another server holds
 /// the name. Never a hue, whatever `module_colors` says. None before the server has said anything.
 /// The whole segment is one click zone.
@@ -381,7 +381,7 @@ pub(crate) fn notifications(view: Option<&NotifyView>) -> Option<Segment> {
     let count = match v.unread {
         0 => "   ".to_string(),
         n if n > UNREAD_MAX => format!(" {UNREAD_MAX}+"),
-        n => format!(" {n:>2}"),
+        n => format!(" {n:<2}"),
     };
     let pieces = if v.dnd || !v.serving {
         vec![piece(format!("{glyph}{count}"), Style::MUTED)]

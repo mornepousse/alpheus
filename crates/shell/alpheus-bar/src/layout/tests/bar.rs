@@ -562,7 +562,7 @@ fn a_block_holds_consecutive_modules_of_one_kind() {
     let status: Vec<&Group> = g.groups().iter().filter(|x| x.kind == GroupKind::Status).collect();
     assert_eq!(status, [&group(GroupKind::Status, 60, 81, Some(Hue::Blue))], "volume, network and battery: one block");
     let t: String = g.cells()[60..81].iter().filter(|c| c.ch != grid::cell::CONT).map(|c| c.ch).collect();
-    assert_eq!(t, " \u{f0580}  55%  \u{f05a9}    \u{f0081}  80% ");
+    assert_eq!(t, " \u{f0580} 55%   \u{f05a9}    \u{f0081} 80%  ");
     insta::assert_snapshot!("blocks_right_modules_100", snapshot(&g));
     // Without volume, the block starts with the network: cyan.
     let mut b = styled(bar_with_right_modules(), BarStyle::Islands);
@@ -776,7 +776,7 @@ fn bar_with_media(playing: bool) -> Bar {
 fn media_sits_between_the_title_and_the_volume() {
     let g = bar_with_media(true).grid("HDMI-A-1", 100);
     let t = g.text();
-    assert!(t.contains("  ·  \u{f040a} Bohemian Rhapsody  ·  \u{f057e}  84%  ·  Sun 4 Oct 14:05 "), "{t}");
+    assert!(t.contains("  ·  \u{f040a} Bohemian Rhapsody  ·  \u{f057e} 84%   ·  Sun 4 Oct 14:05 "), "{t}");
     let media = Target::Module(ModuleId::Media);
     let (start, _) = tail_from(&g, &media);
     assert_eq!(g.target_at(start + 18), Some(&media), "its last cell: 19 cells, one zone");
@@ -850,7 +850,7 @@ fn bar_with_bell(view: NotifyView) -> Bar {
 fn the_bell_sits_between_the_volume_and_the_clock() {
     let g = bar_with_bell(THREE).grid("HDMI-A-1", 100);
     let t = g.text();
-    assert!(t.contains("  ·  \u{f057e}  84%  ·  \u{f009a}  3  ·  Sun 4 Oct 14:05 "), "{t}");
+    assert!(t.contains("  ·  \u{f057e} 84%   ·  \u{f009a} 3   ·  Sun 4 Oct 14:05 "), "{t}");
     let bell = Target::Module(ModuleId::Notifications);
     let (start, _) = tail_from(&g, &bell);
     assert_eq!(g.target_at(start + 3), Some(&bell), "its last cell: 4 cells, one zone");
@@ -877,7 +877,7 @@ fn the_bell_joins_the_status_block_and_takes_no_hue() {
             .map(|c| c.ch)
             .collect();
         assert!(
-            cells.contains('\u{f057e}') && (cells.ends_with("\u{f009a}  3") || cells.ends_with("\u{f009a}  3 ")),
+            cells.contains('\u{f057e}') && (cells.ends_with("\u{f009a} 3 ") || cells.ends_with("\u{f009a} 3  ")),
             "{style:?}: {cells:?}"
         );
     }
@@ -905,7 +905,7 @@ fn the_bell_is_never_dropped_on_a_narrow_output() {
     assert!(!t.contains('\u{f057e}'), "at {floor} only the workspaces, the bell and the clock: {t}");
     for w in floor..=100 {
         let t = b.grid("HDMI-A-1", w).text();
-        assert!(t.contains("\u{f009a}  3"), "{w}: the bell stays: {t}");
+        assert!(t.contains("\u{f009a} 3"), "{w}: the bell stays: {t}");
     }
 }
 

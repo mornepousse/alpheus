@@ -102,6 +102,8 @@ fn calm_spaces_by_zone() {
     let mut b = calm_bar(BarConfig { modules, ..BarConfig::default() });
     b.apply(Msg::Media(Some(MediaView { playing: true, title: "Song".into() })));
     b.apply(headset());
+    // A value at its widest: no blank of its own before the next icon.
+    b.apply(sound(100, false));
     let g = b.grid("HDMI-A-1", 100);
     assert_eq!(g.cells()[1].ch, MEDIA_PLAYING, "the margin, no block pad: {}", g.text());
     assert_eq!(blanks_before(&g, &[BATTERY_CHARGING]), 2, "two cells inside the fixed block: {}", g.text());

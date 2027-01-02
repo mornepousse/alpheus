@@ -69,9 +69,9 @@ fn battery_icon_follows_level_and_charge() {
 fn battery_colours_charging_normal_low() {
     let laptop =
         |percent, charge| Feed::Ready(PowerState { laptop: Some(Battery { percent, charge }), peripherals: vec![], ..Default::default() });
-    assert_eq!(draw(&battery(&laptop(93, Charge::Charging)).unwrap()), ("\u{f008b}  93%".into(), "aaaaaa".into()));
-    assert_eq!(draw(&battery(&laptop(55, Charge::Discharging)).unwrap()), ("\u{f007f}  55%".into(), "......".into()));
-    assert_eq!(draw(&battery(&laptop(15, Charge::Discharging)).unwrap()), ("\u{f007b}  15%".into(), "wwwwww".into()));
+    assert_eq!(draw(&battery(&laptop(93, Charge::Charging)).unwrap()), ("\u{f008b} 93%".into(), "aaaaaa".into()));
+    assert_eq!(draw(&battery(&laptop(55, Charge::Discharging)).unwrap()), ("\u{f007f} 55%".into(), "......".into()));
+    assert_eq!(draw(&battery(&laptop(15, Charge::Discharging)).unwrap()), ("\u{f007b} 15%".into(), "wwwwww".into()));
     assert_eq!(draw(&battery(&laptop(15, Charge::Charging)).unwrap()).1, "aaaaaa", "charging wins over low");
     assert_eq!(draw(&battery(&laptop(100, Charge::Full)).unwrap()), ("\u{f0079} 100%".into(), "......".into()));
 }
@@ -124,12 +124,12 @@ fn the_battery_chip_is_the_laptop_only() {
     let s = |laptop, peripherals| Feed::Ready(PowerState { laptop, peripherals, ..Default::default() });
     let laptop = Some(Battery { percent: 93, charge: Charge::Charging });
     let d = &BatteryConfig::default();
-    assert_eq!(draw(&battery(&s(laptop, vec![mouse.clone()])).unwrap()).0, "\u{f008b}  93%");
+    assert_eq!(draw(&battery(&s(laptop, vec![mouse.clone()])).unwrap()).0, "\u{f008b} 93%");
     assert!(battery(&s(None, vec![mouse.clone()])).is_none(), "a desktop: nothing in the fixed block");
     assert_eq!(draw(&devices(&s(None, vec![mouse]), d).unwrap()), ("\u{f037d} 15%".into(), "wwwww".into()));
     assert!(devices(&s(laptop, vec![]), d).is_none(), "no device: hidden");
     assert!(battery(&Feed::Waiting).is_none() && devices(&Feed::Waiting, d).is_none());
-    assert_eq!(draw(&battery(&Feed::Down).unwrap()), ("\u{f0079}    –".into(), "mmmmmm".into()), "down: the chip's width");
+    assert_eq!(draw(&battery(&Feed::Down).unwrap()), ("\u{f0079} –".into(), "mmmmmm".into()), "down: the chip's width");
     assert!(devices(&Feed::Down, d).is_none(), "the source down is said once, by the battery");
 }
 
@@ -142,7 +142,7 @@ fn a_battery_without_a_peripherals_module_draws_the_devices() {
     let d = &BatteryConfig::default();
     let chip = |f: &Feed<PowerState>| chip(f, Some(d), ModuleColors::None).map(|s| (s.module, draw(&s).0));
     let laptop = Some(Battery { percent: 93, charge: Charge::Discharging });
-    assert_eq!(chip(&s(laptop)), Some((ModuleId::Battery, "\u{f0082}  93% \u{f037d} 15%".into())));
+    assert_eq!(chip(&s(laptop)), Some((ModuleId::Battery, "\u{f0082} 93%  \u{f037d} 15%".into())));
     assert_eq!(chip(&s(None)), Some((ModuleId::Battery, "\u{f037d} 15%".into())));
 }
 

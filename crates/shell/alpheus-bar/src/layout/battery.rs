@@ -127,7 +127,7 @@ fn laptop(b: Battery, mc: ModuleColors) -> [Piece; 2] {
     };
     [
         piece(format!("{} ", battery_icon(b)), state.unwrap_or_else(|| icon_style(mc, Hue::Green, Style::NORMAL))),
-        piece(format!("{:>3}%", b.percent), state.unwrap_or_else(|| text_style(mc, Hue::Green, Style::NORMAL))),
+        piece(format!("{:<4}", format!("{}%", b.percent)), state.unwrap_or_else(|| text_style(mc, Hue::Green, Style::NORMAL))),
     ]
 }
 

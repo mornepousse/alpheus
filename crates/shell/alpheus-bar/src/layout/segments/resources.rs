@@ -1,7 +1,7 @@
 //! The resources' segment: an icon and a figure per item, and a byte rate.
 //!
-//! Every figure keeps the width of its widest form, padded on the left, so a digit more moves no
-//! icon; a hot sensor takes the error tint.
+//! Every figure keeps the width of its widest form, the blanks after it, so a digit more moves no
+//! icon and a short figure stays next to its own; a hot sensor takes the error tint.
 
 use crate::layout::grid::hue::Hue;
 use crate::layout::grid::style::Style;
@@ -48,12 +48,22 @@ fn figure(pieces: &mut Vec<Piece>, gap: &str, icon: char, hue: Hue, text: String
     pieces.push(piece(format!(" {text}"), text_style(mc, hue, Style::NORMAL)));
 }
 
+/// A percentage in the four cells of `100%`.
+fn percent(p: impl std::fmt::Display) -> String {
+    format!("{:<4}", format!("{p}%"))
+}
+
+/// Degrees in four cells, as a three-digit reading takes.
+fn degrees(t: i16) -> String {
+    format!("{:<4}", format!("{t}°"))
+}
+
 /// A temperature: its hue, the error tint as a whole from `HOT`.
 fn temperature_figure(pieces: &mut Vec<Piece>, gap: &str, icon: char, t: i16, hue: Hue, mc: ModuleColors) {
     if t >= HOT {
-        pieces.push(piece(format!("{gap}{icon} {t:>3}°"), Style::ERROR));
+        pieces.push(piece(format!("{gap}{icon} {}", degrees(t)), Style::ERROR));
     } else {
-        figure(pieces, gap, icon, hue, format!("{t:>3}°"), mc);
+        figure(pieces, gap, icon, hue, degrees(t), mc);
     }
 }
 
@@ -76,7 +86,7 @@ pub(crate) fn resources(r: &Resources, cfg: &ResourcesConfig, mc: ModuleColors) 
         let gap = if pieces.is_empty() { "" } else { " " };
         match item {
             ResourceItem::Cpu => {
-                let text = s.cpu.map_or_else(|| "  …%".to_string(), |p| format!("{p:>3}%"));
+                let text = s.cpu.map_or_else(|| percent('…'), percent);
                 // The CPU's icon owns its trailing space (the bar has always drawn it so).
                 pieces.push(piece(format!("{gap}{CPU} "), icon_style(mc, Hue::Orange, Style::NORMAL)));
                 pieces.push(piece(text, text_style(mc, Hue::Orange, Style::NORMAL)));
@@ -85,7 +95,7 @@ pub(crate) fn resources(r: &Resources, cfg: &ResourcesConfig, mc: ModuleColors) 
                 if let Some(m) = s.memory {
                     // From 10 GiB installed the figure can take five cells: they are kept from the start.
                     let width = s.memory_total.map_or(0, |t| gib(t).len()).max(4);
-                    figure(&mut pieces, gap, MEMORY, Hue::Yellow, format!("{:>width$}", gib(m)), mc);
+                    figure(&mut pieces, gap, MEMORY, Hue::Yellow, format!("{:<width$}", gib(m)), mc);
                 }
             }
             ResourceItem::Temperature => {
@@ -95,15 +105,15 @@ pub(crate) fn resources(r: &Resources, cfg: &ResourcesConfig, mc: ModuleColors) 
             }
             ResourceItem::Net => {
                 if let Some(n) = s.net {
-                    figure(&mut pieces, gap, DOWNLOAD, Hue::Cyan, format!("{:>4} ", rate(n.down)), mc);
-                    figure(&mut pieces, "", UPLOAD, Hue::Cyan, format!("{:>4}", rate(n.up)), mc);
+                    figure(&mut pieces, gap, DOWNLOAD, Hue::Cyan, format!("{:<4} ", rate(n.down)), mc);
+                    figure(&mut pieces, "", UPLOAD, Hue::Cyan, format!("{:<4}", rate(n.up)), mc);
                 }
             }
             // The fullest of the listed paths: see docs/decisions.md, "The bar shows the fullest
             // disk, the popup one block per path".
             ResourceItem::Disk => {
                 if let Some(d) = s.disks.iter().flatten().max() {
-                    figure(&mut pieces, gap, HARDDISK, Hue::Blue, format!("{d:>3}%"), mc);
+                    figure(&mut pieces, gap, HARDDISK, Hue::Blue, percent(d), mc);
                 }
             }
             ResourceItem::Gpu => gpu_figures(&mut pieces, gap, s, mc),
@@ -119,10 +129,10 @@ pub(crate) fn resources(r: &Resources, cfg: &ResourcesConfig, mc: ModuleColors) 
 fn gpu_figures(pieces: &mut Vec<Piece>, gap: &str, s: Sample, mc: ModuleColors) {
     match (s.gpu_busy, s.gpu) {
         (Some(b), t) => {
-            figure(pieces, gap, GPU, Hue::Purple, format!("{:>3}%", b.percent), mc);
+            figure(pieces, gap, GPU, Hue::Purple, percent(b.percent), mc);
             if let Some(t) = t {
                 let style = if t >= HOT { Style::ERROR } else { text_style(mc, Hue::Purple, Style::NORMAL) };
-                pieces.push(piece(format!(" {t:>3}°"), style));
+                pieces.push(piece(format!(" {}", degrees(t)), style));
             }
         }
         (None, Some(t)) => temperature_figure(pieces, gap, GPU, t, Hue::Purple, mc),

@@ -100,12 +100,12 @@ fn on(devices: &[(&str, Option<u8>)]) -> Feed<BtState> {
 #[test]
 fn volume_icon_and_percent() {
     // Icon and number only (the stair gauge said the same thing twice); the number's width reserved.
-    assert_eq!(draw(&volume(&sound(62, false)).unwrap()), ("\u{f0580}  62%".into(), "......".into()));
-    assert_eq!(draw(&volume(&sound(0, false)).unwrap()), ("\u{f057f}   0%".into(), "......".into()));
+    assert_eq!(draw(&volume(&sound(62, false)).unwrap()), ("\u{f0580} 62%".into(), "......".into()));
+    assert_eq!(draw(&volume(&sound(0, false)).unwrap()), ("\u{f057f} 0%".into(), "......".into()));
     assert_eq!(draw(&volume(&sound(150, false)).unwrap()), ("\u{f057e} 150%".into(), "......".into()));
     assert_eq!(
         draw(&volume(&sound(62, true)).unwrap()),
-        ("\u{f0581}    —".into(), "mmmmmm".into()),
+        ("\u{f0581} —".into(), "mmmmmm".into()),
         "muted: crossed out, dimmed, a dash in the figure's cells"
     );
     let f = sound(62, false);
@@ -124,7 +124,7 @@ fn volume_icon_and_percent() {
         draw(&super::super::segments::volume(&Feed::Down, &compact, ModuleColors::None).unwrap()),
         ("\u{f057e} –".into(), "mmm".into())
     );
-    assert_eq!(draw(&volume(&Feed::Down).unwrap()), ("\u{f057e}    –".into(), "mmmmmm".into()));
+    assert_eq!(draw(&volume(&Feed::Down).unwrap()), ("\u{f057e} –".into(), "mmmmmm".into()));
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn volume_icon_boundaries() {
 fn volume_hidden_while_waiting_or_without_sink_dash_when_down() {
     assert!(volume(&Feed::Waiting).is_none());
     assert!(volume(&Feed::Ready(SoundState::default())).is_none());
-    assert_eq!(draw(&volume(&Feed::Down).unwrap()), ("\u{f057e}    –".into(), "mmmmmm".into()), "as wide as the percentage");
+    assert_eq!(draw(&volume(&Feed::Down).unwrap()), ("\u{f057e} –".into(), "mmmmmm".into()), "as wide as the percentage");
 }
 
 #[test]
@@ -286,6 +286,31 @@ fn fixed_block_values_keep_their_width() {
     let portal = Feed::Ready(NetState::Online { link: Link::Wifi, vpns: 0, reach: Reach::Portal { uri: None }, connectivity: 2 });
     let states = [online(Link::Wifi, 0, false), portal, Feed::Ready(NetState::Offline), Feed::Down];
     same(states.iter().map(network).collect(), "network");
+    // The blanks follow the value: one cell between each icon and a small one.
+    let small = [
+        volume(&sound(8, false)),
+        volume(&sound(8, true)),
+        volume(&Feed::Down),
+        battery(&discharging(9)),
+        battery(&Feed::Down),
+        notifications(Some(&bell(3, false, true))),
+    ];
+    for segment in small {
+        let text = draw(&segment.expect("drawn")).0;
+        assert_one_blank_after(&text, text.chars().next().expect("an icon"));
+    }
+    let text = draw(&big(5).expect("drawn")).0;
+    assert_one_blank_after(&text, MEMORY);
+    let text = draw(&s(8, 7, 5).expect("drawn")).0;
+    for icon in [CPU, MEMORY, THERMOMETER] {
+        assert_one_blank_after(&text, icon);
+    }
+}
+
+/// One cell, then the value.
+fn assert_one_blank_after(text: &str, icon: char) {
+    let after: Vec<char> = text.chars().skip_while(|c| *c != icon).skip(1).take(2).collect();
+    assert!(matches!(after[..], [' ', value] if value != ' '), "{icon:?} in {text:?}");
 }
 
 #[test]
@@ -347,8 +372,8 @@ fn the_tints_change_at_their_thresholds() {
                 draw(&resources(&resources_with(s)).unwrap())
             }),
             &[
-                (&[84], Some("\u{f061a}  50% \u{f050f}  84\u{b0}"), "............."),
-                (&[85], Some("\u{f061a}  50% \u{f050f}  85\u{b0}"), "......eeeeeee"),
+                (&[84], Some("\u{f061a} 50%  \u{f050f} 84\u{b0}"), "............."),
+                (&[85], Some("\u{f061a} 50%  \u{f050f} 85\u{b0}"), "......eeeeeee"),
             ],
         ),
     ];
@@ -528,7 +553,7 @@ fn the_bell_counts_the_unread_in_the_accent() {
     let s = notifications(Some(&bell(0, false, true))).unwrap();
     assert_eq!(draw(&s), ("\u{f009a}".into(), "....".into()), "nothing unread: the count's cells stay blank");
     assert_eq!((s.module, &s.target), (ModuleId::Notifications, &Some(Target::Module(ModuleId::Notifications))), "one click zone");
-    assert_eq!(draw(&notifications(Some(&bell(3, false, true))).unwrap()), ("\u{f009a}  3".into(), ".aaa".into()));
+    assert_eq!(draw(&notifications(Some(&bell(3, false, true))).unwrap()), ("\u{f009a} 3".into(), ".aaa".into()));
     assert_eq!(draw(&notifications(Some(&bell(42, false, true))).unwrap()).0, "\u{f009a} 42");
     assert_eq!(draw(&notifications(Some(&bell(99, false, true))).unwrap()).0, "\u{f009a} 99");
     assert_eq!(draw(&notifications(Some(&bell(150, false, true))).unwrap()).0, "\u{f009a} 99+", "never wider than 99+");
@@ -538,10 +563,10 @@ fn the_bell_counts_the_unread_in_the_accent() {
 fn do_not_disturb_crosses_the_bell_and_not_serving_dims_it() {
     let d = |v: NotifyView| draw(&notifications(Some(&v)).unwrap());
     assert_eq!(d(bell(0, true, true)), ("\u{f009b}".into(), "mmmm".into()));
-    assert_eq!(d(bell(2, true, true)), ("\u{f009b}  2".into(), "mmmm".into()), "the count stays, dimmed");
+    assert_eq!(d(bell(2, true, true)), ("\u{f009b} 2".into(), "mmmm".into()), "the count stays, dimmed");
     assert_eq!(d(bell(0, false, false)), ("\u{f009a}".into(), "mmmm".into()), "another server holds the name: a dim bell");
-    assert_eq!(d(bell(5, false, false)), ("\u{f009a}  5".into(), "mmmm".into()), "with the history it already has");
-    assert_eq!(d(bell(1, true, false)), ("\u{f009b}  1".into(), "mmmm".into()));
+    assert_eq!(d(bell(5, false, false)), ("\u{f009a} 5".into(), "mmmm".into()), "with the history it already has");
+    assert_eq!(d(bell(1, true, false)), ("\u{f009b} 1".into(), "mmmm".into()));
     assert!(notifications(None).is_none(), "nothing heard yet: no segment");
 }
 
@@ -568,7 +593,7 @@ fn three_modules_bar() -> Bar {
 fn each_module_segment_is_one_click_zone() {
     let g = three_modules_bar().grid("HDMI-A-1", 100);
     let t = g.text();
-    assert!(t.contains("  ·  \u{f057e}  84%  ·  \u{f0200}    ·  \u{f0582} 2  ·  \u{f00b1} CasqueBT 72%  ·  Sun 4 Oct 14:05 "), "{t}");
+    assert!(t.contains("  ·  \u{f057e} 84%   ·  \u{f0200}    ·  \u{f0582} 2  ·  \u{f00b1} CasqueBT 72%  ·  Sun 4 Oct 14:05 "), "{t}");
     for (icon, module, width) in [
         (VOLUME_HIGH, ModuleId::Volume, 6u16),
         (ETHERNET, ModuleId::Network, 3),
