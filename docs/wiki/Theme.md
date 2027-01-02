@@ -57,8 +57,8 @@ style = "ghost"
 opacity = 0.6
 ```
 
-`opacity` (0.3 to 1.0, 0.8 by default) only matters for the `ghost` style. There are 23 styles in
-all (`flat` by default); each is described in
+`opacity` (0.3 to 1.0, 0.8 by default) only matters for the `ghost` style. There are 26 styles in
+all (`calm` by default); each is described in
 [Bar styles](https://github.com/mornepousse/alpheus/blob/main/docs/features/themes.md#bar-styles).
 
 ## Applying it

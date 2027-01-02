@@ -170,8 +170,8 @@ A taste, a whole `theme.toml`:
 # ~/.config/alpheus/theme.toml — every key optional
 theme = "catppuccin"   # a preset, or "wallpaper"
 mode  = "auto"         # "auto" (follow the desktop), "dark", "light"
-module_colors = "icons" # "none", "icons" (default), "full", "pills"
-style   = "flat"        # one of 23: "underline", "powerline", "floating", "capsules", "notch"...
+module_colors = "none"  # "none" (default), "icons", "full", "pills"
+style   = "calm"        # one of 26: "flat", "underline", "powerline", "floating", "capsules", "notch"...
 opacity = 0.8           # ghost only
 ```
 

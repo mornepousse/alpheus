@@ -3309,6 +3309,10 @@ a `modules` list, hand-written or saved: without `vpn` the network draws the VPN
 without `peripherals` the battery draws the peripherals, so an unticked module stays unticked and
 nothing is lost.
 
+Two more, from the renders. The blanks of a fixed width follow the value instead of preceding it:
+the number sits next to its icon. On a narrow screen `calm` drops everything else it may, the
+moving zone included, before any module of the fixed block; the other styles keep the one order.
+
 Date: 2027-01-02 · Source: tests `calm_spaces_by_zone`, `the_fixed_block_never_moves`,
 `a_network_without_a_vpn_module_draws_the_badge` and
 `a_list_without_the_split_modules_keeps_their_drawing_in_the_parent`

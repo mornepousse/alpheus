@@ -37,11 +37,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   puts the title on the left, what comes and goes (tray, media, timer, privacy, failed units,
   peripheral batteries, Bluetooth, VPN, Shield) before a fixed block at the right edge (resources,
   network, volume, battery, notifications, quick settings, power). The fixed block's values keep one
-  width under every style, and a muted volume reads `—` instead of `muted`, so no icon slides. The
-  VPN count and the peripheral batteries are their own modules, `vpn` and `peripherals`. A
+  width under every style, the blanks after the value, and a muted volume reads `—` instead of
+  `muted`, so with the default list the fixed block never moves. On a narrow screen `calm` drops
+  everything else it may before any module of that block. The VPN count and the peripheral batteries are their own modules, `vpn` and `peripherals`. A
   `modules` list of your own, hand-written or saved from the control center, is left as it is:
-  without `vpn`, `network` still draws the VPN badge, and without `peripherals`, `battery` still
-  draws the peripherals. To keep the former look, set `style = "flat"` and
+  without `vpn`, `network` still draws the VPN badge (and grows with several VPNs), and without
+  `peripherals`, `battery` still draws the peripherals. To keep the former look, set `style = "flat"` and
   `module_colors = "icons"` in `theme.toml` and `[clock] center = false` in `bar.toml`
   ([bar](docs/features/bar.md), [themes](docs/features/themes.md)).
 

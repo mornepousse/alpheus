@@ -19,11 +19,15 @@ with no separator and no block, the active workspace underlined (see [Themes](th
 
 Two blank cells separate the modules of one part, three the parts. The clock is centred, and goes
 back to its place in the order when the screen is too narrow for that. A module that appears in the
-moving zone shortens the title and moves nothing to its right.
+moving zone shortens the title and moves nothing to its right. With the default `modules` list the
+fixed block never moves. A list of your own without `vpn` keeps the VPN badge in `network`, which
+then grows with several VPNs (or a VPN beside the `!` mark); one without `peripherals` keeps the
+devices' batteries in `battery`, which grows with them.
 
 The values of the fixed block keep one width, under **every** style: percentages and temperature on
 three digits, memory on four characters, the notification count on two cells (blank at 0), and the
-network keeps the two cells of its `!` mark. A count above 99 reads `99+` and takes one cell more.
+network keeps the two cells of its `!` mark. The blanks follow the value, so a short one stays next
+to its icon. A count above 99 reads `99+` and takes one cell more.
 
 There is one bar per screen, and screens
 plugged and unplugged are tracked live. `alpheus-launch --bar toggle|show|hide` hides or shows the
@@ -157,6 +161,9 @@ peripheral batteries, media, the window
 title, the keyboard layout, then Bluetooth, the VPN count, the network, the volume, the battery, the quick button, the launcher button, the timer chip, the
 failed-units count, the Shield glyph, the privacy indicators, and last the power button. The
 workspaces, the clock and the notification bell always stay.
+
+The `calm` style keeps its fixed block whole as long as it can: everything else that may go leaves
+first, in the order above, then the block's own modules, the resources first.
 
 ## Using it
 
