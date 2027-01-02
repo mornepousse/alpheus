@@ -3,7 +3,13 @@
 use super::*;
 use crate::files::action_row::{key_action, row_actions};
 use crate::files::row_action::RowAction;
+use crate::state::clip_act::ClipAct;
 use alpheus_launcher_kit::files::file_kind::FileKind;
+
+/// `text` for the clipboard, never recorded; nothing when the row is gone.
+fn copy_of(text: Option<String>) -> Outcome {
+    text.map_or(Outcome::Nothing, |text| Outcome::Activate(Activation::Copy { text, record: None }))
+}
 
 /// Ctrl+R's sheet: the kept searches (newest first), what was typed to narrow them, the one picked.
 /// The launcher's own query waits untouched under it.
@@ -53,11 +59,16 @@ impl Launcher {
             return Some(o);
         }
         let source = self.selected_hit()?.source;
-        if !matches!(source, Source::File(_) | Source::Symbol(_) | Source::Clip(_)) {
+        if !matches!(source, Source::File(_) | Source::Symbol(_) | Source::Clip(_) | Source::App(_) | Source::Window(_)) {
             return None;
         }
         if k == Key::CtrlK {
             return Some(self.open_list(source));
+        }
+        // An app's or window's keys keep their own rules (the card's picked action, the switcher):
+        // only the list is new.
+        if matches!(source, Source::App(_) | Source::Window(_)) {
+            return None;
         }
         let Some(action) = key_action(k, source, self) else {
             return matches!(source, Source::File(_) if matches!(k, Key::Alt(_) | Key::CtrlC | Key::CtrlShiftC))
@@ -131,8 +142,26 @@ impl Launcher {
             (Source::Clip(i), RowAction::ClipToNotes) => {
                 self.clips.get(i).map_or(Outcome::Nothing, |c| Outcome::Activate(Activation::ClipToNotes { id: c.id }))
             }
+            (Source::Clip(i), RowAction::ClipType) => self.clip_run(i, ClipAct::Type),
+            (Source::Clip(i), RowAction::ClipCopyLine) => self.clip_run(i, ClipAct::CopyLine),
+            (Source::Clip(i), RowAction::ClipOpenUrl) => self.clip_run(i, ClipAct::OpenUrl),
+            (Source::Clip(i), RowAction::ClipOpenFolder) => self.clip_run(i, ClipAct::OpenFolder),
+            (Source::App(index), RowAction::AppOpen) => Outcome::Activate(Activation::App { index, action: None }),
+            (Source::App(index), RowAction::AppDesktop(n)) => Outcome::Activate(Activation::App { index, action: Some(n) }),
+            (Source::App(index), RowAction::AppTerminal) => Outcome::Activate(Activation::AppTerminal { index }),
+            (Source::App(index), RowAction::AppCopyExec) => {
+                let exec = self.catalog.as_ref().and_then(|c| c.apps.get(index)).map(|e| e.exec.clone());
+                copy_of(exec)
+            }
+            (Source::Window(i), RowAction::WindowFocus) => Outcome::Activate(Activation::Window(i)),
+            (Source::Window(i), RowAction::WindowCopyClass) => copy_of(self.windows.get(i).map(|w| w.class.clone())),
+            (Source::Window(i), RowAction::WindowCopyTitle) => copy_of(self.windows.get(i).map(|w| w.title.clone())),
             _ => Outcome::Nothing,
         }
+    }
+
+    fn clip_run(&self, i: usize, act: ClipAct) -> Outcome {
+        self.clips.get(i).map_or(Outcome::Nothing, |c| Outcome::Activate(Activation::ClipRun { id: c.id, act }))
     }
 
     /// `action` on the file `index` of the recent list. Opening a file that is gone says so.

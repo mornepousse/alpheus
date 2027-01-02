@@ -256,7 +256,9 @@ fn ctrl_k_opens_picks_runs_and_closes() {
 
 #[test]
 fn ctrl_k_on_other_rows_does_nothing() {
+    // A calculator's answer has no list (apps and windows have one: tests/actions.rs).
     let mut l = launcher();
+    typed(&mut l, "2+2");
     assert_eq!(l.key(Key::CtrlK), Outcome::Nothing);
     assert!(l.action_list.is_none());
 }

@@ -35,16 +35,21 @@ fn remember(l: &mut Launcher, ctx: &Launch, key: &str) {
 /// a scope): a missing program is said, and the box stays open. A symbol is recorded by its id
 /// alone once copied; the answer never is.
 fn copy(l: &mut Launcher, ctx: &Launch, text: &str, record: Option<String>) -> Result<(), String> {
+    hand_to_copy(l, ctx, text)?;
+    if let Some(key) = record {
+        remember(l, ctx, &key);
+    }
+    Ok(())
+}
+
+/// `text` on the copy program's stdin, nothing recorded.
+pub(super) fn hand_to_copy(l: &Launcher, ctx: &Launch, text: &str) -> Result<(), String> {
     let command = l.config.copy.as_ref().ok_or_else(|| "copy: no program configured".to_string())?;
     let prog = command.program();
     if !has_program(ctx.run().path_dirs, prog) {
         return Err(failure(prog, ExecError::NotFound));
     }
-    command.with(|prog, args| ctx.run().exec.spawn_with_input(prog, args, &[text.as_bytes()])).map_err(|e| failure(prog, e))?;
-    if let Some(key) = record {
-        remember(l, ctx, &key);
-    }
-    Ok(())
+    command.with(|prog, args| ctx.run().exec.spawn_with_input(prog, args, &[text.as_bytes()])).map_err(|e| failure(prog, e))
 }
 
 /// Starts a line built for this activation: one that is no command fails as a launch does, naming
@@ -54,7 +59,7 @@ fn start(ctx: &Launch, program: &str, line: Result<Argv, ArgvError>) -> Result<(
 }
 
 /// Starts `open` with `target` (a path, a URL) as its last argument.
-fn start_open(l: &Launcher, ctx: &Launch, target: &str) -> Result<(), String> {
+pub(super) fn start_open(l: &Launcher, ctx: &Launch, target: &str) -> Result<(), String> {
     let open = l.config.open.as_ref().ok_or_else(|| "open: no program configured".to_string())?;
     start(ctx, open.program(), open.with_arg(target))
 }
@@ -190,6 +195,14 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
             launch(ctx.run(), &argv)?;
             remember(l, ctx, &key);
         }
+        // Ctrl+K's `Open in terminal`: the main Exec, held open like a command.
+        Activation::AppTerminal { index } => {
+            let entry = l.catalog.as_ref().and_then(|c| c.apps.get(index)).ok_or_else(gone)?;
+            let argv = app_argv(entry, None, &l.config.terminal)?.after(&l.config.terminal_hold);
+            let key = app_key(&entry.id);
+            launch(ctx.run(), &argv)?;
+            remember(l, ctx, &key);
+        }
         Activation::Command { index, terminal } => {
             let name = l.catalog.as_ref().and_then(|c| c.commands.get(index)).ok_or_else(gone)?.clone();
             // By itself, never through `sh -c`: the held terminal runs the name as its argv.
@@ -219,7 +232,9 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
         Activation::Open { url } => start_open(l, ctx, &url)?,
         Activation::File { index, action } => return perform_file(l, index, action, ctx),
         // A history row never runs here: the app copies or appends it from its own history first.
-        Activation::Clip { .. } | Activation::ClipToNotes { .. } => return Err("not a launcher action".to_string()),
+        Activation::Clip { .. } | Activation::ClipToNotes { .. } | Activation::ClipRun { .. } => {
+            return Err("not a launcher action".to_string());
+        }
         Activation::Tool(action) => return perform_tool(l, action, ctx),
         Activation::Window(i) => {
             let selector = &l.windows.get(i).ok_or_else(gone)?.selector;

@@ -3,6 +3,7 @@
 //! windows are focused through the `focus` template, the only write path to the compositor.
 
 pub mod argv;
+pub mod clip;
 pub mod done;
 pub mod launch;
 pub mod perform;

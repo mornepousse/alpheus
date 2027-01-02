@@ -308,6 +308,8 @@ impl App {
             Outcome::Activate(Activation::Clip { id }) => outcome::clip_to_selection(self, id),
             // A history row's Send to Notes (`Ctrl+K`): appends to the active tab.
             Outcome::Activate(Activation::ClipToNotes { id }) => outcome::clip_to_notes(self, id),
+            // A history row's other actions (`Ctrl+K`): typed, flattened or opened.
+            Outcome::Activate(Activation::ClipRun { id, act }) => outcome::clip_run(self, id, act),
             Outcome::Activate(a) => return activate(self, a),
         }
         Out::Nothing

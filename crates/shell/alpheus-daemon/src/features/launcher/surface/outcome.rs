@@ -4,9 +4,14 @@
 
 use super::*;
 use crate::features::notify::{Posting, plain_notice};
+use alpheus_launcher::run::clip::{ClipPlace, perform_clip};
+use alpheus_launcher::state::clip_act::ClipAct;
 use alpheus_launcher::state::queries::Queries;
+use alpheus_launcher_kit::files::mounts::Mounts;
+use alpheus_launcher_kit::files::recent::read_mounts;
 use smithay_client_toolkit::reexports::client::Proxy;
 use smithay_client_toolkit::registry::ProvidesRegistryState;
+use std::path::Path;
 
 /// Quick Look: the file the selection now names is asked of the loader thread before the draw (the
 /// pane shows an ellipsis until its mail comes; nothing when the preview is off or the box closed).
@@ -63,6 +68,46 @@ pub(super) fn clip_to_notes(app: &mut App, id: u64) {
     }
 }
 
+/// A history row's other actions (`perform_clip`): the entry's whole text, read now, wiped after.
+/// A refusal shows in the box, which stays open.
+pub(super) fn clip_run(app: &mut App, id: u64, act: ClipAct) {
+    let text = app.clipboard_guarded("read", |app| app.clipboard.as_ref().and_then(|c| c.text_of(id))).flatten();
+    let done = match text {
+        Some(mut text) => {
+            let done = run_clip(app, act, &text);
+            wipe(&mut text);
+            done
+        }
+        None => Err(crate::features::clipboard::app::NOT_AVAILABLE.into()),
+    };
+    match done {
+        Ok(Done::Type { argv, mut text, record }) => {
+            type_after_close(app, (&argv, &text, &record));
+            wipe(&mut text);
+        }
+        Ok(_) => app.launcher_close(CloseReason::Activated),
+        Err(m) => {
+            if let Some(open) = app.launcher.as_mut() {
+                open.model.show_message(m);
+            }
+            app.launcher_redraw();
+        }
+    }
+}
+
+/// `act` with the open box's programs and `$PATH`; the home and the mount table only for a folder.
+fn run_clip(app: &mut App, act: ClipAct, text: &str) -> Result<Done, String> {
+    let App { launcher, exec, .. } = app;
+    let open = launcher.as_ref().ok_or_else(|| "the list changed: try again".to_string())?;
+    let run = RunContext { exec: exec.as_ref(), spawner: open.spawner, path_dirs: &open.model.path_dirs };
+    let ctx = Launch::new(run, None);
+    let folder = act == ClipAct::OpenFolder;
+    let mounts = folder.then(|| read_mounts(Path::new("/proc/self/mountinfo")).filter(Mounts::has_root)).flatten();
+    let home = folder.then(|| std::env::var_os("HOME")).flatten();
+    let place = ClipPlace { home: home.as_ref().map(Path::new), mounts: mounts.as_ref() };
+    perform_clip(&open.model, &ctx, act, text, &place)
+}
+
 /// The dmenu client's answer: sent, then a typed password wiped from the daemon's copy.
 pub(super) fn reply_to_client(pending: Option<Pending>, reply: &mut Reply, password: bool) {
     if let Some(p) = pending {
@@ -88,6 +133,8 @@ pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&alpheus_co
     let history = at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t));
     let typed = run::typing::type_recorded(app.exec.as_ref(), (argv, text, record), history);
     if let Some(said) = run::typing::copy_if_untyped(app.exec.as_ref(), typed, copy.as_ref(), text) {
+        // A clipboard entry's text records nothing; a symbol's pick does.
+        let said = if record.is_empty() { run::typing::of_text(said) } else { said };
         app.bus.post(plain_notice(said, ""), Posting::PLAIN);
     }
 }

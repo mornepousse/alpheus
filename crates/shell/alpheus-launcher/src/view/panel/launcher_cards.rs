@@ -29,6 +29,7 @@ pub(super) fn clip_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -
         let clip = l.clips.get(i)?;
         c.title = Cow::Borrowed("Clipboard");
         c.description = Some(&clip.preview);
+        c.whole = true;
         c.actions.push(act("Copy", &["⏎"]));
         c.actions.push(act("Pin", &["Ctrl", "⏎"]));
         c.actions.push(act("Forget", &["Del"]));

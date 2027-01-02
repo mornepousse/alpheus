@@ -47,6 +47,11 @@ pub fn copy_if_untyped(exec: &dyn Executor, typed: bool, copy: Option<&Argv>, te
     (!typed).then(|| copy_instead(exec, copy, text))
 }
 
+/// `copy_instead`'s words for a clipboard entry's text rather than a symbol.
+pub fn of_text(said: &'static str) -> &'static str {
+    if said == "symbol not typed: copied instead" { "text not typed: copied instead" } else { "text not typed" }
+}
+
 /// Ids only, never typed text; a save error is logged, not shown.
 /// On the event loop: one small read, write and rename, no fsync (`History::save`;
 /// a crash may lose the last use, never the file).

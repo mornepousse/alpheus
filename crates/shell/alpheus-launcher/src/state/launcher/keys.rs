@@ -9,12 +9,14 @@ impl Launcher {
 
     /// `key`, told whether it is an auto-repeat (`ignores_held`: what a held key does not do).
     pub fn key_repeat(&mut self, k: Key, repeat: bool) -> Outcome {
-        // Shift+Enter is Enter on every row but a symbol's or a snippet's (which can type).
-        let k = if k == Key::ShiftEnter && !matches!(self.selected_hit().map(|h| h.source), Some(Source::Symbol(_) | Source::Snippet(_))) {
-            Key::Enter
-        } else {
-            k
+        // Shift+Enter is Enter on every row but those that can type: a symbol's, a snippet's, and a
+        // clipboard entry's when `type` is set.
+        let types = match self.selected_hit().map(|h| h.source) {
+            Some(Source::Symbol(_) | Source::Snippet(_)) => true,
+            Some(Source::Clip(_)) => self.config.type_argv.is_some(),
+            _ => false,
         };
+        let k = if k == Key::ShiftEnter && !types { Key::Enter } else { k };
         if repeat && self.ignores_held(k) {
             self.at = None;
             return Outcome::Nothing;

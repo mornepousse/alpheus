@@ -276,6 +276,7 @@ fn card<'a>(t: &'a ToolsState, e: usize, search: bool) -> Option<Card<'a>> {
         lines: vec![(Cow::Owned(meta), Style::MUTED)],
         path: None,
         description: entry.description.as_deref(),
+        whole: false,
         actions: actions(entry).iter().map(|a| action_line(t, e, a, chips)).collect(),
         picked: None,
         // Whatever the open tab: All's Pinned section lists it.

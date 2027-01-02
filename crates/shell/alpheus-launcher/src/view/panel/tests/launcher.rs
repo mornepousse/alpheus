@@ -310,6 +310,20 @@ fn the_clipboard_card_wraps_the_copy() {
 }
 
 #[test]
+fn a_long_copy_fills_the_card_down_to_its_actions() {
+    let copy = (0..120).map(|n| format!("word{n:03}")).collect::<Vec<_>>().join(" ");
+    let row = ClipRow { id: 1, preview: copy.clone(), first: copy, more_lines: 0, pinned: false };
+    let (l, b) = in_panel(Launcher::for_clipboard(LauncherConfig::default(), vec![row]));
+    let text = tool_text(&draw_in(&l, &b));
+    let card: Vec<&str> = text.iter().map(|r| r.get(62..).unwrap_or("")).collect();
+    let lines = card.iter().filter(|r| r.contains("word")).count();
+    assert!(lines > 3, "more than a card's usual three lines: {text:#?}");
+    for action in ["Copy", "Pin", "Forget"] {
+        assert!(card.iter().any(|r| r.contains(action)), "{action} kept under the copy: {text:#?}");
+    }
+}
+
+#[test]
 fn a_one_mode_box_loses_the_tab_row() {
     let tabbed = launcher_layout(232, 49, true);
     let bare = launcher_layout(232, 49, false);
@@ -600,7 +614,10 @@ fn the_footer_names_what_enter_does_for_each_source_and_fits_the_narrowest_box()
     l.key(Key::Tab);
     l.key(Key::Tab);
     assert_eq!(l.mode, Mode::Windows);
-    assert_eq!(footer(&l), "⏎ Focus, Tab Mode, Esc Close", "no Ctrl+Enter on a window");
+    assert_eq!(footer(&l), "⏎ Focus, Ctrl+K Actions, Tab Mode, Esc Close", "no Ctrl+Enter on a window");
+    let (mut plain, _) = panel_launcher();
+    type_text(&mut plain, "editor");
+    assert_eq!(footer(&plain), "⏎ Open, Ctrl+K Actions, Tab Mode, Esc Close", "an app without desktop actions");
     let mut all = Vec::new();
     all.push(footer(&l));
 

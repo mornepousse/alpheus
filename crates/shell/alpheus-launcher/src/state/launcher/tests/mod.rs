@@ -1,5 +1,6 @@
 //! The tests of the launcher's state, one file per file tested; they read its private fields.
 
+mod actions;
 mod calc_cleared;
 mod choose;
 mod files;

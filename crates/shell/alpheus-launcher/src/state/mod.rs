@@ -6,6 +6,7 @@
 
 pub mod action_list;
 pub mod activation;
+pub mod clip_act;
 pub mod clip_edit;
 pub mod file_action;
 pub mod launcher;

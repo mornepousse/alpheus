@@ -106,6 +106,7 @@ pub(in crate::view) fn file_card(l: &Launcher, file: usize) -> Option<Card<'_>> 
         lines: Vec::new(),
         path: None,
         description: None,
+        whole: false,
         actions: Vec::new(),
         picked: None,
         tail: None,

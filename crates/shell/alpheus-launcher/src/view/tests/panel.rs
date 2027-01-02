@@ -491,6 +491,7 @@ fn drawn_card(look: Look, title: &str, rows: usize) -> (Vec<Grid>, Vec<Shape>) {
         lines: vec![(Cow::Borrowed("Network · built-in"), Style::MUTED)],
         path: None,
         description: Some("What it does."),
+        whole: false,
         actions: Vec::new(),
         picked: None,
         tail: None,

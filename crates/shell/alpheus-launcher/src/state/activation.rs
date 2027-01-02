@@ -1,5 +1,6 @@
 //! `Activation`, what Enter, Ctrl+Enter or a click asks the run to do.
 
+use crate::state::clip_act::ClipAct;
 use crate::state::file_action::FileAction;
 use crate::tools::nav::tool_action::ToolAction;
 
@@ -9,6 +10,10 @@ pub enum Activation {
     App {
         index: usize,
         action: Option<usize>,
+    },
+    /// An app's main Exec held open in the configured terminal (`terminal_hold`).
+    AppTerminal {
+        index: usize,
     },
     Window(usize),
     /// A $PATH command, by itself (never through `sh -c`); terminal: held open in the
@@ -56,6 +61,12 @@ pub enum Activation {
     /// entry (by id, never its text) to the active notepad tab. Handled by the daemon.
     ClipToNotes {
         id: u64,
+    },
+    /// A clipboard history row's own action on the entry's whole text (`Ctrl+K`): by id, like the
+    /// two above, and handled by the daemon.
+    ClipRun {
+        id: u64,
+        act: ClipAct,
     },
     /// A Tools menu row: what the glue runs after the box closed.
     Tool(ToolAction),

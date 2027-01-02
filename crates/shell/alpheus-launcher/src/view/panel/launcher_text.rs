@@ -10,6 +10,7 @@ use crate::view::hints::Hint;
 
 const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const FOCUS_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const FOCUS_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Focus"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const RUN_HINTS: [Hint; 3] = [(&["⏎"], "Run"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const DETACH_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "Detached"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const SHELL_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "In terminal"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
@@ -60,8 +61,10 @@ pub(super) fn hints(l: &Launcher) -> &'static [Hint] {
     let tabs = l.has_modes();
     let copies = l.config.copy.is_some();
     let source = l.selected_hit().map(|h| h.source);
-    // Ctrl+K lists what a file or a symbol can do, when it can do anything.
-    let listed = source.is_some_and(|s| !row_actions(l, s).is_empty());
+    // Ctrl+K lists what a row can do: a file or a symbol when it can do anything, an app or a
+    // window when that is more than Enter.
+    let actions = source.map_or(0, |s| row_actions(l, s).len());
+    let (listed, more) = (actions > 0, actions > 1);
     match (l.mode, source) {
         (_, Some(Source::File(_))) if listed && tabs && l.preview.as_ref().is_some_and(|p| p.on) => &PREVIEW_HINTS,
         (_, Some(Source::File(_))) if listed && tabs => &OPEN_LIST_HINTS,
@@ -79,6 +82,7 @@ pub(super) fn hints(l: &Launcher) -> &'static [Hint] {
         // Enter picks the text typed when no line matches.
         (Mode::Script, None) if !l.query.is_empty() => &CHOOSE_HINTS,
         (_, Some(Source::Window(_))) if l.is_switcher() => &SWITCH_HINTS,
+        (_, Some(Source::Window(_))) if more => &FOCUS_LIST_HINTS,
         (_, Some(Source::Window(_))) => &FOCUS_HINTS,
         (Mode::Commands, Some(Source::Command(_) | Source::Shell)) => &DETACH_HINTS,
         (_, Some(Source::Shell)) => &SHELL_HINTS,
@@ -102,6 +106,7 @@ pub(super) fn hints(l: &Launcher) -> &'static [Hint] {
         (_, Some(Source::Snippet(_))) if l.config.type_argv.is_some() => &TYPE_HINTS,
         (_, Some(Source::Search)) => &WEB_HINTS,
         (_, Some(Source::App(i))) if tabs && has_actions(l, i) => &OPEN_ACTIONS_HINTS,
+        (_, Some(Source::App(_))) if tabs && more => &OPEN_LIST_HINTS,
         (_, Some(_)) if tabs => &OPEN_HINTS,
         _ if tabs => &MODE_CLOSE_HINTS,
         _ => &CLOSE_HINTS,

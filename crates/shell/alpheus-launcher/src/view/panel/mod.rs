@@ -384,9 +384,12 @@ pub(super) fn draw_card(
     }
     if let Some(d) = card.description {
         let mut lines = wrap(d, width);
+        // The rule and the actions keep their rows under a whole text.
+        let below = card.actions.len() + usize::from(!card.actions.is_empty());
+        let most = if card.whole { bottom.saturating_sub(y + below).max(CARD_DESCRIPTION_LINES) } else { CARD_DESCRIPTION_LINES };
         // What is cut off is overwritten too.
-        lines.iter_mut().skip(CARD_DESCRIPTION_LINES).for_each(wipe);
-        lines.truncate(CARD_DESCRIPTION_LINES);
+        lines.iter_mut().skip(most).for_each(wipe);
+        lines.truncate(most);
         for line in &mut lines {
             put(grid, &mut y, line, Style::NORMAL);
             wipe(line);
