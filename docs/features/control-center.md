@@ -1251,8 +1251,8 @@ control center and for the bar, and writes the choice to `theme.toml`. It has a 
 presets with no light variant), a **preview** of the theme under the cursor (a mini bar in the chosen
 style and a mini menu, drawn with that theme's own colours), and three rows of chips under the list:
 **Mode** (`Auto`, `Dark`, `Light`), **Module colours** (`None`, `Icons`, `Full`, `Pills`) and
-**Style**, the 23 styles on three labelled lines by family: Plain (`Flat`, `Underline`, `Powerline`,
-`Powerline round`), Band (`Floating`, `Ghost`, `Gradient`...) and Split (`Islands`, `Float islands`,
+**Style**, the 26 styles on three labelled lines by family: Plain (`Calm`, the default, `Flat`,
+`Underline`, `Powerline`, `Powerline round`, `Scrim`, `Veil`), Band (`Floating`, `Ghost`, `Gradient`...) and Split (`Islands`, `Float islands`,
 `Wings`, `Tab`, `Notch`). Each line wraps at the body's width, and the preview is built from the
 style's own parts, in cells (where cells cannot show a surface, such as `Halo`'s glow, it shows the
 band). The whole list and the three style lines need a window of 87×30; a smaller one scrolls the
@@ -1270,7 +1270,7 @@ bar, the popups and the launcher with no restart.
      ...            └──────────────────────────────────────┘
  Mode             Auto  Dark  Light
  Module colours   None  Icons  Full  Pills
- Style  Plain    Flat  Underline  Powerline  Powerline round
+ Style  Plain    Calm  Flat  Underline  Powerline  Powerline round  Scrim  Veil
         Band     Floating  Ghost  Gradient  Stripe  ...
         Split    Islands  Float islands  Wings  Tab  Notch
 ```

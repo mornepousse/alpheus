@@ -97,8 +97,9 @@ The owner picked A, with throwaway renders first.
 
 ### Fixed widths
 
-Each value of the fixed block reserves its widest form, padded on the left (right-aligned numbers,
-the `min_width` + `align` idea of i3bar/swaybar): percentages three digits (`  8%` … `100%`),
+Each value of the fixed block reserves its widest form, padded after the value so the number stays
+next to its icon (owner's decision on the renders; the `min_width` idea of i3bar/swaybar):
+percentages three digits (`8%  ` … `100%`),
 temperature three (`67°`), memory four (`8.0G`), the notification count two. The padding is blank
 cells of the grid: no cost. It is a property of each segment's content, so it applies under
 **every** style, not only the default one (designer's call: it fixes the moving icons for

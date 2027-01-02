@@ -15,7 +15,8 @@ use surface::Surface;
 /// `style` in theme.toml: the bar's look, a shape, a surface and a decoration (`parts`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BarStyle {
-    /// The default: `flat` without separators, the active workspace underlined.
+    /// The default: no separator and no block, the modules spaced by zone, a thin line under the
+    /// active workspace.
     #[default]
     Calm,
     /// Dot separators and a solid active-workspace block.
