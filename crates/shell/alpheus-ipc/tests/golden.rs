@@ -145,6 +145,10 @@ fn requests() -> Vec<(String, Request)> {
                 flags: DmenuFlags { index: true, password: true, visible: Some(5), columns: false },
             },
         ),
+        (
+            "dmenu-columns",
+            Request::Dmenu { prompt: None, lines: vec!["a\tb".into()], flags: DmenuFlags { columns: true, ..DmenuFlags::default() } },
+        ),
         ("dmenu-plain", Request::Dmenu { prompt: None, lines: vec!["one".into()], flags: DmenuFlags::default() }),
         ("center", Request::Center(CenterAsk::default())),
         ("center-preset", Request::Center(CenterAsk { tab: Some("diagnostics".into()), then: Some(CenterThen::Preset("errors".into())) })),
