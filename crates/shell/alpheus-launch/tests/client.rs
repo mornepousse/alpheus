@@ -232,7 +232,7 @@ fn dmenu_sends_prompt_and_lines_and_prints_the_choice() {
 fn index_sends_the_flag_and_prints_the_position() {
     let (socket, daemon) = answering("index", Reply::Index(Some(2)));
     assert_eq!(launch(&["--dmenu", "--index"], &socket, b"a\nb\nc\n"), (EXIT_OK, "2\n".into(), String::new()));
-    let flags = DmenuFlags { index: true, password: false, visible: None };
+    let flags = DmenuFlags { index: true, password: false, visible: None, columns: false };
     assert_eq!(daemon.join().unwrap(), Request::Dmenu { prompt: None, lines: vec!["a".into(), "b".into(), "c".into()], flags });
 }
 
@@ -242,7 +242,7 @@ fn index_sends_the_flag_and_prints_the_position() {
 fn index_counts_empty_lines_like_fuzzel() {
     let (socket, daemon) = answering("index-blank", Reply::Index(Some(1)));
     assert_eq!(launch(&["--dmenu", "--index"], &socket, b"a\n\nb"), (EXIT_OK, "2\n".into(), String::new()));
-    let flags = DmenuFlags { index: true, password: false, visible: None };
+    let flags = DmenuFlags { index: true, password: false, visible: None, columns: false };
     assert_eq!(daemon.join().unwrap(), Request::Dmenu { prompt: None, lines: vec!["a".into(), "b".into()], flags });
     let (socket, daemon) = answering("index-blanks", Reply::Index(Some(2)));
     assert_eq!(launch(&["--dmenu", "--index"], &socket, b"\n\r\nx\n\ny\n\n\nz\n"), (EXIT_OK, "7\n".into(), String::new()));
@@ -296,7 +296,7 @@ fn password_sends_no_lines_and_prints_the_typed_text() {
         launch(&["--dmenu", "--password", "-p", "Key: "], &socket, b"saved\nlines\n"),
         (EXIT_OK, " pass word \n".into(), String::new())
     );
-    let flags = DmenuFlags { index: false, password: true, visible: None };
+    let flags = DmenuFlags { index: false, password: true, visible: None, columns: false };
     assert_eq!(daemon.join().unwrap(), Request::Dmenu { prompt: Some("Key: ".into()), lines: vec![], flags });
 }
 
@@ -515,6 +515,7 @@ fn help_prints_usage_and_exits_0() {
         "--index",
         "--password",
         "--visible N",
+        "--columns",
         "--placeholder TEXT",
         "--width N",
         "--lines N",
@@ -635,6 +636,8 @@ fn an_old_daemon_refusing_a_verb_exits_3_after_one_request() {
         (&["--binds"], "malformed request: unknown request \"binds\"", "--binds"),
         (&["--dmenu", "--visible", "2"], OLD_DAEMON_ERROR, "--visible"),
         (&["--dmenu", "--visible", "2"], "malformed request: unknown dmenu flag \"visible\"", "--visible"),
+        (&["--dmenu", "--columns"], OLD_DAEMON_ERROR, "--columns"),
+        (&["--dmenu", "--columns"], "malformed request: unknown dmenu flag \"columns\"", "--columns"),
     ];
     for (i, (args, refusal, word)) in rows.into_iter().enumerate() {
         assert_refused_once(&format!("old-verb-{i}"), args, refusal, word);
@@ -730,7 +733,7 @@ fn visible_sends_its_count() {
     let input = b"Captures\nAffichage\nCaptures \xc2\xb7 Zone\n";
     assert_eq!(launch(&["--dmenu", "--visible", "2"], &socket, input), (EXIT_OK, "Captures · Zone\n".into(), String::new()));
     let lines = vec!["Captures".into(), "Affichage".into(), "Captures · Zone".into()];
-    let flags = DmenuFlags { index: false, password: false, visible: Some(2) };
+    let flags = DmenuFlags { index: false, password: false, visible: Some(2), columns: false };
     assert_eq!(daemon.join().unwrap(), Request::Dmenu { prompt: None, lines, flags });
 }
 

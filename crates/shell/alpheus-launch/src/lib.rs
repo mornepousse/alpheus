@@ -6,7 +6,7 @@
 //! other changes: the chosen line on stdout and exit 0; Escape → nothing,
 //! exit 1; anything wrong (another menu open, bad usage, no answer) → a
 //! message on stderr, exit 2. One code of its own: 3 when the daemon is
-//! unreachable (not running) or too old for a flag it was sent (`--index`/`--password`/`--visible`
+//! unreachable (not running) or too old for a flag it was sent (`--index`/`--password`/`--visible`/`--columns`
 //! and the later ones, `--failed-refresh` among them), the only cases where a caller may fall
 //! back to another menu.
 //!

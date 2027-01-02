@@ -49,23 +49,27 @@ fn requests() -> Vec<Request> {
         Request::Dmenu {
             prompt: None,
             lines: vec!["a".into(), "b".into()],
-            flags: DmenuFlags { index: true, password: false, visible: None },
+            flags: DmenuFlags { index: true, password: false, visible: None, columns: false },
         },
-        Request::Dmenu { prompt: Some("Key: ".into()), lines: vec![], flags: DmenuFlags { index: false, password: true, visible: None } },
+        Request::Dmenu {
+            prompt: Some("Key: ".into()),
+            lines: vec![],
+            flags: DmenuFlags { index: false, password: true, visible: None, columns: false },
+        },
         Request::Dmenu {
             prompt: Some("x".into()),
             lines: vec!["l".into()],
-            flags: DmenuFlags { index: true, password: true, visible: None },
+            flags: DmenuFlags { index: true, password: true, visible: None, columns: false },
         },
         Request::Dmenu {
             prompt: None,
             lines: vec!["a".into(), "b".into(), "c".into()],
-            flags: DmenuFlags { index: false, password: false, visible: Some(2) },
+            flags: DmenuFlags { index: false, password: false, visible: Some(2), columns: false },
         },
         Request::Dmenu {
             prompt: Some("Go".into()),
             lines: vec!["a".into()],
-            flags: DmenuFlags { index: true, password: false, visible: Some(0) },
+            flags: DmenuFlags { index: true, password: false, visible: Some(0), columns: false },
         },
         Request::Dnd(DndVerb::On),
         Request::Dnd(DndVerb::Off),
@@ -202,15 +206,29 @@ fn the_wire_format_is_the_documented_one() {
     );
     let dmenu = Request::Dmenu { prompt: Some("Go: ".into()), lines: vec!["a".into(), "bé".into()], flags: DmenuFlags::default() };
     assert_eq!(encode_request(&dmenu), "alpheus-launcher/1 dmenu 4 5\nGo: a\nbé".as_bytes());
-    let flagged =
-        |index, password| Request::Dmenu { prompt: None, lines: vec!["a".into()], flags: DmenuFlags { index, password, visible: None } };
+    let flagged = |index, password| Request::Dmenu {
+        prompt: None,
+        lines: vec!["a".into()],
+        flags: DmenuFlags { index, password, visible: None, columns: false },
+    };
     assert_eq!(encode_request(&flagged(true, false)), b"alpheus-launcher/1 dmenu - 1 index\na");
     assert_eq!(encode_request(&flagged(false, true)), b"alpheus-launcher/1 dmenu - 1 password\na");
     assert_eq!(encode_request(&flagged(true, true)), b"alpheus-launcher/1 dmenu - 1 index password\na");
-    let visible =
-        |index, visible| Request::Dmenu { prompt: None, lines: vec!["a".into()], flags: DmenuFlags { index, password: false, visible } };
+    let visible = |index, visible| Request::Dmenu {
+        prompt: None,
+        lines: vec!["a".into()],
+        flags: DmenuFlags { index, password: false, visible, columns: false },
+    };
     assert_eq!(encode_request(&visible(false, Some(3))), b"alpheus-launcher/1 dmenu - 1 visible 3\na");
     assert_eq!(encode_request(&visible(true, Some(0))), b"alpheus-launcher/1 dmenu - 1 index visible 0\na");
+    let columns = Request::Dmenu {
+        prompt: None,
+        lines: vec!["a\tb".into()],
+        flags: DmenuFlags { visible: Some(1), columns: true, ..DmenuFlags::default() },
+    };
+    let bytes = encode_request(&columns);
+    assert_eq!(bytes, b"alpheus-launcher/1 dmenu - 3 visible 1 columns\na\tb");
+    assert_eq!(decode(&bytes).unwrap(), Some(columns));
     assert_eq!(encode_reply(&Reply::Index(Some(2))), b"index 2\n");
     assert_eq!(encode_reply(&Reply::Index(None)), b"index -\n");
     assert_eq!(encode_reply(&Reply::Done), b"done\n");

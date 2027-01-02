@@ -643,6 +643,10 @@ fn dmenu_flags(words: &[&str]) -> Result<DmenuFlags, IpcError> {
         flags.visible = Some(number(n, "visible count")?);
         rest = tail;
     }
+    if let ["columns", tail @ ..] = rest {
+        flags.columns = true;
+        rest = tail;
+    }
     match rest {
         [] => Ok(flags),
         [word, ..] => Err(IpcError::Malformed(format!("unknown dmenu flag {:?}", cut(word)))),

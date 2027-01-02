@@ -3,7 +3,7 @@
 //! A move out of `lib.rs`, kept verbatim: that file is near its ceiling.
 
 pub(crate) const USAGE: &str = "\
-Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [--password] [--visible N]
+Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [--password] [--visible N] [--columns]
                       | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness|show [--icon GLYPH] [--level N | --label TEXT [--word WORD]] | --custom ID (--text TEXT | --icon GLYPH | --clear) [--hue NAME] [--tooltip TEXT] [--ttl SECS] | --bar toggle|show|hide | --quick [sound|wifi|bluetooth|vpn|shield|dnd|battery] | --popup <module> | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
                       | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
                       | --timer shutdown DURATION | --timer shutdown-cancel | --notes | --notes-append TEXT|- [--tag TAG]
@@ -20,6 +20,8 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
                           input is ignored); the text is printed as typed, never logged
   --visible N             with --dmenu: list only the first N lines until something is typed;
                           typing searches every line (not with --password)
+  --columns               with --dmenu: read each line as title<TAB>description, drawn under the
+                          title and in a card; the whole line is printed (not with --password)
   --placeholder TEXT, --width N, --lines N
                           with --dmenu: accepted for fuzzel's sake, ignored
   --dnd on|off|toggle     the bar's do-not-disturb (notifications module)
@@ -71,7 +73,7 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
 Exit codes: 0 done or chosen (--osd: also when there is nothing to show; --quick: also without the quick module), 1 menu cancelled,
 2 error (another menu open, bad usage, no answer, the bar restarting mid-request, the notifications
 or timer module not in bar.toml, the clipboard history off in bar.toml or without a data-control protocol, no [quick] session command for --power, --binds on a compositor with no key bindings source, no [shield] in bar.toml, [wallpaper] off or its folder without an image, a shield command already running, --shield status with the state unreadable, --shield allow with the mode off), 3 alpheus-demon not running (launcher unreachable), or older than
-the option used (it answers the verb or a word of it as unknown, or lacks a dmenu flag: --index/--password/--visible; restarted since the upgrade? until then, use another menu).
+the option used (it answers the verb or a word of it as unknown, or lacks a dmenu flag: --index/--password/--visible/--columns; restarted since the upgrade? until then, use another menu).
 
 --shield allow waits for a choice the same way; Escape exits 1.
 --dmenu waits for a choice with no timeout of its own: as long as the

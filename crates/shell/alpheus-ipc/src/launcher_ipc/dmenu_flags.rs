@@ -12,4 +12,7 @@ pub struct DmenuFlags {
     /// `--visible N`: with the query empty, only the first N lines are listed; typing searches
     /// them all. None: every line.
     pub visible: Option<usize>,
+    /// `--columns`: each line reads `title<TAB>description`; the description is drawn under the
+    /// title and in a card. The answer stays the whole line.
+    pub columns: bool,
 }

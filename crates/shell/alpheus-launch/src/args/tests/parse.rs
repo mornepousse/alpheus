@@ -107,14 +107,18 @@ fn accepted_invocations() {
     for (w, v) in [("shield", QuickVerb::Shield), ("dnd", QuickVerb::Dnd), ("battery", QuickVerb::Battery)] {
         assert_eq!(parse_args(&args(&["--quick", w])), Ok(Invocation::Quick(v)), "{w}");
     }
-    let dmenu = |index, password| Ok(Invocation::Dmenu { prompt: None, flags: DmenuFlags { index, password, visible: None } });
+    let dmenu =
+        |index, password| Ok(Invocation::Dmenu { prompt: None, flags: DmenuFlags { index, password, visible: None, columns: false } });
     assert_eq!(parse_args(&args(&["--dmenu", "--index"])), dmenu(true, false));
     assert_eq!(parse_args(&args(&["--password", "--dmenu"])), dmenu(false, true));
     assert_eq!(parse_args(&args(&["--dmenu", "--index", "--index"])), dmenu(true, false), "repeated, as fuzzel allows");
-    let visible = |index, visible| Ok(Invocation::Dmenu { prompt: None, flags: DmenuFlags { index, password: false, visible } });
+    let visible =
+        |index, visible| Ok(Invocation::Dmenu { prompt: None, flags: DmenuFlags { index, password: false, visible, columns: false } });
     assert_eq!(parse_args(&args(&["--dmenu", "--visible", "2"])), visible(false, Some(2)));
     assert_eq!(parse_args(&args(&["--visible=0", "--dmenu"])), visible(false, Some(0)));
     assert_eq!(parse_args(&args(&["--dmenu", "--index", "--visible", "12"])), visible(true, Some(12)));
+    let columns = DmenuFlags { columns: true, ..DmenuFlags::default() };
+    assert_eq!(parse_args(&args(&["--columns", "--dmenu"])), Ok(Invocation::Dmenu { prompt: None, flags: columns }));
     for a in [
         &["--dmenu", "--placeholder", "Search"][..],
         &["--dmenu", "--placeholder", "--index"],
@@ -155,6 +159,8 @@ fn refused_invocations() {
         (&["--dmenu", "--visible", "1", "--visible", "2"], "--visible given twice"),
         (&["--dmenu", "--password", "--visible", "2"], "--password and --visible do not go together"),
         (&["--password", "--dmenu", "--index", "--index"], "--password and --index do not go together"),
+        (&["--columns"], "--columns only goes with --dmenu"),
+        (&["--dmenu", "--password", "--columns"], "--password and --columns do not go together"),
         (&["--dmenu", "--password=*"], "unknown option"),
         (&["--dmenu", "-l", "3"], "unknown option"),
         (&["firefox"], "unknown option"),

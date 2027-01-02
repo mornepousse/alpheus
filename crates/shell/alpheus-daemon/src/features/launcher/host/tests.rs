@@ -241,7 +241,7 @@ fn a_dmenu_replaces_an_app_launcher_and_a_second_dmenu_is_busy() {
 
 #[test]
 fn a_dmenus_flags_reach_the_menu() {
-    let flags = DmenuFlags { index: true, password: true, visible: Some(2) };
+    let flags = DmenuFlags { index: true, password: true, visible: Some(2), columns: true };
     let (action, _) = decide(Request::Dmenu { prompt: None, lines: vec![], flags }, None, PAST_DEBOUNCE);
     assert_eq!(action, Action::OpenScript { prompt: None, lines: vec![], flags });
 }

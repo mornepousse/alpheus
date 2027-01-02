@@ -90,7 +90,12 @@ fn script_mode_enter_returns_typed_text_when_nothing_matches() {
 #[test]
 fn a_chosen_line_keeps_its_position_on_stdin_through_filtering() {
     let lines = ["alpha", "beta", "gamma", "delta", "gamma"].map(String::from).to_vec();
-    let mut s = Launcher::for_dmenu(LauncherConfig::default(), None, lines, DmenuFlags { index: true, password: false, visible: None });
+    let mut s = Launcher::for_dmenu(
+        LauncherConfig::default(),
+        None,
+        lines,
+        DmenuFlags { index: true, password: false, visible: None, columns: false },
+    );
     typed(&mut s, "gam");
     assert_eq!(sources(&s), [Source::Line(2), Source::Line(4)], "the two gammas, in input order");
     assert_eq!(s.key(Key::Down), Outcome::Redraw);

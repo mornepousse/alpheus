@@ -142,7 +142,7 @@ fn requests() -> Vec<(String, Request)> {
             Request::Dmenu {
                 prompt: Some("Choose".into()),
                 lines: vec!["one".into(), "two".into()],
-                flags: DmenuFlags { index: true, password: true, visible: Some(5) },
+                flags: DmenuFlags { index: true, password: true, visible: Some(5), columns: false },
             },
         ),
         ("dmenu-plain", Request::Dmenu { prompt: None, lines: vec!["one".into()], flags: DmenuFlags::default() }),

@@ -50,7 +50,7 @@ fn encode_center(ask: &CenterAsk) -> Vec<u8> {
 /// alpheus-launcher/1 settings\n | settings apps\n | settings reset <key>\n | settings check-reset <key>\n | settings reset-page|check-reset-page|toml <page>\n
 /// alpheus-launcher/1 settings check|set <key> <value_len>\n<one line of TOML>
 /// alpheus-launcher/1 outputs-try <body_len>\n<body bytes>
-/// alpheus-launcher/1 dmenu <prompt_len|-> <body_len>[ index][ password][ visible <N>]\n<prompt bytes><body bytes>
+/// alpheus-launcher/1 dmenu <prompt_len|-> <body_len>[ index][ password][ visible <N>][ columns]\n<prompt bytes><body bytes>
 /// ```
 ///
 /// body = lines joined by '\n' (no trailing '\n'). The flag words (`DmenuFlags`) are optional,
@@ -117,7 +117,8 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
             let index = if flags.index { " index" } else { "" };
             let password = if flags.password { " password" } else { "" };
             let visible = flags.visible.map_or_else(String::new, |n| format!(" visible {n}"));
-            let mut out = format!("{MAGIC} dmenu {prompt_len} {}{index}{password}{visible}\n", body.len()).into_bytes();
+            let columns = if flags.columns { " columns" } else { "" };
+            let mut out = format!("{MAGIC} dmenu {prompt_len} {}{index}{password}{visible}{columns}\n", body.len()).into_bytes();
             if let Some(p) = prompt {
                 out.extend_from_slice(p.as_bytes());
             }

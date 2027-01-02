@@ -47,8 +47,20 @@ impl Launcher {
             l.lines = lines;
         }
         l.visible = if flags.password { None } else { flags.visible };
+        l.columns = flags.columns;
         l.refilter();
         l
+    }
+
+    /// A script's line `i` as drawn: its title, and with `--columns` its second field (the
+    /// description; any further field is only answered back with the line).
+    pub fn line_columns(&self, i: usize) -> (&str, &str) {
+        let line = self.lines.get(i).map_or("", String::as_str);
+        if !self.columns {
+            return (line, "");
+        }
+        let mut fields = line.split('\t');
+        (fields.next().unwrap_or_default(), fields.next().unwrap_or_default())
     }
 
     /// The calculator alone (`--calc`): no windows, no history, no catalog, no modes.

@@ -17,18 +17,15 @@ const OLD_DAEMON_REFUSAL: &str = "malformed request: unknown request \"dmenu\"";
 /// What a daemon that knows `--index`/`--password` but not `--visible` answers it.
 const NO_VISIBLE_REFUSAL: &str = "malformed request: unknown dmenu flag \"visible\"";
 
+/// What a daemon that knows the flags above but not `--columns` answers it.
+const NO_COLUMNS_REFUSAL: &str = "malformed request: unknown dmenu flag \"columns\"";
+
 /// The message for a request that a daemon answering `error` is too old to serve, if `error` is
 /// such a refusal (exit 3, so a caller may fall back). A dmenu is refused only for the flags it
 /// carries; every other request, for itself.
 pub(super) fn too_old_for(request: &Request, error: &str) -> Option<String> {
     match request {
-        Request::Dmenu { flags, .. } if refuses_flags(error, flags) => Some(too_old_message(if flags.visible.is_some() {
-            "--visible"
-        } else if flags.index {
-            "--index"
-        } else {
-            "--password"
-        })),
+        Request::Dmenu { flags, .. } if refuses_flags(error, flags) => Some(too_old_message(newest_flag(flags))),
         Request::Dmenu { .. } => None,
         _ => too_old(option_of(request), error),
     }
@@ -93,6 +90,21 @@ fn option_of(request: &Request) -> &'static str {
 /// Whether `error` means "this daemon is older than the flags this request carries": the oldest
 /// refusal for any flagged request, and the `visible` word's own for a request with `--visible`.
 fn refuses_flags(error: &str, flags: &DmenuFlags) -> bool {
-    let flagged = flags.index || flags.password || flags.visible.is_some();
-    (flagged && error == OLD_DAEMON_REFUSAL) || (flags.visible.is_some() && error == NO_VISIBLE_REFUSAL)
+    let flagged = flags.index || flags.password || flags.visible.is_some() || flags.columns;
+    (flagged && error == OLD_DAEMON_REFUSAL)
+        || (flags.visible.is_some() && error == NO_VISIBLE_REFUSAL)
+        || (flags.columns && error == NO_COLUMNS_REFUSAL)
+}
+
+/// The newest flag `flags` carries, the one to name: an older daemon lacks it first.
+fn newest_flag(flags: &DmenuFlags) -> &'static str {
+    if flags.columns {
+        "--columns"
+    } else if flags.visible.is_some() {
+        "--visible"
+    } else if flags.index {
+        "--index"
+    } else {
+        "--password"
+    }
 }

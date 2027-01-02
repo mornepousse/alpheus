@@ -190,7 +190,7 @@ pub(super) fn choose(text: &str, line: Option<usize>) -> Outcome {
 #[test]
 fn visible_lists_the_first_lines_on_an_empty_query_and_searches_them_all() {
     let lines = ["Captures", "Affichage", "Captures · Zone", "Affichage · Luminosité · 50%"].map(String::from).to_vec();
-    let flags = |index, visible| DmenuFlags { index, password: false, visible };
+    let flags = |index, visible| DmenuFlags { index, password: false, visible, columns: false };
     let mut s = Launcher::for_dmenu(LauncherConfig::default(), None, lines.clone(), flags(false, Some(2)));
     assert_eq!(sources(&s), [Source::Line(0), Source::Line(1)]);
     typed(&mut s, "lumi");
@@ -220,7 +220,7 @@ fn password_mode_has_no_list_and_returns_the_typed_text() {
         LauncherConfig::default(),
         Some("Key: ".into()),
         lines,
-        DmenuFlags { index: false, password: true, visible: None },
+        DmenuFlags { index: false, password: true, visible: None, columns: false },
     );
     assert!(s.password && s.lines.is_empty() && s.results.is_empty(), "no list");
     assert_eq!(s.key(Key::Enter), Outcome::Nothing, "nothing typed");

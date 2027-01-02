@@ -65,7 +65,7 @@ pub(in crate::view) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, e
 fn row_lines(l: &Launcher) -> usize {
     match l.mode {
         Mode::Clipboard => 1,
-        Mode::Script if l.entries.is_none() => 1,
+        Mode::Script if l.entries.is_none() && !l.columns => 1,
         _ => 2,
     }
 }
@@ -162,7 +162,10 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
         Source::Command(i) => {
             (tile(COMMAND_ICON, source), Cow::Borrowed(commands.get(i).map_or("", String::as_str)), Some("command".into()))
         }
-        Source::Line(i) => (None, Cow::Borrowed(l.lines.get(i).map_or("", String::as_str)), None),
+        Source::Line(i) => {
+            let (title, about) = l.line_columns(i);
+            (None, Cow::Borrowed(title), Some(Cow::Borrowed(about)).filter(|a| !a.is_empty()))
+        }
         Source::Entry(i) => match l.entries.as_ref().and_then(|e| e.items.get(i)) {
             Some(e) => (tile(COMMAND_ICON, source), Cow::Borrowed(&e.entry[..]), e.path.as_deref().map(Cow::Borrowed)),
             None => (None, Cow::Borrowed(""), None),
@@ -303,8 +306,15 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
         Source::Tool(i) => tool_card(l, &mut c, i)?,
         Source::Proc(i) => proc_card(l, &mut c, i)?,
         Source::Snippet(i) => snippet_card(l, source, &mut c, i)?,
-        // A menu's line has neither a description nor an action: no card.
         Source::File(i) => return if l.preview().is_some() { files::preview_card(l, i) } else { files::file_card(l, i) },
+        // A script's line has a card with `--columns` alone: without, it has nothing to add.
+        Source::Line(i) if l.columns => {
+            let (title, about) = l.line_columns(i);
+            c.title = Cow::Borrowed(title);
+            c.description = Some(about).filter(|a| !a.is_empty());
+            c.whole = true;
+            c.actions.push(act("Choose", &["⏎"]));
+        }
         Source::Line(_) => return None,
     }
     // Nothing to say beyond the title: no card.

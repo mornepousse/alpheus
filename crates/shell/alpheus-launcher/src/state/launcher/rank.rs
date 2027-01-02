@@ -26,6 +26,8 @@ impl Launcher {
                 Source::Command(i) => self.catalog.as_ref().and_then(|c| c.commands.get(i)).map(String::as_str),
                 // The name the row draws (`view`).
                 Source::Window(i) => self.windows.get(i).map(crate::view::rows::window_title),
+                // The title the row draws (`line_columns`).
+                Source::Line(i) if self.columns => self.lines.get(i).and_then(|l| l.split('\t').next()),
                 Source::Line(i) => self.lines.get(i).map(String::as_str),
                 Source::Entry(i) => self.entries.as_ref().and_then(|e| e.items.get(i)).map(|e| e.entry.as_str()),
                 Source::Proc(i) => self.procs.get(i).map(|p| p.name.as_str()),

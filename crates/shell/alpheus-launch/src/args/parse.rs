@@ -44,7 +44,7 @@ struct Parsed {
 }
 
 /// No argument or --toggle → Toggle; --close; --dmenu [--prompt TEXT | --prompt=TEXT | -p TEXT]
-/// [--index] [--password] [--placeholder TEXT] [--width N] [--lines N]; -h/--help. The last three
+/// [--index] [--password] [--columns] [--placeholder TEXT] [--width N] [--lines N]; -h/--help. The last three
 /// are fuzzel's, accepted (also as `--name=value`) and ignored: nothing of them is sent. A dmenu
 /// option without --dmenu, unknown options, two modes, a second prompt → Err(usage message).
 /// `args` excludes the program name.
@@ -86,6 +86,11 @@ impl Parsed {
             "--password" => {
                 self.flags.password = true;
                 self.dmenu_only.get_or_insert("--password");
+                Ok(())
+            }
+            "--columns" => {
+                self.flags.columns = true;
+                self.dmenu_only.get_or_insert("--columns");
                 Ok(())
             }
             "--visible" => {
@@ -226,6 +231,9 @@ impl Parsed {
             (Some(Invocation::Dmenu { .. }), _) if flags.index && flags.password => Err("--password and --index do not go together".into()),
             (Some(Invocation::Dmenu { .. }), _) if flags.password && flags.visible.is_some() => {
                 Err("--password and --visible do not go together".into())
+            }
+            (Some(Invocation::Dmenu { .. }), _) if flags.password && flags.columns => {
+                Err("--password and --columns do not go together".into())
             }
             (Some(Invocation::Dmenu { .. }), _) => Ok(Invocation::Dmenu { prompt, flags }),
             (_, Some(option)) => Err(format!("{option} only goes with --dmenu")),

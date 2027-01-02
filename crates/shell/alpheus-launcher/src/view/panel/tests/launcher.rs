@@ -180,6 +180,26 @@ fn dmenu_rows_are_one_line_and_have_no_card() {
 }
 
 #[test]
+fn dmenu_columns_draw_a_description_and_a_card_and_answer_the_whole_line() {
+    let line = "web-1\tthe front server\thidden";
+    let flags = DmenuFlags { columns: true, ..DmenuFlags::default() };
+    let lines = vec![line.into(), "plain".into()];
+    let (mut l, b) = in_panel(Launcher::for_dmenu(LauncherConfig::default(), None, lines, flags));
+    let rows = draw_in(&l, &b);
+    assert!(has_card(&rows));
+    let text = tool_text(&rows);
+    let shown = text.join("\n");
+    assert!(shown.contains("web-1") && shown.contains("Choose"), "{text:#?}");
+    assert_eq!(shown.matches("the front server").count(), 2, "the row and the card: {text:#?}");
+    assert!(!shown.contains("hidden"), "a third column is answered, never drawn: {text:#?}");
+    assert_eq!(enter(&mut l), Outcome::Activate(Activation::Choose { text: line.into(), line: Some(0) }));
+    // The description is searched too, and no mark falls outside the title.
+    type_text(&mut l, "front");
+    assert_eq!(enter(&mut l), Outcome::Activate(Activation::Choose { text: line.into(), line: Some(0) }));
+    assert!(tool_text(&draw_in(&l, &b)).join("\n").contains("web-1"));
+}
+
+#[test]
 fn password_draws_bullets_only() {
     let flags = DmenuFlags { password: true, ..DmenuFlags::default() };
     let (mut l, b) = in_panel(Launcher::for_dmenu(LauncherConfig::default(), None, vec![], flags));

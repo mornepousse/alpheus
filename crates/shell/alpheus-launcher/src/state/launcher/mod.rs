@@ -143,6 +143,8 @@ pub struct Launcher {
     pub password: bool,
     /// Script mode, `--visible N`: an empty query lists the first N lines only.
     pub visible: Option<usize>,
+    /// Script mode, `--columns`: a line reads `title<TAB>description` (`line_columns`).
+    pub columns: bool,
     /// $PATH directories, in order, for the preview's "full path" of a command (the host sets
     /// them from the same `ScanEnv` the scan used); empty until then, or if never set — the
     /// preview falls back to naming $PATH alone.
@@ -267,6 +269,7 @@ impl Launcher {
             index: false,
             password: false,
             visible: None,
+            columns: false,
             path_dirs: Vec::new(),
             nerd: false,
             history: History::empty(0),
