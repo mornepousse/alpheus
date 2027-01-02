@@ -1625,7 +1625,7 @@ Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`
 
 ### The bar has six styles, and `flat` is the bar as it always was
 
-*Since 2026-12-03 the bar has 23 styles; see "The bar's 23 named styles are fixed combinations of internal parts" below. The rest of this entry stands.*
+*Since 2026-12-03 the bar has 23 styles; see "The bar's 23 named styles are fixed combinations of internal parts" below. Since 2027-01-02 the default is `calm`, not `flat` (see "The default bar is calm: three zones, and a fixed block that never moves"), so a user who sets nothing does see a change. The rest of this entry stands.*
 
 `style` in `theme.toml` began as one of `flat` (the default), `islands`, `powerline`, `floating`, `underline`
 and a sixth, now named `ghost` (it was `translucent`; the old name was refused from 0.4.6); `opacity` (0.3 to 1.0)

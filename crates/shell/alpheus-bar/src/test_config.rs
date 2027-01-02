@@ -4,7 +4,7 @@ use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
 
 /// The order from before the calm default, the clock in its place: what those tests are about,
 /// named here so the default can change without them. `vpn` and `peripherals` follow their
-/// parents, as a hand-written list of that order gets them.
+/// parents so these tests see the split modules.
 pub(crate) fn classic_config() -> BarConfig {
     use ModuleId as M;
     let mut config = BarConfig {

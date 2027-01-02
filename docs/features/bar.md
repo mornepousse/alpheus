@@ -98,7 +98,7 @@ nothing: its source is never started. Its code is still linked in, a one-time co
   run; its tooltip reads `Launcher · right: Tools menu`.
 - **Workspaces.** One dot per window in each workspace (`[workspaces] dots = false` hides the window
   dots while keeping the workspace numbers and the `!` urgent mark), an empty workspace dimmed, the
-  active one on `accent_container` (or a 2 px accent underline under `underline`, `scrim` and `veil`),
+  active one on `accent_container` (or a 2 px accent underline under `calm`, `underline`, `scrim` and `veil`),
   an urgent one in `urgent`. Beyond four windows the dots are summarized with a
   `+`, and a workspace name longer than 12 cells is cut. A left click goes to that workspace, and the wheel
   moves to the next or the previous one; both go through the `[workspaces] command`, never a write to

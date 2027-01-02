@@ -42,8 +42,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   everything else it may before any module of that block. The VPN count and the peripheral batteries are their own modules, `vpn` and `peripherals`. A
   `modules` list of your own, hand-written or saved from the control center, is left as it is:
   without `vpn`, `network` still draws the VPN badge (and grows with several VPNs), and without
-  `peripherals`, `battery` still draws the peripherals. To keep the former look, set `style = "flat"` and
-  `module_colors = "icons"` in `theme.toml` and `[clock] center = false` in `bar.toml`
+  `peripherals`, `battery` still draws the peripherals. For the look closest to the former one, set
+  `style = "flat"` and `module_colors = "icons"` in `theme.toml`, and in `bar.toml`
+  `[clock] center = false` and the former order, `modules = ["launcher", "workspaces", "window",
+  "media", "privacy", "shield", "failed", "volume", "network", "bluetooth", "battery", "resources",
+  "tray", "notifications", "osd", "quick", "displays", "timer", "clock", "power"]`; the fixed widths,
+  the resource figures one cell apart and the muted `—` stay under every style
   ([bar](docs/features/bar.md), [themes](docs/features/themes.md)).
 
 ## [0.4.14] - 2027-01-01

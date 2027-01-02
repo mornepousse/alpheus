@@ -279,7 +279,7 @@ See [the resources popup](features/resources.md).
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `compact` | bool | `false` | | Draw only the volume/muted glyph, without the percentage or the word `muted`. |
+| `compact` | bool | `false` | | Draw only the volume/muted glyph, without the percentage or the muted `—`. |
 
 ### `[bluetooth]`
 

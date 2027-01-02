@@ -158,7 +158,7 @@ pub fn faults(decisions: &str, history: &str, measurements: &str, fns: &HashSet<
 /// How many title references `docs/decisions.md` holds today. A reference the rule stops seeing
 /// (a lead-in lost, a paragraph skipped) lowers it; a new one raises it, and the number is updated
 /// with the entry that adds it.
-const REFERENCES: usize = 13;
+const REFERENCES: usize = 14;
 
 #[test]
 fn decisions_stay_current() {

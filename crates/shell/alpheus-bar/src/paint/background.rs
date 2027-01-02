@@ -115,8 +115,8 @@ pub fn active_runs(cells: &[crate::layout::grid::cell::Cell]) -> impl Iterator<I
     })
 }
 
-/// Subtle 2 logical px accent underline beneath the active workspace (`Decoration::Clean`: `scrim`
-/// and `veil`), with no bottom rule across the rest of the bar and no glow.
+/// Subtle 2 logical px accent underline beneath the active workspace (`Decoration::Clean`: `calm`,
+/// `scrim` and `veil`), with no bottom rule across the rest of the bar and no glow.
 pub(crate) fn active_underline(canvas: &mut Canvas<'_>, active: impl Iterator<Item = (u16, u16)>) {
     let (width, height, scale, advance, roles) = (canvas.width(), canvas.band(), canvas.scale(), canvas.advance(), canvas.roles());
     let px = canvas.px();
