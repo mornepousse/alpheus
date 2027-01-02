@@ -161,7 +161,7 @@ pub struct Launcher {
     /// The `timer` module is on (`offer_timer`): a `timer 15m tea` query gets its row.
     timer_offered: bool,
     /// What the query asks of the timer, with the row it makes (`rank`).
-    pub timer: Option<TimerAsk>,
+    pub(crate) timer: Option<TimerAsk>,
     /// The clipboard history's rows, a snapshot at open: empty unless the history
     /// is on. Changed through `set_clips` and the keys only; wiped when the box drops.
     pub clips: Vec<ClipRow>,

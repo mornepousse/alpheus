@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 const LABEL_CHARS: usize = 32;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TimerAsk {
+pub(crate) struct TimerAsk {
     pub secs: u32,
     /// Empty without one.
     pub label: String,
@@ -16,7 +16,7 @@ pub struct TimerAsk {
 
 /// `query` read as `timer <duration> [label]` or `in <duration> [label]`, the duration as
 /// `--timer start` takes it; `in` wants its unit, so that a count is not read as minutes.
-pub fn timer_ask(query: &str) -> Option<TimerAsk> {
+pub(crate) fn timer_ask(query: &str) -> Option<TimerAsk> {
     let (word, rest) = query.split_once(' ')?;
     let unit_needed = if word.eq_ignore_ascii_case("timer") {
         false
@@ -38,7 +38,7 @@ pub fn timer_ask(query: &str) -> Option<TimerAsk> {
 }
 
 /// `secs` as one would type it: `1h30m`, `15m`, `90s` reads `1m30s`.
-pub fn duration_text(secs: u32) -> String {
+pub(crate) fn duration_text(secs: u32) -> String {
     let parts = [(secs / 3600, 'h'), (secs / 60 % 60, 'm'), (secs % 60, 's')];
     let mut out = String::new();
     for (n, unit) in parts.into_iter().filter(|(n, _)| *n > 0) {

@@ -22,21 +22,21 @@ pub struct ClipPlace<'a> {
 }
 
 /// The address `text` is, when it is one alone: `http` or `https`, with no space in it.
-pub fn url_of(text: &str) -> Option<&str> {
+pub(crate) fn url_of(text: &str) -> Option<&str> {
     let t = text.trim();
     let web = t.starts_with("https://") || t.starts_with("http://");
     (web && !t.contains(|c: char| c.is_whitespace() || c.is_control())).then_some(t)
 }
 
 /// The path `text` is, when it is one alone: absolute or under `~/`.
-pub fn path_of(text: &str) -> Option<&str> {
+pub(crate) fn path_of(text: &str) -> Option<&str> {
     let t = text.trim();
     let local = t.starts_with('/') || t.starts_with("~/");
     (local && !t.contains(char::is_control)).then_some(t)
 }
 
 /// `text`'s lines, each trimmed, the blank ones dropped, joined by one space.
-pub fn one_line(text: &str) -> String {
+pub(crate) fn one_line(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for line in text.split(['\n', '\r']).map(str::trim).filter(|l| !l.is_empty()) {
         if !out.is_empty() {

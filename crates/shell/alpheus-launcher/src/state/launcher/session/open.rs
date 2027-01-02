@@ -54,7 +54,7 @@ impl Launcher {
 
     /// A script's line `i` as drawn: its title, and with `--columns` its second field (the
     /// description; any further field is only answered back with the line).
-    pub fn line_columns(&self, i: usize) -> (&str, &str) {
+    pub(crate) fn line_columns(&self, i: usize) -> (&str, &str) {
         let line = self.lines.get(i).map_or("", String::as_str);
         if !self.columns {
             return (line, "");
