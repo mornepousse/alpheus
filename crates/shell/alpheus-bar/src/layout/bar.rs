@@ -12,7 +12,8 @@ use crate::layout::grid::style::Style;
 use crate::layout::grid::truncate::truncate;
 use crate::layout::segment::{Segment, segment};
 use crate::layout::spacing::{
-    GAP, INNER, MARGIN, NOTCH_GAP, NOTCH_PAD, PAD, SEPARATOR, Spacing, joint, opens_group, space_before, spacing, spacing_width,
+    GAP, INNER, MARGIN, NOTCH_GAP, NOTCH_PAD, PAD, SEPARATOR, Spacing, joint, leaves_last, opens_group, space_before, spacing,
+    spacing_width,
 };
 use crate::state::bar::Bar;
 use crate::state::modules::row::ModuleRow as _;
@@ -58,7 +59,10 @@ impl Bar {
     pub fn grid(&self, output: &str, columns: u16) -> Grid {
         let mut segs: Vec<Segment> = self.config.modules.iter().filter_map(|m| segment(self, *m, output)).collect();
         let spacing = spacing(self.style);
-        for removed in REMOVAL {
+        // `REMOVAL`'s order, twice: what `leaves_last` waits for the second pass.
+        let last = |m: &ModuleId| leaves_last(*m, spacing);
+        let order = REMOVAL.into_iter().filter(|m| !last(m)).chain(REMOVAL.into_iter().filter(last));
+        for removed in order {
             if needed(&segs, space_before(&segs, self.window_gap(&segs)), spacing) <= columns {
                 break;
             }

@@ -10,7 +10,8 @@
 //! module. On a narrow screen the modules disappear in `REMOVAL`'s order (the resources, the tray,
 //! the peripheral batteries, media, the title, the keyboard layout, then Bluetooth, the VPN count, the network, the volume, the battery, the quick button, the launcher button, the
 //! timer chip, the failed-units count, the Shield glyph, the privacy indicators, and last the power
-//! button); the workspaces, the clock and the bell always stay.
+//! button); the workspaces, the clock and the bell always stay. `calm` runs through that order
+//! twice: its fixed block waits for the second pass (`spacing.rs`).
 //!
 //! Blocks: consecutive modules of one kind (`ModuleSpec::group`) make one block, never across the
 //! free space. The block styles put one blank pad cell inside each end of a block, one blank cell

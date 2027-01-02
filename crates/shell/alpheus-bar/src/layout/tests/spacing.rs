@@ -1,10 +1,10 @@
 //! Which styles space their modules with separators or by zone, and what `calm` keeps still.
 
 use super::super::spacing::*;
+use super::segments::SUN;
 use crate::layout::grid::Grid;
 use crate::state::bar::Bar;
 use crate::state::msg::Msg;
-use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
@@ -15,6 +15,7 @@ use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;
 use alpheus_sources::resources::sample::Sample;
+use alpheus_sources::session::tray::glyphs::STEAM;
 use alpheus_sources::session::tray::icon::Icon;
 use alpheus_sources::session::tray::item_key::ItemKey;
 use alpheus_sources::session::tray::status::Status;
@@ -30,13 +31,19 @@ use alpheus_vocab::power::power_state::PowerState;
 use alpheus_vocab::timer::chip_look::ChipLook;
 use alpheus_vocab::timer::timer_chip::{TIMER, TimerChip};
 
-const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
-
 const VOLUME_MARKS: [char; 4] = ['\u{f057f}', '\u{f0580}', '\u{f057e}', '\u{f0581}'];
 const BATTERY_CHARGING: char = '\u{f008b}';
 const BLUETOOTH: char = '\u{f00b1}';
 const MEDIA_PLAYING: char = '\u{f040a}';
 const RESOURCES: char = '\u{f061a}';
+const ETHERNET: char = '\u{f0200}';
+
+#[test]
+fn the_vpn_the_peripherals_and_the_custom_slots_move() {
+    for module in [ModuleId::Vpn, ModuleId::Peripherals, ModuleId::Custom] {
+        assert_eq!(zone(module), Zone::Moving, "{module:?}");
+    }
+}
 
 #[test]
 fn only_flat_uses_separators_and_only_calm_spaces_by_zone() {
@@ -118,7 +125,7 @@ fn the_fixed_block_never_moves() {
     // 1024 logical px at 8 px a cell, then a wider screen.
     for columns in [128u16, 200] {
         let mut b = calm_bar(BarConfig::default());
-        let marks: [&[char]; 4] = [&VOLUME_MARKS, &[BATTERY_CHARGING], &['\u{f009a}'], &['\u{23fb}']];
+        let marks: [&[char]; 6] = [&[RESOURCES], &[ETHERNET], &VOLUME_MARKS, &[BATTERY_CHARGING], &['\u{f009a}'], &['\u{23fb}']];
         let places = |b: &Bar| {
             let g = b.grid("HDMI-A-1", columns);
             marks.map(|m| column(&g, m))
@@ -132,7 +139,8 @@ fn the_fixed_block_never_moves() {
         let mouse = Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(80), low: false };
         let steps = [
             ("a Bluetooth device", headset()),
-            ("a VPN", network(1)),
+            // One badge is as wide as the blanks the link keeps: two are what would grow it.
+            ("two VPNs", network(2)),
             ("a peripheral battery", power(vec![mouse])),
             ("a tray item", Msg::Tray(vec![tray])),
             ("media", Msg::Media(Some(MediaView { playing: true, title: "Song".into() }))),
@@ -148,4 +156,62 @@ fn the_fixed_block_never_moves() {
             assert_eq!(places(&b), first, "{what} moved the fixed block at {columns}: {}", b.grid("HDMI-A-1", columns).text());
         }
     }
+}
+
+/// The default bar with modules of both zones on it; the clock in its place, so the title is cut by
+/// the width alone.
+fn crowded_calm_bar() -> Bar {
+    let mut config = BarConfig::default();
+    config.clock.center = false;
+    let mut b = calm_bar(config);
+    b.apply(sound(84, false));
+    b.apply(network(1));
+    b.apply(headset());
+    let mouse = Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(80), low: false };
+    b.apply(power(vec![mouse]));
+    b.apply(Msg::Media(Some(MediaView { playing: true, title: "Song".into() })));
+    b.apply(Msg::Timer(Some(TimerChip { glyph: TIMER, text: Some("4:59".into()), look: ChipLook::Running })));
+    b.apply(Msg::Tray(vec![TrayIcon {
+        key: ItemKey { owner: ":1.1".into(), path: "/StatusNotifierItem".into() },
+        icon: Icon::Glyph(STEAM.to_string()),
+        status: Status::Active,
+    }]));
+    b
+}
+
+/// Everything that moves, and the left, leaves before any module of the fixed block.
+#[test]
+fn narrow_screens_keep_the_fixed_block_whole() {
+    use ModuleId as M;
+    let b = crowded_calm_bar();
+    let marks = [
+        (M::Tray, STEAM.to_string()),
+        (M::Peripherals, "\u{f037d}".into()),
+        (M::Media, MEDIA_PLAYING.into()),
+        (M::Window, "Web".into()),
+        (M::Bluetooth, BLUETOOTH.into()),
+        (M::Vpn, "\u{f0582}".into()),
+        (M::Launcher, "\u{f0349}".into()),
+        (M::Timer, TIMER.into()),
+        (M::Resources, RESOURCES.into()),
+        (M::Network, ETHERNET.into()),
+        (M::Volume, "\u{f057e}".into()),
+        (M::Battery, BATTERY_CHARGING.into()),
+        (M::Power, "\u{23fb}".into()),
+    ];
+    let mut gone: Vec<ModuleId> = Vec::new();
+    for w in (0u16..=200).rev() {
+        let g = b.grid("HDMI-A-1", w);
+        assert_eq!(g.width(), w);
+        let t = g.text();
+        if w == 200 {
+            assert!(marks.iter().all(|(_, s)| t.contains(s.as_str())), "everything on a wide screen: {t}");
+        }
+        for (m, mark) in &marks {
+            if !gone.contains(m) && !t.contains(mark.as_str()) {
+                gone.push(*m);
+            }
+        }
+    }
+    assert_eq!(gone, marks.map(|(m, _)| m), "the order the modules leave in");
 }

@@ -49,7 +49,7 @@ pub(super) fn spacing(style: BarStyle) -> Spacing {
 
 /// The part of the `calm` bar a module belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Zone {
+pub(super) enum Zone {
     Left,
     Clock,
     /// What comes and goes: the title gives way to it.
@@ -58,7 +58,7 @@ enum Zone {
     Fixed,
 }
 
-fn zone(m: ModuleId) -> Zone {
+pub(super) fn zone(m: ModuleId) -> Zone {
     use ModuleId as M;
     match m {
         M::Launcher | M::Workspaces | M::Window | M::Keyboard => Zone::Left,
@@ -69,6 +69,12 @@ fn zone(m: ModuleId) -> Zone {
         // `osd` and `displays` draw nothing.
         M::Resources | M::Network | M::Volume | M::Battery | M::Notifications | M::Quick | M::Power | M::Osd | M::Displays => Zone::Fixed,
     }
+}
+
+/// Whether a narrow bar drops `m` only after every module it may drop otherwise: `calm` keeps its
+/// fixed block whole.
+pub(super) fn leaves_last(m: ModuleId, spacing: Spacing) -> bool {
+    spacing == Spacing::Zones && zone(m) == Zone::Fixed
 }
 
 /// The segment the free space goes before when none is elastic: `gap_at` (the absent window
