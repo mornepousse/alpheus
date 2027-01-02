@@ -54,6 +54,7 @@ less than 250 ms after the one that opened it is ignored.
 | Enter | copies the entry back and closes the box |
 | Ctrl+Enter, or a right click | pins or unpins the entry |
 | Delete | forgets the entry |
+| Ctrl+K | the entry's action list: copy, type, copy as one line, open URL or folder, send to Notes ([launcher](launcher.md#the-action-list)) |
 | Enter on the last row, `Clear history` | asks `Clear? ⏎`; a second Enter forgets everything but the pins |
 
 The question is answered only from 0.4 s after it was asked, so a held Enter never confirms it, and

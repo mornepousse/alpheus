@@ -115,6 +115,12 @@ hovering selects, a left press acts, and the wheel over the `Timer` row changes 
 lengthens). The length goes in steps of one minute below 10 minutes and five minutes from 10, from
 1 to 180 minutes. The time in the popup ticks each second, but only while the popup is open.
 
+**From the launcher**, `timer 15m tea` or `in 20m call` then Enter starts a named countdown
+([launcher](launcher.md)). The popup shows the name beside the time in place of the length (cut to
+12 cells), and the end notification's body starts with it (`tea · ...`). The bar chip does not
+change. The name belongs to that countdown: stopping it or starting another drops it, and it is
+never logged or saved, so a restart of the bar keeps the countdown without its name.
+
 **From a script or a key bind**, with `alpheus-launch --timer <word>`:
 
 | Word | What it does |

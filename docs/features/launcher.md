@@ -52,6 +52,14 @@ Three developer conversions are built in and also appear in All mode:
 through `copy` in `launcher.toml` (`[]` hides the action); the copy is not recorded in the history.
 Nothing is resident, and nothing runs per keystroke beyond the parse.
 
+### A timer
+
+With the `timer` module on, `timer <duration> [name]` or `in <duration> [name]` in the All mode puts
+one row first, `Start timer: 15m — tea`; Enter starts the countdown. The duration is as for
+`--timer start`; after `in` it needs a unit (`in 2` stays a search). The name is cut at 32
+characters, and the query is not kept in the query history
+([timer](timer.md)).
+
 ### The prefixes
 
 A query that starts with `?`, `:`, `"` or `$` in the All mode lists only that prefix's rows. They are
@@ -150,9 +158,20 @@ name. `~` (`prefixes.files`) jumps into the tab, as `>` does into Commands. Empt
 
 `Ctrl+K` replaces the results with the actions of the selected row, each with its keys on the right;
 `↑` `↓` pick, `Enter` runs the picked one, `Esc` or `Ctrl+K` returns with the query intact. The keys
-work on the row directly, without opening the list. It exists for file and symbol rows; on any other
-row `Ctrl+K` does nothing yet. The same list fills the row's card, so the card and the list never
-disagree.
+work on the row directly, without opening the list. It exists for file, symbol, app, window and
+clipboard history rows; on any other row `Ctrl+K` does nothing. A file or symbol row's card is
+filled from the same list, so the two never disagree.
+
+An app's list is Open (`Enter`), its `.desktop` actions (the first one `Ctrl+Enter`), Open in
+terminal (not for an app that already runs in one) and Copy command (the raw `Exec=` line, field
+codes included). A window's is Focus (`Enter`), Copy class and, when it has one, Copy title. Closing
+a window is not offered: the launcher never writes to the compositor beyond focus. A clipboard
+entry's list is Copy (`Enter`), Type (`Shift+Enter`, with `type` set), Copy as one line (an entry of
+several lines), Open URL or Open folder (a one-line address or path; a file opens its folder, and a
+path on a network mount is refused) and Send to Notes. Pinning and forgetting keep their own keys
+and are not in the list. An empty `open` or `copy` hides what needs it.
+
+A file row's actions:
 
 | Action | Key | What it does |
 | --- | --- | --- |
@@ -272,7 +291,7 @@ that too: `Detached` on a command in the Commands mode, `In terminal` on a `$` l
 | `Enter` | runs the selection: a command or typed shell text goes to the held terminal, which stays open so you can read the output; on a file row, opens it |
 | `Ctrl+Enter` | runs it detached instead, or acts on the row (a clipboard entry's pin, a symbol's name or a Nerd glyph's id); on a file row, shows it in the file manager |
 | `Shift+Enter` | on a `:` symbol row, types it through `type` after the box closes; without `type`, or on any other row, it does what Enter does |
-| `Ctrl+K` | opens the action list of a file or symbol row; again, `Esc` or a pick leaves it |
+| `Ctrl+K` | opens the action list of a file, symbol, app, window or clipboard row; again, `Esc` or a pick leaves it |
 | `Ctrl+C` | on a file row, copies its path; on a `:` symbol row, does what Enter does; on any other row it does nothing, but like any key it clears a shown message and cancels a pending question |
 | `Ctrl+Shift+C` | on a file row, copies its name |
 | `Ctrl+Space` | Quick Look on a file row; again to leave |
@@ -303,10 +322,13 @@ prints the chosen one, with fuzzel's dmenu options that scripts use:
 | `--index` | print the chosen line's 0-based position on standard output instead of its text, empty lines counted as fuzzel does (`-1`, exit 0, for typed text that matches no line, as fuzzel) |
 | `--password` | draw one `•` per typed character, show no list (standard input is read and ignored), print the text as typed; never logged nor kept in the history, wiped from memory on close; not with `--index` |
 | `--visible N` | with an empty query, list only the first N non-empty lines; typing searches every line (a script's home menu: its categories first, every entry by typing); not with `--password` |
+| `--columns` | read each line as `title<TAB>description`: the description shows under the title and in a card beside the list (a third field is neither drawn nor an error); typing searches the whole line, and the whole line is printed; not with `--password` |
 | `--placeholder TEXT`, `--width N`, `--lines N` | accepted and ignored (the box keeps its own size) |
 
-A running `alpheus-demon` older than `--index`, `--password` or `--visible` (upgraded but not
-restarted) refuses them: `alpheus-launch` then exits 3, like an unreachable daemon, so a script falls
+`--columns` is alpheus's own, so a script that falls back to fuzzel leaves it out there.
+
+A running `alpheus-demon` older than `--index`, `--password`, `--visible` or `--columns` (upgraded
+but not restarted) refuses them: `alpheus-launch` then exits 3, like an unreachable daemon, so a script falls
 back to another menu with the same options.
 
 ## Configuration

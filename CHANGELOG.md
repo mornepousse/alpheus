@@ -17,6 +17,16 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   three 3 px inline gauges (`"auto"` shows the exact figure once a metric crosses its alert), and
   `[volume] compact` / `[bluetooth] compact` keep the icon alone. All are off by default
   ([themes](docs/features/themes.md), [bar](docs/features/bar.md)).
+- **`Ctrl+K` on apps, windows and clipboard rows** (02). The launcher's action list now opens on an
+  app (Open, its `.desktop` actions, Open in terminal, Copy command), a window (Focus, Copy class,
+  Copy title) and a history entry (Copy, Type, Copy as one line, Open URL or folder, Send to Notes),
+  with nothing resident ([launcher](docs/features/launcher.md), [clipboard](docs/features/clipboard.md)).
+- **Named timers from the launcher** (02). `timer 15m tea`, or `in 20m call`, then Enter starts a
+  countdown; its name shows in the timer popup and in the end notification. No new timer, and the
+  name is never written to disk ([timer](docs/features/timer.md)).
+- **`--dmenu --columns`** (02). A script's `title<TAB>description` lines draw on two rows with a
+  detail card; the whole line is still printed ([launcher](docs/features/launcher.md),
+  [CLI](docs/cli.md)).
 
 ## [0.4.14] - 2027-01-01
 

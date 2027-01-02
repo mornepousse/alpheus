@@ -109,7 +109,7 @@ session with layer-shell (`WAYLAND_DISPLAY` set).
 
 ```
 alpheus-launch [--toggle | --close
-               | --dmenu [-p|--prompt TEXT] [--index] [--password] [--visible N]
+               | --dmenu [-p|--prompt TEXT] [--index] [--password] [--visible N] [--columns]
                | --dnd on|off|toggle [--for DURATION | --until HH:MM]
                | --clear-notifications
                | --failed-refresh
@@ -219,6 +219,7 @@ verb exits 3 and nothing changes.
 | `--index` | print the chosen line's position (from 0, counting empty lines as fuzzel does) instead of its text; `-1`, exit 0, for typed text matching no line, as fuzzel. Not with `--password` |
 | `--password` | draw one `•` per typed character, show no list (standard input is read and ignored); the text is printed as typed, never logged nor kept in the history, and wiped from memory on close. Not with `--index` or `--visible` |
 | `--visible N` | with an empty query, list only the first N non-empty lines; typing searches every line (a script's home menu: its categories first, every entry by typing). Not with `--password` |
+| `--columns` | read each line as `title<TAB>description`, drawn under the title and in a card; the whole line is printed. Not in fuzzel. Not with `--password` |
 | `--placeholder TEXT`, `--width N`, `--lines N` | accepted for fuzzel's sake (also as `--name=value`), checked, then ignored |
 
 `--dmenu` waits for the person with no timeout of its own; every other verb
@@ -230,7 +231,7 @@ and bytes; over the cap is an error before any connection).
 | 0 | done, or a line was chosen (`--osd`: also when there is nothing to show or the `osd` module is off; `--quick`: also without the `quick` module; `--failed-refresh`: also without the `failed` module, where nothing is read) |
 | 1 | the dmenu was cancelled (Esc) |
 | 2 | an error: another menu is open, bad usage, no answer, input too large, the bar restarting mid-request, the notifications module not in `bar.toml` (for `--dnd`, `--clear-notifications`) |
-| 3 | `alpheus-demon` is not running (no socket), or is older than the verb or option used (it answers a verb or a word of one as unknown, or a dmenu flag it lacks: `--index`, `--password`, `--visible`): restart it after an upgrade (a script then falls back to another menu with the same options). The only code on which a caller should fall back to another menu |
+| 3 | `alpheus-demon` is not running (no socket), or is older than the verb or option used (it answers a verb or a word of one as unknown, or a dmenu flag it lacks: `--index`, `--password`, `--visible`, `--columns`): restart it after an upgrade (a script then falls back to another menu with the same options). The only code on which a caller should fall back to another menu |
 
 Messages go to standard error, prefixed `alpheus-launch:`. The 250 ms rule on
 `--quick`, `--popup`, `--calc`, `--windows`, `--notes`, `--timer popup`, `--clipboard`, `--tools`, `--binds`,
