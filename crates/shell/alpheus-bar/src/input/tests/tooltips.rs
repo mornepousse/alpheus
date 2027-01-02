@@ -55,6 +55,14 @@ fn the_vpn_count_is_said_by_the_module_that_draws_it() {
     assert_eq!(vpn(&b), None, "no VPN: the bar draws nothing");
 }
 
+/// What the bar asks: the `vpn` row of the module table, not a neighbour's text.
+#[test]
+fn the_vpn_row_says_the_count() {
+    let mut b = bar();
+    b.network = Feed::Ready(NetState::Online { link: Link::Ethernet, vpns: 2, reach: Reach::Full, connectivity: 0 });
+    assert_eq!(ModuleId::Vpn.spec().tooltip.and_then(|f| f(&b)).as_deref(), Some("2 VPNs"));
+}
+
 #[test]
 fn the_network_tooltip_says_link_vpns_and_limits() {
     let mut b = bar();

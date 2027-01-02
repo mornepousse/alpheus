@@ -430,8 +430,6 @@ dependencies = [
  "alpheus-compositor",
  "alpheus-config",
  "alpheus-ipc",
- "alpheus-sources",
- "alpheus-vocab",
  "toml",
 ]
 

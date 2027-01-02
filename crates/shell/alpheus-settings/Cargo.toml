@@ -17,8 +17,6 @@ toml.workspace = true
 
 [dev-dependencies]
 alpheus-common = { workspace = true, features = ["testing"] }
-alpheus-sources.workspace = true
-alpheus-vocab.workspace = true
 
 [lints]
 workspace = true
