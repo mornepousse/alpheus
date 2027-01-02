@@ -149,6 +149,7 @@ fn the_fixed_block_never_moves() {
             ("volume 100", sound(100, false)),
             ("muted", sound(100, true)),
             ("unread 12", unread(12)),
+            ("unread 100", unread(100)),
             ("no window", Msg::Compositor(None)),
         ];
         for (what, msg) in steps {

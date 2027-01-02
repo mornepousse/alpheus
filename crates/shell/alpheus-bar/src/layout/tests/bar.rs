@@ -847,11 +847,11 @@ fn bar_with_bell(view: NotifyView) -> Bar {
 fn the_bell_sits_between_the_volume_and_the_clock() {
     let g = bar_with_bell(THREE).grid("HDMI-A-1", 100);
     let t = g.text();
-    assert!(t.contains("  ·  \u{f057e} 84%   ·  \u{f009a} 3   ·  Sun 4 Oct 14:05 "), "{t}");
+    assert!(t.contains("  ·  \u{f057e} 84%   ·  \u{f009a} 3    ·  Sun 4 Oct 14:05 "), "{t}");
     let bell = Target::Module(ModuleId::Notifications);
     let (start, _) = tail_from(&g, &bell);
-    assert_eq!(g.target_at(start + 3), Some(&bell), "its last cell: 4 cells, one zone");
-    assert_eq!((g.target_at(start - 1), g.target_at(start + 4)), (None, None), "the separators around it");
+    assert_eq!(g.target_at(start + 4), Some(&bell), "its last cell: 5 cells (as wide as 99+), one zone");
+    assert_eq!((g.target_at(start - 1), g.target_at(start + 5)), (None, None), "the separators around it");
     insta::assert_snapshot!("bell_flat_100", snapshot(&g));
     let mut unheard = bar_with_bell(THREE);
     unheard.notifications = None;
@@ -874,7 +874,7 @@ fn the_bell_joins_the_status_block_and_takes_no_hue() {
             .map(|c| c.ch)
             .collect();
         assert!(
-            cells.contains('\u{f057e}') && (cells.ends_with("\u{f009a} 3 ") || cells.ends_with("\u{f009a} 3  ")),
+            cells.contains('\u{f057e}') && (cells.ends_with("\u{f009a} 3  ") || cells.ends_with("\u{f009a} 3   ")),
             "{style:?}: {cells:?}"
         );
     }

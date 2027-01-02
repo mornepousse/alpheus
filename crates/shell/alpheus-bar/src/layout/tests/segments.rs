@@ -551,9 +551,9 @@ fn bell(unread: u16, dnd: bool, serving: bool) -> NotifyView {
 #[test]
 fn the_bell_counts_the_unread_in_the_accent() {
     let s = notifications(Some(&bell(0, false, true))).unwrap();
-    assert_eq!(draw(&s), ("\u{f009a}".into(), "....".into()), "nothing unread: the count's cells stay blank");
+    assert_eq!(draw(&s), ("\u{f009a}".into(), ".....".into()), "nothing unread: the count's cells stay blank, as wide as 99+");
     assert_eq!((s.module, &s.target), (ModuleId::Notifications, &Some(Target::Module(ModuleId::Notifications))), "one click zone");
-    assert_eq!(draw(&notifications(Some(&bell(3, false, true))).unwrap()), ("\u{f009a} 3".into(), ".aaa".into()));
+    assert_eq!(draw(&notifications(Some(&bell(3, false, true))).unwrap()), ("\u{f009a} 3".into(), ".aaaa".into()));
     assert_eq!(draw(&notifications(Some(&bell(42, false, true))).unwrap()).0, "\u{f009a} 42");
     assert_eq!(draw(&notifications(Some(&bell(99, false, true))).unwrap()).0, "\u{f009a} 99");
     assert_eq!(draw(&notifications(Some(&bell(150, false, true))).unwrap()).0, "\u{f009a} 99+", "never wider than 99+");
@@ -562,11 +562,11 @@ fn the_bell_counts_the_unread_in_the_accent() {
 #[test]
 fn do_not_disturb_crosses_the_bell_and_not_serving_dims_it() {
     let d = |v: NotifyView| draw(&notifications(Some(&v)).unwrap());
-    assert_eq!(d(bell(0, true, true)), ("\u{f009b}".into(), "mmmm".into()));
-    assert_eq!(d(bell(2, true, true)), ("\u{f009b} 2".into(), "mmmm".into()), "the count stays, dimmed");
-    assert_eq!(d(bell(0, false, false)), ("\u{f009a}".into(), "mmmm".into()), "another server holds the name: a dim bell");
-    assert_eq!(d(bell(5, false, false)), ("\u{f009a} 5".into(), "mmmm".into()), "with the history it already has");
-    assert_eq!(d(bell(1, true, false)), ("\u{f009b} 1".into(), "mmmm".into()));
+    assert_eq!(d(bell(0, true, true)), ("\u{f009b}".into(), "mmmmm".into()));
+    assert_eq!(d(bell(2, true, true)), ("\u{f009b} 2".into(), "mmmmm".into()), "the count stays, dimmed");
+    assert_eq!(d(bell(0, false, false)), ("\u{f009a}".into(), "mmmmm".into()), "another server holds the name: a dim bell");
+    assert_eq!(d(bell(5, false, false)), ("\u{f009a} 5".into(), "mmmmm".into()), "with the history it already has");
+    assert_eq!(d(bell(1, true, false)), ("\u{f009b} 1".into(), "mmmmm".into()));
     assert!(notifications(None).is_none(), "nothing heard yet: no segment");
 }
 

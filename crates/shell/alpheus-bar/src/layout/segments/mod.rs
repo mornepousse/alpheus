@@ -371,7 +371,8 @@ pub(crate) fn media(view: Option<&MediaView>, mc: ModuleColors) -> Option<Segmen
     Some(segment)
 }
 
-/// The bell: `󰂚`, then N in the accent with N unread, in two cells kept blank after it and at 0;
+/// The bell: `󰂚`, then N in the accent with N unread, in three cells (as wide as `99+`) kept blank
+/// after it and at 0;
 /// the crossed `󰂛` under do-not-disturb; all dimmed under do-not-disturb or while another server holds
 /// the name. Never a hue, whatever `module_colors` says. None before the server has said anything.
 /// The whole segment is one click zone.
@@ -379,9 +380,9 @@ pub(crate) fn notifications(view: Option<&NotifyView>) -> Option<Segment> {
     let v = view?;
     let glyph = if v.dnd { BELL_OFF } else { BELL };
     let count = match v.unread {
-        0 => "   ".to_string(),
+        0 => "    ".to_string(),
         n if n > UNREAD_MAX => format!(" {UNREAD_MAX}+"),
-        n => format!(" {n:<2}"),
+        n => format!(" {n:<3}"),
     };
     let pieces = if v.dnd || !v.serving {
         vec![piece(format!("{glyph}{count}"), Style::MUTED)]

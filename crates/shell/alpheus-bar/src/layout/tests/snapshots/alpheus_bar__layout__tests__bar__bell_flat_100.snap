@@ -1,6 +1,7 @@
 ---
 source: crates/shell/alpheus-bar/src/layout/tests/bar.rs
+assertion_line: 855
 expression: snapshot(&g)
 ---
-  2·  4!····+  5   ·  󰈹 Web page — Mozilla Firefox           ·  󰕾 84%   ·  󰂚 3   ·  Sun 4 Oct 14:05 
-.AAAAuuuuuuuuummmmmmmm.....................................mmmmm......mmmmm.aaammmmmmmmmmmmmmmGGGGG.
+  2·  4!····+  5   ·  󰈹 Web page — Mozilla Firefox          ·  󰕾 84%   ·  󰂚 3    ·  Sun 4 Oct 14:05 
+.AAAAuuuuuuuuummmmmmmm....................................mmmmm......mmmmm.aaaammmmmmmmmmmmmmmGGGGG.
