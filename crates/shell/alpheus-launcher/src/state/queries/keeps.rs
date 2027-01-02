@@ -38,6 +38,8 @@ pub fn keeps(
                 | Activation::Choose { .. }
                 | Activation::Clip { .. }
                 | Activation::ClipToNotes { .. }
+                // The label is the user's own words.
+                | Activation::Timer { .. }
                 | Activation::Tool(_)
         )
         && source != Some(Source::Calc)

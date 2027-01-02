@@ -12,6 +12,7 @@ pub mod source;
 mod symbol_rank;
 #[cfg(test)]
 mod tests;
+pub mod timer_query;
 pub mod tool_groups;
 pub mod tool_hit_row;
 

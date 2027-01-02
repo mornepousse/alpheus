@@ -4,6 +4,7 @@
 pub mod change;
 pub mod chip;
 pub mod end;
+pub mod label;
 pub mod lengths;
 pub mod phase;
 pub mod run;

@@ -11,6 +11,7 @@ use crate::matching::mode::Mode;
 use crate::matching::query::Query;
 use crate::matching::ranker::Ranker;
 use crate::matching::source::Source;
+use crate::matching::timer_query::{TimerAsk, timer_ask};
 use crate::matching::tool_groups::{group_by_category, holds_every_word};
 use crate::matching::tool_hit_row::{ToolHitRow, group_choices};
 use crate::prefix::{self, Prefix, resolve_search, search_url};
@@ -81,6 +82,7 @@ enum Identity {
     /// Its history key (`source_key`): the source's name and the whole line.
     Entry(String),
     Calc,
+    Timer,
     /// The prefix rows have one position each: nothing to carry across a refilter.
     Search,
     Symbol(Set, u32),
@@ -154,6 +156,10 @@ pub struct Launcher {
     /// `Mode::Calc`, for a query that is no expression, or in All for one that does not look like
     /// math. Set by `rank`, with the row it makes.
     pub calc: Option<Calc>,
+    /// The `timer` module is on (`offer_timer`): a `timer 15m tea` query gets its row.
+    timer_offered: bool,
+    /// What the query asks of the timer, with the row it makes (`rank`).
+    pub timer: Option<TimerAsk>,
     /// The clipboard history's rows, a snapshot at open: empty unless the history
     /// is on. Changed through `set_clips` and the keys only; wiped when the box drops.
     pub clips: Vec<ClipRow>,
@@ -267,6 +273,8 @@ impl Launcher {
             now: 0,
             results: Vec::new(),
             calc: None,
+            timer_offered: false,
+            timer: None,
             clips: Vec::new(),
             clipboard: None,
             snippets: Vec::new(),
@@ -313,6 +321,7 @@ impl Launcher {
             Source::Command(i) => Identity::Command(self.catalog.as_ref()?.commands.get(i)?.clone()),
             Source::Line(i) => Identity::Line(i),
             Source::Calc => Identity::Calc,
+            Source::Timer => Identity::Timer,
             Source::Search => Identity::Search,
             Source::Symbol(row) => Identity::Symbol(row.set, row.en),
             Source::Shell => Identity::Shell,

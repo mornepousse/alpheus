@@ -292,6 +292,8 @@ impl App {
         // The Tools entries rank in the typed search and the `/` prefix jumps in (rebuilt at each open).
         model.set_tools(tools);
         model.set_tools_folder(folder);
+        // `timer 15m tea` only with the `timer` module on.
+        model.offer_timer(self.timer.enabled);
         // The `"` prefix only with the history on and bound; else a bare `"` says why.
         model.claim_clipboard(clipboard_state(self), || self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
         // The `;` prefix only when `snippets.toml` holds at least one valid snippet (read at open,

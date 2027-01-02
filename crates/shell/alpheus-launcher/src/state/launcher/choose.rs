@@ -37,6 +37,7 @@ impl Launcher {
                 Some(Source::Entry(i)) => Outcome::Activate(Activation::Entry(i)),
                 Some(Source::Tool(i)) => self.tool_from_all(i),
                 Some(Source::Calc) => self.copy(false),
+                Some(Source::Timer) => self.start_timer(),
                 Some(Source::Search) => self.search(),
                 Some(Source::Symbol(row)) => self.symbol(row, false),
                 Some(Source::Shell) => self.dollar(false),
@@ -193,6 +194,11 @@ impl Launcher {
             Some(text) => Outcome::Activate(Activation::Choose { text: text.clone(), line: Some(i) }),
             None => Outcome::Nothing,
         }
+    }
+
+    fn start_timer(&self) -> Outcome {
+        let ask = self.timer.clone();
+        ask.map_or(Outcome::Nothing, |a| Outcome::Activate(Activation::Timer { secs: a.secs, label: a.label }))
     }
 
     /// The card's picked action of the selected row: 0 the main Exec, `n` the app's `n`th

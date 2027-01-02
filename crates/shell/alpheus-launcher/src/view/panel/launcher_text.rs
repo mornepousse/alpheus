@@ -11,6 +11,7 @@ use crate::view::hints::Hint;
 const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const FOCUS_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const FOCUS_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Focus"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const START_HINTS: [Hint; 3] = [(&["⏎"], "Start"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const RUN_HINTS: [Hint; 3] = [(&["⏎"], "Run"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const DETACH_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "Detached"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const SHELL_HINTS: [Hint; 4] = [(&["⏎"], "Run"), (&["Ctrl", "⏎"], "In terminal"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
@@ -104,6 +105,7 @@ pub(super) fn hints(l: &Launcher) -> &'static [Hint] {
         (_, Some(Source::Snippet(_))) if copies && l.config.type_argv.is_some() => &SNIPPET_TYPE_HINTS,
         (_, Some(Source::Snippet(_))) if copies => &COPY_HINTS,
         (_, Some(Source::Snippet(_))) if l.config.type_argv.is_some() => &TYPE_HINTS,
+        (_, Some(Source::Timer)) => &START_HINTS,
         (_, Some(Source::Search)) => &WEB_HINTS,
         (_, Some(Source::App(i))) if tabs && has_actions(l, i) => &OPEN_ACTIONS_HINTS,
         (_, Some(Source::App(_))) if tabs && more => &OPEN_LIST_HINTS,

@@ -615,6 +615,15 @@ mod popup_leaf {
     }
 
     #[test]
+    fn the_popup_shows_the_countdowns_name() {
+        let mut t = app();
+        t.model = Model::Countdown { run: Run::Running(T0 + MINUTE_MS), total: MINUTE_MS };
+        t.label = Some("tea".into());
+        let rows = t.open_popup(T0);
+        assert!(rows.rows[0].text().contains("tea"), "{:?}", rows.rows[0].text());
+    }
+
+    #[test]
     fn closing_keeps_the_row_length_and_sees_the_end_it_showed() {
         let mut t = app();
         t.open_popup(T0);

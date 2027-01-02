@@ -30,6 +30,7 @@ use alpheus_surface::deadline::DeadlineTimer;
 use alpheus_timer::focus::change::Change;
 use alpheus_timer::focus::chip::chip_with_shutdown;
 use alpheus_timer::focus::end::{End, incoming};
+use alpheus_timer::focus::label::{label_after, named};
 use alpheus_timer::focus::lengths::Lengths;
 use alpheus_timer::focus::timer::Timer as Model;
 use alpheus_timer::popup::timer_popup::TimerPopup;
@@ -55,6 +56,8 @@ pub(crate) struct TimerApp {
     pub(crate) deadline: DeadlineTimer,
     /// The popup's countdown row, in minutes: kept for the session, never saved.
     pub(crate) minutes: u32,
+    /// The running countdown's name, when the launcher gave one: never logged nor saved.
+    label: Option<String>,
     /// The popup's own state, from the ask to the close (`rows`, `closed`): nothing while closed.
     popup: Option<TimerPopup>,
     /// When a `--timer popup` verb opened the popup. A second one within 250 ms is ignored: some
@@ -127,6 +130,7 @@ impl TimerApp {
             lengths: Lengths::of(&config.timer),
             deadline: DeadlineTimer::new(),
             minutes: config.timer.countdown,
+            label: None,
             popup: None,
             verb_opened: None,
             shutdown: None,
@@ -191,6 +195,7 @@ impl App {
             return false;
         }
         self.timer.model = after;
+        self.timer.label = label_after(self.timer.label.take(), c, &after);
         // `Seen` only clears `done`, which is never saved, so there is nothing to write.
         if c != Change::Seen {
             self.timer.save();
@@ -229,11 +234,23 @@ impl App {
         self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());
     }
 
+    /// A countdown of `secs` named `label` (empty: unnamed), from the launcher's timer row: the
+    /// `--timer start` change, then the name, which `timer_do` would have dropped.
+    pub(crate) fn timer_named(&mut self, secs: u32, label: String) {
+        self.timer_do(Change::Seen);
+        if self.timer_do(Change::Countdown(u64::from(secs) * 1000)) {
+            self.timer.label = Some(label).filter(|l| !l.is_empty());
+            self.timer_refresh();
+        }
+    }
+
     /// Announces an end: the notice goes through alpheus's own notification server (only while
     /// that server owns its name, and never queued for later: a late notice is noise), and the
     /// sound plays if `effects` allows it.
     fn timer_end(&mut self, end: End) {
         let Some(n) = incoming(end, &self.timer.lengths) else { return };
+        let label = matches!(end, End::Countdown { .. }).then(|| self.timer.label.take()).flatten();
+        let n = named(n, end, label.as_deref());
         // `serving`: the notification server exists and owns its D-Bus name.
         let serving = self.notifications().is_some_and(|n| n.held());
         let fx = effects(serving, self.dnd.on(), self.bar.config.timer.sound.as_ref());

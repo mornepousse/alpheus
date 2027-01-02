@@ -22,6 +22,11 @@ pub enum Done {
         /// The history id, kept once the typing command started (`type_recorded`).
         record: String,
     },
+    /// A named countdown: the box closes, then the glue starts the timer.
+    Timer {
+        secs: u32,
+        label: String,
+    },
     /// Open folder: the box closes, then the glue starts the `gdbus` call (`show::start`).
     ShowFolder(ShowItems),
 }

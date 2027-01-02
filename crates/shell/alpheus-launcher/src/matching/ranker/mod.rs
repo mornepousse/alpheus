@@ -165,7 +165,8 @@ pub(super) fn kind(s: Source) -> u8 {
         Source::Command(_) => 4,
         Source::Line(_) => 5,
         Source::Calc => 6,
-        Source::Search
+        Source::Timer
+        | Source::Search
         | Source::Symbol(_)
         | Source::Shell
         | Source::Clip(_)
@@ -189,7 +190,7 @@ pub(super) fn index(s: Source) -> usize {
         | Source::File(i)
         | Source::Snippet(i) => i,
         Source::Symbol(row) => row.en as usize,
-        Source::Calc | Source::Search | Source::Shell | Source::ClipClear => 0,
+        Source::Calc | Source::Timer | Source::Search | Source::Shell | Source::ClipClear => 0,
     }
 }
 
@@ -209,6 +210,7 @@ pub(super) fn name<'a>(q: &Query<'a>, s: Source) -> &'a str {
         Source::Entry(i) => &q.entries[i].entry,
         Source::Tool(i) => &q.tools[i].name,
         Source::Calc
+        | Source::Timer
         | Source::Search
         | Source::Symbol(_)
         | Source::Shell
@@ -350,6 +352,7 @@ pub(super) fn finish(hits: Vec<Hit>, q: &Query, pr: &Prepared) -> Vec<Hit> {
             Source::Tool(_) if q.mode == Mode::Tools => 0,
             Source::Tool(i) => pr.tool_name_rank[i],
             Source::Calc
+            | Source::Timer
             | Source::Search
             | Source::Symbol(_)
             | Source::Shell

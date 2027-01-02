@@ -43,6 +43,7 @@ impl Launcher {
         self.tool_chips.clear();
         self.tool_marks.clear();
         self.calc = None;
+        self.timer = None;
         // `--password`: no list to rank, and a nucleo pattern built from the query would copy
         // the secret into heap buffers the drop cannot wipe.
         if self.password {
@@ -126,6 +127,22 @@ impl Launcher {
             self.results.truncate(n);
         }
         self.calculator_row();
+        self.timer_row();
+    }
+
+    /// The timer's row: first in the app launcher's All, with the `timer` module on.
+    fn timer_row(&mut self) {
+        let offered = self.timer_offered && self.mode == Mode::All && self.origin == Origin::Apps;
+        self.timer = offered.then(|| timer_ask(&self.query)).flatten();
+        if self.timer.is_some() {
+            self.results.insert(0, Hit { source: Source::Timer, score: u32::MAX, frecency: 0 });
+        }
+    }
+
+    /// Whether the `timer` module is on; the row follows at once.
+    pub fn offer_timer(&mut self, on: bool) {
+        self.timer_offered = on;
+        self.refilter();
     }
 
     /// The calculator row: first in All (for a query that looks like math), alone in Calc.

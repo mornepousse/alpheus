@@ -18,6 +18,7 @@ use crate::popup::minutes::{MINUTES_MAX, step_minutes};
 use crate::popup::timer_action::TimerAction;
 use alpheus_bar::layout::grid::Grid;
 use alpheus_bar::layout::grid::style::Style;
+use alpheus_bar::layout::grid::truncate::truncate;
 use alpheus_bar::layout::icons::{BREAK, STOPWATCH, WORK};
 use alpheus_bar::layout::segments::glyphs::PAUSE;
 use alpheus_bar::widgets::boxed::{self, Boxed};
@@ -30,6 +31,8 @@ use alpheus_vocab::timer::timer_chip::{DONE, TIMER};
 pub const WIDTH: u16 = 26;
 /// Content row 0 is the status and row 1 a separator, so the actions start at row 2.
 pub const FIRST_ITEM_ROW: u16 = 2;
+/// The most cells a countdown's name takes, so that the time beside it (`23:59:59`) is never cut.
+const LABEL_CELLS: u16 = 12;
 
 /// The open popup's own state: which action is selected and the length of the Timer row.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,12 +45,19 @@ pub struct TimerPopup {
     shown: Vec<Item>,
     /// A shutdown is scheduled: the popup offers to cancel it (`set_shutdown`).
     shutdown: bool,
+    /// The running countdown's name (`set_label`).
+    label: Option<String>,
 }
 
 impl TimerPopup {
     /// The popup at open: the first action selected.
     pub fn new(minutes: u32, t: &Model) -> TimerPopup {
-        TimerPopup { selected: 0, minutes: minutes.clamp(1, MINUTES_MAX), shown: items(t), shutdown: false }
+        TimerPopup { selected: 0, minutes: minutes.clamp(1, MINUTES_MAX), shown: items(t), shutdown: false, label: None }
+    }
+
+    /// The running countdown's name, shown beside its time in place of its length.
+    pub fn set_label(&mut self, label: Option<&str>) {
+        self.label = label.map(str::to_string);
     }
 
     /// The timer changed under the popup: true when its actions did (the selection goes back to
@@ -169,7 +179,10 @@ impl TimerPopup {
         let columns = WIDTH + 2;
         let mut out = vec![Grid::empty(columns)];
         let mut status = Grid::empty(columns);
-        let (glyph, text, right, style) = status_of(t, l, now);
+        let (glyph, text, mut right, style) = status_of(t, l, now);
+        if let (Model::Countdown { .. }, Some(label)) = (t, &self.label) {
+            right = truncate(label, LABEL_CELLS);
+        }
         // An ordinary status gets the accent colour on its icon; paused and done keep their own.
         let icon_style = if style == Style::NORMAL { Style::ACCENT } else { style };
         row::row(&mut status, 1, columns - 1, &Row { icon: Some(glyph), icon_style, text: &text, right: &right, style, selected: false });

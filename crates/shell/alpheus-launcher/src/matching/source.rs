@@ -13,6 +13,8 @@ pub enum Source {
     Entry(usize),
     /// The calculator's row (`Launcher::calc` holds its answer): first in All and alone in Calc.
     Calc,
+    /// The row that starts a named countdown (`Launcher::timer` holds it): first in All.
+    Timer,
     /// The `?` prefix's one row (`Launcher::prefixed` holds its text): the web search.
     Search,
     /// A symbol row (`:`): a row of the symbol tables and the language that matched it.

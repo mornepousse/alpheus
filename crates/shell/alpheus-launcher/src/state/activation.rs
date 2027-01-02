@@ -68,6 +68,11 @@ pub enum Activation {
         id: u64,
         act: ClipAct,
     },
+    /// The timer row's Enter: a countdown of `secs`, named `label` (empty: unnamed).
+    Timer {
+        secs: u32,
+        label: String,
+    },
     /// A Tools menu row: what the glue runs after the box closed.
     Tool(ToolAction),
     /// A recent file's row (`index` into `Launcher::recent`): never recorded in the history.

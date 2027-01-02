@@ -10,4 +10,5 @@ mod launcher;
 mod processes;
 mod rank;
 mod snippets;
+mod timer;
 mod tools;

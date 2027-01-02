@@ -2,6 +2,7 @@
 
 mod chip;
 mod end;
+mod label;
 mod lengths;
 mod saved;
 mod support;

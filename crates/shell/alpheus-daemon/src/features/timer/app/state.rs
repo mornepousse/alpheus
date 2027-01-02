@@ -79,8 +79,9 @@ impl TimerApp {
     /// it (a verb, the deadline, the clock): when the list of actions changes, the selection goes
     /// back to the first one. None when no popup is held.
     pub(crate) fn rows(&mut self, now_ms: u64) -> Option<Boxed> {
-        let TimerApp { popup, model, lengths, shutdown, .. } = self;
+        let TimerApp { popup, model, lengths, shutdown, label, .. } = self;
         let p = popup.as_mut()?;
+        p.set_label(label.as_deref());
         p.set_shutdown(shutdown.is_some());
         p.follow(model);
         Some(p.render(model, lengths, now_ms))

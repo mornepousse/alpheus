@@ -227,6 +227,8 @@ fn act(l: &mut Launcher, a: Activation, ctx: &Launch) -> Result<Done, String> {
         }
         Activation::Copy { text, record } => copy(l, ctx, &text, record)?,
         Activation::Type { text, record } => return type_pick(l, ctx, text, &record),
+        // Never recorded: the label is the user's own words.
+        Activation::Timer { secs, label } => return Ok(Done::Timer { secs, label }),
         // The `?` row: `open` with the URL as its last argument, in a scope like an app; never
         // recorded, and a failure names the program only (the URL holds what the user typed).
         Activation::Open { url } => start_open(l, ctx, &url)?,

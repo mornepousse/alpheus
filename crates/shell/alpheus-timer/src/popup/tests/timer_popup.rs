@@ -71,6 +71,20 @@ fn the_rows_read_the_state() {
 }
 
 #[test]
+fn a_named_countdown_shows_its_name_beside_the_time() {
+    let c = running_countdown(T0 + 24 * 60_000, 25 * 60_000);
+    let mut p = TimerPopup::new(10, &c);
+    p.set_label(Some("tea"));
+    let r = row_texts(&rows(&p, &c));
+    assert!(r[0].starts_with(&format!(" {TIMER} 24:00")) && r[0].ends_with("tea"), "{:?}", r[0]);
+    p.set_label(Some("a very long name of thirty chars"));
+    assert!(row_texts(&rows(&p, &c))[0].starts_with(&format!(" {TIMER} 24:00")), "the time is never cut");
+    assert_eq!(rows(&p, &c).cells().0, WIDTH);
+    let s = stopwatch();
+    assert!(!row_texts(&rows(&p, &s))[0].contains("very"), "a name is a countdown's only");
+}
+
+#[test]
 fn the_keys_move_adjust_and_act() {
     let t = idle();
     let mut p = TimerPopup::new(10, &t);

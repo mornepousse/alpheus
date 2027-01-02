@@ -170,6 +170,10 @@ pub(super) fn activate(app: &mut App, a: Activation) -> Out {
         Ok(Done::Close) => app.launcher_close(CloseReason::Activated),
         Ok(Done::Type { argv, text, record }) => outcome::type_after_close(app, (&argv, &text, &record)),
         Ok(Done::ShowFolder(items)) => outcome::show_after_close(app, items),
+        Ok(Done::Timer { secs, label }) => {
+            app.launcher_close(CloseReason::Activated);
+            app.timer_named(secs, label);
+        }
         // The built-in's verb is replayed once the box is gone, as the socket verb would
         // (this runs inside `launcher_guarded`: a panic there is caught like the box's).
         Ok(Done::Builtin(i)) => {

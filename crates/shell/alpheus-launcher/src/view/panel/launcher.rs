@@ -13,6 +13,7 @@ use super::{files, pane_lines, render_sheet};
 use crate::files::action_row::row_actions;
 use crate::matching::mode::Mode;
 use crate::matching::source::Source;
+use crate::matching::timer_query::duration_text;
 use crate::prefix::{resolve_search, search_url};
 use crate::state::launcher::Launcher;
 use crate::tools::nav::trail::Trail as ToolTrail;
@@ -35,6 +36,7 @@ use alpheus_bar::layout::grid::tint::Tint;
 use alpheus_bar::layout::icons;
 use alpheus_bar::widgets::boxed::Boxed;
 use alpheus_launcher_kit::symbols;
+use alpheus_vocab::timer::timer_chip::TIMER;
 use std::borrow::Cow;
 
 /// The glyph of an app's or a window's tile when no loaded face has its own.
@@ -166,6 +168,7 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
             None => (None, Cow::Borrowed(""), None),
         },
         Source::Calc => (tile(CALC_ICON, source), Cow::Owned(calc_text(l)), Some("calculator".into())),
+        Source::Timer => (tile(TIMER, source), Cow::Owned(timer_text(l)), Some("timer".into())),
         Source::Search => {
             let label = match resolve_search(&l.config.search, &l.config.search_shortcuts, typed(l)) {
                 Some((Some(key), _, query)) => format!("Search {key}: {query}"),
@@ -240,6 +243,13 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
     }
 }
 
+/// The timer row's words: `Start timer: 15m — tea`.
+fn timer_text(l: &Launcher) -> String {
+    let Some(ask) = &l.timer else { return String::new() };
+    let length = duration_text(ask.secs);
+    if ask.label.is_empty() { format!("Start timer: {length}") } else { format!("Start timer: {length} \u{2014} {}", ask.label) }
+}
+
 /// What the `?`, `$` prefix's row was typed after it.
 fn typed(l: &Launcher) -> &str {
     l.prefixed().map_or("", |(_, t)| t)
@@ -260,6 +270,11 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Run", &["⏎"]));
         }
         Source::Calc => calc_card(l, source, &mut c),
+        Source::Timer => {
+            c.tile = tile(TIMER, source);
+            c.title = Cow::Owned(timer_text(l));
+            c.actions.push(act("Start", &["⏎"]));
+        }
         Source::Search => {
             let text = typed(l);
             let (title, url) = if let Some((_, template, query)) = resolve_search(&l.config.search, &l.config.search_shortcuts, text) {
