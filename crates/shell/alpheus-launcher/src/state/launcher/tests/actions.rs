@@ -17,7 +17,7 @@ fn pair(label: &str, keys: &str) -> (String, String) {
 }
 
 fn clip(first: &str, more_lines: usize) -> ClipRow {
-    ClipRow { id: 7, preview: first.into(), first: first.into(), more_lines, pinned: false }
+    ClipRow { id: 7, preview: first.into(), first: first.into(), more_lines, line_break: more_lines > 0, pinned: false }
 }
 
 fn on_clip(config: &str, row: ClipRow) -> Launcher {
@@ -104,10 +104,9 @@ fn a_clipboard_line_that_is_one_word_of_text_lists_copy_and_notes() {
 fn a_clipboard_row_offers_what_its_text_allows() {
     let typing = "type = [\"typer\", \"-\"]";
     let l = on_clip(typing, clip("first", 2));
-    assert_eq!(
-        labels(&l, Source::Clip(0)),
-        [pair("Copy", "⏎"), pair("Type", "Shift ⏎"), pair("Copy as one line", ""), pair("Send to Notes", "")]
-    );
+    assert_eq!(labels(&l, Source::Clip(0)), [pair("Copy", "⏎"), pair("Copy as one line", ""), pair("Send to Notes", "")]);
+    let l = on_clip(typing, clip("ls", 0));
+    assert_eq!(labels(&l, Source::Clip(0)), [pair("Copy", "⏎"), pair("Type", "Shift ⏎"), pair("Send to Notes", "")]);
     for (text, extra) in [
         ("https://example.org/a?b=1", "Open URL"),
         ("http://example.org", "Open URL"),
@@ -135,9 +134,19 @@ fn the_clipboard_lines_ask_the_daemon_by_id() {
     let run = |act| Outcome::Activate(Activation::ClipRun { id: 7, act });
     let config = "type = [\"typer\", \"-\"]";
     let mut l = on_clip(config, clip("first", 2));
-    assert_eq!(pick(&mut l, "Type"), run(ClipAct::Type));
     assert_eq!(pick(&mut l, "Copy as one line"), run(ClipAct::CopyLine));
+    let mut l = on_clip(config, clip("ls", 0));
+    assert_eq!(pick(&mut l, "Type"), run(ClipAct::Type));
     assert_eq!(l.key(Key::ShiftEnter), run(ClipAct::Type), "Shift+Enter types without the list");
+    // A line break typed into a terminal is an Enter: such an entry is copied, never typed. A
+    // trailing one counts, though no line shows for it.
+    let mut trailing = clip("ls", 0);
+    trailing.line_break = true;
+    for row in [clip("first", 2), trailing] {
+        let mut l = on_clip(config, row);
+        assert!(!labels(&l, Source::Clip(0)).iter().any(|r| r.0 == "Type"));
+        assert_eq!(l.key(Key::ShiftEnter), Outcome::Activate(Activation::Clip { id: 7 }));
+    }
     let mut l = on_clip("", clip("https://example.org", 0));
     assert_eq!(pick(&mut l, "Open URL"), run(ClipAct::OpenUrl));
     let mut l = on_clip("", clip("/srv/data", 0));

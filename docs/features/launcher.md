@@ -166,7 +166,8 @@ An app's list is Open (`Enter`), its `.desktop` actions (the first one `Ctrl+Ent
 terminal (not for an app that already runs in one) and Copy command (the raw `Exec=` line, field
 codes included). A window's is Focus (`Enter`), Copy class and, when it has one, Copy title. Closing
 a window is not offered: the launcher never writes to the compositor beyond focus. A clipboard
-entry's list is Copy (`Enter`), Type (`Shift+Enter`, with `type` set), Copy as one line (an entry of
+entry's list is Copy (`Enter`), Type (`Shift+Enter`, with `type` set, for an entry with no line break:
+[why](../decisions.md#only-a-one-line-clipboard-entry-is-typed)), Copy as one line (an entry of
 several lines), Open URL or Open folder (a one-line address or path; a file is shown in its folder as a file row's is, and a
 path on or through a network mount, or with the mount table unreadable, is refused) and Send to Notes. Pinning and forgetting keep their own keys
 and are not in the list. An empty `open` or `copy` hides what needs it.
@@ -290,7 +291,7 @@ that too: `Detached` on a command in the Commands mode, `In terminal` on a `$` l
 | `↑` `↓`, `Ctrl+P` `Ctrl+N`, `Page Up` `Page Down`, `Home` `End` | move the selection |
 | `Enter` | runs the selection: a command or typed shell text goes to the held terminal, which stays open so you can read the output; on a file row, opens it |
 | `Ctrl+Enter` | runs it detached instead, or acts on the row (a clipboard entry's pin, a symbol's name or a Nerd glyph's id); on a file row, shows it in the file manager |
-| `Shift+Enter` | on a `:` symbol row or a clipboard entry, types it through `type` after the box closes; without `type`, or on any other row, it does what Enter does |
+| `Shift+Enter` | on a `:` symbol row or a one-line clipboard entry, types it through `type` after the box closes; without `type`, or on any other row, it does what Enter does |
 | `Ctrl+K` | opens the action list of a file, symbol, app, window or clipboard row; again, `Esc` or a pick leaves it |
 | `Ctrl+C` | on a file row, copies its path; on a `:` symbol row, does what Enter does; on any other row it does nothing, but like any key it clears a shown message and cancels a pending question |
 | `Ctrl+Shift+C` | on a file row, copies its name |

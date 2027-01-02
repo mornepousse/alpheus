@@ -122,7 +122,16 @@ fn typing_a_symbol_keeps_the_copy_rule() {
 fn a_clipboard_row_spawns_nothing_from_the_launcher() {
     use alpheus_launcher_kit::clipboard::history::clip_row::ClipRow;
     let rows = || {
-        (0..3).map(|i| ClipRow { id: i, preview: format!("row {i}"), first: format!("row {i}"), more_lines: 0, pinned: i == 0 }).collect()
+        (0..3)
+            .map(|i| ClipRow {
+                id: i,
+                preview: format!("row {i}"),
+                first: format!("row {i}"),
+                more_lines: 0,
+                line_break: false,
+                pinned: i == 0,
+            })
+            .collect()
     };
     let fake = FakeExecutor::new();
     let ctx = Launch::new(RunContext { exec: &fake, spawner: Spawner::Detached, path_dirs: &[] }, None);

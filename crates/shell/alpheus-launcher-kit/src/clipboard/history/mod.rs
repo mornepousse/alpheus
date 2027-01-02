@@ -198,5 +198,6 @@ fn row(e: &Entry) -> ClipRow {
     let mut lines = text.lines();
     let first = fold(cap(lines.by_ref().find(|l| !l.trim().is_empty()).unwrap_or_default()));
     let more_lines = lines.rev().skip_while(|l| l.trim().is_empty()).count();
-    ClipRow { id: e.id, preview: fold(cap(text)), first, more_lines, pinned: e.is_pinned() }
+    let line_break = text.contains(['\n', '\r']);
+    ClipRow { id: e.id, preview: fold(cap(text)), first, more_lines, line_break, pinned: e.is_pinned() }
 }

@@ -136,7 +136,7 @@ fn clicking_clears_a_message_and_redraws_even_when_nothing_else_changes() {
 // ---- the clipboard history (clipboard history) ----
 
 fn clip(id: u64, text: &str, pinned: bool) -> ClipRow {
-    ClipRow { id, preview: text.into(), first: text.lines().next().unwrap_or_default().into(), more_lines: 0, pinned }
+    ClipRow { id, preview: text.into(), first: text.lines().next().unwrap_or_default().into(), more_lines: 0, line_break: false, pinned }
 }
 
 fn rows3() -> Vec<ClipRow> {

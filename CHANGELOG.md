@@ -19,7 +19,7 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   ([themes](docs/features/themes.md), [bar](docs/features/bar.md)).
 - **`Ctrl+K` on apps, windows and clipboard rows** (02). The launcher's action list now opens on an
   app (Open, its `.desktop` actions, Open in terminal, Copy command), a window (Focus, Copy class,
-  Copy title) and a history entry (Copy, Type, Copy as one line, Open URL or folder, Send to Notes),
+  Copy title) and a history entry (Copy, Type for a one-line entry, Copy as one line, Open URL or folder, Send to Notes),
   with nothing resident ([launcher](docs/features/launcher.md), [clipboard](docs/features/clipboard.md)).
 - **Named timers from the launcher** (02). `timer 15m tea`, or `in 20m call`, then Enter starts a
   countdown; its name shows in the timer popup and in the end notification. No new timer, and the

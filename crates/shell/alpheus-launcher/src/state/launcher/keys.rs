@@ -7,13 +7,19 @@ impl Launcher {
         self.key_repeat(k, false)
     }
 
+    /// History entry `i` may be typed: `type` is set and it holds no line break (typed into a
+    /// terminal, one is an Enter).
+    pub(crate) fn clip_types(&self, i: usize) -> bool {
+        self.config.type_argv.is_some() && self.clips.get(i).is_some_and(|c| !c.line_break)
+    }
+
     /// `key`, told whether it is an auto-repeat (`ignores_held`: what a held key does not do).
     pub fn key_repeat(&mut self, k: Key, repeat: bool) -> Outcome {
         // Shift+Enter is Enter on every row but those that can type: a symbol's, a snippet's, and a
-        // clipboard entry's when `type` is set.
+        // one-line clipboard entry's when `type` is set.
         let types = match self.selected_hit().map(|h| h.source) {
             Some(Source::Symbol(_) | Source::Snippet(_)) => true,
-            Some(Source::Clip(_)) => self.config.type_argv.is_some(),
+            Some(Source::Clip(i)) => self.clip_types(i),
             _ => false,
         };
         let k = if k == Key::ShiftEnter && !types { Key::Enter } else { k };

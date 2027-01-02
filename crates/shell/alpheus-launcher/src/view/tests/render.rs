@@ -153,7 +153,14 @@ pub(in crate::view) fn clip_row(
     more_lines: usize,
     pinned: bool,
 ) -> alpheus_launcher_kit::clipboard::history::clip_row::ClipRow {
-    alpheus_launcher_kit::clipboard::history::clip_row::ClipRow { id, preview: preview.into(), first: first.into(), more_lines, pinned }
+    alpheus_launcher_kit::clipboard::history::clip_row::ClipRow {
+        id,
+        preview: preview.into(),
+        first: first.into(),
+        more_lines,
+        line_break: more_lines > 0,
+        pinned,
+    }
 }
 
 pub(in crate::view) fn clip_box(rows: Vec<alpheus_launcher_kit::clipboard::history::clip_row::ClipRow>) -> Launcher {

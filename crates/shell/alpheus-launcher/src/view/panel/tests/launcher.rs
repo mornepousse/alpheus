@@ -224,7 +224,8 @@ fn the_switcher_has_no_tab_strip() {
 
 #[test]
 fn clipboard_rows_are_one_line() {
-    let row = |id: u64, text: &str| ClipRow { id, preview: text.into(), first: text.into(), more_lines: 0, pinned: false };
+    let row =
+        |id: u64, text: &str| ClipRow { id, preview: text.into(), first: text.into(), more_lines: 0, line_break: false, pinned: false };
     let (l, b) = in_panel(Launcher::for_clipboard(LauncherConfig::default(), vec![row(1, "first copy"), row(2, "second copy")]));
     let text = tool_text(&draw_in(&l, &b));
     assert!(text[0].contains(SEARCH_ICON), "the panel's field: {text:#?}");
@@ -319,7 +320,7 @@ fn the_picked_action_is_banded_and_the_footer_offers_the_pick() {
 #[test]
 fn the_clipboard_card_wraps_the_copy() {
     let copy = "first words of a long copied text that goes on and on and on until it must wrap onto a second line of the card";
-    let row = ClipRow { id: 1, preview: copy.into(), first: copy.into(), more_lines: 0, pinned: false };
+    let row = ClipRow { id: 1, preview: copy.into(), first: copy.into(), more_lines: 0, line_break: false, pinned: false };
     let (l, b) = in_panel(Launcher::for_clipboard(LauncherConfig::default(), vec![row]));
     let text = tool_text(&draw_in(&l, &b));
     let card: Vec<&str> = text.iter().map(|r| r.get(62..).unwrap_or("")).filter(|r| !r.trim().is_empty()).collect();
@@ -332,7 +333,7 @@ fn the_clipboard_card_wraps_the_copy() {
 #[test]
 fn a_long_copy_fills_the_card_down_to_its_actions() {
     let copy = (0..120).map(|n| format!("word{n:03}")).collect::<Vec<_>>().join(" ");
-    let row = ClipRow { id: 1, preview: copy.clone(), first: copy, more_lines: 0, pinned: false };
+    let row = ClipRow { id: 1, preview: copy.clone(), first: copy, more_lines: 0, line_break: false, pinned: false };
     let (l, b) = in_panel(Launcher::for_clipboard(LauncherConfig::default(), vec![row]));
     let text = tool_text(&draw_in(&l, &b));
     let card: Vec<&str> = text.iter().map(|r| r.get(62..).unwrap_or("")).collect();
@@ -664,7 +665,7 @@ fn the_footer_names_what_enter_does_for_each_source_and_fits_the_narrowest_box()
     all.push(footer(&bare));
 
     for copy in [Some(alpheus_common::exec::argv::Argv::fixed(&["wl-copy"])), None] {
-        let row = ClipRow { id: 1, preview: "text".into(), first: "text".into(), more_lines: 0, pinned: false };
+        let row = ClipRow { id: 1, preview: "text".into(), first: "text".into(), more_lines: 0, line_break: false, pinned: false };
         let clip = Launcher::for_clipboard(LauncherConfig { copy, ..LauncherConfig::default() }, vec![row]);
         assert_eq!(footer(&clip), "⏎ Copy, Ctrl+⏎ Pin, Del Forget, Esc Close");
         all.push(footer(&clip));

@@ -172,7 +172,11 @@ fn open_folder_asks_the_file_manager_to_show_a_file_as_a_file_row_does() {
 fn typing_waits_for_the_box_to_close_and_records_nothing() {
     let dir = stubs("type");
     let exec = FakeExecutor::new();
-    let done = clip(&dir, &exec, ClipAct::Type, "a\nb", None).unwrap();
-    assert!(matches!(done, Done::Type { ref text, ref record, .. } if text == "a\nb" && record.is_empty()), "{done:?}");
+    let done = clip(&dir, &exec, ClipAct::Type, "a b", None).unwrap();
+    assert!(matches!(done, Done::Type { ref text, ref record, .. } if text == "a b" && record.is_empty()), "{done:?}");
+    // The whole text is looked at again: a line break typed into a terminal runs the line.
+    for text in ["a\nb", "ls\n", "ls\r"] {
+        assert_eq!(clip(&dir, &exec, ClipAct::Type, text, None), Err("not typed: more than one line".to_string()), "{text:?}");
+    }
     assert!(exec.calls().is_empty(), "nothing is typed into the box");
 }

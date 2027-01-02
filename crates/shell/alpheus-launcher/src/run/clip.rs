@@ -51,6 +51,10 @@ pub fn one_line(text: &str) -> String {
 pub fn perform_clip(l: &Launcher, ctx: &Launch, act: ClipAct, text: &str, place: &ClipPlace) -> Result<Done, String> {
     match act {
         ClipAct::Type => {
+            // A line break typed into a terminal is an Enter (`docs/decisions.md`).
+            if text.contains(['\n', '\r']) {
+                return Err("not typed: more than one line".to_string());
+            }
             let command = l.config.type_argv.as_ref().ok_or_else(|| "type: no program configured".to_string())?;
             if !has_program(ctx.run().path_dirs, command.program()) {
                 return Err(failure(command.program(), ExecError::NotFound));

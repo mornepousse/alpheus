@@ -3281,3 +3281,14 @@ formats `#TAG` on the client without changing the IPC wire protocol.
 Date: 2027-01-01 · Source: tests `wiki_link_spans_and_lookup`, `follow_link_jumps_to_existing_or_creates_new_note`, `render_with_privacy_shows_sharing_badge_redacts_sidebar_and_styles_wiki_links`, `a_key_runs_what_the_list_says` and `notes_append_sends_inline_or_stdin_text`
 
 Status: awaiting confirmation at the trial
+
+### Only a one-line clipboard entry is typed
+
+Typing an entry (`Shift+Enter`, or `Ctrl+K` → *Type*) sends each line break as an Enter: with a
+terminal focused, a piece copied from a web page would run as commands, with nothing asked. An
+entry holding a line break, a trailing one included, has no *Type*, and `Shift+Enter` copies it as
+`Enter` does. The daemon looks at the whole text again before typing it.
+
+Date: 2027-01-02 · Source: the owner; tests `the_clipboard_lines_ask_the_daemon_by_id`, `a_row_tells_any_line_break_apart` and `typing_waits_for_the_box_to_close_and_records_nothing`
+
+Status: decided

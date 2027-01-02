@@ -157,6 +157,15 @@ fn rows_show_the_first_line_and_count_the_lines_not_shown() {
 }
 
 #[test]
+fn a_row_tells_any_line_break_apart() {
+    for (text, broken) in [("ls", false), ("ls\n", true), ("\nls", true), ("ls\r", true), ("a\nb", true)] {
+        let mut h = History::default();
+        h.push(text.into());
+        assert_eq!(h.rows()[0].line_break, broken, "{text:?}");
+    }
+}
+
+#[test]
 fn a_row_wipes_its_first_line_too() {
     let src = include_str!("clip_row.rs");
     let drop_impl = src.split("impl Drop for ClipRow").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap();

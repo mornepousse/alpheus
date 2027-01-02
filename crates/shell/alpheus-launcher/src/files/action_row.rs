@@ -44,7 +44,7 @@ fn clip_actions(l: &Launcher, i: usize) -> Vec<ActionRow<'_>> {
     let mut out = vec![line(RowAction::ClipCopy, "Copy", &["⏎"])];
     if let Some(clip) = l.clips.get(i) {
         let alone = clip.more_lines == 0;
-        if l.config.type_argv.is_some() {
+        if l.clip_types(i) {
             out.push(line(RowAction::ClipType, "Type", &["Shift", "⏎"]));
         }
         if l.config.copy.is_some() && !alone {

@@ -12,6 +12,8 @@ pub struct ClipRow {
     pub first: String,
     /// The lines after `first` (trailing blank ones not counted): the row's dim `+N lines`.
     pub more_lines: usize,
+    /// The text holds a line break, a trailing one included: such an entry is never typed.
+    pub line_break: bool,
     pub pinned: bool,
 }
 
