@@ -19,11 +19,11 @@ fn wait_for_the_watcher(bus: &PrivateBus) {
     }
 }
 
-/// The tray alone then the clock: the first icon is cell 2 (cell 0 is the
-/// margin, cell 1 the block's pad), 8.4 px per cell at 14 px (any monospace font of the test machine
-/// keeps x = 21 inside it). The clock is centred.
+/// The tray alone then the clock: the first icon is cell 1 (cell 0 is the
+/// margin; calm has no pad), 8.4 px per cell at 14 px (any monospace font of the test machine
+/// keeps x = 12 inside it). The clock is centred.
 const TRAY_ONLY: &str = "modules = [\"tray\", \"clock\"]\n";
-const FIRST_ICON: (u32, u32) = (21, 10);
+const FIRST_ICON: (u32, u32) = (12, 10);
 
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
@@ -37,7 +37,7 @@ fn a_fake_app_shows_in_the_tray_and_a_left_click_activates_it() {
     assert!(d.wait_for("tray: icons shown: 1", DELAY), "{:?}", d.log());
     sway.click(FIRST_ICON.0, FIRST_ICON.1, "button1");
     let activate = nimbus.wait_call("Activate", DELAY);
-    assert_eq!(activate.as_deref(), Some("org.kde.StatusNotifierItem.Activate(21, 10)"), "at the press position: {:?}", d.log());
+    assert_eq!(activate.as_deref(), Some("org.kde.StatusNotifierItem.Activate(12, 10)"), "at the press position: {:?}", d.log());
     // The horizontal wheel over the icon: one notch right, one Scroll(-120, horizontal) — Plasma's
     // actual convention (fixed in `tray_horizontal`: qtbase negates the horizontal
     // value120 before Plasma re-exposes it, so right is -120, left is +120; vertical is unaffected).
@@ -114,7 +114,7 @@ fn a_tooltip_appears_after_half_a_second_and_goes_on_leave() {
     sway.hover(640, 400);
     thread::sleep(Duration::from_millis(200));
     let t = Instant::now();
-    sway.hover(21, 10);
+    sway.hover(12, 10);
     assert!(d.wait_for("tooltip shown", DELAY), "{:?}", d.log());
     assert!(t.elapsed() >= Duration::from_millis(450), "not before ½ s: {:?}", t.elapsed());
     assert_eq!(d.count("tooltip shown"), 1);
@@ -212,7 +212,7 @@ fn opening_the_launcher_lets_the_same_tooltip_show_again_after() {
     let (_bus, sway, _hypr, d, _item) = tray_bar("tooltip-launcher", "");
     sway.hover(640, 400);
     thread::sleep(Duration::from_millis(200));
-    sway.hover(21, 10); // the tray's one icon
+    sway.hover(12, 10); // the tray's one icon
     assert!(d.wait_for("tooltip shown", DELAY), "{:?}", d.log());
     assert_eq!(launcher(&sway, &Request::Toggle), Reply::Done);
     assert!(d.wait_for("launcher shown", DELAY), "{:?}", d.log());
@@ -222,7 +222,7 @@ fn opening_the_launcher_lets_the_same_tooltip_show_again_after() {
     assert!(d.wait_for("launcher closed (toggle)", DELAY), "{:?}", d.log());
     // Still resting near the same icon (a different pixel, same cell): before the fix, this was
     // seen as "still on the same icon" and never re-armed.
-    sway.hover(23, 10);
+    sway.hover(14, 10);
     assert!(d.wait_for_count("tooltip shown", 2, DELAY), "{:?}", d.log());
 }
 
@@ -235,7 +235,7 @@ fn an_unplugged_output_lets_the_same_tooltip_show_again_once_restored() {
     let (_bus, sway, _hypr, d, _item) = tray_bar("tooltip-unplug", "");
     sway.hover(640, 400);
     thread::sleep(Duration::from_millis(200));
-    sway.hover(21, 10); // the tray's one icon
+    sway.hover(12, 10); // the tray's one icon
     assert!(d.wait_for("tooltip shown", DELAY), "{:?}", d.log());
     sway.command("output HEADLESS-1 disable");
     assert!(d.wait_for("popup closed (output gone)", DELAY), "{:?}", d.log());
@@ -243,7 +243,7 @@ fn an_unplugged_output_lets_the_same_tooltip_show_again_once_restored() {
     assert!(d.wait_for_count("bar placed on HEADLESS-1", 2, DELAY), "{:?}", d.log());
     sway.hover(640, 400); // off the bar first: the restored bar must see a real arrival
     thread::sleep(Duration::from_millis(100));
-    sway.hover(21, 10); // the same icon again, same ItemKey, a brand new bar surface
+    sway.hover(12, 10); // the same icon again, same ItemKey, a brand new bar surface
     assert!(d.wait_for_count("tooltip shown", 2, DELAY), "{:?}", d.log());
 }
 
@@ -259,7 +259,7 @@ fn a_hovered_items_tooltip_text_changing_does_not_close_it() {
     let (_bus, sway, _hypr, d, item) = tray_bar("tooltip-text-changes", "");
     sway.hover(640, 400);
     thread::sleep(Duration::from_millis(200));
-    sway.hover(21, 10); // the tray's one icon
+    sway.hover(12, 10); // the tray's one icon
     assert!(d.wait_for("tooltip shown", DELAY), "{:?}", d.log());
     item.set("ToolTip", Value::ToolTip { title: "Nimbus — 4 new messages".into(), pixmap_bytes: 0 });
     item.emit("NewToolTip");
@@ -280,7 +280,7 @@ fn an_animating_icon_still_gets_its_tooltip_after_half_a_second() {
     sway.hover(640, 400);
     thread::sleep(Duration::from_millis(200));
     let t = Instant::now();
-    sway.hover(21, 10); // the tray's one icon
+    sway.hover(12, 10); // the tray's one icon
     let mut frame = 0;
     while t.elapsed() < Duration::from_millis(450) {
         frame += 1;
@@ -300,7 +300,7 @@ fn a_press_on_the_bar_closes_a_shown_tooltip() {
     let (_bus, sway, _hypr, d, _item) = tray_bar("tooltip-press", "");
     sway.hover(640, 400);
     thread::sleep(Duration::from_millis(200));
-    sway.hover(21, 10); // the tray's one icon
+    sway.hover(12, 10); // the tray's one icon
     assert!(d.wait_for("tooltip shown", DELAY), "{:?}", d.log());
     sway.click(CLOCK_AT.0, CLOCK_AT.1, "button1"); // elsewhere on the bar (the clock): still cancels the hover
     assert!(d.wait_for("popup closed (hover ended)", DELAY), "{:?}", d.log());
@@ -315,7 +315,7 @@ fn the_hovered_item_vanishing_closes_its_tooltip() {
     let (_bus, sway, _hypr, d, item) = tray_bar("tooltip-vanish", "");
     sway.hover(640, 400);
     thread::sleep(Duration::from_millis(200));
-    sway.hover(21, 10); // the tray's one icon
+    sway.hover(12, 10); // the tray's one icon
     assert!(d.wait_for("tooltip shown", DELAY), "{:?}", d.log());
     item.kill(); // the application quits: its StatusNotifierItem disappears
     assert!(d.wait_for("popup closed (item gone)", DELAY), "{:?}", d.log());

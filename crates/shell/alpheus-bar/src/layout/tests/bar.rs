@@ -19,9 +19,17 @@ use alpheus_config::{
     modules::battery_visibility::BatteryVisibility,
 };
 use alpheus_ipc::backends::sound::volume::Volume;
+use alpheus_sources::bluetooth::bt_device::BtDevice;
+use alpheus_sources::bluetooth::bt_state::BtState;
 use alpheus_sources::network::link::Link;
 use alpheus_sources::network::net_state::NetState;
 use alpheus_sources::network::reach::Reach;
+use alpheus_sources::resources::sample::Sample;
+use alpheus_sources::session::tray::glyphs::STEAM;
+use alpheus_sources::session::tray::icon::Icon;
+use alpheus_sources::session::tray::item_key::ItemKey;
+use alpheus_sources::session::tray::status::Status;
+use alpheus_sources::session::tray::tray_icon::TrayIcon;
 use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::media::media_view::MediaView;
 use alpheus_vocab::notify::notify_view::NotifyView;
@@ -666,10 +674,12 @@ fn the_removal_order_and_the_blocks_of_the_modules_that_leave() {
             M::Resources,
             M::Custom,
             M::Tray,
+            M::Peripherals,
             M::Media,
             M::Window,
             M::Keyboard,
             M::Bluetooth,
+            M::Vpn,
             M::Network,
             M::Volume,
             M::Battery,
@@ -1056,4 +1066,65 @@ fn the_timer_leaves_after_the_launcher_and_before_privacy() {
         }
         assert!(timer_gone && privacy_gone, "{style:?}: narrow enough to lose both");
     }
+}
+
+/// The default bar with everything of `REMOVAL`'s first half on it; the clock in its place, so the
+/// title is cut by the width alone.
+fn crowded_calm_bar() -> Bar {
+    let mut config = BarConfig::default();
+    config.clock.center = false;
+    let mut b = Bar::new(config);
+    b.style = BarStyle::Calm;
+    b.apply(Msg::Compositor(Some(example())));
+    b.apply(Msg::Clock(SUN));
+    b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 84, muted: false }), ..SoundState::default() })));
+    b.apply(Msg::Network(Some(NetState::Online { link: Link::Ethernet, vpns: 1, reach: Reach::Full, connectivity: 0 })));
+    b.apply(Msg::Bluetooth(Some(BtState::On { devices: vec![BtDevice { name: "Casque".into(), battery: Some(72) }] })));
+    let mouse = Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(80), low: false };
+    b.apply(Msg::Battery(Some(PowerState {
+        laptop: Some(Battery { percent: 93, charge: Charge::Charging }),
+        peripherals: vec![mouse],
+        ..Default::default()
+    })));
+    b.apply(Msg::Resources(Sample { cpu: Some(8), memory: Some(61), temperature: Some(47), ..Sample::default() }));
+    b.apply(Msg::Media(Some(MediaView { playing: true, title: "Song".into() })));
+    b.apply(Msg::Tray(vec![TrayIcon {
+        key: ItemKey { owner: ":1.1".into(), path: "/StatusNotifierItem".into() },
+        icon: Icon::Glyph(STEAM.to_string()),
+        status: Status::Active,
+    }]));
+    b
+}
+
+#[test]
+fn narrow_screens_drop_the_new_modules_in_order() {
+    use ModuleId as M;
+    let b = crowded_calm_bar();
+    let marks = [
+        (M::Resources, "\u{f061a}".to_string()),
+        (M::Tray, STEAM.to_string()),
+        (M::Peripherals, "\u{f037d}".into()),
+        (M::Media, "\u{f040a}".into()),
+        (M::Window, "Web".into()),
+        (M::Bluetooth, "\u{f00b1}".into()),
+        (M::Vpn, "\u{f0582}".into()),
+        (M::Network, "\u{f0200}".into()),
+        (M::Volume, "\u{f057e}".into()),
+        (M::Battery, "\u{f008b}".into()),
+    ];
+    let mut gone: Vec<ModuleId> = Vec::new();
+    for w in (0u16..=200).rev() {
+        let g = b.grid("HDMI-A-1", w);
+        assert_eq!(g.width(), w);
+        let t = g.text();
+        if w == 200 {
+            assert!(marks.iter().all(|(_, s)| t.contains(s.as_str())), "everything on a wide screen: {t}");
+        }
+        for (m, mark) in &marks {
+            if !gone.contains(m) && !t.contains(mark.as_str()) {
+                gone.push(*m);
+            }
+        }
+    }
+    assert_eq!(gone, marks.map(|(m, _)| m), "the order the modules leave in");
 }

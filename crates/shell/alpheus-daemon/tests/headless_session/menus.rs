@@ -19,7 +19,7 @@ fn entry_id(menu: &FakeMenu, label: &str) -> i32 {
 #[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
 fn a_fake_apps_menu_opens_runs_an_item_and_closes() {
     let (_bus, sway, _hypr, d, item) = menu_bar("menu-run");
-    sway.click(21, 10, "button3"); // right click on the icon
+    sway.click(12, 10,"button3"); // right click on the icon
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     keys(&sway, &["Down", "Down", "Return"]); // Open → Mute → Low
     let low = format!("Event({},", entry_id(&FakeMenu::sample(), "Low"));
@@ -45,7 +45,7 @@ fn wait_recorded(item: &FakeItem, pattern: &str) -> bool {
 #[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
 fn a_submenu_opens_with_right_and_back_with_left() {
     let (_bus, sway, _hypr, d, item) = menu_bar("menu-submenu");
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     let sample = FakeMenu::sample();
     let more = entry_id(&sample, "More");
@@ -69,7 +69,7 @@ fn steam_left_click_opens_the_menu() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     let item = FakeItem::start(&bus, Spec::steam());
     thread::sleep(Duration::from_secs(1));
-    sway.click(21, 10, "button1"); // Activate refused (UnknownMethod): the menu instead
+    sway.click(12, 10,"button1"); // Activate refused (UnknownMethod): the menu instead
     assert!(d.wait_for("menu shown", DELAY), "{:?} / {:?}", d.log(), item.calls());
     assert!(item.calls().iter().any(|c| c.contains("Activate")), "Activate tried first: {:?}", item.calls());
 }
@@ -87,11 +87,11 @@ fn a_second_left_click_on_steams_icon_only_closes_its_menu() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     let item = FakeItem::start(&bus, Spec::steam());
     thread::sleep(Duration::from_secs(1));
-    sway.click(21, 10, "button1"); // Activate refused: the menu instead
+    sway.click(12, 10,"button1"); // Activate refused: the menu instead
     assert!(d.wait_for("menu shown", DELAY), "{:?} / {:?}", d.log(), item.calls());
     thread::sleep(Duration::from_millis(300)); // the popup configured and mapped
     let activates_before = item.calls().iter().filter(|c| c.contains("Activate")).count();
-    sway.click(21, 10, "button1"); // the SAME left click: only closes it
+    sway.click(12, 10,"button1"); // the SAME left click: only closes it
     assert!(d.wait_for("popup closed (outside click)", DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_millis(300));
     assert_eq!(item.calls().iter().filter(|c| c.contains("Activate")).count(), activates_before, "no new Activate: {:?}", item.calls());
@@ -103,12 +103,12 @@ fn a_second_left_click_on_steams_icon_only_closes_its_menu() {
 fn an_outside_click_closes_the_menu() {
     let (_bus, sway, _hypr, d, item) = menu_bar("menu-outside");
     // Escape first, the menu's other way out.
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     keys(&sway, &["Escape"]);
     assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
     assert!(d.wait_for("tray: menu session closed", DELAY), "{:?}", d.log());
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for_count("menu shown", 2, DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_millis(300)); // the popup configured and mapped
     sway.click(640, 400, "button1");
@@ -243,7 +243,7 @@ fn a_late_failed_activate_after_clicking_elsewhere_opens_nothing() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     slow_activate_item(&bus, Duration::from_millis(1500));
     thread::sleep(Duration::from_secs(1));
-    sway.click(21, 10, "button1"); // left click: Activate sent, answered late
+    sway.click(12, 10,"button1"); // left click: Activate sent, answered late
     thread::sleep(Duration::from_millis(200));
     sway.click(100, 10, "button1"); // elsewhere on the bar, before the error reply lands
     thread::sleep(Duration::from_millis(1800)); // the delayed error reply has now landed
@@ -260,7 +260,7 @@ fn a_silent_menu_never_opens_and_leaves_nothing_pending() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     hushed_item(&bus, None);
     thread::sleep(Duration::from_secs(1));
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("tray: menu not shown (timeout)", Duration::from_secs(4)), "{:?}", d.log());
     assert_eq!(d.count("menu shown"), 0, "{:?}", d.log());
     // Nothing pending: the deadline timer is gone, the loop sleeps (away from a clock tick).
@@ -275,7 +275,7 @@ fn a_silent_menu_never_opens_and_leaves_nothing_pending() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn the_menu_closes_when_its_app_leaves() {
     let (_bus, sway, _hypr, d, item) = menu_bar("menu-app-leaves");
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     item.kill();
     assert!(d.wait_for("popup closed (item gone)", DELAY), "{:?}", d.log());
@@ -285,7 +285,7 @@ fn the_menu_closes_when_its_app_leaves() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn the_menu_closes_when_its_output_goes() {
     let (_bus, sway, _hypr, mut d, _item) = menu_bar("menu-output");
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     sway.command("output HEADLESS-1 disable");
     assert!(d.wait_for("popup closed (output gone)", DELAY), "{:?}", d.log());
@@ -302,14 +302,14 @@ fn the_menu_closes_when_its_output_goes() {
 #[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
 fn the_launcher_and_a_menu_are_never_open_together() {
     let (_bus, sway, _hypr, d, _item) = menu_bar("menu-launcher");
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     // The launcher opens (its socket, as Mod+Space would): the menu goes first.
     launcher(&sway, &Request::Toggle);
     assert!(d.wait_for("popup closed (launcher)", DELAY), "{:?}", d.log());
     assert!(d.wait_for("launcher shown", DELAY), "{:?}", d.log());
     // A right click on the icon now: the launcher closes (click outside) before the menu opens.
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("launcher closed (click outside)", DELAY), "{:?}", d.log());
     assert!(d.wait_for_count("menu shown", 2, DELAY), "{:?}", d.log());
     let closed = d.log().iter().position(|l| l.contains("launcher closed (click outside)"));
@@ -322,15 +322,15 @@ fn the_launcher_and_a_menu_are_never_open_together() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_second_right_click_closes_the_menu() {
     let (_bus, sway, _hypr, d, _item) = menu_bar("menu-toggle");
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_millis(300)); // the popup configured and mapped
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("popup closed (outside click)", DELAY), "{:?}", d.log());
     assert!(d.wait_for("tray: menu session closed", DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_secs(1));
     assert_eq!(d.count("menu shown"), 1, "closed, not reopened: {:?}", d.log());
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for_count("menu shown", 2, DELAY), "a third right click opens it again: {:?}", d.log());
 }
 
@@ -341,12 +341,12 @@ fn a_second_right_click_closes_the_menu() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_quick_right_click_after_closing_reopens_the_menu() {
     let (_bus, sway, _hypr, d, _item) = menu_bar("menu-reopen");
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_millis(300)); // the popup configured and mapped
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("popup closed (outside click)", DELAY), "{:?}", d.log());
-    sway.click(21, 10, "button3"); // within the 300 ms window
+    sway.click(12, 10,"button3"); // within the 300 ms window
     assert!(d.wait_for_count("menu shown", 2, DELAY), "the quick right click reopens it: {:?}", d.log());
 }
 
@@ -362,7 +362,7 @@ fn a_menu_answering_after_2_s_is_not_shown() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     hushed_item(&bus, Some(Duration::from_millis(1500)));
     thread::sleep(Duration::from_secs(1));
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("tray: menu not shown (timeout)", Duration::from_secs(5)), "{:?}", d.log());
     thread::sleep(Duration::from_millis(500));
     assert_eq!(d.count("menu shown"), 0, "{:?}", d.log());
@@ -375,7 +375,7 @@ fn a_menu_answering_after_2_s_is_not_shown() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_dead_session_bus_closes_an_open_menu() {
     let (mut bus, sway, _hypr, d, _item) = menu_bar("menu-bus-dies");
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     bus.kill();
     assert!(d.wait_for("popup closed (item gone)", DELAY), "{:?}", d.log());
@@ -398,7 +398,7 @@ fn the_menu_closes_when_its_path_changes_under_it() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     let item = FakeItem::start(&bus, Spec::qt());
     thread::sleep(Duration::from_secs(1));
-    sway.click(21, 10, "button3");
+    sway.click(12, 10,"button3");
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     item.set("Menu", Value::Path("/OtherMenu".into()));
     item.register();
@@ -660,7 +660,7 @@ fn a_tray_menu_replaces_the_calendar() {
     let (_bus, sway, _hypr, d, _item) = menu_bar("calendar-menu");
     sway.click(640, 10, "button1"); // the clock, centred
     assert!(d.wait_for("calendar shown", DELAY), "{:?}", d.log());
-    sway.click(21, 10, "button3"); // the tray icon's menu
+    sway.click(12, 10,"button3"); // the tray icon's menu
     assert!(d.wait_for("menu shown", DELAY), "{:?}", d.log());
     assert!(d.log().iter().any(|l| l.contains("popup closed (outside click)")), "{:?}", d.log());
     keys(&sway, &["Escape"]);

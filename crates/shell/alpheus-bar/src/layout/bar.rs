@@ -12,7 +12,7 @@ use crate::layout::grid::style::Style;
 use crate::layout::grid::truncate::truncate;
 use crate::layout::segment::{Segment, segment};
 use crate::layout::spacing::{
-    GAP, INNER, MARGIN, NOTCH_GAP, NOTCH_PAD, PAD, SEPARATOR, Spacing, opens_group, space_before, spacing, spacing_width,
+    GAP, INNER, MARGIN, NOTCH_GAP, NOTCH_PAD, PAD, SEPARATOR, Spacing, joint, opens_group, space_before, spacing, spacing_width,
 };
 use crate::state::bar::Bar;
 use crate::state::modules::row::ModuleRow as _;
@@ -21,19 +21,22 @@ use alpheus_common::theme::settings::style::shape::Shape;
 use alpheus_config::bar::module_id::ModuleId;
 
 /// Order of disappearance when space runs short: resources, media, title, the keyboard layout
-/// (it says what the user set, not what changed), then the system indicators (their own order is not recorded); the tray goes right after resources, and
+/// (it says what the user set, not what changed), then the system indicators (their own order is not recorded); the tray goes right after resources
+/// and the peripheral batteries right after the tray, the VPN count right after Bluetooth, and
 /// the launcher button after the system indicators (`Mod+Space` still opens the launcher), then the
 /// timer chip (its popup is also reachable from a verb), then the failed-units count, then the
 /// Shield glyph, then the privacy indicators, then the power button, the last of all.
 /// Workspaces, the clock and the bell always stay.
-pub(super) const REMOVAL: [ModuleId; 17] = [
+pub(super) const REMOVAL: [ModuleId; 19] = [
     ModuleId::Resources,
     ModuleId::Custom,
     ModuleId::Tray,
+    ModuleId::Peripherals,
     ModuleId::Media,
     ModuleId::Window,
     ModuleId::Keyboard,
     ModuleId::Bluetooth,
+    ModuleId::Vpn,
     ModuleId::Network,
     ModuleId::Volume,
     ModuleId::Battery,
@@ -172,7 +175,7 @@ fn lay_out_centred_with(
     if let Some(t) = &clock.target {
         g.zone(text_start, x, t.clone());
     }
-    if style != BarStyle::Flat {
+    if spacing(style) == Spacing::Blocks {
         let hue = if clock.withhold_hue { None } else { clock.module.spec().hue };
         g.group(Group { kind: clock.module.spec().group, start, end, hue });
     }
@@ -190,8 +193,8 @@ fn lay_out_capped(segs: &[Segment], columns: u16, gap_at: Option<usize>, style: 
     let fixed = segs.iter().filter(|s| !s.elastic).map(Segment::width).fold(spacing_width(segs, space, spacing), u16::saturating_add);
     let free = columns.saturating_sub(fixed);
     let pad = if spacing == Spacing::Blocks { PAD } else { 0 };
-    // `flat` paints no block: its grid records none.
-    let record = style != BarStyle::Flat;
+    // `flat` and `calm` paint no block: their grids record none.
+    let record = spacing == Spacing::Blocks;
     // The block being laid out: its kind, first cell and hue; and where the last segment's text ended.
     let mut open: Option<(GroupKind, u16, Option<Hue>)> = None;
     let mut text_end = MARGIN;
@@ -210,6 +213,7 @@ fn lay_out_capped(segs: &[Segment], columns: u16, gap_at: Option<usize>, style: 
                 Spacing::Separators => g.write(x, end, SEPARATOR, Style::MUTED),
                 Spacing::Blocks if opens => x.saturating_add(GAP),
                 Spacing::Blocks => x.saturating_add(INNER),
+                Spacing::Zones => x.saturating_add(joint(segs, i, space, spacing)),
             };
         }
         if opens {

@@ -119,6 +119,12 @@ fn volume_icon_and_percent() {
         draw(&super::super::segments::volume(&sound(62, true), &compact, ModuleColors::None).unwrap()),
         ("\u{f0581}".into(), "m".into())
     );
+    // The source down: compact keeps to its icon and dash, the full form to the figure's cells.
+    assert_eq!(
+        draw(&super::super::segments::volume(&Feed::Down, &compact, ModuleColors::None).unwrap()),
+        ("\u{f057e} –".into(), "mmm".into())
+    );
+    assert_eq!(draw(&volume(&Feed::Down).unwrap()), ("\u{f057e}    –".into(), "mmmmmm".into()));
 }
 
 #[test]
@@ -739,13 +745,14 @@ fn narrow_screens_drop_modules_in_order() {
     // Paths spelled out: `Battery`, `Resources`, `Volume` are also system types here.
     let (window, volume, network, bluetooth, battery, resources) =
         (ModuleId::Window, ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Battery, ModuleId::Resources);
-    let launcher = ModuleId::Launcher;
+    let (launcher, vpn) = (ModuleId::Launcher, ModuleId::Vpn);
     let b = full_bar();
     let marks = [
         (launcher, "\u{f0349}"),
         (window, "Web page"),
         (volume, "\u{f057e}"),
         (network, "\u{f0200}"),
+        (vpn, "\u{f0582}"),
         (bluetooth, "\u{f00b1}"),
         (battery, "\u{f008b}"),
         (resources, "\u{f061a}"),
@@ -757,24 +764,25 @@ fn narrow_screens_drop_modules_in_order() {
     // Widths measured on this bar (the separator is 5 cells wide, the volume and the resources
     // carry no gauge or graph): each width sits clear of the title's truncation band, which
     // hides the "Web page" mark before the module itself leaves.
-    assert_eq!(shown(160), [launcher, window, volume, network, bluetooth, battery, resources]);
-    assert_eq!(shown(125), [launcher, window, volume, network, bluetooth, battery], "resources leave first");
+    assert_eq!(shown(160), [launcher, window, volume, network, vpn, bluetooth, battery, resources]);
+    assert_eq!(shown(125), [launcher, window, volume, network, vpn, bluetooth, battery], "resources leave first");
     // Each width pins one more step of REMOVAL's order; a swap inside it
-    // (title/Bluetooth, Bluetooth/network, volume/battery or
+    // (title/Bluetooth, Bluetooth/VPN, VPN/network, volume/battery or
     // battery/launcher) turns one of these red (see the "prove it bites"
     // mutations).
-    assert_eq!(shown(115), [launcher, volume, network, bluetooth, battery], "then the title");
-    assert_eq!(shown(100), [launcher, volume, network, battery], "then Bluetooth");
-    assert_eq!(shown(84), [launcher, volume, battery], "then network");
-    assert_eq!(shown(74), [launcher, battery], "then volume");
-    assert_eq!(shown(63), [launcher], "then battery");
-    assert_eq!(shown(58), [launcher], "the button still fits whole");
-    assert_eq!(shown(57), Vec::<ModuleId>::new(), "the launcher button last but for ⏻");
-    for w in [160u16, 125, 115, 100, 84, 74, 63, 58, 57] {
+    assert_eq!(shown(115), [launcher, volume, network, vpn, bluetooth, battery], "then the title");
+    assert_eq!(shown(100), [launcher, volume, network, vpn, battery], "then Bluetooth");
+    assert_eq!(shown(84), [launcher, volume, network, battery], "then the VPN count");
+    assert_eq!(shown(74), [launcher, volume, battery], "then network");
+    assert_eq!(shown(63), [launcher, battery], "then volume");
+    assert_eq!(shown(55), [launcher], "then battery");
+    assert_eq!(shown(50), [launcher], "the button still fits whole");
+    assert_eq!(shown(49), Vec::<ModuleId>::new(), "the launcher button last but for ⏻");
+    for w in [160u16, 125, 115, 100, 84, 74, 63, 55, 50, 49] {
         let g = b.grid("HDMI-A-1", w);
         assert_eq!(g.width(), w);
         let t = g.text();
-        assert!(w < 58 || t.starts_with(" \u{f0349}  ·  "), "launcher button whole and first at {w}: {t}");
+        assert!(w < 50 || t.starts_with(" \u{f0349}  ·  "), "launcher button whole and first at {w}: {t}");
         assert!(t.ends_with(" 14:05  ·  \u{23fb} ") && t.contains(" 4!····+ "), "workspaces, clock and ⏻ whole at {w}: {t}");
     }
     insta::assert_snapshot!("full_160", snapshot(&b.grid("HDMI-A-1", 160)));
