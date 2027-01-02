@@ -52,6 +52,7 @@ less than 250 ms after the one that opened it is ignored.
 | Key or click | What it does |
 | --- | --- |
 | Enter | copies the entry back and closes the box |
+| Shift+Enter | types the whole entry through `type`, newlines included, after the box closes; without `type`, copies it as Enter does |
 | Ctrl+Enter, or a right click | pins or unpins the entry |
 | Delete | forgets the entry |
 | Ctrl+K | the entry's action list: copy, type, copy as one line, open URL or folder, send to Notes ([launcher](launcher.md#the-action-list)) |

@@ -290,7 +290,7 @@ that too: `Detached` on a command in the Commands mode, `In terminal` on a `$` l
 | `↑` `↓`, `Ctrl+P` `Ctrl+N`, `Page Up` `Page Down`, `Home` `End` | move the selection |
 | `Enter` | runs the selection: a command or typed shell text goes to the held terminal, which stays open so you can read the output; on a file row, opens it |
 | `Ctrl+Enter` | runs it detached instead, or acts on the row (a clipboard entry's pin, a symbol's name or a Nerd glyph's id); on a file row, shows it in the file manager |
-| `Shift+Enter` | on a `:` symbol row, types it through `type` after the box closes; without `type`, or on any other row, it does what Enter does |
+| `Shift+Enter` | on a `:` symbol row or a clipboard entry, types it through `type` after the box closes; without `type`, or on any other row, it does what Enter does |
 | `Ctrl+K` | opens the action list of a file, symbol, app, window or clipboard row; again, `Esc` or a pick leaves it |
 | `Ctrl+C` | on a file row, copies its path; on a `:` symbol row, does what Enter does; on any other row it does nothing, but like any key it clears a shown message and cancels a pending question |
 | `Ctrl+Shift+C` | on a file row, copies its name |
