@@ -439,10 +439,25 @@ fn any_other_scan_refusal_is_always_an_error() {
 #[test]
 fn an_apps_open_offers_nerd_glyphs_by_the_bars_font() {
     use alpheus_config::bar::bar_config::FontConfig;
-    let open = |font: &FontConfig| apps_open_model(LauncherConfig::default(), Vec::new(), (History::empty(200), 0), font);
+    let open = |font: &FontConfig| apps_open_model(LauncherConfig::default(), Vec::new(), (History::empty(200), 0), font, false);
     assert!(open(&FontConfig::default()).nerd, "the default family is a Nerd Font");
     let plain = FontConfig { family: "DejaVu Sans Mono".into(), fallback: Vec::new(), ..FontConfig::default() };
     assert!(!open(&plain).nerd);
+}
+
+/// `timer 15m tea` has its row only with the `timer` module on, as the host builds the model.
+#[test]
+fn an_apps_open_offers_the_timer_row_with_the_module_on() {
+    use alpheus_config::bar::bar_config::FontConfig;
+    use alpheus_surface::keys::key::Key;
+    for on in [true, false] {
+        let mut m = apps_open_model(LauncherConfig::default(), Vec::new(), (History::empty(200), 0), &FontConfig::default(), on);
+        for c in "timer 15m tea".chars() {
+            m.key(Key::Char(c));
+        }
+        let asked = format!("{:?}", m.key(Key::Enter));
+        assert_eq!(asked.contains("Timer"), on, "{on}: {asked}");
+    }
 }
 
 use super::scan_mail::{adopt_catalog, adopt_entries, adopt_files};

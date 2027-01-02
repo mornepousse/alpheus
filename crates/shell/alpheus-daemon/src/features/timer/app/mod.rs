@@ -41,6 +41,7 @@ use alpheus_timer::steps::lines::{change_line, end_line};
 use alpheus_timer::steps::load_ctx::{LoadCtx, boot_time_secs};
 use alpheus_timer::steps::loaded::load;
 use alpheus_timer::steps::power_off::shutdown_refusal;
+use alpheus_vocab::notify::incoming::Incoming;
 use smithay_client_toolkit::reexports::calloop::RegistrationToken;
 use std::time::Instant;
 
@@ -123,6 +124,19 @@ impl TimerApp {
         log(&format!("timer shown ({})", self.model.word()));
     }
 
+    /// The name once `change` has made the timer `after`: `name` when it starts a named countdown,
+    /// else the one it had, for as long as its countdown lasts.
+    fn carry_name(&mut self, change: Change, after: &Model, name: Option<String>) {
+        self.label = name.or_else(|| label_after(self.label.take(), change, after));
+    }
+
+    /// The notice for an end, a countdown's starting with its name (which ends with it).
+    fn notice(&mut self, end: End) -> Option<Incoming> {
+        let n = incoming(end, &self.lengths)?;
+        let label = matches!(end, End::Countdown { .. }).then(|| self.label.take()).flatten();
+        Some(named(n, end, label.as_deref()))
+    }
+
     pub(crate) fn new(config: &alpheus_config::bar::bar_config::BarConfig) -> TimerApp {
         TimerApp {
             enabled: config.modules.contains(&ModuleId::Timer),
@@ -172,7 +186,8 @@ fn shutdown_tick(app: &mut App, _: Instant) {
 impl App {
     /// Applies one change. This is the one path for every click, key and verb. Returns false when
     /// the change did nothing (or the module is off); the verbs then log `"nothing to <word>"`.
-    pub(crate) fn timer_do(&mut self, c: Change) -> bool {
+    /// `name` is the countdown's that `c` starts, from the launcher's timer row.
+    pub(crate) fn timer_do(&mut self, c: Change, name: Option<String>) -> bool {
         if !self.timer.enabled {
             return false;
         }
@@ -195,7 +210,7 @@ impl App {
             return false;
         }
         self.timer.model = after;
-        self.timer.label = label_after(self.timer.label.take(), c, &after);
+        self.timer.carry_name(c, &after, name);
         // `Seen` only clears `done`, which is never saved, so there is nothing to write.
         if c != Change::Seen {
             self.timer.save();
@@ -235,22 +250,17 @@ impl App {
     }
 
     /// A countdown of `secs` named `label` (empty: unnamed), from the launcher's timer row: the
-    /// `--timer start` change, then the name, which `timer_do` would have dropped.
+    /// `--timer start` change, with the name.
     pub(crate) fn timer_named(&mut self, secs: u32, label: String) {
-        self.timer_do(Change::Seen);
-        if self.timer_do(Change::Countdown(u64::from(secs) * 1000)) {
-            self.timer.label = Some(label).filter(|l| !l.is_empty());
-            self.timer_refresh();
-        }
+        self.timer_do(Change::Seen, None);
+        self.timer_do(Change::Countdown(u64::from(secs) * 1000), Some(label).filter(|l| !l.is_empty()));
     }
 
     /// Announces an end: the notice goes through alpheus's own notification server (only while
     /// that server owns its name, and never queued for later: a late notice is noise), and the
     /// sound plays if `effects` allows it.
     fn timer_end(&mut self, end: End) {
-        let Some(n) = incoming(end, &self.timer.lengths) else { return };
-        let label = matches!(end, End::Countdown { .. }).then(|| self.timer.label.take()).flatten();
-        let n = named(n, end, label.as_deref());
+        let Some(n) = self.timer.notice(end) else { return };
         // `serving`: the notification server exists and owns its D-Bus name.
         let serving = self.notifications().is_some_and(|n| n.held());
         let fx = effects(serving, self.dnd.on(), self.bar.config.timer.sound.as_ref());
@@ -282,7 +292,7 @@ impl App {
     /// popup's one-second tick exists only while it is open".
     pub(crate) fn timer_closed(&mut self) {
         if let Some(c) = self.timer.closed() {
-            self.timer_do(c);
+            self.timer_do(c, None);
         }
         self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());
     }

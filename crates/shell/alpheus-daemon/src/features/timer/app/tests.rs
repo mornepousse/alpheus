@@ -615,6 +615,25 @@ mod popup_leaf {
     }
 
     #[test]
+    fn a_named_countdown_that_ends_says_its_name() {
+        let mut t = app();
+        let start = Change::Countdown(MINUTE_MS);
+        // The two steps `timer_do` takes for a change: the model, then the name.
+        let step = |t: &mut TimerApp, change, name: Option<&str>| {
+            let (_, _, after) = change_step(t.model, change, &t.lengths, T0);
+            t.model = after;
+            t.carry_name(change, &after, name.map(str::to_string));
+        };
+        step(&mut t, start, Some("tea"));
+        // A change that keeps the countdown keeps its name.
+        step(&mut t, Change::Toggle, None);
+        step(&mut t, Change::Toggle, None);
+        let (_, end, _) = change_step(t.model, Change::Seen, &t.lengths, T0 + 2 * MINUTE_MS);
+        let notice = t.notice(end.expect("the countdown ended")).expect("an end is announced");
+        assert!(notice.body.starts_with("tea \u{b7} "), "{:?}", notice.body);
+    }
+
+    #[test]
     fn the_popup_shows_the_countdowns_name() {
         let mut t = app();
         t.model = Model::Countdown { run: Run::Running(T0 + MINUTE_MS), total: MINUTE_MS };

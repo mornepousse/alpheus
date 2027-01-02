@@ -80,8 +80,8 @@ impl App {
             // Handled above; kept so that adding a verb forces a decision here.
             TimerVerb::Popup | TimerVerb::Shutdown(_) | TimerVerb::ShutdownCancel => return Reply::Done,
         };
-        let seen = self.timer_do(Change::Seen);
-        if !self.timer_do(change) && !seen {
+        let seen = self.timer_do(Change::Seen, None);
+        if !self.timer_do(change, None) && !seen {
             log(&format!("timer: nothing to {}", verb.word()));
         }
         Reply::Done
@@ -94,7 +94,7 @@ impl App {
             TimerAction::Redraw => self.timer_refresh(),
             TimerAction::Close => self.popup_close(PopupClose::Escape),
             TimerAction::Do(c) => {
-                self.timer_do(c);
+                self.timer_do(c, None);
                 self.timer_refresh();
             }
             TimerAction::CancelShutdown => {
@@ -170,6 +170,6 @@ impl App {
             Model::Idle { done: false } => return,
             _ => Change::Toggle,
         };
-        self.timer_do(c);
+        self.timer_do(c, None);
     }
 }

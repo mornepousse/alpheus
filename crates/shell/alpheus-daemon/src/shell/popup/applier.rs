@@ -87,7 +87,7 @@ impl App {
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Resources))) => resources_opened(&self.bar.config.resources),
                 Answer::Opened(Asked::Popup(PopupKind::Module(ModulePopup::Timer))) => {
                     self.timer.opened(self.popup.opened_by_verb());
-                    self.timer_do(Change::Seen);
+                    self.timer_do(Change::Seen, None);
                     self.timer_refresh();
                     self.timer.sync(self.loop_handle.as_ref(), self.popup.timer_shown());
                 }
