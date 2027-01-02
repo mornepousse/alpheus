@@ -16,14 +16,24 @@ use alpheus_config::bar::{
     bar_config::{BarConfig, DEFAULT_HEIGHT},
     module_id::ModuleId,
 };
+use alpheus_ipc::backends::sound::volume::Volume;
+use alpheus_sources::bluetooth::bt_device::BtDevice;
+use alpheus_sources::bluetooth::bt_state::BtState;
+use alpheus_sources::network::link::Link;
+use alpheus_sources::network::net_state::NetState;
+use alpheus_sources::network::reach::Reach;
 use alpheus_sources::resources::sample::Sample;
+use alpheus_sources::sound::sound_state::SoundState;
 use alpheus_vocab::notify::notify_view::NotifyView;
 use alpheus_vocab::power::battery::Battery;
 use alpheus_vocab::power::charge::Charge;
+use alpheus_vocab::power::peripheral::Peripheral;
+use alpheus_vocab::power::peripheral_kind::PeripheralKind;
 use alpheus_vocab::power::power_state::PowerState;
 
-/// Logical px: the images are 2048 px wide at ×2, enough for the whole sample bar.
-const OUTPUT_WIDTH: u32 = 1024;
+/// Logical px (a 1920 px screen at 125 %): the images are 3072 px wide at ×2, enough for the whole
+/// sample bar with the clock centred.
+const OUTPUT_WIDTH: u32 = 1536;
 /// Logical rows of wallpaper under the tallest surface.
 const WALLPAPER_BELOW: u32 = 14;
 const SCALE: i32 = 2;
@@ -36,17 +46,23 @@ fn wallpaper(x: u32, y: u32, w: u32, h: u32) -> [u8; 3] {
     [lerp(30.0, 92.0), lerp(58.0, 112.0), lerp(98.0, 170.0)]
 }
 
-/// The sample bar: Page web — Mozilla Firefox, 92 %, 8 %, 8.0G, 67°, three notifications,
-/// Sun 15 Nov 13:17.
+/// The sample bar: Page web — Mozilla Firefox, a mouse at 80 %, a headset at 72 %, one VPN, Wi-Fi,
+/// volume 64 %, 92 %, 8 %, 8.0G, 67°, three notifications, Sun 15 Nov 13:17.
 fn sample(style: BarStyle, module_colors: ModuleColors) -> Bar {
     let modules = vec![
         ModuleId::Launcher,
         ModuleId::Workspaces,
         ModuleId::Window,
-        ModuleId::Battery,
-        ModuleId::Resources,
-        ModuleId::Notifications,
         ModuleId::Clock,
+        ModuleId::Peripherals,
+        ModuleId::Bluetooth,
+        ModuleId::Vpn,
+        ModuleId::Resources,
+        ModuleId::Network,
+        ModuleId::Volume,
+        ModuleId::Battery,
+        ModuleId::Notifications,
+        ModuleId::Quick,
         ModuleId::Power,
     ];
     let config = BarConfig { modules, ..BarConfig::default() };
@@ -67,11 +83,15 @@ fn sample(style: BarStyle, module_colors: ModuleColors) -> Bar {
         window: Some(Window { class: "firefox".into(), title: "Page web — Mozilla Firefox".into() }),
         ..CompositorState::default()
     })));
+    let mouse = Peripheral { kind: PeripheralKind::Mouse, name: "Mouse".into(), percent: Some(80), low: false };
     bar.apply(Msg::Battery(Some(PowerState {
         laptop: Some(Battery { percent: 92, charge: Charge::Discharging }),
-        peripherals: Vec::new(),
+        peripherals: vec![mouse],
         ..Default::default()
     })));
+    bar.apply(Msg::Bluetooth(Some(BtState::On { devices: vec![BtDevice { name: "Headset".into(), battery: Some(72) }] })));
+    bar.apply(Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 1, reach: Reach::Full, connectivity: 0 })));
+    bar.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 64, muted: false }), ..SoundState::default() })));
     bar.apply(Msg::Resources(Sample { cpu: Some(8), memory: Some(80), temperature: Some(67), ..Sample::default() }));
     bar.apply(Msg::Notifications(NotifyView { unread: 3, dnd: false, serving: true }));
     bar.apply(Msg::Clock(LocalTime { year: 2026, month: 11, day: 15, weekday: 0, hour: 13, minute: 17, second: 0 }));
