@@ -5,9 +5,9 @@ expression: "draw(&a, 100, 24).0.join(\"\\n\")"
   1 Home 2 Sound 3 Network 4 Bluetooth 5 Power 6 Displays 7 Appearance 8 Diagnostics 9 Settings     
                                                                                                     
  Theme                           Preview — Tokyo Night, dark                                        
-     Wallpaper (matugen)         ┌────────────────────────────────────────────┐                     
-   ● Catppuccin                  │ 1  2  3! notes.md ♪ 84% ≈ ▮ 15% ▤ 6G 14:05 │                     
-     Gruvbox                     └────────────────────────────────────────────┘                     
+     Wallpaper (matugen)         ┌────────────────────────────────────────────────────┐             
+   ● Catppuccin                  │ 1 2 3!   notes.md     ♪ 84% ≈ ▮ 15%   ▤ 6G   14:05 │             
+     Gruvbox                     └─━──────────────────────────────────────────────────┘             
  ❯   Tokyo Night                                                                                    
      Rosé Pine                   ┌────────────┐                                                     
      Everforest                  │ Open       │                                                     
@@ -20,7 +20,7 @@ expression: "draw(&a, 100, 24).0.join(\"\\n\")"
      Ink                                                                                            
  Mode             Auto   Dark   Light                                                               
  Module colours   None   Icons   Full   Pills                                                       
- Style  Plain     Flat   Underline   Powerline   Powerline round   Scrim   Veil                     
+ Style  Plain     Calm   Flat   Underline   Powerline   Powerline round   Scrim   Veil              
         Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   Capsules   Rails    
                   Wells   Chips   Dots   Brackets   Dividers                                        
         Split     Islands   Float islands   Wings   Tab   Notch                                     

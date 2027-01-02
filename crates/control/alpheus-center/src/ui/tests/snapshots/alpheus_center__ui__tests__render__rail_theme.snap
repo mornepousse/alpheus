@@ -8,9 +8,9 @@ expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
                      ━━━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────  
                                                                                                                         
   󰋜 Home        1    Theme                           Preview — Catppuccin, dark                                         
-                         Wallpaper (matugen)         ┌────────────────────────────────────────────┐                     
-  󰕾 Sound       2    ❯ ● Catppuccin                  │ 1  2  3! notes.md ♪ 84% ≈ ▮ 15% ▤ 6G 14:05 │                     
-                         Gruvbox                     └────────────────────────────────────────────┘                     
+                         Wallpaper (matugen)         ┌────────────────────────────────────────────────────┐             
+  󰕾 Sound       2    ❯ ● Catppuccin                  │ 1 2 3!   notes.md     ♪ 84% ≈ ▮ 15%   ▤ 6G   14:05 │             
+                         Gruvbox                     └─━──────────────────────────────────────────────────┘             
   󰖩 Network     3        Tokyo Night                                                                                    
                          Rosé Pine                   ┌────────────┐                                                     
   󰂯 Bluetooth   4        Everforest                  │ Open       │                                                     
@@ -27,7 +27,7 @@ expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
                                                                                                                         
                      Mode             Auto   Dark   Light                                                               
                      Module colours   None   Icons   Full   Pills                                                       
-                     Style  Plain     Flat   Underline   Powerline   Powerline round   Scrim   Veil                     
+                     Style  Plain     Calm   Flat   Underline   Powerline   Powerline round   Scrim   Veil              
                             Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   Capsules   Rails    
                                       Wells   Chips   Dots   Brackets   Dividers                                        
                             Split     Islands   Float islands   Wings   Tab   Notch                                     

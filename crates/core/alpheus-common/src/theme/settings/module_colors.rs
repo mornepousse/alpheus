@@ -4,9 +4,9 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ModuleColors {
     /// No hue: the modules keep the bar's own colours.
+    #[default]
     None,
     /// The module's icon takes its hue.
-    #[default]
     Icons,
     /// The icon and the text.
     Full,

@@ -79,8 +79,8 @@ fn an_empty_file_is_the_default() {
             source: ThemeSource::Preset("catppuccin"),
             mode: ModeSetting::Auto,
             overrides: Overrides::default(),
-            module_colors: ModuleColors::Icons,
-            style: BarStyle::Flat,
+            module_colors: ModuleColors::None,
+            style: BarStyle::Calm,
             opacity: 0.8,
         }
     );
@@ -125,9 +125,7 @@ fn a_bad_mode_warns_and_keeps_auto() {
 }
 
 #[test]
-fn module_colors_is_read_in_its_four_values_and_defaults_to_icons() {
-    assert_eq!(ModuleColors::default(), ModuleColors::Icons);
-    assert_eq!(parse_settings("").0.module_colors, ModuleColors::Icons);
+fn module_colors_is_read_in_its_four_values() {
     for (text, want) in
         [("none", ModuleColors::None), ("icons", ModuleColors::Icons), ("full", ModuleColors::Full), ("pills", ModuleColors::Pills)]
     {
@@ -137,7 +135,14 @@ fn module_colors_is_read_in_its_four_values_and_defaults_to_icons() {
 }
 
 #[test]
-fn a_bad_module_colors_warns_once_and_falls_back_to_icons() {
+fn module_colors_default_to_none() {
+    assert_eq!(ModuleColors::default(), ModuleColors::None);
+    assert_eq!(parse_settings("").0.module_colors, ModuleColors::None);
+    assert_eq!(load_settings(&TempDir::new("mc-default").0).0.module_colors, ModuleColors::None);
+}
+
+#[test]
+fn a_bad_module_colors_warns_once_and_falls_back_to_none() {
     for text in [
         "module_colors = \"Pills\"\n",
         "module_colors = \"pill\"\n",
@@ -146,19 +151,20 @@ fn a_bad_module_colors_warns_once_and_falls_back_to_icons() {
         "module_colors = true\n",
     ] {
         let (s, w) = parse_settings(text);
-        assert_eq!(s.module_colors, ModuleColors::Icons, "{text}");
+        assert_eq!(s.module_colors, ModuleColors::None, "{text}");
         assert_eq!(w.len(), 1, "{text}: {w:?}");
+        assert!(w[0].ends_with("using \"none\""), "{w:?}");
         assert!(w[0].contains("module_colors") && w[0].contains("\"none\"") && w[0].contains("\"pills\""), "{w:?}");
     }
     // The valid keys around it are kept.
     let (s, w) = parse_settings("theme = \"nord\"\nmodule_colors = \"pill\"\nmode = \"dark\"\n");
-    assert_eq!((s.source, s.mode, s.module_colors, w.len()), (ThemeSource::Preset("nord"), ModeSetting::Dark, ModuleColors::Icons, 1));
+    assert_eq!((s.source, s.mode, s.module_colors, w.len()), (ThemeSource::Preset("nord"), ModeSetting::Dark, ModuleColors::None, 1));
 }
 
 #[test]
 fn module_colors_is_carried_through_load_settings_and_resolve_dir() {
     let dir = TempDir::new("theme-module-colors");
-    assert_eq!(load_settings(&dir).0.module_colors, ModuleColors::Icons);
+    assert_eq!(load_settings(&dir).0.module_colors, ModuleColors::None);
     dir.write(THEME_FILE, "module_colors = \"full\"\n");
     let (s, w) = load_settings(&dir);
     assert_eq!((s.module_colors, w), (ModuleColors::Full, NONE));
@@ -171,10 +177,11 @@ fn module_colors_is_carried_through_load_settings_and_resolve_dir() {
 // ---- style and opacity ----
 
 #[test]
-fn every_style_is_read_and_flat_is_the_default() {
-    assert_eq!((BarStyle::default(), parse_settings("").0.style), (BarStyle::Flat, BarStyle::Flat));
+fn every_style_is_read_and_calm_is_the_default() {
+    assert_eq!((BarStyle::default(), parse_settings("").0.style), (BarStyle::Calm, BarStyle::Calm));
     let names: Vec<&str> = BarStyle::ALL.iter().map(|s| s.name()).collect();
-    assert_eq!(names.len(), 25);
+    assert_eq!(names.len(), 26);
+    assert_eq!((BarStyle::ALL[0], BarStyle::Calm.name()), (BarStyle::Calm, "calm"));
     for style in BarStyle::ALL {
         let (s, w) = parse_settings(&format!("style = \"{}\"\n", style.name()));
         assert_eq!((s.style, w), (style, NONE), "{style:?}");
@@ -183,16 +190,23 @@ fn every_style_is_read_and_flat_is_the_default() {
 }
 
 #[test]
-fn an_unknown_style_warns_once_and_falls_back_to_flat() {
+fn calm_is_flat_without_separators() {
+    let parts = BarStyle::Calm.parts();
+    assert_eq!((parts.shape, parts.surface, parts.decoration), (Shape::Full, Surface::Solid, Decoration::Clean));
+    assert!(!BarStyle::Calm.uses_opacity());
+}
+
+#[test]
+fn an_unknown_style_warns_once_and_falls_back_to_calm() {
     for text in ["style = \"pills\"\n", "style = \"Islands\"\n", "style = \"\"\n", "style = 2\n", "style = [\"flat\"]\n"] {
         let (s, w) = parse_settings(text);
-        assert_eq!(s.style, BarStyle::Flat, "{text}");
+        assert_eq!(s.style, BarStyle::Calm, "{text}");
         assert_eq!(w.len(), 1, "{text}: {w:?}");
-        assert!(w[0].contains("style") && w[0].contains("\"powerline-round\"") && w[0].contains("using \"flat\""), "{w:?}");
+        assert!(w[0].contains("style") && w[0].contains("\"powerline-round\"") && w[0].contains("using \"calm\""), "{w:?}");
     }
     // The valid keys around it are kept.
     let (s, w) = parse_settings("theme = \"nord\"\nstyle = \"round\"\nmodule_colors = \"full\"\n");
-    assert_eq!((s.source, s.style, s.module_colors, w.len()), (ThemeSource::Preset("nord"), BarStyle::Flat, ModuleColors::Full, 1));
+    assert_eq!((s.source, s.style, s.module_colors, w.len()), (ThemeSource::Preset("nord"), BarStyle::Calm, ModuleColors::Full, 1));
 }
 
 #[test]
@@ -231,7 +245,7 @@ fn a_bad_opacity_warns_once_and_keeps_0_8() {
 fn style_and_opacity_are_carried_through_load_settings_and_resolve_dir() {
     let dir = TempDir::new("theme-style");
     let (s, w) = load_settings(&dir);
-    assert_eq!((s.style, s.opacity, w), (BarStyle::Flat, 0.8, NONE));
+    assert_eq!((s.style, s.opacity, w), (BarStyle::Calm, 0.8, NONE));
     dir.write(THEME_FILE, "style = \"ghost\"\nopacity = 0.6\n");
     let (s, w) = load_settings(&dir);
     assert_eq!((s.style, s.opacity, w), (BarStyle::Ghost, 0.6, NONE));
@@ -413,13 +427,13 @@ fn a_seven_key_colors_toml_is_refused_like_a_file_with_roles_missing() {
     assert!(resolve(&wallpaper(), Mode::Dark, &dir).1.is_empty());
 }
 
-/// `style = "translucent"` (the old name of `ghost`) is refused as any unknown style: one line, `flat`.
+/// `style = "translucent"` (the old name of `ghost`) is refused as any unknown style: one line, `calm`.
 #[test]
 fn the_translucent_alias_is_refused_like_any_unknown_style() {
     let (s, w) = parse_settings("style = \"translucent\"\nopacity = 0.6\n");
-    assert_eq!((s.style, s.opacity), (BarStyle::Flat, 0.6), "the rest of the file is kept");
+    assert_eq!((s.style, s.opacity), (BarStyle::Calm, 0.6), "the rest of the file is kept");
     assert_eq!(w.len(), 1, "{w:?}");
-    assert!(w[0].contains("style must be one of") && w[0].contains("got \"translucent\"") && w[0].contains("using \"flat\""), "{w:?}");
+    assert!(w[0].contains("style must be one of") && w[0].contains("got \"translucent\"") && w[0].contains("using \"calm\""), "{w:?}");
     let (s, w) = parse_settings("style = \"ghost\"\n");
     assert_eq!((s.style, w), (BarStyle::Ghost, vec![]));
 }
@@ -539,7 +553,7 @@ fn mode_and_module_colours_names_round_trip_and_parse() {
     assert_eq!(ModuleColors::from_name(""), None);
 }
 
-// ---- the 25 styles and their parts ----
+// ---- the 26 styles and their parts ----
 
 #[test]
 fn every_name_round_trips() {
@@ -549,7 +563,7 @@ fn every_name_round_trips() {
     }
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 25);
+    assert_eq!(names.len(), 26);
 }
 
 #[test]
@@ -585,17 +599,17 @@ fn parts_of_the_old_styles() {
 #[test]
 fn families_in_tab_order() {
     let fams: Vec<Family> = BarStyle::ALL.iter().map(|s| s.family()).collect();
-    let mut want = vec![Family::Plain; 6];
+    let mut want = vec![Family::Plain; 7];
     want.extend([Family::Band; 14]);
     want.extend([Family::Split; 5]);
     assert_eq!(fams, want);
 }
 
 #[test]
-fn an_unknown_style_lists_the_25_names() {
+fn an_unknown_style_lists_the_26_names() {
     let (_, w) = parse_settings("style = \"pills\"\n");
-    // 25 quoted names, the offending value and "flat".
-    assert_eq!(w[0].matches('"').count(), 2 * 25 + 4, "{w:?}");
+    // 26 quoted names, the offending value and "calm".
+    assert_eq!(w[0].matches('"').count(), 2 * 26 + 4, "{w:?}");
     assert!(w[0].contains("\"float-islands\""));
     assert!(w[0].contains("\"scrim\"") && w[0].contains("\"veil\""));
 }

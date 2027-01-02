@@ -81,10 +81,16 @@ fn too_many_spans_become_one_bounding_span() {
 }
 
 #[test]
-fn every_style_but_flat_damages_everything() {
+fn the_default_calm_is_damaged_in_parts() {
+    let (before, after) = (row(&[(20, "a")]), row(&[(20, "b")]));
+    assert_eq!(damage(BarStyle::Calm, Some(&before), &after, ADVANCE, SIZE, true), Damage::Spans(vec![(190, 30)]));
+}
+
+#[test]
+fn every_style_but_flat_and_calm_damages_everything() {
     let before = row(&[(20, "a")]);
     let after = row(&[(20, "b")]);
-    for style in BarStyle::ALL.into_iter().filter(|s| *s != BarStyle::Flat) {
+    for style in BarStyle::ALL.into_iter().filter(|s| !matches!(s, BarStyle::Flat | BarStyle::Calm)) {
         assert_eq!(damage(style, Some(&before), &after, ADVANCE, SIZE, true), Damage::Full, "{style:?}");
     }
 }

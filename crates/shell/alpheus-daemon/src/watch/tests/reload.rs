@@ -84,7 +84,7 @@ fn an_empty_theme_toml_during_a_reload_keeps_the_settings() {
     assert_eq!((r.settings.style, r.kept), (BarStyle::Islands, false), "a real file applies");
     std::fs::remove_file(&path).unwrap();
     let r = reload_settings(&dir, &ThemeSaved::default(), &floating, || None);
-    assert_eq!((r.settings.style, r.kept), (BarStyle::Flat, false), "no file: the defaults apply");
+    assert_eq!((r.settings.style, r.kept), (BarStyle::Calm, false), "no file: the defaults apply");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

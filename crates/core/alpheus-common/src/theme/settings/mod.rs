@@ -80,7 +80,7 @@ fn known() -> String {
     PRESETS.iter().map(|p| p.name).collect::<Vec<_>>().join(", ")
 }
 
-/// "flat", "islands", …: for the bad-style line.
+/// "calm", "flat", …: for the bad-style line.
 fn style_names() -> String {
     BarStyle::ALL.iter().map(|s| format!("{:?}", s.name())).collect::<Vec<_>>().join(", ")
 }
@@ -122,12 +122,12 @@ pub fn apply_key(s: &mut ThemeSettings, w: &mut Vec<String>, key: &str, value: &
         "module_colors" => match value.as_str().and_then(ModuleColors::from_name) {
             Some(colors) => s.module_colors = colors,
             None => w.push(format!(
-                "{THEME_FILE}: module_colors must be \"none\", \"icons\", \"full\" or \"pills\", got {value}; using \"icons\""
+                "{THEME_FILE}: module_colors must be \"none\", \"icons\", \"full\" or \"pills\", got {value}; using \"none\""
             )),
         },
         "style" => match value.as_str().and_then(BarStyle::from_name) {
             Some(style) => s.style = style,
-            None => w.push(format!("{THEME_FILE}: style must be one of {}, got {value}; using \"flat\"", style_names())),
+            None => w.push(format!("{THEME_FILE}: style must be one of {}, got {value}; using \"calm\"", style_names())),
         },
         "opacity" => set_opacity(s, w, value),
         "colors" => set_colors(s, w, value),

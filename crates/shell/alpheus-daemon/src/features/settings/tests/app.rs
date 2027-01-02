@@ -203,7 +203,7 @@ fn a_theme_key_is_saved_applied_listed_and_reset() {
     assert_eq!((theme.origin, theme.value.as_str(), theme.file_value.clone()), (Origin::File, "\"gruvbox\"", None));
     assert_eq!((row("theme.opacity").origin, row("theme.opacity").value.as_str()), (Origin::Saved, "0.6"));
     assert_eq!(row("theme.style").origin, Origin::Default);
-    assert_eq!(row("theme.module_colors").value, "\"icons\"");
+    assert_eq!(row("theme.module_colors").value, "\"none\"");
     settings::encode(&body).unwrap();
     // Reset goes back to the file's value.
     assert_eq!(answer(&mut s, &mut c, &SettingsVerb::Reset("theme.mode".into())).0, Reply::Done);

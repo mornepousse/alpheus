@@ -396,8 +396,8 @@ These are enforced by tests, so a change that breaks one fails the build.
   `layout/tests/spacing.rs`, `input/tests/pointer.rs`, `paint/tests/styles.rs`, `paint/tests/painter.rs`,
   `paint/tests/bar_shapes.rs`, `paint/tests/decorations.rs`): the tests walk `BarStyle::ALL`, so a new style is
   covered by them without a line of its own.
-  - `every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`,
-    `the_translucent_alias_is_refused_like_any_unknown_style` and `an_unknown_style_lists_the_23_names`: the 23
+  - `every_style_is_read_and_calm_is_the_default`, `translucent_is_no_longer_a_name`,
+    `the_translucent_alias_is_refused_like_any_unknown_style` and `an_unknown_style_lists_the_26_names`: the 26
     names, the old one refused, the warning.
   - `pills_applies_where_the_spec_says`: the eight styles that take pills, and no other.
   - `every_style_paints_a_tiny_bar_without_panic`, `every_style_paints_at_scale_two_inside_its_band`
@@ -419,7 +419,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   - `no_hover_repaint_under_other_styles` (`bar_pointer.rs`): only `dividers` repaints on a
     pointer enter or leave.
   - `notch_without_a_centred_clock_is_two_bands` and `notch_reaches_the_top_edge`.
-  - `a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style` (the control center).
+  - `a_retired_translucent_reads_as_calm_and_the_tab_writes_a_real_style` (the control center).
 - The headless tests run the real daemon on an isolated compositor:
   `writing_theme_toml_repaints_the_bar_in_the_new_bar_bg`,
   `a_module_colours_change_alone_repaints_the_bar`,

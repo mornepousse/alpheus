@@ -23,8 +23,8 @@ expression: "draw(&a, 100, 30).0.join(\"\\n\")"
                          Ink                                                                        
   󰃤 Diagnostics 8    Mode             Auto   Dark   Light   saved                                   
                      Module colours   None   Icons   Full   Pills                                   
-  󰒓 Settings    9    Style  Plain     Flat   Underline   Powerline   Powerline round   Scrim        
-                                      Veil                                                          
+  󰒓 Settings    9    Style  Plain     Calm   Flat   Underline   Powerline   Powerline round         
+                                      Scrim   Veil                                                  
                             Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   
                                       Capsules   Rails   Wells   Chips   Dots   Brackets            
                                       Dividers                                                      

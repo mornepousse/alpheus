@@ -1621,7 +1621,7 @@ truncating it mid-save) keeps what is in effect instead of falling back: the col
 settings stay while the colour files and the portal's light or dark switch are still read. At start an
 empty file means the defaults.
 
-Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`, `an_unknown_style_warns_once_and_falls_back_to_flat` and `an_opacity_out_of_range_is_clamped_with_one_warning` (`theme/settings/tests.rs`); `an_empty_theme_toml_during_a_reload_keeps_the_settings`, `an_empty_theme_toml_still_reads_the_colour_files` and `a_reload_logs_only_new_warnings` (`watch/tests/reload.rs`); headless `a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper`
+Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`, `an_unknown_style_warns_once_and_falls_back_to_calm` and `an_opacity_out_of_range_is_clamped_with_one_warning` (`theme/settings/tests.rs`); `an_empty_theme_toml_during_a_reload_keeps_the_settings`, `an_empty_theme_toml_still_reads_the_colour_files` and `a_reload_logs_only_new_warnings` (`watch/tests/reload.rs`); headless `a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper`
 
 ### The bar has six styles, and `flat` is the bar as it always was
 
@@ -1634,7 +1634,7 @@ bar wrote before styles existed, so a user who sets nothing sees no change, and 
 only a branch. The layout makes one block per group of modules (workspaces, title, status, resources,
 tray, clock, launcher); `flat` keeps its separators and the block styles drop them (`underline` has since moved to the block layout, with no dots). Under `module_colors = "pills"`, `flat` and `underline` behave like `full`.
 
-Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`paint/tests/painter.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests/bar.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`paint/tests/bar_shapes.rs`)
+Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`paint/tests/painter.rs`), `every_style_is_read_and_calm_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests/bar.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`paint/tests/bar_shapes.rs`)
 
 ### A restyle that moves the bar waits for the compositor's configure
 
@@ -2451,8 +2451,8 @@ neighbours merged.
   looks like the mockup.
 
 Date: 2026-12-03 · Source: `docs/history/superpowers/specs/2026-12-02-bar-styles-design.md`; tests
-`every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`, `parts_of_the_old_styles`
-(`theme/settings/tests.rs`); `a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style` (`app/center/tabs/appearance/tests/appearance.rs`);
+`every_style_is_read_and_calm_is_the_default`, `translucent_is_no_longer_a_name`, `parts_of_the_old_styles`
+(`theme/settings/tests.rs`); `a_retired_translucent_reads_as_calm_and_the_tab_writes_a_real_style` (`app/center/tabs/appearance/tests/appearance.rs`);
 `raised_shadow_is_deeper_and_unreserved` (`placement.rs`);
 `every_claimed_opaque_px_of_the_notch_is_painted_opaque`, `two_bands_leave_the_middle_transparent`
 (`paint/tests/split.rs`); `a_click_in_the_halo_glow_does_nothing` (`bar_pointer.rs`);

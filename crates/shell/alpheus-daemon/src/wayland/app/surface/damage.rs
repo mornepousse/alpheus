@@ -36,9 +36,10 @@ pub(in crate::wayland) enum Damage {
 /// What changed from the grid on screen (`before`) to the one just painted (`after`), `same_size`
 /// being whether the buffer is the size of the previous frame's.
 ///
-/// Only `flat` is damaged in parts: its cells paint inside their own columns and their glyphs reach
-/// at most one cell further. Every other style paints across cells (blocks, caps, arrows, glows,
-/// lines, the shadow), so it keeps the whole surface damaged.
+/// Only `flat` and `calm` are damaged in parts: their cells paint inside their own columns (the
+/// workspace's underline too) and their glyphs reach at most one cell further. Every other style
+/// paints across cells (blocks, caps, arrows, glows, lines, the shadow), so it keeps the whole
+/// surface damaged.
 pub(in crate::wayland) fn damage(
     style: BarStyle,
     before: Option<&Grid>,
@@ -54,7 +55,7 @@ pub(in crate::wayland) fn damage(
         && before.split() == after.split()
         && before.centred() == after.centred()
         && before.nudge() == after.nudge();
-    if style != BarStyle::Flat || !same_size || !same_shape {
+    if !matches!(style, BarStyle::Flat | BarStyle::Calm) || !same_size || !same_shape {
         return Damage::Full;
     }
     let columns = after.width();
@@ -117,29 +118,38 @@ mod tests {
         let (mut fonts, _) = Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("fonts (nix develop)");
         let advance = fonts.advance(1);
         let size = (cell_edge(30, advance), DEFAULT_HEIGHT);
-        let bg = Background { style: BarStyle::Flat, opacity: 1.0, module_colors: ModuleColors::Icons, groups: &[], hovered: None };
-        for far in ['\u{21f}', '\u{1e27}', '\u{1e38}'] {
-            let with = |ch: char| {
-                let mut g = Grid::empty(30);
-                g.write(10, 11, &ch.to_string(), Style::NORMAL);
-                g
-            };
-            let (mut frame, mut before) = (BarFrame::default(), None);
-            let mut shown = vec![0; (size.0 * size.1 * 4) as usize];
-            for grid in [with(' '), with(far), with(' '), with(far), with('a')] {
-                let mut px = vec![0; shown.len()];
-                frame.paint(&mut fonts, &grid, &Roles::default(), &bg, &mut px, (size.0, size.1, 1));
-                let damage = damage(BarStyle::Flat, before.as_ref(), &grid, advance, size, true).covering(frame.repainted());
-                for (at, (a, b)) in shown.as_chunks::<4>().0.iter().zip(px.as_chunks::<4>().0).enumerate() {
-                    let x = at as u32 % size.0;
-                    let held = match &damage {
-                        Damage::Full => true,
-                        Damage::Nothing => false,
-                        Damage::Spans(spans) => spans.iter().any(|&(x0, width)| (x0..x0 + width).contains(&x)),
-                    };
-                    assert!(a == b || held, "{far:?} {}: column {x} changed outside {damage:?}", grid.text());
+        for style in [BarStyle::Flat, BarStyle::Calm] {
+            let bg = Background { style, opacity: 1.0, module_colors: ModuleColors::Icons, groups: &[], hovered: None };
+            for far in ['\u{21f}', '\u{1e27}', '\u{1e38}'] {
+                let with = |ch: char| {
+                    let mut g = Grid::empty(30);
+                    g.write(10, 11, &ch.to_string(), Style::NORMAL);
+                    g
+                };
+                // The active workspace's block or underline, growing by a cell and leaving.
+                let active = |text: &str| {
+                    let mut g = Grid::empty(30);
+                    g.write(20, 24, text, Style::ACTIVE);
+                    g
+                };
+                let (mut frame, mut before) = (BarFrame::default(), None);
+                let mut shown = vec![0; (size.0 * size.1 * 4) as usize];
+                let grids = [with(' '), with(far), with(' '), with(far), with('a'), active(" 1"), active(" 1 "), active(" 2"), with(' ')];
+                for grid in grids {
+                    let mut px = vec![0; shown.len()];
+                    frame.paint(&mut fonts, &grid, &Roles::default(), &bg, &mut px, (size.0, size.1, 1));
+                    let damage = damage(style, before.as_ref(), &grid, advance, size, true).covering(frame.repainted());
+                    for (at, (a, b)) in shown.as_chunks::<4>().0.iter().zip(px.as_chunks::<4>().0).enumerate() {
+                        let x = at as u32 % size.0;
+                        let held = match &damage {
+                            Damage::Full => true,
+                            Damage::Nothing => false,
+                            Damage::Spans(spans) => spans.iter().any(|&(x0, width)| (x0..x0 + width).contains(&x)),
+                        };
+                        assert!(a == b || held, "{style:?} {far:?} {}: column {x} changed outside {damage:?}", grid.text());
+                    }
+                    (shown, before) = (px, Some(grid));
                 }
-                (shown, before) = (px, Some(grid));
             }
         }
     }

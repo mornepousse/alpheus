@@ -134,7 +134,7 @@ fn a_read_only_theme_toml_sends_one_set_per_dirty_key_and_stays_untouched() {
     a.on_key_action(Action::Activate);
     pump(&mut a, &b);
     let sets: Vec<_> = fake.asks().into_iter().filter(|l| l.starts_with("set ")).collect();
-    assert_eq!(sets, ["set theme.theme \"catppuccin\"", "set theme.style \"underline\""]);
+    assert_eq!(sets, ["set theme.theme \"catppuccin\"", "set theme.style \"flat\""]);
     assert_eq!(theme_toml(&dir), "mode = \"dark\"\n", "untouched");
     assert_eq!(
         a.status.last.as_deref().map(|s| s.starts_with("Saved in alpheus's settings: theme.toml is read-only")),

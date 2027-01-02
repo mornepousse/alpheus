@@ -108,7 +108,8 @@ fn dark_only_tags_and_the_light_mode_fallback() {
 
 #[test]
 fn the_preview_wears_the_roles_of_the_theme_under_the_cursor() {
-    let (mut a, _dir) = open("colors", &[("theme.toml", "theme = \"catppuccin\"\nmode = \"dark\"\n")]);
+    // `flat`'s preview: the active workspace is a filled block there.
+    let (mut a, _dir) = open("colors", &[("theme.toml", "theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"flat\"\n")]);
     goto(&mut a, "tokyo-night");
     let p = preset("tokyo-night").unwrap().dark;
     let b = buffer(&a);
@@ -284,9 +285,9 @@ fn the_style_rows_list_every_style_once_by_family() {
         let ys = |family| -> Vec<u16> {
             STYLES.iter().filter(|s| s.family() == family).map(|s| hits.find(Target::AppearanceStyle(*s)).unwrap().y).collect()
         };
-        let base = hits.find(Target::AppearanceStyle(BarStyle::Flat)).unwrap().x - CHIPS_X;
+        let base = hits.find(Target::AppearanceStyle(BarStyle::Calm)).unwrap().x - CHIPS_X;
         let (plain, band, split) = (ys(Family::Plain), ys(Family::Band), ys(Family::Split));
-        assert_eq!(plain.len() + band.len() + split.len(), 25);
+        assert_eq!(plain.len() + band.len() + split.len(), 26);
         assert_eq!(*plain.iter().min().unwrap(), colors_y + 1, "right under Module colours");
         assert!(plain.iter().max() < band.iter().min() && band.iter().max() < split.iter().min(), "by family, in order at {w}");
         // Each family has its name on the first of its lines, once.

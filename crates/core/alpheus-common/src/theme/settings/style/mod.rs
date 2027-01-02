@@ -15,8 +15,10 @@ use surface::Surface;
 /// `style` in theme.toml: the bar's look, a shape, a surface and a decoration (`parts`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BarStyle {
-    /// Today's bar.
+    /// The default: `flat` without separators, the active workspace underlined.
     #[default]
+    Calm,
+    /// Dot separators and a solid active-workspace block.
     Flat,
     Underline,
     Powerline,
@@ -46,7 +48,8 @@ pub enum BarStyle {
 
 impl BarStyle {
     /// Every style, in the Theme tab's order.
-    pub const ALL: [BarStyle; 25] = [
+    pub const ALL: [BarStyle; 26] = [
+        BarStyle::Calm,
         BarStyle::Flat,
         BarStyle::Underline,
         BarStyle::Powerline,
@@ -77,6 +80,7 @@ impl BarStyle {
     /// Its value in theme.toml.
     pub fn name(self) -> &'static str {
         match self {
+            BarStyle::Calm => "calm",
             BarStyle::Flat => "flat",
             BarStyle::Underline => "underline",
             BarStyle::Powerline => "powerline",
@@ -125,6 +129,7 @@ impl BarStyle {
         use Shape as H;
         use Surface as S;
         let (shape, surface, decoration) = match self {
+            BarStyle::Calm => (H::Full, S::Solid, D::Clean),
             BarStyle::Flat => (H::Full, S::Solid, D::Separators),
             BarStyle::Underline => (H::Full, S::Solid, D::Underline),
             BarStyle::Powerline => (H::Full, S::Solid, D::Arrows),

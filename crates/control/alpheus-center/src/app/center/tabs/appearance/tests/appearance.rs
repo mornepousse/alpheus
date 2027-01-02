@@ -208,11 +208,11 @@ fn going_down_to_the_rows_puts_the_cursor_back_on_the_theme_in_effect() {
 #[test]
 fn the_style_row_chooses_with_the_arrows_and_applies_with_enter_writing_only_its_key() {
     let (mut a, dir) = open("style-keys", &[("theme.toml", "# mine\ntheme = \"nord\"\nmode = \"dark\"\nopacity = 0.6\n")]);
-    assert_eq!((a.appearance.style, a.appearance.applied_style), (BarStyle::Flat, BarStyle::Flat), "the default");
+    assert_eq!((a.appearance.style, a.appearance.applied_style), (BarStyle::Calm, BarStyle::Calm), "the default");
     to_row(&mut a, 3);
     act(&mut a, Action::Right);
-    assert_eq!(a.appearance.style, BarStyle::Underline);
-    for _ in 0..25 {
+    assert_eq!(a.appearance.style, BarStyle::Flat);
+    for _ in 0..26 {
         act(&mut a, Action::Right);
     }
     assert_eq!(a.appearance.style, BarStyle::Notch, "bounded");
@@ -258,8 +258,10 @@ fn the_colours_row_offers_pills() {
 #[test]
 fn the_colours_row_chooses_with_the_arrows_and_applies_with_enter_writing_only_its_key() {
     let (mut a, dir) = open("colors-keys", &[("theme.toml", "# mine\ntheme = \"nord\"\nmode = \"dark\"\n")]);
-    assert_eq!((a.appearance.module_colors, a.appearance.applied_module_colors), (ModuleColors::Icons, ModuleColors::Icons), "the default");
+    assert_eq!((a.appearance.module_colors, a.appearance.applied_module_colors), (ModuleColors::None, ModuleColors::None), "the default");
     to_row(&mut a, 2);
+    act(&mut a, Action::Right);
+    assert_eq!(a.appearance.module_colors, ModuleColors::Icons);
     act(&mut a, Action::Right);
     assert_eq!(a.appearance.module_colors, ModuleColors::Full);
     act(&mut a, Action::Right);
@@ -268,17 +270,16 @@ fn the_colours_row_chooses_with_the_arrows_and_applies_with_enter_writing_only_i
     assert_eq!(a.appearance.module_colors, ModuleColors::Pills, "bounded");
     act(&mut a, Action::Left);
     act(&mut a, Action::Left);
-    act(&mut a, Action::Left);
-    assert_eq!(a.appearance.module_colors, ModuleColors::None);
+    assert_eq!(a.appearance.module_colors, ModuleColors::Icons);
     assert_eq!(theme_toml(&dir), "# mine\ntheme = \"nord\"\nmode = \"dark\"\n", "choosing writes nothing");
     act(&mut a, Action::Activate);
-    assert_eq!(theme_toml(&dir), "# mine\ntheme = \"nord\"\nmode = \"dark\"\nmodule_colors = \"none\"\n");
-    assert_eq!(a.appearance.applied_module_colors, ModuleColors::None);
-    assert_eq!(a.status.last.as_deref(), Some("Theme: Nord, dark, module colours none"));
+    assert_eq!(theme_toml(&dir), "# mine\ntheme = \"nord\"\nmode = \"dark\"\nmodule_colors = \"icons\"\n");
+    assert_eq!(a.appearance.applied_module_colors, ModuleColors::Icons);
+    assert_eq!(a.status.last.as_deref(), Some("Theme: Nord, dark, module colours icons"));
     // A fresh read of the file gives it back.
     a.go_tab(Tab::Home, Instant::now());
     a.go_tab(Tab::Appearance, Instant::now());
-    assert_eq!(a.appearance.module_colors, ModuleColors::None);
+    assert_eq!(a.appearance.module_colors, ModuleColors::Icons);
 }
 
 #[test]
@@ -309,10 +310,10 @@ fn enter_in_the_list_also_applies_a_mode_that_was_chosen() {
 fn enter_in_the_list_also_applies_module_colours_that_were_chosen() {
     let (mut a, dir) = open("both-colors", &[]);
     a.appearance.focus = Focus::Colors;
-    act(&mut a, Action::Right); // Icons -> Full
+    act(&mut a, Action::Right); // None -> Icons
     a.appearance.focus = Focus::List;
     act(&mut a, Action::Activate);
-    assert_eq!(theme_toml(&dir), "theme = \"catppuccin\"\nmodule_colors = \"full\"\n");
+    assert_eq!(theme_toml(&dir), "theme = \"catppuccin\"\nmodule_colors = \"icons\"\n");
 }
 
 #[test]
@@ -456,7 +457,7 @@ fn every_module_colours_value_reads_back() {
 }
 
 #[test]
-fn arrows_walk_the_23_styles_in_order() {
+fn arrows_walk_every_style_in_order() {
     let (mut a, _dir) = open("style-walk", &[]);
     to_row(&mut a, 3);
     for (i, style) in BarStyle::ALL.into_iter().enumerate() {
@@ -468,13 +469,13 @@ fn arrows_walk_the_23_styles_in_order() {
         assert_eq!(a.appearance.style, style);
         act(&mut a, Action::Left);
     }
-    assert_eq!(a.appearance.style, BarStyle::Flat, "bounded at the first");
+    assert_eq!(a.appearance.style, BarStyle::Calm, "bounded at the first");
 }
 
 #[test]
-fn a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style() {
+fn a_retired_translucent_reads_as_calm_and_the_tab_writes_a_real_style() {
     let (mut a, dir) = open("style-translucent", &[("theme.toml", "theme = \"nord\"\nstyle = \"translucent\"\n")]);
-    assert_eq!((a.appearance.style, a.appearance.applied_style), (BarStyle::Flat, BarStyle::Flat), "refused: flat");
+    assert_eq!((a.appearance.style, a.appearance.applied_style), (BarStyle::Calm, BarStyle::Calm), "refused: calm");
     to_row(&mut a, 3);
     act(&mut a, Action::Activate);
     let text = theme_toml(&dir);
