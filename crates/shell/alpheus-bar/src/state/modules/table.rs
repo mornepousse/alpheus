@@ -88,6 +88,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
         tooltip: Some(tooltips::network),
         ..row(ModuleId::Network, "network", GroupKind::Status)
     },
+    row(ModuleId::Vpn, "vpn", GroupKind::Status),
     ModuleSpec {
         hue: Some(Hue::Purple),
         tab: Some("bluetooth"),
@@ -108,6 +109,7 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
         tooltip: Some(battery::tooltip),
         ..row(ModuleId::Battery, "battery", GroupKind::Status)
     },
+    row(ModuleId::Peripherals, "peripherals", GroupKind::Status),
     ModuleSpec {
         hue: Some(Hue::Orange),
         segment: Some(|bar, _| segments::resources::resources(&bar.resources, &bar.config.resources, bar.module_colors)),

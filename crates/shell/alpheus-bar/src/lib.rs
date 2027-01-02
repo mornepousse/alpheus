@@ -9,4 +9,6 @@ pub mod launch;
 pub mod layout;
 pub mod paint;
 pub mod state;
+#[cfg(test)]
+mod test_config;
 pub mod widgets;

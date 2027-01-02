@@ -35,10 +35,10 @@ use alpheus_vocab::privacy::indicator::Indicator;
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 
-/// The default bar without the quick button (`[quick] glyph = ""`): these tests are about the other
+/// The classic bar without the quick button (`[quick] glyph = ""`): these tests are about the other
 /// modules, and `the_quick_module_draws_its_glyph_only` is about the button.
 fn no_quick_cell() -> BarConfig {
-    let mut c = BarConfig::default();
+    let mut c = crate::test_config::classic_config();
     c.quick.glyph = String::new();
     c
 }

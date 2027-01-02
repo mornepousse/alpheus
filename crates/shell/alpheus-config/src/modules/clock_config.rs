@@ -23,7 +23,7 @@ pub struct ClockConfig {
     pub calendar: bool,
     /// ISO week numbers in the calendar (default false).
     pub week_numbers: bool,
-    /// Centre the clock on the bar independently of module order, on any style (default false).
+    /// Centre the clock on the bar independently of module order, on any style (default true).
     pub center: bool,
     /// World clocks shown under the calendar (`"America/New_York"` or `"NYC=America/New_York"`).
     pub zones: Vec<String>,
@@ -38,7 +38,7 @@ impl Default for ClockConfig {
             date: "%a %e %b".into(),
             calendar: true,
             week_numbers: false,
-            center: false,
+            center: true,
             zones: Vec::new(),
             calendars: Vec::new(),
         }

@@ -15,12 +15,12 @@ use crate::state::msg::Msg;
 use alpheus_base::sys::clock::LocalTime;
 use alpheus_common::theme::settings::style::BarStyle;
 use alpheus_compositor::state::example::example;
-use alpheus_config::bar::{bar_config::BarConfig, module_id::ModuleId};
+use alpheus_config::bar::module_id::ModuleId;
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
 
 fn bar(style: BarStyle) -> Bar {
-    let mut b = Bar::new(BarConfig::default());
+    let mut b = Bar::new(crate::test_config::classic_config());
     b.style = style;
     b.apply(Msg::Compositor(Some(example())));
     b.apply(Msg::Clock(SUN));

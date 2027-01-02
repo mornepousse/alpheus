@@ -135,9 +135,24 @@ impl BarConfig {
     /// The file's configuration, and what a dropped `[voice]` section is answered: the one error
     /// that does not cost the file its other sections.
     pub fn read(s: &str) -> Result<(BarConfig, Option<String>), String> {
-        let (raw, removed) = Raw::from_table(s)?;
+        let (mut raw, removed) = Raw::from_table(s)?;
+        raw.modules = raw.modules.map(with_split_modules);
         Ok((finish(raw)?, removed))
     }
+}
+
+/// A hand-written list from before `vpn` and `peripherals` left `network` and `battery`: each is
+/// put right after its parent, so nothing goes from the bar on upgrade. Only `bar.toml`'s list: one
+/// saved from the control center holds what was ticked there.
+pub(crate) fn with_split_modules(mut modules: Vec<ModuleId>) -> Vec<ModuleId> {
+    for (parent, part) in [(ModuleId::Network, ModuleId::Vpn), (ModuleId::Battery, ModuleId::Peripherals)] {
+        if !modules.contains(&part)
+            && let Some(at) = modules.iter().position(|m| *m == parent)
+        {
+            modules.insert(at + 1, part);
+        }
+    }
+    modules
 }
 
 #[cfg(test)]

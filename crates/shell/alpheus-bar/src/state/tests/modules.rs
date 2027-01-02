@@ -22,8 +22,9 @@ macro_rules! rows {
 
 rows! {
     Launcher => 0, Workspaces => 1, Window => 2, Keyboard => 3, Media => 4, Privacy => 5, Shield => 6, Failed => 7,
-    Volume => 8, Network => 9, Bluetooth => 10, Battery => 11, Resources => 12, Tray => 13, Notifications => 14,
-    Osd => 15, Quick => 16, Displays => 17, Custom => 18, Timer => 19, Clock => 20, Power => 21,
+    Volume => 8, Network => 9, Vpn => 10, Bluetooth => 11, Battery => 12, Peripherals => 13, Resources => 14,
+    Tray => 15, Notifications => 16, Osd => 17, Quick => 18, Displays => 19, Custom => 20, Timer => 21, Clock => 22,
+    Power => 23,
 }
 
 /// The table is indexed by `ModuleId as usize`: one row per variant, in variant order.
@@ -51,7 +52,7 @@ fn names_are_unique_and_lowercase() {
 #[test]
 fn segments_and_popups_belong_to_the_right_modules() {
     let no_segment: Vec<ModuleId> = MODULES.iter().filter(|m| m.segment.is_none()).map(|m| m.id).collect();
-    assert_eq!(no_segment, [ModuleId::Osd, ModuleId::Displays]);
+    assert_eq!(no_segment, [ModuleId::Vpn, ModuleId::Peripherals, ModuleId::Osd, ModuleId::Displays]);
     let gated: Vec<ModuleId> = MODULES.iter().filter(|m| m.popup_needs_quick).map(|m| m.id).collect();
     assert_eq!(gated, [ModuleId::Shield, ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Battery]);
     assert!(MODULES.iter().filter(|m| m.popup_needs_quick).all(|m| m.popup == Some(ModulePopup::Quick)));
@@ -76,7 +77,8 @@ fn names_are_the_bar_toml_spelling() {
     for spec in &MODULES {
         let cfg = alpheus_config::bar::bar_config::BarConfig::from_text(&format!("modules = [\"{}\"]", spec.name))
             .unwrap_or_else(|e| panic!("{}: {e}", spec.name));
-        assert_eq!(cfg.modules, [spec.id], "{}", spec.name);
+        // `network` and `battery` bring their split module after them (`with_split_modules`).
+        assert_eq!(cfg.modules.first(), Some(&spec.id), "{}", spec.name);
     }
 }
 

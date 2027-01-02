@@ -23,7 +23,7 @@ fn osd_defaults_and_settings() {
         }
     );
     assert!(d.modules.contains(&ModuleId::Osd), "on by default");
-    assert_eq!(d.modules[d.modules.len() - 2..], [ModuleId::Clock, ModuleId::Power], "the clock, then the power button, last");
+    assert_eq!(d.modules.last(), Some(&ModuleId::Power), "the power button last");
     assert_eq!(ModuleId::Osd.name(), "osd");
     let c = BarConfig::from_text(
         "[osd]\ntimeout_ms = 2000\nwidth = 40\nmargin = 0\nbacklight = \"intel_backlight\"\nbacklight_dir = \"/tmp/fake\"\n",

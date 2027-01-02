@@ -21,7 +21,7 @@ const WORDS: &[(&str, &str)] = &[
     ("modules = \"clock\"", "invalid type: string \"…\", expected a sequence"),
     (
         "modules = [\"nonesuch\"]",
-        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`",
+        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `vpn`, `bluetooth`, `battery`, `peripherals`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`",
     ),
     ("height = \"tall\"", "invalid type: string \"…\", expected u32"),
     ("height = -1", "invalid value: integer `-1`, expected u32"),
@@ -96,7 +96,7 @@ const WORDS: &[(&str, &str)] = &[
     ("[bindings]\nclock = 3", "invalid type: integer `3`, expected struct ButtonBindings"),
     (
         "[bindings.nonesuch]\nleft = \"x\"",
-        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`",
+        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `vpn`, `bluetooth`, `battery`, `peripherals`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `custom`, `timer`, `clock`, `power`",
     ),
     ("[bindings.clock]\nbogus = 1", "unknown field `bogus`, expected one of `left`, `middle`, `right`, `wheel_up`, `wheel_down`"),
     (

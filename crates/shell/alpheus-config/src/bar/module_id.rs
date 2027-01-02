@@ -2,7 +2,7 @@
 
 use serde::Deserialize;
 
-/// The bar's modules, left to right by default: `[bar] modules` both orders the bar and
+/// The bar's modules: `[bar] modules` both orders the bar (`ModuleId::defaults` without it) and
 /// says which daemon features run at all, so the OSD, the quick panel and the screens are named
 /// here although they draw no segment. An unknown name is an error when the file is read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
@@ -26,8 +26,13 @@ pub enum ModuleId {
     Failed,
     Volume,
     Network,
+    /// The VPN indicator: drawn only while a VPN is up, in the signal colour.
+    Vpn,
     Bluetooth,
+    /// The laptop's own battery.
     Battery,
+    /// The batteries of the devices: mouse, headset, controller (`[battery] peripherals`).
+    Peripherals,
     Resources,
     Tray,
     Notifications,
@@ -53,9 +58,9 @@ pub enum ModuleId {
 }
 
 impl ModuleId {
-    /// Every module, in declaration order (the default bar, left to right); `modules::table::MODULES` has one row
-    /// each in this order, which `modules::tests` pins.
-    pub const ALL: [ModuleId; 22] = [
+    /// Every module, in declaration order; `modules::table::MODULES` has one row each in this order,
+    /// which `modules::tests` pins.
+    pub const ALL: [ModuleId; 24] = [
         ModuleId::Launcher,
         ModuleId::Workspaces,
         ModuleId::Window,
@@ -66,8 +71,10 @@ impl ModuleId {
         ModuleId::Failed,
         ModuleId::Volume,
         ModuleId::Network,
+        ModuleId::Vpn,
         ModuleId::Bluetooth,
         ModuleId::Battery,
+        ModuleId::Peripherals,
         ModuleId::Resources,
         ModuleId::Tray,
         ModuleId::Notifications,
@@ -93,8 +100,10 @@ impl ModuleId {
             ModuleId::Failed => "failed",
             ModuleId::Volume => "volume",
             ModuleId::Network => "network",
+            ModuleId::Vpn => "vpn",
             ModuleId::Bluetooth => "bluetooth",
             ModuleId::Battery => "battery",
+            ModuleId::Peripherals => "peripherals",
             ModuleId::Resources => "resources",
             ModuleId::Tray => "tray",
             ModuleId::Notifications => "notifications",
@@ -138,10 +147,35 @@ impl ModuleId {
         matches!(self, ModuleId::Shield | ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth | ModuleId::Battery)
     }
 
-    /// The modules of a `bar.toml` without `modules`: every one in `ALL`'s order but the opt-in
-    /// modules (`keyboard`, `custom`), which a user names.
+    /// The modules of a `bar.toml` without `modules`, left to right: every one but the opt-in
+    /// modules (`keyboard`, `custom`), which a user names. Left, then the modules that come and go
+    /// (the most short-lived first), then the block at the right edge that never moves.
     pub fn defaults() -> Vec<ModuleId> {
-        ModuleId::ALL.into_iter().filter(|m| !matches!(m, ModuleId::Keyboard | ModuleId::Custom)).collect()
+        use ModuleId as M;
+        vec![
+            M::Launcher,
+            M::Workspaces,
+            M::Window,
+            M::Clock,
+            M::Tray,
+            M::Media,
+            M::Timer,
+            M::Privacy,
+            M::Failed,
+            M::Peripherals,
+            M::Bluetooth,
+            M::Vpn,
+            M::Shield,
+            M::Resources,
+            M::Network,
+            M::Volume,
+            M::Battery,
+            M::Notifications,
+            M::Osd,
+            M::Quick,
+            M::Displays,
+            M::Power,
+        ]
     }
 
     /// Whether `[bindings.<module>]` may name it: every module that draws a segment, except the

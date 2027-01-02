@@ -16,8 +16,7 @@ use alpheus_compositor::state::compositor_state::CompositorState;
 use alpheus_compositor::state::example::example;
 use alpheus_config::bar::module_id::ModuleId;
 use alpheus_config::{
-    bar::bar_config::BarConfig, modules::battery_config::BatteryConfig, modules::keyboard_config::KeyboardConfig,
-    modules::resources::ResourcesConfig,
+    modules::battery_config::BatteryConfig, modules::keyboard_config::KeyboardConfig, modules::resources::ResourcesConfig,
 };
 use alpheus_ipc::backends::sound::volume::Volume;
 use alpheus_sources::bluetooth::bt_device::BtDevice;
@@ -328,7 +327,7 @@ fn media_is_hidden_without_a_player() {
     for mc in [ModuleColors::None, ICONS, FULL, ModuleColors::Pills] {
         assert!(media(None, mc).is_none(), "{mc:?}");
     }
-    let mut b = Bar::new(BarConfig::default());
+    let mut b = Bar::new(crate::test_config::classic_config());
     b.config.modules = vec![ModuleId::Workspaces, ModuleId::Media, ModuleId::Clock];
     b.apply(Msg::Compositor(Some(example())));
     b.apply(Msg::Clock(SUN));
@@ -414,7 +413,7 @@ fn failed_two() {
 fn failed_two_pills() {
     let two = Failed { system: Some(2), user: Some(0) };
     assert_eq!(ModuleId::Failed.spec().hue, None);
-    let mut b = Bar::new(BarConfig::default());
+    let mut b = Bar::new(crate::test_config::classic_config());
     b.failed = two;
     for mc in [ModuleColors::None, ICONS, FULL, ModuleColors::Pills] {
         b.module_colors = mc;
@@ -457,7 +456,7 @@ fn do_not_disturb_crosses_the_bell_and_not_serving_dims_it() {
 }
 
 fn three_modules_bar() -> Bar {
-    let mut b = Bar::new(BarConfig::default());
+    let mut b = Bar::new(crate::test_config::classic_config());
     b.config.modules =
         vec![ModuleId::Workspaces, ModuleId::Window, ModuleId::Volume, ModuleId::Network, ModuleId::Bluetooth, ModuleId::Clock];
     b.apply(Msg::Compositor(Some(example())));
@@ -493,7 +492,7 @@ pub(super) fn resources_with(last: Sample) -> Resources {
 
 pub(super) fn full_bar() -> Bar {
     // Without the quick button (`quick_cell_draws_its_glyph` is about it): the snapshots are of the other modules.
-    let mut config = BarConfig::default();
+    let mut config = crate::test_config::classic_config();
     config.quick.glyph = String::new();
     let mut b = Bar::new(config);
     b.apply(Msg::Compositor(Some(example())));
@@ -788,7 +787,7 @@ fn the_keyboard_segment_shows_the_layout_and_the_mode() {
 
 #[test]
 fn quick_cell_draws_its_glyph() {
-    let mut c = BarConfig::default();
+    let mut c = crate::test_config::classic_config();
     assert_eq!(draw(&quick(&c.quick).unwrap()).0, "\u{F062E}");
     c.quick.glyph = "Q".into();
     let s = quick(&c.quick).unwrap();
@@ -797,7 +796,7 @@ fn quick_cell_draws_its_glyph() {
 
 #[test]
 fn quick_glyph_empty_draws_no_cell() {
-    let mut c = BarConfig::default();
+    let mut c = crate::test_config::classic_config();
     c.quick.glyph = String::new();
     assert!(quick(&c.quick).is_none());
     let mut b = Bar::new(c);

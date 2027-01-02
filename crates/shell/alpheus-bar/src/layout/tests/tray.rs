@@ -7,7 +7,7 @@ use crate::layout::target::Target;
 use crate::state::bar::Bar;
 use crate::state::msg::Msg;
 use alpheus_compositor::state::example::example;
-use alpheus_config::{bar::bar_config::BarConfig, bar::module_id::ModuleId, modules::passive::Passive, modules::tray_config::TrayConfig};
+use alpheus_config::{bar::module_id::ModuleId, modules::passive::Passive, modules::tray_config::TrayConfig};
 use alpheus_sources::session::tray::glyphs::{DISCORD, STEAM, TELEGRAM};
 use alpheus_sources::session::tray::icon::Icon;
 use alpheus_sources::session::tray::item_key::ItemKey;
@@ -90,7 +90,7 @@ fn a_fallback_letter_can_be_two_cells_wide() {
 #[test]
 fn empty_tray_draws_no_segment() {
     assert!(tray(&[], &TrayConfig::default()).is_none());
-    let mut b = Bar::new(BarConfig::default());
+    let mut b = Bar::new(crate::test_config::classic_config());
     b.config.modules = vec![ModuleId::Workspaces, ModuleId::Tray, ModuleId::Clock];
     b.apply(Msg::Compositor(Some(example())));
     b.apply(Msg::Clock(SUN));
@@ -105,7 +105,7 @@ fn empty_tray_draws_no_segment() {
 
 #[test]
 fn tray_zones_target_each_item() {
-    let mut b = Bar::new(BarConfig::default());
+    let mut b = Bar::new(crate::test_config::classic_config());
     b.config.modules = vec![ModuleId::Tray, ModuleId::Clock];
     b.apply(Msg::Clock(SUN));
     let icons = vec![

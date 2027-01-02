@@ -66,7 +66,7 @@ fn mixer_is_read_checked_and_resolved() {
 fn quick_defaults_and_settings() {
     let d = BarConfig::default();
     assert!(d.modules.contains(&ModuleId::Quick), "on by default");
-    assert_eq!(d.modules[d.modules.len() - 2..], [ModuleId::Clock, ModuleId::Power], "the clock, then the power button, last");
+    assert_eq!(d.modules.last(), Some(&ModuleId::Power), "the power button last");
     assert_eq!(ModuleId::Quick.name(), "quick");
     let q = &d.quick;
     assert_eq!(q.step, 5);

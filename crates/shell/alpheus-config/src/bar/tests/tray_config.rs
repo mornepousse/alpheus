@@ -28,7 +28,8 @@ fn tray_and_clock_keys_parse_with_defaults() {
 fn minimal_bar_options_parse_with_backward_compatible_defaults() {
     use crate::modules::resources::display::ResourceDisplay;
     let d = BarConfig::default();
-    assert!(!d.clock.center);
+    assert!(d.clock.center);
+    assert!(!BarConfig::from_text("[clock]\ncenter = false\n").unwrap().clock.center);
     assert!(d.workspaces.dots);
     assert_eq!(d.resources.display, ResourceDisplay::Text);
     assert!(!d.volume.compact);
