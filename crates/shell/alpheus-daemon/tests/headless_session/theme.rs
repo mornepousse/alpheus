@@ -240,11 +240,11 @@ fn a_switch_to_floating_closes_a_popup_hanging_from_the_bar() {
     assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar carries on");
 }
 
-/// An invalid style is one warning and `flat`, with one repaint; reading the same
+/// An invalid style is one warning and the default, `calm`, with one repaint; reading the same
 /// file again repeats neither the warning nor the reload.
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
-fn an_invalid_style_warns_once_and_falls_back_to_flat() {
+fn an_invalid_style_warns_once_and_falls_back_to_calm() {
     let (sway, _hypr, mut d, config, behind) = shape_bar("shape-invalid");
     let mocha = bar_bg("catppuccin");
     let end = |s: &Ppm| s.at(s.width - 20, MIDDLE);
@@ -254,14 +254,14 @@ fn an_invalid_style_warns_once_and_falls_back_to_flat() {
     let bad = "theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"round\"\n";
     write_atomically(&config, "theme.toml", bad);
     assert!(d.wait_for("style must be one of", DELAY), "{:?}", d.log());
-    assert!(d.wait_for("theme reloaded: catppuccin, dark, style flat", DELAY), "{:?}", d.log());
-    assert!(sway.wait_for_screen("HEADLESS-1", |s| end(s) == Some(mocha)), "flat again: {:?}", d.log());
+    assert!(d.wait_for("theme reloaded: catppuccin, dark, style calm", DELAY), "{:?}", d.log());
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| end(s) == Some(mocha)), "calm again: {:?}", d.log());
     // The same file again, then with a comment: two more reads, nothing new to say.
     write_atomically(&config, "theme.toml", bad);
     write_atomically(&config, "theme.toml", &format!("# still round\n{bad}"));
     thread::sleep(Duration::from_secs(1));
     assert_eq!(d.count("style must be one of"), 1, "the warning is not repeated: {:?}", d.log());
-    assert_eq!(d.count("theme reloaded:"), 2, "islands, then flat once: {:?}", d.log());
+    assert_eq!(d.count("theme reloaded:"), 2, "islands, then calm once: {:?}", d.log());
     assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar carries on");
 }
 

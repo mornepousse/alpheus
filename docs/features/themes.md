@@ -425,7 +425,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   `a_module_colours_change_alone_repaints_the_bar`,
   `a_truncated_colour_file_keeps_the_colours_until_the_full_one`,
   `a_style_set_at_startup_is_painted`,
-  `an_invalid_style_warns_once_and_falls_back_to_flat`,
+  `an_invalid_style_warns_once_and_falls_back_to_calm`,
   `an_empty_theme_toml_repaints_on_a_new_wallpaper`,
   `a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper`,
   `mode_auto_follows_the_portal_without_the_tray`,

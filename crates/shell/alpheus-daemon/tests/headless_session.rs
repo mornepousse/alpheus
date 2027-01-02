@@ -356,8 +356,8 @@ fn script(sway: &Sway, args: &[&str], stdin: &str) -> thread::JoinHandle<(i32, S
     })
 }
 
-/// The power button: the bar's only module, so cell 1 (≈ 8 to 16 px).
-const POWER_AT: (u32, u32) = (12, 10);
+/// The power button: the bar's only module, so cell 2 (≈ 17 to 25 px).
+const POWER_AT: (u32, u32) = (21, 10);
 
 /// The power menu's bar (catppuccin dark): the button alone, fake `alpheus-lock` and `systemctl`
 /// recording their calls first on the daemon's PATH (the rest of it is coreutils only, checked to
@@ -665,8 +665,8 @@ fn power_verb_opens_and_closes_the_menu() {
     assert_eq!(d.count("power menu shown"), 0, "{:?}", d.log());
 }
 
-/// The timer chip: the first module of the bar, so cell 1 (≈ 8 to 16 px), as the power button alone.
-const TIMER_AT: (u32, u32) = (12, 10);
+/// The timer chip: the first module of the bar, so cell 2 (≈ 17 to 25 px), as the power button alone.
+const TIMER_AT: (u32, u32) = (21, 10);
 
 /// The timer's bar (catppuccin dark) on a private session bus (the notifications tests need one):
 /// `modules` as a TOML array, `[timer] sound` touching `<runtime>/rang` (coreutils' `touch`, a

@@ -70,7 +70,8 @@ fn without_the_media_module_nothing_touches_the_players() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_dead_session_bus_takes_the_media_module_away_and_nothing_spins() {
-    let (mut bus, sway, _hypr, mut d, player) = media_daemon("media-bus-dies", MEDIA_LINK_BAR, None);
+    // `icons`: the purple play glyph is how this sees the module drawn; the mode stays auto.
+    let (mut bus, sway, _hypr, mut d, player) = media_daemon("media-bus-dies", MEDIA_LINK_BAR, Some("module_colors = \"icons\"\n"));
     assert!(d.wait_for("media: shown", DELAY), "{:?}", d.log());
     // Playing: the module's play glyph takes the purple (catppuccin dark, mode auto without a
     // portal); paused, the whole module is muted.
@@ -102,7 +103,8 @@ const MEDIA_AT: (u32, u32) = (30, 10);
 /// A middle click and one wheel notch each way on the media module reach the fake player: one
 /// call per gesture, in order, and no popup.
 fn clicks_reach_the_player(name: &str, modules: &str) {
-    let (_bus, sway, _hypr, d, player) = media_daemon(name, modules, Some("mode = \"dark\"\n"));
+    // `icons`: the purple play glyph is how this sees the module drawn.
+    let (_bus, sway, _hypr, d, player) = media_daemon(name, modules, Some("mode = \"dark\"\nmodule_colors = \"icons\"\n"));
     assert!(d.wait_for("media: shown", DELAY), "{:?}", d.log());
     // Drawn: the play glyph in the purple (catppuccin dark), as in the bus-dies test.
     let purple = rgb(preset("catppuccin").unwrap().dark.hues.purple);
@@ -143,7 +145,8 @@ fn media_bar(name: &str, outputs: u32, extra: &[&str]) -> (PrivateBus, Sway, Fak
     let (sway, hypr) = compositor(name, outputs);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
+    // `icons`: the purple play glyph is how these tests see the module drawn.
+    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\nmodule_colors = \"icons\"\n").unwrap();
     let d = start_daemon_with(
         &sway,
         &DaemonOptions { bar_toml: Some(MEDIA_LINK_BAR), session_bus: Some(&bus.address), ..DaemonOptions::default() },

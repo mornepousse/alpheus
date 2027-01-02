@@ -385,8 +385,8 @@ fn the_radio_rows_send_their_commands_and_leave_the_loop_at_rest() {
     assert!(whole <= 4, "{whole} whole-daemon wake-ups in 5 s at rest: {:?}", d.log());
 }
 
-/// A press on the network module: the first one, from cell 1.
-const NETWORK_AT: (u32, u32) = (16, 10);
+/// A press on the network module: the first one, from cell 2.
+const NETWORK_AT: (u32, u32) = (24, 10);
 
 /// No SSID of the fixture in the daemon's log.
 fn no_ssid_logged(d: &Daemon) -> bool {

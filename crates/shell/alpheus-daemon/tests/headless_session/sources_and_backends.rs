@@ -203,7 +203,7 @@ fn under_sway_the_bar_shows_the_workspaces_and_the_title() {
     assert!(d.wait_for("compositor: Sway ($SWAYSOCK)", DELAY), "{:?}", d.log());
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     assert!(sway.wait_for_screen("HEADLESS-1", |s| ink(s, 48, 400) > 30), "the window's title is drawn");
-    sway.click(12, 10, "button1"); // column 1: workspace 1's cell
+    sway.click(21, 10, "button1"); // column 2: workspace 1's cell
     assert!(
         wait_until(|| recorded(&sway, "alpheus-wm").iter().any(|l| l == "alpheus-wm workspace 1 HEADLESS-1")),
         "{:?} {:?}",
@@ -336,7 +336,7 @@ fn under_mango_the_bar_reads_the_fake_mangos_tags() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     assert!(wait_until(|| mango.requests() == ["watch all-clients", "watch all-monitors"]), "{:?}", mango.requests());
     assert!(sway.wait_for_screen("HEADLESS-1", |s| ink(s, 48, 400) > 30), "Terminal 2, the active output's client");
-    sway.click(12, 10, "button1");
+    sway.click(21, 10, "button1");
     assert!(
         wait_until(|| recorded(&sway, "alpheus-wm").iter().any(|l| l == "alpheus-wm workspace 1 HEADLESS-1")),
         "{:?} {:?}",

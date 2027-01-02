@@ -602,7 +602,7 @@ fn without_a_session_bus_the_bell_is_muted_and_still_toggles_dnd() {
 
 // ---- The panel ----
 
-/// The bell at the bar's left edge, the media module after it, the clock.
+/// The bell at the bar's left edge, the media module at its right edge, the clock centred.
 const PANEL_BAR: &str = "modules = [\"notifications\", \"media\", \"clock\"]\n";
 
 /// The panel's bar on a private session bus with one fake player playing "Paper Lanterns"
@@ -613,16 +613,18 @@ fn panel_daemon(name: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon, FakeClie
     let (sway, hypr) = compositor(name, 1);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
+    // `icons`: the purple play glyph is how the module is seen drawn.
+    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\nmodule_colors = \"icons\"\n").unwrap();
     let d =
         start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(PANEL_BAR), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     wait_for_the_server(&bus);
     assert!(d.wait_for("bell: serving", DELAY), "{:?}", d.log());
     assert!(player.wait_call("GetAll", DELAY).is_some(), "the daemon read the fake player: {:?}", d.log());
-    // Read and drawn: the playing module's glyph in the purple (catppuccin dark), after the bell.
+    // Read and drawn: the playing module's glyph in the purple (catppuccin dark), at the right edge.
     let purple = rgb(preset("catppuccin").unwrap().dark.hues.purple);
-    assert!(sway.wait_for_screen("HEADLESS-1", |s| media_cells(s).contains(&purple)), "never drawn: {:?}", d.log());
+    let drawn = |s: &Ppm| (2..20).any(|y| (s.width - 180..s.width).any(|x| s.at(x, y) == Some(purple)));
+    assert!(sway.wait_for_screen("HEADLESS-1", drawn), "never drawn: {:?}", d.log());
     let client = FakeClient::connect(&bus);
     thread::sleep(Duration::from_millis(300));
     (bus, sway, hypr, d, client, player)
@@ -630,7 +632,7 @@ fn panel_daemon(name: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon, FakeClie
 
 /// The bar's cells right of the bell (where its count shows), above any popup.
 fn after_the_bell(s: &Ppm) -> Vec<[u8; 3]> {
-    (2..20).flat_map(|y| (17..60).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect()
+    (2..20).flat_map(|y| (25..68).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect()
 }
 
 /// A bell click opens the panel with the media card and the history. Delete removes an
@@ -790,7 +792,7 @@ fn no_card_marks_read(name: &str, modules: &str) {
     // The bell drawn: something other than the bar's background left of its count.
     let drawn = |s: &Ppm| {
         let bg = s.at(BAR_BACKGROUND.0, BAR_BACKGROUND.1);
-        (2..20).flat_map(|y| (4..17).map(move |x| (x, y))).any(|(x, y)| s.at(x, y) != bg)
+        (2..20).flat_map(|y| (12..25).map(move |x| (x, y))).any(|(x, y)| s.at(x, y) != bg)
     };
     assert!(sway.wait_for_screen("HEADLESS-1", drawn), "the bell never drawn: {:?}", d.log());
     let client = FakeClient::connect(&bus);

@@ -83,10 +83,11 @@ fn timer_under_dnd_ends_without_bubble_or_sound() {
     ready(&d);
     assert_eq!(script(&sway, &["--dnd", "on"], "").join().unwrap(), (EXIT_OK, String::new(), String::new()));
     assert!(d.wait_for("bell: dnd on", DELAY), "{:?}", d.log());
-    // The bar's left part (the chip and the bell; the clock is further right): its pixels with the
-    // chip idle and no count, and again once the end is dismissed, the history holding the notice.
-    let left = |s: &Ppm| (2..20).flat_map(|y| (0..120).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect::<Vec<_>>();
-    let before = sway.screenshot("HEADLESS-1").map(|s| left(&s)).unwrap();
+    // The bar's right end (the bell: with the clock centred, the last module is at the right edge):
+    // its pixels with no count, and again once the end is dismissed, the history holding the notice.
+    let end =
+        |s: &Ppm| (2..20).flat_map(|y| (s.width - 120..s.width).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect::<Vec<_>>();
+    let before = sway.screenshot("HEADLESS-1").map(|s| end(&s)).unwrap();
     assert_eq!(timer_verb(&sway, &["--timer", "start", "2s"]), (EXIT_OK, String::new(), String::new()));
     assert!(d.wait_for("timer: countdown ended", DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_secs(1));
@@ -96,7 +97,7 @@ fn timer_under_dnd_ends_without_bubble_or_sound() {
     // (any verb sees it) puts the chip back to its idle glyph, so only the count differs.
     assert_eq!(timer_verb(&sway, &["--timer", "stop"]), (EXIT_OK, String::new(), String::new()));
     assert!(
-        sway.wait_for_screen("HEADLESS-1", |s| left(s) != before),
+        sway.wait_for_screen("HEADLESS-1", |s| end(s) != before),
         "the bell counts the notice kept under do-not-disturb: {:?}",
         d.log()
     );

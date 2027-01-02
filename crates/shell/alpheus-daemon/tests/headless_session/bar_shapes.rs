@@ -95,8 +95,8 @@ fn floated(s: &Ppm, mocha: [u8; 3], _behind: [u8; 3]) -> bool {
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
 fn halo_places_windows_and_the_calendar_like_floating() {
-    let floating = window_and_calendar("shape-cmp-floating", "floating", (46, 16), floated);
-    let halo = window_and_calendar("shape-cmp-halo", "halo", (46, 16), floated);
+    let floating = window_and_calendar("shape-cmp-floating", "floating", (640, 16), floated);
+    let halo = window_and_calendar("shape-cmp-halo", "halo", (640, 16), floated);
     assert_eq!(floating.0, 28, "floating: windows start at 6 + 22");
     assert_eq!(halo, floating, "window top and calendar rectangle");
 }
@@ -142,7 +142,7 @@ fn float_islands_reserve_like_floating_and_a_gap_click_leaves_the_focus() {
     restyle(&d, &config, "float-islands");
     let mocha = bar_bg("catppuccin");
     let islands = |s: &Ppm| {
-        s.at(s.width - 60, MIDDLE + 6) == Some(behind) && s.at(s.width / 2, 2) == Some(behind) && s.at(46, 16).is_some_and(|p| p != behind)
+        s.at(s.width - 60, MIDDLE + 6) == Some(behind) && s.at(s.width / 2, 2) == Some(behind) && s.at(21, 16).is_some_and(|p| p != behind)
     };
     assert!(sway.wait_for_screen("HEADLESS-1", islands), "{:?} {mocha:?}", d.log());
     let _a = open_window(&sway, "alpheus-a");
@@ -197,8 +197,8 @@ fn switching_between_split_shapes_repaints_each_and_closes_the_popup() {
     let tab = |s: &Ppm| s.at(47, 0) == Some(behind) && s.at(48, 0) == Some(mocha) && s.at(s.width - 60, MIDDLE) == Some(mocha);
     let steps: [(&str, (u32, u32), Check); 3] = [
         ("wings", CLOCK_AT, &|s| wings(s, mocha, behind)),
-        ("tab", (CLOCK_AT.0 + 48, CLOCK_AT.1), &tab),
-        ("floating", (CLOCK_AT.0 + 6, CLOCK_AT.1 + 6), &|s| floated(s, mocha, behind)),
+        ("tab", CLOCK_AT, &tab), // the inset moves no centred clock
+        ("floating", (CLOCK_AT.0, CLOCK_AT.1 + 6), &|s| floated(s, mocha, behind)),
     ];
     for (n, (style, click, painted)) in steps.into_iter().enumerate() {
         restyle(&d, &config, style);

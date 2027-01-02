@@ -84,8 +84,8 @@ pub(crate) fn survives(d: &mut Daemon, after: &str) {
 pub(crate) const CLOCK_BAR: &str = "modules = [\"clock\"]\n";
 /// A pixel of the bar's plain background on HEADLESS-1, far from the clock.
 pub(crate) const BAR_BACKGROUND: (u32, u32) = (2, 2);
-/// The clock of a bar with only that module sits at the left edge (as `clock_bar`'s click at x = 40).
-pub(crate) const CLOCK_AT: (u32, u32) = (40, 10);
+/// The clock of a bar with only that module is centred (`[clock] center`) on the 1280 px output.
+pub(crate) const CLOCK_AT: (u32, u32) = (640, 10);
 pub(crate) fn rgb(c: Rgb) -> [u8; 3] {
     [c.0, c.1, c.2]
 }
@@ -126,7 +126,8 @@ pub(crate) fn wait_until(ok: impl Fn() -> bool) -> bool {
     }
     false
 }
-/// A bar on catppuccin dark holding only the clock, at the left edge. Also returns
+/// A bar on catppuccin dark holding the launcher's button and the clock: a block at the left edge
+/// (which the split shapes need) and the centred clock. Also returns
 /// what the compositor draws where the bar's right end will be, read BEFORE the bar exists: what a
 /// transparent pixel there must show (grim drops alpha, and there is no swaybg in these tests).
 pub(crate) fn shape_bar(name: &str) -> (Sway, FakeHyprland, Daemon, PathBuf, [u8; 3]) {
@@ -143,10 +144,11 @@ pub(crate) fn shape_bar(name: &str) -> (Sway, FakeHyprland, Daemon, PathBuf, [u8
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), ..DaemonOptions::default() });
+    let modules = "modules = [\"launcher\", \"clock\"]\n";
+    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(modules), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     let mocha = bar_bg("catppuccin");
-    assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(s.width - 20, MIDDLE) == Some(mocha)), "flat, end to end: {:?}", d.log());
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(s.width - 20, MIDDLE) == Some(mocha)), "calm, end to end: {:?}", d.log());
     assert_ne!(behind, mocha, "the checks bite only if the compositor's background differs from bar_bg");
     (sway, hypr, d, config, behind)
 }
@@ -221,10 +223,10 @@ pub(crate) fn media_daemon_with<T>(
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     (bus, sway, hypr, d, player, extra)
 }
-/// The pixels of the media module at the bar's left edge ("▶ Harbor Lights", cells 1 to 16 at
-/// ≈ 8.4 px), the clock's cells left out.
+/// The pixels of the media module at the bar's left edge ("▶ Harbor Lights", cells 2 to 17 at
+/// ≈ 8.4 px).
 pub(crate) fn media_cells(s: &Ppm) -> Vec<[u8; 3]> {
-    (2..20).flat_map(|y| (8..130).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect()
+    (2..20).flat_map(|y| (16..150).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect()
 }
 /// The pixels of the media popup's title row (row 0, its 30 content cells), hung from MEDIA_AT.
 pub(crate) fn popup_title(s: &Ppm) -> Vec<[u8; 3]> {
@@ -239,12 +241,13 @@ pub(crate) fn wait_for_the_popup_drawn(sway: &Sway, d: &Daemon) {
     let accent = rgb(preset("catppuccin").unwrap().dark.accent);
     assert!(sway.wait_for_screen("HEADLESS-1", |s| popup_title(s).contains(&accent)), "the popup drawn: {:?}", d.log());
 }
-/// Layout coordinates of the popup's cell (column, row) on a bar whose media zone starts at cell 1 at
-/// x = `bar_x`: the popup hangs from that cell (≈ 8 px), under the 22 px bar, its frame ≈ 4 px at the
+/// Layout coordinates of the popup's cell (column, row) on a bar whose media zone starts at cell 2 at
+/// x = `bar_x`: the popup hangs from that cell (≈ 17 px: the margin, then the block's pad), under the
+/// 22 px bar, its frame ≈ 4 px at the
 /// sides and ≈ 7 px at the top, ≈ 8.4 px cells, 22 px rows. The middle of the cell: a few px of
 /// error in these estimates still lands in it (a button takes 5 cells, a row 22 px).
 pub(crate) fn popup_cell(bar_x: u32, column: u32, row: u32) -> (u32, u32) {
-    (bar_x + 8 + 4 + (column * 84 + 42) / 10, 22 + 7 + row * 22 + 11)
+    (bar_x + 17 + 4 + (column * 84 + 42) / 10, 22 + 7 + row * 22 + 11)
 }
 /// Waits until the minute's turn (the clock's redraw, one per bar) is neither about to come nor
 /// just past: seconds 2 to 50.
@@ -296,10 +299,10 @@ pub(crate) fn wakeups_over_seeked(d: &Daemon, player: &FakePlayer) -> u64 {
     d.main_thread_wakeups().saturating_sub(before)
 }
 pub(crate) const BELL_BAR: &str = "modules = [\"notifications\", \"clock\"]\n";
-/// Inside the bell on a bar whose first module is `notifications` (cell 1, ≈ 8.4 px a cell): the
+/// Inside the bell on a bar whose first module is `notifications` (cell 2, ≈ 8.4 px a cell): the
 /// status block starts at the left edge when there is no workspace or window module, as the tray's
-/// icon at (12, 10) does in the tray tests.
-pub(crate) const BELL_AT: (u32, u32) = (12, 10);
+/// icon at (21, 10) does in the tray tests.
+pub(crate) const BELL_AT: (u32, u32) = (21, 10);
 /// The bell alone on the bar (or `modules`), on a private session bus; `before` runs on the bus
 /// before the daemon starts (a mako already holding the name).
 pub(crate) fn bell_daemon<T>(
@@ -413,8 +416,8 @@ pub(crate) fn osd_shown(d: &Daemon, what: &str) -> bool {
     wait_until(|| d.log().iter().any(|l| l.contains("osd surface on ") && l.ends_with(&end)))
 }
 pub(crate) const QUICK_BAR: &str = "modules = [\"volume\", \"quick\", \"clock\"]\n";
-/// A press on the volume module: the first one, from cell 1.
-pub(crate) const VOLUME_AT: (u32, u32) = (16, 10);
+/// A press on the volume module: the first one, from cell 2.
+pub(crate) const VOLUME_AT: (u32, u32) = (24, 10);
 /// The quick panel's bar (catppuccin dark): the volume and the panel, a private system bus with no
 /// power-profiles-daemon (the D-Bus source settles instead of retrying), the `Fifo` fake pw-dump,
 /// fake `wpctl`, `brightnessctl`, `rfkill` and `alpheus` recording their calls, a fake

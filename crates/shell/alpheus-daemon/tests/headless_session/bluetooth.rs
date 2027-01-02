@@ -4,7 +4,7 @@ use super::*;
 
 const BT_MODULES: &str = "\"bluetooth\", \"quick\", \"clock\"";
 /// A press on the bluetooth module: the first one of `BT_MODULES`, from cell 1.
-const BLUETOOTH_AT: (u32, u32) = (16, 10);
+const BLUETOOTH_AT: (u32, u32) = (24, 10);
 
 /// The quick panel's Bluetooth (catppuccin dark): `modules` and the panel; a private system bus with
 /// the fake BlueZ (hci0 powered, CasqueBT paired, not connected); fake `wpctl` and `rfkill`
