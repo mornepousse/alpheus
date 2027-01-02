@@ -54,6 +54,11 @@ fn the_launcher_prefixes_log_nothing() {
         "alpheus-launcher-kit/symbols/tables/mod.rs",
         "alpheus-launcher/matching/symbol_rank.rs",
         "alpheus-launcher-kit/symbols/tone.rs",
+        // The timer words are read from the query on each keystroke; a clipboard entry's actions
+        // and a timer's name handle the user's own text.
+        "alpheus-launcher/matching/timer_query.rs",
+        "alpheus-launcher/run/clip.rs",
+        "alpheus-timer/focus/label.rs",
     ];
     assert_moved_listed(&list, "alpheus-launcher-kit/symbols", &[]);
     assert_moved_listed(&list, "alpheus-launcher/matching/symbol_rank.rs", &[]);
